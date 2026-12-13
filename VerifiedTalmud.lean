@@ -43,3 +43,11 @@ import VerifiedTalmud.Courts
 import VerifiedTalmud.Shekalim
 import VerifiedTalmud.VowTime
 import VerifiedTalmud.Beitzah
+import VerifiedTalmud.Horayot
+import VerifiedTalmud.Gittin
+import VerifiedTalmud.Chagigah
+import VerifiedTalmud.Challah
+import VerifiedTalmud.Coins
+import VerifiedTalmud.Demai
+import VerifiedTalmud.MoedKatan
+import VerifiedTalmud.Taanit
