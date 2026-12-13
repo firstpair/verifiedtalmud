@@ -98,6 +98,28 @@ The root accepts imports only. Unregistered source files fail
 the check. Run `python3 scripts/test_replay.py` to exercise updates to a
 shared premise, a leaf and an invalidated proof in a disposable library.
 
+### Parallel replay from an empty kernel
+
+For a full preflight on the proof host after a successful Lake build,
+use the shared-base checker alongside the usual dependency and axiom
+checks. For example, on an 18-core Mac run
+
+    lake env lean -j18 --run scripts/FreshLeaves.lean
+
+The checker reads the compiled import graph once. It partitions the
+aggregate declaration map into common dependencies and modules imported
+only by the root. It rebuilds the common environment from an empty kernel,
+then checks the independent modules in parallel against that immutable
+environment. Every job must succeed. Identical generated equation lemmas
+may occur in multiple modules. The checker compares them to the aggregate
+declaration and replays each leaf's copy unless the common base provides it.
+
+Each job can see all common dependencies. Keep the per-module import
+replay to check the narrower declared imports. Keep the stock whole-root
+fresh replay for publication. As in Lean's standard replay, unsafe and
+partial declarations are skipped. Axiom checks and interpretation of the
+source remain separate.
+
 ## Caveats
 
 * Mishnah references were checked against Sefaria's text.  Gemara page
