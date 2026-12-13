@@ -10,7 +10,7 @@ ssh_options=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10)
 remote=$(ssh "${ssh_options[@]}" "$host" 'umask 077; mkdir -p "$HOME/.cache/verifiedtalmud" && cd "$HOME/.cache/verifiedtalmud" && mktemp -d check.XXXXXXXX')
 [[ $remote =~ ^check\.[a-zA-Z0-9]+$ ]] || exit 1
 echo "Checking $rev on $host in ~/.cache/verifiedtalmud/$remote" >&2
-git archive "$rev" VerifiedTalmud VerifiedTalmud.lean statements lake-manifest.json lakefile.toml lean-toolchain scripts/export.py scripts/Export.lean |
+git archive "$rev" VerifiedTalmud VerifiedTalmud.lean statements lake-manifest.json lakefile.toml lean-toolchain scripts/export.py scripts/Export.lean scripts/replay.py |
   ssh "${ssh_options[@]}" "$host" "cd ~/.cache/verifiedtalmud/$remote && tar -xf -"
 ssh "${ssh_options[@]}" "$host" "cd ~/.cache/verifiedtalmud/$remote && /bin/bash -se" <<'REMOTE'
 set -euo pipefail
@@ -19,23 +19,25 @@ export LEAN_NUM_THREADS=$(sysctl -n hw.logicalcpu)
 echo "Using $LEAN_NUM_THREADS hardware threads on $(hostname)" >&2
 lean --version >&2
 python3 -c 'import sys; assert sys.version_info >= (3,10)'
+# Exclusive access to the host-local cache. Never share compiled files
+# across architectures or allow overlapping snapshots to edit one build.
+base=$HOME/.cache/verifiedtalmud
+mkdir "$base/active" || { echo "Another check holds $base/active" >&2; exit 1; }
+trap 'rmdir "$base/active"' EXIT
+if [[ -d "$base/cache" ]]; then
+    mv "$base/cache" .lake
+fi
 start=$SECONDS
 lake build VerifiedTalmud >build.log 2>&1 || { tail -60 build.log >&2; exit 1; }
 echo "Build completed in $((SECONDS-start)) seconds" >&2
 start=$SECONDS
-# Replay the compiled modules concurrently from their imports, while the
-# exporter checks each registered declaration's name, dependencies and type.
-lake env leanchecker --verbose VerifiedTalmud >replay.log 2>&1 &
+python3 scripts/replay.py >&2 &
 checker=$!
 status=0
 python3 scripts/export.py >results.json || status=1
-wait "$checker" || { tail -60 replay.log >&2; status=1; }
+wait "$checker" || status=1
 [[ $status == 0 ]] || exit 1
-count=$(grep -c '^replaying VerifiedTalmud' replay.log)
-expected=$(find VerifiedTalmud -name '*.lean' | wc -l)
-[[ "$count" -eq $((expected+1)) ]] || { echo "Unexpected replay count $count" >&2; exit 1; }
-echo "Replayed $count modules and audited statements in $((SECONDS-start)) seconds" >&2
+echo "Replay and statement audit completed in $((SECONDS-start)) seconds" >&2
+mv .lake "$base/cache"
 cat results.json
-# Only discard our own disposable build products after a successful audit.
-rm -rf .lake
 REMOTE
