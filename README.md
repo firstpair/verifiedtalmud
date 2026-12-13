@@ -87,8 +87,14 @@ fresh replay for the check from an empty environment. The optional
 
 Lake supplies the transitive imports through each module’s setup file.
 The host caches successful replays using the source, compiled object,
-Lake dependency hash, toolchain version and every imported module’s
-signature. The root accepts imports only. Unregistered source files fail
+Lake dependency hash, toolchain version, both replay scripts and every
+imported module’s signature. When the compiled imports are exactly the
+standard Init pair and Catalog, parallel jobs share a single immutable
+import environment. Each job replays just its own declarations from that
+base. A different import list, different flags or a split object file
+selects the toolchain’s per-module checker.
+
+The root accepts imports only. Unregistered source files fail
 the check. Run `python3 scripts/test_replay.py` to exercise updates to a
 shared premise, a leaf and an invalidated proof in a disposable library.
 

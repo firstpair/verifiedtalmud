@@ -44,7 +44,9 @@ def inputs():
         trace = json.loads(obj.with_suffix(".trace").read_text())
         signatures[name] = [digest(source), digest(obj.with_suffix(".olean")), trace["depHash"]]
     version = subprocess.check_output(["lean", "--version"], text=True).strip()
-    return signatures, imports, version
+    # Results from another checker implementation must not satisfy this run.
+    checker = Path(__file__).with_name("ReplaySelected.lean")
+    return signatures, imports, (version, digest(checker), digest(Path(__file__)))
 
 
 def keys(signatures, imports, version):
