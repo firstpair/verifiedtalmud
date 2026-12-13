@@ -30,4 +30,21 @@ theorem unique (k : Kind) (h : interpretation «rava» k) (f g : Kind → Prop)
   intro i
   cases i <;> grind
 
+/-- Test the proposed negative clause against an arbitrary mammal rule.
+Jacob's objection arises precisely when this negative clause would deny
+impurity to a mammal already included by that rule. -/
+theorem objection (s : Person) (k : Kind) (h : interpretation s k) :
+    (∀ f : Kind → Prop, f .mammal → f k) ↔ s = «rebbi-jacob-b-rebbi-abun» := by
+  constructor
+  · intro forces
+    rcases h with ⟨e,_⟩ | ⟨e,rfl⟩
+    · exact e
+    · have bad := forces (fun i => i = .mammal) rfl
+      cases bad
+  · intro hs
+    have ne : «rebbi-jacob-b-rebbi-abun» ≠ «rava» := by decide
+    have hk : k = .mammal := by unfold interpretation at h; grind
+    subst k
+    exact fun _ hf => hf
+
 end Talmud.CarcassClause
