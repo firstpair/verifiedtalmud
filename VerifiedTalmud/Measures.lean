@@ -76,8 +76,8 @@ food by a baraita timing the complete quantity from start to finish.
 MODELING: hold the aggregate food quantity fixed at half a peras.
 Use a list of times per olive-bulk and the total intervening pause.
 No numerical conversion between volume measures is assumed. -/
-def proposed (authority interpreter : Person) (limit : Nat) (parts : List Nat) : Prop :=
-  authority = «shmuel-(amora)» ∧ interpreter = «rav-pappa» ∧ ∀ t ∈ parts, t ≤ limit
+def proposed (authority reporter interpreter : Person) (limit : Nat) (parts : List Nat) : Prop :=
+  authority = «shmuel-(amora)» ∧ reporter = ravnai ∧ interpreter = «rav-pappa» ∧ ∀ t ∈ parts, t ≤ limit
 
 def combined (limit pause : Nat) (parts : List Nat) : Prop :=
   parts.sum + pause ≤ limit
@@ -96,9 +96,9 @@ private theorem bounded_part (t : Nat) (parts : List Nat) (ht : t ∈ parts) :
 
 theorem global_implies_local (limit pause : Nat) (parts : List Nat)
     (h : combined limit pause parts) :
-    proposed «shmuel-(amora)» «rav-pappa» limit parts := by
+    proposed «shmuel-(amora)» ravnai «rav-pappa» limit parts := by
   unfold combined at h
-  refine ⟨rfl, rfl, fun t ht => ?_⟩
+  refine ⟨rfl, rfl, rfl, fun t ht => ?_⟩
   have := bounded_part t parts ht
   omega
 
@@ -111,7 +111,7 @@ theorem pause_boundary (limit pause : Nat) (parts : List Nat) :
 theorem one_tick_too_long (limit x y : Nat) (rest : List Nat)
     (fits : (x :: y :: rest).sum ≤ limit) :
     let parts := x :: y :: rest
-    proposed «shmuel-(amora)» «rav-pappa» limit parts ∧
+    proposed «shmuel-(amora)» ravnai «rav-pappa» limit parts ∧
     combined limit (limit - parts.sum) parts ∧
     ¬ combined limit (limit - parts.sum + 1) parts := by
   intro parts
@@ -120,10 +120,10 @@ theorem one_tick_too_long (limit x y : Nat) (rest : List Nat)
 
 theorem no_pause_counterexample (limit : Nat) (h : 0 < limit) (rest : List Nat)
     (hr : ∀ t ∈ rest, t ≤ limit) :
-    proposed «shmuel-(amora)» «rav-pappa» limit (limit :: 1 :: rest) ∧
+    proposed «shmuel-(amora)» ravnai «rav-pappa» limit (limit :: 1 :: rest) ∧
     ¬ combined limit 0 (limit :: 1 :: rest) := by
   constructor
-  · refine ⟨rfl, rfl, fun t ht => ?_⟩
+  · refine ⟨rfl, rfl, rfl, fun t ht => ?_⟩
     simp only [List.mem_cons] at ht
     rcases ht with rfl | rfl | ht
     · omega
