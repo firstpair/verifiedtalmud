@@ -79,3 +79,8 @@ import VerifiedTalmud.Continuity
 import VerifiedTalmud.Absence
 import VerifiedTalmud.Flood
 import VerifiedTalmud.Patriarchs
+import VerifiedTalmud.FastOrder
+import VerifiedTalmud.JerusalemPrayer
+import VerifiedTalmud.Assembly
+import VerifiedTalmud.Fields
+import VerifiedTalmud.Invitation
