@@ -1,0 +1,30 @@
+import VerifiedTalmud.Catalog
+/-! 3:1:11. If reduction either helps or harms and this is the deciding test, the rulings in Rabbi Yishmael’s account force opposite classifications for hot water and eggs. A shared test based on beneficial reduction yields different decisions precisely when the foods differ in that respect. -/
+namespace Talmud.YishmaelsEggsAndHotWater
+open Catalog
+
+def words : List String := ["חָזְרוּ", "לוֹמַר.", "תַּבְשִׁיל", "שֶׁהוּא", "מִצְטַמֵּק", "וְיָפֶה", "לוֹ", "אָסוּר.", "תַּבְשִׁיל", "שֶׁהוּא", "מִצְטַמֵּק", "וְרַע", "לוֹ", "מוּתָּר.", "אֵי", "זֶהוּ", "תַּבְשִׁיל", "שֶׁהוּא", "מִצְטַמֵּק", "וְיָפֶה", "לוֹ.", "כְּגוֹן", "אַכְּרוּב", "וַאֲפוּנִים", "וּבָשָׂר", "טָרוּף.", "אָמַר", "רִבִּי", "תַּנְחוּם", "בַּר", "עִילַּאי.", "אַף", "רָאשֵׁי", "לִפְתּוֹת", "וְרָאשֵׁי", "קֱפַלוֹטוֹת", "עָשׂוּ", "אוֹתָן", "כְּתַבְשִׁיל", "שֶׁהוּא", "מִצְטַמֵּק", "וְיָפֶה", "לוֹ.", "בֵּצִים", "מַה", "הֵן.", "רִבִּי", "יוֹסֵי", "בְשֵׁם", "רִבִּי", "יִשְׁמָעֵאל", "בֵּירִבִּי", "יוֹסֵי.", "אַבָּא", "עָלָה", "לְבֵיתוֹ", "וּמָצָא", "שָׁם", "חַמִּין", "וְהִתִּיר.", "בֵּצִים", "וְאָסַר.", "רִבִּי", "שְׁמוּאֵל", "בַּר", "נָתָן", "בְּשֵׁם", "רִבִּי", "חָמָא", "בַר", "חֲנִינָה.", "אֲנִי", "וְאַבָּא", "עָלִינוּ", "לְחַמַּת", "גָּדֵר", "וְהֵבִיאוּ", "לְפָנֵינוּ", "בֵצִים", "קְטַנִּים", "כְּחוּזַרָרִין", "וְטַעֲמָן", "יָפֶה", "כְפִנְקְרֵיסִין."]
+
+def allowed (improves : Bool) := !improves
+
+def inPassage (p : Person) : Bool :=
+  if p = «rabbi-yishmael-b-yose» then decide ((words.drop 49).take 4 = ["רִבִּי", "יִשְׁמָעֵאל", "בֵּירִבִּי", "יוֹסֵי."]) else
+  false
+
+theorem textualCase (water eggs : Bool) :
+    (inPassage «rabbi-yishmael-b-yose» = true ∧
+     (words.drop 2).take 12 = ["תַּבְשִׁיל", "שֶׁהוּא", "מִצְטַמֵּק", "וְיָפֶה", "לוֹ", "אָסוּר.", "תַּבְשִׁיל", "שֶׁהוּא", "מִצְטַמֵּק", "וְרַע", "לוֹ", "מוּתָּר."] ∧
+     (words.drop 58).take 4 = ["חַמִּין", "וְהִתִּיר.", "בֵּצִים", "וְאָסַר."]) ∧
+    ((allowed water = true ∧ allowed eggs = false) ↔ water = false ∧ eggs = true) := by
+  refine ⟨by decide, ?_⟩
+  cases water <;> cases eggs <;> decide
+
+theorem consequence (x y : Bool) :
+    (inPassage «rabbi-yishmael-b-yose» = true ∧
+     (words.drop 43).take 3 = ["בֵּצִים", "מַה", "הֵן."] ∧
+     (words.drop 60).take 2 = ["בֵּצִים", "וְאָסַר."]) ∧
+    (allowed x ≠ allowed y ↔ x ≠ y) := by
+  refine ⟨by decide, ?_⟩
+  cases x <;> cases y <;> decide
+
+end Talmud.YishmaelsEggsAndHotWater
