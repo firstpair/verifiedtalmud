@@ -3,7 +3,7 @@ import VerifiedTalmud.Catalog
 namespace Talmud.UnloadingSpace
 open Catalog
 
-/- SOURCE: Bava Batra 11b:1.
+/- SOURCE: Bava Batra 11b:2-4.
 MODELING: Label the coop, half-roofed house and ordinary open portico by the authorities answering the questions. On these cases test whether either lack of unloading need or availability of inside space suffices to deny a separate allowance. Distinguish the ordinary portico from the baraita’s special case. -/
 
 def needs (p : Person) := p ≠ «rabbi-yannai»

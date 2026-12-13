@@ -1,7 +1,7 @@
 import VerifiedTalmud.Catalog
 
 /-!
-SOURCE: Arakhin 17a:11. Rabbi distinguishes valuing a wealthy man from matching his existing undertaking.
+SOURCE: Arakhin 17a:12. Rabbi distinguishes valuing a wealthy man from matching his existing undertaking.
 MODEL: Fix the wealthy subject and poor speaker. Compare a priest's reduced assessment with the full fixed valuation.
 -/
 namespace Talmud.EchoedValuation

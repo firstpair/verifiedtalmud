@@ -1,7 +1,7 @@
 import VerifiedTalmud.Catalog
 
 /-!
-SOURCE: Nazir 15b:2. The proposal that Abba Shaul’s seventh day supplies a precedent for Rav is challenged on the distinction between rabbinic and Torah obligations.
+SOURCE: Nazir 15b:1-3. The proposal that Abba Shaul’s seventh day supplies a precedent for Rav is challenged on the distinction between rabbinic and Torah obligations.
 MODEL: Grant the suggested overlap in mourning. A bridge premise transfers it to naziriteship.
 -/
 namespace Talmud.MourningAnalogy

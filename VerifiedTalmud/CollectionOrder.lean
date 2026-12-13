@@ -1,7 +1,7 @@
 import VerifiedTalmud.Catalog
 
 /-!
-SOURCE: Pesachim 113a:7. Rav to his son on receiving payment before delivery, continuing :6.
+SOURCE: Pesachim 113a:6-7. Rav to his son on receiving payment before delivery, continuing :6.
 MODEL: Model the advice as strict precedence of completion times, excluding simultaneous exchange for this test.
 -/
 namespace Talmud.CollectionOrder

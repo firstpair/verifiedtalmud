@@ -1,7 +1,7 @@
 import VerifiedTalmud.Catalog
 
 /-!
-SOURCE: Sukkah 14a:13. Pappa clarifies Shmuel's reading against Rav’s account in :11.
+SOURCE: Sukkah 14a:11-13. Pappa clarifies Shmuel's reading against Rav’s account in :11.
 MODEL: Classify the width where the tannaitic disagreement applies, separately from the common ruling.
 -/
 namespace Talmud.BoardDisputeBands
