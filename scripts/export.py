@@ -45,8 +45,7 @@ def statements():
             yield row
 
 
-def check(names):
-    subprocess.run(["lake", "build", "VerifiedTalmud"], cwd=ROOT, stdout=sys.stderr, check=True)
+def check_built(names):
     with TemporaryDirectory() as tmp:
         path = Path(tmp) / "names"
         path.write_text("".join(name + "\n" for name in names), encoding="utf-8")
@@ -83,10 +82,16 @@ def enrich(row, record):
 
 
 def main():
+    subprocess.run(["lake", "build", "VerifiedTalmud"], cwd=ROOT, stdout=sys.stderr, check=True)
+    export_built()
+
+
+def export_built():
+    """Audit the current build after the caller has successfully built this revision."""
     rows = list(statements())
     if not rows:
         raise ValueError("No statements registered")
-    records = check([row["theorem"] for row in rows])
+    records = check_built([row["theorem"] for row in rows])
     result = [enrich(row, record) for row, record in zip(rows, records, strict=True)]
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
