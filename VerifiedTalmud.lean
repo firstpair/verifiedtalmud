@@ -84,3 +84,16 @@ import VerifiedTalmud.JerusalemPrayer
 import VerifiedTalmud.Assembly
 import VerifiedTalmud.Fields
 import VerifiedTalmud.Invitation
+import VerifiedTalmud.BookOrder
+import VerifiedTalmud.Completion
+import VerifiedTalmud.EarlyDisputes
+import VerifiedTalmud.Hezekiah
+import VerifiedTalmud.Job
+import VerifiedTalmud.Josiah
+import VerifiedTalmud.PropheticCounts
+import VerifiedTalmud.Succession
+import VerifiedTalmud.Precedence
+import VerifiedTalmud.Provision
+import VerifiedTalmud.Contributions
+import VerifiedTalmud.JerusalemEstates
+import VerifiedTalmud.Psalmists
