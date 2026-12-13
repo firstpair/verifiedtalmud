@@ -1,7 +1,6 @@
 # Verified Talmud: a prototype
 
-A fragment of Talmudic civil law, formalized in Lean 4, with machine-checked
-theorems about it.
+Selected disputes and inferences from the Mishnah and both Talmuds, formalized in Lean 4.
 
 ## The fragment
 
@@ -14,6 +13,37 @@ The laws of damage caused by one's property, from tractate Bava Kamma
 | `VerifiedTalmud/Payment.lean` | Amounts; a tam pays only "from its body"; the worked examples of Mishnah 3:9 |
 | `VerifiedTalmud/Muad.lean` | How an ox becomes muad: Rabbi Meir against Rabbi Yehuda |
 | `VerifiedTalmud/KalVachomer.lean` | Kal vachomer and dayo: Rabbi Tarfon against the Sages, and the case of Miriam |
+
+Other groups include the following.
+
+| Modules | Questions |
+| --- | --- |
+| Shema, Morning, Posture, David, Prayer, Doubt | Recitation windows, night watches, requirements and disagreements about prayer |
+| Garment, Deposits, Ketubot | Division, competing claims and obligations |
+| Pesachim, WitnessTime, Seder | Deadlines, discrepancies in testimony and the order of observance |
+| Hanukkah, Twilight, NewYear, Rain, Sukkah | Festivals, time boundaries and calendars |
+| Vessels, Hallel | Competing readings of the comparison with gold and the schedule of praise in Arakhin |
+| RestInterval, FinalMonth | Elapsed time, night and day, and competing intervals in Jerusalem Niddah 4:4–5 |
+| Peah, Sheaves, Mixtures, Terumot, Shekalim | Gleanings, agricultural quantities and contributions |
+| Inheritance, Neighbors, Price, Proclamation | Inheritance shares, distances, price discrepancies and lost property |
+| Boundaries, Beitzah, Shofar, Megillah, Yoma | Travel limits, sound sequences, reading dates and service order |
+| Nazir, VowTime | Elapsed days, repeated terms and the language of vows |
+| Lots, Courts | Moses’ lotteries and competing derivations of panel sizes |
+
+The models record their assumptions and omissions in source comments.
+
+## Names and statements
+
+`Person.lean` gives participants stable keys. `Catalog.lean` exports one value per Talmud.name entry. `Attribution.lean` relates named authorities to the opinions modeled in Bava Kamma. Here is an example for the Lean REPL.
+
+```lean
+import VerifiedTalmud
+open Talmud
+#check Catalog.«rabbi-meir»
+#check BavaKamma.rule_for_person Catalog.«rabbi-meir» (Or.inl rfl)
+```
+
+Run `python3 scripts/export.py > statements.json` to rebuild and export the registered declarations. Lean resolves each theorem and checks its axiom dependencies. The export records named Person constants in each theorem type as direct links. The English summaries and associations with sources and names are editorial. See [the extension guide](EXTENDING.md) for the passage workflow.
 
 ## Conventions
 
@@ -31,7 +61,11 @@ Lean 4.35.0, no dependencies (no Mathlib).
 
     lake build
 
-The build has no errors, no warnings and no `sorry`.
+For a second check, replay the declarations and their imports into a fresh Lean kernel environment.
+
+    lake env leanchecker --fresh --verbose VerifiedTalmud
+
+The exporter separately restricts axiom dependencies for every registered theorem. Neither check establishes the interpretation of a source passage.
 
 ## Caveats
 
