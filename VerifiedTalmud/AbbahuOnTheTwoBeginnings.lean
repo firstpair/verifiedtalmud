@@ -12,7 +12,7 @@ def reconciles (d : Stage → Bool) :=
   d .canopyStart = false ∧ d .canopyEnd = true ∧ d .unionStart = true ∧ d .unionEnd = true
 
 def inPassage (p : Person) : Bool :=
-  if p = «ravina-(i)» then decide ((words.drop 2).take 1 = ["רבין"]) else
+  if p = «ravin» then decide ((words.drop 2).take 1 = ["רבין"]) else
   if p = «rabbi-shimon-b-pazzi» then decide ((words.drop 4).take 4 = ["רבי", "שמעון", "בן", "פזי"]) else
   if p = «rabbi-yehoshua-b-levi» then decide ((words.drop 9).take 4 = ["רבי", "יהושע", "בן", "לוי"]) else
   if p = «bar-kappara» then decide ((words.drop 14).take 2 = ["בר", "קפרא"]) else
@@ -21,7 +21,7 @@ def inPassage (p : Person) : Bool :=
   false
 
 theorem textualCase (f : Stage → Bool) :
-    (inPassage «ravina-(i)» = true ∧
+    (inPassage «ravin» = true ∧
      inPassage «rabbi-shimon-b-pazzi» = true ∧
      inPassage «rabbi-yehoshua-b-levi» = true ∧
      inPassage «bar-kappara» = true ∧
@@ -36,7 +36,7 @@ theorem textualCase (f : Stage → Bool) :
   cases s <;> simp [a,b,c,d]
 
 theorem consequence (f : Stage → Bool) :
-    (inPassage «ravina-(i)» = true ∧
+    (inPassage «ravin» = true ∧
      inPassage «rabbi-shimon-b-pazzi» = true ∧
      inPassage «rabbi-yehoshua-b-levi» = true ∧
      inPassage «bar-kappara» = true ∧

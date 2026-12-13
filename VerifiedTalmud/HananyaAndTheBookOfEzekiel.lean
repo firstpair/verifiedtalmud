@@ -1,5 +1,5 @@
 import VerifiedTalmud.Catalog
-/-! 13b:8. Rav Yehuda reports Rav’s praise of Ḥananya. In a model of the stated counterfactual, resolving the apparent contradiction changes whether the book would be set aside exactly when a conflict was perceived. The report gives three hundred jars and no daily rate. In a constant-use calculation at any fixed rate the balance after two intervals equals the balance after deducting the combined use. The narrative alone does not determine a duration. -/
+/-! 13b:8. Rav Yehuda reports Rav’s praise of Ḥananya. In a model of the stated counterfactual, resolving the apparent contradiction changes whether the book would be set aside exactly when a conflict was perceived. Rav’s account gives the supply of oil but no rate of use. Even assuming that all three hundred jars were used up, one jar a day would last twice as long as two jars a day. These illustrative rates give different durations for the same supply. -/
 namespace Talmud.HananyaAndTheBookOfEzekiel
 open Catalog
 
@@ -26,14 +26,14 @@ theorem textualCase (c : Bool) :
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 
-theorem consequence (r a b : Nat) :
+theorem consequence (a b : Nat) :
     (inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav» = true ∧
      inPassage «hananyah-b-hizkiyah-b-garon» = true ∧
      inPassage «ezekiel» = true ∧
      (words.drop 26).take 6 = ["העלו", "לו", "ג'", "מאות", "גרבי", "שמן"] ∧
      (words.drop 32).take 3 = ["וישב", "בעלייה", "ודרשן:"]) ∧
-    (300 - (a*r + b*r) = (300 - a*r) - b*r) := by
+    (a * 1 = 300 → b * 2 = 300 → a = 2 * b ∧ a ≠ b ∧ b = 150) := by
   refine ⟨by decide, ?_⟩
   omega
 
