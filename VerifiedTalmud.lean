@@ -51,3 +51,11 @@ import VerifiedTalmud.Coins
 import VerifiedTalmud.Demai
 import VerifiedTalmud.MoedKatan
 import VerifiedTalmud.Taanit
+import VerifiedTalmud.Testimony
+import VerifiedTalmud.Yevamot
+import VerifiedTalmud.Orlah
+import VerifiedTalmud.FestivalDays
+import VerifiedTalmud.Ephod
+import VerifiedTalmud.Property
+import VerifiedTalmud.FirstFruits
+import VerifiedTalmud.JerusalemCalendar
