@@ -67,3 +67,7 @@ import VerifiedTalmud.SabbathTimes
 import VerifiedTalmud.FirstbornDues
 import VerifiedTalmud.Consecration
 import VerifiedTalmud.Counting
+import VerifiedTalmud.ServiceOrder
+import VerifiedTalmud.BavliDamages
+import VerifiedTalmud.Shelter
+import VerifiedTalmud.Blessing
