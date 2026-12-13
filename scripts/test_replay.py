@@ -30,7 +30,7 @@ with TemporaryDirectory() as temp:
     check(0)
     write("Shared", "def value : Nat := 2")
     check(3)
-    assert set((work / "replay.log").read_text().splitlines()) == {
+    assert set((work / ".lake/build/replay.log").read_text().splitlines()) == {
         "replaying VerifiedTalmud." + m for m in ["Shared","FromShared","Further"]}
     check(0)
     write("Further", "import VerifiedTalmud.FromShared\ntheorem lower : 2 ≤ copy := by decide")

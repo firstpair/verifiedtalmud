@@ -64,11 +64,11 @@ def replay():
     selected = BUILD / "replay-names"
     selected.write_text("".join(name + "\n" for name in pending))
     checker = Path(__file__).with_name("ReplaySelected.lean")
-    with Path("replay.log").open("w") as stream:
+    with (BUILD / "replay.log").open("w") as stream:
         subprocess.run(["lake", "env", "lean", str(checker)],
                        env={**os.environ, "VERIFIED_REPLAY_NAMES": str(selected)},
                        stdout=stream, check=True)
-    checked = {line.removeprefix("replaying ") for line in Path("replay.log").read_text().splitlines()
+    checked = {line.removeprefix("replaying ") for line in (BUILD / "replay.log").read_text().splitlines()
                if line.startswith("replaying ")}
     if checked != expected:
         raise RuntimeError(f"Unexpected replay set: {checked ^ expected}")
