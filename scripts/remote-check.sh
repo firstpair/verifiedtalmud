@@ -10,9 +10,11 @@ ssh_options=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10)
 remote=$(ssh "${ssh_options[@]}" "$host" 'umask 077; mkdir -p "$HOME/.cache/verifiedtalmud" && cd "$HOME/.cache/verifiedtalmud" && mktemp -d check.XXXXXXXX')
 [[ $remote =~ ^check\.[a-zA-Z0-9]+$ ]] || exit 1
 echo "Checking $rev on $host in ~/.cache/verifiedtalmud/$remote" >&2
-git archive "$rev" VerifiedTalmud VerifiedTalmud.lean statements lake-manifest.json lakefile.toml lean-toolchain scripts/export.py scripts/Export.lean scripts/replay.py |
+git archive "$rev" VerifiedTalmud VerifiedTalmud.lean statements lake-manifest.json lakefile.toml lean-toolchain scripts/export.py scripts/Export.lean scripts/replay.py scripts/ReplaySelected.lean |
   ssh "${ssh_options[@]}" "$host" "cd ~/.cache/verifiedtalmud/$remote && tar -xf -"
-ssh "${ssh_options[@]}" "$host" "cd ~/.cache/verifiedtalmud/$remote && /bin/bash -se" <<'REMOTE'
+fresh=0
+if [[ ${3:-} == --fresh ]]; then fresh=1; fi
+ssh "${ssh_options[@]}" "$host" "cd ~/.cache/verifiedtalmud/$remote && FRESH=$fresh /bin/bash -se" <<'REMOTE'
 set -euo pipefail
 export PATH="$HOME/.elan/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
 export LEAN_NUM_THREADS=$(sysctl -n hw.logicalcpu)
@@ -34,10 +36,18 @@ start=$SECONDS
 python3 scripts/replay.py >&2 &
 checker=$!
 status=0
+if [[ "$FRESH" == 1 ]]; then
+    lake env leanchecker --fresh --verbose VerifiedTalmud >fresh.log 2>&1 &
+    fresh_job=$!
+fi
 python3 scripts/export.py >results.json || status=1
 wait "$checker" || status=1
+echo "Replay and statement audit took $((SECONDS-start)) seconds" >&2
+if [[ "$FRESH" == 1 ]]; then
+    wait "$fresh_job" || { tail -30 fresh.log >&2; status=1; }
+    echo "Including fresh replay: $((SECONDS-start)) seconds" >&2
+fi
 [[ $status == 0 ]] || exit 1
-echo "Replay and statement audit completed in $((SECONDS-start)) seconds" >&2
 mv .lake "$base/cache"
 cat results.json
 REMOTE

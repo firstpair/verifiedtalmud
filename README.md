@@ -72,16 +72,25 @@ The exporter separately restricts axiom dependencies for every registered theore
 With SSH access, the pinned Lean toolchain and Python 3.10 or later on
 the other Mac, run the following from this checkout.
 
-    scripts/remote-check.sh morrobay HEAD > .lake/remote.json
+    mkdir -p .lake
+    scripts/remote-check.sh morrobay HEAD --fresh > .lake/remote.json
     cmp .lake/remote.json ../talmudname/public/statements.json
 
 The script sends just the build inputs and statement dossiers from the chosen
 commit. It excludes uncommitted edits. The remote host builds from source
-with all logical CPUs available, replays each module against its imports and
+with all logical CPUs available, replays changed modules against their imports and
 runs the axiom and name audit concurrently. Each run uses a private directory
 under `~/.cache/verifiedtalmud` and retains its logs. The comparison assumes
 the site register was generated from the same proof sources. Keep the separate
-fresh replay above for the check from an empty environment.
+fresh replay for the check from an empty environment. The optional
+`--fresh` argument runs it concurrently on the remote Mac.
+
+Lake supplies the transitive imports through each module’s setup file.
+The host caches successful replays using the source, compiled object,
+Lake dependency hash, toolchain version and every imported module’s
+signature. The root accepts imports only. Unregistered source files fail
+the check. Run `python3 scripts/test_replay.py` to exercise updates to a
+shared premise, a leaf and an invalidated proof in a disposable library.
 
 ## Caveats
 

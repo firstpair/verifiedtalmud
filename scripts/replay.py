@@ -6,6 +6,7 @@ the full fresh replay as an independent publication check.
 """
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -59,11 +60,13 @@ def replay():
     print(f"{len(pending)} modules need replay, {len(current)-len(pending)} reused", file=sys.stderr)
     if not pending:
         return
-    full = len(pending) > 128
-    targets = [ROOT] if full else pending
-    expected = set(current) | {ROOT} if full else set(pending)
+    expected = set(pending)
+    selected = BUILD / "replay-names"
+    selected.write_text("".join(name + "\n" for name in pending))
+    checker = Path(__file__).with_name("ReplaySelected.lean")
     with Path("replay.log").open("w") as stream:
-        subprocess.run(["lake", "env", "leanchecker", "--verbose", *targets],
+        subprocess.run(["lake", "env", "lean", str(checker)],
+                       env={**os.environ, "VERIFIED_REPLAY_NAMES": str(selected)},
                        stdout=stream, check=True)
     checked = {line.removeprefix("replaying ") for line in Path("replay.log").read_text().splitlines()
                if line.startswith("replaying ")}
