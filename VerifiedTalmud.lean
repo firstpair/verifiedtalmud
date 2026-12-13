@@ -71,3 +71,11 @@ import VerifiedTalmud.ServiceOrder
 import VerifiedTalmud.BavliDamages
 import VerifiedTalmud.Shelter
 import VerifiedTalmud.Blessing
+import VerifiedTalmud.Teaching
+import VerifiedTalmud.Allotments
+import VerifiedTalmud.RoyalYears
+import VerifiedTalmud.Matriarchs
+import VerifiedTalmud.Continuity
+import VerifiedTalmud.Absence
+import VerifiedTalmud.Flood
+import VerifiedTalmud.Patriarchs

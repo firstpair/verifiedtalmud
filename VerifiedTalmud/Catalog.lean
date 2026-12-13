@@ -490,6 +490,7 @@ def «metushelach» : Person := ⟨"metushelach"⟩
 def «micah» : Person := ⟨"micah"⟩
 def «midian» : Person := ⟨"midian"⟩
 def «mikhal» : Person := ⟨"mikhal"⟩
+def «milcah-daughter-of-zelophehad» : Person := ⟨"milcah-daughter-of-zelophehad"⟩
 def «milcah» : Person := ⟨"milcah"⟩
 def «minyamin-b-ihi» : Person := ⟨"minyamin-b-ihi"⟩
 def «miriam» : Person := ⟨"miriam"⟩
