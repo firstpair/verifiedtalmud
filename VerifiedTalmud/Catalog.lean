@@ -1750,4 +1750,6 @@ def «zimri» : Person := ⟨"zimri"⟩
 def «חוניו» : Person := ⟨"חוניו"⟩
 def «hanina-son-of-rabbi-hillel» : Person := ⟨"hanina-son-of-rabbi-hillel"⟩
 def «hefa-brother-of-abime» : Person := ⟨"hefa-brother-of-abime"⟩
+def «hova-wife-of-rav-huna» : Person := ⟨"hova-wife-of-rav-huna"⟩
+def «zipporah» : Person := ⟨"zipporah"⟩
 end Talmud.Catalog
