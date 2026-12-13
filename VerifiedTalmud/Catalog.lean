@@ -1665,6 +1665,7 @@ def «tzelelponit» : Person := ⟨"tzelelponit"⟩
 def «zelophehad» : Person := ⟨"zelophehad"⟩
 def «ulla» : Person := ⟨"ulla"⟩
 def «ulla-b-qoshav» : Person := ⟨"ulla-b-qoshav"⟩
+def «ulla-bar-yishmael» : Person := ⟨"ulla-bar-yishmael"⟩
 def «ulla-of-the-city-of-biraa» : Person := ⟨"ulla-of-the-city-of-biraa"⟩
 def «uriah» : Person := ⟨"uriah"⟩
 def «uriah-hacohen» : Person := ⟨"uriah-hacohen"⟩
