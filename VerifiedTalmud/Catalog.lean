@@ -929,6 +929,7 @@ def «rabbi-assi» : Person := ⟨"rabbi-assi"⟩
 def «rav-avidan» : Person := ⟨"rav-avidan"⟩
 def «rav-avira» : Person := ⟨"rav-avira"⟩
 def «rav-aviya-the-elder» : Person := ⟨"rav-aviya-the-elder"⟩
+def «rav-bar-sherevya» : Person := ⟨"rav-bar-sherevya"⟩
 def «rav-berona» : Person := ⟨"rav-berona"⟩
 def «rav-beva» : Person := ⟨"rav-beva"⟩
 def «rav-bivi» : Person := ⟨"rav-bivi"⟩
