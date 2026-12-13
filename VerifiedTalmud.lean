@@ -59,3 +59,11 @@ import VerifiedTalmud.Ephod
 import VerifiedTalmud.Property
 import VerifiedTalmud.FirstFruits
 import VerifiedTalmud.JerusalemCalendar
+import VerifiedTalmud.JerusalemPayments
+import VerifiedTalmud.Harvest
+import VerifiedTalmud.Enclosures
+import VerifiedTalmud.TempleSong
+import VerifiedTalmud.SabbathTimes
+import VerifiedTalmud.FirstbornDues
+import VerifiedTalmud.Consecration
+import VerifiedTalmud.Counting
