@@ -67,6 +67,22 @@ For a second check, replay the declarations and their imports into a fresh Lean 
 
 The exporter separately restricts axiom dependencies for every registered theorem. Neither check establishes the interpretation of a source passage.
 
+### Parallel check on a second Mac
+
+With SSH access, the pinned Lean toolchain and Python 3.10 or later on
+the other Mac, run the following from this checkout.
+
+    scripts/remote-check.sh morrobay HEAD > .lake/remote.json
+    cmp .lake/remote.json ../talmudname/public/statements.json
+
+The script sends just the build inputs and statement dossiers from the chosen
+commit. It excludes uncommitted edits. The remote host builds from source
+with all logical CPUs available, replays each module against its imports and
+runs the axiom and name audit concurrently. Each run uses a private directory
+under `~/.cache/verifiedtalmud` and retains its logs. The comparison assumes
+the site register was generated from the same proof sources. Keep the separate
+fresh replay above for the check from an empty environment.
+
 ## Caveats
 
 * Mishnah references were checked against Sefaria's text.  Gemara page
