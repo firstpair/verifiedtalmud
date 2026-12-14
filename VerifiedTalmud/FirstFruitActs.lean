@@ -29,12 +29,12 @@ theorem unsupportedConverse :
   exact ⟨False, True, fun h => h.1, fun h => h.1, trivial⟩
 
 def ground (reporter : Person) (universal repeated : Prop) :=
-  (reporter = «rebbi-jacob-b-ada» ∧ universal) ∨
+  (reporter = «rabbi-yaakov-b-acha» ∧ universal) ∨
   (reporter = «rabbi-tanhuma-b-abba» ∧ repeated)
 
 theorem groundsSeparate (u r : Prop) :
-    (ground «rebbi-jacob-b-ada» u r ↔ ground «rabbi-tanhuma-b-abba» u r) ↔
+    (ground «rabbi-yaakov-b-acha» u r ↔ ground «rabbi-tanhuma-b-abba» u r) ↔
       (u ↔ r) := by
-  simp [ground, «rebbi-jacob-b-ada», «rabbi-tanhuma-b-abba»]
+  simp [ground, «rabbi-yaakov-b-acha», «rabbi-tanhuma-b-abba»]
 
 end Talmud.FirstFruitActs

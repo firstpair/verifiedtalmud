@@ -24,7 +24,7 @@ theorem distinguishLeader {I : Type} [Nonempty I] (t : I → Nat) (start : Nat) 
   exact Nat.lt_irrefl _ this
 
 def inquiry (subject : Person) (occurred assumed confirmed : Prop) :=
-  (subject = «rebbi-dositheos» ∨ subject = «rebbi-crispus») ∧
+  (subject = «rabbi-dosa» ∨ subject = «rebbi-crispus») ∧
     occurred ∧ assumed ∧ ¬ confirmed
 
 theorem inferenceFails (subject : Person) (p a c : Prop) (h : inquiry subject p a c) :
@@ -33,10 +33,10 @@ theorem inferenceFails (subject : Person) (p a c : Prop) (h : inquiry subject p 
 
 theorem bothInquiries (subject : Person) :
     (∀ approve : Person → Prop,
-      inquiry «rebbi-dositheos» True True (approve «rebbi-dositheos») →
+      inquiry «rabbi-dosa» True True (approve «rabbi-dosa») →
       inquiry «rebbi-crispus» True True (approve «rebbi-crispus») →
       ¬ approve subject) ↔
-    subject = «rebbi-dositheos» ∨ subject = «rebbi-crispus» := by
+    subject = «rabbi-dosa» ∨ subject = «rebbi-crispus» := by
   constructor
   · intro rule
     apply Classical.byContradiction

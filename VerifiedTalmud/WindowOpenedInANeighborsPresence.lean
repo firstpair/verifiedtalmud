@@ -1,5 +1,5 @@
 import VerifiedTalmud.Catalog
-/-! 3:10:3–4. The first flag marks that he stood there and the second that he can say he only wanted to amuse himself. The catalog also has rebbi-jacob-b-ada with the same Hebrew name. The first flag marks a window that can establish a right of possession and the second an opening of a drill hole. -/
+/-! 3:10:3–4. The first flag marks that he stood there and the second that he can say he only wanted to amuse himself. A second catalog entry with the same Hebrew name has been merged into this one. The first flag marks a window that can establish a right of possession and the second an opening of a drill hole. -/
 namespace Talmud.WindowOpenedInANeighborsPresence
 open Catalog
 

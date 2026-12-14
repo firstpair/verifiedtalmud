@@ -10,25 +10,25 @@ namespace Talmud.RoofLayers
 open Catalog
 
 def covering (reporter : Person) (laundry : Prop) (medium heavy cost : Nat) : Prop :=
-  (reporter = «rebbi-jacob-b-ada» ∧ cost = heavy) ∨
+  (reporter = «rabbi-yaakov-b-acha» ∧ cost = heavy) ∨
   (reporter = «rabbi-abahu» ∧ ((laundry ∧ cost = heavy) ∨ (¬laundry ∧ cost = medium)))
 
 theorem agreement (l : Prop) (m h a b : Nat)
-    (ha : covering «rebbi-jacob-b-ada» l m h a)
+    (ha : covering «rabbi-yaakov-b-acha» l m h a)
     (hb : covering «rabbi-abahu» l m h b) :
     a = b ↔ l ∨ m = h := by
-  simp [covering, «rebbi-jacob-b-ada», «rabbi-abahu»] at ha hb
+  simp [covering, «rabbi-yaakov-b-acha», «rabbi-abahu»] at ha hb
   grind
 
 def split (reporter : Person) (logs planks top lower upper : Nat) : Prop :=
   reporter = «rebbi-justus» ∧ lower = logs + planks ∧ upper = top
 
 theorem burden (x y m h a b u v : Nat) (l : Prop) (premium : m < h)
-    (ha : covering «rebbi-jacob-b-ada» l m h a)
+    (ha : covering «rabbi-yaakov-b-acha» l m h a)
     (hb : covering «rabbi-abahu» l m h b)
     (s : split «rebbi-justus» x y a u v) :
     u + v - (x + y + b) = if m = b then h - m else 0 := by
-  simp [covering, «rebbi-jacob-b-ada», «rabbi-abahu»] at ha hb
+  simp [covering, «rabbi-yaakov-b-acha», «rabbi-abahu»] at ha hb
   unfold split at s
   split <;> grind
 
