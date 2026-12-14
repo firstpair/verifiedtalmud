@@ -10,12 +10,12 @@ def words : List String := paragraph3 ++ paragraph4
 abbrev movable (stock prepared : Bool) := !stock || prepared
 
 def inPassage (p : Person) : Bool :=
-  if p = «ravina-(i)» then decide ((words.drop 4).take 1 = ["רבין"]) else
+  if p = «ravin» then decide ((words.drop 4).take 1 = ["רבין"]) else
   if p = «rabi» then decide ((words.drop 11).take 3 = ["אמר", "רבי", "לא"]) else
   false
 
 theorem textualCase (s : Bool) :
-    (inPassage «ravina-(i)» = true ∧
+    (inPassage «ravin» = true ∧
      inPassage «rabi» = true ∧
      (words.drop 13).take 11 = ["לא", "שנו", "אלא", "שלא", "יחדן", "להטמנה", "אבל", "יחדן", "להטמנה", "מטלטלין", "אותן"]) ∧
     (movable s true = true) := by
@@ -23,7 +23,7 @@ theorem textualCase (s : Bool) :
   cases s <;> decide
 
 theorem consequence (p : Bool) :
-    (inPassage «ravina-(i)» = true ∧
+    (inPassage «ravin» = true ∧
      inPassage «rabi» = true ∧
      (words.drop 39).take 8 = ["ואם", "התקינן", "בעל", "הבית", "להשתמש", "בהן", "מטלטלין", "אותן"]) ∧
     (movable true p = true ↔ p = true) := by

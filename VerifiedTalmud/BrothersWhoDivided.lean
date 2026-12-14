@@ -16,7 +16,7 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 4).take 3 = ["רבי", "יוחנן", "האחין"]) else
   if p = «rav-hoshaya» then decide ((words.drop 15).take 2 = ["רב", "הושעיא"]) else
   if p = «rav-sheshet» then decide ((words.drop 34).take 2 = ["רב", "ששת"]) else
-  if p = «ravina-(i)» then decide ((words.drop 62).take 1 = ["רבין"]) else
+  if p = «ravin» then decide ((words.drop 62).take 1 = ["רבין"]) else
   if p = «rabbi-elazar-b-shamua» then decide ((words.drop 72).take 4 = ["רבי", "אלעזר", "בן", "שמוע"]) else
   false
 
@@ -25,7 +25,7 @@ theorem textualCase (j : Bool) :
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav-hoshaya» = true ∧
      inPassage «rav-sheshet» = true ∧
-     inPassage «ravina-(i)» = true ∧
+     inPassage «ravin» = true ∧
      inPassage «rabbi-elazar-b-shamua» = true ∧
      (words.drop 6).take 8 = ["האחין", "שחלקו", "לקוחות", "הן", "ומחזירין", "זה", "לזה", "ביובל"]) ∧
     (returns true j = true ↔ j = true) := by
@@ -37,7 +37,7 @@ theorem consequence (v : Bool) :
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav-hoshaya» = true ∧
      inPassage «rav-sheshet» = true ∧
-     inPassage «ravina-(i)» = true ∧
+     inPassage «ravin» = true ∧
      inPassage «rabbi-elazar-b-shamua» = true ∧
      (words.drop 76).take 4 = ["מאי", "חוזרין", "חוזרין", "לבטלה:"]) ∧
     (divisionStands v = false ↔ v = true) := by

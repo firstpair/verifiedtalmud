@@ -10,7 +10,7 @@ def words : List String := paragraph10 ++ paragraph11
 abbrev fearsEnd (dawnSeen : Bool) := !dawnSeen
 
 def inPassage (p : Person) : Bool :=
-  if p = «admon» then decide ((words.drop 4).take 3 = ["אדם", "הראשון", "כיון"]) else
+  if p = «adam» then decide ((words.drop 4).take 3 = ["אדם", "הראשון", "כיון"]) else
   if p = «eve» then decide ((words.drop 35).take 1 = ["וחוה"]) else
   if p = «rav-yehudah-b-yechezkel» then decide ((words.drop 64).take 2 = ["רב", "יהודה"]) else
   if p = «shmuel-(amora)» then decide ((words.drop 67).take 1 = ["שמואל"]) else
@@ -18,7 +18,7 @@ def inPassage (p : Person) : Bool :=
   false
 
 theorem textualCase (d : Bool) :
-    (inPassage «admon» = true ∧
+    (inPassage «adam» = true ∧
      inPassage «eve» = true ∧
      inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «shmuel-(amora)» = true ∧
@@ -29,7 +29,7 @@ theorem textualCase (d : Bool) :
   cases d <;> decide
 
 theorem consequence (objected written : Nat) :
-    (inPassage «admon» = true ∧
+    (inPassage «adam» = true ∧
      inPassage «eve» = true ∧
      inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «shmuel-(amora)» = true ∧

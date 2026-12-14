@@ -9,12 +9,12 @@ abbrev betrothed (soldFirst : Bool) := soldFirst
 abbrev valid (robbed : Bool) := !robbed
 
 def inPassage (p : Person) : Bool :=
-  if p = «haggai» then decide ((words.drop 5).take 1 = ["חַגַּיי"]) else
+  if p = «rabbi-haggai» then decide ((words.drop 5).take 1 = ["חַגַּיי"]) else
   if p = «rav-zera» then decide ((words.drop 8).take 1 = ["זְעִירָא."]) else
   false
 
 theorem textualCase (s : Bool) :
-    (inPassage «haggai» = true ∧
+    (inPassage «rabbi-haggai» = true ∧
      inPassage «rav-zera» = true ∧
      (words.drop 0).take 4 = ["מְכָרָן", "וְקִידֵּשׁ", "בִּדְמֵיהֶן", "מְקוּדָּשׁ."]) ∧
     (betrothed s = true ↔ s = true) := by
@@ -22,7 +22,7 @@ theorem textualCase (s : Bool) :
   cases s <;> decide
 
 theorem consequence (r : Bool) :
-    (inPassage «haggai» = true ∧
+    (inPassage «rabbi-haggai» = true ∧
      inPassage «rav-zera» = true ∧
      (words.drop 16).take 3 = ["שֶׁאֵין", "מְקַדְּשִׁין", "בִּגְזֵילָה."]) ∧
     (valid r = true ↔ r = false) := by
