@@ -27970,7 +27970,7 @@ import VerifiedTalmud.IshbiAndOrpahsName
 import VerifiedTalmud.JawCutAboveTheRing
 import VerifiedTalmud.JobForgaveTheHalfPeruta
 import VerifiedTalmud.JobServedFromLoveLo
-import VerifiedTalmud.JochebedAtOneHundredThirty
+import VerifiedTalmud.JochebedYouthRestored
 import VerifiedTalmud.JosephTastedNoWine
 import VerifiedTalmud.JosephsSeedAboveTheEvilEye
 import VerifiedTalmud.JoshuaAndCalebAndTheProtesters

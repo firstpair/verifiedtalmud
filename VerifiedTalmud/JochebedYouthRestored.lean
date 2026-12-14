@@ -1,6 +1,6 @@
 import VerifiedTalmud.Catalog
 /-! 120a:2–3. She was born as Israel entered Egypt; they stayed two hundred and ten years and Moses was eighty at the Exodus. Verb 0 is “took”, 1 “took back”. Amram remarried her with a new wedding, seating her in a palanquin while Aaron and Miriam sang, so the verse says “took”. -/
-namespace Talmud.JochebedAtOneHundredThirty
+namespace Talmud.JochebedYouthRestored
 open Catalog
 
 def paragraph2 : List String := ["לידתה", "במצרים", "והורתה", "שלא", "במצרים", "ואמאי", "קרו", "לה", "בת", "אמר", "רב", "יהודה", "בר", "זבידא", "מלמד", "שנולדו", "בה", "סימני", "נערות", "נתעדן", "הבשר", "נתפשטו", "הקמטין", "וחזר", "היופי", "למקומו"]
@@ -35,4 +35,4 @@ theorem consequence  :
   refine ⟨by decide, ?_⟩
   decide
 
-end Talmud.JochebedAtOneHundredThirty
+end Talmud.JochebedYouthRestored
