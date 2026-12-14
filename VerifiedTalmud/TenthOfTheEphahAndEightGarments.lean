@@ -13,7 +13,7 @@ abbrev garments (ordinary added : Nat) := ordinary + added
 def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 114).take 3 = ["יוֹחָנָן.", "וּבִגְדֵי", "הַקּוֹדֶשׁ"]) else
   if p = «rabbi-yirmeyah» then decide ((words.drop 132).take 2 = ["רִבִּי", "יִרְמְיָה"]) else
-  if p = «rebbi-immi» then decide ((words.drop 134).take 2 = ["רִבִּי", "אִימִּי"]) else
+  if p = «rabbi-ammi» then decide ((words.drop 134).take 2 = ["רִבִּי", "אִימִּי"]) else
   if p = «bar-kappara» then decide ((words.drop 158).take 2 = ["דְבַר", "קַפָּרָא"]) else
   if p = «aaron» then decide ((words.drop 117).take 2 = ["אֲשֶׁר", "לְאַהֲרֹן"]) else
   false
@@ -21,7 +21,7 @@ def inPassage (p : Person) : Bool :=
 theorem textualCase (s : Bool) :
     (inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yirmeyah» = true ∧
-     inPassage «rebbi-immi» = true ∧
+     inPassage «rabbi-ammi» = true ∧
      inPassage «bar-kappara» = true ∧
      inPassage «aaron» = true ∧
      (words.drop 21).take 7 = ["שֶׁאֵין", "בְּנוֹ", "עוֹמֵד", "תַּחְתָּיו", "אֵינוֹ", "מֵבִיא", "עֲשִׂירִית"]) ∧
@@ -32,7 +32,7 @@ theorem textualCase (s : Bool) :
 theorem consequence (n : Nat) :
     (inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yirmeyah» = true ∧
-     inPassage «rebbi-immi» = true ∧
+     inPassage «rabbi-ammi» = true ∧
      inPassage «bar-kappara» = true ∧
      inPassage «aaron» = true ∧
      (words.drop 162).take 8 = ["אֵינוֹ", "עוֹבֵד", "לֹא", "בְאַרְבָּעָה", "שֶׁלְּכֹהֵן", "הֶדְיוֹט", "וְלֹא", "בִשְׁמוֹנָה"]) ∧

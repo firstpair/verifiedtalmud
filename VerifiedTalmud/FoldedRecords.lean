@@ -15,21 +15,21 @@ def standard (folded inside : Bool) (n : Nat) : Prop :=
 
 def repair (teacher : Person) (folded inside : Bool) (n : Nat) : Prop :=
   standard folded inside n ∨
-    teacher = «rabbi-hananiah-b-gamaliel» ∧ folded = true ∧ standard false inside n
+    teacher = «rabbi-hanina-b-gamliel» ∧ folded = true ∧ standard false inside n
 
 theorem conversionCases (f i : Bool) (n : Nat) :
-    (repair «rabbi-hananiah-b-gamaliel» f i n ∧ ¬ standard f i n) ↔
+    (repair «rabbi-hanina-b-gamliel» f i n ∧ ¬ standard f i n) ↔
       f = true ∧ i = true ∧ 2 ≤ n := by
   cases f <;> cases i <;> simp [repair,standard]
 
 theorem eitherFace (n : Nat) :
-    (∀ i, repair «rabbi-hananiah-b-gamaliel» true i n) ↔ n ≥ 3 := by
+    (∀ i, repair «rabbi-hanina-b-gamliel» true i n) ↔ n ≥ 3 := by
   simp [repair,standard]
   omega
 
 theorem minimumDifference (n : Nat) :
-    (repair «rabbi-hananiah-b-gamaliel» true true n ∧
-      ¬ repair «rabbi-hananiah-b-gamaliel» true false n) ↔ n = 2 := by
+    (repair «rabbi-hanina-b-gamliel» true true n ∧
+      ¬ repair «rabbi-hanina-b-gamliel» true false n) ↔ n = 2 := by
   simp [repair,standard]
   omega
 

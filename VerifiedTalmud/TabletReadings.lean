@@ -11,7 +11,7 @@ inductive Report where | divided | both | double | fourfold
   deriving DecidableEq
 
 def speaker : Report → Option Person
-  | .divided => some «rabbi-hananiah-b-gamaliel»
+  | .divided => some «rabbi-hanina-b-gamliel»
   | .both => none
   | .double => some «shimon-bar-yochai»
   | .fourfold => some «rebbi-simai»
@@ -25,12 +25,12 @@ def primary : Report → Nat
 /-- A complete block is ten entries. This is only a test of
 numerical capacity, not a claim about the order of the words. -/
 theorem whole_blocks (r : Report) :
-    (∃ k, primary r = 10*k) ↔ speaker r ≠ some «rabbi-hananiah-b-gamaliel» := by
-  cases r <;> simp [primary,speaker,«rabbi-hananiah-b-gamaliel»,«shimon-bar-yochai»,«rebbi-simai»]
+    (∃ k, primary r = 10*k) ↔ speaker r ≠ some «rabbi-hanina-b-gamliel» := by
+  cases r <;> simp [primary,speaker,«rabbi-hanina-b-gamliel»,«shimon-bar-yochai»,«rebbi-simai»]
   all_goals first | omega | exact ⟨1,rfl⟩ | exact ⟨2,rfl⟩ | exact ⟨4,rfl⟩
 
 theorem no_repetition (r : Report) :
-    2 * primary r = 10 ↔ speaker r = some «rabbi-hananiah-b-gamaliel» := by
+    2 * primary r = 10 ↔ speaker r = some «rabbi-hanina-b-gamliel» := by
   cases r <;> decide
 
 theorem exact_double (r : Report) (k : Nat) (blocks : primary r = 10*k)
@@ -41,7 +41,7 @@ theorem exact_double (r : Report) (k : Nat) (blocks : primary r = 10*k)
 
 theorem four_equal_sides (r : Report) (n : Nat) :
     (primary r = 4*n ∧ 10 ≤ n) ↔ speaker r = some «rebbi-simai» ∧ n = 10 := by
-  cases r <;> simp [primary,speaker,«rabbi-hananiah-b-gamaliel»,«shimon-bar-yochai»,«rebbi-simai»] <;> omega
+  cases r <;> simp [primary,speaker,«rabbi-hanina-b-gamliel»,«shimon-bar-yochai»,«rebbi-simai»] <;> omega
 
 /-- MODELING: If all occurrences are read in one sequence on
 each tablet, how many intervening spaces are there? -/

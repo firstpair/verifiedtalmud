@@ -12,12 +12,12 @@ abbrev barred (kindDeviates ownerDeviates : Bool) : Bool := kindDeviates || owne
 abbrev validAsNamed (isThanks namedThanks : Bool) : Bool := isThanks || !namedThanks
 
 def inPassage (p : Person) : Bool :=
-  if p = «abba-hanin» then decide ((words.drop 12).take 2 = ["אבא", "חנין"]) else
+  if p = «abba-hanan» then decide ((words.drop 12).take 2 = ["אבא", "חנין"]) else
   if p = «rabbi-eliezer-b-hyrcanus» then decide ((words.drop 17).take 1 = ["אליעזר"]) else
   false
 
 theorem textualCase  :
-    (inPassage «abba-hanin» = true ∧
+    (inPassage «abba-hanan» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      (words.drop 35).take 7 = ["תודה", "קרויה", "שלמים", "ואין", "שלמים", "קרויה", "תודה"]) ∧
     (validAsNamed true false = true ∧ validAsNamed false true = false) := by
@@ -25,7 +25,7 @@ theorem textualCase  :
   decide
 
 theorem consequence  :
-    (inPassage «abba-hanin» = true ∧
+    (inPassage «abba-hanan» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      (words.drop 42).take 3 = ["אנן", "מזבח", "קאמרינן"]) ∧
     (barred false true = true ∧ barred false false = false) := by

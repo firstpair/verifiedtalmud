@@ -8,12 +8,12 @@ def words : List String := ["כתנאי", "אין", "מביאין", "ירק", "�
 abbrev mayBring (hananyaView fromAbroad : Bool) := !fromAbroad || hananyaView
 
 def inPassage (p : Person) : Bool :=
-  if p = «rabbi-hananiah-b-gamaliel» then decide ((words.drop 8).take 5 = ["רבי", "חנניה", "בן", "גמליאל", "אומר"]) else
+  if p = «rabbi-hanina-b-gamliel» then decide ((words.drop 8).take 5 = ["רבי", "חנניה", "בן", "גמליאל", "אומר"]) else
   if p = «rabbi-yirmeyah» then decide ((words.drop 23).take 4 = ["אמר", "רבי", "ירמיה", "משום"]) else
   false
 
 theorem textualCase (h : Bool) :
-    (inPassage «rabbi-hananiah-b-gamaliel» = true ∧
+    (inPassage «rabbi-hanina-b-gamliel» = true ∧
      inPassage «rabbi-yirmeyah» = true ∧
      (words.drop 8).take 6 = ["רבי", "חנניה", "בן", "גמליאל", "אומר", "מביאין"]) ∧
     (mayBring h true = h) := by
@@ -21,7 +21,7 @@ theorem textualCase (h : Bool) :
   cases h <;> decide
 
 theorem consequence  :
-    (inPassage «rabbi-hananiah-b-gamaliel» = true ∧
+    (inPassage «rabbi-hanina-b-gamliel» = true ∧
      inPassage «rabbi-yirmeyah» = true ∧
      (words.drop 23).take 4 = ["אמר", "רבי", "ירמיה", "משום"]) ∧
     (mayBring false true = false ∧ mayBring false false = true) := by

@@ -8,12 +8,12 @@ def words : List String := ["רִבִּי", "מָנָא", "מֵיקִיל", "ל�
 abbrev honors (bought : Bool) : Nat := if bought then 0 else 2
 
 def inPassage (p : Person) : Bool :=
-  if p = «rebbi-immi» then decide ((words.drop 7).take 1 = ["אִימִּי"]) else
+  if p = «rabbi-ammi» then decide ((words.drop 7).take 1 = ["אִימִּי"]) else
   if p = «rav-zera» then decide ((words.drop 43).take 1 = ["זְעִירָא"]) else
   false
 
 theorem textualCase (b : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      inPassage «rav-zera» = true ∧
      (words.drop 31).take 7 = ["אֵין", "עוֹמְדִין", "מִפָּנָיו", "וְאֵין", "קוֹרִין", "אוֹתוֹ", "רִבִּי."]) ∧
     (honors b = 0 ↔ b = true) := by
@@ -21,7 +21,7 @@ theorem textualCase (b : Bool) :
   cases b <;> decide
 
 theorem consequence (a b : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      inPassage «rav-zera» = true ∧
      (words.drop 10).take 7 = ["אֱלֹהֵי", "כֶסֶף", "וֵאלֹהֵי", "זָהָב", "לֹא", "תַעֲשׂוּ", "לָכֶם."]) ∧
     (honors a = honors b ↔ a = b) := by

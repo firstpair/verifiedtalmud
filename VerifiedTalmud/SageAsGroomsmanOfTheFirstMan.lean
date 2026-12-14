@@ -13,12 +13,12 @@ abbrev greaterServesLesser (greater attends : Bool) : Bool := greater && attends
 
 def inPassage (p : Person) : Bool :=
   if p = «rav-chisda» then decide ((words.drop 4).take 2 = ["רב", "חסדא"]) else
-  if p = «rabbi-yirmeya-b-elazar» then decide ((words.drop 41).take 3 = ["ירמיה", "בן", "אלעזר"]) else
+  if p = «rebbi-jeremiah-b-eleazar» then decide ((words.drop 41).take 3 = ["ירמיה", "בן", "אלעזר"]) else
   false
 
 theorem textualCase (n w : Bool) :
     (inPassage «rav-chisda» = true ∧
-     inPassage «rabbi-yirmeya-b-elazar» = true ∧
+     inPassage «rebbi-jeremiah-b-eleazar» = true ∧
      (words.drop 19).take 4 = ["קצר", "מלמעלה", "ורחב", "מלמטה"]) ∧
     (storehouseShape n w = true ↔ n = true ∧ w = true) := by
   refine ⟨by decide, ?_⟩
@@ -26,7 +26,7 @@ theorem textualCase (n w : Bool) :
 
 theorem consequence (g a : Bool) :
     (inPassage «rav-chisda» = true ∧
-     inPassage «rabbi-yirmeya-b-elazar» = true ∧
+     inPassage «rebbi-jeremiah-b-eleazar» = true ∧
      (words.drop 55).take 5 = ["שיחזור", "גדול", "עם", "קטן", "בשושבינות"]) ∧
     (greaterServesLesser g a = true ↔ g = true ∧ a = true) := by
   refine ⟨by decide, ?_⟩

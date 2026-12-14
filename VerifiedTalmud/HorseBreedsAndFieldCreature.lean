@@ -11,14 +11,14 @@ abbrev allowed (ramakh : Bool) := ramakh
 abbrev lives (cordIntact : Bool) := cordIntact
 
 def inPassage (p : Person) : Bool :=
-  if p = «rebbi-immi» then decide ((words.drop 7).take 1 = ["אִימִּי"]) else
+  if p = «rabbi-ammi» then decide ((words.drop 7).take 1 = ["אִימִּי"]) else
   if p = «rabbi-elazar-b-pedat» then decide ((words.drop 10).take 1 = ["לָעְזָר"]) else
   if p = «rebbi-hamai-b-uqba» then decide ((words.drop 36).take 3 = ["חָמָא", "בַּר", "עוּקְבָּא"]) else
   if p = «rabbi-yose-b-chanina» then decide ((words.drop 41).take 3 = ["יוֹסֵי", "בֶן", "חֲנִינָה"]) else
   false
 
 theorem textualCase (r : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rebbi-hamai-b-uqba» = true ∧
      inPassage «rabbi-yose-b-chanina» = true ∧
@@ -28,7 +28,7 @@ theorem textualCase (r : Bool) :
   cases r <;> decide
 
 theorem consequence (c : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rebbi-hamai-b-uqba» = true ∧
      inPassage «rabbi-yose-b-chanina» = true ∧

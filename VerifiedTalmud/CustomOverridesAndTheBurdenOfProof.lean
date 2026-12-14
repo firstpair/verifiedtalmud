@@ -9,18 +9,18 @@ abbrev followsHalakha (customExists differs : Bool) := !customExists || !differs
 abbrev claimantProves (thisCase isClaimant : Bool) := isClaimant && !thisCase
 
 def inPassage (p : Person) : Bool :=
-  if p = «rebbi-immi» then decide ((words.drop 14).take 3 = ["אָמַר", "רִבִּי", "אִימִּי."]) else
+  if p = «rabbi-ammi» then decide ((words.drop 14).take 3 = ["אָמַר", "רִבִּי", "אִימִּי."]) else
   false
 
 theorem textualCase (d : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      (words.drop 10).take 4 = ["הַמִּנְהַג", "מְבַטֵּל", "אֶת", "הַהֲלָכָה."]) ∧
     (followsHalakha true d = !d) := by
   refine ⟨by decide, ?_⟩
   cases d <;> decide
 
 theorem consequence (c : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      (words.drop 17).take 8 = ["כָּל", "הַמּוֹצִיא", "מֵחֲבֵירוֹ", "עָלָיו", "לְהָבִיא", "רְאָיָיה", "חוּץ", "מִזּוֹ."]) ∧
     (claimantProves true c = false) := by
   refine ⟨by decide, ?_⟩

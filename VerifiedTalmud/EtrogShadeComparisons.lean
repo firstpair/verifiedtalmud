@@ -11,14 +11,14 @@ abbrev valid (dark native : Bool) := !dark || native
 
 def inPassage (p : Person) : Bool :=
   if p = «rav-zera» then decide ((words.drop 10).take 1 = ["זְעוּרָה"]) else
-  if p = «rebbi-immi» then decide ((words.drop 14).take 1 = ["אִימִּי."]) else
+  if p = «rabbi-ammi» then decide ((words.drop 14).take 1 = ["אִימִּי."]) else
   if p = «sumkhos» then decide ((words.drop 35).take 1 = ["סוּמֲכוֹס"]) else
   if p = «rabbi-pinchas» then decide ((words.drop 52).take 1 = ["פִינְחָס."]) else
   false
 
 theorem textualCase (n : Bool) :
     (inPassage «rav-zera» = true ∧
-     inPassage «rebbi-immi» = true ∧
+     inPassage «rabbi-ammi» = true ∧
      inPassage «sumkhos» = true ∧
      inPassage «rabbi-pinchas» = true ∧
      (words.drop 0).take 7 = ["אֶתְרוֹג", "הַכּוּשִׁי", "פָּסוּל.", "הַבָּא", "מִן", "הַכּוּשִׁי", "כָשֵׁר."]) ∧
@@ -28,7 +28,7 @@ theorem textualCase (n : Bool) :
 
 theorem consequence (d n : Bool) :
     (inPassage «rav-zera» = true ∧
-     inPassage «rebbi-immi» = true ∧
+     inPassage «rabbi-ammi» = true ∧
      inPassage «sumkhos» = true ∧
      inPassage «rabbi-pinchas» = true ∧
      (words.drop 7).take 2 = ["הַיָרוֹק", "כְּכַרְתָן."] ∧

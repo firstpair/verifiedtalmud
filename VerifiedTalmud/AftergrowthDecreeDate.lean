@@ -9,12 +9,12 @@ abbrev early (beforeDecree : Bool) := beforeDecree
 abbrev datable (biblical : Bool) := !biblical
 
 def inPassage (p : Person) : Bool :=
-  if p = «rebbi-immi» then decide ((words.drop 0).take 2 = ["רִבִּי", "אִימִּי"]) else
+  if p = «rabbi-ammi» then decide ((words.drop 0).take 2 = ["רִבִּי", "אִימִּי"]) else
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 5).take 1 = ["יוֹחָנָן"]) else
   false
 
 theorem textualCase (b : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 6).take 6 = ["מַתְנִיתָא", "עַד", "שֶׁלֹּא", "גָזְרוּ", "עַל", "הַסְּפִחִין."]) ∧
     (early b = true ↔ b = true) := by
@@ -22,7 +22,7 @@ theorem textualCase (b : Bool) :
   cases b <;> decide
 
 theorem consequence (t : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 21).take 3 = ["אִיסּוּר", "סְפִחִין", "תּוֹרָה."]) ∧
     (datable t = true ↔ t = false) := by

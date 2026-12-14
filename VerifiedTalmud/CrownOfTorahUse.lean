@@ -7,12 +7,12 @@ def paragraph4 : List String := ["ר'", "טרפון", "אשכחיה", "ההוא"
 def paragraph5 : List String := ["ואמר", "רבה", "בר", "בר", "חנה", "אמר", "ר'", "יוחנן", "כל", "המשתמש", "בכתרה", "של", "תורה", "נעקר", "מן", "העולם", "קל", "וחומר", "ומה", "בלשצר", "שנשתמש", "בכלי", "קודש", "שנעשו", "כלי", "חול", "שנאמר", "(יחזקאל", "ז,", "כב)", "ובאו", "בה", "פריצים", "וחיללוה", "כיון", "שפרצום", "נעשו", "חול", "נעקר", "מן", "העולם", "דכתיב", "(דניאל", "ה,", "ל)", "בה", "בליליא", "קטיל", "בלשצר", "המשתמש", "בכתרה", "של", "תורה", "שהוא", "חי", "וקיים", "לעולם", "על", "אחת", "כמה", "וכמה"]
 
 def words : List String := paragraph4 ++ paragraph5
-abbrev source (p : Person) : Option Person := if p = «rabbi-abahu» then some «rabbi-hananiah-b-gamaliel» else if p = «rabbah-bar-bar-chanah» then some «rabbi-yochanan-b-napacha» else none
+abbrev source (p : Person) : Option Person := if p = «rabbi-abahu» then some «rabbi-hanina-b-gamliel» else if p = «rabbah-bar-bar-chanah» then some «rabbi-yochanan-b-napacha» else none
 
 def inPassage (p : Person) : Bool :=
   if p = «rabbi-tarfon» then decide ((words.drop 1).take 1 = ["טרפון"]) else
   if p = «rabbi-abahu» then decide ((words.drop 29).take 1 = ["אבהו"]) else
-  if p = «rabbi-hananiah-b-gamaliel» then decide ((words.drop 32).take 3 = ["חנניה", "בן", "גמליאל"]) else
+  if p = «rabbi-hanina-b-gamliel» then decide ((words.drop 32).take 3 = ["חנניה", "בן", "גמליאל"]) else
   if p = «rabbah-bar-bar-chanah» then decide ((words.drop 53).take 4 = ["רבה", "בר", "בר", "חנה"]) else
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 59).take 1 = ["יוחנן"]) else
   if p = «belshatzar» then decide ((words.drop 71).take 1 = ["בלשצר"]) else
@@ -21,19 +21,19 @@ def inPassage (p : Person) : Bool :=
 theorem textualCase  :
     (inPassage «rabbi-tarfon» = true ∧
      inPassage «rabbi-abahu» = true ∧
-     inPassage «rabbi-hananiah-b-gamaliel» = true ∧
+     inPassage «rabbi-hanina-b-gamliel» = true ∧
      inPassage «rabbah-bar-bar-chanah» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «belshatzar» = true ∧
      (words.drop 35).take 10 = ["כל", "ימיו", "של", "אותו", "צדיק", "היה", "מצטער", "על", "דבר", "זה"]) ∧
-    (source «rabbi-abahu» = some «rabbi-hananiah-b-gamaliel») := by
+    (source «rabbi-abahu» = some «rabbi-hanina-b-gamliel») := by
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
     (inPassage «rabbi-tarfon» = true ∧
      inPassage «rabbi-abahu» = true ∧
-     inPassage «rabbi-hananiah-b-gamaliel» = true ∧
+     inPassage «rabbi-hanina-b-gamliel» = true ∧
      inPassage «rabbah-bar-bar-chanah» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «belshatzar» = true ∧

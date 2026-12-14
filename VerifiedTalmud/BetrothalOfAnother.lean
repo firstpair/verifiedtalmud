@@ -8,14 +8,14 @@ def words : List String := ["וּמְנַיִין", "שֶׁאֵין", "קִיד�
 abbrev betrothalTakes (married forbidden : Bool) := !married && !forbidden
 
 def inPassage (p : Person) : Bool :=
-  if p = «rebbi-immi» then decide ((words.drop 6).take 2 = ["רִבִּי", "אִימִּי"]) else
+  if p = «rabbi-ammi» then decide ((words.drop 6).take 2 = ["רִבִּי", "אִימִּי"]) else
   if p = «rabbi-yannai» then decide ((words.drop 9).take 2 = ["רִבִּי", "יַנַּאי."]) else
   if p = «rabbi-tanhuma-b-abba» then decide ((words.drop 30).take 2 = ["רִבִּי", "תַנְחוּמָא"]) else
   if p = «rav-huna» then decide ((words.drop 33).take 2 = ["רַב", "הוּנָא."]) else
   false
 
 theorem textualCase (f : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-yannai» = true ∧
      inPassage «rabbi-tanhuma-b-abba» = true ∧
      inPassage «rav-huna» = true ∧
@@ -25,7 +25,7 @@ theorem textualCase (f : Bool) :
   cases f <;> decide
 
 theorem consequence (m f : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-yannai» = true ∧
      inPassage «rabbi-tanhuma-b-abba» = true ∧
      inPassage «rav-huna» = true ∧

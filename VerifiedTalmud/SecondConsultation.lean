@@ -10,14 +10,14 @@ open Catalog
 def reports (client : Person) (first second : Bool) :=
   client = «bar-marinus» ∧ first ≠ second
 
-def refusal (v : Person) (answer : Bool) := v = «rebbi-immi» ∧ answer=false
+def refusal (v : Person) (answer : Bool) := v = «rabbi-ammi» ∧ answer=false
 
 def revised (v : Person) (first second : Bool) :=
-  v = «rabbi-yudan» ∧ refusal «rebbi-immi» first ∧ second=true
+  v = «rabbi-yudan» ∧ refusal «rabbi-ammi» first ∧ second=true
 
 theorem reconstruction (a b : Bool) (r : reports «bar-marinus» a b) :
     (revised «rabbi-yudan» a b ↔ a ≠ true) ∧
-    (revised «rabbi-yudan» a b ↔ ¬ refusal «rebbi-immi» b) := by
+    (revised «rabbi-yudan» a b ↔ ¬ refusal «rabbi-ammi» b) := by
   cases a <;> cases b <;> simp_all [reports,revised,refusal]
 
 theorem noSymmetry :

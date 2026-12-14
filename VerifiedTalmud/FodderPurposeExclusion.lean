@@ -7,14 +7,14 @@ MODEL: Test the stated route to permission for keeping produce moist. Treat excl
 namespace Talmud.FodderPurposeExclusion
 open Catalog
 
-def test (v : Person) (f p : Prop) := v=«rebbi-immi» ∧ (¬f ∨ p)
+def test (v : Person) (f p : Prop) := v=«rabbi-ammi» ∧ (¬f ∨ p)
 
 theorem criterion (f p : Prop) :
-    test «rebbi-immi» f p ∧ ¬test «rebbi-immi» f False ↔ f ∧ p := by
+    test «rabbi-ammi» f p ∧ ¬test «rabbi-ammi» f False ↔ f ∧ p := by
   simp [test] at * <;> grind
 
 theorem boundary (f p : Prop) :
-    (test «rebbi-immi» f p ↔ test «rebbi-immi» (¬f) p) ↔ p := by
+    (test «rabbi-ammi» f p ↔ test «rabbi-ammi» (¬f) p) ↔ p := by
   simp [test] at * <;> grind
 
 end Talmud.FodderPurposeExclusion

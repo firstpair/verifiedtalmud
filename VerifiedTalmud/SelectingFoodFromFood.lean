@@ -11,13 +11,13 @@ abbrev agreedPermitted (takesFood eatsNow : Bool) : Bool := takesFood && eatsNow
 def inPassage (p : Person) : Bool :=
   if p = «hizkiyah-b-hiyya» then decide ((words.drop 4).take 3 = ["חִזְקִיָּה", "אָמַר.", "חַיָיב."]) else
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 7).take 4 = ["רִבִּי", "יוֹחָנָן", "אָמַר.", "פָּטוּר."]) else
-  if p = «rebbi-immi» then decide ((words.drop 99).take 3 = ["דְרִבִּי", "אִימִּי", "הֲוָה"]) else
+  if p = «rabbi-ammi» then decide ((words.drop 99).take 3 = ["דְרִבִּי", "אִימִּי", "הֲוָה"]) else
   false
 
 theorem textualCase (a : Bool) :
     (inPassage «hizkiyah-b-hiyya» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
-     inPassage «rebbi-immi» = true ∧
+     inPassage «rabbi-ammi» = true ∧
      (words.drop 0).take 7 = ["בִּירֵר", "אוֹכְלִים", "מִתּוֹךְ", "אוֹכְלִים.", "חִזְקִיָּה", "אָמַר.", "חַיָיב."]) ∧
     (liable true a = true ∧ (liable false a = true ↔ a = true)) := by
   refine ⟨by decide, ?_⟩
@@ -26,7 +26,7 @@ theorem textualCase (a : Bool) :
 theorem consequence (t e : Bool) :
     (inPassage «hizkiyah-b-hiyya» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
-     inPassage «rebbi-immi» = true ∧
+     inPassage «rabbi-ammi» = true ∧
      (words.drop 93).take 6 = ["כָּל", "עַמָּא", "מוֹדֵיי", "לְהָדָא", "דְרִבִּי", "אִימִּי."]) ∧
     (agreedPermitted t e = true ↔ t = true ∧ e = true) := by
   refine ⟨by decide, ?_⟩

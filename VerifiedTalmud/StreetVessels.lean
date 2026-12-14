@@ -9,28 +9,28 @@ namespace Talmud.StreetVessels
 open Catalog
 
 def award (v : Person) (held : Prop) (loss twice : Nat) :=
-  (v = «rebbi-immi» ∧ ((held ∧ twice=loss) ∨ (¬held ∧ twice=0))) ∨
+  (v = «rabbi-ammi» ∧ ((held ∧ twice=loss) ∨ (¬held ∧ twice=0))) ∨
   (v = «rabbi-elazar-b-pedat» ∧ twice=loss)
 
 theorem distinction (p : Prop) (n x y : Nat)
-    (a : award «rebbi-immi» p n x)
+    (a : award «rabbi-ammi» p n x)
     (b : award «rabbi-elazar-b-pedat» p n y) :
     (x ≠ y ↔ ¬p ∧ n>0) ∧ (x ≠ y → y-x=n) := by
-  simp [award,«rebbi-immi»,«rabbi-elazar-b-pedat»] at *
+  simp [award,«rabbi-ammi»,«rabbi-elazar-b-pedat»] at *
   grind
 
-theorem heldOnly (h r x y : Nat) (a : award «rebbi-immi» True h x)
-    (b : award «rebbi-immi» False r y) :
+theorem heldOnly (h r x y : Nat) (a : award «rabbi-ammi» True h x)
+    (b : award «rabbi-ammi» False r y) :
     x+y=h ∧ (x+y=h+r ↔ r=0) := by
-  simp [award,«rebbi-immi»,«rabbi-elazar-b-pedat»] at *
+  simp [award,«rabbi-ammi»,«rabbi-elazar-b-pedat»] at *
   omega
 
 theorem totalInsufficient (n : Nat) (p : 0<n) :
-    ¬∃ f : Nat → Nat, ∀ h r, h+r=n → award «rebbi-immi» True h (f (h+r)) := by
+    ¬∃ f : Nat → Nat, ∀ h r, h+r=n → award «rabbi-ammi» True h (f (h+r)) := by
   rintro ⟨f,t⟩
   have a := t n 0 (by omega)
   have b := t 0 n (by omega)
-  simp [award,«rebbi-immi»,«rabbi-elazar-b-pedat»] at a b
+  simp [award,«rabbi-ammi»,«rabbi-elazar-b-pedat»] at a b
   omega
 
 end Talmud.StreetVessels

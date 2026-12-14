@@ -20,20 +20,20 @@ open Catalog
 /-- A living priest or Levite has now requested the arrangement.
 Only the farmer's own produce is considered. -/
 def allows (p : Person) (atLoan : Prop) :=
-  (p = «rebbi-immi» ∧ atLoan) ∨ p = «rav-zera»
+  (p = «rabbi-ammi» ∧ atLoan) ∨ p = «rav-zera»
 
 def credit (p : Person) (atLoan : Prop) (balance share n : Nat) :=
   (allows p atLoan ∧ n = min balance share) ∨ (¬ allows p atLoan ∧ n = 0)
 
 theorem monetary_gap (a : Prop) (b s i z : Nat)
-    (hi : credit «rebbi-immi» a b s i) (hz : credit «rav-zera» a b s z) :
+    (hi : credit «rabbi-ammi» a b s i) (hz : credit «rav-zera» a b s z) :
     i ≤ z ∧ (i ≠ z ↔ ¬ a ∧ 0 < b ∧ 0 < s) := by
-  simp [credit, allows, «rebbi-immi», «rav-zera»] at hi hz
+  simp [credit, allows, «rabbi-ammi», «rav-zera»] at hi hz
   grind
 
-theorem exhausted (a : Prop) (b s i : Nat) (h : credit «rebbi-immi» a b s i) :
+theorem exhausted (a : Prop) (b s i : Nat) (h : credit «rabbi-ammi» a b s i) :
     i = b ↔ b = 0 ∨ (a ∧ b ≤ s) := by
-  simp [credit, allows, «rebbi-immi», «rav-zera»] at h
+  simp [credit, allows, «rabbi-ammi», «rav-zera»] at h
   grind
 
 theorem successive_credits (a : Prop) (b s t x y : Nat)

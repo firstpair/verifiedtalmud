@@ -48,17 +48,17 @@ theorem warningNotEntailment (n : Nat) (hn : n > 0) :
   omega
 
 def salt (reporter source : Person) (black white : Nat) : Prop :=
-  reporter = «rabbi-hananiah-b-gamaliel» ∧ source = «rebbi-jehudah-b-gamliel» ∧
+  reporter = «rabbi-hanina-b-gamliel» ∧ source = «rebbi-jehudah-b-gamliel» ∧
   black = 0 ∧ white = 0
 
 theorem cautiousIntersection (b w : Nat) :
-    salt «rabbi-hananiah-b-gamaliel» «rebbi-jehudah-b-gamliel» b w ↔
+    salt «rabbi-hanina-b-gamliel» «rebbi-jehudah-b-gamliel» b w ↔
     ∀ rejectBlack : Bool, (if rejectBlack then b else w) = 0 := by
   simp [salt]
   omega
 
 theorem distinguishingLot (b w : Nat) :
-    (¬ salt «rabbi-hananiah-b-gamaliel» «rebbi-jehudah-b-gamliel» b w ∧
+    (¬ salt «rabbi-hanina-b-gamliel» «rebbi-jehudah-b-gamliel» b w ∧
       (b = 0 ∨ w = 0)) ↔ b+w > 0 ∧ min b w = 0 := by
   simp [salt]
   omega

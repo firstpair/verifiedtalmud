@@ -8,7 +8,7 @@ namespace Talmud.PrayerRestart
 open Catalog
 
 def restart (report : Person) (n i : Nat) :=
-  if report = «rabbi-hananiah-b-gamaliel» ∧ i ≤ 3 then 1
+  if report = «rabbi-hanina-b-gamliel» ∧ i ≤ 3 then 1
   else if report = «ada-b-bar-hana» ∧ n < i+3 then n-2 else i
 
 theorem withinTwo (v : Person) (n i : Nat) (h : 6 ≤ n) (p : 1 ≤ i) (q : i ≤ n) :
@@ -18,14 +18,14 @@ theorem withinTwo (v : Person) (n i : Nat) (h : 6 ≤ n) (p : 1 ≤ i) (q : i �
   all_goals omega
 
 theorem differs (i n : Nat) (h : 6 ≤ n) (p : 1 ≤ i) (q : i ≤ n) :
-    (restart «rabbi-hananiah-b-gamaliel» n i ≠ i ∨ restart «ada-b-bar-hana» n i ≠ i)
+    (restart «rabbi-hanina-b-gamliel» n i ≠ i ∨ restart «ada-b-bar-hana» n i ≠ i)
       ↔ (i = 2 ∨ i = 3 ∨ i+1 = n ∨ i = n) := by
-  simp [restart, «rabbi-hananiah-b-gamaliel», «ada-b-bar-hana»]
+  simp [restart, «rabbi-hanina-b-gamliel», «ada-b-bar-hana»]
   omega
 
 theorem stable (n i : Nat) :
     restart «ada-b-bar-hana» n (restart «ada-b-bar-hana» n i) = restart «ada-b-bar-hana» n i := by
-  simp [restart, «rabbi-hananiah-b-gamaliel», «ada-b-bar-hana»]
+  simp [restart, «rabbi-hanina-b-gamliel», «ada-b-bar-hana»]
   grind
 
 end Talmud.PrayerRestart

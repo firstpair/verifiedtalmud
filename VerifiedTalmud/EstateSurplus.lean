@@ -27,10 +27,10 @@ theorem reserve_criterion (a b estate : Nat) :
 /-- A hypothetical test that covers only the endowments. The passage
 raises this possibility as a question, without assigning it to Immi. -/
 def incentiveAlone (cited : Person) (a b estate : Nat) : Prop :=
-  cited = «rebbi-immi» ∧ a + b ≤ estate
+  cited = «rabbi-ammi» ∧ a + b ≤ estate
 
 theorem exact_exhaustion (a b estate : Nat) :
-    (incentiveAlone «rebbi-immi» a b estate ∧
+    (incentiveAlone «rabbi-ammi» a b estate ∧
       ¬ bothRules «rabbi-abun-jerusalem» a b estate) ↔ estate = a + b := by
   rw [reserve_criterion]
   simp [incentiveAlone, surplus]

@@ -7,14 +7,14 @@ MODEL: Model his implication as a constraint on continued liability. Require tha
 namespace Talmud.KaretDischargeScope
 open Catalog
 
-def test (v : Person) (i d r : Prop) := v=«rabbi-hananiah-b-gamaliel» ∧ ((r → i) ∧ (i ∧ d → ¬r))
+def test (v : Person) (i d r : Prop) := v=«rabbi-hanina-b-gamliel» ∧ ((r → i) ∧ (i ∧ d → ¬r))
 
 theorem criterion (i d : Prop) :
-    test «rabbi-hananiah-b-gamaliel» i d True ∧ test «rabbi-hananiah-b-gamaliel» i d False ↔ i ∧ ¬d := by
+    test «rabbi-hanina-b-gamliel» i d True ∧ test «rabbi-hanina-b-gamliel» i d False ↔ i ∧ ¬d := by
   simp [test] at * <;> grind
 
 theorem boundary (i r : Prop) :
-    test «rabbi-hananiah-b-gamaliel» i False r ∧ ¬test «rabbi-hananiah-b-gamaliel» i True r ↔ i ∧ r := by
+    test «rabbi-hanina-b-gamliel» i False r ∧ ¬test «rabbi-hanina-b-gamliel» i True r ↔ i ∧ r := by
   simp [test] at * <;> grind
 
 end Talmud.KaretDischargeScope

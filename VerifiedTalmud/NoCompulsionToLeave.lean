@@ -10,14 +10,14 @@ abbrev ruledLikeAkiva (_beforeYohanan : Bool) := true
 
 def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 2).take 1 = ["יוֹחָנָן."]) else
-  if p = «rebbi-immi» then decide ((words.drop 8).take 1 = ["אִימִּי."]) else
+  if p = «rabbi-ammi» then decide ((words.drop 8).take 1 = ["אִימִּי."]) else
   if p = «rabbi-shimon-b-lakish» then decide ((words.drop 18).take 2 = ["רֵישׁ", "לָקִישׁ"]) else
   if p = «rabbi-akiva» then decide ((words.drop 25).take 1 = ["עֲקִיבָה."]) else
   false
 
 theorem textualCase (c : Bool) :
     (inPassage «rabbi-yochanan-b-napacha» = true ∧
-     inPassage «rebbi-immi» = true ∧
+     inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «rabbi-akiva» = true ∧
      (words.drop 3).take 3 = ["לֵית", "בָּהּ", "תֵּצֵא."]) ∧
@@ -27,7 +27,7 @@ theorem textualCase (c : Bool) :
 
 theorem consequence (y : Bool) :
     (inPassage «rabbi-yochanan-b-napacha» = true ∧
-     inPassage «rebbi-immi» = true ∧
+     inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «rabbi-akiva» = true ∧
      (words.drop 22).take 4 = ["פּוּק", "וְשַׁלֵּם", "כְּרִבִּי", "עֲקִיבָה."]) ∧

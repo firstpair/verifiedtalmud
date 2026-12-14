@@ -8,11 +8,11 @@ def words : List String := ["רִבִּי", "אַבָּא", "בַּר", "כַּ�
 def stillDue (rent paid : Nat) := rent - paid
 
 def inPassage (p : Person) : Bool :=
-  if p = «rebbi-immi» then decide ((words.drop 7).take 1 = ["אִימִּי."]) else
+  if p = «rabbi-ammi» then decide ((words.drop 7).take 1 = ["אִימִּי."]) else
   false
 
 theorem textualCase (rent paid : Nat) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      (words.drop 33).take 5 = ["הַמַּשְׂכִּיר", "בַּיִת", "לַחֲבֵירוֹ", "וְעָמַד", "וְהִקְדִּישׁוֹ."] ∧
      (words.drop 42).take 3 = ["וּמַעֲלֶה", "שָׂכָר", "לְהֶקְדֵּשׁ."] ∧
      (words.drop 46).take 5 = ["בִּזְמַן", "שֶׁלֹּא", "הִקְדִּים", "לוֹ", "שְׂכָרוֹ."]) ∧
@@ -22,7 +22,7 @@ theorem textualCase (rent paid : Nat) :
   omega
 
 theorem consequence (rent paid : Nat) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      (words.drop 51).take 5 = ["אֲבָל", "בִּזְמַן", "שֶׁהִקְדִּים", "לוֹ", "שְׂכָרוֹ."] ∧
      (words.drop 56).take 5 = ["הֲרֵי", "זֶה", "דָר", "בְּתוֹכוֹ", "חִנָּם."]) ∧
     (paid ≤ rent → (stillDue rent paid = 0 ↔ paid = rent)) := by

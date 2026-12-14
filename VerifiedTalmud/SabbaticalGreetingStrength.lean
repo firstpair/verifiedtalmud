@@ -7,14 +7,14 @@ MODEL: Do not assign either side. For speech to a gentile order bare greeting, w
 namespace Talmud.SabbaticalGreetingStrength
 open Catalog
 
-def test (v : Person) (u : Prop) (n : Nat) := v=«rebbi-immi» ∧ (n≤2 ∧ (u → n≤1))
+def test (v : Person) (u : Prop) (n : Nat) := v=«rabbi-ammi» ∧ (n≤2 ∧ (u → n≤1))
 
 theorem criterion (n : Nat) :
-    test «rebbi-immi» False n ∧ ¬test «rebbi-immi» True n ↔ n=2 := by
+    test «rabbi-ammi» False n ∧ ¬test «rabbi-ammi» True n ↔ n=2 := by
   simp [test] at * <;> grind
 
-theorem boundary (n m : Nat) (h : test «rebbi-immi» False n) (k : ¬test «rebbi-immi» True n) (q : m<n) :
-    test «rebbi-immi» True m ∧ test «rebbi-immi» False m := by
+theorem boundary (n m : Nat) (h : test «rabbi-ammi» False n) (k : ¬test «rabbi-ammi» True n) (q : m<n) :
+    test «rabbi-ammi» True m ∧ test «rabbi-ammi» False m := by
   simp [test] at * <;> grind
 
 end Talmud.SabbaticalGreetingStrength

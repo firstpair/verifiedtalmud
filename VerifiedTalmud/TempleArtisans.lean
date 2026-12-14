@@ -96,7 +96,7 @@ inductive Artisan where
 
 def named : Artisan → Prop
   | .breadHouse | .incenseHouse => True
-  | .singer p => p = «hugdas-b-levi»
+  | .singer p => p = «hugras-b-levi»
   | .scribe p => p = «ben-qamsar»
 
 def explained : Artisan → Prop
@@ -108,7 +108,7 @@ theorem exception (a : Artisan) (h : named a) :
   cases a <;> simp_all [named,explained]
 
 theorem list_insufficient :
-    ¬ ∃ f : Prop → Prop, (explained (.singer «hugdas-b-levi») ↔ f (named (.singer «hugdas-b-levi»))) ∧
+    ¬ ∃ f : Prop → Prop, (explained (.singer «hugras-b-levi») ↔ f (named (.singer «hugras-b-levi»))) ∧
       (explained (.scribe «ben-qamsar») ↔ f (named (.scribe «ben-qamsar»))) := by
   rintro ⟨f,a,b⟩
   simp [explained,named] at a b

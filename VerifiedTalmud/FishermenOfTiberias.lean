@@ -8,18 +8,18 @@ def words : List String := ["וְלֹא", "סוֹף", "דָּבָר", "פֶּס�
 abbrev praiseworthy (abstainsFromWork diminishesJoy : Bool) := abstainsFromWork && !diminishesJoy
 
 def inPassage (p : Person) : Bool :=
-  if p = «rebbi-immi» then decide ((words.drop 44).take 2 = ["אִימִּי", "מֵיקַל"]) else
+  if p = «rabbi-ammi» then decide ((words.drop 44).take 2 = ["אִימִּי", "מֵיקַל"]) else
   false
 
 theorem textualCase  :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      (words.drop 20).take 4 = ["נִיחָא", "גְּרוֹסֵי", "צִפּוֹרִין", "דְּשׁוּשֵׁי"]) ∧
     (praiseworthy true false = true) := by
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (a : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      (words.drop 43).take 3 = ["רִבִּי", "אִימִּי", "מֵיקַל"]) ∧
     (praiseworthy a true = false) := by
   refine ⟨by decide, ?_⟩

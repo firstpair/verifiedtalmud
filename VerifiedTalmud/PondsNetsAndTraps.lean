@@ -9,7 +9,7 @@ abbrev allowed (pond net : Bool) := pond && !net
 
 def inPassage (p : Person) : Bool :=
   if p = «rebbi-yose-b-rebbu-abun» then decide ((words.drop 12).take 3 = ["יוֹסֵי", "בֵּירִבִּי", "בּוּן"]) else
-  if p = «rebbi-immi» then decide ((words.drop 17).take 1 = ["אִימִּי."]) else
+  if p = «rabbi-ammi» then decide ((words.drop 17).take 1 = ["אִימִּי."]) else
   if p = «shmuel-(amora)» then decide ((words.drop 20).take 1 = ["שְׁמוּאֵל"]) else
   if p = «rav» then decide ((words.drop 25).take 2 = ["רַב", "אָמַר."]) else
   if p = «rabbi-yudan» then decide ((words.drop 32).take 1 = ["יוּדָן."]) else
@@ -17,7 +17,7 @@ def inPassage (p : Person) : Bool :=
 
 theorem textualCase (p n : Bool) :
     (inPassage «rebbi-yose-b-rebbu-abun» = true ∧
-     inPassage «rebbi-immi» = true ∧
+     inPassage «rabbi-ammi» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «rav» = true ∧
      inPassage «rabbi-yudan» = true ∧
@@ -29,7 +29,7 @@ theorem textualCase (p n : Bool) :
 
 theorem consequence (n : Bool) :
     (inPassage «rebbi-yose-b-rebbu-abun» = true ∧
-     inPassage «rebbi-immi» = true ∧
+     inPassage «rabbi-ammi» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «rav» = true ∧
      inPassage «rabbi-yudan» = true ∧

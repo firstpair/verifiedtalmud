@@ -10,13 +10,13 @@ def words : List String := paragraph3 ++ paragraph4
 abbrev retained (oldNorth newNorth : Bool) := oldNorth = newNorth
 
 def inPassage (p : Person) : Bool :=
-  if p = «rebbi-immi» then decide ((words.drop 31).take 1 = ["אִימִּי."]) else
+  if p = «rabbi-ammi» then decide ((words.drop 31).take 1 = ["אִימִּי."]) else
   if p = «rabbi-shimon-b-lakish» then decide ((words.drop 86).take 1 = ["לָקִישׁ."]) else
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 93).take 1 = ["יוֹחָנָן."]) else
   false
 
 theorem textualCase (a b : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 45).take 8 = ["אֵי", "זֶה", "קֶרֶשׁ", "זָכָה", "לְהִינָּתֵן", "בַּצָּפוֹן", "יִינָּתֵן", "בַּצָּפוֹן."] ∧
@@ -26,7 +26,7 @@ theorem textualCase (a b : Bool) :
   cases a <;> cases b <;> decide
 
 theorem consequence (a b c : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 36).take 4 = ["וַהֲקֵמוֹתָ", "אֶת", "הַמִּשְׁכָּן", "כְּמִשְׁפָּטוֹ."] ∧

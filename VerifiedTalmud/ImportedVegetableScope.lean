@@ -7,14 +7,14 @@ MODEL: Compare whether a general vegetable vow reaches an item that only counts 
 namespace Talmud.ImportedVegetableScope
 open Catalog
 
-def test (v : Person) (teacher : Person) (ordinary sabbatical imports : Prop) := v=«rebbi-crispus» ∧ teacher=«rabbi-hananiah-b-gamaliel» ∧ (ordinary ∨ sabbatical ∧ ¬imports)
+def test (v : Person) (teacher : Person) (ordinary sabbatical imports : Prop) := v=«rebbi-crispus» ∧ teacher=«rabbi-hanina-b-gamliel» ∧ (ordinary ∨ sabbatical ∧ ¬imports)
 
 theorem criterion (o s : Prop) :
-    test «rebbi-crispus» «rabbi-hananiah-b-gamaliel» o s False ∧ ¬test «rebbi-crispus» «rabbi-hananiah-b-gamaliel» o s True ↔ ¬o ∧ s := by
-  simp [test,«rebbi-crispus»,«rabbi-hananiah-b-gamaliel»] at * <;> grind
+    test «rebbi-crispus» «rabbi-hanina-b-gamliel» o s False ∧ ¬test «rebbi-crispus» «rabbi-hanina-b-gamliel» o s True ↔ ¬o ∧ s := by
+  simp [test,«rebbi-crispus»,«rabbi-hanina-b-gamliel»] at * <;> grind
 
 theorem boundary (o i : Prop) :
-    (test «rebbi-crispus» «rabbi-hananiah-b-gamaliel» o True i ↔ test «rebbi-crispus» «rabbi-hananiah-b-gamaliel» o False i) ↔ o ∨ i := by
-  simp [test,«rebbi-crispus»,«rabbi-hananiah-b-gamaliel»] at * <;> grind
+    (test «rebbi-crispus» «rabbi-hanina-b-gamliel» o True i ↔ test «rebbi-crispus» «rabbi-hanina-b-gamliel» o False i) ↔ o ∨ i := by
+  simp [test,«rebbi-crispus»,«rabbi-hanina-b-gamliel»] at * <;> grind
 
 end Talmud.ImportedVegetableScope

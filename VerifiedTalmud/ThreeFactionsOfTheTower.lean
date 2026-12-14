@@ -13,12 +13,12 @@ abbrev factions (dwell idols war : Nat) : Nat := dwell + idols + war
 
 def inPassage (p : Person) : Bool :=
   if p = «rabbi-sheila» then decide ((words.drop 11).take 3 = ["דבי", "רבי", "שילא"]) else
-  if p = «rabbi-yirmeya-b-elazar» then decide ((words.drop 33).take 3 = ["ירמיה", "בר", "אלעזר"]) else
+  if p = «rebbi-jeremiah-b-eleazar» then decide ((words.drop 33).take 3 = ["ירמיה", "בר", "אלעזר"]) else
   false
 
 theorem textualCase (a v : Bool) :
     (inPassage «rabbi-sheila» = true ∧
-     inPassage «rabbi-yirmeya-b-elazar» = true ∧
+     inPassage «rebbi-jeremiah-b-eleazar» = true ∧
      (words.drop 24).take 3 = ["מחכו", "עלה", "במערבא"]) ∧
     (westObjection a v = true ↔ a = true ∧ v = true) := by
   refine ⟨by decide, ?_⟩
@@ -26,7 +26,7 @@ theorem textualCase (a v : Bool) :
 
 theorem consequence (a b c : Nat) :
     (inPassage «rabbi-sheila» = true ∧
-     inPassage «rabbi-yirmeya-b-elazar» = true ∧
+     inPassage «rebbi-jeremiah-b-eleazar» = true ∧
      (words.drop 38).take 6 = ["כיתות", "אחת", "אומרת", "נעלה", "ונשב", "שם"]) ∧
     (a = 1 → b = 1 → c = 1 → factions a b c = 3) := by
   refine ⟨by decide, ?_⟩

@@ -15,14 +15,14 @@ abbrev fitCross (isThanks forThanks : Bool) := isThanks || !forThanks
 def inPassage (p : Person) : Bool :=
   if p = «rabbah-b-nachmani» then decide ((words.drop 7).take 2 = ["רבה", "אמר"]) else
   if p = «rav-chisda» then decide ((words.drop 10).take 3 = ["רב", "חסדא", "אמר"]) else
-  if p = «abba-hanin» then decide ((words.drop 48).take 2 = ["אבא", "חנין"]) else
+  if p = «abba-hanan» then decide ((words.drop 48).take 2 = ["אבא", "חנין"]) else
   if p = «rabbi-eliezer-b-hyrcanus» then decide ((words.drop 53).take 2 = ["אליעזר", "בא"]) else
   false
 
 theorem textualCase (t : Bool) :
     (inPassage «rabbah-b-nachmani» = true ∧
      inPassage «rav-chisda» = true ∧
-     inPassage «abba-hanin» = true ∧
+     inPassage «abba-hanan» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      (words.drop 1).take 5 = ["תודה", "ששחטה", "לשם", "תודת", "חבירו"]) ∧
     (fitForAnother true false = true ∧ fitForAnother t true = false) := by
@@ -32,7 +32,7 @@ theorem textualCase (t : Bool) :
 theorem consequence (f : Bool) :
     (inPassage «rabbah-b-nachmani» = true ∧
      inPassage «rav-chisda» = true ∧
-     inPassage «abba-hanin» = true ∧
+     inPassage «abba-hanan» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      (words.drop 71).take 7 = ["תודה", "קרויה", "שלמים", "ואין", "שלמים", "קרויין", "תודה"]) ∧
     (fitCross true f = true ∧ fitCross false true = false ∧ fitCross false false = true) := by

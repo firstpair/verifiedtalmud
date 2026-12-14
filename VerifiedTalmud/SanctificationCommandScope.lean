@@ -11,13 +11,13 @@ abbrev commanded (israel : Bool) := israel
 abbrev refuses (_threatened : Bool) := true
 
 def inPassage (p : Person) : Bool :=
-  if p = «rebbi-immi» then decide ((words.drop 5).take 1 = ["אִימִּי"]) else
+  if p = «rabbi-ammi» then decide ((words.drop 5).take 1 = ["אִימִּי"]) else
   if p = «rebbi-nasa» then decide ((words.drop 31).take 1 = ["נָסָא"]) else
   if p = «rebbi-abba-b-zamina» then decide ((words.drop 57).take 3 = ["אַבָּא", "בַּר", "זְמִינָא"]) else
   false
 
 theorem textualCase (a b : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      inPassage «rebbi-nasa» = true ∧
      inPassage «rebbi-abba-b-zamina» = true ∧
      (words.drop 19).take 11 = ["יִשְׂרָאֵל", "מְצוּוִּין", "עַל", "קִידּוּשׁ", "הַשֵּׁם", "וְאֵין", "הַגּוֹיִם", "מְצוּוִּין", "עַל", "קִידּוּשׁ", "הַשֵּׁם."]) ∧
@@ -26,7 +26,7 @@ theorem textualCase (a b : Bool) :
   cases a <;> cases b <;> decide
 
 theorem consequence (t : Bool) :
-    (inPassage «rebbi-immi» = true ∧
+    (inPassage «rabbi-ammi» = true ∧
      inPassage «rebbi-nasa» = true ∧
      inPassage «rebbi-abba-b-zamina» = true ∧
      (words.drop 86).take 9 = ["אִין", "בְּעִית", "מִיקְטַל", "קְטוֹל", "דַּאֲנָא", "לֵינָא", "מֵיכַל", "בָּשָׂר", "דִּנְבֵילָה."]) ∧
