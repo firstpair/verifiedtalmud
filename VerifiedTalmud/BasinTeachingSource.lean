@@ -21,8 +21,8 @@ theorem textualCase  :
 theorem consequence  :
     (inPassage «rabbi-yose-hagelili» = true ∧
      (words.drop 9).take 5 = ["דתניא", "רבי", "יוסי", "הגלילי", "אומר"]) ∧
-    (named «rabbi-yose-hagelili» = true ∧ named «rabbi-yehudah-b-ilai» = false) := by
+    (named «rabbi-yose-hagelili» = true ∧ ∀ p : Person, named p = true → p = «rabbi-yose-hagelili») := by
   refine ⟨by decide, ?_⟩
-  decide
+  exact ⟨by decide, fun p h => of_decide_eq_true h⟩
 
 end Talmud.BasinTeachingSource

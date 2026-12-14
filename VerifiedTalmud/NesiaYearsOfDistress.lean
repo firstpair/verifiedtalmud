@@ -21,8 +21,9 @@ theorem textualCase  :
 theorem consequence  :
     (inPassage «rabbi-yehudah-nesia-(ii)» = true ∧
      (words.drop 4).take 2 = ["הוה", "צערא"]) ∧
-    (distressRecorded «rabbi-yehudah-nesia-(i)» = false) := by
+    (∀ p : Person, distressRecorded p = true → p = «rabbi-yehudah-nesia-(ii)») := by
   refine ⟨by decide, ?_⟩
-  decide
+  intro p h
+  exact of_decide_eq_true h
 
 end Talmud.NesiaYearsOfDistress
