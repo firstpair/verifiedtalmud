@@ -4,4 +4,16 @@ import VerifiedTalmud.Catalog
 namespace Talmud.Catalog
 def «nero-caesar» : Person := ⟨"nero-caesar"⟩
 def «zosimos-the-bath-attendant» : Person := ⟨"zosimos-the-bath-attendant"⟩
+def «abba-yose-b-katonta» : Person := ⟨"abba-yose-b-katonta"⟩
+def «avimi-of-hagronya» : Person := ⟨"avimi-of-hagronya"⟩
+def «elazar-safra» : Person := ⟨"elazar-safra"⟩
+def «mar-zutra-b-rav-mari» : Person := ⟨"mar-zutra-b-rav-mari"⟩
+def «mar-zutra-b-rav-tavi» : Person := ⟨"mar-zutra-b-rav-tavi"⟩
+def «rabbi-ila-b-yeverekhya» : Person := ⟨"rabbi-ila-b-yeverekhya"⟩
+def «rabbi-shmuel-b-avudimi» : Person := ⟨"rabbi-shmuel-b-avudimi"⟩
+def «rabbi-yonatan-b-shaul» : Person := ⟨"rabbi-yonatan-b-shaul"⟩
+def «rav-eina» : Person := ⟨"rav-eina"⟩
+def «rav-tahlifa-b-maarava» : Person := ⟨"rav-tahlifa-b-maarava"⟩
+def «rav-yehudah-b-sheila» : Person := ⟨"rav-yehudah-b-sheila"⟩
+def «yehudah-b-gedidya» : Person := ⟨"yehudah-b-gedidya"⟩
 end Talmud.Catalog
