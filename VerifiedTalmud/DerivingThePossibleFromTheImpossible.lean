@@ -11,14 +11,14 @@ abbrev derives (possibleFromImpossible juxtaposed : Bool) := possibleFromImpossi
 def juxtapositionAuthor (secondVersion : Bool) : Person := if secondVersion then «rav-pappa» else «rav-sheshet»
 
 def inPassage (p : Person) : Bool :=
-  if p = «rav-ahadvoi-b-ami» then decide ((words.drop 5).take 6 = ["אמר", "רב", "אחדבוי", "בר", "אמי", "ר'"]) else
+  if p = «rav-achadvoi-b-ami» then decide ((words.drop 5).take 6 = ["אמר", "רב", "אחדבוי", "בר", "אמי", "ר'"]) else
   if p = «rabbi-eliezer-b-hyrcanus» then decide ((words.drop 35).take 3 = ["רבי", "אליעזר", "היא"]) else
   if p = «rav-sheshet» then decide ((words.drop 18).take 3 = ["ורב", "ששת", "אמר"]) else
   if p = «rav-pappa» then decide ((words.drop 43).take 3 = ["ורב", "פפא", "אמר"]) else
   false
 
 theorem textualCase (e j : Bool) :
-    (inPassage «rav-ahadvoi-b-ami» = true ∧
+    (inPassage «rav-achadvoi-b-ami» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      inPassage «rav-sheshet» = true ∧
      inPassage «rav-pappa» = true ∧
@@ -28,7 +28,7 @@ theorem textualCase (e j : Bool) :
   cases e <;> cases j <;> decide
 
 theorem consequence  :
-    (inPassage «rav-ahadvoi-b-ami» = true ∧
+    (inPassage «rav-achadvoi-b-ami» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      inPassage «rav-sheshet» = true ∧
      inPassage «rav-pappa» = true ∧

@@ -29,9 +29,9 @@ def edge (v : Person) (left right : Bool) :=
   v = «abaye» ∧ left ≠ right
 
 def fillsGap (v : Person) (left right : Bool) :=
-  v = «rabba-b-rav-hanan» ∧ left = true ∧ right = false
+  v = «rabbah-b-rav-chanan» ∧ left = true ∧ right = false
 
-theorem roofCountermodel (l r : Bool) (h : fillsGap «rabba-b-rav-hanan» l r) :
+theorem roofCountermodel (l r : Bool) (h : fillsGap «rabbah-b-rav-chanan» l r) :
     edge «abaye» l r ∧ ¬ edge «abaye» l true := by
   rw [h.2.1,h.2.2]
   simp [edge]

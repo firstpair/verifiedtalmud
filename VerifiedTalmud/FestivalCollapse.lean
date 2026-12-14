@@ -8,19 +8,19 @@ namespace Talmud.FestivalCollapse
 open Catalog
 
 def late (v : Person) (merged : Bool) (limit day : Nat) :=
-  v = «rav-ahadvoi-b-ami» ∧ limit < (if merged then 0 else day)
+  v = «rav-achadvoi-b-ami» ∧ limit < (if merged then 0 else day)
 
 theorem counterexample (last n : Nat) :
-    (∃ day, day ≤ n ∧ late «rav-ahadvoi-b-ami» false last day ∧
-      ¬ late «rav-ahadvoi-b-ami» true last day) ↔ last < n := by
+    (∃ day, day ≤ n ∧ late «rav-achadvoi-b-ami» false last day ∧
+      ¬ late «rav-achadvoi-b-ami» true last day) ↔ last < n := by
   simp [late]
   constructor
   · rintro ⟨d,h,k⟩; omega
   · intro h; exact ⟨n, by omega, h⟩
 
 theorem loss (d n : Nat) :
-    ¬ late «rav-ahadvoi-b-ami» true n d ∧
-    (late «rav-ahadvoi-b-ami» false n d → late «rav-ahadvoi-b-ami» false n (d+1)) := by
+    ¬ late «rav-achadvoi-b-ami» true n d ∧
+    (late «rav-achadvoi-b-ami» false n d → late «rav-achadvoi-b-ami» false n (d+1)) := by
   simp [late]; omega
 
 end Talmud.FestivalCollapse
