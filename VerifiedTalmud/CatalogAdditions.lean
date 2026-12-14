@@ -10,7 +10,6 @@ def «elazar-safra» : Person := ⟨"elazar-safra"⟩
 def «mar-zutra-b-rav-mari» : Person := ⟨"mar-zutra-b-rav-mari"⟩
 def «mar-zutra-b-rav-tavi» : Person := ⟨"mar-zutra-b-rav-tavi"⟩
 def «rabbi-ila-b-yeverekhya» : Person := ⟨"rabbi-ila-b-yeverekhya"⟩
-def «rabbi-shmuel-b-avudimi» : Person := ⟨"rabbi-shmuel-b-avudimi"⟩
 def «rabbi-yonatan-b-shaul» : Person := ⟨"rabbi-yonatan-b-shaul"⟩
 def «rav-eina» : Person := ⟨"rav-eina"⟩
 def «rav-tahlifa-b-maarava» : Person := ⟨"rav-tahlifa-b-maarava"⟩
