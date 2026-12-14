@@ -1,4 +1,5 @@
 import VerifiedTalmud.Catalog
+import VerifiedTalmud.CatalogAdditions
 
 namespace Talmud.TempleArtisans
 open Catalog
