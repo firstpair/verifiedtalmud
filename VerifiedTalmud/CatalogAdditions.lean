@@ -604,4 +604,17 @@ def «rav-tahlifa-b-avina» : Person := ⟨"rav-tahlifa-b-avina"⟩
 def «rav-zevid-b-oshaya» : Person := ⟨"rav-zevid-b-oshaya"⟩
 def «rebbi-isaac-ruba» : Person := ⟨"rebbi-isaac-ruba"⟩
 def «yishmael-of-kefar-yama» : Person := ⟨"yishmael-of-kefar-yama"⟩
+def «aiah-son-of-zibeon» : Person := ⟨"aiah-son-of-zibeon"⟩
+def «ami-b-avin» : Person := ⟨"ami-b-avin"⟩
+def «anah-son-of-zibeon» : Person := ⟨"anah-son-of-zibeon"⟩
+def «bar-kipof» : Person := ⟨"bar-kipof"⟩
+def «bar-uva» : Person := ⟨"bar-uva"⟩
+def «lotan-son-of-seir» : Person := ⟨"lotan-son-of-seir"⟩
+def «rabba-bar-bar-hanan» : Person := ⟨"rabba-bar-bar-hanan"⟩
+def «rabbi-elazar-bar-minyumi» : Person := ⟨"rabbi-elazar-bar-minyumi"⟩
+def «rav-hananya-b-avin» : Person := ⟨"rav-hananya-b-avin"⟩
+def «rebbi-shila-of-naveh» : Person := ⟨"rebbi-shila-of-naveh"⟩
+def «rebbi-tanhuma-b-yehudah» : Person := ⟨"rebbi-tanhuma-b-yehudah"⟩
+def «shobal-son-of-seir» : Person := ⟨"shobal-son-of-seir"⟩
+def «zibeon-son-of-seir» : Person := ⟨"zibeon-son-of-seir"⟩
 end Talmud.Catalog
