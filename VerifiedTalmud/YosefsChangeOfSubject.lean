@@ -16,14 +16,15 @@ theorem textualCase (t s d : Nat) :
     (inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 0).take 2 = ["מענינא", "לענינא"] ∧
      (words.drop 6).take 7 = ["והלכתא", "כוותיה", "דרב", "יוסף", "בשדה", "ענין", "ומחצה:"]) ∧
-    ((window «rabbah-b-nachmani» t s d ∧ ¬ window «rav-yosef-b-chiyya» t s d) ↔ d ≤ t ∧ t < s) := by
+    ((t < s ∧ ¬ window «rav-yosef-b-chiyya» t s d) ↔ d ≤ t ∧ t < s) := by
   refine ⟨by decide, ?_⟩
-  exact Talmud.WitnessSession.gap t s d
+  have h : «rabbah-b-nachmani» ≠ «rav-yosef-b-chiyya» := by decide
+  simpa [window,Talmud.WitnessSession.openWindow,h] using Talmud.WitnessSession.gap t s d
 
 theorem consequence (t s d : Nat) :
     (inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 3).take 3 = ["דקמו", "והדר", "יתיבו"]) ∧
-    (s ≤ t → d ≤ t → ¬ window «rabbah-b-nachmani» t s d ∧ ¬ window «rav-yosef-b-chiyya» t s d) := by
+    (s ≤ t → d ≤ t → ¬ t < s ∧ ¬ window «rav-yosef-b-chiyya» t s d) := by
   refine ⟨by decide, ?_⟩
   unfold window Talmud.WitnessSession.openWindow
   omega

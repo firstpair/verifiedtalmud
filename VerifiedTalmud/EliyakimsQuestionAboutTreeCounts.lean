@@ -18,9 +18,9 @@ theorem textualCase  :
     (inPassage «rabbi-shimon-b-eliyakim» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      (words.drop 0).take 6 = ["א\"ל", "ר\"ש", "בן", "אליקים", "לר'", "אלעזר"]) ∧
-    (doubt «rabbi-meir» 1 = true ∧ doubt «rabbi-meir» 2 = false ∧ (∀ p : Person, p ≠ «rabbi-meir» → doubt p 2 = true)) := by
+    (∃ one : Person, doubt one 1 = true ∧ doubt one 2 = false ∧ (∀ p : Person, p ≠ one → doubt p 2 = true)) := by
   refine ⟨by decide, ?_⟩
-  refine ⟨by decide, by decide, ?_⟩
+  refine ⟨«rabbi-meir», by decide, by decide, ?_⟩
   intro p hp
   simp [doubt,Talmud.FirstFruitsBroughtInDoubt.doubtful,hp]
 

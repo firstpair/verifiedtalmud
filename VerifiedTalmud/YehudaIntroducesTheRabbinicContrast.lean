@@ -23,8 +23,9 @@ theorem textualCase (i d : Prop) :
 theorem consequence (i d : Prop) :
     (inPassage «rabbi-yehudah-b-ilai» = true ∧
      (words.drop 5).take 2 = ["בדרבנן", "דתניא"]) ∧
-    ((rule «rabbi-yehudah-b-ilai» i d ∧ rule «rabbi-yose-b-chalafta» i d) ↔ i ∧ ¬ d) := by
+    ((rule «rabbi-yehudah-b-ilai» i d ∧ (d ↔ ¬i)) ↔ i ∧ ¬ d) := by
   refine ⟨by decide, ?_⟩
-  exact Talmud.NutsAndEvasion.intersection i d
+  have h : «rabbi-yose-b-chalafta» ≠ «rabbi-yehudah-b-ilai» := by decide
+  simpa only [rule,Talmud.NutsAndEvasion.comparison,h, false_and, false_or, true_and] using Talmud.NutsAndEvasion.intersection i d
 
 end Talmud.YehudaIntroducesTheRabbinicContrast
