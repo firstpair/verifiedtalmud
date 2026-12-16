@@ -1,8 +1,8 @@
-import VerifiedTalmud.Catalog
+import VerifiedTalmud.CatalogAdditions
 
 /-!
 SOURCE: Shabbat 118b:9. The objection to Rabbi Yose’s count of five is answered by identifying Vardimas with his son Menahem.
-MODEL: Treat the other four as distinct and this pair of labels as the sole possible overlap. Allow a varying count of other people to test the dependence of the inference.
+MODEL: Check that the five sons have distinct catalog keys. Treat the two labels for Menahem as the sole possible overlap. Allow a varying count of other people to test the dependence of the inference.
 -/
 namespace Talmud.VardimasDoubleCount
 open Catalog
@@ -10,7 +10,9 @@ open Catalog
 def test (v w : Person) (a : Prop) (k n : Nat) := v=«rabbi-yose-b-chalafta» ∧ w=«rabbi-menahem-b-r-yose» ∧ ((a ∧ n=k+1) ∨ (¬a ∧ n=k+2))
 
 theorem criterion (a : Prop) :
-    test «rabbi-yose-b-chalafta» «rabbi-menahem-b-r-yose» a 4 5 ↔ a ∧ ¬test «rabbi-yose-b-chalafta» «rabbi-menahem-b-r-yose» a 4 6 := by
+    ([«rabbi-yishmael-b-yose», «rabbi-elazar-b-yose», «rebbi-halaphta-b-rebbi-yose», «rabbi-avtilas-b-yose», «rabbi-menahem-b-r-yose»] : List Person).Nodup ∧
+    (test «rabbi-yose-b-chalafta» «rabbi-menahem-b-r-yose» a 4 5 ↔ a ∧ ¬test «rabbi-yose-b-chalafta» «rabbi-menahem-b-r-yose» a 4 6) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rabbi-yose-b-chalafta»,«rabbi-menahem-b-r-yose»] at * <;> grind
 
 theorem boundary (k n x : Nat) (q : test «rabbi-yose-b-chalafta» «rabbi-menahem-b-r-yose» True k n) (h : test «rabbi-yose-b-chalafta» «rabbi-menahem-b-r-yose» False k x) :

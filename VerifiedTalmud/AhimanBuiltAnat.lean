@@ -1,5 +1,5 @@
-import VerifiedTalmud.Catalog
-/-! 34b:10–11. Count Anat (built by Aḥiman), Alush (Sheshai) and Talbush (Talmai) once each. Sheshai, Talmai and Anak have no catalog entry. Hebron lies in Canaan’s land and Zoan in Mizraim’s; Genesis 10:6 lists Kush and Mizraim before Canaan, so Canaan is the younger. The second flag marks building for the younger son first, which a father would not do. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 34b:10–11. Count Anat (built by Aḥiman), Alush (Sheshai) and Talbush (Talmai) once each. Hebron lies in Canaan’s land and Zoan in Mizraim’s; Genesis 10:6 lists Kush and Mizraim before Canaan, so Canaan is the younger. The second flag marks building for the younger son first, which a father would not do. -/
 namespace Talmud.AhimanBuiltAnat
 open Catalog
 
@@ -14,10 +14,18 @@ def inPassage (p : Person) : Bool :=
   if p = «ahiman» then decide ((words.drop 1).take 3 = ["אחימן", "בנה", "ענת"]) else
   if p = «ham» then decide ((words.drop 40).take 2 = ["ובני", "חם"]) else
   if p = «kush» then decide ((words.drop 41).take 3 = ["חם", "כוש", "ומצרים"]) else
+  if p = «sheshai-son-of-anak» then decide ((words.drop 4).take 1 = ["ששי"]) else
+  if p = «talmai-son-of-anak» then decide ((words.drop 7).take 1 = ["תלמי"]) else
+  if p = «anak-of-hebron» then decide ((words.drop 11).take 1 = ["הענק"]) else
+  if p = «mizraim-son-of-ham» then decide ((words.drop 43).take 1 = ["ומצרים"]) else
   false
 
 theorem textualCase (a s t : Nat) :
-    (inPassage «ahiman» = true ∧
+    (inPassage «sheshai-son-of-anak» = true ∧
+     inPassage «talmai-son-of-anak» = true ∧
+     inPassage «anak-of-hebron» = true ∧
+     inPassage «mizraim-son-of-ham» = true ∧
+     inPassage «ahiman» = true ∧
      inPassage «ham» = true ∧
      inPassage «kush» = true ∧
      (words.drop 1).take 9 = ["אחימן", "בנה", "ענת", "ששי", "בנה", "אלש", "תלמי", "בנה", "תלבוש"]) ∧
@@ -27,7 +35,11 @@ theorem textualCase (a s t : Nat) :
   omega
 
 theorem consequence (b : Bool) :
-    (inPassage «ahiman» = true ∧
+    (inPassage «sheshai-son-of-anak» = true ∧
+     inPassage «talmai-son-of-anak» = true ∧
+     inPassage «anak-of-hebron» = true ∧
+     inPassage «mizraim-son-of-ham» = true ∧
+     inPassage «ahiman» = true ∧
      inPassage «ham» = true ∧
      inPassage «kush» = true ∧
      (words.drop 27).take 9 = ["אפשר", "אדם", "בונה", "בית", "לבנו", "קטן", "קודם", "לבנו", "גדול"]) ∧

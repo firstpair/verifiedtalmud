@@ -1,5 +1,5 @@
-import VerifiedTalmud.Catalog
-/-! 62b:19–20. They walked with erect stature; the first flag marks the haughtiness, the second the erect walk that expresses it. The place where they perfumed themselves became rotted; the flags mark the perfumed place and its rot. Rava son of Rav Ilai has no catalog entry and is not named. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 62b:19–20. They walked with erect stature; the first flag marks the haughtiness, the second the erect walk that expresses it. The place where they perfumed themselves became rotted; the flags mark the perfumed place and its rot. -/
 namespace Talmud.DaughtersOfZionAndTheirPunishment
 open Catalog
 
@@ -11,18 +11,19 @@ abbrev punished (haughty walkedErect : Bool) := haughty && walkedErect
 abbrev samePlace (perfumedThere rottedThere : Bool) := perfumedThere && rottedThere
 
 def inPassage (p : Person) : Bool :=
-  if p = «rava-bar-ulla» then decide ((words.drop 80).take 3 = ["רבה", "בר", "עולא"]) else
+  if p = «rava-son-of-rav-ilai» then decide ((words.drop 1).take 4 = ["רבא", "בריה", "דרב", "עילאי"]) else
+  if p = «rabbah-bar-ulla» then decide ((words.drop 80).take 3 = ["רבה", "בר", "עולא"]) else
   false
 
 theorem textualCase (w : Bool) :
-    (inPassage «rava-bar-ulla» = true ∧
+    (inPassage «rava-son-of-rav-ilai» = true ∧
      (words.drop 17).take 4 = ["שהיו", "מהלכות", "בקומה", "זקופה"]) ∧
     (punished true w = w) := by
   refine ⟨by decide, ?_⟩
   cases w <;> decide
 
 theorem consequence (r : Bool) :
-    (inPassage «rava-bar-ulla» = true ∧
+    (inPassage «rabbah-bar-ulla» = true ∧
      (words.drop 91).take 7 = ["מקום", "שהיו", "מתבשמות", "בו", "נעשה", "נמקים", "נמקים"]) ∧
     (samePlace true r = r) := by
   refine ⟨by decide, ?_⟩
