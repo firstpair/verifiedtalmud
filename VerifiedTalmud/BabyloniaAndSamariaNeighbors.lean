@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 18b:17–18. Rabbi Yirmeya ben Elazar: since the Temple was destroyed it is enough for the world to use two letters, yod and heh, of the four-letter name. City 0 is Babylonia, city 1 Samaria. When Babylonia was cursed its neighbors were cursed; when Samaria was cursed its neighbors were blessed. -/
 namespace Talmud.BabyloniaAndSamariaNeighbors
@@ -14,17 +15,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rebbi-jeremiah-b-eleazar» then decide ((words.drop 0).take 5 = ["ואמר", "רבי", "ירמיה", "בן", "אלעזר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «isaiah» then decide ((paragraph18.drop 18).take 1 = ["(ישעיהו"]) else
+  if p = «micah» then decide ((paragraph18.drop 31).take 1 = ["(מיכה"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rebbi-jeremiah-b-eleazar» = true ∧
+    (participant «isaiah» = true ∧
+     participant «micah» = true) ∧
+    ((inPassage «rebbi-jeremiah-b-eleazar» = true ∧
      (words.drop 9).take 5 = ["דיו", "לעולם", "שישתמש", "בשתי", "אותיות"]) ∧
-    (lettersUsed true = 2 ∧ lettersUsed false = 4) := by
+    (lettersUsed true = 2 ∧ lettersUsed false = 4)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rebbi-jeremiah-b-eleazar» = true ∧
+    (participant «isaiah» = true ∧
+     participant «micah» = true) ∧
+    ((inPassage «rebbi-jeremiah-b-eleazar» = true ∧
      (words.drop 32).take 4 = ["נתקללה", "שומרון", "נתברכו", "שכיניה"]) ∧
-    (neighborsBlessed true 1 = true ∧ neighborsBlessed true 0 = false) := by
+    (neighborsBlessed true 1 = true ∧ neighborsBlessed true 0 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 85b:2–4. In Rav’s. The questioner, Rabbi Eliezer of the study hall, has no catalog entry; he asked to be shown Rav’s lodging and heard it from Rav himself. Rav had said that where one uses a place by lowering and the other by throwing, both are prohibited. He answers that the three ruins stand as a tripod, not in a row. -/
+/-! 85b:2–4. In Rav’s. Rav had said that where one uses a place by lowering and the other by throwing, both are prohibited. He answers that the three ruins stand as a tripod, not in a row. -/
 namespace Talmud.RuinsInARowOrATripod
 open Catalog
 
@@ -16,20 +17,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rav» then decide ((words.drop 12).take 3 = ["אמר", "רב", "הכי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «academy-student-eruvin-85b» then decide ((paragraph2.drop 7).take 5 = ["רבי", "אליעזר", "בר", "בי", "רב"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-berona» = true ∧
+    (participant «academy-student-eruvin-85b» = true) ∧
+    ((inPassage «rav-berona» = true ∧
      inPassage «rav» = true ∧
      (words.drop 0).take 6 = ["יתיב", "רב", "ברונא", "וקאמר", "להא", "שמעתא"] ∧
      (words.drop 17).take 3 = ["אחוי", "לי", "אושפיזיה"]) ∧
-    (statedFor «rav-berona» = some «rav») := by
+    (statedFor «rav-berona» = some «rav»)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (r b : Bool) :
-    (inPassage «rav-berona» = true ∧
+    (participant «academy-student-eruvin-85b» = true) ∧
+    ((inPassage «rav-berona» = true ∧
      inPassage «rav» = true ∧
      (words.drop 43).take 7 = ["מי", "סברת", "דקיימי", "כשורה", "לא", "דקיימי", "כחצובה"]) ∧
-    (objectionStands false b = false ∧ (objectionStands r true = true ↔ r = true)) := by
+    (objectionStands false b = false ∧ (objectionStands r true = true ↔ r = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> cases b <;> decide
 

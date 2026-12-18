@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 39b:15–16. The school of Rabbi Sheila permits it and a baraita forbids it. Made with oil and salt it is permitted; with water and salt it is forbidden. He forbids lining a pot with roasted flour because it may not be fully roasted. -/
 namespace Talmud.VatikaAndRoastedFlour
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yosef-b-chiyya» then decide ((words.drop 35).take 3 = ["אמר", "רב", "יוסף"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-sheila» then decide ((paragraph15.drop 1).take 3 = ["דבי", "ר'", "שילא"]) else
+  false
+
 theorem textualCase (w : Bool) :
-    (inPassage «mar-zutra» = true ∧
+    (participant «rabbi-sheila» = true) ∧
+    ((inPassage «mar-zutra» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 11).take 8 = ["הא", "דעבדיה", "במישחא", "ומילחא", "הא", "דעבדיה", "במיא", "ומילחא"]) ∧
-    (vatikaPermitted true w = true ↔ w = false) := by
+    (vatikaPermitted true w = true ↔ w = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> decide
 
 theorem consequence (r : Bool) :
-    (inPassage «mar-zutra» = true ∧
+    (participant «rabbi-sheila» = true) ∧
+    ((inPassage «mar-zutra» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 28).take 7 = ["דילמא", "לא", "בשיל", "שפיר", "ואתי", "לידי", "חימוץ"]) ∧
-    (mayLeaven true r = false ↔ r = true) := by
+    (mayLeaven true r = false ↔ r = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 

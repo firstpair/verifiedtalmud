@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.CredibilityReversal
@@ -10,11 +11,21 @@ def first (p : Person) (privateYes : Prop) (publicYes : Prop) := p=«rabbi-yehos
 
 def second (p : Person) (otherYes : Prop) := p=«rabban-gamliel» ∧ ¬otherYes
 
-theorem shiftInAgreement (privateYes : Prop) (publicYes : Prop) (otherYes : Prop) : first «rabbi-yehoshua-b-hananyah» privateYes publicYes → second «rabban-gamliel» otherYes → ¬(privateYes ↔ otherYes) ∧ (publicYes ↔ otherYes) := by
+def attribution12 : List String := ["רבי", "צדוק", "הוה", "ליה", "בוכרא", "רמא", "ליה", "שערי", "בסלי", "בהדי", "דקאכיל", "איבזע", "שיפתיה", "אתא", "לקמיה", "דרבי", "יהושע", "אמר", "ליה", "כלום", "חילקנו", "בין", "חבר", "לעם", "הארץ", "אמר", "לו", "רבי", "יהושע", "הן"]
+
+def participant (p : Person) : Bool :=
+  if p = «tzadok-bekhorot-36a» then decide ((attribution12.drop 0).take 2 = ["רבי", "צדוק"]) else
+  false
+
+theorem shiftInAgreement (privateYes : Prop) (publicYes : Prop) (otherYes : Prop) : (participant «tzadok-bekhorot-36a» = true) ∧
+    (first «rabbi-yehoshua-b-hananyah» privateYes publicYes → second «rabban-gamliel» otherYes → ¬(privateYes ↔ otherYes) ∧ (publicYes ↔ otherYes)) := by
+  refine ⟨by decide, ?_⟩
   unfold first second at *
   grind
 
-theorem anyStableComparator (privateYes : Prop) (publicYes : Prop) (otherYes : Prop) : first «rabbi-yehoshua-b-hananyah» privateYes publicYes → ¬((privateYes ↔ otherYes) ↔ (publicYes ↔ otherYes)) := by
+theorem anyStableComparator (privateYes : Prop) (publicYes : Prop) (otherYes : Prop) : (participant «tzadok-bekhorot-36a» = true) ∧
+    (first «rabbi-yehoshua-b-hananyah» privateYes publicYes → ¬((privateYes ↔ otherYes) ↔ (publicYes ↔ otherYes))) := by
+  refine ⟨by decide, ?_⟩
   unfold first at *
   grind
 

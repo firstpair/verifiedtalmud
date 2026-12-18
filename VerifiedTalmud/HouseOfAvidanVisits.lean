@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 116a:9–10. Rabbi Abbahu’s reply is reported as unsettled. If the two answers cannot both stand, at least one must fail. A true flag denotes the house of Avidan and a false flag the house of Nitzrefei. -/
 namespace Talmud.HouseOfAvidanVisits
@@ -17,24 +18,48 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 107).take 1 = ["לרבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yishmael-b-elisha» then decide ((paragraph9.drop 1).take 1 = ["ישמעאל"]) else
+  if p = «king-david» then decide ((paragraph9.drop 32).take 1 = ["דוד"]) else
+  if p = «yosef-bar-hanin-at-avidan» then decide ((paragraph10.drop 2).take 3 = ["יוסף", "בר", "חנין"]) else
+  if p = «mar-bar-yosef-at-avidan» then decide ((paragraph10.drop 58).take 3 = ["מר", "בר", "יוסף"]) else
+  if p = «rabbi-meir» then decide ((paragraph10.drop 76).take 2 = ["רבי", "מאיר"]) else
+  if p = «rabbi-yochanan-b-napacha» then decide ((paragraph10.drop 83).take 2 = ["רבי", "יוחנן"]) else
+  false
+
 theorem textualCase (a b : Bool) :
-    (inPassage «rabbi-abahu» = true ∧
+    (participant «rabbi-yishmael-b-elisha» = true ∧
+     participant «king-david» = true ∧
+     participant «yosef-bar-hanin-at-avidan» = true ∧
+     participant «mar-bar-yosef-at-avidan» = true ∧
+     participant «rabbi-meir» = true ∧
+     participant «rabbi-yochanan-b-napacha» = true) ∧
+    ((inPassage «rabbi-abahu» = true ∧
      inPassage «rav» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «rava» = true ∧
      (words.drop 85).take 4 = ["אין", "ולאו", "ורפיא", "בידיה"]) ∧
-    ((a && b) = false ↔ (a = false ∨ b = false)) := by
+    ((a && b) = false ↔ (a = false ∨ b = false))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 
 theorem consequence (a : Bool) :
-    (inPassage «rabbi-abahu» = true ∧
+    (participant «rabbi-yishmael-b-elisha» = true ∧
+     participant «king-david» = true ∧
+     participant «yosef-bar-hanin-at-avidan» = true ∧
+     participant «mar-bar-yosef-at-avidan» = true ∧
+     participant «rabbi-meir» = true ∧
+     participant «rabbi-yochanan-b-napacha» = true) ∧
+    ((inPassage «rabbi-abahu» = true ∧
      inPassage «rav» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «rava» = true ∧
      (words.drop 89).take 5 = ["רב", "לא", "אזיל", "לבי", "אבידן"] ∧
      (words.drop 97).take 8 = ["שמואל", "לבי", "נצרפי", "לא", "אזיל", "לבי", "אבידן", "אזיל"]) ∧
-    (shmuelGoes a ≠ ravGoes a ↔ a = true) := by
+    (shmuelGoes a ≠ ravGoes a ↔ a = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> decide
 

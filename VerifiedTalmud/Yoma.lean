@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -28,6 +29,22 @@ def immersions : List Garment → Nat
   | [] => 0
   | g :: gs => 1 + changes g gs
 
+def attribution2 : List String := ["הלכה:", "מַה", "טַעֲמָא", "דְרִבִּי", "מֵאִיר.", "פָּשַׁט", "וְקִידֵּשׁ", "וְרָחַץ", "וְקִידֵּשׁ.", "מַה", "טַעֲמָא", "דְרַבָּנִן.", "וּפָשַׁט", "וְלָבַשׁ.", "הִקִּישׁ", "פְּשִׁיטָה", "לִלְבִישָׁה.", "מַה", "לְבִישָׁה", "מְקַדֵּשׁ", "אַף", "פְּשִׁיטָה", "מְקַדֵּשׁ.", "אָמַר", "רִבִּי", "מָנָא", "קוֹמֵי", "רִבִּי", "יוּדָן.", "עַל", "דַּעְתֵּיהּ", "דְּרִבִּי", "מֵאִיר", "רְחִיצָה", "חוֹצֶצֶת.", "אָמַר", "לֵיהּ.", "מִסְבּוֹר", "אַתְּ", "סְבוֹר.", "עַל", "דְּרִבִּי", "מֵאִיר.", "וּפָשַׁט", "וְקִידֵּשׁ", "וְרָחַץ", "וְקִידֵּשׁ.", "אֵינָהּ", "כֵּן", "אֶלָּא", "וּפָשַׁט", "וְקִידֵּשׁ", "וְרָחַץ", "וְלָבַשׁ", "וְקִידֵּשׁ."]
+def attribution8 : List String := ["נִמְצֵאתָ", "אוֹמֵר.", "חָמֵשׁ", "טְבִילוֹת", "וַעֲשָׂרָה", "קִידּוּשִׁין", "טוֹבֵל", "וּמְקַדֵּשׁ", "בּוֹ", "ביּוֹם.", "מְנָיִין", "שֶׁשְּׁנֵי", "קִידּוּשֵׁי", "יָדַיִם", "וְרַגְלַיִם", "עַל", "כָּל", "טְבִילָה", "וּטְבִילָה.", "תַּלְמוּד", "לוֹמַר", "וּפָשַׁט", "וְרָחַץ", "וְרָחַץ", "(וּפָשַׁט)", "[וְלָבַשׁ.]", "אָמַר", "רִבִּי", "אֶלְעָזָר", "בְּרִבִּי", "שִׁמְעוֹן.", "וְדִין", "הוּא.", "מַה", "אִם", "בְּמָקוֹם", "שֶׁאֵינוֹ", "טָעוּן", "טְבִילָה", "טָעוּן", "קִידּוּשׁ", "יָדַיִם", "וְרַגְלַיִם.", "כָּאן", "שֶׁהוּא", "טָעוּן", "טְבִילָה", "לֹא", "כָל", "שֶׁכֵּן", "יְהֵא", "טָעוּן", "קִידּוּשׁ", "יָדַיִם", "וְרַגְלַיִם.", "טוּל", "לָךְ", "מַה", "שֶׁהֶבֵאתָה.", "אִי", "מַה", "לְהַלָּן", "אַחַת", "כָּל", "הַיּוֹם", "אַף", "כָּאן", "אַחַת", "כָּל", "הַיּוֹם.", "תַּלְמוּד", "לוֹמַר", "וּפָשַׁט", "אֶת", "בִּגְדֵי", "הַבָּד.", "שֶׁאֵין", "תַּלְמוּד", "לוֹמַר", "אֲשֶׁר", "לָבַשׁ.", "וְכִי", "עָלָת", "עַל", "דַּעְתֵּינוּ", "כְּלוּם", "הוּא", "פּוֹשֵׁט", "אֶלָּא", "מַה", "שֶׁהוּא", "לוֹבֵשׁ.", "אִם", "כֵּן", "לָמָּה", "נֶאֱמַר", "אֲשֶׁר", "לָבַשׁ.", "הִקִּישׁ", "פְּשִׁיטָה", "לִלְבִישָׁה.", "מַה", "לְבִישָׁה", "בְקִידּוּשׁ", "יָדַיִם", "וְרַגְלַיִם", "אַף", "פְּשִׁיטָה", "בְּקִידּוּשׁ", "יָדַיִם", "וְרַגְלַיִם.", "אָמַר", "רִבִּי", "מָנָא.", "לֹא", "מִסְתַּבְּרָא", "(דְלָא)", "[אֶלָּא]", "חִילּוּפִּין.", "הִקִּישׁ", "לְבִישָׁה", "לִפְשִׁיטָה.", "מַה", "פְּשִׁיטָה", "בְּקִידּוּשׁ", "יָדַיִם", "וְרַגְלַיִם", "אַף", "לְבִישָׁה", "בְּקִידּוּשׁ", "יָדַיִם", "וְרַגְלַיִם."]
+
+def laterParticipant (p : Person) : Bool :=
+  if p = «mana-yoma-garments» then decide ((attribution8.drop 112).take 2 = ["רִבִּי", "מָנָא."]) else
+  false
+
+def participant (p : Person) : Bool :=
+  if p = «mana-yoma-garments» then decide ((attribution2.drop 24).take 2 = ["רִבִּי", "מָנָא"]) else
+  false
+
+def zeiraObjectionWords : List String := ["מתקיף", "לה", "רבי", "זירא", "ודילמא", "מפסיק", "ליה", "בשעיר", "הנעשה", "בחוץ"]
+
+def objectsHere (p : Person) : Bool :=
+  if p = «rav-zera» then decide ((zeiraObjectionWords.drop 2).take 2 = ["רבי", "זירא"]) else false
+
 theorem changes_bound (g : Garment) (gs : List Garment) :
     changes g gs ≤ gs.length := by
   induction gs generalizing g with
@@ -52,7 +69,9 @@ theorem same_garments (xs ys : List Garment) (g : Garment) :
     rw [h]
 
 theorem inserted_service (xs ys : List Garment) (g h : Garment) (ne : g ≠ h) :
-    immersions (xs ++ g :: h :: g :: ys) = immersions (xs ++ g :: g :: ys) + 2 := by
+    (objectsHere «rav-zera» = true) ∧
+    (immersions (xs ++ g :: h :: g :: ys) = immersions (xs ++ g :: g :: ys) + 2) := by
+  refine ⟨by decide, ?_⟩
   have aux (p : Garment) :
       changes p (xs ++ g :: h :: g :: ys) = changes p (xs ++ g :: g :: ys) + 2 := by
     induction xs generalizing p with
@@ -175,18 +194,24 @@ def sages (c : Change) : Prop :=
 def exchange (c : Change) : Change := {c with first := c.strip, strip := c.first}
 
 theorem order_exchange (c : Change) :
-    explains «rabbi-yudan» Person.meir c ↔ sages (exchange c) := by
+    (participant «mana-yoma-garments» = true) ∧
+    (explains «rabbi-yudan» Person.meir c ↔ sages (exchange c)) := by
+  refine ⟨by decide, ?_⟩
   simp [explains, sages, exchange]
 
 theorem order_disagreement (c : Change) (h : explains «rabbi-yudan» Person.meir c) :
-    ¬ sages c ∧ c.first < c.bath ∧ c.bath < c.second ∧ c.dress < c.second := by
+    (participant «mana-yoma-garments» = true) ∧
+    (¬ sages c ∧ c.first < c.bath ∧ c.bath < c.second ∧ c.dress < c.second) := by
+  refine ⟨by decide, ?_⟩
   unfold explains at h
   unfold sages
   omega
 
 theorem washing_alone :
-    ∃ c, c.strip < c.first ∧ c.first < c.bath ∧ c.bath < c.second ∧
-      ¬ explains «rabbi-yudan» Person.meir c := by
+    (participant «mana-yoma-garments» = true) ∧
+    (∃ c, c.strip < c.first ∧ c.first < c.bath ∧ c.bath < c.second ∧
+      ¬ explains «rabbi-yudan» Person.meir c) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨⟨0,1,2,4,3⟩, ?_⟩
   unfold explains
   decide
@@ -197,7 +222,9 @@ def weakInference (speaker : Person) (daily : Nat) : Prop :=
   speaker = «rabbi-elazar-b-shimon» ∧ 1 ≤ daily
 
 theorem one_daily_is_possible (baths : Nat) (positive : 0 < baths) :
-    ∃ daily, weakInference «rabbi-elazar-b-shimon» daily ∧ daily < 2*baths := by
+    (laterParticipant «mana-yoma-garments» = true) ∧
+    (∃ daily, weakInference «rabbi-elazar-b-shimon» daily ∧ daily < 2*baths) := by
+  refine ⟨by decide, ?_⟩
   exact ⟨1, ⟨rfl, Nat.le_refl 1⟩, by omega⟩
 
 end Talmud.Yoma

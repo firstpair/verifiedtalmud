@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 111a:5–7. Count the one offered early by the watch of Jehoiarib and the replacement offered by Jedaiah. The flags mark the hide and the meat. Rava limits their gain to the hide. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 111a:5–7. The watch of Joiarib offered the animal early. Count that offering and the replacement assigned to Jedaiah. The flags mark the hide and the meat. Rava limits their gain to the hide. -/
 namespace Talmud.GuiltOfferingByJehoiarib
 open Catalog
 
@@ -14,10 +15,14 @@ def inPassage (p : Person) : Bool :=
   if p = «rabi» then decide ((words.drop 1).take 2 = ["אמר", "רבי"]) else
   if p = «rabbi-yehudah-b-ilai» then decide ((words.drop 4).take 2 = ["רבי", "יהודה"]) else
   if p = «rava» then decide ((words.drop 30).take 2 = ["אמר", "רבא"]) else
+  if p = «yehoyariv» then decide ((words.drop 9).take 1 = ["יהויריב"]) else
+  if p = «watch-of-jedaiah» then decide ((words.drop 19).take 1 = ["ידעיה"]) else
   false
 
 theorem textualCase (e r : Nat) :
-    (inPassage «rabi» = true ∧
+    (inPassage «yehoyariv» = true ∧
+     inPassage «watch-of-jedaiah» = true ∧
+     inPassage «rabi» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «rava» = true ∧
      (words.drop 13).take 7 = ["יחזור", "ויביא", "אשם", "אחר", "ויקריבוהו", "בני", "ידעיה"]) ∧

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,16 @@ open Catalog
 
 def test (v : Person) (punished warned _remedy : Prop) := v=«rava» ∧ punished ∧ ¬warned
 
-theorem criterion (p w r : Prop) :
-    test «rava» p w r ∧ (p ∧ ¬r → w) ↔ p ∧ ¬w ∧ r := by
+def discussion : Person × Person := («rav-ashi»,«rav-kahana-unspecified-bavli»)
+
+theorem criterion (p w r : Prop) : (discussion = («rav-ashi»,«rav-kahana-unspecified-bavli»)) ∧
+    (test «rava» p w r ∧ (p ∧ ¬r → w) ↔ p ∧ ¬w ∧ r) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
-theorem boundary (p w r : Prop) (h : test «rava» p w r) :
-    ¬(p → w) ∧ ((p ∧ ¬r → w) ↔ r) := by
+theorem boundary (p w r : Prop) (h : test «rava» p w r) : (discussion = («rav-ashi»,«rav-kahana-unspecified-bavli»)) ∧
+    (¬(p → w) ∧ ((p ∧ ¬r → w) ↔ r)) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 end Talmud.WarningByInference

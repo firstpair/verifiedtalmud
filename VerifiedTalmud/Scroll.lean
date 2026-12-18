@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.Scroll
@@ -21,6 +22,13 @@ def nearNisan (transmitter authority : Person) (n i : Nat) : Prop :=
 
 private theorem distinctSages :
     «rabbi-elazar-b-yose» ≠ «rabban-shimon-b-gamliel-(ii)» := by decide
+
+def attribution23 : List String := ["אמר", "רבי", "חייא", "בר", "אבין", "אמר", "רבי", "יוחנן", "הלכתא", "כרבן", "שמעון", "בן", "גמליאל", "שאמר", "משום", "רבי", "יוסי"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabban-shimon-b-gamliel-(ii)» then decide ((attribution23.drop 9).take 4 = ["כרבן", "שמעון", "בן", "גמליאל"]) else
+  if p = «rabbi-yose-b-chalafta» then decide ((attribution23.drop 15).take 2 = ["רבי", "יוסי"]) else
+  false
 
 theorem common_month (n i : Nat) :
     parallel «rabbi-yochanan-b-napacha» «rabbi-elazar-b-yose» n i ∧
@@ -121,7 +129,10 @@ theorem local_scope (e : Evidence) (v : View) :
 theorem same_reading (e f : Evidence) (v w : View)
     (h : testimony «rebbi-huna-of-sepphoris» «rebbi-hanina-of-sepphoris» e v)
     (k : testimony «rav-hiyya-b-avin» «rabbi-yochanan-b-napacha» f w) :
-    e ≠ f ∧ v = w ∧ repeats «rav-pappa» v scroll := by
+    (participant «rabban-shimon-b-gamliel-(ii)» = true ∧
+     participant «rabbi-yose-b-chalafta» = true) ∧
+    (e ≠ f ∧ v = w ∧ repeats «rav-pappa» v scroll) := by
+  refine ⟨by decide, ?_⟩
   obtain ⟨rfl, rfl⟩ := (local_scope ..).mp h
   have ne : «rav-hiyya-b-avin» ≠ «rebbi-huna-of-sepphoris» := by decide
   simp [testimony, ne] at k

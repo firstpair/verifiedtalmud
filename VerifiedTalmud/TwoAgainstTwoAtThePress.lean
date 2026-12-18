@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 2:3:9. From the reported two against two, moving one voice across rather than merely removing it produces a margin of two. This calculation does not prescribe how to rule. Relative to a tied tally, numerical advantage is equivalent to adding more voices on one side than the other. The final report still withholds a decision. -/
 namespace Talmud.TwoAgainstTwoAtThePress
@@ -13,24 +14,63 @@ def inPassage (p : Person) : Bool :=
   if p = «shmuel-(amora)» then decide ((words.drop 160).take 2 = ["בְשֵׁם", "שְׁמוּאֵל"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-ilai-(i)» then decide ((words.drop 1).take 2 = ["רִבִּי", "לַעִאיי"]) else
+  if p = «rabbi-eliezer-b-hyrcanus» then decide ((words.drop 4).take 3 = ["מִשּׁוּם", "רִבִּי", "לִיעֶזֶר"]) else
+  if p = «rabbi-ila-jerusalem» then decide ((words.drop 86).take 2 = ["רִבִּי", "הִילָא"]) else
+  if p = «rabbi-assi» then decide ((words.drop 89).take 2 = ["רִבִּי", "יָסָא"]) else
+  if p = «rebbi-tebi» then decide ((words.drop 126).take 2 = ["רִבִּי", "טָבִי"]) else
+  if p = «yoshiah-reporting-yannai» then decide ((words.drop 128).take 2 = ["רִבִּי", "יֹאשַׁיָּה"]) else
+  if p = «rabbi-yannai» then decide ((words.drop 131).take 2 = ["רִבִּי", "יַנַּאי"]) else
+  if p = «rabbi-oshaya» then decide ((words.drop 141).take 2 = ["רִבִּי", "הוֹשַׁעְיָה"]) else
+  if p = «rav-huna» then decide ((words.drop 145).take 2 = ["רִבִּי", "הוּנָא"]) else
+  if p = «rabbi-chanina-b-chama» then decide ((words.drop 148).take 2 = ["רִבִּי", "חֲנִינָה"]) else
+  if p = «rav-yehudah-b-yechezkel» then decide ((words.drop 158).take 2 = ["רַב", "יְהוּדָה"]) else
+  false
+
 theorem textualCase (a b : Nat) :
-    (inPassage «rabbi-yitzhak-b-nahman» = true ∧
+    (participant «rabbi-ilai-(i)» = true ∧
+     participant «rabbi-eliezer-b-hyrcanus» = true ∧
+     participant «rabbi-ila-jerusalem» = true ∧
+     participant «rabbi-assi» = true ∧
+     participant «rebbi-tebi» = true ∧
+     participant «yoshiah-reporting-yannai» = true ∧
+     participant «rabbi-yannai» = true ∧
+     participant «rabbi-oshaya» = true ∧
+     participant «rav-huna» = true ∧
+     participant «rabbi-chanina-b-chama» = true ∧
+     participant «rav-yehudah-b-yechezkel» = true) ∧
+    ((inPassage «rabbi-yitzhak-b-nahman» = true ∧
      inPassage «rebbi-yose-b-rebbu-abun» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      (words.drop 172).take 5 = ["תַּרְתֵּיי", "כָּל", "קֳבֵל", "תְּרֵי", "אִינּוּן."] ∧
      (words.drop 179).take 6 = ["וְהָא", "רִבִּי", "יִצְחָק", "בַּר", "נַחְמָן", "מוֹדֵי."]) ∧
-    (a = 2 → b = 2 → advantage (a+1) (b-1) ∧ (a+1)-(b-1) = 2) := by
+    (a = 2 → b = 2 → advantage (a+1) (b-1) ∧ (a+1)-(b-1) = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold advantage
   omega
 
 theorem consequence (x y : Nat) :
-    (inPassage «rabbi-yitzhak-b-nahman» = true ∧
+    (participant «rabbi-ilai-(i)» = true ∧
+     participant «rabbi-eliezer-b-hyrcanus» = true ∧
+     participant «rabbi-ila-jerusalem» = true ∧
+     participant «rabbi-assi» = true ∧
+     participant «rebbi-tebi» = true ∧
+     participant «yoshiah-reporting-yannai» = true ∧
+     participant «rabbi-yannai» = true ∧
+     participant «rabbi-oshaya» = true ∧
+     participant «rav-huna» = true ∧
+     participant «rabbi-chanina-b-chama» = true ∧
+     participant «rav-yehudah-b-yechezkel» = true) ∧
+    ((inPassage «rabbi-yitzhak-b-nahman» = true ∧
      inPassage «rebbi-yose-b-rebbu-abun» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      (words.drop 154).take 12 = ["רִבִּי", "יוֹסֵי", "בֵּירִבִּי", "בּוּן", "רַב", "יְהוּדָה", "בְשֵׁם", "שְׁמוּאֵל", "אֵין", "הֲלָכָה", "כְרִבִּי", "לִיעֶזֶר."] ∧
      (words.drop 185).take 4 = ["אֲפִילוּ", "כֵן", "לֹא", "הוֹרֵי."]) ∧
-    (advantage (2+x) (2+y) ↔ y < x) := by
+    (advantage (2+x) (2+y) ↔ y < x)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold advantage
   omega

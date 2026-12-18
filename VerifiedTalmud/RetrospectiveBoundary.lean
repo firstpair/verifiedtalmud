@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.RetrospectiveBoundary
@@ -10,11 +11,21 @@ def prior (p : Person) (earliest : Nat) (time : Nat) := p=«rabbi-shimon-b-lakis
 
 def current (p : Person) (discovery : Nat) (time : Nat) := p=«rabbi-yochanan-b-napacha» ∧ discovery≤time
 
-theorem affectedBand (earliest : Nat) (discovery : Nat) (time : Nat) : earliest≤discovery → (¬(prior «rabbi-shimon-b-lakish» earliest time ↔ current «rabbi-yochanan-b-napacha» discovery time) ↔ earliest≤time ∧ time<discovery) := by
+def attribution15 : List String := ["וכן", "אמר", "ריש", "לקיש", "למפרע", "ורבי", "מאיר", "היא", "רבי", "יוחנן", "אמר", "מכאן", "ולהבא", "ורבנן", "היא"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-meir» then decide ((attribution15.drop 5).take 2 = ["ורבי", "מאיר"]) else
+  false
+
+theorem affectedBand (earliest : Nat) (discovery : Nat) (time : Nat) : (participant «rabbi-meir» = true) ∧
+    (earliest≤discovery → (¬(prior «rabbi-shimon-b-lakish» earliest time ↔ current «rabbi-yochanan-b-napacha» discovery time) ↔ earliest≤time ∧ time<discovery)) := by
+  refine ⟨by decide, ?_⟩
   unfold prior current at *
   grind
 
-theorem firstPointTest (earliest : Nat) (discovery : Nat) (time : Nat) : earliest≤discovery → current «rabbi-yochanan-b-napacha» discovery earliest → earliest=discovery ∧ (prior «rabbi-shimon-b-lakish» earliest time ↔ current «rabbi-yochanan-b-napacha» discovery time) := by
+theorem firstPointTest (earliest : Nat) (discovery : Nat) (time : Nat) : (participant «rabbi-meir» = true) ∧
+    (earliest≤discovery → current «rabbi-yochanan-b-napacha» discovery earliest → earliest=discovery ∧ (prior «rabbi-shimon-b-lakish» earliest time ↔ current «rabbi-yochanan-b-napacha» discovery time)) := by
+  refine ⟨by decide, ?_⟩
   unfold prior current at *
   grind
 

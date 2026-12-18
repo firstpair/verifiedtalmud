@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 18a:11–13. Reason 1 is the concern for wringing, which reaches only items that can be wrung. Rav Yosef answers by extending the decree to the rest. Reason 2 is the concern that one will delay immersion until the Festival, supported by a baraita. Rav Beivai, who states it, is not linked because of namesakes. -/
 namespace Talmud.ImmersingVesselsOnFestival
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «abaye» then decide ((words.drop 6).take 4 = ["אמר", "ליה", "אביי", "תינח"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-bivi» then decide ((paragraph13.drop 0).take 4 = ["רב", "ביבי", "אמר", "גזרה"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-yosef-b-chiyya» = true ∧
+    (participant «rav-bivi» = true) ∧
+    ((inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «abaye» = true ∧
      (words.drop 3).take 3 = ["גזרה", "משום", "סחיטה"]) ∧
-    (decreeApplies 1 true = true ∧ decreeApplies 1 false = false) := by
+    (decreeApplies 1 true = true ∧ decreeApplies 1 false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rav-yosef-b-chiyya» = true ∧
+    (participant «rav-bivi» = true) ∧
+    ((inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «abaye» = true ∧
      (words.drop 37).take 3 = ["גזרה", "שמא", "ישהא"]) ∧
-    (decreeApplies 2 true = true ∧ decreeApplies 2 false = true) := by
+    (decreeApplies 2 true = true ∧ decreeApplies 2 false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

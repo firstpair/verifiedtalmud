@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 115a:2–3. The first flag marks a report of smoke or fire, the second of an attack by gentiles or bandits. In the fire case one tells her: just as a miracle happened for you, it may have happened for him. The flags are as before. Bandits kill the man but spare the woman, whose “weapons are upon her”, so her survival says nothing about his; the Gemara cites this from Rav Idi. -/
 namespace Talmud.MiracleForHimTooOrHerWeapons
@@ -9,15 +10,24 @@ def paragraph3 : List String := ["ת\"ש", "נפלו", "עלינו", "עובדי
 def words : List String := paragraph2 ++ paragraph3
 abbrev believedHeDied (smoke bandits : Bool) : Bool := !smoke && bandits
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-idi-yevamot-115a» then decide ((paragraph3.drop 13).take 2 = ["כדרב", "אידי"]) else
+  false
+
 theorem textualCase (b : Bool) :
-    ((words.drop 17).take 5 = ["כי", "היכי", "דלדידך", "איתרחיש", "ניסא"]) ∧
-    (believedHeDied true b = false) := by
+    (participant «rav-idi-yevamot-115a» = true) ∧
+    (((words.drop 17).take 5 = ["כי", "היכי", "דלדידך", "איתרחיש", "ניסא"]) ∧
+    (believedHeDied true b = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases b <;> decide
 
 theorem consequence (b : Bool) :
-    ((words.drop 43).take 4 = ["אשה", "כלי", "זיינה", "עליה"]) ∧
-    (believedHeDied false b = b) := by
+    (participant «rav-idi-yevamot-115a» = true) ∧
+    (((words.drop 43).take 4 = ["אשה", "כלי", "זיינה", "עליה"]) ∧
+    (believedHeDied false b = b)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases b <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 36b:11–13. It was their festival and all went to their house of idol worship, so however many the household (second input), none was inside. Joseph is among the brothers whose names will be written (first flag); his name stays there only if he resists (second flag). In the first paragraph Rabbi Yoḥanan speaks and Rav and Shmuel dispute the phrase “to do his work”. -/
 namespace Talmud.EmptyHouseOnTheirFestival
@@ -18,23 +19,32 @@ def inPassage (p : Person) : Bool :=
   if p = «joseph» then decide ((words.drop 98).take 3 = ["אמר", "לו", "יוסף"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yishmael-b-elisha» then decide ((paragraph12.drop 17).take 3 = ["דבי", "ר'", "ישמעאל"]) else
+  false
+
 theorem textualCase (n : Nat) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-yishmael-b-elisha» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «joseph» = true ∧
      (words.drop 57).take 11 = ["אותו", "היום", "יום", "חגם", "היה", "והלכו", "כולן", "לבית", "עבודת", "כוכבים", "שלהם"]) ∧
-    (menInHouse true n = 0) := by
+    (menInHouse true n = 0)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   rfl
 
 theorem consequence (r : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-yishmael-b-elisha» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «joseph» = true ∧
      (words.drop 101).take 8 = ["עתידין", "אחיך", "שיכתבו", "על", "אבני", "אפוד", "ואתה", "ביניהם"]) ∧
-    (nameOnEphod true r = r) := by
+    (nameOnEphod true r = r)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 

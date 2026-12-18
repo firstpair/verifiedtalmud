@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 56b:1–3. The three tanna’im forbid it; Rabbi Meir, named in the next paragraph, permits it. Rabbi Shimon is taken as bar Yoḥai. The number counts the matters stipulated; the flag marks acceptance of retroactive clarification. Ayo has no catalog entry. -/
+/-! 56b:1–3. The three tanna’im forbid it; Rabbi Meir, named in the next paragraph, permits it. Rabbi Shimon is taken as bar Yoḥai. The number counts the matters stipulated; the flag marks acceptance of retroactive clarification. -/
 namespace Talmud.NoRetroactiveClarification
 open Catalog
 
@@ -18,6 +19,11 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-meir» then decide ((words.drop 19).take 1 = ["מאיר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ayo-eruv» then decide ((paragraph3.drop 1).take 2 = ["מדתני", "איו"]) else
+  false
+
 theorem textualCase  :
     (inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «rabbi-yose-b-chalafta» = true ∧
@@ -29,12 +35,14 @@ theorem textualCase  :
   decide
 
 theorem consequence  :
-    (inPassage «rabbi-yehudah-b-ilai» = true ∧
+    (participant «ayo-eruv» = true) ∧
+    ((inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «rabbi-yose-b-chalafta» = true ∧
      inPassage «shimon-bar-yochai» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 41).take 7 = ["אין", "אדם", "מתנה", "על", "שני", "דברים", "כאחד"]) ∧
-    (validStipulation 2 false = false ∧ validStipulation 1 false = true ∧ validStipulation 2 true = true) := by
+    (validStipulation 2 false = false ∧ validStipulation 1 false = true ∧ validStipulation 2 true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

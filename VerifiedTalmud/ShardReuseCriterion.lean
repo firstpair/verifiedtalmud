@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.ShardReuseCriterion
@@ -12,11 +13,21 @@ def restricted (p : Person) (similar : Prop) := p=«rabbi-yehudah-b-ilai» ∧ s
 
 def transfer (p : Person) (similar : Prop) (newKind : Prop) := p=abaye ∧ newKind ∧ ¬similar
 
-theorem addedUses (similar : Prop) (otherUse : Prop) : anyUse similar otherUse ∧ ¬restricted «rabbi-yehudah-b-ilai» similar ↔ otherUse ∧ ¬similar := by
+def attribution6 : List String := ["אלא", "אמר", "רב", "יוסף", "רבי", "יהודה", "דכלים", "היא", "דתנן", "כל", "הכלים", "הניטלין", "בשבת", "שבריהן", "ניטלין", "ובלבד", "שיהו", "עושין", "מעין", "מלאכה", "שברי", "עריבה", "לכסות", "בהן", "פי", "חבית", "שברי", "זכוכית", "לכסות", "בהן", "פי", "הפך"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-yosef-b-chiyya» then decide ((attribution6.drop 2).take 2 = ["רב", "יוסף"]) else
+  false
+
+theorem addedUses (similar : Prop) (otherUse : Prop) : (participant «rav-yosef-b-chiyya» = true) ∧
+    (anyUse similar otherUse ∧ ¬restricted «rabbi-yehudah-b-ilai» similar ↔ otherUse ∧ ¬similar) := by
+  refine ⟨by decide, ?_⟩
   unfold anyUse restricted at *
   grind
 
-theorem whyTransferIsSeparate (similar : Prop) (otherUse : Prop) (newKind : Prop) : anyUse similar otherUse → ¬restricted «rabbi-yehudah-b-ilai» similar → (transfer abaye similar newKind ↔ newKind) := by
+theorem whyTransferIsSeparate (similar : Prop) (otherUse : Prop) (newKind : Prop) : (participant «rav-yosef-b-chiyya» = true) ∧
+    (anyUse similar otherUse → ¬restricted «rabbi-yehudah-b-ilai» similar → (transfer abaye similar newKind ↔ newKind)) := by
+  refine ⟨by decide, ?_⟩
   unfold anyUse restricted transfer at *
   grind
 

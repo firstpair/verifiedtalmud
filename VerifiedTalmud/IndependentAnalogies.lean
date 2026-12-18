@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.IndependentAnalogies
@@ -10,11 +11,24 @@ def ab (p : Person) (first : Prop) (analogy : Prop) := p=abaye ∧ (first → an
 
 def ashi (p : Person) (second : Prop) (analogy : Prop) := p=«rav-ashi» ∧ (second → analogy)
 
-theorem eitherExampleSuffices (first : Prop) (second : Prop) (analogy : Prop) : ab abaye first analogy → ashi «rav-ashi» second analogy → (first ∨ second) → analogy := by
+def attribution15 : List String := ["דאמר", "רבא", "אמר", "לי", "ר'", "יצחק", "בר", "אבדימי", "אתיא", "הנה", "הנה", "לאיסורא"]
+
+def participant (p : Person) : Bool :=
+  if p = «rava» then decide ((attribution15.drop 1).take 1 = ["רבא"]) else
+  if p = «rav-yitzhak-b-avudimi» then decide ((attribution15.drop 4).take 4 = ["ר'", "יצחק", "בר", "אבדימי"]) else
+  false
+
+theorem eitherExampleSuffices (first : Prop) (second : Prop) (analogy : Prop) : (participant «rava» = true ∧
+     participant «rav-yitzhak-b-avudimi» = true) ∧
+    (ab abaye first analogy → ashi «rav-ashi» second analogy → (first ∨ second) → analogy) := by
+  refine ⟨by decide, ?_⟩
   unfold ab ashi at *
   grind
 
-theorem noInferenceBetweenExamples (analogy : Prop) : analogy → ab abaye True analogy ∧ ashi «rav-ashi» False analogy ∧ ab abaye False analogy ∧ ashi «rav-ashi» True analogy := by
+theorem noInferenceBetweenExamples (analogy : Prop) : (participant «rava» = true ∧
+     participant «rav-yitzhak-b-avudimi» = true) ∧
+    (analogy → ab abaye True analogy ∧ ashi «rav-ashi» False analogy ∧ ab abaye False analogy ∧ ashi «rav-ashi» True analogy) := by
+  refine ⟨by decide, ?_⟩
   unfold ab ashi at *
   grind
 

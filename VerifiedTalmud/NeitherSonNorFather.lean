@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 76a:7–8. A barley grain is used; iron inflames the wound. Rav Idi bar Avin, who asks, is not linked because two sages bear the name. The son is Rabba bar Rav Huna and the father is Rav Huna, whose statement about women follows. -/
+/-! 76a:7–8. A barley grain is used; iron inflames the wound. The son is Rabba bar Rav Huna and the father is Rav Huna, whose statement about women follows. -/
 namespace Talmud.NeitherSonNorFather
 open Catalog
 
@@ -17,23 +18,32 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-huna» then decide ((words.drop 59).take 2 = ["הונא", "נשים"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-idi-bar-avin-unspecified» then decide ((paragraph7.drop 2).take 4 = ["רב", "אידי", "בר", "אבין"]) else
+  false
+
 theorem textualCase (b i : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «rav-idi-bar-avin-unspecified» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rabbah-b-rav-huna» = true ∧
      inPassage «rava» = true ∧
      inPassage «rav-huna» = true ∧
      (words.drop 24).take 6 = ["ודוקא", "שערתא", "אבל", "פרזלא", "מזרף", "זריף"]) ∧
-    (properScratch b i = true ↔ b = true ∧ i = false) := by
+    (properScratch b i = true ↔ b = true ∧ i = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases b <;> cases i <;> decide
 
 theorem consequence  :
-    (inPassage «abaye» = true ∧
+    (participant «rav-idi-bar-avin-unspecified» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rabbah-b-rav-huna» = true ∧
      inPassage «rava» = true ∧
      inPassage «rav-huna» = true ∧
      (words.drop 48).take 6 = ["לית", "הלכתא", "לא", "כברא", "ולא", "כאבא"]) ∧
-    (setAside «rabbah-b-rav-huna» «rav-huna» «rabbah-b-rav-huna» = true ∧ setAside «rabbah-b-rav-huna» «rav-huna» «rav-huna» = true) := by
+    (setAside «rabbah-b-rav-huna» «rav-huna» «rabbah-b-rav-huna» = true ∧ setAside «rabbah-b-rav-huna» «rav-huna» «rav-huna» = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

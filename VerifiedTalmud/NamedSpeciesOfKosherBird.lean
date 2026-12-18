@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 63b:14–15. When he says they are of a specific kosher species, so he cannot evade. The first flag is naming the species; the second that the seller is a gentile. Shmuel’s father (avuha-di-shmuel). -/
 namespace Talmud.NamedSpeciesOfKosherBird
@@ -14,17 +15,26 @@ def inPassage (p : Person) : Bool :=
   if p = «avuha-di-shmuel» then decide ((words.drop 5).take 2 = ["אבוה", "דשמואל"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «shmuel-(amora)» then decide ((paragraph14.drop 6).take 1 = ["דשמואל"]) else
+  false
+
 theorem textualCase (g : Bool) :
-    (inPassage «avuha-di-shmuel» = true ∧
+    (participant «shmuel-(amora)» = true) ∧
+    ((inPassage «avuha-di-shmuel» = true ∧
      (words.drop 7).take 5 = ["באומר", "של", "עוף", "פלוני", "טהור"]) ∧
-    (trusted true g = true ∧ trusted false true = false) := by
+    (trusted true g = true ∧ trusted false true = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases g <;> decide
 
 theorem consequence  :
-    (inPassage «avuha-di-shmuel» = true ∧
+    (participant «shmuel-(amora)» = true) ∧
+    ((inPassage «avuha-di-shmuel» = true ∧
      (words.drop 4).take 3 = ["אמר", "אבוה", "דשמואל"]) ∧
-    (speaker = «avuha-di-shmuel» ∧ trusted true true = true) := by
+    (speaker = «avuha-di-shmuel» ∧ trusted true true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

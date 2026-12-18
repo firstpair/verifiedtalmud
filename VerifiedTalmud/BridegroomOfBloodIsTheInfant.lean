@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 32a:1–2. The first flag marks that he dealt with the lodging first; the second that he circumcised his son at once. Rabban Shimon ben Gamliel reads the bridegroom as the infant, so that the infant and not Moses was in danger. The model returns Moses only on the other reading. The speaker is taken as the second Rabban Shimon ben Gamliel, who appears with the sages of Usha in this teaching. -/
 namespace Talmud.BridegroomOfBloodIsTheInfant
@@ -15,20 +16,29 @@ def inPassage (p : Person) : Bool :=
   if p = «moses» then decide ((words.drop 17).take 2 = ["למשה", "רבינו"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «satan» then decide ((paragraph2.drop 9).take 1 = ["שטן"]) else
+  false
+
 theorem textualCase (c : Bool) :
-    (inPassage «rabban-shimon-b-gamliel-(ii)» = true ∧
+    (participant «satan» = true) ∧
+    ((inPassage «rabban-shimon-b-gamliel-(ii)» = true ∧
      inPassage «moses» = true ∧
      (words.drop 1).take 3 = ["שנתעסק", "במלון", "תחילה"]) ∧
-    (punished true c = true ↔ c = false) := by
+    (punished true c = true ↔ c = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 
 theorem consequence  :
-    (inPassage «rabban-shimon-b-gamliel-(ii)» = true ∧
+    (participant «satan» = true) ∧
+    ((inPassage «rabban-shimon-b-gamliel-(ii)» = true ∧
      inPassage «moses» = true ∧
      (words.drop 16).take 9 = ["לא", "למשה", "רבינו", "ביקש", "שטן", "להרוג", "אלא", "לאותו", "תינוק"] ∧
      (words.drop 41).take 2 = ["זה", "התינוק"]) ∧
-    (target false = some «moses» ∧ target true = none) := by
+    (target false = some «moses» ∧ target true = none)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 7a:8–9. He cites Hosea “Rejoice not, O Israel”; the first flag marks that the source is this verse, the second that the song is instrumental. From Hosea every song is forbidden. Without the verse from Hosea (first flag false), Isaiah would forbid only instrumental music (second flag) and vocal song would be permitted. -/
 namespace Talmud.SongForbiddenAfterDestruction
@@ -13,17 +14,29 @@ def inPassage (p : Person) : Bool :=
   if p = «mar-ukva» then decide ((words.drop 2).take 2 = ["למר", "עוקבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «hoshea-(the-prophet)» then decide ((paragraph8.drop 11).take 1 = ["(הושע"]) else
+  if p = «isaiah» then decide ((paragraph9.drop 3).take 1 = ["(ישעיהו"]) else
+  false
+
 theorem textualCase (i : Bool) :
-    (inPassage «mar-ukva» = true ∧
+    (participant «hoshea-(the-prophet)» = true ∧
+     participant «isaiah» = true) ∧
+    ((inPassage «mar-ukva» = true ∧
      (words.drop 14).take 6 = ["אל", "תשמח", "ישראל", "אל", "גיל", "בעמים"]) ∧
-    (songForbidden true i = true) := by
+    (songForbidden true i = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases i <;> decide
 
 theorem consequence (i : Bool) :
-    (inPassage «mar-ukva» = true ∧
+    (participant «hoshea-(the-prophet)» = true ∧
+     participant «isaiah» = true) ∧
+    ((inPassage «mar-ukva» = true ∧
      (words.drop 36).take 6 = ["ה\"מ", "זמרא", "דמנא", "אבל", "דפומא", "שרי"]) ∧
-    (songForbidden false i = i) := by
+    (songForbidden false i = i)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases i <;> decide
 

@@ -13,20 +13,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yitzhak-b-elazar» then decide ((words.drop 41).take 3 = ["יִצְחָק", "בַּר", "לָּעְזָר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «habakkuk» then decide ((words.drop 5).take 3 = ["הוֹי", "אוֹמֵר", "לָעֵץ"]) else
+  false
+
 theorem textualCase (p w : Bool) :
-    (inPassage «yaakov-of-kefar-nevoraya» = true ∧
+    (participant «habakkuk» = true) ∧
+    ((inPassage «yaakov-of-kefar-nevoraya» = true ∧
      inPassage «rabbi-yitzhak-b-elazar» = true ∧
      (words.drop 22).take 2 = ["לֹא", "בְּכַסְפִּיָיא"] ∧
      (words.drop 29).take 2 = ["לֹא", "חֲכִים"]) ∧
-    (worthy p w = false ↔ p = true ∨ w = false) := by
+    (worthy p w = false ↔ p = true ∨ w = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> cases w <;> decide
 
 theorem consequence (p w : Bool) :
-    (inPassage «yaakov-of-kefar-nevoraya» = true ∧
+    (participant «habakkuk» = true) ∧
+    ((inPassage «yaakov-of-kefar-nevoraya» = true ∧
      inPassage «rabbi-yitzhak-b-elazar» = true ∧
      (words.drop 39).take 6 = ["הָא", "רִבִּי", "יִצְחָק", "בַּר", "לָּעְזָר", "בִּכְנִישְׁתָּא"]) ∧
-    (worthy p w = true ↔ p = false ∧ w = true) := by
+    (worthy p w = true ↔ p = false ∧ w = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> cases w <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 22b:2–4. The father presents two cases. Red shells in the first contrast with red hairs in the second. Both reports end with the same water test and the same conditional impurity ruling upon dissolution. -/
 namespace Talmud.TwoReportsFromTivinToYavne
@@ -11,18 +12,27 @@ def words : List String := paragraph2 ++ paragraph3 ++ paragraph4
 abbrev shell134 := paragraph3.drop (paragraph3.length - 5)
 abbrev hair134 := paragraph4.drop (paragraph4.length - 5)
 
+
+def participant (p : Person) : Bool :=
+  if p = «elazar-ben-tzadok-unspecified» then decide ((paragraph2.drop 8).take 3 = ["אלעזר", "בר'", "צדוק"]) else
+  false
+
 theorem textualCase  :
-    ((words.drop 11).take 6 = ["שני", "מעשים", "העלה", "אבא", "מטבעין", "ליבנה"] ∧
+    (participant «elazar-ben-tzadok-unspecified» = true) ∧
+    (((words.drop 11).take 6 = ["שני", "מעשים", "העלה", "אבא", "מטבעין", "ליבנה"] ∧
      (words.drop 21).take 3 = ["כמין", "קליפות", "אדומות"] ∧
      (words.drop 57).take 3 = ["כמין", "שערות", "אדומות"]) ∧
-    ((paragraph3.drop 4).take 3 = ["כמין","קליפות","אדומות"] ∧ (paragraph4.drop 5).take 3 = ["כמין","שערות","אדומות"]) := by
+    ((paragraph3.drop 4).take 3 = ["כמין","קליפות","אדומות"] ∧ (paragraph4.drop 5).take 3 = ["כמין","שערות","אדומות"])) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    ((words.drop 47).take 5 = ["תטיל", "למים", "אם", "נמוחו", "טמאה"] ∧
+    (participant «elazar-ben-tzadok-unspecified» = true) ∧
+    (((words.drop 47).take 5 = ["תטיל", "למים", "אם", "נמוחו", "טמאה"] ∧
      (words.drop 81).take 5 = ["תטיל", "למים", "אם", "נמוחו", "טמאה"]) ∧
-    (shell134 = hair134 ∧ hair134 = ["תטיל","למים","אם","נמוחו","טמאה"]) := by
+    (shell134 = hair134 ∧ hair134 = ["תטיל","למים","אם","נמוחו","טמאה"])) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

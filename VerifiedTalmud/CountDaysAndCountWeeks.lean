@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 66a:10–13. Both the days and the weeks are counted. Rabbi Yehuda ben Beteira, named beside Rabbi Yishmael, is not identified among his namesakes. Add the six extra days to the fifty. -/
+/-! 66a:10–13. Both the days and the weeks are counted. Add the six extra days to the fifty. -/
 namespace Talmud.CountDaysAndCountWeeks
 open Catalog
 
@@ -20,27 +21,40 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yose-b-yehudah» then decide ((words.drop 39).take 2 = ["מדרבי", "יוסי"]) else
   false
 
+def attribution9 : List String := ["אמר", "רבא", "כולהו", "אית", "להו", "פירכא", "בר", "מתרתי", "תנאי", "בתראי", "בין", "במתניתא", "קמייתא", "בין", "במתניתא", "בתרייתא", "דלית", "להו", "פירכא"]
+
+def participant (p : Person) : Bool :=
+  if p = «rava» then decide ((attribution9.drop 0).take 2 = ["אמר", "רבא"]) else
+  if p = «yehuda-ben-beteira-unspecified» then decide ((paragraph12.drop 2).take 4 = ["ור'", "יהודה", "בן", "בתירא"]) else
+  false
+
 theorem textualCase (d w : Bool) :
-    (inPassage «rabban-yochanan-b-zakkai» = true ∧
+    (participant «rava» = true ∧
+     participant «yehuda-ben-beteira-unspecified» = true) ∧
+    ((inPassage «rabban-yochanan-b-zakkai» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      inPassage «rabbi-yehoshua-b-hananyah» = true ∧
      inPassage «rabbi-yishmael-b-elisha» = true ∧
      inPassage «rabbi-yose-b-yehudah» = true ∧
      (words.drop 9).take 6 = ["מצוה", "למימני", "יומי", "ומצוה", "למימני", "שבועי"]) ∧
-    (fulfilled d w = true ↔ (d = true ∧ w = true)) := by
+    (fulfilled d w = true ↔ (d = true ∧ w = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> cases w <;> decide
 
 theorem consequence (fifty six : Nat) :
-    (inPassage «rabban-yochanan-b-zakkai» = true ∧
+    (participant «rava» = true ∧
+     participant «yehuda-ben-beteira-unspecified» = true) ∧
+    ((inPassage «rabban-yochanan-b-zakkai» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      inPassage «rabbi-yehoshua-b-hananyah» = true ∧
      inPassage «rabbi-yishmael-b-elisha» = true ∧
      inPassage «rabbi-yose-b-yehudah» = true ∧
      (words.drop 45).take 5 = ["דלמא", "חמשין", "לבר", "מהני", "שיתא"]) ∧
-    (fifty = 50 → six = 6 → fifty + six = 56) := by
+    (fifty = 50 → six = 6 → fifty + six = 56)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

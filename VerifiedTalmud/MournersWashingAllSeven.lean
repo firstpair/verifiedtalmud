@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 3:5:17–18. The number is the day of mourning; no other ground for washing is assumed. Day 3 stands for any day within the seven. The Rabbi Aḥa who gave the ruling and the Rabbi Yose of the second case are not identified here. -/
 namespace Talmud.MournersWashingAllSeven
@@ -20,8 +21,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-meir» then decide ((words.drop 316).take 1 = ["מֵאִיר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yose-b-zevida» then decide ((paragraph17.drop 51).take 3 = ["רִבִּי", "יוֹסֵה", "הֲוָה"]) else
+  if p = «rebbi-hama-the-father-of-rebbi-hoshaia» then decide ((paragraph17.drop 108).take 5 = ["רִבִּי", "חָמָא", "אָבוֹי", "דְּרַב", "הוֹשַׁעְיָה"]) else
+  if p = «rebbi-yose-b-rebbu-abun» then decide ((paragraph17.drop 166).take 4 = ["רִבִּי", "יוֹסֵה", "בֵּירִבִּי", "בּוּן."]) else
+  if p = «rav-shmuel-b-abba» then decide ((paragraph17.drop 190).take 3 = ["שְׁמוּאֵל", "בַּר", "אַבָּא"]) else
+  if p = «rabbi-assi» then decide ((paragraph17.drop 198).take 2 = ["לְרִבִּי", "יָסָא."]) else
+  if p = «rabbi-yose-b-chanina» then decide ((paragraph17.drop 219).take 4 = ["רִבִּי", "יוֹסֶי", "בֶן", "חֲנִינָה"]) else
+  if p = «rav-aha» then decide ((paragraph18.drop 1).take 2 = ["רִבִּי", "אָחָא"]) else
+  if p = «king-david» then decide ((paragraph18.drop 134).take 1 = ["הַמֶּלֶךְ"]) else
+  if p = «absalom» then decide ((paragraph18.drop 135).take 2 = ["עַל", "בְּנוֹ."]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-natan-habavli» = true ∧
+    (participant «rabbi-yose-b-zevida» = true ∧
+     participant «rebbi-hama-the-father-of-rebbi-hoshaia» = true ∧
+     participant «rebbi-yose-b-rebbu-abun» = true ∧
+     participant «rav-shmuel-b-abba» = true ∧
+     participant «rabbi-assi» = true ∧
+     participant «rabbi-yose-b-chanina» = true ∧
+     participant «rav-aha» = true ∧
+     participant «king-david» = true ∧
+     participant «absalom» = true) ∧
+    ((inPassage «rabbi-natan-habavli» = true ∧
      inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-chiyya-b-abba» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
@@ -30,12 +53,22 @@ theorem textualCase  :
      inPassage «rabbi-yose-b-chalafta» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 28).take 5 = ["אָבֵל", "אָסוּר", "בִּרְחִיצָה", "כָּל", "שִׁבְעָה."]) ∧
-    (mayWash 7 false = false ∧ mayWash 8 false = true) := by
+    (mayWash 7 false = false ∧ mayWash 8 false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (f : Bool) :
-    (inPassage «rabbi-natan-habavli» = true ∧
+    (participant «rabbi-yose-b-zevida» = true ∧
+     participant «rebbi-hama-the-father-of-rebbi-hoshaia» = true ∧
+     participant «rebbi-yose-b-rebbu-abun» = true ∧
+     participant «rav-shmuel-b-abba» = true ∧
+     participant «rabbi-assi» = true ∧
+     participant «rabbi-yose-b-chanina» = true ∧
+     participant «rav-aha» = true ∧
+     participant «king-david» = true ∧
+     participant «absalom» = true) ∧
+    ((inPassage «rabbi-natan-habavli» = true ∧
      inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-chiyya-b-abba» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
@@ -44,7 +77,8 @@ theorem consequence (f : Bool) :
      inPassage «rabbi-yose-b-chalafta» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 249).take 10 = ["בַּבָּא", "מִן", "הַדֶּרֶךְ", "וְהָיוּ", "רַגְלָיו", "קֶיהוֹת", "עָלָיו", "שֶׁמּוּתָּר", "לְהַרְחִיצָם", "בַּמַּיִם."]) ∧
-    (mayWash 3 f = true ↔ f = true) := by
+    (mayWash 3 f = true ↔ f = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases f <;> decide
 

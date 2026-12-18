@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 8b:7–9. Virgins, widows and levirate marriage, one each. Remarrying one’s divorced wife is allowed. Reason 1 is that one joy is not mixed with another, reported by Rav Yehuda from Shmuel and by Rabbi Elazar from Rabbi Oshaya, or by another version from Rabbi Ḥanina. Reason 2 is Rabba bar Rav Huna’s, that he would leave the joy of the Festival for that of his wife. Rabbi Elazar is taken as ben Pedat. -/
 namespace Talmud.NoJoyMixedWithJoy
@@ -20,8 +21,14 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbah-b-rav-huna» then decide ((words.drop 77).take 2 = ["רבה", "בר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-chanina-b-chama» then decide ((paragraph9.drop 26).take 2 = ["חנינא", "לפי"]) else
+  false
+
 theorem textualCase (virgins widows levirate : Nat) :
-    (inPassage «rabbi-yehudah-b-ilai» = true ∧
+    (participant «rabbi-chanina-b-chama» = true) ∧
+    ((inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «rabbi-yose-b-chalafta» = true ∧
      inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «shmuel-(amora)» = true ∧
@@ -29,12 +36,14 @@ theorem textualCase (virgins widows levirate : Nat) :
      inPassage «rabbi-oshaya» = true ∧
      inPassage «rabbah-b-rav-huna» = true ∧
      (words.drop 5).take 6 = ["לא", "בתולות", "ולא", "אלמנות", "ולא", "מייבמין"]) ∧
-    (virgins = 1 → widows = 1 → levirate = 1 → virgins + widows + levirate = 3) := by
+    (virgins = 1 → widows = 1 → levirate = 1 → virgins + widows + levirate = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence  :
-    (inPassage «rabbi-yehudah-b-ilai» = true ∧
+    (participant «rabbi-chanina-b-chama» = true) ∧
+    ((inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «rabbi-yose-b-chalafta» = true ∧
      inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «shmuel-(amora)» = true ∧
@@ -43,7 +52,8 @@ theorem consequence  :
      inPassage «rabbah-b-rav-huna» = true ∧
      (words.drop 72).take 5 = ["לפי", "שאין", "מערבין", "שמחה", "בשמחה"] ∧
      (words.drop 82).take 7 = ["מפני", "שמניח", "שמחת", "הרגל", "ועוסק", "בשמחת", "אשתו"]) ∧
-    (reason «shmuel-(amora)» = 1 ∧ reason «rabbi-oshaya» = 1 ∧ reason «rabbah-b-rav-huna» = 2) := by
+    (reason «shmuel-(amora)» = 1 ∧ reason «rabbi-oshaya» = 1 ∧ reason «rabbah-b-rav-huna» = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 12a:18. Number the two phrases with the word man in the order Rava cites them. Rava reads the doubled word man in the verse as referring to these two. -/
 namespace Talmud.MordecaiHamanEpithets
@@ -13,21 +14,30 @@ def inPassage (p : Person) : Bool :=
   if p = «haman» then decide ((words.drop 26).take 1 = ["המן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-elazar-b-pedat» then decide ((words.drop 3).take 2 = ["רבי", "אלעזר"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rava» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true) ∧
+    ((inPassage «rava» = true ∧
      inPassage «mordekhai» = true ∧
      inPassage «haman» = true ∧
      (words.drop 22).take 4 = ["מרדכי", "דכתיב", "איש", "יהודי"]) ∧
-    (epithet «mordekhai» = some 0) := by
+    (epithet «mordekhai» = some 0)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rava» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true) ∧
+    ((inPassage «rava» = true ∧
      inPassage «mordekhai» = true ∧
      inPassage «haman» = true ∧
      (words.drop 26).take 4 = ["המן", "איש", "צר", "ואויב"]) ∧
-    (epithet «haman» = some 1 ∧ epithet «mordekhai» ≠ epithet «haman») := by
+    (epithet «haman» = some 1 ∧ epithet «mordekhai» ≠ epithet «haman»)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

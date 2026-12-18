@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 90a:15–16. First flag: he is of Israel; second: he denies resurrection from the Torah, or Torah from Heaven, or is a heretic. All Israel has a share except such deniers. Flags: he reads external books; he whispers a verse over a wound (both Rabbi Akiva, ר״ע); he pronounces the Name as written (Abba Shaul). Any one excludes him. -/
 namespace Talmud.NoShareInTheWorldToCome
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «abba-shaul» then decide ((words.drop 65).take 2 = ["אבא", "שאול"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «isaiah» then decide ((paragraph15.drop 9).take 1 = ["(ישעיהו"]) else
+  false
+
 theorem textualCase (i : Bool) :
-    (inPassage «rabbi-akiva» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «rabbi-akiva» = true ∧
      inPassage «abba-shaul» = true ∧
      (words.drop 1).take 7 = ["כל", "ישראל", "יש", "להם", "חלק", "לעולם", "הבא"]) ∧
-    (share true false = true ∧ share i true = false) := by
+    (share true false = true ∧ share i true = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases i <;> decide
 
 theorem consequence (e w p : Bool) :
-    (inPassage «rabbi-akiva» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «rabbi-akiva» = true ∧
      inPassage «abba-shaul» = true ∧
      (words.drop 42).take 4 = ["אף", "הקורא", "בספרים", "החיצונים"]) ∧
-    (excluded true w p = true ∧ excluded e true p = true ∧ excluded e w true = true ∧ excluded false false false = false) := by
+    (excluded true w p = true ∧ excluded e true p = true ∧ excluded e w true = true ∧ excluded false false false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases e <;> cases w <;> cases p <;> decide
 

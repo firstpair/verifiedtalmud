@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 36b:3. Read each triplet as a birth name, a negation and a collective designation. The sequence illustrates spelling only. Compare the four examples as written, leaving the order of the stones aside. -/
 namespace Talmud.BirthNamesOnTheEphod
@@ -17,26 +18,35 @@ def inPassage (p : Person) : Bool :=
   if p = «gad» then decide ((words.drop 23).take 1 = ["גד"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-kahana-unspecified-bavli» then decide ((words.drop 27).take 2 = ["דרב", "כהנא"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «moses» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «moses» = true ∧
      inPassage «reuben» = true ∧
      inPassage «simeon» = true ∧
      inPassage «dan» = true ∧
      inPassage «gad» = true ∧
      (words.drop 5).take 9 = ["כשמותן", "שקרא", "להן", "אביהן", "ולא", "כשמות", "שקרא", "להן", "משה"] ∧
      (words.drop 14).take 12 = ["ראובן", "ולא", "ראובני", "שמעון", "ולא", "שמעוני", "דן", "ולא", "הדני", "גד", "ולא", "הגדי"]) ∧
-    (forms = (originals.zip tribal).flatMap (fun p => [p.1,"ולא",p.2])) := by
+    (forms = (originals.zip tribal).flatMap (fun p => [p.1,"ולא",p.2]))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «moses» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «moses» = true ∧
      inPassage «reuben» = true ∧
      inPassage «simeon» = true ∧
      inPassage «dan» = true ∧
      inPassage «gad» = true ∧
      (words.drop 14).take 12 = ["ראובן", "ולא", "ראובני", "שמעון", "ולא", "שמעוני", "דן", "ולא", "הדני", "גד", "ולא", "הגדי"]) ∧
-    (originals.filter (fun n => tribal.contains n) = []) := by
+    (originals.filter (fun n => tribal.contains n) = [])) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

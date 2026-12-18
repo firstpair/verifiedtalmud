@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 56b:21–24. Rava says this tanna removes two items and brings in two others. Start from seven. Rabbi Yehuda names one, the next view adds one and the anonymous view adds one more. -/
 namespace Talmud.ManassehSchoolSeven
@@ -19,20 +20,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rav» then decide ((words.drop 69).take 3 = ["אמר", "רב", "אלהים"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «school-of-menashe-sanhedrin» then decide ((paragraph22.drop 1).take 2 = ["דבי", "מנשה"]) else
+  if p = «yehuda-ben-beteira-unspecified» then decide ((paragraph23.drop 17).take 4 = ["רבי", "יהודה", "בן", "בתירה"]) else
+  false
+
 theorem textualCase (n : Nat) :
-    (inPassage «rava» = true ∧
+    (participant «school-of-menashe-sanhedrin» = true ∧
+     participant «yehuda-ben-beteira-unspecified» = true) ∧
+    ((inPassage «rava» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «adam» = true ∧
      inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav» = true ∧
      (words.drop 16).take 5 = ["שבע", "מצות", "נצטוו", "בני", "נח"] ∧
      (words.drop 30).take 2 = ["סירוס", "וכלאים"]) ∧
-    (n = 7 → n - 2 + 2 = 7) := by
+    (n = 7 → n - 2 + 2 = 7)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (y b o : Nat) :
-    (inPassage «rava» = true ∧
+    (participant «school-of-menashe-sanhedrin» = true ∧
+     participant «yehuda-ben-beteira-unspecified» = true) ∧
+    ((inPassage «rava» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «adam» = true ∧
      inPassage «rav-yehudah-b-yechezkel» = true ∧
@@ -40,7 +52,8 @@ theorem consequence (y b o : Nat) :
      (words.drop 35).take 6 = ["אדם", "הראשון", "לא", "נצטווה", "אלא", "על"] ∧
      (words.drop 54).take 4 = ["אף", "על", "ברכת", "השם"] ∧
      (words.drop 58).take 4 = ["ויש", "אומרים", "אף", "על"]) ∧
-    (y = 1 → b = y + 1 → o = b + 1 → o = 3) := by
+    (y = 1 → b = y + 1 → o = b + 1 → o = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

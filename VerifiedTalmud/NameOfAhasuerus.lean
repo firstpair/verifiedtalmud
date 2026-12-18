@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 11a:15–16. The flags pair what Nebuchadnezzar did with what Ahasuerus sought to do. One each from Rav, Shmuel, Rabbi Yoḥanan and Rabbi Ḥanina, taken here as Rabbi Ḥanina bar Ḥama. -/
 namespace Talmud.NameOfAhasuerus
@@ -19,27 +20,39 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-chanina-b-chama» then decide ((words.drop 73).take 3 = ["ורבי", "חנינא", "אמר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «daniel» then decide ((paragraph15.drop 20).take 1 = ["(דניאל"]) else
+  if p = «ezra» then decide ((paragraph15.drop 43).take 1 = ["(עזרא"]) else
+  false
+
 theorem textualCase (k d : Bool) :
-    (inPassage «ahasuerus» = true ∧
+    (participant «daniel» = true ∧
+     participant «ezra» = true) ∧
+    ((inPassage «ahasuerus» = true ∧
      inPassage «rav» = true ∧
      inPassage «nebuchadnezzar» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-chanina-b-chama» = true ∧
      (words.drop 32).take 10 = ["הוא", "הרג", "הוא", "ביקש", "להרוג", "הוא", "החריב", "הוא", "ביקש", "להחריב"]) ∧
-    (sameCharacter true k true d = true ↔ (k = true ∧ d = true)) := by
+    (sameCharacter true k true d = true ↔ (k = true ∧ d = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases k <;> cases d <;> decide
 
 theorem consequence  :
-    (inPassage «ahasuerus» = true ∧
+    (participant «daniel» = true ∧
+     participant «ezra» = true) ∧
+    ((inPassage «ahasuerus» = true ∧
      inPassage «rav» = true ∧
      inPassage «nebuchadnezzar» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-chanina-b-chama» = true ∧
      (words.drop 76).take 4 = ["שהכל", "נעשו", "רשין", "בימיו"]) ∧
-    (readings.length = 4) := by
+    (readings.length = 4)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

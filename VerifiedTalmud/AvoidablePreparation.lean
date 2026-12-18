@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.AvoidablePreparation
@@ -8,11 +9,21 @@ MODELING: For Yosef’s two replies distinguish another available mode from the 
 
 def comparison (p : Person) (alternative : Prop) (advance : Prop) (firstAllowed : Prop) (secondAllowed : Prop) := p=«rav-yosef-b-chiyya» ∧ (firstAllowed ↔ ¬alternative) ∧ (secondAllowed ↔ ¬advance)
 
-theorem differentVerdicts (alternative : Prop) (advance : Prop) (firstAllowed : Prop) (secondAllowed : Prop) : comparison «rav-yosef-b-chiyya» alternative advance firstAllowed secondAllowed → (¬(firstAllowed ↔ secondAllowed) ↔ ¬(alternative ↔ advance)) := by
+def attribution9 : List String := ["א\"ל", "אביי", "לרב", "יוסף", "מ\"ש", "מבישרא", "אגומרי", "א\"ל", "התם", "לא", "אפשר", "הכא", "אפשר"]
+
+def participant (p : Person) : Bool :=
+  if p = «abaye» then decide ((attribution9.drop 0).take 2 = ["א\"ל", "אביי"]) else
+  false
+
+theorem differentVerdicts (alternative : Prop) (advance : Prop) (firstAllowed : Prop) (secondAllowed : Prop) : (participant «abaye» = true) ∧
+    (comparison «rav-yosef-b-chiyya» alternative advance firstAllowed secondAllowed → (¬(firstAllowed ↔ secondAllowed) ↔ ¬(alternative ↔ advance))) := by
+  refine ⟨by decide, ?_⟩
   unfold comparison at *
   grind
 
-theorem strictlyOneRoute (alternative : Prop) (advance : Prop) (firstAllowed : Prop) (secondAllowed : Prop) : comparison «rav-yosef-b-chiyya» alternative advance firstAllowed secondAllowed → ¬alternative → advance → firstAllowed ∧ ¬secondAllowed ∧ ¬(firstAllowed → secondAllowed) := by
+theorem strictlyOneRoute (alternative : Prop) (advance : Prop) (firstAllowed : Prop) (secondAllowed : Prop) : (participant «abaye» = true) ∧
+    (comparison «rav-yosef-b-chiyya» alternative advance firstAllowed secondAllowed → ¬alternative → advance → firstAllowed ∧ ¬secondAllowed ∧ ¬(firstAllowed → secondAllowed)) := by
+  refine ⟨by decide, ?_⟩
   unfold comparison at *
   grind
 

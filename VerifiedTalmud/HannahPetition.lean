@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-! Berakhot 31b:9–13, Sotah 26a:7–8 and Jerusalem Sotah 3:4:5.
@@ -29,6 +30,12 @@ def objects : Report → Person
 
 def matchesPair (x y : Report) := voice x = objects y ∧ objects x = voice y
 
+def attribution5 : List String := ["תַּנֵּי.", "רִבִּי", "יוּדָה", "אוֹמֵר", "בְּשֵׁם", "רִבִּי", "לָעְזָר", "בֶּן", "מַתְּיָה.", "הֲרֵי", "הוּא", "אוֹמֵר", "וְאִם", "לֹא", "נִטְמְאָה", "הָאִשָּׁה", "וּטְהוֹרָה", "הִיא.", "וְכִי", "אֵין", "אָנוּ", "יוֹדְעִין", "שֶׁאִם", "לֹא", "נִטְמְאָה", "הָאִשָּׁה", "שֶׁהִיא", "טְהוֹרָה.", "וּמַה", "תַּלְמוּד", "לוֹמַר", "וּטְהוֹרָה", "הִיא.", "אֶלָּא", "סוֹף", "הַמָּקוֹם", "פּוֹרֵעַ", "בָהּ", "תַּחַת", "נִיווּלָהּ.", "שֶׁאִם", "הָיְתָה", "עֲקָרָה", "נִפְקֶדֶת.", "יוֹלֶדֶת", "בְּצַעַר", "יוֹלֶדֶת", "בְּרֵיוַח.", "כְּאוּרִים", "יוֹלֶדֶת", "נָאִים.", "שְׁחוֹרִים", "יוֹלֶדֶת", "לְבָנִים.", "קְצָרִים", "יוֹלֶדֶת", "אֲרוּכִים.", "נְקֵיבוֹת", "יוֹלֶדֶת", "זְכָרִים.", "אֶחָד", "יוֹלֶדֶת", "שְׁנַיִם.", "אָמַר", "לוֹ", "רִבִּי", "שִׁמְעוֹן", "בֶּן", "לָקִישׁ.", "אִם", "כֵּן", "יֵלְכוּ", "כָל", "הַנָּשִׁים", "וְיִתְקַלְקְלוּ", "בִּשְׁבִיל", "שֶׁיִּפָּקֵדוּ.", "וְלֵית", "לְרִבִּי", "שִׁמְעוֹן", "וְנִקְּתָה", "וְנִזְרְעָה", "זֶרַע.", "אִית", "לֵיהּ.", "זֶרַע", "כָּשֵׁר", "לֹא", "זֶרַע", "פָּסוּל."]
+
+def participant (p : Person) : Bool :=
+  if p = «rebbi-eleazar-b-matthias» then decide ((attribution5.drop 5).take 4 = ["רִבִּי", "לָעְזָר", "בֶּן", "מַתְּיָה."]) else
+  false
+
 theorem reversal (w : Report) :
     matchesPair prayer w ↔ w = ordeal := by unfold matchesPair; cases w <;> decide
 
@@ -59,15 +66,19 @@ theorem named_argument (r : Report) :
   cases r <;> decide
 
 theorem combined (r : Report) (p : Person) :
-    (gives r p conceive ∧ gives r p ease) ↔
-      r = west ∧ p = «rabbi-yehudah-b-ilai» := by
+    (participant «rebbi-eleazar-b-matthias» = true) ∧
+    ((gives r p conceive ∧ gives r p ease) ↔
+      r = west ∧ p = «rabbi-yehudah-b-ilai») := by
+  refine ⟨by decide, ?_⟩
   rw [conception]
   have n : «rabbi-yishmael-b-elisha» ≠ «rabbi-akiva» := by decide
   cases r <;> simp [gives,voice,objects] <;>
     first | grind | exact eq_comm
 
 theorem western_objection (m : Motif) :
-    gives west «rabbi-yehudah-b-ilai» m ∧ ¬ gives west «rabbi-shimon-b-lakish» m := by
+    (participant «rebbi-eleazar-b-matthias» = true) ∧
+    (gives west «rabbi-yehudah-b-ilai» m ∧ ¬ gives west «rabbi-shimon-b-lakish» m) := by
+  refine ⟨by decide, ?_⟩
   simp [gives,voice,objects,show «rabbi-yehudah-b-ilai» ≠ «rabbi-shimon-b-lakish» by decide]
 
 theorem overlapping_examples (m : Motif) :

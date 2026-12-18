@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 3:5:20. The first flag marks a subject he is not used to, the second that he is ardent for Torah. He may study what is unfamiliar to him; so Rebbi Joḥanan may have sent two students to Rebbi Yasa. If a mourner is ardent for words of Torah, study is permitted even in a familiar subject; that may be why Bar Qappara sent students to Rebbi Joshua ben Levi’s father-in-law. -/
 namespace Talmud.StudyingWithAMourner
@@ -19,8 +20,14 @@ def inPassage (p : Person) : Bool :=
   if p = «bar-kappara» then decide ((words.drop 152).take 2 = ["בַּר", "קַפָּרָא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «book-of-job» then decide ((words.drop 5).take 4 = ["וְאֵין", "דּוֹבֵר", "אֵלָיו", "דָּבָר."]) else
+  false
+
 theorem textualCase (a : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «book-of-job» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «rabbi-yehudah-b-pazi» = true ∧
      inPassage «rav-chisda» = true ∧
@@ -30,12 +37,14 @@ theorem textualCase (a : Bool) :
      inPassage «rabbi-yehoshua-b-levi» = true ∧
      inPassage «bar-kappara» = true ∧
      (words.drop 88).take 6 = ["אֲבָל", "שׁוֹנֶה", "הוּא", "בְמָקוֹם", "שֶׁאֵינוֹ", "רָגִיל."]) ∧
-    (mayStudy true a = true) := by
+    (mayStudy true a = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> decide
 
 theorem consequence (u : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «book-of-job» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «rabbi-yehudah-b-pazi» = true ∧
      inPassage «rav-chisda» = true ∧
@@ -45,7 +54,8 @@ theorem consequence (u : Bool) :
      inPassage «rabbi-yehoshua-b-levi» = true ∧
      inPassage «bar-kappara» = true ∧
      (words.drop 172).take 6 = ["אִם", "הָיָה", "לָהוּט", "אַחַר", "הַתּוֹרָה", "מוּתָּר."]) ∧
-    (mayStudy u true = true) := by
+    (mayStudy u true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases u <;> decide
 

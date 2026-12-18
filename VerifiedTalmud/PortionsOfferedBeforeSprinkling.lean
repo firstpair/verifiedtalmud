@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 85b:4–6. The flags mark whether the portions of an offering of lesser sanctity, placed on the altar before the blood was sprinkled, descend and whether they are subject to misuse. Rabbi Ami had asked why descent was not also in doubt. The flags mark a film on the eye and consecration that preceded the blemish. Rabbi Akiva appears only as an abbreviation and is not named. -/
+/-! 85b:4–6. The flags mark whether the portions of an offering of lesser sanctity, placed on the altar before the blood was sprinkled, descend and whether they are subject to misuse. Rabbi Ami had asked why descent was not also in doubt. The flags mark a film on the eye and consecration that preceded the blemish. -/
 namespace Talmud.PortionsOfferedBeforeSprinkling
 open Catalog
 
@@ -18,6 +19,11 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-ammi» then decide ((words.drop 26).take 2 = ["רבי", "אמי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-akiva» then decide ((paragraph6.drop 3).take 2 = ["הכשיר", "ר\"ע"]) else
+  false
+
 theorem textualCase (d m : Bool) :
     (inPassage «rav-nahman-b-yitzhak» = true ∧
      inPassage «rabbi-chiyya-b-abba» = true ∧
@@ -29,13 +35,15 @@ theorem textualCase (d m : Bool) :
   cases d <;> cases m <;> decide
 
 theorem consequence (e c : Bool) :
-    (inPassage «rav-nahman-b-yitzhak» = true ∧
+    (participant «rabbi-akiva» = true) ∧
+    ((inPassage «rav-nahman-b-yitzhak» = true ∧
      inPassage «rabbi-chiyya-b-abba» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-ammi» = true ∧
      (words.drop 63).take 5 = ["בדוקין", "שבעין", "הואיל", "וכשרים", "בעופות"] ∧
      (words.drop 68).take 5 = ["והוא", "שקדם", "הקדשן", "את", "מומן"]) ∧
-    (akivaFit e c = true ↔ e = true ∧ c = true) := by
+    (akivaFit e c = true ↔ e = true ∧ c = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases e <;> cases c <;> decide
 

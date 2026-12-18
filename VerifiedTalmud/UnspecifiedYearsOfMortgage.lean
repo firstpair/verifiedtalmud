@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 110a:3–5. The creditor claims three years and the debtor two. The flag marks the view that the land stays with its owner (Rav Yehuda); the other view, that the produce stays with whoever ate it, is Rav Kahana’s, left unnamed here because the catalog has several Sages of that name. The first flag marks a matter that can later be clarified (the witnesses to the document may appear), the second that the produce was already eaten. The court does not trouble itself twice, so the produce stays with the one who ate it only when both hold. -/
+/-! 110a:3–5. The creditor claims three years and the debtor two. The flag marks the view that the land stays with its owner (Rav Yehuda); the other view, that the produce stays with whoever ate it, is Rav Kahana’s. The first flag marks a matter that can later be clarified (the witnesses to the document may appear), the second that the produce was already eaten. The court does not trouble itself twice, so the produce stays with the one who ate it only when both hold. -/
 namespace Talmud.UnspecifiedYearsOfMortgage
 open Catalog
 
@@ -16,19 +17,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-nachman-b-yaakov» then decide ((words.drop 46).take 3 = ["דרב", "נחמן", "דאמר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-kahana-unspecified-bavli» then decide ((paragraph3.drop 26).take 2 = ["רב", "כהנא"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-yehudah-b-yechezkel» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav-nachman-b-yaakov» = true ∧
      (words.drop 7).take 6 = ["מלוה", "אמר", "שלש", "לוה", "אמר", "שתים"]) ∧
-    (yearsCredited true 3 2 = 2 ∧ yearsCredited false 3 2 = 3) := by
+    (yearsCredited true 3 2 = 2 ∧ yearsCredited false 3 2 = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (c : Bool) :
-    (inPassage «rav-yehudah-b-yechezkel» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav-nachman-b-yaakov» = true ∧
      (words.drop 33).take 4 = ["והלכתא", "כוותיה", "דרב", "כהנא"]) ∧
-    (holderWins true true = true ∧ holderWins false c = false) := by
+    (holderWins true true = true ∧ holderWins false c = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 

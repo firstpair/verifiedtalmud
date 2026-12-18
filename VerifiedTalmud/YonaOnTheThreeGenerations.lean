@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 5:1:4. For the question Rabbi Yona reports from Rav Hoshaya, number the starting generation as the first. Exactly two generational steps lead to the first index meeting the third-generation threshold. With the same third-generation rule on both sides of the reported comparison, all indexed answers agree exactly when both starting generations agree. This models the comparison without assuming its linguistic argument proves identity. -/
 namespace Talmud.YonaOnTheThreeGenerations
@@ -12,21 +13,36 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-hoshaya» then decide ((words.drop 3).take 2 = ["רַב", "הוֹשַׁעְיָה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rebbi-jonah-from-bostra» then decide ((words.drop 15).take 4 = ["רִבִּי", "יוֹנָה", "בֶּן", "צְרוּיָה."]) else
+  if p = «rabbi-yitzhak-b-nahman» then decide ((words.drop 53).take 4 = ["רִבִּי", "יִצְחָק", "בַּר", "נַחְמָן"]) else
+  if p = «rabbi-oshaya» then decide ((words.drop 58).take 2 = ["רִבִּי", "אוֹשַׁעְיָה"]) else
+  false
+
 theorem textualCase (first n : Nat) :
-    (inPassage «rabbi-yonah» = true ∧
+    (participant «rebbi-jonah-from-bostra» = true ∧
+     participant «rabbi-yitzhak-b-nahman» = true ∧
+     participant «rabbi-oshaya» = true) ∧
+    ((inPassage «rabbi-yonah» = true ∧
      inPassage «rav-hoshaya» = true ∧
      (words.drop 6).take 8 = ["גֵּרִים", "הַבָּאִים", "מִלּוּבִּי", "מָהוּ", "לְהַמְתִּין", "לָהֶן", "שְׁלֹשָׁה", "דוֹרוֹת."] ∧
      (words.drop 41).take 6 = ["גֵּר", "מִלּוּבִּי", "צָרִיךְ", "לְהַמְתִּין", "ג׳", "דוֹרוֹת."]) ∧
-    ((¬ reached first n ∧ reached first (n+1)) ↔ n = first + 1) := by
+    ((¬ reached first n ∧ reached first (n+1)) ↔ n = first + 1)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold reached
   omega
 
 theorem consequence (a b : Nat) :
-    (inPassage «rabbi-yonah» = true ∧
+    (participant «rebbi-jonah-from-bostra» = true ∧
+     participant «rabbi-yitzhak-b-nahman» = true ∧
+     participant «rabbi-oshaya» = true) ∧
+    ((inPassage «rabbi-yonah» = true ∧
      inPassage «rav-hoshaya» = true ∧
      (words.drop 47).take 6 = ["הָדָא", "אָמְרָה.", "הוּא", "לוּבִּי", "הוּא", "מִצְרִי."]) ∧
-    ((∀ n, reached a n ↔ reached b n) ↔ a = b) := by
+    ((∀ n, reached a n ↔ reached b n) ↔ a = b)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold reached
   constructor

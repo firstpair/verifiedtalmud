@@ -16,8 +16,14 @@ def inPassage (p : Person) : Bool :=
   if p = «ahaz» then decide ((words.drop 35).take 1 = ["אחז"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «datan-and-aviram» then decide ((words.drop 21).take 2 = ["דתן", "ואבירם"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «ahasuerus» = true ∧
+    (participant «datan-and-aviram» = true) ∧
+    ((inPassage «ahasuerus» = true ∧
      inPassage «esau» = true ∧
      inPassage «dathan» = true ∧
      inPassage «aviram1» = true ∧
@@ -25,18 +31,21 @@ theorem textualCase  :
      (words.drop 0).take 7 = ["הוא", "אחשורוש", "הוא", "ברשעו", "מתחילתו", "ועד", "סופו"] ∧
      (words.drop 10).take 7 = ["הוא", "עשו", "הוא", "ברשעו", "מתחילתו", "ועד", "סופו"] ∧
      (words.drop 33).take 8 = ["הוא", "המלך", "אחז", "הוא", "ברשעו", "מתחילתו", "ועד", "סופו"]) ∧
-    (count155 "ברשעו" = 3 ∧ count155 "מתחילתו" = 3 ∧ count155 "סופו" = 3) := by
+    (count155 "ברשעו" = 3 ∧ count155 "מתחילתו" = 3 ∧ count155 "סופו" = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «ahasuerus» = true ∧
+    (participant «datan-and-aviram» = true) ∧
+    ((inPassage «ahasuerus» = true ∧
      inPassage «esau» = true ∧
      inPassage «dathan» = true ∧
      inPassage «aviram1» = true ∧
      inPassage «ahaz» = true ∧
      (words.drop 20).take 8 = ["הוא", "דתן", "ואבירם", "הן", "ברשען", "מתחילתן", "ועד", "סופן"]) ∧
-    (count155 "ברשען" = 1 ∧ count155 "ברשעו" + count155 "ברשען" = 4 ∧ count155 "ברשעו" + 2 * count155 "ברשען" = 5) := by
+    (count155 "ברשען" = 1 ∧ count155 "ברשעו" + count155 "ברשען" = 4 ∧ count155 "ברשעו" + 2 * count155 "ברשען" = 5)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

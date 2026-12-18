@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 11a:7–8. Fix Tishrei as the month in the account of Solomon and accept the vocabulary of might. Test the identification of the mighty ones with the patriarchs. Check the concluding parallel clauses, including their distinct attributions of merit. -/
 namespace Talmud.MonthOfTheMightyAndThePatriarchs
@@ -14,20 +15,29 @@ def inPassage (p : Person) : Bool :=
   if p = «king-solomon» then decide ((words.drop 14).take 1 = ["שלמה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «micah» then decide ((paragraph8.drop 14).take 3 = ["(מיכה", "ו,", "ב)"]) else
+  false
+
 theorem textualCase (p : Bool) :
-    (inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
+    (participant «micah» = true) ∧
+    ((inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      inPassage «king-solomon» = true ∧
      (words.drop 11).take 10 = ["ויקהלו", "אל", "המלך", "שלמה", "כל", "איש", "ישראל", "בירח", "האיתנים", "בחג"] ∧
      (words.drop 21).take 5 = ["ירח", "שנולדו", "בו", "איתני", "עולם"]) ∧
-    (monthInference true p = true ↔ p = true) := by
+    (monthInference true p = true ↔ p = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 
 theorem consequence  :
-    (inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
+    (participant «micah» = true) ∧
+    ((inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      inPassage «king-solomon» = true ∧
      (words.drop 67).take 10 = ["מדלג", "על", "ההרים", "בזכות", "אבות", "מקפץ", "על", "הגבעות", "בזכות", "אמהות"]) ∧
-    (paragraph8.reverse.take 10 = ["אמהות","בזכות","הגבעות","על","מקפץ","אבות","בזכות","ההרים","על","מדלג"]) := by
+    (paragraph8.reverse.take 10 = ["אמהות","בזכות","הגבעות","על","מקפץ","אבות","בזכות","ההרים","על","מדלג"])) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

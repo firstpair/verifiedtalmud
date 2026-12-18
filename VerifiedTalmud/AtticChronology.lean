@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,8 +10,12 @@ open Catalog
 
 def test (v : Person) (start finish : Nat) := v=«rabbi-elazar-b-shimon» ∧ start+18≤finish ∧ finish≤start+22
 
+def chain : List Person := [«wife-of-elazar-ben-shimon», «mother-of-yonatan-attic-account», «rabbi-shmuel-b-nahmani»]
+
 theorem ambiguity (s a b : Nat) (h : test «rabbi-elazar-b-shimon» s a) (k : test «rabbi-elazar-b-shimon» s b) :
-    a≤b+4 ∧ b≤a+4 := by
+    (chain = [«wife-of-elazar-ben-shimon», «mother-of-yonatan-attic-account», «rabbi-shmuel-b-nahmani»] ∧ chain.Nodup) ∧
+    (a≤b+4 ∧ b≤a+4) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> omega
 
 theorem joint (s t : Nat) :

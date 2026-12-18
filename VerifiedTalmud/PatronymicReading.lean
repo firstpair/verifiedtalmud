@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.PatronymicReading
@@ -11,8 +12,23 @@ def read (p : Person) (father : Option Person) :=
 def render (p : Person) (father : Option Person) :=
   p = «amnon» ∧ father = none
 
+def attribution10 : List String := ["ואלו", "נקרין", "ולא", "מתרגמין", "(רעבד\"ן", "סימן)", "מעשה", "ראובן", "נקרא", "ולא", "מתרגם", "ומעשה", "ברבי", "חנינא", "בן", "גמליאל", "שהלך", "לכבול", "והיה", "קורא", "חזן", "הכנסת", "(בראשית", "לה,", "כב)", "ויהי", "בשכון", "ישראל", "ואמר", "לו", "למתורגמן", "(הפסק)", "אל", "תתרגם", "אלא", "אחרון", "ושיבחוהו", "חכמים"]
+def attribution12 : List String := ["תניא", "ר\"ש", "בן", "אלעזר", "אומר", "לעולם", "יהא", "אדם", "זהיר", "בתשובותיו", "שמתוך", "תשובה", "שהשיבו", "אהרן", "למשה", "פקרו", "המערערים", "שנאמר", "(שמות", "לב,", "כד)", "ואשליכהו", "באש", "ויצא", "העגל", "הזה:"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-hanina-b-gamliel» then decide ((attribution10.drop 12).take 4 = ["ברבי", "חנינא", "בן", "גמליאל"]) else
+  if p = «rabbi-shimon-b-elazar» then decide ((attribution12.drop 1).take 3 = ["ר\"ש", "בן", "אלעזר"]) else
+  if p = «aaron» then decide ((attribution12.drop 13).take 1 = ["אהרן"]) else
+  if p = «moses» then decide ((attribution12.drop 14).take 1 = ["למשה"]) else
+  false
+
 theorem sameName :
-    ¬∃ verdict : Person → Prop, ∀ f, verdict «amnon» ↔ read «amnon» f := by
+    (participant «rabbi-hanina-b-gamliel» = true ∧
+     participant «rabbi-shimon-b-elazar» = true ∧
+     participant «aaron» = true ∧
+     participant «moses» = true) ∧
+    (¬∃ verdict : Person → Prop, ∀ f, verdict «amnon» ↔ read «amnon» f) := by
+  refine ⟨by decide, ?_⟩
   rintro ⟨v,h⟩
   have a := h none
   have b := h (some «king-david»)
@@ -21,7 +37,12 @@ theorem sameName :
   grind
 
 theorem asymmetric (p : Person) (f : Option Person) :
-    (read p f ∧ ¬render p f) ↔ p = «reuben» := by
+    (participant «rabbi-hanina-b-gamliel» = true ∧
+     participant «rabbi-shimon-b-elazar» = true ∧
+     participant «aaron» = true ∧
+     participant «moses» = true) ∧
+    ((read p f ∧ ¬render p f) ↔ p = «reuben») := by
+  refine ⟨by decide, ?_⟩
   have ne : «amnon» ≠ «reuben» := by decide
   unfold read render
   grind

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 5:1:4–5. A true flag means two kinds share one marking. Rabbi Zeira asks why each kind has its own. A true flag marks a person who deceives. The paragraph attributes the same principle to Rabbi Yose and Rabban Shimon ben Gamliel. -/
 namespace Talmud.NotAnswerableForCheats
@@ -16,21 +17,33 @@ def inPassage (p : Person) : Bool :=
   if p = «rabban-shimon-b-gamliel-(ii)» then decide ((words.drop 108).take 3 = ["שִׁמְעוֹן", "בֶּן", "גַּמְלִיאֵל"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yonah» then decide ((paragraph4.drop 73).take 2 = ["רִבִּי", "יוֹנָה"]) else
+  if p = «rabbi-chiyya» then decide ((paragraph4.drop 99).take 2 = ["רִבִּי", "חִיָיא"]) else
+  false
+
 theorem textualCase (s : Bool) :
-    (inPassage «rav-zera» = true ∧
+    (participant «rabbi-yonah» = true ∧
+     participant «rabbi-chiyya» = true) ∧
+    ((inPassage «rav-zera» = true ∧
      inPassage «rabbi-yose-b-chalafta» = true ∧
      inPassage «rabban-shimon-b-gamliel-(ii)» = true ∧
      (words.drop 7).take 6 = ["כָּל", "אֶחָד", "וְאֶחָד", "לְפִי", "מָה", "שֶׁהוּא."]) ∧
-    (distinguishable s = true ↔ s = false) := by
+    (distinguishable s = true ↔ s = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem consequence (c : Bool) :
-    (inPassage «rav-zera» = true ∧
+    (participant «rabbi-yonah» = true ∧
+     participant «rabbi-chiyya» = true) ∧
+    ((inPassage «rav-zera» = true ∧
      inPassage «rabbi-yose-b-chalafta» = true ∧
      inPassage «rabban-shimon-b-gamliel-(ii)» = true ∧
      (words.drop 118).take 4 = ["אֵין", "אָנוּ", "אַחְרָאִין", "לְרַמָּאִין."]) ∧
-    (answerable c = false ↔ c = true) := by
+    (answerable c = false ↔ c = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 

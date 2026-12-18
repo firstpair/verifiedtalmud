@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 108a:8–9. The first identifies rivers and springs as a substitute for rain. Rabbi Yosei invokes the resemblance of the eye to water. Compare the two explanations at the level of the material of the flood. -/
 namespace Talmud.WaterInTwoAccountsOfPride
@@ -17,19 +18,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yose-b-chalafta» then decide ((words.drop 61).take 1 = ["יוסי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «book-of-job» then decide ((paragraph8.drop 4).take 1 = ["(איוב"]) else
+  false
+
 theorem textualCase (y : Bool) :
-    (inPassage «rabbi-yose-b-chalafta» = true ∧
+    (participant «book-of-job» = true) ∧
+    ((inPassage «rabbi-yose-b-chalafta» = true ∧
      (words.drop 31).take 7 = ["יש", "לנו", "נהרות", "ומעינות", "שאנו", "מסתפקין", "מהן"] ∧
      (words.drop 69).take 4 = ["גלגל", "העין", "שדומה", "למים"]) ∧
-    (link y = .supply ↔ y = false) := by
+    (link y = .supply ↔ y = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases y <;> decide
 
 theorem consequence (y : Bool) :
-    (inPassage «rabbi-yose-b-chalafta» = true ∧
+    (participant «book-of-job» = true) ∧
+    ((inPassage «rabbi-yose-b-chalafta» = true ∧
      (words.drop 54).take 6 = ["ואני", "הנני", "מביא", "את", "המבול", "מים"] ∧
      (words.drop 83).take 4 = ["לפיכך", "דן", "אותן", "במים"]) ∧
-    (link y ≠ link (!y) ∧ medium (link y) = medium (link (!y))) := by
+    (link y ≠ link (!y) ∧ medium (link y) = medium (link (!y)))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases y <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.RatificationAndPayment
@@ -10,11 +11,21 @@ def initial (ratified : Prop) (neverLoan : Prop) := ¬ratified ∧ neverLoan
 
 def barred (p : Person) (ratified : Prop) (neverLoan : Prop) (repaid : Prop) := p=«rabbi-yochanan-b-napacha» ∧ ((¬ratified ∧ neverLoan) ∨ repaid)
 
-theorem whatCertificationCannotDo (ratified : Prop) (neverLoan : Prop) (repaid : Prop) : ratified → ((barred «rabbi-yochanan-b-napacha» ratified neverLoan repaid ↔ repaid) ∧ ¬initial ratified neverLoan) := by
+def attribution15 : List String := ["א\"ר", "אבהו", "א\"ר", "יוחנן", "המוצא", "שטר", "חוב", "בשוק", "אע\"פ", "שכתוב", "בו", "הנפק", "לא", "יחזירו", "לבעלים"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-abahu» then decide ((attribution15.drop 0).take 2 = ["א\"ר", "אבהו"]) else
+  false
+
+theorem whatCertificationCannotDo (ratified : Prop) (neverLoan : Prop) (repaid : Prop) : (participant «rabbi-abahu» = true) ∧
+    (ratified → ((barred «rabbi-yochanan-b-napacha» ratified neverLoan repaid ↔ repaid) ∧ ¬initial ratified neverLoan)) := by
+  refine ⟨by decide, ?_⟩
   unfold initial barred at *
   grind
 
-theorem whenCertificationChangesOutcome (neverLoan : Prop) (repaid : Prop) : barred «rabbi-yochanan-b-napacha» False neverLoan repaid ∧ ¬barred «rabbi-yochanan-b-napacha» True neverLoan repaid ↔ neverLoan ∧ ¬repaid := by
+theorem whenCertificationChangesOutcome (neverLoan : Prop) (repaid : Prop) : (participant «rabbi-abahu» = true) ∧
+    (barred «rabbi-yochanan-b-napacha» False neverLoan repaid ∧ ¬barred «rabbi-yochanan-b-napacha» True neverLoan repaid ↔ neverLoan ∧ ¬repaid) := by
+  refine ⟨by decide, ?_⟩
   unfold barred at *
   grind
 

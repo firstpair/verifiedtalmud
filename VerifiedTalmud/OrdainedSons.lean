@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -7,16 +8,26 @@ MODEL: A household relation, without deciding which catalog Rav Idi is the fathe
 namespace Talmud.OrdainedSons
 open Catalog
 
+def attribution16 : List String := ["רב", "אידי", "בר", "אבין", "נסיב", "כהנתא", "נפקו", "מיניה", "תרי", "בני", "סמיכי", "רב", "ששת", "בריה", "דרב", "אידי", "ור'", "יהושע", "בריה", "דרב", "אידי", "אמר", "ר\"פ", "אי", "לא", "נסיבנא", "כהנתא", "לא", "איעתרי"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-pappa» then decide ((attribution16.drop 22).take 1 = ["ר\"פ"]) else
+  false
+
 theorem noSingleton (sons : Person → Prop)
     (h : sons «rav-sheshet-b-rav-idi» ∧ sons «rabbi-yehoshua-b-idi») (onlySon : Person) :
-    ∃ p, sons p ∧ p ≠ onlySon := by
+    (participant «rav-pappa» = true) ∧
+    (∃ p, sons p ∧ p ≠ onlySon) := by
+  refine ⟨by decide, ?_⟩
   by_cases e : onlySon = «rav-sheshet-b-rav-idi»
   · exact ⟨_,h.2,by rw [e]; decide⟩
   exact ⟨_,h.1,Ne.symm e⟩
 
 theorem alternatives (sons : Person → Prop) (widowed divorced : Prop)
     (h : sons «rav-sheshet-b-rav-idi» ∧ sons «rabbi-yehoshua-b-idi») :
-    (widowed ∨ divorced ∨ (∀ p, ¬sons p)) ↔ (widowed ∨ divorced) := by
+    (participant «rav-pappa» = true) ∧
+    ((widowed ∨ divorced ∨ (∀ p, ¬sons p)) ↔ (widowed ∨ divorced)) := by
+  refine ⟨by decide, ?_⟩
   grind
 
 end Talmud.OrdainedSons

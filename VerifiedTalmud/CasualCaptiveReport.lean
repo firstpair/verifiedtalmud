@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 27b:15–16. The flag marks a statement made in passing, without intent to testify. Count the two outings named in the story told before Rabbi. -/
 namespace Talmud.CasualCaptiveReport
@@ -16,23 +17,32 @@ def inPassage (p : Person) : Bool :=
   if p = «rabi» then decide ((words.drop 23).take 2 = ["לפני", "רבי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-hanan-of-carthage» then decide ((paragraph16.drop 7).take 3 = ["רב", "חנן", "קרטיגנאה"]) else
+  false
+
 theorem textualCase (c : Bool) :
-    (inPassage «rav-pappa» = true ∧
+    (participant «rav-hanan-of-carthage» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      inPassage «rav-dimi» = true ∧
      inPassage «rabbi-yehoshua-b-levi» = true ∧
      inPassage «rabi» = true ∧
      (words.drop 7).take 3 = ["במסיחה", "לפי", "תומה"]) ∧
-    (accepted c = true ↔ c = true) := by
+    (accepted c = true ↔ c = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 
 theorem consequence (w g : Nat) :
-    (inPassage «rav-pappa» = true ∧
+    (participant «rav-hanan-of-carthage» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      inPassage «rav-dimi» = true ∧
      inPassage «rabbi-yehoshua-b-levi» = true ∧
      inPassage «rabi» = true ∧
      (words.drop 52).take 11 = ["יצאתי", "לשאוב", "מים", "דעתי", "על", "אמי", "ללקט", "עצים", "דעתי", "על", "אמי"]) ∧
-    (w = 1 → g = 1 → w + g = 2) := by
+    (w = 1 → g = 1 → w + g = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

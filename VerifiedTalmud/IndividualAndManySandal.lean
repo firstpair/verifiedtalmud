@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 60b:19–20. The flag records that the nails lean. A true flag denotes the many. Rav Matna applies the rule against Rabbi Elazar son of Rabbi Shimon. The alternative transmitter is not modeled. -/
+/-! 60b:19–20. The flag records that the nails lean. A true flag denotes the many. Rav Matna applies the rule against Rabbi Elazar son of Rabbi Shimon. -/
 namespace Talmud.IndividualAndManySandal
 open Catalog
 
@@ -16,21 +17,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-elazar-b-shimon» then decide ((words.drop 39).take 3 = ["אלעזר", "ברבי", "שמעון"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-ahadvoi-bar-mattana» then decide ((paragraph20.drop 6).take 4 = ["רב", "אחדבוי", "בר", "מתנה"]) else
+  false
+
 theorem textualCase (a b : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rav-ahadvoi-bar-mattana» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav-matenah» = true ∧
      inPassage «rabbi-elazar-b-shimon» = true ∧
      (words.drop 8).take 2 = ["נוטה", "שאני"]) ∧
-    (distinct a = distinct b ↔ a = b) := by
+    (distinct a = distinct b ↔ a = b)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 
 theorem consequence (m : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rav-ahadvoi-bar-mattana» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav-matenah» = true ∧
      inPassage «rabbi-elazar-b-shimon» = true ∧
      (words.drop 30).take 4 = ["יחיד", "ורבים", "הלכה", "כרבים"]) ∧
-    (followed m = true ↔ m = true) := by
+    (followed m = true ↔ m = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases m <;> decide
 

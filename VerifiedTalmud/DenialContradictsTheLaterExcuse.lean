@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 12b:1–3. Witnesses say he ate sacred food while impure and he answers that he was never impure; a later excuse would contradict that denial. Flags: an excuse offered; it contradicts his denial. Saying so contradicts his first statement that he was not impure; only an excuse consistent with his words would be believed. -/
 namespace Talmud.DenialContradictsTheLaterExcuse
@@ -11,18 +12,18 @@ def words : List String := paragraph1 ++ paragraph2 ++ paragraph3
 abbrev believed (excuse contradictsDenial : Bool) := excuse && !contradictsDenial
 
 def inPassage (p : Person) : Bool :=
-  if p = «ravina-(i)» then decide ((words.drop 27).take 2 = ["אמר", "רבינא"]) else
+  if p = «ravina-unspecified» then decide ((words.drop 27).take 2 = ["אמר", "רבינא"]) else
   false
 
 theorem textualCase (e : Bool) :
-    (inPassage «ravina-(i)» = true ∧
+    (inPassage «ravina-unspecified» = true ∧
      (words.drop 27).take 5 = ["אמר", "רבינא", "לעולם", "בטומאה", "ישנה"]) ∧
     (believed e true = false) := by
   refine ⟨by decide, ?_⟩
   cases e <;> decide
 
 theorem consequence (c : Bool) :
-    (inPassage «ravina-(i)» = true ∧
+    (inPassage «ravina-unspecified» = true ∧
      (words.drop 61).take 8 = ["כי", "אמר", "להון", "הכי", "איתכחש", "ליה", "דבוריה", "קמא"]) ∧
     (believed true c = !c) := by
   refine ⟨by decide, ?_⟩

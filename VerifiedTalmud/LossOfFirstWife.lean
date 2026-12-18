@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 22a:17–18. The flags record that payment is demanded and that the man has the money. The saying is attributed to Rabbi Yoḥanan or to Rabbi Elazar. Let m and e be the hours of morning and evening on one day. -/
 namespace Talmud.LossOfFirstWife
@@ -13,17 +14,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 1).take 1 = ["יוחנן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-elazar-b-pedat» then decide ((paragraph17.drop 3).take 2 = ["ר'", "אלעזר"]) else
+  if p = «ezekiel» then decide ((paragraph18.drop 12).take 3 = ["(יחזקאל", "כד,", "טז)"]) else
+  false
+
 theorem textualCase (d m : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true ∧
+     participant «ezekiel» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 13).take 5 = ["מבקשין", "ממנו", "ממון", "ואין", "לו"]) ∧
-    (taken d m = true ↔ d = true ∧ m = false) := by
+    (taken d m = true ↔ d = true ∧ m = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> cases m <;> decide
 
 theorem consequence (m e : Nat) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true ∧
+     participant «ezekiel» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 65).take 7 = ["ואדבר", "אל", "העם", "בבקר", "ותמת", "אשתי", "בערב"]) ∧
-    (m < e → m ≠ e ∧ ¬ e ≤ m) := by
+    (m < e → m ≠ e ∧ ¬ e ≤ m)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

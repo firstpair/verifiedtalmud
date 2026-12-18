@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-! Rosh Hashanah 18a:7–9 and Yevamot 105a:13–15.
@@ -19,6 +20,19 @@ def first : Account → Person
 def offers (w : Account) (house teacher : Person) (study kindness : Prop) :=
   house = «eli» ∧ ((teacher = first w ∧ study) ∨
     (teacher = «abaye» ∧ kindness ∧ (w = roshHashanah → study)))
+
+def attribution7 : List String := ["כדרב", "שמואל", "בר", "אמי", "דאמר", "רב", "שמואל", "בר", "אמי", "ואמרי", "לה", "אמר", "רב", "שמואל", "בר", "נחמני", "אמר", "רב", "יונתן", "מנין", "לגזר", "דין", "שיש", "עמו", "שבועה", "שאינו", "נקרע", "שנאמר", "(שמואל", "א", "ג,", "יד)", "[ו]", "לכן", "נשבעתי", "לבית", "עלי", "אם", "יתכפר", "עון", "בית", "עלי", "בזבח", "ובמנחה"]
+def attribution8 : List String := ["אמר", "רבא", "בזבח", "ובמנחה", "אינו", "מתכפר", "אבל", "מתכפר", "בתורה", "אביי", "אמר", "בזבח", "ומנחה", "אינו", "מתכפר", "אבל", "מתכפר", "בתורה", "ובגמילות", "חסדים", "רבה", "ואביי", "מדבית", "עלי", "קאתו", "רבה", "דעסק", "בתורה", "חיה", "ארבעין", "שנין", "אביי", "דעסק", "בתורה", "ובגמילות", "חסדים", "חיה", "שיתין", "שנין"]
+
+def participant (p : Person) : Bool :=
+  if p = «rebbi-samuel-b-immi» then decide ((attribution7.drop 5).take 4 = ["רב", "שמואל", "בר", "אמי"]) else
+  if p = «rabbi-shmuel-b-nahmani» then decide ((attribution7.drop 12).take 4 = ["רב", "שמואל", "בר", "נחמני"]) else
+  if p = «rabbi-yonatan-reported-by-shmuel-bar-nahmani» then decide ((attribution7.drop 17).take 2 = ["רב", "יונתן"]) else
+  if p = «eli» then decide ((attribution8.drop 22).take 2 = ["מדבית", "עלי"]) else
+  if p = «abaye» then decide ((attribution8.drop 9).take 2 = ["אביי", "אמר"]) else
+  if p = «rava» then decide ((attribution8.drop 0).take 2 = ["אמר", "רבא"]) else
+  if p = «rabbah-b-nachmani» then decide ((attribution8.drop 25).take 2 = ["רבה", "דעסק"]) else
+  false
 
 theorem first_route (w : Account) (p : Person) :
     offers w «eli» p True False ↔
@@ -44,7 +58,12 @@ theorem different_conditions (t k : Prop) :
   grind
 
 theorem common (p : Person) (t k : Prop) :
-    (∀ w, offers w «eli» p t k) ↔ p = «abaye» ∧ t ∧ k := by
+    (participant «eli» = true ∧
+     participant «abaye» = true ∧
+     participant «rabbah-b-nachmani» = true ∧
+     participant «rava» = true) ∧
+    ((∀ w, offers w «eli» p t k) ↔ p = «abaye» ∧ t ∧ k) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · intro h
     have a := (h roshHashanah).2
@@ -57,7 +76,15 @@ theorem common (p : Person) (t k : Prop) :
     exact (abaye_route w t k).mpr ⟨hk,fun _ => ht⟩
 
 theorem no_offering_alone (w : Account) (p : Person) :
-    ¬ offers w «eli» p False False := by simp [offers]
+    (participant «eli» = true ∧
+     participant «abaye» = true ∧
+     participant «rava» = true ∧
+     participant «rebbi-samuel-b-immi» = true ∧
+     participant «rabbi-shmuel-b-nahmani» = true ∧
+     participant «rabbi-yonatan-reported-by-shmuel-bar-nahmani» = true) ∧
+    (¬ offers w «eli» p False False) := by
+  refine ⟨by decide, ?_⟩
+  simp [offers]
 
 -- Record study for both. Silence about Rabba's other activity is not a denial.
 def years (p : Person) (n : Nat) :=
@@ -69,7 +96,11 @@ theorem illustration (w : Account) :
     show «rava» ≠ «abaye» by decide]
 
 theorem comparison (p q : Person) (m n : Nat) (a : years p m) (b : years q n) :
-    m < n ↔ p = «rabbah-b-nachmani» ∧ q = «abaye» ∧ n = m + 20 := by
+    (participant «eli» = true ∧
+     participant «rabbah-b-nachmani» = true ∧
+     participant «abaye» = true) ∧
+    (m < n ↔ p = «rabbah-b-nachmani» ∧ q = «abaye» ∧ n = m + 20) := by
+  refine ⟨by decide, ?_⟩
   unfold years at *
   grind
 

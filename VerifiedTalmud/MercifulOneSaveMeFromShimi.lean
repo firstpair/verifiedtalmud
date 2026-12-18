@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 9b:1–2. “I cut off the three shepherds in one month”: three shepherds, one month. The first flag marks that he heard Rav Pappa’s prayer, the second that he took silence upon himself. After both he asked no more. -/
 namespace Talmud.MercifulOneSaveMeFromShimi
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-shimi-b-ashi» then decide ((words.drop 20).take 1 = ["שימי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «zechariah» then decide ((paragraph1.drop 2).take 3 = ["(זכריה", "יא,", "ח)"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-pappa» = true ∧
+    (participant «zechariah» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      inPassage «rav-shimi-b-ashi» = true ∧
      (words.drop 5).take 4 = ["ואכחיד", "את", "שלשת", "הרועים"]) ∧
-    (cutOff 3 1 = true ∧ cutOff 2 1 = false) := by
+    (cutOff 3 1 = true ∧ cutOff 2 1 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (h s : Bool) :
-    (inPassage «rav-pappa» = true ∧
+    (participant «zechariah» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      inPassage «rav-shimi-b-ashi» = true ∧
      (words.drop 44).take 7 = ["קביל", "עליה", "שתיקותא", "ותו", "לא", "אקשי", "ליה"]) ∧
-    (keepsAsking h s = false ↔ h = true ∧ s = true) := by
+    (keepsAsking h s = false ↔ h = true ∧ s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> cases s <;> decide
 

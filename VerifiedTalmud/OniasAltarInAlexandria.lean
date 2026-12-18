@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 109b:14–17. The first flag says Rabbi Meir’s version is followed, the second that the altar was built. In his version the offerings were idolatrous; in Rabbi Yehuda’s they were for the sake of Heaven. Onias is the catalog entry for the founder of the temple in Egypt, whose Jerusalem Talmud spelling is נחוניון; identification assumed. If one who fled the high priesthood was so overcome by jealousy, all the more one who seeks such office. The first flag says the lesser case occurred, the second that the greater desire is present. -/
 namespace Talmud.OniasAltarInAlexandria
@@ -18,21 +19,30 @@ def inPassage (p : Person) : Bool :=
   if p = «חוניו» then decide ((words.drop 111).take 4 = ["בקשו", "להרוג", "את", "חוניו"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «isaiah» then decide ((paragraph16.drop 41).take 1 = ["(ישעיהו"]) else
+  false
+
 theorem textualCase (b : Bool) :
-    (inPassage «rabbi-meir» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «rabbi-meir» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «חוניו» = true ∧
      (words.drop 15).take 5 = ["והעלה", "עליו", "לשום", "עבודת", "כוכבים"]) ∧
-    (idolAltar true true = true ∧ idolAltar false b = false) := by
+    (idolAltar true true = true ∧ idolAltar false b = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases b <;> decide
 
 theorem consequence (g : Bool) :
-    (inPassage «rabbi-meir» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «rabbi-meir» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «חוניו» = true ∧
      (words.drop 164).take 8 = ["ומה", "זה", "שברח", "ממנה", "כך", "המבקש", "לירד", "לה"]) ∧
-    (worse true true = true ∧ worse false g = false) := by
+    (worse true true = true ∧ worse false g = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases g <;> decide
 

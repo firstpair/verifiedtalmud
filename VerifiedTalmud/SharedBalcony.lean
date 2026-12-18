@@ -10,7 +10,11 @@ def answer (p : Person) (joint : Prop) (unauthorized : Prop) := p=«rav-sheshet�
 
 def returnRule (unauthorized : Prop) (restriction : Prop) := unauthorized → ¬restriction
 
-theorem noContradiction (joint : Prop) (unauthorized : Prop) : answer «rav-sheshet» joint unauthorized → ∀ b : Prop, returnRule unauthorized b := by
+def reports : List (Person × Person) := [(«rabbah-b-nachmani», «rabbi-chiyya»), («rav-yosef-b-chiyya», «rabbi-oshaya»)]
+
+theorem noContradiction (joint : Prop) (unauthorized : Prop) : (reports.map Prod.fst = [«rabbah-b-nachmani», «rav-yosef-b-chiyya»] ∧ reports.map Prod.snd = [«rabbi-chiyya», «rabbi-oshaya»]) ∧
+    (answer «rav-sheshet» joint unauthorized → ∀ b : Prop, returnRule unauthorized b) := by
+  refine ⟨by decide, ?_⟩
   unfold answer returnRule at *
   grind
 

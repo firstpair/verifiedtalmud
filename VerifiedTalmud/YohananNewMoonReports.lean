@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 20a:16–17. Compare the affirmative cases in the two reports, restricting the second to the case explicitly described in the message to Rabbi Ammi. In the unseen case, the report in Yohanan’s name affirms pressure to sanctify, the very case excluded by the first account. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 20a:16–17. Compare the affirmative cases in the two reports, restricting the second to the case explicitly described in the message to Rabbi Ammi. Rabbi Yehuda Nesia sends the report to Rabbi Ami. His ordinal is left open. In the unseen case, the report in Yohanan’s name affirms pressure to sanctify, the very case excluded by the first account. -/
 namespace Talmud.YohananNewMoonReports
 open Catalog
 
@@ -14,10 +15,12 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yehoshua-b-levi» then decide ((words.drop 6).take 1 = ["לוי"]) else
   if p = «rabbi-ammi» then decide ((words.drop 33).take 1 = ["אמי"]) else
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 40).take 1 = ["יוחנן"]) else
+  if p = «yehudah-nesia-letter-ammi» then decide ((words.drop 29).take 3 = ["רבי", "יהודה", "נשיאה"]) else
   false
 
 theorem textualCase (s p : Bool) :
-    (inPassage «rabbi-yehoshua-b-levi» = true ∧
+    (inPassage «yehudah-nesia-letter-ammi» = true ∧
+     inPassage «rabbi-yehoshua-b-levi» = true ∧
      inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 3).take 4 = ["רבי", "יהושע", "בן", "לוי"] ∧

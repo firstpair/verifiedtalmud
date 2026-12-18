@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -37,6 +38,18 @@ private theorem yose (s n : Nat) :
     lifts «rabbi-yose-b-hameshullam» s n ↔ 601 * s ≤ 6 * n := by
   simp [lifts, show «rabbi-yose-b-hameshullam» ≠ «rabbi-eliezer-b-hyrcanus» by decide,
     show «rabbi-yose-b-hameshullam» ≠ «rabbi-yehoshua-b-hananyah» by decide]
+
+def attribution3 : List String := ["וְהַלְּבָנוֹת", "מַעֲלוֹת", "אֶת", "הַשְּׁחוֹרוֹת.", "אָמַר", "רִבִּי", "לָעְזָר", "כָּךְ", "הָיָה", "רִבִּי", "לִיעֶזֶר", "מֵשִׁיב", "אֶת", "רִבִּי", "יְהוֹשֻׁעַ", "וְהַלְּבָנוֹת", "מַעֲלוֹת", "אֶת", "הַשְּׁחוֹרוֹת", "מִילְתֵיהּ", "אָמַר", "בְּיָדוּעַ", "מַה", "נָפְלוּ", "מַעֲלוֹת", "זוֹ", "אֶת", "זוֹ.", "כַּהֲנָא", "אָמַר", "אֵין", "מַעֲלוֹת.", "עַל", "דַּעְתֵּיהּ", "דְּכַהֲנָא", "מַה", "בֵּין", "רִבִּי", "יְהוֹשֻׁעַ", "לְרִבִּי", "עֲקִיבָה", "בְּשֶׁיָּדַע", "וְשָׁכַח.", "עַל", "דַּעְתֵּיהּ", "דְּרִבִּי", "יְהוֹשֻׁעַ", "מַעֲלֶה.", "עַל", "דַּעְתֵּיהּ", "דְּרִבִּי", "עֲקִיבָה", "אֵינוֹ", "מַעֲלֶה.", "שִׁמְעוֹן", "בַּר", "בָּא", "בְשֵׁם", "רִבִּי", "יוֹחָנָן", "וְהִיא", "שֶׁנָּפְלָה", "שְׁחוֹרָה", "אַחַת", "לְתוֹךְ", "שְׁתַּיִם", "לְבָנוֹת", "כְּדֵי", "שֶׁתִּיבָּטֵל", "בְּרוֹב.", "רִבִּי", "זְעִירָא", "בְּעָא", "קוֹמֵי", "רִבִּי", "מָנָא", "לֹא", "מִסְתַּבְּרָא", "בְּתוֹךְ", "שָׁלֹשׁ", "שֶׁאִם", "תֹּאבַד", "אַחַת", "מֵהֶן", "יִהְיוּ", "שָׁם", "שְׁתַּיִם.", "אָמַר", "לֵיהּ", "וְאוֹף", "אֲנָא", "סָבַר", "כֵּן."]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-elazar-b-pedat» then decide ((attribution3.drop 4).take 3 = ["אָמַר", "רִבִּי", "לָעְזָר"]) else
+  if p = «rabbi-eliezer-b-hyrcanus» then decide ((attribution3.drop 9).take 2 = ["רִבִּי", "לִיעֶזֶר"]) else
+  if p = «kahana-terumot-figs» then decide ((attribution3.drop 28).take 2 = ["כַּהֲנָא", "אָמַר"]) else
+  if p = «rabbi-shimon-b-abba» then decide ((attribution3.drop 54).take 3 = ["שִׁמְעוֹן", "בַּר", "בָּא"]) else
+  if p = «rabbi-yochanan-b-napacha» then decide ((attribution3.drop 57).take 3 = ["בְשֵׁם", "רִבִּי", "יוֹחָנָן"]) else
+  if p = «rav-zera» then decide ((attribution3.drop 70).take 2 = ["רִבִּי", "זְעִירָא"]) else
+  if p = «mana-fig-mixture» then decide ((attribution3.drop 74).take 2 = ["רִבִּי", "מָנָא"]) else
+  false
 
 theorem nested_thresholds (s total : Nat) (hs : 0 < s) :
     (lifts «rabbi-eliezer-b-hyrcanus» s total →
@@ -79,7 +92,7 @@ inductive History
 
 /-- SOURCE: Kahana's interpretation. Keep it distinct from the preceding
 reading that allows counting both colors even when the color is known.
-The word כהנא has no patronymic here, so leave the reporter unindexed.
+Kahana has no patronymic here. The index uses a reading specific to this section.
 MODELING: one fig among fifty black and fifty white. The question
 concerns counting both colors, not eating the unaffected color alone. -/
 def poolColors (p : Person) (h : History) : Prop :=
@@ -87,8 +100,16 @@ def poolColors (p : Person) (h : History) : Prop :=
   (p = «rabbi-akiva» ∧ h = .neverKnown)
 
 theorem forgotten_iff (h : History) :
-    (poolColors «rabbi-yehoshua-b-hananyah» h ∧ ¬ poolColors «rabbi-akiva» h) ↔
-    h = .forgotten := by
+    (participant «rabbi-elazar-b-pedat» = true ∧
+     participant «rabbi-eliezer-b-hyrcanus» = true ∧
+     participant «kahana-terumot-figs» = true ∧
+     participant «rabbi-shimon-b-abba» = true ∧
+     participant «rabbi-yochanan-b-napacha» = true ∧
+     participant «rav-zera» = true ∧
+     participant «mana-fig-mixture» = true) ∧
+    ((poolColors «rabbi-yehoshua-b-hananyah» h ∧ ¬ poolColors «rabbi-akiva» h) ↔
+    h = .forgotten) := by
+  refine ⟨by decide, ?_⟩
   have diff : «rabbi-yehoshua-b-hananyah» ≠ «rabbi-akiva» := by decide
   cases h <;> simp [poolColors, diff, Ne.symm diff]
 
@@ -97,7 +118,15 @@ def knowsNow : History → Bool
   | _ => false
 
 theorem memory_insufficient :
-    ¬ ∃ rule : Bool → Prop, ∀ h, poolColors «rabbi-akiva» h ↔ rule (knowsNow h) := by
+    (participant «rabbi-elazar-b-pedat» = true ∧
+     participant «rabbi-eliezer-b-hyrcanus» = true ∧
+     participant «kahana-terumot-figs» = true ∧
+     participant «rabbi-shimon-b-abba» = true ∧
+     participant «rabbi-yochanan-b-napacha» = true ∧
+     participant «rav-zera» = true ∧
+     participant «mana-fig-mixture» = true) ∧
+    (¬ ∃ rule : Bool → Prop, ∀ h, poolColors «rabbi-akiva» h ↔ rule (knowsNow h)) := by
+  refine ⟨by decide, ?_⟩
   rintro ⟨rule, fits⟩
   have yes := (fits .neverKnown).mp (Or.inr ⟨rfl, rfl⟩)
   have no := (fits .forgotten).mpr yes

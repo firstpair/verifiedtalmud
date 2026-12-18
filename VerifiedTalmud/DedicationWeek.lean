@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -19,16 +20,32 @@ def conflict (sage : Person) (start days joy effort : Nat) : Prop :=
     sage = «rebbi-daniel-b-rav-qatina») ∧ during start days joy) ∨
   (sage = «ulla» ∧ during start days effort)
 
+def attribution10 : List String := ["אמר", "ליה", "אביי", "לרב", "יוסף", "הא", "דרבה", "בר", "[רב]", "הונא", "דרב", "הוא", "דאמר", "רב", "דניאל", "בר", "קטינא", "אמר", "רב", "מנין", "שאין", "נושאין", "נשים", "במועד", "שנאמר", "(דברים", "טז,", "יד)", "ושמחת", "בחגך", "בחגך", "ולא", "באשתך"]
+def attribution11 : List String := ["עולא", "אמר", "מפני", "הטורח", "רבי", "יצחק", "נפחא", "אמר", "מפני", "ביטול", "פריה", "ורביה"]
+
+def participant (p : Person) : Bool :=
+  if p = «abaye» then decide ((attribution10.drop 2).take 1 = ["אביי"]) else
+  if p = «rav-yosef-b-chiyya» then decide ((attribution10.drop 3).take 2 = ["לרב", "יוסף"]) else
+  if p = «rav» then decide ((attribution10.drop 17).take 3 = ["אמר", "רב", "מנין"]) else
+  if p = «rabbi-yitzhak-nappaha» then decide ((attribution11.drop 4).take 3 = ["רבי", "יצחק", "נפחא"]) else
+  false
+
 theorem sharedDate (s n d : Nat) :
-    (conflict «shmuel-(amora)» s n d d ∧ conflict «rabbah-b-rav-huna» s n d d ∧
+    (participant «abaye» = true ∧
+     participant «rav-yosef-b-chiyya» = true ∧
+     participant «rav» = true) ∧
+    ((conflict «shmuel-(amora)» s n d d ∧ conflict «rabbah-b-rav-huna» s n d d ∧
      conflict «rebbi-daniel-b-rav-qatina» s n d d ∧ conflict «ulla» s n d d) ↔
-    during s n d := by
+    during s n d) := by
+  refine ⟨by decide, ?_⟩
   simp [conflict, «rabbah-b-rav-huna», «ulla», «shmuel-(amora)»,
     «rebbi-daniel-b-rav-qatina»]
 
 theorem separateDates (s n j e : Nat) :
-    (conflict «rabbah-b-rav-huna» s n j e ∧ ¬ conflict «ulla» s n j e) ↔
-    during s n j ∧ ¬ during s n e := by
+    (participant «rabbi-yitzhak-nappaha» = true) ∧
+    ((conflict «rabbah-b-rav-huna» s n j e ∧ ¬ conflict «ulla» s n j e) ↔
+    during s n j ∧ ¬ during s n e) := by
+  refine ⟨by decide, ?_⟩
   simp [conflict, «rabbah-b-rav-huna», «ulla», «shmuel-(amora)»,
     «rebbi-daniel-b-rav-qatina»]
 

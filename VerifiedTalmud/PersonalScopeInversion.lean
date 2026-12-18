@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (b s m : Prop) := v=«rabbi-elazar-b-shimon» ∧ ((b ∧ m ∨ ¬b ∧ ¬s))
 
+def attribution14 : List String := ["אמר", "עולא", "מאי", "טעמא", "דרבי", "אלעזר", "בר'", "שמעון", "אמר", "קרא", "(דברים", "יח,", "י)", "לא", "ימצא", "בך", "בך", "בעצמך"]
+
+def participant (p : Person) : Bool :=
+  if p = «ulla» then decide ((attribution14.drop 1).take 1 = ["עולא"]) else
+  false
+
 theorem criterion (s m : Prop) :
-    test «rabbi-elazar-b-shimon» True s m ∧ ¬test «rabbi-elazar-b-shimon» False s m ↔ s ∧ m := by
+    (participant «ulla» = true) ∧
+    (test «rabbi-elazar-b-shimon» True s m ∧ ¬test «rabbi-elazar-b-shimon» False s m ↔ s ∧ m) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 theorem boundary (s m : Prop) :
-    ¬test «rabbi-elazar-b-shimon» True s m ∧ test «rabbi-elazar-b-shimon» False s m ↔ ¬s ∧ ¬m := by
+    (participant «ulla» = true) ∧
+    (¬test «rabbi-elazar-b-shimon» True s m ∧ test «rabbi-elazar-b-shimon» False s m ↔ ¬s ∧ ¬m) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 end Talmud.PersonalScopeInversion

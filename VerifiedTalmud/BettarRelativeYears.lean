@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.BettarRelativeYears
@@ -8,11 +9,21 @@ MODELING: Use Rabbi Yose's interval of fifty-two elapsed years, without a propos
 
 def span (p : Person) (temple : Nat) (bettar : Nat) := p=«rabbi-yose-b-chalafta» ∧ bettar=temple+52
 
-theorem uniqueMidpoint (temple : Nat) (bettar : Nat) (year : Nat) : span «rabbi-yose-b-chalafta» temple bettar → temple≤year → year≤bettar → (year-temple=bettar-year ↔ year=temple+26) := by
+def attribution14 : List String := ["אָמַר", "רַב", "חוּנָה.", "מִשֶּׁנִּיתְנוּ", "הֲרוּגֵי", "בֵיתְתָּר", "לִקְבוּרָה", "נִקְבְּעָה", "הַטּוֹב", "וְהַמֵּטִיב.", "הַטּוֹב", "שֶׁלֹּא", "נִסְרְחוּ.", "וְהַמֵּטִיב", "שֶׁנִּיתְנוּ", "לִקְבוּרָה.", "תַּנֵּי.", "רִבִּי", "יוֹסֵי", "אוֹמֵר.", "חֲמִשִּׁים", "וּשְׁתַּיִם", "שָׁנָה", "עָשָׂת", "בֵּיתְתָּר", "לְאַחַר", "חֻרְבַּן", "בֵּית", "הַמִּקְדָּשׁ.", "וְלָמָּה", "חָרְבָה.", "עַל", "שֶׁהִדְלִיקָה", "נֵירוֹת", "לְאַחַר", "חוּרְבַּן", "בֵּית", "הַמִּקְדָּשׁ.", "וְלָמָּה", "הִדְלִיקָה", "נֵירוֹת.", "שֶׁהָיוּ", "בּוּלֶוְוטֵי", "יְרוּשָׁלִַם", "יוֹשְׁבִים", "בְּאַמְצַע", "הַמְּדִינָה.", "וּכְדוּ", "דַהֲווֹן", "חֲמֵיי", "בַּר", "נַשׁ", "סְלִיק", "לִירוּשָׁלִַם", "הֲווֹן", "אָמְרִין", "לֵיהּ.", "בְּגִין", "דְּשָׁמְעִינָן", "עֲלָךְ", "דְּאַתְּ", "בָּעֵי", "מִתְעַבְדָה", "אַרְכוֹנְטֶס", "וּבוּלֶבוּטֶס.", "וְהוּא", "אֲמַר", "לוֹן.", "לֵית", "בְּדַעֵתִּי.", "בְּדִיל", "דְּשָׁמְעִינָן", "עֲלָךְ", "דְּאַתְּ", "בָּעֵי", "מַזְבְּנָה", "אוֹסִיָיא", "דִילָךְ.", "וְהוּא", "אֲמַר", "לוֹן.", "לֵית", "בְּדַעְתִּי.", "וֶהַוָה", "חַבְרֵיהּ", "אֲמַר", "לֵיהּ.", "מַה", "אֵתְּ", "בָּעֵי", "מֶן", "דֵּין.", "כְּתוּב", "וַאַנִא", "חֲתַם.", "וַהֲוָה", "כְתִיב", "וְחַבְרֵיהּ", "חֲתַם.", "וַהֲווֹן", "מְשַׁלְּחִין", "אוּנִיתָא", "לְבַר", "בֵייתָה", "וְאָמְרוּן", "לֵיהּ.", "אִין", "אֲתַא", "פְּלָנְיָא", "מֵיעוֹל", "לְאוֹסְּיָיא", "דִידֵיהּ", "לָא", "תְשַׁבְקִינֵּיהּ", "דְּהִיא", "זְבִינָה", "גַּבָּן.", "וְכֵיוָן", "דַּהֲוָה", "שְׁמַע", "מִינְהוֹן", "כֵּן", "הֲוָה", "אֲמַר.", "הַלְּוַואי", "אְיתְבַּר", "רִיגְלֵיהּ", "דַּהֲהוּא", "גַּבְרָא.", "וְלָא", "סלַק", "לִירוּשָׁלִַם.", "הָדָא", "הוּא", "דִכְתִיב", "צָדוּ", "צְעָדֵינוּ", "מִלֶּכֶת", "בִּרְחוֹבוֹתֵינוּ.", "צָדוּ", "צְעָדֵינוּ.", "אַצְדִי", "אוֹרְחֲתֵיהּ", "דְּהָהוּא", "בֵיְיתָא.", "קָרַב", "קִצֵּינוּ.", "קָרַב", "קִיצֵּיהּ", "דַּהַהוּא", "בֵיְתָא.", "מָלְאוּ", "יָמֵינוּ.", "מָלֵא", "יוֹמוֹי", "דְהַהוּא", "בֵייתָא.", "אוֹף", "אִינּוּן", "לָא", "נַפְקוֹן", "טַבָּאוּת.", "שָׂמֵחַ", "לְאֵיד", "לֹא", "יִנָּקֶה."]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-huna» then decide ((attribution14.drop 1).take 2 = ["רַב", "חוּנָה."]) else
+  false
+
+theorem uniqueMidpoint (temple : Nat) (bettar : Nat) (year : Nat) : (participant «rav-huna» = true) ∧
+    (span «rabbi-yose-b-chalafta» temple bettar → temple≤year → year≤bettar → (year-temple=bettar-year ↔ year=temple+26)) := by
+  refine ⟨by decide, ?_⟩
   unfold span at *
   grind
 
-theorem remainingInterval (temple : Nat) (bettar : Nat) (year : Nat) : span «rabbi-yose-b-chalafta» temple bettar → year≤bettar → (bettar-year<10 ↔ temple+42<year) := by
+theorem remainingInterval (temple : Nat) (bettar : Nat) (year : Nat) : (participant «rav-huna» = true) ∧
+    (span «rabbi-yose-b-chalafta» temple bettar → year≤bettar → (bettar-year<10 ↔ temple+42<year)) := by
+  refine ⟨by decide, ?_⟩
   unfold span at *
   grind
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 3:1:25–26. The precedents of Rabbi Yoḥanan asking Rabbi Yannai at the bier of Rabbi Shimon ben Yehotzadak, and Rabbi Yirmeya asking Rabbi Zeira at the bier of Rabbi Shmuel bar Rav Yitzḥak, are explained as cases where the bier was far off. Rabbi Shimon ben Yotzadak is taken as the catalog’s ben Yehotzadak. A bearer is held up from the commandment only if he wears a sandal and its strap breaks; going without removes the risk. -/
 namespace Talmud.NoRulingsBeforeTheBier
@@ -20,8 +21,16 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-shmuel-b-yitzhak» then decide ((words.drop 55).take 3 = ["שְׁמוּאֵל", "בַּר", "רַב"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yose-hagelili» then decide ((paragraph25.drop 2).take 3 = ["רִבִּי", "יוֹסֵי", "גְלִילִיָּא"]) else
+  if p = «rabbi-yose-b-chanina» then decide ((paragraph25.drop 6).take 4 = ["רִבִּי", "יָסָא", "בָּר", "חֲנִינָא"]) else
+  false
+
 theorem textualCase (f : Bool) :
-    (inPassage «rabbi-yonah» = true ∧
+    (participant «rabbi-yose-hagelili» = true ∧
+     participant «rabbi-yose-b-chanina» = true) ∧
+    ((inPassage «rabbi-yonah» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yannai» = true ∧
      inPassage «rabbi-shimon-b-yehotsadak» = true ∧
@@ -29,12 +38,15 @@ theorem textualCase (f : Bool) :
      inPassage «rav-zera» = true ∧
      inPassage «rabbi-shmuel-b-yitzhak» = true ∧
      (words.drop 10).take 6 = ["אֵין", "שׁוֹאֲלִין", "הֲלָכָה", "לִפְנֵי", "מִיטָּתוֹ", "שֶׁל"]) ∧
-    (mayAsk true f = true ↔ f = true) := by
+    (mayAsk true f = true ↔ f = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases f <;> decide
 
 theorem consequence (s b : Bool) :
-    (inPassage «rabbi-yonah» = true ∧
+    (participant «rabbi-yose-hagelili» = true ∧
+     participant «rabbi-yose-b-chanina» = true) ∧
+    ((inPassage «rabbi-yonah» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yannai» = true ∧
      inPassage «rabbi-shimon-b-yehotsadak» = true ∧
@@ -42,7 +54,8 @@ theorem consequence (s b : Bool) :
      inPassage «rav-zera» = true ∧
      inPassage «rabbi-shmuel-b-yitzhak» = true ∧
      (words.drop 74).take 10 = ["הַכַּתָּפִים", "אֲסוּרִין", "בִּנְעִילַת", "הַסַּנְדָּל", "שֶׁמָּא", "יִפְסוֹק", "סַנְדָּלוֹ", "שֶׁל", "אֶחָד", "מֵהֶן"]) ∧
-    ((delayed s b = true ↔ (s = true ∧ b = true)) ∧ delayed false b = false) := by
+    ((delayed s b = true ↔ (s = true ∧ b = true)) ∧ delayed false b = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> cases b <;> decide
 

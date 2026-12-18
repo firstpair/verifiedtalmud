@@ -15,19 +15,28 @@ def inPassage (p : Person) : Bool :=
   if p = «noah» then decide ((words.drop 20).take 1 = ["נח"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «book-of-job» then decide ((paragraph22.drop 7).take 4 = ["(איוב", "כד,", "יח)", "קל"]) else
+  false
+
 theorem textualCase (r : Bool) :
-    (inPassage «rabbi-yose-of-caesarea» = true ∧
+    (participant «book-of-job» = true) ∧
+    ((inPassage «rabbi-yose-of-caesarea» = true ∧
      inPassage «noah» = true ∧
      (words.drop 26).take 4 = ["עשו", "תשובה", "ואם", "לאו"]) ∧
-    (floodComes r true = true ↔ r = false) := by
+    (floodComes r true = true ↔ r = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 
 theorem consequence (d : Bool) :
-    (inPassage «rabbi-yose-of-caesarea» = true ∧
+    (participant «book-of-job» = true) ∧
+    ((inPassage «rabbi-yose-of-caesarea» = true ∧
      inPassage «noah» = true ∧
      (words.drop 77).take 6 = ["פרידה", "אחת", "יש", "לי", "להוציא", "מכם"]) ∧
-    (floodComes false d = true ↔ d = true) := by
+    (floodComes false d = true ↔ d = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> decide
 

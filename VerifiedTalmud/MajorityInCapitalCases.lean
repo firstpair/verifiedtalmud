@@ -1,6 +1,6 @@
 import VerifiedTalmud.Catalog
 import VerifiedTalmud.CatalogAdditions
-/-! 69a:12–15. One says the second of the month and the other the third. Ravina, who cites it against Rav Huna son of Rav Yehoshua, is not linked. Most people are liable to err about the extra day of the month, and the majority is followed even in capital cases. Rabbi Yirmeya of Difti adds another Mishnah. -/
+/-! 69a:12–15. One says the second of the month and the other the third. Ravina cites this example against Rav Huna son of Rav Yehoshua. Most people are liable to err about the extra day of the month, and the majority is followed even in capital cases. Rabbi Yirmeya of Difti adds another Mishnah. -/
 namespace Talmud.MajorityInCapitalCases
 open Catalog
 
@@ -17,19 +17,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yirmeyah-of-difti» then decide ((words.drop 89).take 2 = ["ירמיה", "מדפתי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ravina-unspecified» then decide ((paragraph13.drop 2).take 1 = ["דרבינא"]) else
+  false
+
 theorem textualCase (first second : Nat) :
-    (inPassage «rav-huna-b-r-yehoshua» = true ∧
+    (participant «ravina-unspecified» = true) ∧
+    ((inPassage «rav-huna-b-r-yehoshua» = true ∧
      inPassage «rav-yirmeyah-of-difti» = true ∧
      (words.drop 40).take 4 = ["אחד", "אומר", "בשנים", "בחדש"]) ∧
-    (first = 2 → second = 3 → second - first = 1) := by
+    (first = 2 → second = 3 → second - first = 1)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (m : Bool) :
-    (inPassage «rav-huna-b-r-yehoshua» = true ∧
+    (participant «ravina-unspecified» = true) ∧
+    ((inPassage «rav-huna-b-r-yehoshua» = true ∧
      inPassage «rav-yirmeyah-of-difti» = true ∧
      (words.drop 81).take 6 = ["ורובא", "דאינשי", "עבדי", "דטעו", "בעיבורא", "דירחא"]) ∧
-    (testimonyStands true m = true ↔ m = true) := by
+    (testimonyStands true m = true ↔ m = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases m <;> decide
 

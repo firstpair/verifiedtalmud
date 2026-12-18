@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 19b:12–14. The first flag marks the man inside the wall and the second his burden inside it. Rav Hanina and Rav Hoshaya take it as obvious that once the burden is inside, the walls have taken it in. Rav Hanina is not linked because several Sages bear that name. Reading mimmekha as “from your fullness”, the person and all he carries count together. Only when neither he nor his burden is inside is the produce still outside; Rav Pappa’s further case of produce held on a reed stays unresolved. -/
+/-! 19b:12–14. The first flag marks the man inside the wall and the second his burden inside it. Rav Hanina and Rav Hoshaya take it as obvious that once the burden is inside, the walls have taken it in. Rav Hanina is indexed by this exchange. Reading mimmekha as “from your fullness”, the person and all he carries count together. Only when neither he nor his burden is inside is the produce still outside; Rav Pappa’s further case of produce held on a reed stays unresolved. -/
 namespace Talmud.ProduceAtTheGateOfJerusalem
 open Catalog
 
@@ -16,21 +17,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-pappa» then decide ((words.drop 41).take 2 = ["רב", "פפא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-hanina-jerusalem-gate» then decide ((paragraph12.drop 1).take 2 = ["רב", "חנינא"]) else
+  false
+
 theorem textualCase (p : Bool) :
-    (inPassage «rav-hoshaya» = true ∧
+    (participant «rav-hanina-jerusalem-gate» = true) ∧
+    ((inPassage «rav-hoshaya» = true ∧
      inPassage «shimon-bar-yochai» = true ∧
      inPassage «rav-pappa» = true ∧
      (words.drop 12).take 6 = ["הוא", "בחוץ", "ומשאו", "בפנים", "קלטוהו", "מחיצות"]) ∧
-    (countsInside p true = true) := by
+    (countsInside p true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 
 theorem consequence (p b : Bool) :
-    (inPassage «rav-hoshaya» = true ∧
+    (participant «rav-hanina-jerusalem-gate» = true) ∧
+    ((inPassage «rav-hoshaya» = true ∧
      inPassage «shimon-bar-yochai» = true ∧
      inPassage «rav-pappa» = true ∧
      (words.drop 35).take 5 = ["כי", "ירחק", "ממך", "המקום", "ממילואך"]) ∧
-    (countsInside p b = false ↔ (p = false ∧ b = false)) := by
+    (countsInside p b = false ↔ (p = false ∧ b = false))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> cases b <;> decide
 

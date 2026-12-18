@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 54a:11–13. The flags record a tie to the tail and a tie to the hump. The numbers count bound forelegs and hind legs. One of each, as with Isaac, or both pairs. Rav Yehuda is abbreviated in the text and is not linked. -/
+/-! 54a:11–13. The flags record a tie to the tail and a tie to the hump. The numbers count bound forelegs and hind legs. One of each, as with Isaac, or both pairs. -/
 namespace Talmud.CamelBoundLikeIsaac
 open Catalog
 
@@ -16,19 +17,31 @@ def inPassage (p : Person) : Bool :=
   if p = «isaac» then decide ((words.drop 37).take 3 = ["כיצחק", "בן", "אברהם"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-yehudah-b-yechezkel» then decide ((paragraph12.drop 5).take 1 = ["יהודה"]) else
+  if p = «abraham» then decide ((paragraph12.drop 12).take 1 = ["אברהם"]) else
+  false
+
 theorem textualCase (h : Bool) :
-    (inPassage «rabbah-b-rav-huna» = true ∧
+    (participant «rav-yehudah-b-yechezkel» = true ∧
+     participant «abraham» = true) ∧
+    ((inPassage «rabbah-b-rav-huna» = true ∧
      inPassage «isaac» = true ∧
      (words.drop 9).take 7 = ["אבל", "יוצא", "הוא", "במטולטלת", "הקשורה", "בזנבו", "ובחוטרתו"]) ∧
-    (mayGoOut true h = true ↔ h = true) := by
+    (mayGoOut true h = true ↔ h = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> decide
 
 theorem consequence  :
-    (inPassage «rabbah-b-rav-huna» = true ∧
+    (participant «rav-yehudah-b-yechezkel» = true ∧
+     participant «abraham» = true) ∧
+    ((inPassage «rabbah-b-rav-huna» = true ∧
      inPassage «isaac» = true ∧
      (words.drop 68).take 9 = ["עקוד", "עקידת", "יד", "ורגל", "או", "שתי", "ידים", "ושתי", "רגלים"]) ∧
-    (akud 1 1 = true ∧ akud 2 2 = true ∧ akud 2 0 = false) := by
+    (akud 1 1 = true ∧ akud 2 2 = true ∧ akud 2 0 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

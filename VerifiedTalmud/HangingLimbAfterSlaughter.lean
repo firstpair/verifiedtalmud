@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 73b:12. Rav Yosef says to hold Rav Yitzḥak bar Yosef’s ruling, which Rabba bar bar Ḥana supports: slaughter does not permit a hanging limb (first flag). Limbs and flesh hanging from a domestic animal, wild animal or bird remain forbidden after slaughter; flesh not hanging follows the slaughter. -/
 namespace Talmud.HangingLimbAfterSlaughter
@@ -13,21 +14,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbah-bar-bar-chanah» then decide ((words.drop 9).take 4 = ["דרבה", "בר", "בר", "חנה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 39).take 2 = ["א\"ר", "יוחנן"]) else
+  false
+
 theorem textualCase (s : Bool) :
-    (inPassage «rav-yosef-b-chiyya» = true ∧
+    (participant «rabbi-yochanan-b-napacha» = true) ∧
+    ((inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «rav-yitzhak-b-yosef» = true ∧
      inPassage «rabbah-bar-bar-chanah» = true ∧
      (words.drop 3).take 6 = ["נקוט", "דרב", "יצחק", "בר", "יוסף", "בידך"]) ∧
-    (slaughterPermits true s = false) := by
+    (slaughterPermits true s = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem consequence (s : Bool) :
-    (inPassage «rav-yosef-b-chiyya» = true ∧
+    (participant «rabbi-yochanan-b-napacha» = true) ∧
+    ((inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «rav-yitzhak-b-yosef» = true ∧
      inPassage «rabbah-bar-bar-chanah» = true ∧
      (words.drop 27).take 4 = ["המדולדלין", "בבהמה", "ובחיה", "ובעוף"]) ∧
-    (slaughterPermits false s = s) := by
+    (slaughterPermits false s = s)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 

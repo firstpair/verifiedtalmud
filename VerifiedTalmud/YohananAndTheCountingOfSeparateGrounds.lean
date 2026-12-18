@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 6:1:6. Model the reported dispute as counting the applicable grounds singly or jointly. A difference occurs exactly when both apply. No ruling is inferred for other legal categories. Once the combined answer is positive, it still takes the additional information that both grounds apply to recover the separate count. This expresses the difference of one in the disputed case. -/
 namespace Talmud.YohananAndTheCountingOfSeparateGrounds
@@ -13,22 +14,37 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-shimon-b-lakish» then decide ((words.drop 32).take 4 = ["וְרִבִּי", "שִׁמְעוֹן", "בֶּן", "לָקִישׁ."]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-assi» then decide ((words.drop 26).take 2 = ["רִבִּי", "יָסָא"]) else
+  if p = «rabbi-yose-b-zevida» then decide ((words.drop 70).take 4 = ["חֲבֵרִין", "קוֹמֵי", "רִבִּי", "יוֹסֵי."]) else
+  if p = «eliezer-ben-yaakov-torn-animal» then decide ((words.drop 81).take 4 = ["רִבִּי", "אֱלִיעֶזֶר", "בֶּן", "יַעֲקֹב."]) else
+  false
+
 theorem textualCase (a b : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-assi» = true ∧
+     participant «rabbi-yose-b-zevida» = true ∧
+     participant «eliezer-ben-yaakov-torn-animal» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      (words.drop 36).take 5 = ["רִבִּי", "יוֹחָנָן", "אָמַר.", "חַיָיב", "שְׁתַּיִם."] ∧
      (words.drop 41).take 9 = ["רִבִּי", "שִׁמְעוֹן", "בֶּן", "לָקִישׁ", "אָמַר.", "אֵינוֹ", "חַיָיב", "אֶלָּא", "אַחַת."]) ∧
-    (distinct a b ≠ together a b ↔ a = true ∧ b = true) := by
+    (distinct a b ≠ together a b ↔ a = true ∧ b = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 
 theorem consequence (a b : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-assi» = true ∧
+     participant «rabbi-yose-b-zevida» = true ∧
+     participant «eliezer-ben-yaakov-torn-animal» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      (words.drop 148).take 4 = ["כָּל", "חֵלֶב", "וְכָל", "דָּם"] ∧
      (words.drop 178).take 9 = ["לְחַיֵיב", "עַל", "זֶה", "בִּפְנֵי", "עַצְמוֹ", "וְעַל", "זֶה", "בִּפְנֵי", "עַצְמוֹ."] ∧
      (words.drop 195).take 3 = ["מֵחַרְצַנִּים", "וְעַד", "זָג"]) ∧
-    (distinct a b = together a b + (a && b).toNat) := by
+    (distinct a b = together a b + (a && b).toNat)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 

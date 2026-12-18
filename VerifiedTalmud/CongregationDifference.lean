@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (y : Prop) (n c x : Nat) := v=«rabbi-yehudah-b-ilai» ∧ (n≤3 ∧ c≤1 ∧ (y → x=n+c) ∧ (¬y → x=n))
 
+def attribution9 : List String := ["אָמַר", "רִבִּי", "חִינְנָא.", "מַתְנִיתָא", "דְלָא", "כְרִבִּי", "יוּדָה.", "דְּרִבִּי", "יוּדָה", "אָמַר.", "אַרְבָּעָה", "קְהִילּוֹת", "אִינּוּן", "קָהָל.", "קְהַל", "כֹּהֲנִים.", "קְהַל", "לְוִיִים.", "קְהַל", "יִשְׂרָאֵל.", "קְהַל", "גֵּרִים.", "מֵתִיבִין", "דְּרִבִּי", "יוּדָה.", "וְהָכְתִיב", "לא", "יָבוֹא", "פְצוּעַ", "דַּכָּא", "פְּסוּל", "גּוּף", "אִינּוּן.", "וְהָכְתִיב", "בָּנִים", "אֲשֶׁר", "יִוָּלְדוּ", "לָהֶם", "דּוֹר", "שְׁלִישִׁי", "יָבֹא", "לָהֶם.", "בַּעֲשֵׂה", "אִינּוּן.", "וְרַבָּנִין", "אָמְרִין.", "שְׁלֹשָׁה", "קְהִילּוֹת", "אִינּוּן.", "קְהַל", "כֹּהֲנִים.", "קְהַל", "לְוִיִים.", "קְהַל", "יִשְׂרָאֵל.", "לא", "יָבֹא.", "לא", "יָבֹא.", "לא", "יָבֹא."]
+
+def participant (p : Person) : Bool :=
+  if p = «hinena-congregations» then decide ((attribution9.drop 1).take 2 = ["רִבִּי", "חִינְנָא."]) else
+  false
+
 theorem criterion (n c a b : Nat) (q : test «rabbi-yehudah-b-ilai» True n c a) (k : test «rabbi-yehudah-b-ilai» False n c b) :
-    a-b=c ∧ a≤b+1 := by
+    (participant «hinena-congregations» = true) ∧
+    (a-b=c ∧ a≤b+1) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 theorem boundary (n c x : Nat) (q : test «rabbi-yehudah-b-ilai» True n c x) :
-    (x=4 ↔ n=3 ∧ c=1) ∧ (test «rabbi-yehudah-b-ilai» False n c x ↔ c=0) := by
+    (participant «hinena-congregations» = true) ∧
+    ((x=4 ↔ n=3 ∧ c=1) ∧ (test «rabbi-yehudah-b-ilai» False n c x ↔ c=0)) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 end Talmud.CongregationDifference

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 63a:20–21. A true flag marks one who rules in his teacher’s presence. Count the statement in Rabbi Yoḥanan’s name and Ze’iri’s in Rabbi Ḥanina’s name. Rabbi Ḥanina is taken as bar Ḥama. -/
 namespace Talmud.RulingBeforeOnesTeacher
@@ -17,25 +18,37 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-chanina-b-chama» then decide ((words.drop 43).take 2 = ["רבי", "חנינא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «book-of-job» then decide ((paragraph20.drop 17).take 1 = ["(איוב"]) else
+  if p = «barachel-the-buzite» then decide ((paragraph20.drop 23).take 2 = ["ברכאל", "הבוזי"]) else
+  false
+
 theorem textualCase (r : Bool) :
-    (inPassage «rabbi-chiyya-b-abba» = true ∧
+    (participant «book-of-job» = true ∧
+     participant «barachel-the-buzite» = true) ∧
+    ((inPassage «rabbi-chiyya-b-abba» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «elihu» = true ∧
      inPassage «zeiri» = true ∧
      inPassage «rabbi-chanina-b-chama» = true ∧
      (words.drop 8).take 8 = ["כל", "המורה", "הלכה", "בפני", "רבו", "ראוי", "להכישו", "נחש"]) ∧
-    (0 < censures r ↔ r = true) := by
+    (0 < censures r ↔ r = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 
 theorem consequence (r : Bool) :
-    (inPassage «rabbi-chiyya-b-abba» = true ∧
+    (participant «book-of-job» = true ∧
+     participant «barachel-the-buzite» = true) ∧
+    ((inPassage «rabbi-chiyya-b-abba» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «elihu» = true ∧
      inPassage «zeiri» = true ∧
      inPassage «rabbi-chanina-b-chama» = true ∧
      (words.drop 45).take 2 = ["נקרא", "חוטא"]) ∧
-    (censures r = 2 ↔ r = true) := by
+    (censures r = 2 ↔ r = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 

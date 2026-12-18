@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 63a:10–11. Place the wife one step below one’s own rank and the groomsman one step above it. The flag marks that the calamity is for the sake of Israel, as a warning. -/
 namespace Talmud.StepsInChoosing
@@ -13,17 +14,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rebbi-eleazar-b-rebbi-abuna» then decide ((words.drop 25).take 3 = ["אלעזר", "בר", "אבינא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «zephaniah» then decide ((paragraph11.drop 12).take 3 = ["(צפניה", "ג,", "ו)"]) else
+  false
+
 theorem textualCase (w m s : Nat) :
-    (inPassage «rebbi-eleazar-b-rebbi-abuna» = true ∧
+    (participant «zephaniah» = true) ∧
+    ((inPassage «rebbi-eleazar-b-rebbi-abuna» = true ∧
      (words.drop 16).take 8 = ["נחית", "דרגא", "נסיב", "איתתא", "סק", "דרגא", "בחר", "שושבינא"]) ∧
-    (w + 1 = m → m + 1 = s → w + 2 = s) := by
+    (w + 1 = m → m + 1 = s → w + 2 = s)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (i : Bool) :
-    (inPassage «rebbi-eleazar-b-rebbi-abuna» = true ∧
+    (participant «zephaniah» = true) ∧
+    ((inPassage «rebbi-eleazar-b-rebbi-abuna» = true ∧
      (words.drop 28).take 7 = ["אין", "פורענות", "באה", "לעולם", "אלא", "בשביל", "ישראל"]) ∧
-    (onAccount i = true ↔ i = true) := by
+    (onAccount i = true ↔ i = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases i <;> decide
 

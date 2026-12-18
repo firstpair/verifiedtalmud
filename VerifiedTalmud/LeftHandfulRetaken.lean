@@ -15,17 +15,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yirmeyah-b-tahlifa» then decide ((words.drop 30).take 3 = ["ירמיה", "בר", "תחליפא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «yaakov-handful-courtyard» then decide ((paragraph12.drop 11).take 2 = ["ר'", "יעקב"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-yirmeyah-b-tahlifa» = true ∧
+    (participant «yaakov-handful-courtyard» = true) ∧
+    ((inPassage «rav-yirmeyah-b-tahlifa» = true ∧
      (words.drop 4).take 6 = ["שאם", "קמץ", "בשמאל", "שיחזיר", "ויקמוץ", "בימין"]) ∧
-    (valid false = false ∧ valid true = true) := by
+    (valid false = false ∧ valid true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (n : Bool) :
-    (inPassage «rav-yirmeyah-b-tahlifa» = true ∧
+    (participant «yaakov-handful-courtyard» = true) ∧
+    ((inPassage «rav-yirmeyah-b-tahlifa» = true ∧
      (words.drop 52).take 8 = ["מה", "עולה", "טעונה", "צפון", "אף", "מנחה", "טעונה", "צפון"]) ∧
-    (fit n false = true) := by
+    (fit n false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases n <;> decide
 

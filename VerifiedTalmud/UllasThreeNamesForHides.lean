@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 22a:15. The Hebrew reads Hiyya bar Asi reporting Ulla. The aligned English reads Ami. The opening reference to Yehuda ben Beteira does not distinguish numbered namesakes. The conjunction attaches to the third term. Removing it gives the name diftera after matza and hifa. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 22a:15. The opening cites Rabbi Yehuda ben Beteira. The Hebrew gives Ḥiyya bar Asi reporting Ulla’s classification, while the aligned English reads Ami. The conjunction attaches to the third term. Removing it gives the name diftera after matza and hifa. -/
 namespace Talmud.UllasThreeNamesForHides
 open Catalog
 
@@ -10,10 +11,12 @@ abbrev hides117 := words.drop 15
 def inPassage (p : Person) : Bool :=
   if p = «rav-hiyya-b-asi» then decide ((words.drop 7).take 3 = ["חייא", "בר", "אסי"]) else
   if p = «ulla» then decide ((words.drop 11).take 1 = ["דעולא"]) else
+  if p = «yehuda-ben-beteira-unspecified» then decide ((words.drop 0).take 4 = ["ר'", "יהודה", "בן", "בתירא"]) else
   false
 
 theorem textualCase  :
-    (inPassage «rav-hiyya-b-asi» = true ∧
+    (inPassage «yehuda-ben-beteira-unspecified» = true ∧
+     inPassage «rav-hiyya-b-asi» = true ∧
      inPassage «ulla» = true ∧
      (words.drop 6).take 6 = ["א\"ר", "חייא", "בר", "אסי", "משמיה", "דעולא"] ∧
      (words.drop 12).take 3 = ["ג'", "עורות", "הן"]) ∧

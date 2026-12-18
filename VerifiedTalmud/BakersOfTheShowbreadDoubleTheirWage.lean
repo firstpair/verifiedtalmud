@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 38a:7–8. They could bake like them but could not take the bread out of the oven as they did. The first flag is baking skill; the second removal skill. The Sages doubled their wage: they had taken twelve maneh a day and now took twenty-four. The flag is the doubling; the number is the former daily wage. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 38a:7–8. The Alexandrian bakers matched the House of Garmu in baking but could not match them in removal from the oven. The House of Garmu’s wage doubled in both accounts, from twelve to twenty-four maneh or, according to Rabbi Yehuda, from twenty-four to forty-eight. -/
 namespace Talmud.BakersOfTheShowbreadDoubleTheirWage
 open Catalog
 
@@ -10,15 +11,23 @@ def words : List String := paragraph7 ++ paragraph8
 abbrev matchedSkill (bake removeFromOven : Bool) := bake && removeFromOven
 abbrev dailyWage (doubled : Bool) (base : Nat) : Nat := if doubled then 2 * base else base
 
+def inPassage (p : Person) : Bool :=
+  if p = «house-of-garmu» then decide ((words.drop 2).take 2 = ["בית", "גרמו"]) else
+  if p = «rabbi-yehudah-b-ilai» then decide ((words.drop 87).take 2 = ["ר'", "יהודה"]) else
+  false
+
 theorem textualCase (b : Bool) :
-    ((words.drop 19).take 9 = ["והיו", "יודעין", "לאפות", "כמותן", "ולא", "היו", "יודעין", "לרדות", "כמותן"]) ∧
+    (inPassage «house-of-garmu» = true ∧
+     (words.drop 19).take 9 = ["והיו", "יודעין", "לאפות", "כמותן", "ולא", "היו", "יודעין", "לרדות", "כמותן"]) ∧
     (matchedSkill b false = false ∧ matchedSkill true true = true) := by
   refine ⟨by decide, ?_⟩
   cases b <;> decide
 
 theorem consequence (n : Nat) :
-    ((words.drop 77).take 10 = ["בכל", "יום", "היו", "נוטלין", "שנים", "עשר", "מנה", "והיום", "עשרים", "וארבעה"]) ∧
-    (dailyWage true 12 = 24 ∧ dailyWage false n = n) := by
+    (inPassage «house-of-garmu» = true ∧
+     inPassage «rabbi-yehudah-b-ilai» = true ∧
+     (words.drop 77).take 10 = ["בכל", "יום", "היו", "נוטלין", "שנים", "עשר", "מנה", "והיום", "עשרים", "וארבעה"]) ∧
+    (dailyWage true 12 = 24 ∧ dailyWage true 24 = 48 ∧ dailyWage false n = n) := by
   refine ⟨by decide, ?_⟩
   simp [dailyWage]
 

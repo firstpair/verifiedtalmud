@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 20a:11–13. The number is the oven’s degree of impurity, the flag says the oven is viewed as filled with impurity. The oven is first degree, so the bread is second. Viewed as filled, the bread would be first degree. Rava cites a baraita that vessels inside an earthenware vessel are not made impure from its airspace, so the bread stays second degree. Rav Adda bar Ahava has namesakes and is not linked. -/
+/-! 20a:11–13. The number is the oven’s degree of impurity, the flag says the oven is viewed as filled with impurity. The oven is first degree, so the bread is second. Viewed as filled, the bread would be first degree. Rava cites a baraita that vessels inside an earthenware vessel are not made impure from its airspace, so the bread stays second degree. -/
 namespace Talmud.OvenFilledWithImpurityBread
 open Catalog
 
@@ -14,17 +15,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 16).take 3 = ["אהבה", "לרבא", "וניחזי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-adda-bar-ahava-unspecified» then decide ((paragraph12.drop 2).take 4 = ["רב", "אדא", "בר", "אהבה"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rava» = true ∧
+    (participant «rav-adda-bar-ahava-unspecified» = true) ∧
+    ((inPassage «rava» = true ∧
      (words.drop 5).take 6 = ["הפת", "שבתוכו", "שניה", "מפני", "שהתנור", "תחלה"]) ∧
-    (breadDegree 1 false = 2) := by
+    (breadDegree 1 false = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rava» = true ∧
+    (participant «rav-adda-bar-ahava-unspecified» = true) ∧
+    ((inPassage «rava» = true ∧
      (words.drop 35).take 8 = ["יכול", "יהו", "כל", "הכלים", "מטמאין", "מאויר", "כלי", "חרס"]) ∧
-    (breadDegree 1 true = 1 ∧ breadDegree 1 false ≠ breadDegree 1 true) := by
+    (breadDegree 1 true = 1 ∧ breadDegree 1 false ≠ breadDegree 1 true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

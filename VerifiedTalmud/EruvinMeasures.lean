@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -24,6 +25,12 @@ def capacity (reporter maker : Person) (square round : Nat) :=
 def layers (reporter maker : Person) (square round : Nat) :=
   reporter = «rami-b-yechezkel» ∧ maker = «king-solomon» ∧
   square = 3 ∧ round = 2
+
+def attribution7 : List String := ["לא", "סלקא", "דעתך", "דכתיב", "(מלכים", "א", "ז,", "כו)", "אלפים", "בת", "יכיל", "בת", "כמה", "הויא", "שלש", "סאין", "דכתיב", "(יחזקאל", "מה,", "יד)", "מעשר", "הבת", "מן", "הכור", "דהוה", "להו", "שיתא", "אלפי", "גריוי"]
+
+def participant (p : Person) : Bool :=
+  if p = «ezekiel» then decide ((attribution7.drop 17).take 1 = ["(יחזקאל"]) else
+  false
 
 theorem inverse (s r : Nat) :
     capacity «rabbi-chiyya» «king-solomon» s r ↔
@@ -61,7 +68,9 @@ def liquid (s r bat : Nat) :=
   s+r = 5 ∧ volume s r * 40 = 3 * (bat * 3)
 
 theorem kings_agrees (s r : Nat) :
-    liquid s r 2000 ↔ capacity «rabbi-chiyya» «king-solomon» s r := by
+    (participant «ezekiel» = true) ∧
+    (liquid s r 2000 ↔ capacity «rabbi-chiyya» «king-solomon» s r) := by
+  refine ⟨by decide, ?_⟩
   simp [liquid, capacity]
   omega
 

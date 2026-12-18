@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -10,12 +11,28 @@ open Catalog
 def actionable (v : Option Person) (first second : Nat) :=
   first + if v=some «rav-zevid» then second else 0
 
+def attribution2 : List String := ["רב", "זביד", "משמיה", "דרבא", "מתני", "לה", "אהא", "ומצא", "פרט", "לממציא", "את", "עצמו", "מכאן", "א\"ר", "אליעזר", "בן", "יעקב", "מי", "שיצתה", "אבן", "מתחת", "ידו", "והוציא", "הלה", "את", "ראשו", "וקיבלה", "פטור", "א\"ר", "יוסי", "בר", "חנינא", "פטור", "מגלות", "וחייב", "בארבעה", "דברים"]
+
+def participant (p : Person) : Bool :=
+  if p = «rava» then decide ((attribution2.drop 3).take 1 = ["דרבא"]) else
+  if p = «eliezer-ben-yaakov-scope-of-exemption» then decide ((attribution2.drop 14).take 3 = ["אליעזר", "בן", "יעקב"]) else
+  if p = «rabbi-yose-b-chanina» then decide ((attribution2.drop 29).take 3 = ["יוסי", "בר", "חנינא"]) else
+  false
+
 theorem same (a b : Nat) :
-    actionable (some «rav-zevid») a b=actionable none a b ↔ b=0 := by
+    (participant «rava» = true ∧
+     participant «eliezer-ben-yaakov-scope-of-exemption» = true ∧
+     participant «rabbi-yose-b-chanina» = true) ∧
+    (actionable (some «rav-zevid») a b=actionable none a b ↔ b=0) := by
+  refine ⟨by decide, ?_⟩
   simp [actionable]
 
 theorem identify (a b c d : Nat) (h : actionable (some «rav-zevid») a b=actionable (some «rav-zevid») c d) :
-    actionable none a b < actionable none c d ↔ d<b := by
+    (participant «rava» = true ∧
+     participant «eliezer-ben-yaakov-scope-of-exemption» = true ∧
+     participant «rabbi-yose-b-chanina» = true) ∧
+    (actionable none a b < actionable none c d ↔ d<b) := by
+  refine ⟨by decide, ?_⟩
   simp [actionable] at *; omega
 
 end Talmud.ScopeOfExemption

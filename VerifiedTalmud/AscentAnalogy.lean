@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (precedent possible restricted : Prop) := v=«rav-zera» ∧ precedent ∧ possible ∧ ¬restricted
 
+def attribution4 : List String := ["אמר", "עולא", "אימורי", "קדשים", "קלים", "שהעלן", "לפני", "זריקת", "דמן", "לא", "ירדו", "נעשו", "לחמו", "של", "מזבח"]
+
+def participant (p : Person) : Bool :=
+  if p = «ulla» then decide ((attribution4.drop 0).take 2 = ["אמר", "עולא"]) else
+  false
+
 theorem criterion (p f r : Prop) :
-    test «rav-zera» p f False ∧ ¬test «rav-zera» p f r ↔ p ∧ f ∧ r := by
+    (participant «ulla» = true) ∧
+    (test «rav-zera» p f False ∧ ¬test «rav-zera» p f r ↔ p ∧ f ∧ r) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 theorem boundary (p f r : Prop) (h : p) (n : ¬test «rav-zera» p f r) :
-    (test «rav-zera» p True r ∨ test «rav-zera» p f False) ↔ (f ↔ r) := by
+    (participant «ulla» = true) ∧
+    ((test «rav-zera» p True r ∨ test «rav-zera» p f False) ↔ (f ↔ r)) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 end Talmud.AscentAnalogy

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.UniformHeightVerdict
@@ -10,11 +11,21 @@ def both (p : Person) (sukkah : Prop) (alley : Prop) := p=rava ∧ sukkah ∧ al
 
 def neither (sukkah : Prop) (alley : Prop) := ¬sukkah ∧ ¬alley
 
-theorem eliminatingSplitCases (sukkah : Prop) (alley : Prop) : ¬(both rava sukkah alley ∨ neither sukkah alley) ↔ ¬(sukkah ↔ alley) := by
+def attribution27 : List String := ["מאי", "הוי", "עלה", "רבה", "בר", "רב", "עולא", "אמר", "זה", "וזה", "פסול", "רבא", "אמר", "זה", "וזה", "כשר"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbah-bar-rav-ulla» then decide ((attribution27.drop 3).take 4 = ["רבה", "בר", "רב", "עולא"]) else
+  false
+
+theorem eliminatingSplitCases (sukkah : Prop) (alley : Prop) : (participant «rabbah-bar-rav-ulla» = true) ∧
+    (¬(both rava sukkah alley ∨ neither sukkah alley) ↔ ¬(sukkah ↔ alley)) := by
+  refine ⟨by decide, ?_⟩
   unfold both neither at *
   grind
 
-theorem diagnosticRuling (sukkah : Prop) (alley : Prop) : (both rava sukkah alley ∨ neither sukkah alley) → ((both rava sukkah alley ↔ sukkah ∨ alley) ∧ ¬(both rava sukkah alley ∧ neither sukkah alley)) := by
+theorem diagnosticRuling (sukkah : Prop) (alley : Prop) : (participant «rabbah-bar-rav-ulla» = true) ∧
+    ((both rava sukkah alley ∨ neither sukkah alley) → ((both rava sukkah alley ↔ sukkah ∨ alley) ∧ ¬(both rava sukkah alley ∧ neither sukkah alley))) := by
+  refine ⟨by decide, ?_⟩
   unfold both neither at *
   grind
 

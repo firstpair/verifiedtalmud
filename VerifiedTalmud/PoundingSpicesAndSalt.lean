@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 14a:7–8. The flag says the salt is pounded together with spices. Salt pounded by itself is the false flag. -/
 namespace Talmud.PoundingSpicesAndSalt
@@ -15,21 +16,33 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-meir» then decide ((words.drop 24).take 1 = ["מאיר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «shammai» then decide ((paragraph7.drop 27).take 2 = ["בית", "שמאי"]) else
+  if p = «hillel» then decide ((paragraph7.drop 29).take 2 = ["ובית", "הלל"]) else
+  false
+
 theorem textualCase (s : Bool) :
-    (inPassage «rav-yehudah-b-yechezkel» = true ∧
+    (participant «shammai» = true ∧
+     participant «hillel» = true) ∧
+    ((inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 25).take 12 = ["לא", "נחלקו", "בית", "שמאי", "ובית", "הלל", "על", "הנדוכין", "שנדוכין", "כדרכן", "ומלח", "עמהן"]) ∧
-    (normalWay s = true ↔ s = true) := by
+    (normalWay s = true ↔ s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem consequence (x : Bool) :
-    (inPassage «rav-yehudah-b-yechezkel» = true ∧
+    (participant «shammai» = true ∧
+     participant «hillel» = true) ∧
+    ((inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 37).take 6 = ["לא", "נחלקו", "אלא", "לדוכה", "בפני", "עצמה"]) ∧
-    (normalWay false = false) := by
+    (normalWay false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases x <;> decide
 

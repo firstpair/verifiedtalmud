@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 26a:17–20. Arabia (yovla, a ram), Galia (galmuda, a menstruating woman) and Africa (kesita, a coin): three places and three words. Rabbi heard kira for a sale in the sea towns; Reish Lakish heard ninfi for a bride and sekhvi for a rooster in Kan Nishrayya. Rav Yehuda gives the verse for sekhvi in Rav’s name. -/
 namespace Talmud.WordsHeardAbroad
@@ -20,26 +21,35 @@ def inPassage (p : Person) : Bool :=
   if p = «rav» then decide ((words.drop 99).take 3 = ["יהודה", "אמר", "רב"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yehoshua-b-levi» then decide ((paragraph20.drop 35).take 1 = ["ריב\"ל"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-akiva» = true ∧
+    (participant «rabbi-yehoshua-b-levi» = true) ∧
+    ((inPassage «rabbi-akiva» = true ∧
      inPassage «rabi» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav» = true ∧
      (words.drop 17).take 4 = ["ואמר", "ר\"ע", "כשהלכתי", "לגליא"] ∧
      (words.drop 30).take 4 = ["ואמר", "ר\"ע", "כשהלכתי", "לאפריקי"]) ∧
-    (placesVisited «rabbi-akiva» = 3 ∧ wordsReported «rabbi-akiva» = 3) := by
+    (placesVisited «rabbi-akiva» = 3 ∧ wordsReported «rabbi-akiva» = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rabbi-akiva» = true ∧
+    (participant «rabbi-yehoshua-b-levi» = true) ∧
+    ((inPassage «rabbi-akiva» = true ∧
      inPassage «rabi» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav» = true ∧
      (words.drop 77).take 6 = ["היו", "קורין", "לכלה", "נינפי", "ולתרנגול", "שכוי"]) ∧
-    (wordsReported «rabi» = 1 ∧ wordsReported «rabbi-shimon-b-lakish» = 2 ∧ placesVisited «rabbi-shimon-b-lakish» = 1) := by
+    (wordsReported «rabi» = 1 ∧ wordsReported «rabbi-shimon-b-lakish» = 2 ∧ placesVisited «rabbi-shimon-b-lakish» = 1)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

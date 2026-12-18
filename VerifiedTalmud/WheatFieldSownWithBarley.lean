@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 106b:16–17. The first flag says he switches to a crop that weakens the field less (wheat to barley), the second that one follows Rabban Shimon ben Gamliel (the Mishnaic, second of that name). The Rabbis allow only the lighter switch; Rabban Shimon forbids it too. Rav Ḥisda explains: “the remnant of Israel shall not do iniquity”; the cultivator must keep to what he agreed, even when the owner loses nothing. -/
 namespace Talmud.WheatFieldSownWithBarley
@@ -14,19 +15,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-chisda» then decide ((words.drop 25).take 1 = ["חסדא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «zephaniah» then decide ((paragraph17.drop 6).take 1 = ["(צפניה"]) else
+  false
+
 theorem textualCase (a b : Bool) :
-    (inPassage «rabban-shimon-b-gamliel-(ii)» = true ∧
+    (participant «zephaniah» = true) ∧
+    ((inPassage «rabban-shimon-b-gamliel-(ii)» = true ∧
      inPassage «rav-chisda» = true ∧
      (words.drop 9).take 5 = ["חטים", "יזרענה", "שעורים", "רשב\"ג", "אוסר"]) ∧
-    (maySwitchCrop a b = true ↔ (a = true ∧ b = false)) := by
+    (maySwitchCrop a b = true ↔ (a = true ∧ b = false))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 
 theorem consequence  :
-    (inPassage «rabban-shimon-b-gamliel-(ii)» = true ∧
+    (participant «zephaniah» = true) ∧
+    ((inPassage «rabban-shimon-b-gamliel-(ii)» = true ∧
      inPassage «rav-chisda» = true ∧
      (words.drop 32).take 8 = ["שארית", "ישראל", "לא", "יעשו", "עולה", "ולא", "ידברו", "כזב"]) ∧
-    (maySwitchCrop true true = false ∧ maySwitchCrop true false = true) := by
+    (maySwitchCrop true true = false ∧ maySwitchCrop true false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

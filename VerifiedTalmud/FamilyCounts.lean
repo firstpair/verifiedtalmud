@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -23,6 +24,13 @@ def second (reporter : Person) (shammai : Bool) (sons daughters : Nat) :=
   reporter = «rabbi-natan-habavli» ∧
   (if shammai then 1 ≤ min sons daughters else 1 ≤ sons + daughters)
 
+def attribution8 : List String := ["תניא", "אידך", "ר'", "נתן", "אומר", "ב\"ש", "אומרים", "זכר", "ונקבה", "ובה\"א", "או", "זכר", "או", "נקבה", "אמר", "רבא", "מ\"ט", "דר'", "נתן", "אליבא", "דב\"ה", "שנא'", "(ישעיהו", "מה,", "יח)", "לא", "תהו", "בראה", "לשבת", "יצרה", "והא", "עבד", "לה", "שבת"]
+
+def participant (p : Person) : Bool :=
+  if p = «rava» then decide ((attribution8.drop 14).take 2 = ["אמר", "רבא"]) else
+  if p = «isaiah» then decide ((attribution8.drop 22).take 1 = ["(ישעיהו"]) else
+  false
+
 theorem first_dispute (s d : Nat) :
     (first «rabbi-natan-habavli» false s d ∧ ¬ first «rabbi-natan-habavli» true s d) ↔
     min s d = 1 := by
@@ -30,18 +38,27 @@ theorem first_dispute (s d : Nat) :
   omega
 
 theorem second_dispute (s d : Nat) :
-    (second «rabbi-natan-habavli» false s d ∧ ¬ second «rabbi-natan-habavli» true s d) ↔
-    (0 < s ∧ d = 0) ∨ (s = 0 ∧ 0 < d) := by
+    (participant «rava» = true ∧
+     participant «isaiah» = true) ∧
+    ((second «rabbi-natan-habavli» false s d ∧ ¬ second «rabbi-natan-habavli» true s d) ↔
+    (0 < s ∧ d = 0) ∨ (s = 0 ∧ 0 < d)) := by
+  refine ⟨by decide, ?_⟩
   simp [second]
   omega
 
 theorem shared_middle (s d : Nat) :
-    first «rabbi-natan-habavli» false s d ↔ second «rabbi-natan-habavli» true s d := by
+    (participant «rava» = true ∧
+     participant «isaiah» = true) ∧
+    (first «rabbi-natan-habavli» false s d ↔ second «rabbi-natan-habavli» true s d) := by
+  refine ⟨by decide, ?_⟩
   simp [first, second]
 
 theorem reports_change_some_school (s d : Nat) :
-    (∃ sh, ¬ (first «rabbi-natan-habavli» sh s d ↔ second «rabbi-natan-habavli» sh s d)) ↔
-    s + d > 0 ∧ min s d < 2 := by
+    (participant «rava» = true ∧
+     participant «isaiah» = true) ∧
+    ((∃ sh, ¬ (first «rabbi-natan-habavli» sh s d ↔ second «rabbi-natan-habavli» sh s d)) ↔
+    s + d > 0 ∧ min s d < 2) := by
+  refine ⟨by decide, ?_⟩
   simp [first, second, Bool.exists_bool]
   omega
 

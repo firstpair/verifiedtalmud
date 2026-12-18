@@ -1,6 +1,6 @@
 import VerifiedTalmud.Catalog
 import VerifiedTalmud.CatalogAdditions
-/-! 63b:9–11. The first flag marks that he advanced the shopkeeper a dinar, the second that he took the food and gave it by hand. Either one makes his payment a payment for forbidden produce. Rav Ashi has him take and give by hand. Without either case there is no concern. Rav Kahana, who reported to Rav Zevid, is not identified here. -/
+/-! 63b:9–11. The first flag marks that he advanced the shopkeeper a dinar, the second that he took the food and gave it by hand. Either one makes his payment a payment for forbidden produce. Rav Ashi has him take and give by hand. Without either case there is no concern. -/
 namespace Talmud.AdvancedADinarOrGaveByHand
 open Catalog
 
@@ -18,23 +18,32 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yeimar» then decide ((words.drop 58).take 4 = ["רב", "יימר", "לרב", "אשי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-kahana-unspecified-bavli» then decide ((paragraph10.drop 0).take 3 = ["אמר", "רב", "כהנא"]) else
+  false
+
 theorem textualCase (h : Bool) :
-    (inPassage «rav-pappa» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      inPassage «rav-zevid-of-nehardea» = true ∧
      inPassage «rav-ashi» = true ∧
      inPassage «rav-yeimar» = true ∧
      (words.drop 14).take 4 = ["כגון", "שהקדים", "לו", "דינר"]) ∧
-    (concerned true h = true) := by
+    (concerned true h = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> decide
 
 theorem consequence (d h : Bool) :
-    (inPassage «rav-pappa» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      inPassage «rav-zevid-of-nehardea» = true ∧
      inPassage «rav-ashi» = true ∧
      inPassage «rav-yeimar» = true ∧
      (words.drop 53).take 4 = ["כגון", "שנטל", "ונתן", "ביד"]) ∧
-    (concerned d true = true ∧ (concerned d h = false ↔ d = false ∧ h = false)) := by
+    (concerned d true = true ∧ (concerned d h = false ↔ d = false ∧ h = false))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> cases h <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 17b:10–12. The first flag marks repentance between Rosh HaShana and Yom Kippur, the second a whole community. An individual is forgiven only if he repents in time; the community’s sentence can be torn up. The amount decreed on Rosh HaShana is fixed: repentance changes when and where it falls, not how much. The definition returns the decreed amount whatever the people do. -/
 namespace Talmud.DecreeForTheIndividualAndTheCommunity
@@ -9,17 +10,26 @@ def paragraph12 : List String := ["עתים", "לרעה", "כיצד", "הרי", 
 
 def words : List String := paragraph10 ++ paragraph11 ++ paragraph12
 abbrev forgiven (repented community : Bool) : Bool := repented || community
-abbrev rainAmount (decreed : Nat) (repented : Bool) : Nat := decreed
+abbrev rainAmount (decreed : Nat) (_repented : Bool) : Nat := decreed
+
+
+def participant (p : Person) : Bool :=
+  if p = «nebaioth» then decide ((paragraph10.drop 12).take 1 = ["נביות"]) else
+  false
 
 theorem textualCase (c : Bool) :
-    ((words.drop 19).take 4 = ["הא", "ביחיד", "הא", "בצבור"]) ∧
-    (forgiven false c = c ∧ forgiven true c = true) := by
+    (participant «nebaioth» = true) ∧
+    (((words.drop 19).take 4 = ["הא", "ביחיד", "הא", "בצבור"]) ∧
+    (forgiven false c = c ∧ forgiven true c = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 
 theorem consequence (n : Nat) :
-    ((words.drop 52).take 4 = ["להוסיף", "עליהן", "אי", "אפשר"]) ∧
-    (rainAmount n true = n) := by
+    (participant «nebaioth» = true) ∧
+    (((words.drop 52).take 4 = ["להוסיף", "עליהן", "אי", "אפשר"]) ∧
+    (rainAmount n true = n)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   rfl
 

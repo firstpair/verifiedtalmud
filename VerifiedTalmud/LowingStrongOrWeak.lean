@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 38a:5–6. The first flag says the animal lows, the second that its voice is strong. Rabbi Meir (ר״מ) says lowing is not a convulsion; the Gemara applies this to a weak voice. Rabbi Elazar son of Rabbi Yosei, written ר״א, is not named. A strong voice is a convulsion, a weak one is not. -/
+/-! 38a:5–6. The first flag says the animal lows, the second that its voice is strong. Rabbi Meir (ר״מ) says lowing is not a convulsion; the Gemara applies this to a weak voice. A strong voice is a convulsion, a weak one is not. -/
 namespace Talmud.LowingStrongOrWeak
 open Catalog
 
@@ -14,19 +15,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-meir» then decide ((words.drop 5).take 1 = ["ר\"מ"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-elazar-b-yose» then decide ((paragraph5.drop 13).take 3 = ["ר\"א", "ברבי", "יוסי"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-yose-b-chalafta» = true ∧
+    (participant «rabbi-elazar-b-yose» = true) ∧
+    ((inPassage «rabbi-yose-b-chalafta» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 7).take 6 = ["גועה", "בשעת", "שחיטה", "אין", "זה", "פירכוס"]) ∧
-    (convulsion true false = false) := by
+    (convulsion true false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (a b : Bool) :
-    (inPassage «rabbi-yose-b-chalafta» = true ∧
+    (participant «rabbi-elazar-b-yose» = true) ∧
+    ((inPassage «rabbi-yose-b-chalafta» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 36).take 6 = ["הא", "דעבי", "קלה", "הא", "דעמי", "קלה"]) ∧
-    (convulsion a b = true ↔ (a = true ∧ b = true)) := by
+    (convulsion a b = true ↔ (a = true ∧ b = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 

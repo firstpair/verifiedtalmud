@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 39a:8–10. A true value means the blessing for produce of the ground. The flag marks pieces cut large. The flag marks a dish with much flour. Rav Ḥisda’s praise of beet stew is quoted from the next paragraph and not modeled. -/
 namespace Talmud.TurnipPiecesBlessing
@@ -22,8 +23,14 @@ def inPassage (p : Person) : Bool :=
   if p = «abaye» then decide ((words.drop 96).take 1 = ["אביי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-kahana-unspecified-bavli» then decide ((paragraph9.drop 6).take 2 = ["רב", "כהנא"]) else
+  false
+
 theorem textualCase (l : Bool) :
-    (inPassage «rav-zera» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav-zera» = true ∧
      inPassage «rav-huna» = true ∧
      inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav-ashi» = true ∧
@@ -32,12 +39,14 @@ theorem textualCase (l : Bool) :
      (words.drop 14).take 2 = ["פרימא", "רבא"] ∧
      (words.drop 17).take 5 = ["פרימא", "זוטא", "שהכל", "נהיה", "בדברו"] ∧
      (words.drop 29).take 2 = ["אידי", "ואידי"]) ∧
-    (hunaGround l ≠ yehudaGround l ↔ l = false) := by
+    (hunaGround l ≠ yehudaGround l ↔ l = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases l <;> decide
 
 theorem consequence (m : Bool) :
-    (inPassage «rav-zera» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav-zera» = true ∧
      inPassage «rav-huna» = true ∧
      inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav-ashi» = true ∧
@@ -46,7 +55,8 @@ theorem consequence (m : Bool) :
      (words.drop 51).take 7 = ["דלא", "מפשו", "בה", "קמחא", "בורא", "פרי", "האדמה"] ∧
      (words.drop 68).take 5 = ["אידי", "ואידי", "בורא", "פרי", "האדמה"] ∧
      (words.drop 88).take 4 = ["יפה", "ללב", "וטוב", "לעינים"]) ∧
-    (earlierGround m = laterGround m ↔ m = false) := by
+    (earlierGround m = laterGround m ↔ m = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases m <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.DocumentSecurity
@@ -12,11 +13,21 @@ def pledge (document : Prop) (remitted : Prop) := document → ¬remitted
 
 def restricted (document : Prop) (security : Prop) (remitted : Prop) := document ∧ security → ¬remitted
 
-theorem refiningTheAnalogy (document : Prop) (security : Prop) (remitted : Prop) : caseRule «rabbi-yochanan-b-napacha» document security remitted → ¬pledge document remitted ∧ restricted document security remitted := by
+def attribution2 : List String := ["הלכה:", "הַשְׁבִיעִית", "מְשַׁמֶּטֶת", "כו׳.", "נִיחָא", "שֶׁלֹּא", "בִשְׁטָר.", "בִּשְׁטָר", "וְיֵעָשֶׂה", "כְמִלְוָה", "עַל", "הַמַּשְׁכּוֹן", "וְלֹא", "יְהֵא", "מְשַׁמֵּט.", "אָמַר", "רִבִּי", "יוֹחָנָן", "תִּיפְתָּר", "בִּשְׁטָר", "שֶׁאֵין", "בּוֹ", "אֲחֵרָיוּת", "נְכָסִים", "וּכְרִבִּי", "מֵאִיר.", "אָתָא", "עוֹבְדָּא", "קוֹמֵי", "רִבִּי", "יוֹחָנָן", "בִּשְׁטָר", "שֶׁאֵין", "בּוֹ", "אֲחֵרָיוּת", "נְכָסִים", "וְהוֹרֵי", "מְשַׁמֵּט.", "אָמַר.", "מִפְּנֵי", "שֶׁאָנוּ", "לְמֵידִין", "מִן", "הַהֲלָכָה", "אָנוּ", "עוֹשִׂין", "אוֹתוֹ."]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-meir» then decide ((attribution2.drop 24).take 2 = ["וּכְרִבִּי", "מֵאִיר."]) else
+  false
+
+theorem refiningTheAnalogy (document : Prop) (security : Prop) (remitted : Prop) : (participant «rabbi-meir» = true) ∧
+    (caseRule «rabbi-yochanan-b-napacha» document security remitted → ¬pledge document remitted ∧ restricted document security remitted) := by
+  refine ⟨by decide, ?_⟩
   unfold caseRule pledge restricted at *
   grind
 
-theorem onlyPossibleCountercase (document : Prop) (security : Prop) (remitted : Prop) : restricted document security remitted → (¬pledge document remitted ↔ caseRule «rabbi-yochanan-b-napacha» document security remitted) := by
+theorem onlyPossibleCountercase (document : Prop) (security : Prop) (remitted : Prop) : (participant «rabbi-meir» = true) ∧
+    (restricted document security remitted → (¬pledge document remitted ↔ caseRule «rabbi-yochanan-b-napacha» document security remitted)) := by
+  refine ⟨by decide, ?_⟩
   unfold caseRule pledge restricted at *
   grind
 

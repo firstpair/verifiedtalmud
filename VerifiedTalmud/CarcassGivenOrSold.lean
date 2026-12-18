@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 114b:12–13. Two recipients, each by two modes of transfer. To the resident alien by gift and to the gentile by sale. -/
 namespace Talmud.CarcassGivenOrSold
@@ -14,17 +15,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yehudah-b-ilai» then decide ((words.drop 21).take 3 = ["רבי", "יהודה", "אומר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-meir» then decide ((paragraph12.drop 19).take 2 = ["דברי", "ר\"מ"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-yehudah-b-ilai» = true ∧
+    (participant «rabbi-meir» = true) ∧
+    ((inPassage «rabbi-yehudah-b-ilai» = true ∧
      (words.drop 9).take 10 = ["נמצא", "אחד", "גר", "ואחד", "עובד", "כוכבים", "בין", "במכירה", "בין", "בנתינה"]) ∧
-    (ways 2 2 = 4) := by
+    (ways 2 2 = 4)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (g s : Bool) :
-    (inPassage «rabbi-yehudah-b-ilai» = true ∧
+    (participant «rabbi-meir» = true) ∧
+    ((inPassage «rabbi-yehudah-b-ilai» = true ∧
      (words.drop 49).take 4 = ["ומכור", "או", "למה", "לי"]) ∧
-    (asWritten false false = true ∧ asWritten true true = true ∧ (asWritten g s = true ↔ g = s)) := by
+    (asWritten false false = true ∧ asWritten true true = true ∧ (asWritten g s = true ↔ g = s))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases g <;> cases s <;> decide
 

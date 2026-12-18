@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 97b:8–9. Seventy years for the first, fifty-two for the second and two and a half for Bar Koziva; counted in half-years, 140, 104 and 5. The flags mark a calculated end that has passed and a Messiah who tarries. Rabbi Shmuel bar Naḥmani, citing Rabbi Yonatan, curses them: though he tarry, wait. Rabbi Yonatan is not linked: the catalog entry conflates the Tanna with the Amora. -/
+/-! 97b:8–9. Seventy years for the first, fifty-two for the second and two and a half for Bar Koziva; counted in half-years, 140, 104 and 5. The flags mark a calculated end that has passed and a Messiah who tarries. Rabbi Shmuel bar Naḥmani, citing Rabbi Yonatan, curses them: though he tarry, wait. -/
 namespace Talmud.KingdomsAndTheTarryingEnd
 open Catalog
 
@@ -14,18 +15,33 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-shmuel-b-nahmani» then decide ((words.drop 21).take 3 = ["שמואל", "בר", "נחמני"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «bar-kokhba» then decide ((paragraph8.drop 10).take 2 = ["בן", "כוזיבא"]) else
+  if p = «rabbi-yonatan-reported-by-shmuel-bar-nahmani» then decide ((paragraph9.drop 11).take 2 = ["יונתן", "תיפח"]) else
+  if p = «isaiah» then decide ((paragraph9.drop 44).take 3 = ["(ישעיהו", "ל,", "יח)"]) else
+  false
+
 theorem textualCase (n : Nat) :
-    (inPassage «rabbi-shmuel-b-nahmani» = true ∧
+    (participant «bar-kokhba» = true ∧
+     participant «rabbi-yonatan-reported-by-shmuel-bar-nahmani» = true ∧
+     participant «isaiah» = true) ∧
+    ((inPassage «rabbi-shmuel-b-nahmani» = true ∧
      (words.drop 1).take 8 = ["מלכות", "ראשון", "שבעים", "שנה", "מלכות", "שניה", "חמשים", "ושתים"]) ∧
-    (halfYears 70 52 5 = 249 ∧ halfYears 0 0 n = n) := by
+    (halfYears 70 52 5 = 249 ∧ halfYears 0 0 n = n)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold halfYears
   omega
 
 theorem consequence (t : Bool) :
-    (inPassage «rabbi-shmuel-b-nahmani» = true ∧
+    (participant «bar-kokhba» = true ∧
+     participant «rabbi-yonatan-reported-by-shmuel-bar-nahmani» = true ∧
+     participant «isaiah» = true) ∧
+    ((inPassage «rabbi-shmuel-b-nahmani» = true ∧
      (words.drop 47).take 4 = ["אם", "יתמהמה", "חכה", "לו"]) ∧
-    (mustWait true true = true ∧ mustWait false t = true) := by
+    (mustWait true true = true ∧ mustWait false t = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases t <;> decide
 

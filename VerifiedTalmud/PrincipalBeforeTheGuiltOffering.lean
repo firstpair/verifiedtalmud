@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 110a:10–13. The first flag marks the principal brought before the guilt offering, the second that the fifth was paid. Bringing the principal first fulfills the duty; the offering first does not, and the fifth does not hold it up. The first flag marks a return by day, the second a return of the whole. Since the Torah calls it a guilt offering, returning it at night or in halves does not fulfill the duty. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 110a:10–13. The first example sends money to Joiarib and the offering to Jedaiah. The flags track payment of principal first and payment of the additional fifth. Only the former controls the order test. The first flag marks a return by day, the second a return of the whole. Since the Torah calls it a guilt offering, returning it at night or in halves does not fulfill the duty. -/
 namespace Talmud.PrincipalBeforeTheGuiltOffering
 open Catalog
 
@@ -14,10 +15,14 @@ abbrev validReturn (byDay whole : Bool) := byDay && whole
 
 def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 65).take 3 = ["מדרבא", "דאמר", "רבא"]) else
+  if p = «yehoyariv» then decide ((words.drop 2).take 1 = ["ליהויריב"]) else
+  if p = «watch-of-jedaiah» then decide ((words.drop 4).take 1 = ["לידעיה"]) else
   false
 
 theorem textualCase (f p : Bool) :
-    (inPassage «rava» = true ∧
+    (inPassage «yehoyariv» = true ∧
+     inPassage «watch-of-jedaiah» = true ∧
+     inPassage «rava» = true ∧
      (words.drop 22).take 7 = ["שהמביא", "גזילו", "עד", "שלא", "הביא", "אשמו", "יצא"]) ∧
     (fulfilled true f = true ∧ fulfilled false f = false ∧ fulfilled p true = fulfilled p false) := by
   refine ⟨by decide, ?_⟩

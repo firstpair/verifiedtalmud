@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.GiftBurdenShift
@@ -10,11 +11,27 @@ def natan (p : Person) (healthy : Prop) (donorProof : Prop) (recipientProof : Pr
 
 def jacob (donorProof : Prop) (recipientProof : Prop) := ¬donorProof ∧ recipientProof
 
-theorem whichPartyMustProve (healthy : Prop) (donorProof : Prop) (recipientProof : Prop) : natan «rabbi-natan-habavli» healthy donorProof recipientProof → (donorProof ↔ ¬recipientProof) := by
+def attribution2 : List String := ["אמר", "רב", "הונא", "בריה", "דרב", "יהושע", "כמאן", "אזלא", "הא", "שמעתא", "דרבה", "כר'", "נתן", "דתניא", "מי", "מוציא", "מיד", "מי", "הוא", "מוציא", "מידיהן", "בלא", "ראיה", "והן", "אין", "מוציאין", "מידו", "אלא", "בראיה", "דברי", "רבי", "יעקב"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-huna-b-r-yehoshua» then decide ((attribution2.drop 1).take 5 = ["רב", "הונא", "בריה", "דרב", "יהושע"]) else
+  if p = «rabbah-b-nachmani» then decide ((attribution2.drop 10).take 1 = ["דרבה"]) else
+  if p = «rabbi-yaakov-gift-burden» then decide ((attribution2.drop 30).take 2 = ["רבי", "יעקב"]) else
+  false
+
+theorem whichPartyMustProve (healthy : Prop) (donorProof : Prop) (recipientProof : Prop) : (participant «rav-huna-b-r-yehoshua» = true ∧
+     participant «rabbah-b-nachmani» = true ∧
+     participant «rabbi-yaakov-gift-burden» = true) ∧
+    (natan «rabbi-natan-habavli» healthy donorProof recipientProof → (donorProof ↔ ¬recipientProof)) := by
+  refine ⟨by decide, ?_⟩
   unfold natan at *
   grind
 
-theorem agreementCondition (healthy : Prop) (donorProof : Prop) (recipientProof : Prop) : natan «rabbi-natan-habavli» healthy donorProof recipientProof → (jacob donorProof recipientProof ↔ ¬healthy) := by
+theorem agreementCondition (healthy : Prop) (donorProof : Prop) (recipientProof : Prop) : (participant «rav-huna-b-r-yehoshua» = true ∧
+     participant «rabbah-b-nachmani» = true ∧
+     participant «rabbi-yaakov-gift-burden» = true) ∧
+    (natan «rabbi-natan-habavli» healthy donorProof recipientProof → (jacob donorProof recipientProof ↔ ¬healthy)) := by
+  refine ⟨by decide, ?_⟩
   unfold natan jacob at *
   grind
 

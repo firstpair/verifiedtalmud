@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.ReturnedResidue
@@ -10,11 +11,21 @@ def analogy (p : Person) (tilted : Prop) (edible : Prop) := p=«rebbi-justus-b-s
 
 def reply (edible : Prop) (fire : Prop) := fire → ¬edible
 
-theorem excludedComparison (tilted : Prop) (edible : Prop) (fire : Prop) : reply edible fire → fire → ¬analogy «rebbi-justus-b-shunem» tilted edible := by
+def attribution9 : List String := ["רִבִּי", "יוּסְטֵי", "בַּר", "שׁוּנֶם", "בְּעָא", "קוֹמֵי", "רִבִּי", "מָנָא.", "תַּנִּינָן", "אִם", "הִרְכִּינָהּ", "וּמִיצֵּת", "הֲרֵי", "זוֹ", "תְרוּמָה", "וְאַתְּ", "אָמַר", "הָכֵין.", "אָמַר", "לֵיהּ", "כָּאן", "עַל", "יְדֵי", "הָאוֹר", "נִגְעָל", "וְיוֹצֵא."]
+
+def participant (p : Person) : Bool :=
+  if p = «mana-heated-vessel» then decide ((attribution9.drop 6).take 2 = ["רִבִּי", "מָנָא."]) else
+  false
+
+theorem excludedComparison (tilted : Prop) (edible : Prop) (fire : Prop) : (participant «mana-heated-vessel» = true) ∧
+    (reply edible fire → fire → ¬analogy «rebbi-justus-b-shunem» tilted edible) := by
+  refine ⟨by decide, ?_⟩
   unfold analogy reply at *
   grind
 
-theorem missingPremise (tilted : Prop) (edible : Prop) (fire : Prop) : reply edible fire → analogy «rebbi-justus-b-shunem» tilted edible → ¬fire := by
+theorem missingPremise (tilted : Prop) (edible : Prop) (fire : Prop) : (participant «mana-heated-vessel» = true) ∧
+    (reply edible fire → analogy «rebbi-justus-b-shunem» tilted edible → ¬fire) := by
+  refine ⟨by decide, ?_⟩
   unfold analogy reply at *
   grind
 

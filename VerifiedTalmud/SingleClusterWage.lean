@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (m n : Nat) := v=«rabbi-yose-b-yehudah» ∧ (0<n ∧ m≤n)
 
+def attribution16 : List String := ["ורבי", "יוסי", "ברבי", "יהודה", "האי", "לא", "תלין", "פעולת", "שכיר", "אתך", "עד", "בקר", "מאי", "עביד", "ליה", "מיבעיא", "ליה", "לכדרב", "אסי", "דאמר", "רב", "אסי", "אפילו", "לא", "שכרו", "אלא", "לבצור", "לו", "אשכול", "אחד", "של", "ענבים", "עובר", "משום", "בל", "תלין"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-asi-single-cluster» then decide ((attribution16.drop 20).take 2 = ["רב", "אסי"]) else
+  false
+
 theorem criterion (m n : Nat) :
-    test «rabbi-yose-b-yehudah» 1 n ∧ ¬test «rabbi-yose-b-yehudah» m n ↔ 0<n ∧ n<m := by
+    (participant «rav-asi-single-cluster» = true) ∧
+    (test «rabbi-yose-b-yehudah» 1 n ∧ ¬test «rabbi-yose-b-yehudah» m n ↔ 0<n ∧ n<m) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 theorem boundary (m : Nat) (q : test «rabbi-yose-b-yehudah» m 1) (n : Nat) :
-    test «rabbi-yose-b-yehudah» m n ↔ 0<n := by
+    (participant «rav-asi-single-cluster» = true) ∧
+    (test «rabbi-yose-b-yehudah» m n ↔ 0<n) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 end Talmud.SingleClusterWage

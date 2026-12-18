@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 7a:8. Compare the month positions in one annual cycle, not the dates of the two historical events. Use the two ordinal numbers in the citations without wrapping to a new year. -/
 namespace Talmud.ShevatTevetCalendar
@@ -11,22 +12,37 @@ def inPassage (p : Person) : Bool :=
   if p = «ahasuerus» then decide ((words.drop 37).take 1 = ["אחשורוש"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ravina-(i)» then decide ((words.drop 2).take 1 = ["רבינא"]) else
+  if p = «zechariah» then decide ((words.drop 13).take 1 = ["(זכריה"]) else
+  if p = «rabbah-bar-ulla» then decide ((words.drop 25).take 3 = ["רבה", "בר", "עולא"]) else
+  false
+
 theorem textualCase (tevet shevat : Nat) :
-    (inPassage «moses» = true ∧
+    (participant «ravina-(i)» = true ∧
+     participant «zechariah» = true ∧
+     participant «rabbah-bar-ulla» = true) ∧
+    ((inPassage «moses» = true ∧
      inPassage «esther» = true ∧
      inPassage «ahasuerus» = true ∧
      (words.drop 19).take 6 = ["לעשתי", "עשר", "חדש", "הוא", "חדש", "שבט"] ∧
      (words.drop 41).take 5 = ["בחדש", "העשירי", "הוא", "חדש", "טבת"]) ∧
-    (tevet = 10 → shevat = 11 → shevat = tevet+1) := by
+    (tevet = 10 → shevat = 11 → shevat = tevet+1)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (m : Nat) :
-    (inPassage «moses» = true ∧
+    (participant «ravina-(i)» = true ∧
+     participant «zechariah» = true ∧
+     participant «rabbah-bar-ulla» = true) ∧
+    ((inPassage «moses» = true ∧
      inPassage «esther» = true ∧
      inPassage «ahasuerus» = true ∧
      (words.drop 33).take 5 = ["ותלקח", "אסתר", "אל", "המלך", "אחשורוש"]) ∧
-    (¬ (10 < m ∧ m < 11)) := by
+    (¬ (10 < m ∧ m < 11))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

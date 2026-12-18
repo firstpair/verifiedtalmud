@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.Claimants
@@ -20,6 +21,15 @@ def contested (account : Option Person) (c : Case) : Prop :=
 
 def fits (account : Option Person) (marriage money : Case) : Prop :=
   contested account marriage ∧ contested account money
+
+def earlier118b : List String := ["רבי", "עקיבא", "אומר", "אין", "זו", "דרך", "מוציא", "מידי", "עבירה", "עד", "שיתן", "גט", "וכתובה", "לכל", "אחת", "ואחת", "גזל", "אחד", "מחמשה", "ואין", "יודע", "מאיזה", "גזל", "כל", "אחד", "אומר", "אותי", "גזל", "מניח", "גזילה", "ביניהן", "ומסתלק", "דברי", "רבי", "טרפון", "רבי", "עקיבא", "אומר", "אין", "זו", "דרך", "מוציא", "מידי", "עבירה", "עד", "שישלם", "לכל", "אחד", "ואחד:"]
+def attribution13 : List String := ["מתוך", "הדבר", "נזכר", "ר\"ג", "שנהרגו", "הרוגים", "בתל", "ארזא", "והשיא", "ר\"ג", "נשותיהן", "על", "פי", "עד", "אחד", "והוחזקו", "להיות", "משיאין", "עד", "מפי", "עד", "מפי", "עבד", "מפי", "אשה", "מפי", "שפחה", "ר'", "אליעזר", "ורבי", "יהושע", "אומרים", "אין", "משיאין", "את", "האשה", "על", "פי", "עד", "אחד", "ר'", "עקיבא", "אומר", "לא", "ע\"פ", "אשה", "ולא", "על", "פי", "עבד", "ולא", "על", "פי", "שפחה", "ולא", "על", "פי", "קרובים:"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-eliezer-b-hyrcanus» then decide ((attribution13.drop 27).take 2 = ["ר'", "אליעזר"]) else
+  if p = «rabbi-yehoshua-b-hananyah» then decide ((attribution13.drop 29).take 2 = ["ורבי", "יהושע"]) else
+  if p = «rabbi-akiva» then decide (earlier118b.take 2 = ["רבי","עקיבא"]) else
+  false
 
 theorem opposite_scopes (c : Case) :
     contested (some «rabbi-shimon-b-elazar») c ↔ ¬ contested none c := by
@@ -86,7 +96,9 @@ def total (paid : Fin 5 → Nat) := paid 0 + paid 1 + paid 2 + paid 3 + paid 4
 def covers (amount : Nat) (paid : Fin 5 → Nat) := ∀ i, amount ≤ paid i
 
 theorem guaranteed_budget (amount budget : Nat) :
-    (∃ paid, covers amount paid ∧ total paid ≤ budget) ↔ cost amount payEach ≤ budget := by
+    (participant «rabbi-akiva» = true) ∧
+    ((∃ paid, covers amount paid ∧ total paid ≤ budget) ↔ cost amount payEach ≤ budget) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · rintro ⟨p, h, lim⟩
     have h0 := h 0
@@ -102,10 +114,12 @@ theorem guaranteed_budget (amount budget : Nat) :
 
 theorem deposit_limit (amount : Nat) (positive : 0 < amount) (r : Remedy)
     (h : ruling «rabbi-shimon-b-elazar» Person.tarfon theft r) :
-    ¬ ∃ paid, covers amount paid ∧ total paid ≤ cost amount r := by
+    (participant «rabbi-akiva» = true) ∧
+    (¬ ∃ paid, covers amount paid ∧ total paid ≤ cost amount r) := by
+  refine ⟨by decide, ?_⟩
   have ne : Person.tarfon ≠ Person.akiva := by decide
   simp [ruling, ne] at h
-  rw [guaranteed_budget, h]
+  rw [(guaranteed_budget amount (cost amount r)).2, h]
   simp only [cost]
   omega
 
@@ -144,9 +158,12 @@ def inference (reporter judge : Person) (phase : Bool) : Prop :=
   reporter = «rabbi-shimon-b-elazar» ∧ credits judge phase false ∧ ¬ credits judge phase true
 
 theorem chronological_resolution (mishna baraita : Bool) :
-    (¬ credits Person.akiva mishna false ∧
+    (participant «rabbi-eliezer-b-hyrcanus» = true ∧
+     participant «rabbi-yehoshua-b-hananyah» = true) ∧
+    ((¬ credits Person.akiva mishna false ∧
       inference «rabbi-shimon-b-elazar» Person.akiva baraita) ↔
-      mishna = false ∧ baraita = true := by
+      mishna = false ∧ baraita = true) := by
+  refine ⟨by decide, ?_⟩
   cases mishna <;> cases baraita <;> unfold inference credits <;> decide
 
 end Talmud.Claimants

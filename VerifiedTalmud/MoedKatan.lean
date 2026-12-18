@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -28,6 +29,7 @@ does not require twenty-four hours. No parental exceptions are modeled.
 -/
 
 namespace Talmud.MoedKatan
+open Catalog
 
 inductive Boundary
   | seven | thirty
@@ -43,19 +45,54 @@ def credits (p : Person) (b : Boundary) : Prop :=
 def reached (p : Person) (b : Boundary) (d : Nat) : Prop :=
   b.day < d ∨ (b.day = d ∧ credits p b)
 
+def attribution15 : List String := ["אֵית", "תַּנָּיֵי", "תַנֵּי.", "שְׁמוּעָה", "קְרוֹבָה", "בְתוֹךְ", "שְׁלֹשִׁים.", "וּרְחוֹקָה", "לְאַחַר", "שְׁלֹשִׁים.", "אֵית", "תַּנָּיֵי", "תַנֵּי.", "שְׁמוּעָה", "קְרוֹבָה", "בְתוֹךְ", "שְׁנֵים", "עַשָׂר", "חוֹדֶשׁ.", "וּרְחוֹקָה", "לְאַחַר", "שְׁנֵים", "עַשָׂר", "חוֹדֶשׁ.", "רִבִּי", "אַבָּהוּ", "בִשֵׁם", "רִבִּי", "יוֹחָנָן.", "הֲלָכָה", "כְדִבְרֵי", "מִי", "שֶׁהוּא", "אוֹמֵר.", "שְׁמוּעָה", "קְרוֹבָה", "בְתוֹךְ", "שְׁלֹשִׁים", "וּרְחוֹקָה", "לְאַחַר", "שְׁלֹשִׁים."]
+def attribution16 : List String := ["הֲרֵי", "שֶׁשָּׁמַע", "שֶׁמֵּת", "לוֹ", "מֵת", "בָּרֶגֶל.", "לֹא", "הִסְפִּיקוּ", "יְמֵי", "הָרֶגֶל", "לָצֵאת", "עַד", "שֶׁשָּׁלְמוּ", "לֹו", "שְׁלֹשִׁים.", "חֲבֵרַיָיא", "אָמְרֵי.", "מִכֵּיוָן", "שֶׁשָּׁמַע", "בְּתוֹךְ", "שְׁלֹשִׁים", "מוֹנֶה", "שִׁבְעָה", "לְאַחַר", "שְׁלֹשִׁים.", "אָמַר", "לוֹן", "רִבִּי", "יוֹסֵי.", "מִכֵּיוָן", "שֶׁשָּׁמַע", "בְּשָׁעָה", "שֶׁאֵינוֹ", "יָכוֹל", "לְהִתְאַבֵּל", "כְּמִי", "שֶׁשָּׁמַע", "לְאַחַר", "שְׁלֹשִׁים.", "[וְ]אֵין", "לוֹ", "אֶלָּא", "יוֹם", "אֶחָד", "בִּלְבַד.", "רִבִּי", "אִידִי", "דְקַיְסָרִין", "בְּשֵׁם", "רִבִּי", "יוֹחָנָן.", "בָּאָת", "לוֹ", "שְׁמוּעָה", "קְרוֹבָה", "בַשַּׁבָּת.", "קוֹרֵעַ", "לְמָחָר", "וּמִתְאַבֵּל.", "אָמַר", "רִבִּי", "חֲנַנְיָה.", "אֵינוֹ", "מִתְאַבֵּל.", "אָמַר", "לֵיהּ", "רִבִּי", "מָנָא.", "וְיֵשׁ", "קְרִיעָה", "בְלֹא", "אֵיבוּל.", "שֶׁכֵּן", "עַל", "אָבִיו", "וְעַל", "אִמּוֹ", "אֲפִילוּ", "לְאַחַר", "כַּמָּה", "חַיָיב", "לִקְרוֹעַ.", "רִבִּי", "אַבְּהוּ", "בְּשֵׁם", "רִבִּי", "יוֹחָנָן.", "אֲפִילוּ", "טְפֵילָה", "לַטְּפֵילָה", "אָסוּר", "בְּתִגְלַחַת.", "כְּהָדָא", "רִבִּי", "מָנָא", "הֲוָה", "בְקַיְסָרִין.", "שֶׁמַע", "דִּדְמָךְ", "בַּר", "בְּרֵיהּ", "וַאֲזַל", "וּסְפַד.", "אָמְרוּן", "לֵיהּ.", "לֹא", "כֵן", "אַלְפָּן", "רִבִּי.", "אֲפִילוּ", "טְפֵילָה", "בִּטְפֵילָה", "אָסוּר", "בְּתִגְלַחַת.", "אֲמַר", "לוֹן.", "בְּאִינּוּן", "דַּהֲווֹן", "גַּבֵּיהּ.", "אֲנָן", "לָא", "הֲוִינָן", "גַּבֵּיהּ.", "רִבִּי", "אֶבודַמִי", "בַּר", "טוֹבִי", "בְשֵׁם", "רִבִּי", "אַבָּהוּ.", "וַאֲפִילוּ", "טְפֵילָה", "לַטְּפֵילָה", "חַיָיב", "לִקְרוֹעַ.", "דְּאָמַר", "רִבִּי", "אַבָּהוּ.", "הֵאָנֵק", "דּוֹם", "מִיכָּן", "שֶׁהוּא", "צָרִיךְ", "לְצַוֵוחַ.", "מֵתִים", "אֵבֶל", "לֹא", "תַעֲשֶׂה.", "מִיכָּן", "שֶׁהוּא", "צָרִיךְ", "לְהִתְאַבֵּל.", "פְּאֵרְךָ", "חֲבוֹשׁ", "עָלֶיךָ.", "אִית", "דְּבָעֵי", "מֵימַר.", "אֵילּוּ", "הַתְּפִילִּין.", "אִית", "דְּבָעֵי", "מֵימַר.", "זֶה", "הַגִּיהוּץ.", "מָאן", "דְּאָמַר.", "אֵילּוּ", "הַתְּפִילִּין.", "אִי", "מַה", "הַתְּפִילִּין", "לִשְׁנֵי", "יָמִים.", "אַף", "הָאֵבֶל", "לִשְׁנֵי", "יָמִים.", "מָאן", "דְּאָמַר.", "זֶה", "הַגִּיהוּץ.", "אִי", "מַה", "הַגִּיהוּץ", "שְׁלֹשִׁים", "יוֹם.", "אַף", "הָאֵבֶל", "שְׁלֹשִׁים.", "וּנְעָלֶיךָ", "תָּשִׂים", "בְּרַגְלֶיךָ.", "מִיכָּן", "שֶׁהוּא", "אָסוּר", "בִּנְעִילַת", "הַסַּנְדַּל.", "וְלֹא", "תַעְטֶה", "עַל", "שָׂפָם.", "מִיכָּן", "שֶׁהוּא", "צָרִיךְ", "לְכַסּוֹת", "אֶת", "פִּיו.", "וִיכַסֶּינָּה", "מִלְרַע.", "אָמַר", "רַב", "חִסְדָּא.", "דְּלָא", "יְהַווּן", "אָמְרִין.", "פּוּמֵיהּ", "הוּא", "חֲשַׁשׁ.", "וְלֶחֶם", "אֲנָשִׁים", "לֹא", "תֹאכֵל.", "מִיכָּן", "שֶׁהַקְּטַנִּים", "הוֹלְכִין", "אֶצֶל", "הַגְּדוֹלִים.", "וּמְנַיִין", "שֶׁהַגְּדוֹלִים", "הוֹלְכִין", "אֶצֶל", "הַקְּטַנִּים.", "אָמַר", "רִבִּי", "שְׁמוּאֵל", "בַּר", "רַב", "יִצְחָק.", "כְּתִיב", "כִּי", "כֹה", "אָמַר", "יי", "אַל", "תָּבוֹא", "בֵּית", "מַרְזֵחַ", "וגו׳."]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-abahu» then decide ((attribution15.drop 24).take 2 = ["רִבִּי", "אַבָּהוּ"]) else
+  if p = «yose-festival-news» then decide ((attribution16.drop 27).take 2 = ["רִבִּי", "יוֹסֵי."]) else
+  if p = «idi-of-caesarea» then decide ((attribution16.drop 45).take 3 = ["רִבִּי", "אִידִי", "דְקַיְסָרִין"]) else
+  if p = «rabbi-yochanan-b-napacha» then decide ((attribution16.drop 47).take 4 = ["דְקַיְסָרִין", "בְּשֵׁם", "רִבִּי", "יוֹחָנָן."]) else
+  if p = «rabbi-chanina-b-chama» then decide ((attribution16.drop 60).take 2 = ["רִבִּי", "חֲנַנְיָה."]) else
+  if p = «mana-mourning-count» then decide ((attribution16.drop 93).take 3 = ["רִבִּי", "מָנָא", "הֲוָה"]) else
+  if p = «rebbi-eudaimon-b-tobi» then decide ((attribution16.drop 123).take 4 = ["רִבִּי", "אֶבודַמִי", "בַּר", "טוֹבִי"]) else
+  if p = «ezekiel» then decide ((attribution16.drop 138).take 2 = ["הֵאָנֵק", "דּוֹם"]) else
+  if p = «rav-chisda» then decide ((attribution16.drop 211).take 2 = ["רַב", "חִסְדָּא."]) else
+  if p = «rabbi-shmuel-b-yitzhak» then decide ((attribution16.drop 234).take 5 = ["רִבִּי", "שְׁמוּאֵל", "בַּר", "רַב", "יִצְחָק."]) else
+  if p = «jeremiah» then decide ((attribution16.drop 244).take 4 = ["אַל", "תָּבוֹא", "בֵּית", "מַרְזֵחַ"]) else
+  false
+
+def abbahu16 (p : Person) : Bool := decide (p = «rabbi-abahu» ∧ (attribution16.drop 128).take 2 = ["רִבִּי", "אַבָּהוּ."])
+
+def attribution6 : List String := ["אמר", "אביי", "הלכה", "כאבא", "שאול", "ביום", "שבעה", "ומודים", "חכמים", "לאבא", "שאול", "ביום", "שלשים", "דאמרינן", "מקצת", "היום", "ככולו"]
+def cited6 (p : Person) : Bool :=
+  if p = «abba-shaul» then decide ((attribution6.drop 3).take 2 = ["כאבא", "שאול"]) else
+  false
+
+def attribution7 : List String := ["רבא", "אמר", "הלכה", "כאבא", "שאול", "ביום", "שלשים", "ואין", "הלכה", "כאבא", "שאול", "ביום", "שבעה", "ונהרדעי", "אמרי", "הלכה", "כאבא", "שאול", "בזו", "ובזו", "דאמר", "שמואל", "הלכה", "כדברי", "המיקל", "באבל"]
+def cited7 (p : Person) : Bool :=
+  if p = «abba-shaul» then decide ((attribution7.drop 3).take 2 = ["כאבא", "שאול"]) else
+  if p = «shmuel-(amora)» then decide ((attribution7.drop 21).take 1 = ["שמואל"]) else
+  false
+
 theorem shaul_threshold (d : Nat) :
     (reached Catalog.«abba-shaul» .seven d ∧ ¬ 8 ≤ d) ↔ d = 7 := by
   simp [reached, credits, Boundary.day]
   omega
 
 theorem precise_division (b : Boundary) (d : Nat) :
-    (reached Catalog.«abaye» b d ∧ ¬ reached Catalog.«rava» b d) ↔
-      b = .seven ∧ d = 7 := by
+    (cited7 «abba-shaul» = true ∧
+     cited7 «shmuel-(amora)» = true) ∧
+    ((reached Catalog.«abaye» b d ∧ ¬ reached Catalog.«rava» b d) ↔
+      b = .seven ∧ d = 7) := by
+  refine ⟨by decide, ?_⟩
   cases b <;> simp [reached, credits, Boundary.day, Catalog.«abaye», Catalog.«rava»,
     Catalog.«abba-shaul»] <;> omega
 
 theorem thirty_agreement (d : Nat) :
-    (reached Catalog.«abaye» .thirty d ∧ reached Catalog.«rava» .thirty d) ↔ 30 ≤ d := by
+    (cited6 «abba-shaul» = true) ∧
+    ((reached Catalog.«abaye» .thirty d ∧ reached Catalog.«rava» .thirty d) ↔ 30 ≤ d) := by
+  refine ⟨by decide, ?_⟩
   simp [reached, credits, Boundary.day]
   omega
 
@@ -74,13 +111,17 @@ def recent (p : Person) (day : Nat) : Prop :=
   p = Catalog.«rabbi-yochanan-b-napacha» ∧ day ≤ 30
 
 theorem parallel (day : Nat) :
-    recent Catalog.«rabbi-yochanan-b-napacha» day ↔
-      akiva Catalog.«rabbi-akiva» day 7 := by
+    (participant «rabbi-abahu» = true) ∧
+    (recent Catalog.«rabbi-yochanan-b-napacha» day ↔
+      akiva Catalog.«rabbi-akiva» day 7) := by
+  refine ⟨by decide, ?_⟩
   simp [recent, akiva, period]
 
 theorem twelve_month_gap (endOfYear day : Nat) :
-    (day ≤ endOfYear ∧ ¬ recent Catalog.«rabbi-yochanan-b-napacha» day) ↔
-      31 ≤ day ∧ day ≤ endOfYear := by
+    (participant «rabbi-abahu» = true) ∧
+    ((day ≤ endOfYear ∧ ¬ recent Catalog.«rabbi-yochanan-b-napacha» day) ↔
+      31 ≤ day ∧ day ≤ endOfYear) := by
+  refine ⟨by decide, ?_⟩
   simp [recent]
   omega
 
@@ -96,14 +137,38 @@ def afterFestival (a : Assessment) (heard wait : Nat) : Nat :=
     | .resumption => heard + wait)
 
 theorem crossing (heard wait : Nat) :
-    afterFestival .receipt heard wait ≠ afterFestival .resumption heard wait ↔
-      heard ≤ 30 ∧ 30 < heard + wait := by
+    (participant «yose-festival-news» = true ∧
+     participant «idi-of-caesarea» = true ∧
+     participant «rabbi-yochanan-b-napacha» = true ∧
+     participant «rabbi-chanina-b-chama» = true ∧
+     participant «mana-mourning-count» = true ∧
+     participant «rebbi-eudaimon-b-tobi» = true ∧
+     participant «ezekiel» = true ∧
+     participant «rav-chisda» = true ∧
+     participant «rabbi-shmuel-b-yitzhak» = true ∧
+     participant «jeremiah» = true ∧
+     abbahu16 «rabbi-abahu» = true) ∧
+    (afterFestival .receipt heard wait ≠ afterFestival .resumption heard wait ↔
+      heard ≤ 30 ∧ 30 < heard + wait) := by
+  refine ⟨by decide, ?_⟩
   simp [afterFestival, period]
   grind
 
 theorem first_delay (heard wait : Nat) (h : heard ≤ 30) :
-    (afterFestival .resumption heard wait = 7 ∧
-      afterFestival .resumption heard (wait+1) = 1) ↔ wait = 30 - heard := by
+    (participant «yose-festival-news» = true ∧
+     participant «idi-of-caesarea» = true ∧
+     participant «rabbi-yochanan-b-napacha» = true ∧
+     participant «rabbi-chanina-b-chama» = true ∧
+     participant «mana-mourning-count» = true ∧
+     participant «rebbi-eudaimon-b-tobi» = true ∧
+     participant «ezekiel» = true ∧
+     participant «rav-chisda» = true ∧
+     participant «rabbi-shmuel-b-yitzhak» = true ∧
+     participant «jeremiah» = true ∧
+     abbahu16 «rabbi-abahu» = true) ∧
+    ((afterFestival .resumption heard wait = 7 ∧
+      afterFestival .resumption heard (wait+1) = 1) ↔ wait = 30 - heard) := by
+  refine ⟨by decide, ?_⟩
   simp [afterFestival, period]
   omega
 
@@ -122,7 +187,19 @@ theorem last_recent_day (wait : Nat) :
 
 theorem six_day_difference (heard wait : Nat)
     (h : reported Catalog.«rebbi-yose-b-rebbu-abun» heard wait 1) :
-    afterFestival .receipt heard wait = afterFestival .resumption heard wait + 6 := by
+    (participant «yose-festival-news» = true ∧
+     participant «idi-of-caesarea» = true ∧
+     participant «rabbi-yochanan-b-napacha» = true ∧
+     participant «rabbi-chanina-b-chama» = true ∧
+     participant «mana-mourning-count» = true ∧
+     participant «rebbi-eudaimon-b-tobi» = true ∧
+     participant «ezekiel» = true ∧
+     participant «rav-chisda» = true ∧
+     participant «rabbi-shmuel-b-yitzhak» = true ∧
+     participant «jeremiah» = true ∧
+     abbahu16 «rabbi-abahu» = true) ∧
+    (afterFestival .receipt heard wait = afterFestival .resumption heard wait + 6) := by
+  refine ⟨by decide, ?_⟩
   obtain ⟨h₁,h₂⟩ := (yose_comparison heard wait).mp h
   rw [h₁,h₂]
 

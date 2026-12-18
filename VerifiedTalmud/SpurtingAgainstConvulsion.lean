@@ -16,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «samma-b-hilkai» then decide ((words.drop 4).take 3 = ["סמא", "בר", "חילקאי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabban-gamliel» then decide ((paragraph15.drop 4).take 1 = ["אדר\"ג"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «ravina-(i)» = true ∧
+    (participant «rabban-gamliel» = true) ∧
+    ((inPassage «ravina-(i)» = true ∧
      inPassage «samma-b-hilkai» = true ∧
      (words.drop 24).take 6 = ["עד", "שתפרכס", "או", "ביד", "או", "ברגל"]) ∧
-    (validByRabbis true false = false ∧ validByRabbis false true = true) := by
+    (validByRabbis true false = false ∧ validByRabbis false true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «ravina-(i)» = true ∧
+    (participant «rabban-gamliel» = true) ∧
+    ((inPassage «ravina-(i)» = true ∧
      inPassage «samma-b-hilkai» = true ∧
      (words.drop 17).take 3 = ["ומדרבנן", "מי", "עדיף"]) ∧
-    (strength true false < strength false true) := by
+    (strength true false < strength false true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

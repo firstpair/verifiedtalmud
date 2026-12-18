@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 88a:13–14. Take two communal layings of hands and seven liquid measures. The second answer keeps the number seven while allowing fewer vessels with gradations. -/
 namespace Talmud.SevenLiquidMeasures
@@ -9,15 +10,27 @@ def paragraph14 : List String := ["ר'", "אלעזר", "בר'", "צדוק", "א�
 def words : List String := paragraph13 ++ paragraph14
 
 
+
+def participant (p : Person) : Bool :=
+  if p = «ravina-unspecified» then decide ((paragraph13.drop 11).take 1 = ["רבינא"]) else
+  if p = «elazar-ben-tzadok-unspecified» then decide ((paragraph14.drop 0).take 4 = ["ר'", "אלעזר", "בר'", "צדוק"]) else
+  false
+
 theorem textualCase (s m : Nat) :
-    ((words.drop 12).take 4 = ["גמירי", "שתי", "סמיכות", "בציבור"]) ∧
-    (s = 2 → m = 7 → m - s = 5 ∧ s < m) := by
+    (participant «ravina-unspecified» = true ∧
+     participant «elazar-ben-tzadok-unspecified» = true) ∧
+    (((words.drop 12).take 4 = ["גמירי", "שתי", "סמיכות", "בציבור"]) ∧
+    (s = 2 → m = 7 → m - s = 5 ∧ s < m)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (m v : Nat) :
-    ((words.drop 42).take 5 = ["מאי", "שבע", "מדות", "שבע", "מדידות:"]) ∧
-    (m = 7 → v ≤ m → v ≤ 7) := by
+    (participant «ravina-unspecified» = true ∧
+     participant «elazar-ben-tzadok-unspecified» = true) ∧
+    (((words.drop 42).take 5 = ["מאי", "שבע", "מדות", "שבע", "מדידות:"]) ∧
+    (m = 7 → v ≤ m → v ≤ 7)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

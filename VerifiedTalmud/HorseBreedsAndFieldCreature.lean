@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 8:4:2–3. A true flag marks the ramakh. A false flag marks the other animal named beside it. The flag records whether its cord is intact. The description is reported as given, without identifying the creature. -/
 namespace Talmud.HorseBreedsAndFieldCreature
@@ -17,23 +18,35 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yose-b-chanina» then decide ((words.drop 41).take 3 = ["יוֹסֵי", "בֶן", "חֲנִינָה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «yassi-from-arke» then decide ((paragraph3.drop 3).take 2 = ["יַיסִי", "עַרְקִיי"]) else
+  if p = «rabbi-yose-b-chalafta» then decide ((paragraph3.drop 26).take 3 = ["טַעֲמָא", "דְּרִבִּי", "יוֹסֵי"]) else
+  false
+
 theorem textualCase (r : Bool) :
-    (inPassage «rabbi-ammi» = true ∧
+    (participant «yassi-from-arke» = true ∧
+     participant «rabbi-yose-b-chalafta» = true) ∧
+    ((inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rebbi-hamai-b-uqba» = true ∧
      inPassage «rabbi-yose-b-chanina» = true ∧
      (words.drop 1).take 4 = ["הַפְּרוֹטִיּוֹת", "אֲסוּרוֹת", "וְהָרַמָּךְ", "מוּתָּר"]) ∧
-    (allowed r = true ↔ r = true) := by
+    (allowed r = true ↔ r = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 
 theorem consequence (c : Bool) :
-    (inPassage «rabbi-ammi» = true ∧
+    (participant «yassi-from-arke» = true ∧
+     participant «rabbi-yose-b-chalafta» = true) ∧
+    ((inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rebbi-hamai-b-uqba» = true ∧
      inPassage «rabbi-yose-b-chanina» = true ∧
      (words.drop 27).take 8 = ["וְהוּא", "חַיי", "מִן", "טִיבוּרֵייהּ", "אִיפְסַק", "טִיבוּרֵייהּ", "לָא", "חַיי."]) ∧
-    (lives c = false ↔ c = false) := by
+    (lives c = false ↔ c = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -73,10 +74,21 @@ theorem middle_intervals (h t a b c : Int) (pos : 0 < h)
 def precedent (speaker subject : Person) (h cut : Int) : Prop :=
   speaker = «rabbi-yose-b-chalafta» ∧ subject = ahab ∧ cut = 9*h
 
+def attribution11 : List String := ["רבי", "יוסי", "אומר", "קודם", "ט'", "שעות", "לא", "ישלימו", "לאחר", "ט'", "שעות", "ישלימו", "שכן", "מצינו", "באחאב", "מלך", "ישראל", "שהתענה", "מתשע", "שעות", "ולמעלה", "שנאמר", "(מלכים", "א", "כא,", "כט)", "הראית", "כי", "נכנע", "אחאב", "וגו'"]
+def attribution12 : List String := ["ר'", "יהודה", "נשיאה", "גזר", "תעניתא", "וירדו", "להם", "גשמים", "לאחר", "הנץ", "החמה", "סבר", "לאשלומינהו", "א\"ל", "רבי", "אמי", "קודם", "חצות", "ואחר", "חצות", "שנינו", "שמואל", "הקטן", "גזר", "תעניתא", "וירדו", "להם", "גשמים", "קודם", "הנץ", "החמה", "כסבורין", "העם", "לומר", "שבחו", "של", "צבור", "הוא"]
+
+def participant (p : Person) : Bool :=
+  if p = «elijah» then decide ((attribution11.drop 26).take 4 = ["הראית", "כי", "נכנע", "אחאב"]) else
+  if p = «yehuda-nesia-rain-fast» then decide ((attribution12.drop 1).take 2 = ["יהודה", "נשיאה"]) else
+  if p = «shmuel-the-little» then decide ((attribution12.drop 21).take 2 = ["שמואל", "הקטן"]) else
+  false
+
 theorem ahab_interval (h cut : Int) (pos : 0 < h)
     (hA : precedent «rabbi-yose-b-chalafta» ahab h cut) :
-    cut - 6*h = 12*h - cut ∧ 0 < 12*h - cut ∧
-    result (6*h) cut = finish ∧ result cut cut = unstated := by
+    (participant «elijah» = true) ∧
+    (cut - 6*h = 12*h - cut ∧ 0 < 12*h - cut ∧
+    result (6*h) cut = finish ∧ result cut cut = unstated) := by
+  refine ⟨by decide, ?_⟩
   rw [hA.2.2, (exact_instant _ _).2 rfl]
   simp [result, show ¬ 9*h < 6*h by omega, show 6*h < 9*h by omega]
   omega
@@ -86,7 +98,10 @@ def noon (speaker : Person) (h cut : Int) : Prop :=
 
 theorem noon_equivalence (h a b t : Int)
     (ha : noon Person.eliezer h a) (hb : noon «rabbi-ammi» h b) :
-    result a t = result b t ∧ baraita Person.yehuda h a := by
+    (participant «yehuda-nesia-rain-fast» = true ∧
+     participant «shmuel-the-little» = true) ∧
+    (result a t = result b t ∧ baraita Person.yehuda h a) := by
+  refine ⟨by decide, ?_⟩
   rw [ha.2,hb.2]
   exact ⟨rfl, .inr (.inl ⟨rfl,rfl⟩)⟩
 

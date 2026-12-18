@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 10a:9–10. Egypt is four hundred parasangs square and one sixtieth of Kush. The first flag marks its many waters. Rabbi Oshaya, who opens the paragraph, is not linked because two catalog entries could be meant. -/
+/-! 10a:9–10. Egypt is four hundred parasangs square and one sixtieth of Kush. The first flag marks its many waters. -/
 namespace Talmud.EgyptAndTheSixtieths
 open Catalog
 
@@ -14,20 +15,32 @@ def inPassage (p : Person) : Bool :=
   if p = «abaye» then decide ((words.drop 82).take 2 = ["אמר", "אביי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-oshaya» then decide ((paragraph10.drop 0).take 2 = ["א\"ר", "אושעיא"]) else
+  if p = «jeremiah» then decide ((paragraph10.drop 4).take 1 = ["(ירמיהו"]) else
+  false
+
 theorem textualCase (side egypt kush : Nat) :
-    (inPassage «rav» = true ∧
+    (participant «rabbi-oshaya» = true ∧
+     participant «jeremiah» = true) ∧
+    ((inPassage «rav» = true ∧
      inPassage «abaye» = true ∧
      (words.drop 4).take 7 = ["ד'", "מאות", "פרסה", "על", "ד'", "מאות", "פרסה"] ∧
      (words.drop 12).take 3 = ["אחד", "מששים", "בכוש"]) ∧
-    (side = 400 → egypt = 400 * side → kush = 60 * egypt → egypt = 160000 ∧ kush = 9600000) := by
+    (side = 400 → egypt = 400 * side → kush = 60 * egypt → egypt = 160000 ∧ kush = 9600000)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (r : Bool) :
-    (inPassage «rav» = true ∧
+    (participant «rabbi-oshaya» = true ∧
+     participant «jeremiah» = true) ∧
+    ((inPassage «rav» = true ∧
      inPassage «abaye» = true ∧
      (words.drop 77).take 5 = ["עתירה", "בבל", "דחצדא", "בלא", "מיטרא"]) ∧
-    (fullStorehouses true r = true) := by
+    (fullStorehouses true r = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 

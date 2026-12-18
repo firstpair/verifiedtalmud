@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 25b:3–4. The flags mark that the smooth sliver catches (moves roughly) and that it was moved from below upward. Abba Shaul’s test: if it catches, the embryo is male. The test counts only when moved from below upward; roughness at the sides may be the walls of the womb. Plain Rav Naḥman is taken as Rav Naḥman bar Yaakov. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 25b:3–4. The flags mark that the smooth sliver catches (moves roughly) and that it was moved from below upward. Abba Shaul’s test: if it catches, the embryo is male. The speaker is called Abba Shaul bar Nash or, in the alternate version, bar Remash. The test counts only when moved from below upward; roughness at the sides may be the walls of the womb. Plain Rav Naḥman is taken as Rav Naḥman bar Yaakov. -/
 namespace Talmud.SliverTestOnlyFromBelow
 open Catalog
 
@@ -12,10 +13,12 @@ abbrev male (rough fromBelow : Bool) : Bool := rough && fromBelow
 def inPassage (p : Person) : Bool :=
   if p = «rav-nachman-b-yaakov» then decide ((words.drop 29).take 1 = ["נחמן"]) else
   if p = «rabbah-b-avuha» then decide ((words.drop 31).take 3 = ["רבה", "בר", "אבוה"]) else
+  if p = «abba-shaul-bar-nash» then decide ((words.drop 0).take 10 = ["אבא", "שאול", "בר", "נש", "ואמרי", "לה", "אבא", "שאול", "בר", "רמש"]) else
   false
 
 theorem textualCase (b : Bool) :
-    (inPassage «rav-nachman-b-yaakov» = true ∧
+    (inPassage «abba-shaul-bar-nash» = true ∧
+     inPassage «rav-nachman-b-yaakov» = true ∧
      inPassage «rabbah-b-avuha» = true ∧
      (words.drop 18).take 5 = ["אם", "מסכסך", "בידוע", "שזכר", "הוא"]) ∧
     (male true true = true ∧ male false b = false) := by

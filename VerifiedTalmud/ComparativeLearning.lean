@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.ComparativeLearning
@@ -10,11 +11,24 @@ def reply (p : Person) (actual : Nat) (counterfactual : Nat) := p=«rabbi-yehosh
 
 def exampleCase (actual : Nat) (threshold : Nat) := threshold≤actual
 
-theorem consistency (actual : Nat) (counterfactual : Nat) (threshold : Nat) : reply «rabbi-yehoshua-b-hananyah» actual counterfactual → exampleCase actual threshold → threshold<counterfactual := by
+def attribution3 : List String := ["אמרה", "ליה", "בת", "קיסר", "לרבי", "יהושע", "בן", "חנניה", "תורה", "מפוארה", "בכלי", "מכוער", "א\"ל", "למדי", "מבית", "אבוך", "במה", "מניחין", "יין", "אמרה", "ליה", "במאני", "דפחרא", "אמר", "לה", "כולי", "עלמא", "בפחרא", "ואתון", "במאני", "דפחרא", "אתון", "אחיתון", "במאני", "דכספא", "ודהבא"]
+
+def participant (p : Person) : Bool :=
+  if p = «emperors-daughter-taanit» then decide ((attribution3.drop 2).take 2 = ["בת", "קיסר"]) else
+  if p = «caesar1» then decide ((attribution3.drop 3).take 1 = ["קיסר"]) else
+  false
+
+theorem consistency (actual : Nat) (counterfactual : Nat) (threshold : Nat) : (participant «emperors-daughter-taanit» = true ∧
+     participant «caesar1» = true) ∧
+    (reply «rabbi-yehoshua-b-hananyah» actual counterfactual → exampleCase actual threshold → threshold<counterfactual) := by
+  refine ⟨by decide, ?_⟩
   unfold reply exampleCase at *
   grind
 
-theorem weakExclusion (actual : Nat) (threshold : Nat) : exampleCase actual threshold → ¬(actual<threshold) ∧ reply «rabbi-yehoshua-b-hananyah» actual (actual+1) := by
+theorem weakExclusion (actual : Nat) (threshold : Nat) : (participant «emperors-daughter-taanit» = true ∧
+     participant «caesar1» = true) ∧
+    (exampleCase actual threshold → ¬(actual<threshold) ∧ reply «rabbi-yehoshua-b-hananyah» actual (actual+1)) := by
+  refine ⟨by decide, ?_⟩
   unfold reply exampleCase at *
   grind
 

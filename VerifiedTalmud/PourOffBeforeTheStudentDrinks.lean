@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 27b:14–16. The flags mark that some water was poured off first and that the rest is given to a student. Rav’s son is Ḥiyya and Rav Huna’s son is Rabba, both named in the first paragraph. A person may not give his student the rest of his water unless he poured some off; the story of the fastidious student who refused and died illustrates it. Drinking oneself is not restricted. -/
 namespace Talmud.PourOffBeforeTheStudentDrinks
@@ -17,23 +18,32 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbah-b-rav-huna» then decide ((words.drop 8).take 2 = ["לרבה", "בריה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-ashi» then decide ((paragraph16.drop 42).take 2 = ["רב", "אשי"]) else
+  false
+
 theorem textualCase (s : Bool) :
-    (inPassage «rav» = true ∧
+    (participant «rav-ashi» = true) ∧
+    ((inPassage «rav» = true ∧
      inPassage «rav-hiyya-b-rav» = true ∧
      inPassage «rav-huna» = true ∧
      inPassage «rabbah-b-rav-huna» = true ∧
      (words.drop 31).take 2 = ["שפוך", "מהן"]) ∧
-    (mayPass false true = false ∧ mayPass true s = true) := by
+    (mayPass false true = false ∧ mayPass true s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem consequence (p : Bool) :
-    (inPassage «rav» = true ∧
+    (participant «rav-ashi» = true) ∧
+    ((inPassage «rav» = true ∧
      inPassage «rav-hiyya-b-rav» = true ∧
      inPassage «rav-huna» = true ∧
      inPassage «rabbah-b-rav-huna» = true ∧
      (words.drop 43).take 5 = ["אלא", "אם", "כן", "שפך", "מהן"]) ∧
-    (mayPass p false = true ∧ mayPass false true = false) := by
+    (mayPass p false = true ∧ mayPass false true = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 4:5:19. Eighty thousands. The flags mark eating the salted fish and opening an inflated waterskin. Having eaten salt, each opened a skin full of air, which choked him. -/
 namespace Talmud.EightyThousandYoungPriestsFled
@@ -13,20 +14,38 @@ def inPassage (p : Person) : Bool :=
   if p = «nebuchadnezzar» then decide ((words.drop 10).take 3 = ["חַיָילוֹתָיו", "שֶׁלְנְבוּכַד", "נֶצַר."]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ishmael» then decide ((words.drop 76).take 2 = ["יִשְׁמָעֵאל", "שֶׁצָּמָא"]) else
+  if p = «hagar» then decide ((words.drop 83).take 4 = ["וַיִּפְקַח", "אֱלֹהִים", "אֶת", "עֵינֶיהָ"]) else
+  if p = «isaiah» then decide ((words.drop 54).take 2 = ["מַשָּׂא", "בַּעְרָב."]) else
+  if p = «nehemiah» then decide ((words.drop 123).take 4 = ["בַּיָּמִים", "הָהֵמָּה", "רָאִיתִי", "בִיהוּדָה"]) else
+  false
+
 theorem textualCase (t : Nat) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «ishmael» = true ∧
+     participant «hagar» = true ∧
+     participant «isaiah» = true ∧
+     participant «nehemiah» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «nebuchadnezzar» = true ∧
      (words.drop 3).take 4 = ["שְׁמוֹנִים", "אֶלֶף", "פִּירְחֵי", "כְהוּנָּה"]) ∧
-    (t = 80 → priests t = 80000) := by
+    (t = 80 → priests t = 80000)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold priests
   omega
 
 theorem consequence (a o : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «ishmael» = true ∧
+     participant «hagar» = true ∧
+     participant «isaiah» = true ∧
+     participant «nehemiah» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «nebuchadnezzar» = true ∧
      (words.drop 24).take 6 = ["הֵבִיאוּ", "לִפְנֵיהֶן", "מִינֵי", "מְלוחִים", "וְנוֹדוֹת", "נְפוּחוֹת."]) ∧
-    (suffocated a o = true ↔ a = true ∧ o = true) := by
+    (suffocated a o = true ↔ a = true ∧ o = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases o <;> decide
 

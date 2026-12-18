@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 44b:14–15. The first flag marks the declaration; the second marks consecration for idolatry, which does not exist. Rabba bar Ulla is the catalog’s rava-bar-ulla. The first flag marks that the bathhouse became forbidden; the second marks that it still served as the idol’s adornment. -/
+/-! 44b:14–15. The first flag marks the declaration; the second marks consecration for idolatry, which does not exist. The text reads Rabba bar Ulla (רבה בר עולא). The first flag marks that the bathhouse became forbidden; the second marks that it still served as the idol’s adornment. -/
 namespace Talmud.BathhouseAsAdornmentForAphrodite
 open Catalog
 
@@ -11,18 +12,18 @@ abbrev designationForbids (houseForIdol consecrationForIdol : Bool) := houseForI
 abbrev adornmentRemains (forbidden adornment : Bool) := !forbidden && adornment
 
 def inPassage (p : Person) : Bool :=
-  if p = «rava-bar-ulla» then decide ((words.drop 0).take 4 = ["רבה", "בר", "עולא", "אמר"]) else
+  if p = «rabbah-bar-ulla» then decide ((words.drop 0).take 4 = ["רבה", "בר", "עולא", "אמר"]) else
   false
 
 theorem textualCase (h : Bool) :
-    (inPassage «rava-bar-ulla» = true ∧
+    (inPassage «rabbah-bar-ulla» = true ∧
      (words.drop 37).take 6 = ["לא", "אמר", "כלום", "שאין", "הקדש", "לעבודת"]) ∧
     (designationForbids h false = false) := by
   refine ⟨by decide, ?_⟩
   cases h <;> decide
 
 theorem consequence (a : Bool) :
-    (inPassage «rava-bar-ulla» = true ∧
+    (inPassage «rabbah-bar-ulla» = true ∧
      (words.drop 48).take 6 = ["נהי", "דאיתסורי", "לא", "מיתסרא", "נוי", "מיהא"]) ∧
     (adornmentRemains false a = a) := by
   refine ⟨by decide, ?_⟩

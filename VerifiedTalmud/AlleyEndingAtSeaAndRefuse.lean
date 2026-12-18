@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 99b:17–19. The flags record a statement of permission and a statement of prohibition. Neither was given. Count one explanation for withholding permission and one for withholding prohibition. -/
 namespace Talmud.AlleyEndingAtSeaAndRefuse
@@ -15,20 +16,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yitzhak» then decide ((words.drop 7).take 1 = ["יצחק"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabi» then decide ((paragraph17.drop 21).take 2 = ["לפני", "רבי"]) else
+  false
+
 theorem textualCase (p f : Bool) :
-    (inPassage «ravin-b-rav-adda» = true ∧
+    (participant «rabi» = true) ∧
+    ((inPassage «ravin-b-rav-adda» = true ∧
      inPassage «rabbi-yitzhak» = true ∧
      (words.drop 23).take 7 = ["ולא", "אמר", "בו", "לא", "איסור", "ולא", "היתר"]) ∧
-    (ruled p f = false ↔ p = false ∧ f = false) := by
+    (ruled p f = false ↔ p = false ∧ f = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> cases f <;> decide
 
 theorem consequence (a b : Nat) :
-    (inPassage «ravin-b-rav-adda» = true ∧
+    (participant «rabi» = true) ∧
+    ((inPassage «ravin-b-rav-adda» = true ∧
      inPassage «rabbi-yitzhak» = true ∧
      (words.drop 30).take 4 = ["היתר", "לא", "אמר", "בו"] ∧
      (words.drop 41).take 4 = ["איסור", "לא", "אמר", "בו"]) ∧
-    (a = 1 → b = 1 → a + b = 2) := by
+    (a = 1 → b = 1 → a + b = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

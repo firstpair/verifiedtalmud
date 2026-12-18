@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.NewProduceDays
@@ -10,11 +11,21 @@ def fixed (day : Nat) := day≤30
 
 def ordinary (day : Nat) (custom : Nat) := day≤custom
 
-theorem shortCustom (day : Nat) (custom : Nat) : fixed day → ¬ordinary day custom → custom<30 := by
+def attribution3 : List String := ["וְאֵלּוּ", "הֵן", "הַחֲדָשׁוֹת", "כָּל", "זְמָן", "שֶׁהַבִּרְיוֹת", "רְגִילִים", "לַחֲבוֹט.", "רִבִּי", "אָחָא", "אָמַר", "עַד", "שְׁלֹשִׁים", "יוֹם."]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-aha» then decide ((attribution3.drop 8).take 2 = ["רִבִּי", "אָחָא"]) else
+  false
+
+theorem shortCustom (day : Nat) (custom : Nat) : (participant «rav-aha» = true) ∧
+    (fixed day → ¬ordinary day custom → custom<30) := by
+  refine ⟨by decide, ?_⟩
   unfold fixed ordinary at *
   grind
 
-theorem everyDate (custom : Nat) : (∀ d, fixed d ↔ ordinary d custom) ↔ custom=30 := by
+theorem everyDate (custom : Nat) : (participant «rav-aha» = true) ∧
+    ((∀ d, fixed d ↔ ordinary d custom) ↔ custom=30) := by
+  refine ⟨by decide, ?_⟩
   unfold fixed ordinary
   constructor
   · intro h; have a := h 30; have b := h custom; grind

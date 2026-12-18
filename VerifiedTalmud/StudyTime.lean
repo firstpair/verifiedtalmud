@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -22,9 +23,21 @@ def window (late closed : Bool) (age : Nat) :=
 def advice (speaker hearer : Person) (late closed : Bool) (age : Nat) :=
   speaker = «rava» ∧ hearer = «rabbi-natan-bar-ami» ∧ window late closed age
 
+def attribution1 : List String := ["הוה", "אמינא", "לשטן", "גירא", "בעיניך", "א\"ל", "רבא", "לר'", "נתן", "בר", "אמי", "אדידך", "על", "צוארי", "דבריך", "משיתסר", "ועד", "עשרים", "ותרתי", "ואמרי", "לה", "מתמני", "סרי", "עד", "עשרים", "וארבעה"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-chisda» then decide ((attribution1.drop 0).take 2 = ["הוה", "אמינא"]) else
+  if p = «satan» then decide ((attribution1.drop 2).take 1 = ["לשטן"]) else
+  false
+
 theorem secure_ages (age : Nat) :
-    (∀ late closed, advice «rava» «rabbi-natan-bar-ami» late closed age) ↔
-      18 ≤ age ∧ age < 22 := by
+    (participant «rav-chisda» = true ∧
+     participant «satan» = true) ∧
+    (¬ ∃ late closed, advice «rava» «rabbi-natan-bar-ami» late closed 14) ∧
+        ((∀ late closed, advice «rava» «rabbi-natan-bar-ami» late closed age) ↔
+      18 ≤ age ∧ age < 22) := by
+  refine ⟨by decide, ?_⟩
+  refine ⟨by simp [advice, window, Bool.exists_bool], ?_⟩
   simp [advice, window, Bool.forall_bool]
   omega
 

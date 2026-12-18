@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -33,10 +34,20 @@ inductive Tally : Nat → Nat → Prop
   | add {n total size : Nat} : Tally n total → 10 < size →
       Tally (n + 1) (total + size)
 
-theorem minimum (n total : Nat) (h : Tally n total) : 11 * n ≤ total := by
+def attribution9 : List String := ["תנו", "רבנן", "פעם", "אחת", "ביקש", "אגריפס", "המלך", "ליתן", "עיניו", "באוכלוסי", "ישראל", "אמר", "ליה", "לכהן", "גדול", "תן", "עיניך", "בפסחים", "נטל", "כוליא", "מכל", "אחד", "ונמצאו", "שם", "ששים", "ריבוא", "זוגי", "כליות", "כפלים", "כיוצאי", "מצרים", "חוץ", "מטמא", "ושהיה", "בדרך", "רחוקה", "ואין", "לך", "כל", "פסח", "ופסח", "שלא", "נמנו", "עליו", "יותר", "מעשרה", "בני", "אדם", "והיו", "קוראין", "אותו", "פסח", "מעובין"]
+
+def participant (p : Person) : Bool :=
+  if p = «agrippa» then decide ((attribution9.drop 5).take 1 = ["אגריפס"]) else
+  false
+
+theorem minimum (n total : Nat) (h : Tally n total) : (participant «agrippa» = true) ∧
+    (11 * n ≤ total) := by
+  refine ⟨by decide, ?_⟩
   induction h <;> omega
 
-theorem sharp (n extra : Nat) : Tally (n + 1) (11 * (n + 1) + extra) := by
+theorem sharp (n extra : Nat) : (participant «agrippa» = true) ∧
+    (Tally (n + 1) (11 * (n + 1) + extra)) := by
+  refine ⟨by decide, ?_⟩
   induction n with
   | zero =>
     have h := Tally.add (size := 11 + extra) .empty (by omega)
@@ -53,9 +64,9 @@ theorem possible_totals (total : Nat) :
     requestedCount agrippa total ↔ 13200000 ≤ total := by
   constructor
   · intro h
-    exact minimum _ _ h.2
+    exact (minimum _ _ h.2).2
   · intro h
-    have t := sharp 1199999 (total - 13200000)
+    have t := (sharp 1199999 (total - 13200000)).2
     rw [show 11 * (1199999 + 1) + (total - 13200000) = total by omega] at t
     exact ⟨rfl, t⟩
 

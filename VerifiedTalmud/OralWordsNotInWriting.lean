@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 14b:2–3. The second flag marks study from written halakhot. Oral words may not be said from writing and written words may not be said by heart. Rabbi Yehuda bar Naḥmani, who expounds it, has no catalog entry. -/
+/-! 14b:2–3. The second flag marks study from written halakhot. Oral words may not be said from writing and written words may not be said by heart. -/
 namespace Talmud.OralWordsNotInWriting
 open Catalog
 
@@ -15,19 +16,34 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 17).take 2 = ["יוחנן", "כותבי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-chiyya-b-abba» then decide ((paragraph2.drop 13).take 3 = ["חייא", "בר", "אבא"]) else
+  if p = «rabbi-yehuda-bar-nahmani-interpreter» then decide ((paragraph3.drop 2).take 3 = ["יהודה", "בר", "נחמני"]) else
+  if p = «rabbi-shimon-b-lakish» then decide ((paragraph3.drop 6).take 1 = ["דר\"ל"]) else
+  false
+
 theorem textualCase (w : Bool) :
-    (inPassage «rabbi-abba-b-r-hiyya-b-abba» = true ∧
+    (participant «rabbi-chiyya-b-abba» = true ∧
+     participant «rabbi-yehuda-bar-nahmani-interpreter» = true ∧
+     participant «rabbi-shimon-b-lakish» = true) ∧
+    ((inPassage «rabbi-abba-b-r-hiyya-b-abba» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 18).take 9 = ["כותבי", "הלכות", "כשורף", "התורה", "והלמד", "מהן", "אינו", "נוטל", "שכר"]) ∧
-    (rewarded true w = true ↔ w = false) := by
+    (rewarded true w = true ↔ w = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> decide
 
 theorem consequence (o w : Bool) :
-    (inPassage «rabbi-abba-b-r-hiyya-b-abba» = true ∧
+    (participant «rabbi-chiyya-b-abba» = true ∧
+     participant «rabbi-yehuda-bar-nahmani-interpreter» = true ∧
+     participant «rabbi-shimon-b-lakish» = true) ∧
+    ((inPassage «rabbi-abba-b-r-hiyya-b-abba» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 58).take 8 = ["דברים", "שעל", "פה", "אי", "אתה", "רשאי", "לאומרן", "בכתב"]) ∧
-    (permitted o w = true ↔ o ≠ w) := by
+    (permitted o w = true ↔ o ≠ w)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases o <;> cases w <;> decide
 

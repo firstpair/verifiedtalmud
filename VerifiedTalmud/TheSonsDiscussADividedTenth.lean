@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 23b:23. The three words after the encounter verb identify the sons of Rabbi Hiyya collectively. The father supplies their patronymic. Kahana is the visitor. The two words after the speech introduction describe a divided tenth. The page ends before giving a disposition of the portions. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 23b:23. The three words after the encounter verb identify the sons of Rabbi Hiyya collectively. The father supplies their patronymic. Kahana is the visitor, and the sons ask him about the divided measure. The exchange continues on 24a. The two words after the speech introduction describe a divided tenth. The page ends before giving a disposition of the portions. -/
 namespace Talmud.TheSonsDiscussADividedTenth
 open Catalog
 
@@ -11,10 +12,14 @@ abbrev subject104 := words.drop 10
 
 def inPassage (p : Person) : Bool :=
   if p = «rabbi-chiyya» then decide ((words.drop 6).take 2 = ["רבי", "חייא"]) else
+  if p = «rav-kahana-unspecified-bavli» then decide ((words.drop 2).take 2 = ["רב", "כהנא"]) else
+  if p = «sons-of-hiyya-menachot» then decide ((words.drop 5).take 1 = ["לבני"]) else
   false
 
 theorem textualCase  :
-    (inPassage «rabbi-chiyya» = true ∧
+    (inPassage «rav-kahana-unspecified-bavli» = true ∧
+     inPassage «sons-of-hiyya-menachot» = true ∧
+     inPassage «rabbi-chiyya» = true ∧
      (words.drop 0).take 5 = ["כי", "סליק", "רב", "כהנא", "אשכחינהו"] ∧
      (words.drop 5).take 5 = ["לבני", "רבי", "חייא", "דיתבי", "וקאמרי"]) ∧
     (encounter ++ speakers = words.take 8 ∧ speakers.length = 3) := by

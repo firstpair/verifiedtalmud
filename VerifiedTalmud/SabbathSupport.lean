@@ -10,29 +10,35 @@ namespace Talmud.SabbathSupport
 open Catalog SabbathPortions WeeklyMeals
 
 theorem same_counts (v : Sabbath) (n : Nat) :
-    requiresMeals (speaker v) n ↔ n = required v := by
+    (speaker .four = some «rabbi-hidqa») ∧
+    (requiresMeals (speaker v) n ↔ n = required v) := by
+  refine ⟨by rfl, ?_⟩
   rw [alternatives]; cases v <;> simp [speaker,required]
 
 def week (p : Option Person) (stock friday after : Nat) :=
   friday ≤ 1 ∧ after ≤ 1 ∧ ∃ n, requiresMeals p n ∧ 12+n ≤ stock+friday+after
 
 theorem ledger (v : Sabbath) (stock f a : Nat) :
-    week (speaker v) stock f a ↔ f ≤ 1 ∧ a ≤ 1 ∧ 12+required v ≤ stock+f+a := by
-  simp [week,same_counts]
+    (speaker .four = some «rabbi-hidqa») ∧
+    (week (speaker v) stock f a ↔ f ≤ 1 ∧ a ≤ 1 ∧ 12+required v ≤ stock+f+a) := by
+  refine ⟨by rfl, ?_⟩
+  simp [week,(same_counts v _).2]
 
 theorem both_transfers (f a : Nat) :
     week (some «rabbi-hidqa») 14 f a ↔ f = 1 ∧ a = 1 := by
-  rw [show some «rabbi-hidqa» = speaker .four from rfl,ledger]
+  rw [show some «rabbi-hidqa» = speaker .four from rfl,(ledger .four _ _ _).2]
   simp [required]; omega
 
 theorem preserve_friday (v : Sabbath) (a : Nat) :
-    week (speaker v) 14 0 a ↔ v = .three ∧ a = 1 := by
-  rw [ledger]; cases v <;> simp [required] <;> omega
+    (speaker .four = some «rabbi-hidqa») ∧
+    (week (speaker v) 14 0 a ↔ v = .three ∧ a = 1) := by
+  refine ⟨by rfl, ?_⟩
+  rw [(ledger v _ _ _).2]; cases v <;> simp [required] <;> omega
 
 theorem extra (n : Nat) :
     (∃ a, week (some «rabbi-hidqa») n 0 a) ↔ 15 ≤ n := by
   rw [show some «rabbi-hidqa» = speaker .four from rfl]
-  simp only [ledger,required]
+  simp only [(ledger .four _ _ _).2,required]
   constructor
   · rintro ⟨a,h⟩; omega
   · intro h; exact ⟨1,by omega⟩
@@ -45,7 +51,7 @@ theorem fallback (n : Nat) :
 
 theorem home_guest (s : Scale) (v : Sabbath) :
     week (speaker v) (meals s) 0 0 ↔ s = .half ∨ s = .small := by
-  rw [ledger,← viable s v]
+  rw [(ledger v _ _ _).2,← (viable s v).2]
   simp [WeeklyMeals.fits]
   constructor
   · intro h; exact ⟨meals s - (12 + required v),by omega⟩

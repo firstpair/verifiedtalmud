@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 31b:1–2. Compare the elevation of Tiberias with that of any other station of the Sanhedrin. He counts six exiles against six expressions of lowering in the verse. Rabbi Elazar beside Rabbi Yoḥanan is taken as ben Pedat. -/
 namespace Talmud.SixExilesAndTiberias
@@ -14,20 +15,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 49).take 1 = ["יוחנן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «isaiah» then decide ((paragraph1.drop 20).take 3 = ["(ישעיהו", "כט,", "ד)"]) else
+  false
+
 theorem textualCase (tiberias other : Nat) :
-    (inPassage «rabbi-elazar-b-pedat» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 16).take 3 = ["וטבריא", "עמוקה", "מכולן"]) ∧
-    (tiberias < other → ¬ other ≤ tiberias) := by
+    (tiberias < other → ¬ other ≤ tiberias)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (exiles expressions : Nat) :
-    (inPassage «rabbi-elazar-b-pedat» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 29).take 2 = ["שש", "גלות"] ∧
      (words.drop 50).take 3 = ["ומשם", "עתידין", "ליגאל"]) ∧
-    (exiles = 6 → expressions = 6 → exiles = expressions) := by
+    (exiles = 6 → expressions = 6 → exiles = expressions)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

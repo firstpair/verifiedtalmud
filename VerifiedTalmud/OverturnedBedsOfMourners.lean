@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 3:1:9. The flags mark sitting on the ground itself and sitting on something close to it. The verse says “towards the ground,” the second only: an overturned couch. The flags mark sleeping on an overturned bed and waking at night. Both versions reported by Rebbi Jonah and Rebbi Yose have him wake and remember that he is a mourner. Rebbi Yose is taken as rabbi-yose-b-zevida by the project’s assumed identification. -/
 namespace Talmud.OverturnedBedsOfMourners
@@ -17,27 +18,36 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-shimon-b-lakish» then decide ((words.drop 59).take 5 = ["רִבִּי", "שְׁמְעוֹן", "בֶּן", "לָקִישׁ", "חַד"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «book-of-job» then decide ((words.drop 7).take 4 = ["יוֹחָנָן", "וַיֵּשְׁבוּ", "אִתּוֹ", "לָאָרֶץ."]) else
+  false
+
 theorem textualCase (g n : Bool) :
-    (inPassage «rebbi-crispus» = true ∧
+    (participant «book-of-job» = true) ∧
+    ((inPassage «rebbi-crispus» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «bar-kappara» = true ∧
      inPassage «rabbi-yonah» = true ∧
      inPassage «rabbi-yose-b-zevida» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      (words.drop 11).take 9 = ["עַל", "הָאָרֶץ", "אֵין", "כְּתִיב", "כָּאן", "אֶלָּא", "וַיֵּשְׁבוּ", "אִתּוֹ", "לָאָרֶץ."]) ∧
-    (nearGround g n = true ↔ g = false ∧ n = true) := by
+    (nearGround g n = true ↔ g = false ∧ n = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases g <;> cases n <;> decide
 
 theorem consequence (s w : Bool) :
-    (inPassage «rebbi-crispus» = true ∧
+    (participant «book-of-job» = true) ∧
+    ((inPassage «rebbi-crispus» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «bar-kappara» = true ∧
      inPassage «rabbi-yonah» = true ∧
      inPassage «rabbi-yose-b-zevida» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      (words.drop 71).take 6 = ["שֶׁיְּהֵא", "נוֹעֵר", "בַּלַּיְלָה", "וְנִזְכַּר", "שֶׁהוּא", "אָבֵל."]) ∧
-    (reminded s w = true ↔ s = true ∧ w = true) := by
+    (reminded s w = true ↔ s = true ∧ w = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> cases w <;> decide
 

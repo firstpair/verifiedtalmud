@@ -18,25 +18,34 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 5).take 1 = ["יוחנן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-kahana-unspecified-bavli» then decide ((paragraph9.drop 30).take 2 = ["לרב", "כהנא"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «mar-b-rabbana» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «mar-b-rabbana» = true ∧
      inPassage «rav-nahman-b-yitzhak» = true ∧
      inPassage «rav-ashi» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 44).take 10 = ["סיים", "דימיניה", "ולא", "קטר", "וסיים", "דשמאליה", "וקטר", "והדר", "קטר", "דימיניה"]) ∧
-    (order.length = 4 ∧ order.head? = some 0 ∧ order.getLast? = some 0) := by
+    (order.length = 4 ∧ order.head? = some 0 ∧ order.getLast? = some 0)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «mar-b-rabbana» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «mar-b-rabbana» = true ∧
      inPassage «rav-nahman-b-yitzhak» = true ∧
      inPassage «rav-ashi» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 33).take 5 = ["ירא", "שמים", "יוצא", "ידי", "שתיהן"]) ∧
-    (order.count 0 = 2 ∧ order.count 1 = 2) := by
+    (order.count 0 = 2 ∧ order.count 1 = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

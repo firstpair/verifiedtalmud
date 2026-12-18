@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 4:7:2. The flag says a fig shares the color of the one that fell in. This is the reason reported for Rabbi Eliezer. The fallen fig is black, so black figs share its color and white ones do not. -/
 namespace Talmud.BlackFigsAmongWhite
@@ -12,19 +13,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-eliezer-b-hyrcanus» then decide ((words.drop 8).take 1 = ["אֱלִיעֶזֶר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-assi» then decide ((words.drop 1).take 2 = ["רִבִּי", "אִיסִּי"]) else
+  false
+
 theorem textualCase (s : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-assi» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      (words.drop 14).take 3 = ["אוֹכֵל", "אֶת", "הַלְּבָנוֹת."]) ∧
-    (mayEat s = true ↔ s = false) := by
+    (mayEat s = true ↔ s = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem consequence (x : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-assi» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      (words.drop 9).take 5 = ["תְּאֵינִים", "שְׁחוֹרוֹת", "שֶׁנָּפְלוּ", "לְתוֹךְ", "הַלְּבָנוֹת"]) ∧
-    (mayEat true = false ∧ mayEat false = true) := by
+    (mayEat true = false ∧ mayEat false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases x <;> decide
 

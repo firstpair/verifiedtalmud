@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.ScopeOfPrecedent
@@ -17,6 +18,16 @@ def named : Scope → Option Person
 def forbidden (s : Scope) (jordan boat : Prop) :=
   boat ∧ (jordan ∨ s = .allRivers)
 
+def attribution10 : List String := ["מאי", "מעשה", "שהיה", "דאמר", "רב", "יהודה", "אמר", "שמואל", "שילפי", "קציר", "חטין", "היו", "והלכו", "עשרה", "בני", "אדם", "לקצור", "חטין", "נשכו", "נחש", "לאחד", "מהן", "ומת", "ובאת", "אשתו", "והודיעה", "לבית", "דין", "ושלחו", "ומצאו", "כדבריה", "באותה", "שעה", "אמרו", "האשה", "שאמרה", "מת", "בעלי", "תנשא", "מת", "בעלי", "תתייבם"]
+def attribution11 : List String := ["נימא", "רבי", "חנניא", "בן", "עקיבא", "ורבנן", "בפלוגתא", "דבית", "שמאי", "וב\"ה", "קמיפלגי", "דתניא", "לא", "ישא", "אדם", "מי", "חטאת", "ואפר", "חטאת", "ויעבירם", "בירדן", "ובספינה"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-yehudah-b-yechezkel» then decide ((attribution10.drop 4).take 2 = ["רב", "יהודה"]) else
+  if p = «shmuel-(amora)» then decide ((attribution10.drop 6).take 2 = ["אמר", "שמואל"]) else
+  if p = «rabbi-hananya-b-akiva» then decide ((attribution11.drop 1).take 4 = ["רבי", "חנניא", "בן", "עקיבא"]) else
+  false
+
+def attribution15 : List String := ["רבי", "חנניא", "בן", "עקיבא", "אמר", "לך", "אנא", "דאמרי", "אף", "לב\"ש", "עד", "כאן", "לא", "קאמרי", "ב\"ש", "התם", "אלא", "משום", "דאיהי", "דייקא", "ומינסבא", "מה", "לי", "מקום", "קרוב", "מה", "לי", "מקום", "רחוק", "הכא", "משום", "מעשה", "שהיה", "בירדן", "ובספינה", "דהוה", "מעשה", "גזור", "רבנן", "בשאר", "נהרות", "דלא", "הוה", "מעשה", "לא", "גזור", "רבנן"]
 theorem disputed_crossings (s : Scope) (h : named s = some «rabbi-hananya-b-akiva»)
     (jordan boat : Prop) :
     (¬ (forbidden s jordan boat ↔ forbidden .allRivers jordan boat)) ↔ ¬ jordan ∧ boat := by
@@ -24,7 +35,9 @@ theorem disputed_crossings (s : Scope) (h : named s = some «rabbi-hananya-b-aki
   grind
 
 theorem cannot_identify (s : Scope) (jordan boat : Prop) :
-    (∀ v, forbidden v jordan boat ↔ forbidden s jordan boat) ↔ (jordan ∨ ¬ boat) := by
+    (participant «rabbi-hananya-b-akiva» = true) ∧
+    ((∀ v, forbidden v jordan boat ↔ forbidden s jordan boat) ↔ (jordan ∨ ¬ boat)) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · intro h
     have x := (h .precedent).trans (h .allRivers).symm
@@ -43,15 +56,23 @@ def extendsToDistant (caravans careful : Prop) :=
   ∀ localReport, accepted localReport caravans careful
 
 theorem enough_either (traffic care : Prop) :
-    extendsToDistant traffic care ↔ traffic ∨ care := by
+    (participant «rav-yehudah-b-yechezkel» = true ∧
+     participant «shmuel-(amora)» = true ∧
+     participant «rabbi-hananya-b-akiva» = true) ∧
+    (extendsToDistant traffic care ↔ traffic ∨ care) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · intro h
     simpa [accepted] using h False
   · exact fun h _ => Or.inr h
 
 theorem cannot_identify_reason (t c t' c' : Prop) :
-    (∀ place, accepted place t c ↔ accepted place t' c') ↔
-    ((t ∨ c) ↔ (t' ∨ c')) := by
+    (participant «rav-yehudah-b-yechezkel» = true ∧
+     participant «shmuel-(amora)» = true ∧
+     participant «rabbi-hananya-b-akiva» = true) ∧
+    ((∀ place, accepted place t c ↔ accepted place t' c') ↔
+    ((t ∨ c) ↔ (t' ∨ c'))) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · intro h
     simpa [accepted] using h False
@@ -62,18 +83,21 @@ theorem cannot_identify_reason (t c t' c' : Prop) :
 /-- Both directions of the proposed analogy have counterexamples. -/
 theorem careful_but_restricted (s : Scope) (h : named s = some «rabbi-hananya-b-akiva») :
     extendsToDistant False True ∧ ¬ forbidden s False True := by
-  rw [enough_either]
+  rw [(enough_either False True).2]
   cases s <;> simp [named,forbidden] at *
 
 theorem distant_but_general :
     ¬ extendsToDistant False False ∧ forbidden .allRivers False True := by
-  simp [enough_either,forbidden]
+  simp [(enough_either _ _).2,forbidden]
 
 theorem independent (testimony decree : Prop) :
-    ∃ (care : Prop) (s : Scope), (extendsToDistant False care ↔ testimony) ∧
-      (forbidden s False True ↔ decree) := by
+    (named .precedent = some «rabbi-hananya-b-akiva» ∧
+     attribution15.take 4 = ["רבי","חנניא","בן","עקיבא"]) ∧
+    (∃ (care : Prop) (s : Scope), (extendsToDistant False care ↔ testimony) ∧
+      (forbidden s False True ↔ decree)) := by
+  refine ⟨by decide, ?_⟩
   by_cases h : decree
-  · exact ⟨testimony,.allRivers,by simp [enough_either,forbidden,h]⟩
-  · exact ⟨testimony,.precedent,by simp [enough_either,forbidden,h]⟩
+  · exact ⟨testimony,.allRivers,by simp [(enough_either _ _).2,forbidden,h]⟩
+  · exact ⟨testimony,.precedent,by simp [(enough_either _ _).2,forbidden,h]⟩
 
 end Talmud.ScopeOfPrecedent

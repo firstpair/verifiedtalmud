@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 107b:14–16. The first flag marks trees on the bank, the second trees within the width of the pullers’ shoulders. Rav Natan bar Hoshaya cut sixteen cubits and was beaten by the people of Mashronya. The first flag marks that the others cut theirs, the second his own forest. The neighbouring forest belonged to Parzak, the general, who has no catalog entry. -/
+/-! 107b:14–16. The first flag marks trees on the bank, the second trees within the width of the pullers’ shoulders. Rav Natan bar Hoshaya cut sixteen cubits and was beaten by the people of Mashronya. The first flag marks that the others cut theirs, the second his own forest. -/
 namespace Talmud.ShoulderWidthOfTheBoatPullers
 open Catalog
 
@@ -18,23 +19,35 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-shimon-b-lakish» then decide ((words.drop 72).take 3 = ["ואמר", "ריש", "לקיש"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «zephaniah» then decide ((paragraph15.drop 26).take 1 = ["(צפניה"]) else
+  if p = «parzak-the-vizier» then decide ((paragraph16.drop 3).take 2 = ["פרזק", "רופילא"]) else
+  false
+
 theorem textualCase (w : Bool) :
-    (inPassage «rabbi-ammi» = true ∧
+    (participant «zephaniah» = true ∧
+     participant «parzak-the-vizier» = true) ∧
+    ((inPassage «rabbi-ammi» = true ∧
      inPassage «rebbi-nathan-b-hoshaiah» = true ∧
      inPassage «rabbah-b-rav-huna» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      (words.drop 3).take 7 = ["מלא", "כתפי", "נגדי", "בתרי", "עברי", "נהרא", "קוצו"]) ∧
-    (mustCut true w = w) := by
+    (mustCut true w = w)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> decide
 
 theorem consequence (c : Bool) :
-    (inPassage «rabbi-ammi» = true ∧
+    (participant «zephaniah» = true ∧
+     participant «parzak-the-vizier» = true) ∧
+    ((inPassage «rabbi-ammi» = true ∧
      inPassage «rebbi-nathan-b-hoshaiah» = true ∧
      inPassage «rabbah-b-rav-huna» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      (words.drop 88).take 3 = ["אי", "קייצו", "קייצנא"]) ∧
-    (cutsOwnForest c true = c) := by
+    (cutsOwnForest c true = c)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -33,7 +34,17 @@ def contested (reporter : Person) (b : Booth) : Prop :=
      (reporter = «rav-huna» ∧ b.side ≤ b.four) ∨
      (reporter = «rav-hanan-b-rabbah» ∧ b.side = b.minimum))
 
-private theorem walls (b : Booth) :
+private def attribution5 : List String := ["כמאן", "אזלא", "הא", "דאמר", "ר'", "יאשיה", "אמר", "רב", "מחלוקת", "בשאין", "דפנות", "מגיעות", "לסכך", "אבל", "דפנות", "מגיעות", "לסכך", "אפילו", "למעלה", "מעשרים", "אמה", "כשרה", "כמאן"]
+def attribution6 : List String := ["כרבה", "דאמר", "משום", "דלא", "שלטא", "בה", "עינא", "וכיון", "דדפנות", "מגיעות", "לסכך", "משלט", "שלטא", "בה", "עינא"]
+def attribution8 : List String := ["כרבי", "זירא", "דאמר", "משום", "צל", "הוא", "וכיון", "דרויחא", "איכא", "צל", "סוכה"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav» then decide ((attribution5.drop 6).take 2 = ["אמר", "רב"]) else
+  if p = «rabbah-b-nachmani» then decide ((attribution6.drop 0).take 1 = ["כרבה"]) else
+  if p = «rav-zera» then decide ((attribution8.drop 0).take 2 = ["כרבי", "זירא"]) else
+  false
+
+theorem walls (b : Booth) :
     contested «rabbi-yoshiah» b ↔
     5 * b.four < b.height ∧ b.reachesRoof = false := by
   simp [contested, «rabbi-yoshiah», «rav-huna», «rav-hanan-b-rabbah»]
@@ -61,26 +72,38 @@ theorem separating_band (b : Booth) :
   omega
 
 theorem all_dispute (b : Booth) :
-    (contested «rabbi-yoshiah» b ∧ contested «rav-huna» b ∧
+    (participant «rav» = true ∧
+     participant «rabbah-b-nachmani» = true ∧
+     participant «rav-zera» = true) ∧
+    ((contested «rabbi-yoshiah» b ∧ contested «rav-huna» b ∧
       contested «rav-hanan-b-rabbah» b) ↔
-    5 * b.four < b.height ∧ b.reachesRoof = false ∧ b.side = b.minimum := by
+    5 * b.four < b.height ∧ b.reachesRoof = false ∧ b.side = b.minimum) := by
+  refine ⟨by decide, ?_⟩
   rw [walls, huna, hanan]
   have := b.smaller
   grind
 
 theorem none_dispute (b : Booth) (tall : 5 * b.four < b.height) :
-    (¬ contested «rabbi-yoshiah» b ∧ ¬ contested «rav-huna» b ∧
+    (participant «rav» = true ∧
+     participant «rabbah-b-nachmani» = true ∧
+     participant «rav-zera» = true) ∧
+    ((¬ contested «rabbi-yoshiah» b ∧ ¬ contested «rav-huna» b ∧
       ¬ contested «rav-hanan-b-rabbah» b) ↔
-    b.reachesRoof = true ∧ b.four < b.side := by
+    b.reachesRoof = true ∧ b.four < b.side) := by
+  refine ⟨by decide, ?_⟩
   rw [walls, huna, hanan]
   have := b.smaller
   cases h : b.reachesRoof <;> simp [tall] <;> omega
 
 theorem dimensions_insufficient (b : Booth) (tall : 5 * b.four < b.height) :
-    contested «rabbi-yoshiah» { b with reachesRoof := false } ∧
+    (participant «rav» = true ∧
+     participant «rabbah-b-nachmani» = true ∧
+     participant «rav-zera» = true) ∧
+    (contested «rabbi-yoshiah» { b with reachesRoof := false } ∧
     ¬ contested «rabbi-yoshiah» { b with reachesRoof := true } ∧
     (contested «rav-huna» { b with reachesRoof := false } ↔
-     contested «rav-huna» { b with reachesRoof := true }) := by
+     contested «rav-huna» { b with reachesRoof := true })) := by
+  refine ⟨by decide, ?_⟩
   simp [walls, huna, tall]
 
 /-- SOURCE: a different question in 3a. Rabbi Yehuda HaNasi's four

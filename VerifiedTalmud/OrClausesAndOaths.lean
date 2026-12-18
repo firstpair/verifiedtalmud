@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 33b:12–14. The flags record that the passage involves an oath and a priest. The murderer’s passage lacks an oath and that of the suspected wife involves a priest. A true flag marks a monetary claim. The speaker’s name is abbreviated in this text and is not modeled. -/
+/-! 33b:12–14. The flags record that the passage involves an oath and a priest. The murderer’s passage lacks an oath and that of the suspected wife involves a priest. A true flag marks a monetary claim. The abbreviation refers to Rabbi Akiva. -/
 namespace Talmud.OrClausesAndOaths
 open Catalog
 
@@ -10,15 +11,24 @@ def paragraph14 : List String := ["ר\"ע", "אומר", "(ויקרא", "ה,", "�
 def words : List String := paragraph12 ++ paragraph13 ++ paragraph14
 abbrev comparable (oath priest : Bool) := oath && !priest
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-akiva» then decide ((paragraph14.drop 0).take 1 = ["ר\"ע"]) else
+  false
+
 theorem textualCase (o p : Bool) :
-    ((words.drop 15).take 8 = ["דנין", "אואין", "שיש", "עמהן", "שבועה", "ואין", "עמהן", "כהן"]) ∧
-    (comparable o p = true ↔ o = true ∧ p = false) := by
+    (participant «rabbi-akiva» = true) ∧
+    (((words.drop 15).take 8 = ["דנין", "אואין", "שיש", "עמהן", "שבועה", "ואין", "עמהן", "כהן"]) ∧
+    (comparable o p = true ↔ o = true ∧ p = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases o <;> cases p <;> decide
 
 theorem consequence (m : Bool) :
-    ((words.drop 68).take 3 = ["תבעו", "ממון", "חייב"]) ∧
-    ((fun (money : Bool) => money) m = true ↔ m = true) := by
+    (participant «rabbi-akiva» = true) ∧
+    (((words.drop 68).take 3 = ["תבעו", "ממון", "חייב"]) ∧
+    ((fun (money : Bool) => money) m = true ↔ m = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases m <;> decide
 

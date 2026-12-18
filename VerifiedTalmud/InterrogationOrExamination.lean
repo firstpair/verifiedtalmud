@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 41b:5–7. The first flag marks an interrogation question and the second a witness who says he does not know. Rami bar Ḥama puts the difficulty to Rav Kahana and Rav Safra. Rav Kahana is left unlinked because several sages bear that name. Testimony stands only if it can still be shown to be conspiratory. An unanswered interrogation removes the time and place, so it cannot be refuted; an unanswered examination does not. -/
+/-! 41b:5–7. The first flag marks an interrogation question and the second a witness who says he does not know. Rami bar Ḥama puts the difficulty to Rav Kahana and Rav Safra. Testimony stands only if it can still be shown to be conspiratory. An unanswered interrogation removes the time and place, so it cannot be refuted; an unanswered examination does not. -/
 namespace Talmud.InterrogationOrExamination
 open Catalog
 
@@ -16,21 +17,33 @@ def inPassage (p : Person) : Bool :=
   if p = «rami-b-hama» then decide ((words.drop 10).take 3 = ["רמי", "בר", "חמא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-kahana-unspecified-bavli» then decide ((paragraph5.drop 0).take 2 = ["רב", "כהנא"]) else
+  if p = «rabbah-b-nachmani» then decide ((paragraph5.drop 6).take 2 = ["בי", "רבה"]) else
+  false
+
 theorem textualCase (i u : Bool) :
-    (inPassage «rav-safra» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true ∧
+     participant «rabbah-b-nachmani» = true) ∧
+    ((inPassage «rav-safra» = true ∧
      inPassage «rami-b-hama» = true ∧
      (words.drop 38).take 7 = ["חקירות", "אחד", "אומר", "איני", "יודע", "עדותן", "בטילה"] ∧
      (words.drop 63).take 6 = ["מאי", "שנא", "חקירות", "ומאי", "שנא", "בדיקות"]) ∧
-    (stands i u = false ↔ i = true ∧ u = true) := by
+    (stands i u = false ↔ i = true ∧ u = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases i <;> cases u <;> decide
 
 theorem consequence (u : Bool) :
-    (inPassage «rav-safra» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true ∧
+     participant «rabbah-b-nachmani» = true) ∧
+    ((inPassage «rav-safra» = true ∧
      inPassage «rami-b-hama» = true ∧
      (words.drop 79).take 7 = ["דהויא", "לה", "עדות", "שאי", "אתה", "יכול", "להזימה"] ∧
      (words.drop 94).take 5 = ["עדות", "שאתה", "יכול", "להזימה", "הוא"]) ∧
-    (refutable false u = true ∧ (refutable true u = true ↔ u = false)) := by
+    (refutable false u = true ∧ (refutable true u = true ↔ u = false))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases u <;> decide
 

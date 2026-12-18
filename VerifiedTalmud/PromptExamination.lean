@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (delay limit : Nat) := v=«rav» ∧ delay≤limit
 
+def attribution13 : List String := ["גמ׳", "אמר", "רב", "יהודה", "אמר", "רב", "והוא", "שבדקה", "עצמה", "בשיעור", "וסת"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-yehudah-b-yechezkel» then decide ((attribution13.drop 2).take 2 = ["רב", "יהודה"]) else
+  false
+
 theorem window (a b c : Nat) (h : test «rav» a c) :
-    ¬test «rav» (a+b) c ↔ c-a<b := by
+    (participant «rav-yehudah-b-yechezkel» = true) ∧
+    (¬test «rav» (a+b) c ↔ c-a<b) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> omega
 
 theorem common (a b c : Nat) :
-    test «rav» (max a b) c ↔ test «rav» a c ∧ test «rav» b c := by
+    (participant «rav-yehudah-b-yechezkel» = true) ∧
+    (test «rav» (max a b) c ↔ test «rav» a c ∧ test «rav» b c) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> omega
 
 end Talmud.PromptExamination

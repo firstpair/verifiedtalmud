@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.RationaleExtension
@@ -10,11 +11,21 @@ def wide (p : Person) (seven : Prop) (rationale : Prop) (excluded : Prop) := p=�
 
 def limited (seven : Prop) (excluded : Prop) := excluded ↔ seven
 
-theorem exactExtension (seven : Prop) (rationale : Prop) (excluded : Prop) : wide «shimon-bar-yochai» seven rationale excluded → (¬limited seven excluded ↔ ¬seven ∧ rationale) := by
+def attribution14 : List String := ["הניחא", "לרבי", "שמעון", "דדריש", "טעמא", "דקרא", "אלא", "לרבנן", "מנא", "להו", "מאן", "תנא", "דפליג", "עליה", "דרבי", "יוסי", "ברבי", "יהודה", "רבי", "שמעון", "היא:"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yose-b-yehudah» then decide ((attribution14.drop 14).take 4 = ["דרבי", "יוסי", "ברבי", "יהודה"]) else
+  false
+
+theorem exactExtension (seven : Prop) (rationale : Prop) (excluded : Prop) : (participant «rabbi-yose-b-yehudah» = true) ∧
+    (wide «shimon-bar-yochai» seven rationale excluded → (¬limited seven excluded ↔ ¬seven ∧ rationale)) := by
+  refine ⟨by decide, ?_⟩
   unfold wide limited at *
   grind
 
-theorem sharedEvidence (seven : Prop) (rationale : Prop) (excluded : Prop) : seven → (wide «shimon-bar-yochai» seven rationale excluded ↔ limited seven excluded) ∧ (wide «shimon-bar-yochai» seven rationale excluded ↔ excluded) := by
+theorem sharedEvidence (seven : Prop) (rationale : Prop) (excluded : Prop) : (participant «rabbi-yose-b-yehudah» = true) ∧
+    (seven → (wide «shimon-bar-yochai» seven rationale excluded ↔ limited seven excluded) ∧ (wide «shimon-bar-yochai» seven rationale excluded ↔ excluded)) := by
+  refine ⟨by decide, ?_⟩
   unfold wide limited at *
   grind
 

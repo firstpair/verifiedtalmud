@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 52a:20–22. The flags mark Torah-level impurity and the stringency of idolatry. Old Torah-level impurity returns. The flag marks the stringency of idolatry. He asks whether rabbinic impurity returns; if not, it returns only if idolatry’s impurity is treated as Torah-level (left unresolved). Rav Hamnuna is left unnamed under the project convention. -/
+/-! 52a:20–22. The flags mark Torah-level impurity and the stringency of idolatry. Old Torah-level impurity returns. The flag marks the stringency of idolatry. He asks whether rabbinic impurity returns; if not, it returns only if idolatry’s impurity is treated as Torah-level (left unresolved). -/
 namespace Talmud.HamnunaOnOldImpurityOfIdols
 open Catalog
 
@@ -10,15 +11,24 @@ def paragraph22 : List String := ["חדא", "מגו", "חדא", "קמיבעיא"
 def words : List String := paragraph20 ++ paragraph21 ++ paragraph22
 abbrev returns (torahLevel idolatryStringent : Bool) : Bool := torahLevel || idolatryStringent
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-hamnuna-unspecified-bavli» then decide ((paragraph20.drop 0).take 2 = ["רב", "המנונא"]) else
+  false
+
 theorem textualCase (i : Bool) :
-    ((words.drop 18).take 3 = ["יחזרו", "לטומאה", "ישנה"]) ∧
-    (returns true i = true) := by
+    (participant «rav-hamnuna-unspecified-bavli» = true) ∧
+    (((words.drop 18).take 3 = ["יחזרו", "לטומאה", "ישנה"]) ∧
+    (returns true i = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases i <;> decide
 
 theorem consequence (i : Bool) :
-    ((words.drop 24).take 10 = ["כי", "הדרא", "טומאה", "ה\"מ", "לטומאה", "דאורייתא", "אבל", "טומאה", "דרבנן", "לא"]) ∧
-    (returns false i = i) := by
+    (participant «rav-hamnuna-unspecified-bavli» = true) ∧
+    (((words.drop 24).take 10 = ["כי", "הדרא", "טומאה", "ה\"מ", "לטומאה", "דאורייתא", "אבל", "טומאה", "דרבנן", "לא"]) ∧
+    (returns false i = i)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases i <;> decide
 

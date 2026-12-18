@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 105a:2–4. The first flag marks kiddush as opposed to havdala, the second Rav Amram’s report of Rav’s words. The listeners first assumed that havdala is like kiddush. Rav Amram’s report removes that assumption. -/
 namespace Talmud.ShabbatFixesForKiddush
@@ -16,21 +17,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-amram» then decide ((words.drop 53).take 1 = ["עמרם"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-hamnuna-(i)» then decide ((paragraph2.drop 11).take 3 = ["רב", "המנונא", "סבא"]) else
+  false
+
 theorem textualCase (r : Bool) :
-    (inPassage «rav-chananiyah-b-shelemya» = true ∧
+    (participant «rav-hamnuna-(i)» = true) ∧
+    ((inPassage «rav-chananiyah-b-shelemya» = true ∧
      inPassage «rav» = true ∧
      inPassage «rav-amram» = true ∧
      (words.drop 33).take 8 = ["כשם", "שהשבת", "קובעת", "למעשר", "כך", "שבת", "קובעת", "לקידוש"]) ∧
-    (fixes true r = true) := by
+    (fixes true r = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 
 theorem consequence (r : Bool) :
-    (inPassage «rav-chananiyah-b-shelemya» = true ∧
+    (participant «rav-hamnuna-(i)» = true) ∧
+    ((inPassage «rav-chananiyah-b-shelemya» = true ∧
      inPassage «rav» = true ∧
      inPassage «rav-amram» = true ∧
      (words.drop 57).take 5 = ["לקידוש", "קובעת", "ולא", "להבדלה", "קובעת"]) ∧
-    (fixes false r = false ↔ r = true) := by
+    (fixes false r = false ↔ r = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 

@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 54a:17–18. The flags record cherubim on the ark and figures on the walls. With no ark, only the wall figures remain. Count the two verses about the wall carvings and the one about the attachment. Rabba bar Rav Sheila, who explains the last, has no catalog entry. -/
+/-! 54a:17–18. The flags record cherubim on the ark and figures on the walls. With no ark, only the wall figures remain. Count the two verses about the wall carvings and the one about the attachment. -/
 namespace Talmud.PaintedCherubimSecondTemple
 open Catalog
 
@@ -13,17 +14,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-aha-b-yaakov» then decide ((words.drop 1).take 3 = ["אחא", "בר", "יעקב"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabba-bar-sheila» then decide ((paragraph18.drop 13).take 4 = ["רבה", "בר", "רב", "שילא"]) else
+  false
+
 theorem textualCase (p : Bool) :
-    (inPassage «rav-aha-b-yaakov» = true ∧
+    (participant «rabba-bar-sheila» = true) ∧
+    ((inPassage «rav-aha-b-yaakov» = true ∧
      (words.drop 5).take 7 = ["לעולם", "במקדש", "שני", "וכרובים", "דצורתא", "הוו", "קיימי"]) ∧
-    (shown false p = true ↔ p = true) := by
+    (shown false p = true ↔ p = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 
 theorem consequence (a b : Nat) :
-    (inPassage «rav-aha-b-yaakov» = true ∧
+    (participant «rabba-bar-sheila» = true) ∧
+    ((inPassage «rav-aha-b-yaakov» = true ∧
      (words.drop 41).take 3 = ["כמער", "איש", "ולויות"]) ∧
-    (a = 2 → b = 1 → a + b = 3) := by
+    (a = 2 → b = 1 → a + b = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

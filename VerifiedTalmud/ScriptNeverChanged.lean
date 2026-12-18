@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 22a:5. Record the attribution as stated. The paragraph spells his name אליעזר. He is the last link named for this view of the script. -/
 namespace Talmud.ScriptNeverChanged
@@ -12,19 +13,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-elazar-hamodai» then decide ((words.drop 10).take 2 = ["אלעזר", "המודעי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-shimon-b-elazar» then decide ((words.drop 0).take 1 = ["רשב\"א"]) else
+  if p = «esther» then decide ((words.drop 33).take 1 = ["(אסתר"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-elazar-b-parta» = true ∧
+    (participant «rabbi-shimon-b-elazar» = true ∧
+     participant «esther» = true) ∧
+    ((inPassage «rabbi-elazar-b-parta» = true ∧
      inPassage «rabbi-elazar-hamodai» = true ∧
      (words.drop 7).take 5 = ["שאמר", "משום", "רבי", "אלעזר", "המודעי"]) ∧
-    (source «rabbi-elazar-b-parta» = some «rabbi-elazar-hamodai») := by
+    (source «rabbi-elazar-b-parta» = some «rabbi-elazar-hamodai»)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rabbi-elazar-b-parta» = true ∧
+    (participant «rabbi-shimon-b-elazar» = true ∧
+     participant «esther» = true) ∧
+    ((inPassage «rabbi-elazar-b-parta» = true ∧
      inPassage «rabbi-elazar-hamodai» = true ∧
      (words.drop 12).take 6 = ["כתב", "זה", "לא", "נשתנה", "כל", "עיקר"]) ∧
-    (source «rabbi-elazar-hamodai» = none ∧ source «rabbi-elazar-b-parta» ≠ source «rabbi-elazar-hamodai») := by
+    (source «rabbi-elazar-hamodai» = none ∧ source «rabbi-elazar-b-parta» ≠ source «rabbi-elazar-hamodai»)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

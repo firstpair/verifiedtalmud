@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 105b:2. A true flag marks a judge who depends on gifts. The expositor, Rav Naḥman bar Kohen, has no catalog entry. The king and the priest of the exposition differ only in dependence. -/
+/-! 105b:2. A true flag marks a judge who depends on gifts. The king and the priest of the exposition differ only in dependence. -/
 namespace Talmud.JudgeLikeKingOrPriest
 open Catalog
 
@@ -11,17 +12,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-dimi» then decide ((words.drop 3).take 1 = ["דימי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-nahman-b-kohen» then decide ((words.drop 6).take 4 = ["רב", "נחמן", "בר", "כהן"]) else
+  false
+
 theorem textualCase (n : Bool) :
-    (inPassage «rav-dimi» = true ∧
+    (participant «rav-nahman-b-kohen» = true) ∧
+    ((inPassage «rav-dimi» = true ∧
      (words.drop 22).take 9 = ["אם", "דומה", "דיין", "למלך", "שאינו", "צריך", "לכלום", "יעמיד", "ארץ"]) ∧
-    (establishes n = true ↔ n = false) := by
+    (establishes n = true ↔ n = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases n <;> decide
 
 theorem consequence (a b : Bool) :
-    (inPassage «rav-dimi» = true ∧
+    (participant «rav-nahman-b-kohen» = true) ∧
+    ((inPassage «rav-dimi» = true ∧
      (words.drop 31).take 7 = ["ואם", "דומה", "לכהן", "שמחזר", "על", "הגרנות", "יהרסנה"]) ∧
-    (establishes a ≠ establishes b ↔ a ≠ b) := by
+    (establishes a ≠ establishes b ↔ a ≠ b)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 

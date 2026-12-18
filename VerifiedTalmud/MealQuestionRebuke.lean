@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 3:1:20–21. The flags record whether the priests asked him about the priestly blessing and about the meal while a corpse was in the synagogue. The flag marks going to see a king. The story of Rabbi Ḥiyya bar Abba and Diocletian is the illustration. Other purposes are outside this model. -/
 namespace Talmud.MealQuestionRebuke
@@ -20,8 +21,14 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 74).take 1 = ["יוֹחָנָן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «king-david» then decide ((paragraph21.drop 37).take 2 = ["בֵּית", "דָּוִד"]) else
+  false
+
 theorem textualCase (a m : Bool) :
-    (inPassage «rabbi-abahu» = true ∧
+    (participant «king-david» = true) ∧
+    ((inPassage «rabbi-abahu» = true ∧
      inPassage «rabbi-yannai» = true ∧
      inPassage «diocletian» = true ∧
      inPassage «rabbi-chiyya-b-abba» = true ∧
@@ -29,12 +36,14 @@ theorem textualCase (a m : Bool) :
      inPassage «rabbi-yirmeyah» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 25).take 6 = ["עַל", "נְשִׂיאוּת", "כַּפַּיִם", "לָא", "שְׁאִילְתּוּן", "לִי"]) ∧
-    (rebuke a m = true ↔ a = false ∧ m = true) := by
+    (rebuke a m = true ↔ a = false ∧ m = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases m <;> decide
 
 theorem consequence (a b : Bool) :
-    (inPassage «rabbi-abahu» = true ∧
+    (participant «king-david» = true) ∧
+    ((inPassage «rabbi-abahu» = true ∧
      inPassage «rabbi-yannai» = true ∧
      inPassage «diocletian» = true ∧
      inPassage «rabbi-chiyya-b-abba» = true ∧
@@ -43,7 +52,8 @@ theorem consequence (a b : Bool) :
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 47).take 4 = ["מִטָּמֵא", "כֹהֵן", "לִרְאוֹת", "אֶת"] ∧
      (words.drop 85).take 3 = ["לְהַפְרִישׁ", "בֵּין", "מַלְכוּת"]) ∧
-    (mayDefile a = mayDefile b ↔ a = b) := by
+    (mayDefile a = mayDefile b ↔ a = b)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 10a:1–3. “Covered with blood” means they would lie in wait to kill. The first flag says the region is Gilead across the Jordan, the second that murderers are common there; together they explain the extra cities. Rabbi Elazar is the Amora, identification assumed from the plain name. Murderers are common in Shechem too, as Hosea says the band of priests murders on the way to Shechem. The first flag says the city is the middle one, the second that murderers are common there. -/
 namespace Talmud.AmbushersOfGileadAndShechem
@@ -16,19 +17,28 @@ def inPassage (p : Person) : Bool :=
   if p = «abaye» then decide ((words.drop 30).take 3 = ["אמר", "אביי", "בשכם"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «hoshea-(the-prophet)» then decide ((paragraph1.drop 1).take 1 = ["(הושע"]) else
+  false
+
 theorem textualCase (t : Bool) :
-    (inPassage «rabbi-elazar-b-pedat» = true ∧
+    (participant «hoshea-(the-prophet)» = true) ∧
+    ((inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «abaye» = true ∧
      (words.drop 10).take 3 = ["מאי", "עקובה", "מדם"]) ∧
-    (moreRefuge true true = true ∧ moreRefuge t false = false) := by
+    (moreRefuge true true = true ∧ moreRefuge t false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases t <;> decide
 
 theorem consequence (m : Bool) :
-    (inPassage «rabbi-elazar-b-pedat» = true ∧
+    (participant «hoshea-(the-prophet)» = true) ∧
+    ((inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «abaye» = true ∧
      (words.drop 32).take 4 = ["בשכם", "נמי", "שכיחי", "רוצחים"]) ∧
-    (nearRefuge true true = true ∧ nearRefuge m false = false) := by
+    (nearRefuge true true = true ∧ nearRefuge m false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases m <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.ChalitzahPanel
@@ -35,6 +36,13 @@ def evidence (voice : Option Person) (c : Panel) (valid : Prop) :=
 
 def fits (voice : Option Person) (count : Panel → Nat) (n : Nat) :=
   ∀ c v, evidence voice c v → (v ↔ n ≤ count c)
+
+def attribution9 : List String := ["רִבִּי", "בָּא", "רַב", "יְהוּדָה", "בְשֵׁם", "רַב.", "אִם", "יָבוֹא", "אֵלִיָּהוּ", "וְיֹאמַר", "שֶׁחוֹלְצִין", "בְּמַנְעָל", "שׁוֹמְעִין", "לוֹ.", "שֶׁאֵין", "חוֹלְצִין", "בְּסַנְדָּל", "אֵין", "שׁוֹמְעִין", "לוֹ.", "שֶׁהֲרֵי", "הָרַבִּים", "נָהֲגוּ", "לַחֲלוֹץ", "בְּסַנְדָּל.", "וְהַמִנְהָג", "מְבַטֵּל", "אֶת", "הַהֲלָכָה.", "רִבִּי", "זְעִירָה", "רִבִּי", "יִרְמְיָה", "בְשֵׁם", "רַב.", "אִם", "יָבוֹא", "אֵלִיָּהוּ", "וְיֹאמַר", "שֶׁאֵין", "חוֹלְצִין", "בְּמַנְעָל", "שׁוֹמְעִין", "לוֹ.", "שֶׁאֵין", "חוֹלְצִין", "בְּסַנְדָּל", "אֵין", "שׁוֹמְעִין", "לוֹ.", "שֶׁהֲרֵי", "הָרַבִּים", "נָהֲגוּ", "לִהְיוֹת", "חוֹלְצִין", "בְּסַנְדָּל.", "וְהַמִנְהָג", "מְבַטֵּל", "אֶת", "הַהֲלָכָה."]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-abba» then decide ((attribution9.drop 0).take 2 = ["רִבִּי", "בָּא"]) else
+  if p = «rav-zera» then decide ((attribution9.drop 29).take 2 = ["רִבִּי", "זְעִירָה"]) else
+  false
 
 theorem dispute_cases (c : Panel) :
     (evidence none c False ∧ evidence (some «shimon-bar-yochai») c True ∧
@@ -112,19 +120,28 @@ def report (via source visitor : Person) (listen : Wear → Bool → Prop) :=
    (via = «rabbi-yirmeyah» ∧ listen shoe false))
 
 theorem joint_extensions (listen : Wear → Bool → Prop) :
-    (report «rav-yehudah-b-yechezkel» rav «elijah» listen ∧
+    (participant «rabbi-abba» = true ∧
+     participant «rav-zera» = true) ∧
+    ((report «rav-yehudah-b-yechezkel» rav «elijah» listen ∧
      report «rabbi-yirmeyah» rav «elijah» listen) ↔
-    (¬ listen sandal false ∧ ∀ b, listen shoe b) := by
+    (¬ listen sandal false ∧ ∀ b, listen shoe b)) := by
+  refine ⟨by decide, ?_⟩
   have ne : «rav-yehudah-b-yechezkel» ≠ «rabbi-yirmeyah» := by decide
   simp [report, ne, Ne.symm ne, Bool.forall_bool] <;> grind
 
 theorem compatible_reports :
-    ∃ listen, report «rav-yehudah-b-yechezkel» rav «elijah» listen ∧
-      report «rabbi-yirmeyah» rav «elijah» listen := by
-  exact ⟨fun w _ => w = shoe, (joint_extensions _).mpr ⟨by decide,fun _ => rfl⟩⟩
+    (participant «rabbi-abba» = true ∧
+     participant «rav-zera» = true) ∧
+    (∃ listen, report «rav-yehudah-b-yechezkel» rav «elijah» listen ∧
+      report «rabbi-yirmeyah» rav «elijah» listen) := by
+  refine ⟨by decide, ?_⟩
+  exact ⟨fun w _ => w = shoe, (joint_extensions _).2.mpr ⟨by decide,fun _ => rfl⟩⟩
 
 theorem no_uniform_deference (f : Bool → Prop) :
-    ¬ report «rabbi-yirmeyah» rav «elijah» (fun _ b => f b) := by
+    (participant «rabbi-abba» = true ∧
+     participant «rav-zera» = true) ∧
+    (¬ report «rabbi-yirmeyah» rav «elijah» (fun _ b => f b)) := by
+  refine ⟨by decide, ?_⟩
   have ne : «rabbi-yirmeyah» ≠ «rav-yehudah-b-yechezkel» := by decide
   simp [report, ne] <;> grind
 

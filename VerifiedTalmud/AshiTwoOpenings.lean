@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 11a:9. Restrict the count to the two adjacent readings in this paragraph. Rav Ashi introduces the second reading after the question about a great nation. -/
 namespace Talmud.AshiTwoOpenings
@@ -14,20 +15,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-ashi» then decide ((words.drop 17).take 1 = ["אשי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-matenah» then decide ((words.drop 0).take 2 = ["רב", "מתנה"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-ashi» = true ∧
+    (participant «rav-matenah» = true) ∧
+    ((inPassage «rav-ashi» = true ∧
      (words.drop 0).take 4 = ["רב", "מתנה", "אמר", "מהכא"] ∧
      (words.drop 16).take 4 = ["רב", "אשי", "אמר", "מהכא"]) ∧
-    (hits = [2, 18]) := by
+    (hits = [2, 18])) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rav-ashi» = true ∧
+    (participant «rav-matenah» = true) ∧
+    ((inPassage «rav-ashi» = true ∧
      (words.drop 7).take 4 = ["כי", "מי", "גוי", "גדול"] ∧
      (words.drop 16).take 2 = ["רב", "אשי"] ∧
      (words.drop 23).take 3 = ["או", "הנסה", "אלהים"]) ∧
-    (hits.headD 0 < 7 ∧ 7 < 16 ∧ 16 < hits.getLast?.getD 0 ∧ hits.getLast?.getD 0 < 23) := by
+    (hits.headD 0 < 7 ∧ 7 < 16 ∧ 16 < hits.getLast?.getD 0 ∧ hits.getLast?.getD 0 < 23)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

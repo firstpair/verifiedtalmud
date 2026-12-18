@@ -1,6 +1,6 @@
 import VerifiedTalmud.Catalog
 import VerifiedTalmud.CatalogAdditions
-/-! 122a:19–20. The second flag marks a camel that has already carried a burden. Reish Lakish, who asks the question, is abbreviated in the text and is not linked. Rabbi Yishmael bar Abba quotes Rabbi Yehoshua ben Levi directly; Ravin bar Ḥinnana quotes Ulla, who quotes Rabbi Yehoshua ben Levi. -/
+/-! 122a:19–20. The second flag marks a camel that has already carried a burden. Rabbi Yishmael bar Abba quotes Rabbi Yehoshua ben Levi directly; Ravin bar Ḥinnana quotes Ulla, who quotes Rabbi Yehoshua ben Levi. -/
 namespace Talmud.YoungCamelUntilItCarries
 open Catalog
 
@@ -19,25 +19,34 @@ def inPassage (p : Person) : Bool :=
   if p = «ulla» then decide ((words.drop 37).take 2 = ["אמר", "עולא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-shimon-b-lakish» then decide ((paragraph19.drop 1).take 1 = ["ר\"ל"]) else
+  false
+
 theorem textualCase (c : Bool) :
-    (inPassage «rabbi-yishmael-b-abba» = true ∧
+    (participant «rabbi-shimon-b-lakish» = true) ∧
+    ((inPassage «rabbi-yishmael-b-abba» = true ∧
      inPassage «rabbi-yehoshua-b-levi» = true ∧
      inPassage «rav-zera» = true ∧
      inPassage «ravin-b-hinnana» = true ∧
      inPassage «ulla» = true ∧
      (words.drop 17).take 4 = ["כל", "זמן", "שלא", "טענה"]) ∧
-    (softHide true c = true ↔ c = false) := by
+    (softHide true c = true ↔ c = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 
 theorem consequence  :
-    (inPassage «rabbi-yishmael-b-abba» = true ∧
+    (participant «rabbi-shimon-b-lakish» = true) ∧
+    ((inPassage «rabbi-yishmael-b-abba» = true ∧
      inPassage «rabbi-yehoshua-b-levi» = true ∧
      inPassage «rav-zera» = true ∧
      inPassage «ravin-b-hinnana» = true ∧
      inPassage «ulla» = true ∧
      (words.drop 36).take 3 = ["הכי", "אמר", "עולא"]) ∧
-    (sourceOf «ravin-b-hinnana» = some «ulla» ∧ sourceOf «ulla» = some «rabbi-yehoshua-b-levi» ∧ sourceOf «rabbi-yishmael-b-abba» = some «rabbi-yehoshua-b-levi») := by
+    (sourceOf «ravin-b-hinnana» = some «ulla» ∧ sourceOf «ulla» = some «rabbi-yehoshua-b-levi» ∧ sourceOf «rabbi-yishmael-b-abba» = some «rabbi-yehoshua-b-levi»)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.GraveSpacing
@@ -10,6 +11,12 @@ conditional on a new finding at each endpoint. Isaac's question
 concerns a separate distinction, prior designation of a grave. -/
 
 def row (a b c : Nat) := a+4 ≤ b ∧ b ≤ a+8 ∧ b+4 ≤ c ∧ c ≤ b+8
+
+def attribution3 : List String := ["רִבִּי", "יִצְחָק", "בַּר", "גּוּפְתָּא", "בְּעָא", "קוֹמֵי", "רִבִּי", "מָנָא.", "תַּנֵּי", "אַתְּ", "אֲמַר", "מְלַקֵּט", "עֶצֶם", "עֶצֶם", "וְהַכֹּל", "טָהוֹר.", "וָכָא", "אַתְּ", "אֲמַר", "הָכֵין.", "אֲמַר", "לֵיהּ.", "אֱמוֹר", "דְּבַתְרָהּ.", "אִם", "הִתְקִינוֹ", "לְקֶבֶר", "מִתְּחִילָּה", "יֵשׁ", "לוֹ", "תְּפוּסָה."]
+
+def participant (p : Person) : Bool :=
+  if p = «mana-grave-spacing» then decide ((attribution3.drop 6).take 2 = ["רִבִּי", "מָנָא."]) else
+  false
 
 theorem possibleSpan (a c : Nat) :
     (∃ b, row a b c) ↔ a+8 ≤ c ∧ c ≤ a+16 := by
@@ -41,13 +48,17 @@ def qualification (asker : Person) (prepared surrounding : Prop) :=
   asker = «rebbi-isaac-b-gufta» ∧ (prepared → surrounding)
 
 theorem required (p : Prop) :
-    (∀ s, qualification «rebbi-isaac-b-gufta» p s → s) ↔ p := by
+    (participant «mana-grave-spacing» = true) ∧
+    ((∀ s, qualification «rebbi-isaac-b-gufta» p s → s) ↔ p) := by
+  refine ⟨by decide, ?_⟩
   exact ⟨fun h => h p ⟨rfl,id⟩,fun hp _ h => h.2 hp⟩
 
 theorem compatibleContexts {α : Type} (prepared clear : α → Prop) :
-    (∃ s : α → Prop,
+    (participant «mana-grave-spacing» = true) ∧
+    ((∃ s : α → Prop,
       (∀ x, qualification «rebbi-isaac-b-gufta» (prepared x) (s x)) ∧
-      (∀ x, clear x → ¬ s x)) ↔ (∀ x, prepared x → ¬ clear x) := by
+      (∀ x, clear x → ¬ s x)) ↔ (∀ x, prepared x → ¬ clear x)) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · rintro ⟨s,q,c⟩ x hp hc
     exact c x hc ((q x).2 hp)

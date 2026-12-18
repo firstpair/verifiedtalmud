@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 92a:2–3. Party 1 is Jacob and party 2 the angel. The second verse, “for you have striven with God,” decides it. The angel’s request “let me go” shows that the angel wept to Jacob. -/
 namespace Talmud.JacobAndTheAngelWhoWept
@@ -14,17 +15,26 @@ def inPassage (p : Person) : Bool :=
   if p = «jacob» then decide ((words.drop 27).take 4 = ["יעקב", "נעשה", "שר", "למלאך"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «hoshea-(the-prophet)» then decide ((paragraph2.drop 0).take 1 = ["(הושע"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «jacob» = true ∧
+    (participant «hoshea-(the-prophet)» = true) ∧
+    ((inPassage «jacob» = true ∧
      (words.drop 25).take 6 = ["הוי", "אומר", "יעקב", "נעשה", "שר", "למלאך"]) ∧
-    (overcame «jacob» = some 2) := by
+    (overcame «jacob» = some 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «jacob» = true ∧
+    (participant «hoshea-(the-prophet)» = true) ∧
+    ((inPassage «jacob» = true ∧
      (words.drop 43).take 5 = ["הוי", "אומר", "מלאך", "בכה", "ליעקב"]) ∧
-    (weptTo 2 = some 1 ∧ weptTo 1 = none) := by
+    (weptTo 2 = some 1 ∧ weptTo 1 = none)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

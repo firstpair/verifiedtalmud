@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 25a:16–17. Four items are read without translation: Reuben, the second calf account, the priestly blessing, and David and Amnon. Two are read and translated. A true flag selects Rabbi Yehuda. Rabbi Eliezer’s separate restriction is not modeled. -/
 namespace Talmud.ReadNotTranslated
@@ -17,26 +18,38 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-eliezer-b-hyrcanus» then decide ((words.drop 34).take 2 = ["אליעזר", "אומר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «tamar» then decide ((paragraph16.drop 7).take 1 = ["תמר"]) else
+  if p = «ezekiel» then decide ((paragraph17.drop 11).take 1 = ["(יחזקאל"]) else
+  false
+
 theorem textualCase (n t : Nat) :
-    (inPassage «reuben» = true ∧
+    (participant «tamar» = true ∧
+     participant «ezekiel» = true) ∧
+    ((inPassage «reuben» = true ∧
      inPassage «king-david» = true ∧
      inPassage «amnon» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      (words.drop 1).take 5 = ["מעשה", "ראובן", "נקרא", "ולא", "מתרגם"] ∧
      (words.drop 21).take 6 = ["מעשה", "דוד", "ואמנון", "נקראין", "ולא", "מתרגמין"]) ∧
-    (n = 4 → t = 2 → n + t = 6 ∧ t < n) := by
+    (n = 4 → t = 2 → n + t = 6 ∧ t < n)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (a b : Bool) :
-    (inPassage «reuben» = true ∧
+    (participant «tamar» = true ∧
+     participant «ezekiel» = true) ∧
+    ((inPassage «reuben» = true ∧
      inPassage «king-david» = true ∧
      inPassage «amnon» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      (words.drop 27).take 6 = ["אין", "מפטירין", "במרכבה", "ורבי", "יהודה", "מתיר"]) ∧
-    (mayConclude a ≠ mayConclude b ↔ a ≠ b) := by
+    (mayConclude a ≠ mayConclude b ↔ a ≠ b)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 

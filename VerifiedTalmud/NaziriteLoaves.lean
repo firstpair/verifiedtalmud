@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 78a:13–15. At three kav to two tenths, count in thirds of a tenth: six tenths and two thirds, the six tenths and more of the Mishna. Only what is called matzot is brought, which excludes the poached kind. -/
 namespace Talmud.NaziriteLoaves
@@ -14,17 +15,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-pappa» then decide ((words.drop 25).take 2 = ["רב", "פפא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yishmael-b-elisha» then decide ((paragraph15.drop 15).take 3 = ["דבי", "רבי", "ישמעאל"]) else
+  false
+
 theorem textualCase (kav thirds : Nat) :
-    (inPassage «rav-pappa» = true ∧
+    (participant «rabbi-yishmael-b-elisha» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      (words.drop 9).take 5 = ["לעשרת", "קבין", "ירושלמיות", "ולרביעית", "שמן"]) ∧
-    (kav = 10 → thirds = 2 * kav → thirds / 3 = 6 ∧ thirds % 3 = 2) := by
+    (kav = 10 → thirds = 2 * kav → thirds / 3 = 6 ∧ thirds % 3 = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (p : Bool) :
-    (inPassage «rav-pappa» = true ∧
+    (participant «rabbi-yishmael-b-elisha» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      (words.drop 27).take 6 = ["דבר", "שנאמר", "בו", "מצות", "לאפוקי", "רבוכה"]) ∧
-    (brought true p = !p) := by
+    (brought true p = !p)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 

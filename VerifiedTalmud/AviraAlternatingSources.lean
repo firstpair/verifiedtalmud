@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 4b:4. The unprefixed names differ by one letter. Each appears immediately after the four-word formula. Each introduction follows a time adverb. The statement begins after the second authority. -/
 namespace Talmud.AviraAlternatingSources
@@ -15,23 +16,32 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-assi» then decide ((words.drop 14).take 1 = ["אסי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-ammi» then decide ((words.drop 7).take 2 = ["דרבי", "אמי"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-avira» = true ∧
+    (participant «rabbi-ammi» = true) ∧
+    ((inPassage «rav-avira» = true ∧
      inPassage «rabbi-assi» = true ∧
      (words.drop 0).take 3 = ["דרש", "רב", "עוירא"] ∧
      (words.drop 7).take 2 = ["דרבי", "אמי"] ∧
      (words.drop 13).take 2 = ["דרבי", "אסי"]) ∧
-    (hits.length = 2 ∧ hits.headD 0 + 4 = 8 ∧ hits.getLast?.getD 0 + 4 = 14) := by
+    (hits.length = 2 ∧ hits.headD 0 + 4 = 8 ∧ hits.getLast?.getD 0 + 4 = 14)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rav-avira» = true ∧
+    (participant «rabbi-ammi» = true) ∧
+    ((inPassage «rav-avira» = true ∧
      inPassage «rabbi-assi» = true ∧
      (words.drop 3).take 2 = ["זמנין", "אמר"] ∧
      (words.drop 9).take 2 = ["וזמנין", "אמר"] ∧
      (words.drop 15).take 3 = ["כל", "האוכל", "לחם"]) ∧
-    (hits.headD 0 = 3 + 1 ∧ hits.getLast?.getD 0 = 9 + 1 ∧ hits.getLast?.getD 0 + 5 = 15) := by
+    (hits.headD 0 = 3 + 1 ∧ hits.getLast?.getD 0 = 9 + 1 ∧ hits.getLast?.getD 0 + 5 = 15)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

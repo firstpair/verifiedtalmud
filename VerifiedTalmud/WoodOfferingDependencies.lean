@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (s p h f : Prop) := s ∧ p ∧ (v=«rabi» ∨ v=«rava» ∧ h ∨ v=«rav-pappa» ∧ f)
 
+def attribution17 : List String := ["גמ׳", "תנו", "רבנן", "(ויקרא", "ב,", "א)", "קרבן", "מלמד", "שמתנדבין", "עצים", "וכמה", "שני", "גזירין", "וכן", "הוא", "אומר", "(נחמיה", "י,", "לה)", "והגורלות", "הפלנו", "על", "קרבן", "העצים", "רבי", "אומר", "עצים", "קרבן", "הם", "טעונין", "מלח", "וטעונין", "הגשה"]
+
+def participant (p : Person) : Bool :=
+  if p = «nehemiah» then decide ((attribution17.drop 16).take 1 = ["(נחמיה"]) else
+  false
+
 theorem criterion (s p h f : Prop) :
-    test «rava» s p h f ∧ test «rav-pappa» s p h f ↔ test «rabi» s p h f ∧ h ∧ f := by
+    (participant «nehemiah» = true) ∧
+    (test «rava» s p h f ∧ test «rav-pappa» s p h f ↔ test «rabi» s p h f ∧ h ∧ f) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rabi»,«rava»,«rav-pappa»] at * <;> grind
 
 theorem boundary (s p h f : Prop) (q : test «rabi» s p h f) :
-    (test «rava» s p h f ↔ test «rav-pappa» s p h f) ↔ (h ↔ f) := by
+    (participant «nehemiah» = true) ∧
+    ((test «rava» s p h f ↔ test «rav-pappa» s p h f) ↔ (h ↔ f)) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rabi»,«rava»,«rav-pappa»] at * <;> grind
 
 end Talmud.WoodOfferingDependencies

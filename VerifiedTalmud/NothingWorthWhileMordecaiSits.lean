@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 15b:2–3. The first flag marks seeing Mordecai sitting at the king’s gate, the second the treasures engraved on Haman’s heart. Whatever his treasures, the sight of Mordecai left him unsatisfied. Rabbi Ḥanina (as cited by Rabbi Elazar) reads “to the residue of His people” as those who make themselves like leftovers: the crown is for the righteous who are humble. -/
 namespace Talmud.NothingWorthWhileMordecaiSits
@@ -15,19 +16,34 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-chanina-b-chama» then decide ((words.drop 30).take 3 = ["אמר", "רבי", "חנינא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «haman» then decide ((paragraph2.drop 9).take 2 = ["אותו", "רשע"]) else
+  if p = «rabbi-elazar-b-pedat» then decide ((paragraph3.drop 1).take 2 = ["ר'", "אלעזר"]) else
+  if p = «isaiah» then decide ((paragraph3.drop 15).take 1 = ["(ישעיהו"]) else
+  false
+
 theorem textualCase (t : Bool) :
-    (inPassage «mordekhai» = true ∧
+    (participant «haman» = true ∧
+     participant «rabbi-elazar-b-pedat» = true ∧
+     participant «isaiah» = true) ∧
+    ((inPassage «mordekhai» = true ∧
      inPassage «rabbi-chanina-b-chama» = true ∧
      (words.drop 22).take 5 = ["כל", "זה", "איננו", "שוה", "לי"]) ∧
-    (satisfied true t = false) := by
+    (satisfied true t = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases t <;> decide
 
 theorem consequence  :
-    (inPassage «mordekhai» = true ∧
+    (participant «haman» = true ∧
+     participant «rabbi-elazar-b-pedat» = true ∧
+     participant «isaiah» = true) ∧
+    ((inPassage «mordekhai» = true ∧
      inPassage «rabbi-chanina-b-chama» = true ∧
      (words.drop 67).take 4 = ["למי", "שמשים", "עצמו", "כשירים"]) ∧
-    (crowned true true = true ∧ crowned true false = false) := by
+    (crowned true true = true ∧ crowned true false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

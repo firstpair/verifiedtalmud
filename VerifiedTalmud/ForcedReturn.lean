@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -10,12 +11,22 @@ open Catalog
 def restored (v : Person) (outForced backForced : Prop) :=
   v=«shmuel-(amora)» ∧ outForced ∧ backForced
 
+def attribution20 : List String := ["אמר", "רב", "נחמן", "אמר", "שמואל", "יצא", "לדעת", "אין", "לו", "אלא", "ארבע", "אמות", "פשיטא", "השתא", "מי", "שהוציאוהו", "נכרים", "אין", "לו", "אלא", "ד'", "אמות", "יצא", "לדעת", "מיבעיא"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-nachman-b-yaakov» then decide ((attribution20.drop 1).take 2 = ["רב", "נחמן"]) else
+  false
+
 theorem discriminator (o b : Prop) :
-    ¬ (restored «shmuel-(amora)» o b ↔ b) ↔ ¬o ∧ b := by
+    (participant «rav-nachman-b-yaakov» = true) ∧
+    (¬ (restored «shmuel-(amora)» o b ↔ b) ↔ ¬o ∧ b) := by
+  refine ⟨by decide, ?_⟩
   simp [restored]; grind
 
 theorem insufficient (o : Prop) :
-    (∀ b : Prop, restored «shmuel-(amora)» o b ↔ b) ↔ o := by
+    (participant «rav-nachman-b-yaakov» = true) ∧
+    ((∀ b : Prop, restored «shmuel-(amora)» o b ↔ b) ↔ o) := by
+  refine ⟨by decide, ?_⟩
   simp [restored]; constructor
   · intro h; simpa using h True
   · intro k; simp [k]

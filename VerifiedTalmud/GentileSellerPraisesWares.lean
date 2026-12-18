@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 122a:1–2. For three pilgrim festivals, when the Sages gathered, until she was sent to Rav Yosef. The Rav Adda bar Ahava who sent her is left unnamed: the catalog has two. From the baraita of the gentile who called his fruit orla: his words count for nothing, as he meant only to praise his wares; the flags mark a gentile and a motive to praise. -/
+/-! 122a:1–2. For three pilgrim festivals, when the Sages gathered, until she was sent to Rav Yosef. From the baraita of the gentile who called his fruit orla: his words count for nothing, as he meant only to praise his wares; the flags mark a gentile and a motive to praise. -/
 namespace Talmud.GentileSellerPraisesWares
 open Catalog
 
@@ -14,17 +15,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yosef-b-chiyya» then decide ((words.drop 10).take 2 = ["דרב", "יוסף"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-adda-bar-ahava-unspecified» then decide ((paragraph1.drop 4).take 4 = ["רב", "אדא", "בר", "אהבה"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-yosef-b-chiyya» = true ∧
+    (participant «rav-adda-bar-ahava-unspecified» = true) ∧
+    ((inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 0).take 2 = ["תלתא", "ריגלי"]) ∧
-    (festivals.length = 3) := by
+    (festivals.length = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (e : Bool) :
-    (inPassage «rav-yosef-b-chiyya» = true ∧
+    (participant «rav-adda-bar-ahava-unspecified» = true) ∧
+    ((inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 38).take 8 = ["לא", "אמר", "כלום", "לא", "נתכוון", "אלא", "להשביח", "מקחו"]) ∧
-    (believed true true = false ∧ believed false e = true) := by
+    (believed true true = false ∧ believed false e = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases e <;> decide
 

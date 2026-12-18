@@ -15,18 +15,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-hinena-b-idi» then decide ((words.drop 34).take 3 = ["חיננא", "בר", "אידי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «tavi» then decide ((paragraph2.drop 21).take 2 = ["לטבי", "עבדו"]) else
+  if p = «rav-adda-bar-ahava-unspecified» then decide ((paragraph3.drop 6).take 4 = ["מרב", "אדא", "בר", "אהבה"]) else
+  false
+
 theorem textualCase (p : Bool) :
-    (inPassage «rav-hinena-b-idi» = true ∧
+    (participant «tavi» = true ∧
+     participant «rav-adda-bar-ahava-unspecified» = true) ∧
+    ((inPassage «rav-hinena-b-idi» = true ∧
      (words.drop 11).take 4 = ["ואם", "אסכלא", "מנוקבת", "מותר"]) ∧
-    (allowed true p = true ↔ p = true) := by
+    (allowed true p = true ↔ p = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 
 theorem consequence (h : Bool) :
-    (inPassage «rav-hinena-b-idi» = true ∧
+    (participant «tavi» = true ∧
+     participant «rav-adda-bar-ahava-unspecified» = true) ∧
+    ((inPassage «rav-hinena-b-idi» = true ∧
      (words.drop 41).take 9 = ["תנור", "שהסיקו", "בקליפי", "ערלה", "וגרפו", "ואפה", "בו", "את", "הפת"] ∧
      (words.drop 54).take 2 = ["הפת", "מותרת"]) ∧
-    (breadForbidden h true = false) := by
+    (breadForbidden h true = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> decide
 

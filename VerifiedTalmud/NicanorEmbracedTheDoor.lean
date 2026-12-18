@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 38a:3–4. Because miracles were done with them; some say because their copper looked golden. The first flag is the miracle; the second the golden copper. Solomon (king-solomon), as the author of the Song of Songs. Rabbi Eliezer ben Ya’akov in the same paragraph is left unnamed: the catalog has identical (i)/(ii) entries. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 38a:3–4. The accounts explain retaining Nicanor’s gates by the miracles or by the golden appearance of the copper. The passage ascribes the verse to Solomon. Rabbi Eliezer ben Yaakov describes the copper as shining like gold. -/
 namespace Talmud.NicanorEmbracedTheDoor
 open Catalog
 
@@ -12,17 +13,21 @@ abbrev versePoet : Person := «king-solomon»
 
 def inPassage (p : Person) : Bool :=
   if p = «king-solomon» then decide ((words.drop 39).take 1 = ["שלמה"]) else
+  if p = «nikanor» then decide ((words.drop 66).take 1 = ["ניקנור"]) else
+  if p = «eliezer-ben-yaakov-nicanor» then decide ((words.drop 77).take 4 = ["ר'", "אליעזר", "בן", "יעקב"]) else
   false
 
 theorem textualCase (y : Bool) :
-    (inPassage «king-solomon» = true ∧
+    (inPassage «nikanor» = true ∧
+     inPassage «king-solomon» = true ∧
      (words.drop 64).take 7 = ["חוץ", "משערי", "ניקנור", "מפני", "שנעשו", "בו", "נסים"]) ∧
     (keptCopper true y = true ∧ keptCopper false false = false) := by
   refine ⟨by decide, ?_⟩
   cases y <;> decide
 
 theorem consequence  :
-    (inPassage «king-solomon» = true ∧
+    (inPassage «eliezer-ben-yaakov-nicanor» = true ∧
+     inPassage «king-solomon» = true ∧
      (words.drop 37).take 3 = ["ועליה", "אמר", "שלמה"]) ∧
     (versePoet = «king-solomon» ∧ keptCopper true false = true) := by
   refine ⟨by decide, ?_⟩

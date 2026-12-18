@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,25 @@ open Catalog
 
 def test (v : Person) (unit wheat barley spelt : Nat) := v=«rabbi-yochanan-b-napacha» ∧ unit≤wheat+barley+spelt
 
+def attribution11 : List String := ["פליגי", "בה", "רב", "אחא", "ורבינא", "חד", "אמר", "אפרטי", "מיחייב", "אכללי", "לא", "מיחייב", "וחד", "אמר", "אכללי", "נמי", "מיחייב"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-aha» then decide ((attribution11.drop 0).take 4 = ["פליגי", "בה", "רב", "אחא"]) else
+  if p = «ravina-(i)» then decide ((attribution11.drop 4).take 2 = ["ורבינא", "חד"]) else
+  false
+
 theorem residual (u a b c : Nat) :
-    test «rabbi-yochanan-b-napacha» u a b c ↔ u-(a+b)≤c := by
+    (participant «rav-aha» = true ∧
+     participant «ravina-(i)» = true) ∧
+    (test «rabbi-yochanan-b-napacha» u a b c ↔ u-(a+b)≤c) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> omega
 
 theorem essential (u a b c : Nat) (h : test «rabbi-yochanan-b-napacha» u a b c) (k : ¬test «rabbi-yochanan-b-napacha» u a b 0) :
-    0<c ∧ a+b<u := by
+    (participant «rav-aha» = true ∧
+     participant «ravina-(i)» = true) ∧
+    (0<c ∧ a+b<u) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> omega
 
 end Talmud.PerutaPooling

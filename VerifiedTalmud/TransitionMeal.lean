@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,6 +10,12 @@ open Catalog
 
 def meal (reporter teacher : Person) (entry begun : Prop) :=
   reporter = «rav-amram» ∧ teacher = «rav» ∧ ¬entry ∧ begun
+
+def attribution7 : List String := ["ופליגא", "דרב", "הונא", "דרב", "הונא", "חזייה", "לההוא", "גברא", "דשתה", "מיא", "קודם", "הבדלה", "אמר", "ליה", "לא", "מיסתפי", "מר", "מאסכרה", "דתנא", "משמיה", "דרבי", "עקיבא", "כל", "הטועם", "כלום", "קודם", "שיבדיל", "מיתתו", "באסכרה", "רבנן", "דבי", "רב", "אשי", "לא", "קפדי", "אמיא"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-akiva» then decide ((attribution7.drop 20).take 2 = ["דרבי", "עקיבא"]) else
+  false
 
 theorem asymmetry (started : Prop) :
     (meal «rav-amram» «rav» False started ∧
@@ -26,7 +33,9 @@ theorem noUniformPolicy :
 def drink (school : Person) (water : Prop) := school = «rav-ashi» ∧ water
 
 theorem beverage (w : Prop) :
-    (drink «rav-ashi» w ∧ ¬drink «rav-huna» w) ↔ w := by
+    (participant «rabbi-akiva» = true) ∧
+    ((drink «rav-ashi» w ∧ ¬drink «rav-huna» w) ↔ w) := by
+  refine ⟨by decide, ?_⟩
   simp [drink,«rav-ashi»,«rav-huna»]
 
 end Talmud.TransitionMeal

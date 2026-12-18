@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 21a:14–15. The paragraph cites a verse for David and one for Job. Ezekiel’s scroll written front and back is the third verse. -/
 namespace Talmud.SaidButNotExplained
@@ -15,22 +16,31 @@ def inPassage (p : Person) : Bool :=
   if p = «ezekiel» then decide ((words.drop 27).take 1 = ["יחזקאל"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «book-of-job» then decide ((paragraph14.drop 17).take 1 = ["(איוב"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «king-david» = true ∧
+    (participant «book-of-job» = true) ∧
+    ((inPassage «king-david» = true ∧
      inPassage «job-of-uz» = true ∧
      inPassage «ezekiel» = true ∧
      (words.drop 0).take 4 = ["אמרו", "דוד", "ולא", "פירשו"] ∧
      (words.drop 12).take 4 = ["אמרו", "איוב", "ולא", "פירשו"]) ∧
-    (saidWithoutExplaining «king-david» = true ∧ saidWithoutExplaining «job-of-uz» = true) := by
+    (saidWithoutExplaining «king-david» = true ∧ saidWithoutExplaining «job-of-uz» = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «king-david» = true ∧
+    (participant «book-of-job» = true) ∧
+    ((inPassage «king-david» = true ∧
      inPassage «job-of-uz» = true ∧
      inPassage «ezekiel» = true ∧
      (words.drop 26).take 4 = ["אמרו", "יחזקאל", "ולא", "פירשו"]) ∧
-    (saidWithoutExplaining «ezekiel» = true ∧ (decide («king-david» = «ezekiel»)) = false) := by
+    (saidWithoutExplaining «ezekiel» = true ∧ (decide («king-david» = «ezekiel»)) = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

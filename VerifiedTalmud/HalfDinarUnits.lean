@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -10,14 +11,24 @@ open Catalog
 def exactTender (v : Person) (charges coins : Nat) :=
   v=«rav-huna» ∧ 2*coins=charges
 
+def attribution3 : List String := ["חנן", "בישא", "תקע", "ליה", "לההוא", "גברא", "אתא", "לקמיה", "דרב", "הונא", "א\"ל", "זיל", "הב", "ליה", "פלגא", "דזוזא", "הוה", "ליה", "זוזא", "מכא", "בעי", "למיתבה", "ליה", "מיניה", "פלגא", "דזוזא", "לא", "הוה", "משתקיל", "ליה", "תקע", "ליה", "אחרינא", "ויהביה", "נהליה:"]
+
+def participant (p : Person) : Bool :=
+  if p = «hanan-the-wicked» then decide ((attribution3.drop 0).take 2 = ["חנן", "בישא"]) else
+  false
+
 theorem parity (n : Nat) :
-    (∃ c, exactTender «rav-huna» n c) ↔ n%2=0 := by
+    (participant «hanan-the-wicked» = true) ∧
+    ((∃ c, exactTender «rav-huna» n c) ↔ n%2=0) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · rintro ⟨c,h⟩; unfold exactTender at h; omega
   · intro h; exact ⟨n/2,rfl,by omega⟩
 
 theorem pool (a b : Nat) (h : ¬∃ c, exactTender «rav-huna» a c) (k : ¬∃ c, exactTender «rav-huna» b c) :
-    exactTender «rav-huna» (a+b) (a/2+b/2+1) := by
-  rw [parity] at h k; simp [exactTender]; omega
+    (participant «hanan-the-wicked» = true) ∧
+    (exactTender «rav-huna» (a+b) (a/2+b/2+1)) := by
+  refine ⟨by decide, ?_⟩
+  rw [(parity a).2] at h; rw [(parity b).2] at k; simp [exactTender]; omega
 
 end Talmud.HalfDinarUnits

@@ -16,22 +16,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-assi» then decide ((words.drop 25).take 1 = ["אסי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-ahai-gittin-officer» then decide ((paragraph20.drop 7).take 2 = ["דרבי", "אחי"]) else
+  false
+
 theorem textualCase (strict lenient : Nat) :
-    (inPassage «bar-hedya» = true ∧
+    (participant «rabbi-ahai-gittin-officer» = true) ∧
+    ((inPassage «bar-hedya» = true ∧
      inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-assi» = true ∧
      (words.drop 13).take 7 = ["צריך", "אתה", "לעמוד", "על", "כל", "אות", "ואות"] ∧
      (words.drop 26).take 4 = ["אמרי", "ליה", "לא", "צריכת"]) ∧
-    (strict + lenient = 3 → strict = 1 → lenient = 2) := by
+    (strict + lenient = 3 → strict = 1 → lenient = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (s : Bool) :
-    (inPassage «bar-hedya» = true ∧
+    (participant «rabbi-ahai-gittin-officer» = true) ∧
+    ((inPassage «bar-hedya» = true ∧
      inPassage «rabbi-ammi» = true ∧
      inPassage «rabbi-assi» = true ∧
      (words.drop 34).take 7 = ["נמצא", "אתה", "מוציא", "לעז", "על", "גיטין", "הראשונים"]) ∧
-    (castsDoubt s = true ↔ s = true) := by
+    (castsDoubt s = true ↔ s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 

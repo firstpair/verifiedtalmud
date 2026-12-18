@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 9:4:5–6. The flag records that the marriage is a fit one. Rabbi Yosa reports the correction from Rabbi Hila. The flag separates the wife from her slaves. Rabbi Abun and Rabbi Mana have namesakes and are not modeled. -/
+/-! 9:4:5–6. The flag records that the marriage is a fit one. Rabbi Yosa reports the correction from Rabbi Hila. The flag separates the wife from her slaves. -/
 namespace Talmud.FitWifeAndHerSlaves
 open Catalog
 
@@ -14,17 +15,32 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-ila-jerusalem» then decide ((words.drop 7).take 1 = ["הִילָא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yose-b-zevida» then decide ((paragraph5.drop 0).take 3 = ["אָמַר", "רִבִּי", "יוֹסֵה."]) else
+  if p = «rabbi-abun-jerusalem» then decide ((paragraph6.drop 0).take 2 = ["רִבִּי", "אָבוּן"]) else
+  if p = «mana-secondary-marriage» then decide ((paragraph6.drop 4).take 2 = ["רִבִּי", "מָנָא."]) else
+  false
+
 theorem textualCase (f : Bool) :
-    (inPassage «rabbi-ila-jerusalem» = true ∧
+    (participant «rabbi-yose-b-zevida» = true ∧
+     participant «rabbi-abun-jerusalem» = true ∧
+     participant «mana-secondary-marriage» = true) ∧
+    ((inPassage «rabbi-ila-jerusalem» = true ∧
      (words.drop 17).take 5 = ["מְטַמֵּא", "הוּא", "אָדָם", "בְּאִשְׁתּוֹ", "הַכְּשֵׁירָה."]) ∧
-    (defiles f = true ↔ f = true) := by
+    (defiles f = true ↔ f = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases f <;> decide
 
 theorem consequence (w : Bool) :
-    (inPassage «rabbi-ila-jerusalem» = true ∧
+    (participant «rabbi-yose-b-zevida» = true ∧
+     participant «rabbi-abun-jerusalem» = true ∧
+     participant «mana-secondary-marriage» = true) ∧
+    ((inPassage «rabbi-ila-jerusalem» = true ∧
      (words.drop 42).take 5 = ["הִיא", "אוֹכֶלֶת", "וַעֲבָדֶיהָ", "אֵינָן", "אוֹכְלִין."]) ∧
-    (eats w = true ↔ w = true) := by
+    (eats w = true ↔ w = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> decide
 

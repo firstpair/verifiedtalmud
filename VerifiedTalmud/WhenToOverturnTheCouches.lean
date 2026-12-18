@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 3:5:22. The first flag selects Rebbi Eliezer’s view; at the moment the dead has left the courtyard gate but the grave is not yet closed, only he requires overturning. They had already overturned them at Rebbi Eliezer’s word when the bier left the gate; once the grave is closed both views agree. -/
 namespace Talmud.WhenToOverturnTheCouches
@@ -14,23 +15,41 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-shimon-b-elazar» then decide ((words.drop 62).take 3 = ["שִׁמְעוֹן", "בֶּן", "אֶלְעָזָר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yose-b-zevida» then decide ((words.drop 71).take 2 = ["רִבִּי", "יוֹסֵה"]) else
+  if p = «rabbi-yehoshua-b-levi» then decide ((words.drop 74).take 4 = ["רִבִּי", "יְהוֹשֻׁעַ", "בֶּן", "לֵוִי."]) else
+  if p = «rabbi-yaakov-b-acha» then decide ((words.drop 83).take 4 = ["רִבִּי", "יַעֲקֹב", "בַּר", "אָחָא"]) else
+  if p = «rabbi-assi» then decide ((words.drop 88).take 2 = ["רִבִּי", "יָסָא."]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
+    (participant «rabbi-yose-b-zevida» = true ∧
+     participant «rabbi-yehoshua-b-levi» = true ∧
+     participant «rabbi-yaakov-b-acha» = true ∧
+     participant «rabbi-assi» = true) ∧
+    ((inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      inPassage «rabbi-yehoshua-b-hananyah» = true ∧
      inPassage «rabban-gamliel» = true ∧
      inPassage «rabbi-shimon-b-elazar» = true ∧
      (words.drop 4).take 3 = ["מִשֶּׁיָּצָא", "הַמֵּת", "מִפֶּתַח"]) ∧
-    (overturnNow true true false = true ∧ overturnNow false true false = false) := by
+    (overturnNow true true false = true ∧ overturnNow false true false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
+    (participant «rabbi-yose-b-zevida» = true ∧
+     participant «rabbi-yehoshua-b-levi» = true ∧
+     participant «rabbi-yaakov-b-acha» = true ∧
+     participant «rabbi-assi» = true) ∧
+    ((inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      inPassage «rabbi-yehoshua-b-hananyah» = true ∧
      inPassage «rabban-gamliel» = true ∧
      inPassage «rabbi-shimon-b-elazar» = true ∧
      (words.drop 41).take 4 = ["כְּבָר", "כָּפִינוּם", "עַל", "פִּי"]) ∧
-    (overturnNow true true true = true ∧ overturnNow false true true = true) := by
+    (overturnNow true true true = true ∧ overturnNow false true true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

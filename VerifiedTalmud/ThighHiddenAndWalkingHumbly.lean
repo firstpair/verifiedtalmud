@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 49b:7–8. The flags mark words of Torah and the comparison to a thigh. The school of Rav Anan: as the thigh is covered, so Torah is studied in private. The flags mark deeds done in public, such as funerals and weddings, and deeds done in private. Rabbi Elazar reasons a fortiori: if even public deeds call for modesty, private ones all the more. He is taken as Rabbi Elazar ben Pedat, the Amora. -/
 namespace Talmud.ThighHiddenAndWalkingHumbly
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-elazar-b-pedat» then decide ((words.drop 28).take 2 = ["אלעזר", "מאי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «micah» then decide ((paragraph8.drop 5).take 3 = ["(מיכה", "ו,", "ח)"]) else
+  false
+
 theorem textualCase (t : Bool) :
-    (inPassage «rav-anan» = true ∧
+    (participant «micah» = true) ∧
+    ((inPassage «rav-anan» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      (words.drop 19).take 7 = ["מה", "ירך", "בסתר", "אף", "דברי", "תורה", "בסתר"]) ∧
-    (inPrivate true true = true ∧ inPrivate t false = false) := by
+    (inPrivate true true = true ∧ inPrivate t false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases t <;> decide
 
 theorem consequence (p f : Bool) :
-    (inPassage «rav-anan» = true ∧
+    (participant «micah» = true) ∧
+    ((inPassage «rav-anan» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      (words.drop 49).take 4 = ["והצנע", "לכת", "עם", "אלהיך"]) ∧
-    (modest true p = true ∧ modest f true = true) := by
+    (modest true p = true ∧ modest f true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> cases f <;> decide
 

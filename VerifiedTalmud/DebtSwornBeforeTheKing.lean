@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 17b:17–18. The first flag marks an offence against another person. Without it the verse of favour applies. The debtor swore by the king’s life to repay a hundred dinars. The king forgives the slight to himself and sends him to appease the creditor. -/
 namespace Talmud.DebtSwornBeforeTheKing
@@ -14,20 +15,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yose-hakohen» then decide ((words.drop 26).take 3 = ["רבי", "יוסי", "הכהן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «beloria-the-convert» then decide ((paragraph17.drop 2).take 2 = ["בלוריא", "הגיורת"]) else
+  false
+
 theorem textualCase (a : Bool) :
-    (inPassage «rabban-gamliel» = true ∧
+    (participant «beloria-the-convert» = true) ∧
+    ((inPassage «rabban-gamliel» = true ∧
      inPassage «rabbi-yose-hakohen» = true ∧
      (words.drop 12).take 4 = ["אשר", "לא", "ישא", "פנים"] ∧
      (words.drop 20).take 4 = ["ישא", "ה'", "פניו", "אליך"]) ∧
-    (pardoned false a = true) := by
+    (pardoned false a = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> decide
 
 theorem consequence (f a : Bool) :
-    (inPassage «rabban-gamliel» = true ∧
+    (participant «beloria-the-convert» = true) ∧
+    ((inPassage «rabban-gamliel» = true ∧
      inPassage «rabbi-yose-hakohen» = true ∧
      (words.drop 60).take 7 = ["עלבוני", "מחול", "לך", "לך", "ופייס", "את", "חבירך"]) ∧
-    (pardoned f a = false ↔ f = true ∧ a = false) := by
+    (pardoned f a = false ↔ f = true ∧ a = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases f <;> cases a <;> decide
 

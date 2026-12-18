@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 17a:2–3. Two obstacles: the leaven in the dough and subjugation to the kingdoms; either one prevents it. Rav Hamnuna, to whom some attribute the first prayer, is not named because the catalog has more than one Rav Hamnuna. He is dust while alive, so all the more in death; the first flag marks being alive. -/
+/-! 17a:2–3. Two obstacles: the leaven in the dough and subjugation to the kingdoms; either one prevents it. He is dust while alive, so all the more in death; the first flag marks being alive. -/
 namespace Talmud.PrayersAfterTheAmidah
 open Catalog
 
@@ -15,19 +16,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 62).take 3 = ["רבא", "בתר", "צלותיה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-hamnuna-unspecified-bavli» then decide ((paragraph2.drop 27).take 2 = ["רב", "המנונא"]) else
+  if p = «rav-hamnuna-zuti» then decide ((paragraph3.drop 50).take 3 = ["דרב", "המנונא", "זוטי"]) else
+  false
+
 theorem textualCase (s l : Bool) :
-    (inPassage «rabbi-alexandri» = true ∧
+    (participant «rav-hamnuna-unspecified-bavli» = true ∧
+     participant «rav-hamnuna-zuti» = true) ∧
+    ((inPassage «rabbi-alexandri» = true ∧
      inPassage «rava» = true ∧
      (words.drop 45).take 6 = ["ומי", "מעכב", "שאור", "שבעיסה", "ושעבוד", "מלכיות"]) ∧
-    (freeToObey true s = false ∧ freeToObey l true = false) := by
+    (freeToObey true s = false ∧ freeToObey l true = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> cases l <;> decide
 
 theorem consequence (a : Bool) :
-    (inPassage «rabbi-alexandri» = true ∧
+    (participant «rav-hamnuna-unspecified-bavli» = true ∧
+     participant «rav-hamnuna-zuti» = true) ∧
+    ((inPassage «rabbi-alexandri» = true ∧
      inPassage «rava» = true ∧
      (words.drop 78).take 3 = ["עפר", "אני", "בחיי"]) ∧
-    (isDust a true = true) := by
+    (isDust a true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> decide
 

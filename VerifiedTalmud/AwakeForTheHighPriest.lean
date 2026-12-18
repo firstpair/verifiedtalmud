@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 19b:14–16. They too stayed awake in memory of the Temple, but they sinned. The statement is applied to Neharde’a by Abaye, or in another version by a sage whose name is abbreviated. Elijah speaks to Rav Yehuda, brother of Rav Salla Ḥasida; neither has a catalog entry. -/
+/-! 19b:14–16. They too stayed awake in memory of the Temple, but they sinned. -/
 namespace Talmud.AwakeForTheHighPriest
 open Catalog
 
@@ -17,21 +18,33 @@ def inPassage (p : Person) : Bool :=
   if p = «elijah» then decide ((words.drop 72).take 3 = ["אליהו", "לרב", "יהודה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-nahman-b-yitzhak» then decide ((paragraph16.drop 3).take 3 = ["ר\"נ", "בר", "יצחק"]) else
+  if p = «rav-yehudah-brother-of-rav-salla-hasida» then decide ((paragraph16.drop 10).take 6 = ["לרב", "יהודה", "אחוה", "דרב", "סלא", "חסידא"]) else
+  false
+
 theorem textualCase (a s : Bool) :
-    (inPassage «abba-shaul» = true ∧
+    (participant «rav-nahman-b-yitzhak» = true ∧
+     participant «rav-yehudah-brother-of-rav-salla-hasida» = true) ∧
+    ((inPassage «abba-shaul» = true ∧
      inPassage «abaye» = true ∧
      inPassage «elijah» = true ∧
      (words.drop 53).take 10 = ["אף", "בגבולין", "היו", "עושין", "כן", "זכר", "למקדש", "אלא", "שהיו", "חוטאין"]) ∧
-    (worthy a s = true ↔ a = true ∧ s = false) := by
+    (worthy a s = true ↔ a = true ∧ s = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases s <;> decide
 
 theorem consequence (d s : Bool) :
-    (inPassage «abba-shaul» = true ∧
+    (participant «rav-nahman-b-yitzhak» = true ∧
+     participant «rav-yehudah-brother-of-rav-salla-hasida» = true) ∧
+    ((inPassage «abba-shaul» = true ∧
      inPassage «abaye» = true ∧
      inPassage «elijah» = true ∧
      (words.drop 80).take 4 = ["אמאי", "לא", "אתי", "משיח"]) ∧
-    (delayed d s = true ↔ d = true ∧ s = true) := by
+    (delayed d s = true ↔ d = true ∧ s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> cases s <;> decide
 

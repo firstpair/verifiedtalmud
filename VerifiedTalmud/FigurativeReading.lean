@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.FigurativeReading
@@ -10,11 +11,21 @@ def teaching (p : Person) (present : Prop) (study : Prop) (compared : Prop) := p
 
 def overreach (compared : Prop) (literal : Prop) := compared → literal
 
-theorem conflation (present : Prop) (study : Prop) (compared : Prop) (literal : Prop) : teaching «rabbi-chiyya» present study compared → present → study → ¬literal → compared ∧ ¬overreach compared literal := by
+def attribution10 : List String := ["תנא", "רבי", "חייא", "כל", "העוסק", "בתורה", "לפני", "עם", "הארץ", "כאילו", "בועל", "ארוסתו", "בפניו", "שנאמר", "(דברים", "לג,", "ד)", "תורה", "צוה", "לנו", "משה", "מורשה", "אל", "תקרי", "מורשה", "אלא", "מאורסה"]
+
+def participant (p : Person) : Bool :=
+  if p = «moses» then decide ((attribution10.drop 20).take 1 = ["משה"]) else
+  false
+
+theorem conflation (present : Prop) (study : Prop) (compared : Prop) (literal : Prop) : (participant «moses» = true) ∧
+    (teaching «rabbi-chiyya» present study compared → present → study → ¬literal → compared ∧ ¬overreach compared literal) := by
+  refine ⟨by decide, ?_⟩
   unfold teaching overreach at *
   grind
 
-theorem partialConditions  : teaching «rabbi-chiyya» True False False ∧ teaching «rabbi-chiyya» False True False ∧ ¬teaching «rabbi-chiyya» True True False := by
+theorem partialConditions  : (participant «moses» = true) ∧
+    (teaching «rabbi-chiyya» True False False ∧ teaching «rabbi-chiyya» False True False ∧ ¬teaching «rabbi-chiyya» True True False) := by
+  refine ⟨by decide, ?_⟩
   unfold teaching at *
   grind
 

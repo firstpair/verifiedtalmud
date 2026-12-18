@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 7:1:12. Compare the two stated grounds for exemption in cases carrying karet. The possibility of a later permission is the disputed feature. -/
 namespace Talmud.PaymentAndTemporaryRestriction
@@ -12,21 +13,36 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-shimon-b-menasya» then decide ((words.drop 35).take 4 = ["וְרִבִּי", "שִׁמְעוֹן", "בֶּן", "מְנַסְּיָא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-aha» then decide ((words.drop 49).take 2 = ["רִבִּי", "אָחָא"]) else
+  if p = «rabbi-avina» then decide ((words.drop 51).take 3 = ["בְשֵׁם", "רִבִּי", "אֲבִינָא"]) else
+  if p = «mana-terumot-payment» then decide ((words.drop 59).take 2 = ["רִבִּי", "מָנָא"]) else
+  false
+
 theorem separation (t : Bool) :
-    (inPassage «rabbi-nehunya-b-hakanah» = true ∧
+    (participant «rav-aha» = true ∧
+     participant «rabbi-avina» = true ∧
+     participant «mana-terumot-payment» = true) ∧
+    ((inPassage «rabbi-nehunya-b-hakanah» = true ∧
      inPassage «rabbi-shimon-b-menasya» = true ∧
      (words.drop 85).take 8 = ["וְזוֹ", "הוֹאִיל", "וְיֵשׁ", "לָהּ", "הֵיתֵר", "אַחַר", "אִיסּוּרָהּ", "מְשַׁלֵּם."] ∧
      (words.drop 98).take 9 = ["שַׁבָּת", "יֵשׁ", "בָּהּ", "כָּרֵת", "וְיוֹם", "הַכִּיפּוּרִים", "יֵשׁ", "בּוֹ", "כָּרֵת"]) ∧
-    (pay «rabbi-nehunya-b-hakanah» t ≠ pay «rabbi-shimon-b-menasya» t ↔ t = true) := by
+    (pay «rabbi-nehunya-b-hakanah» t ≠ pay «rabbi-shimon-b-menasya» t ↔ t = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases t <;> decide
 
 theorem common  :
-    (inPassage «rabbi-nehunya-b-hakanah» = true ∧
+    (participant «rav-aha» = true ∧
+     participant «rabbi-avina» = true ∧
+     participant «mana-terumot-payment» = true) ∧
+    ((inPassage «rabbi-nehunya-b-hakanah» = true ∧
      inPassage «rabbi-shimon-b-menasya» = true ∧
      (words.drop 31).take 4 = ["יוֹם", "הַכִּיפּוּרִים", "כְּשַׁבָּת", "לְתַשְׁלוּמִין."] ∧
      (words.drop 80).take 5 = ["אֵין", "לוֹ", "הֵיתֵר", "אַחַר", "אִיסּוּרוֹ."]) ∧
-    (pay «rabbi-nehunya-b-hakanah» false = false ∧ pay «rabbi-shimon-b-menasya» false = false) := by
+    (pay «rabbi-nehunya-b-hakanah» false = false ∧ pay «rabbi-shimon-b-menasya» false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 7a:10–11. A true flag marks a matter of Torah law. Both rules concern two authorities of equal standing. Rav Yosef rules in accordance with Rabbi Yehoshua ben Korḥa. A true flag marks a public act. The first version concerns the repentance and the second the original conduct. The comparison treats the flag alone. -/
 namespace Talmud.KorhaStringentLenient
@@ -17,6 +18,12 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yosef-b-chiyya» then decide ((words.drop 41).take 1 = ["יוסף"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-meir» then decide ((paragraph11.drop 9).take 1 = ["ר\"מ"]) else
+  if p = «rabbi-yehudah-b-ilai» then decide ((paragraph11.drop 10).take 1 = ["ר\"י"]) else
+  false
+
 theorem textualCase (t : Bool) :
     (inPassage «rabbi-yehoshua-b-korha» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
@@ -27,11 +34,14 @@ theorem textualCase (t : Bool) :
   cases t <;> decide
 
 theorem consequence (p : Bool) :
-    (inPassage «rabbi-yehoshua-b-korha» = true ∧
+    (participant «rabbi-meir» = true ∧
+     participant «rabbi-yehudah-b-ilai» = true) ∧
+    ((inPassage «rabbi-yehoshua-b-korha» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 59).take 9 = ["חזרו", "בהן", "במטמוניות", "אין", "מקבלין", "אותן", "בפרהסיא", "מקבלין", "אותן"] ∧
      (words.drop 69).take 5 = ["עשו", "דבריהם", "במטמוניות", "מקבלין", "אותן"]) ∧
-    (accepted p ≠ alternate p) := by
+    (accepted p ≠ alternate p)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 

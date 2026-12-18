@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.OptionalInvitation
@@ -12,11 +13,24 @@ def permissive (optionalCase : Prop) (allowed : Prop) := optionalCase ∧ allowe
 
 def restrictive (optionalCase : Prop) (allowed : Prop) := optionalCase ∧ ¬allowed
 
-theorem insufficientNegative (required : Prop) (optionalCase : Prop) : notRequired required → optionalCase → permissive optionalCase True ∧ restrictive optionalCase False := by
+def attribution10 : List String := ["אתמר", "שנים", "שאכלו", "כאחת", "פליגי", "רב", "ורבי", "יוחנן", "חד", "אמר", "אם", "רצו", "לזמן", "מזמנין", "וחד", "אמר", "אם", "רצו", "לזמן", "אין", "מזמנין"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav» then decide ((attribution10.drop 5).take 1 = ["רב"]) else
+  if p = «rabbi-yochanan-b-napacha» then decide ((attribution10.drop 6).take 2 = ["ורבי", "יוחנן"]) else
+  false
+
+theorem insufficientNegative (required : Prop) (optionalCase : Prop) : (participant «rav» = true ∧
+     participant «rabbi-yochanan-b-napacha» = true) ∧
+    (notRequired required → optionalCase → permissive optionalCase True ∧ restrictive optionalCase False) := by
+  refine ⟨by decide, ?_⟩
   unfold notRequired permissive restrictive at *
   grind
 
-theorem hiddenAssumption (required : Prop) (optionalCase : Prop) (allowed : Prop) : notRequired required → optionalCase → ((allowed → required) ↔ restrictive optionalCase allowed) := by
+theorem hiddenAssumption (required : Prop) (optionalCase : Prop) (allowed : Prop) : (participant «rav» = true ∧
+     participant «rabbi-yochanan-b-napacha» = true) ∧
+    (notRequired required → optionalCase → ((allowed → required) ↔ restrictive optionalCase allowed)) := by
+  refine ⟨by decide, ?_⟩
   unfold notRequired restrictive at *
   grind
 

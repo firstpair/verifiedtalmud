@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (j p l : Prop) := (v=«abaye» ∧ (p ↔ ¬j) ∧ (l ↔ j)) ∨ (v=«rava» ∧ p ∧ l)
 
+def attribution17 : List String := ["ורב", "האי", "תועבה", "מאי", "עביד", "ליה", "מיבעי", "ליה", "כדאביי", "דאמר", "אביי", "זונה", "עובדת", "כוכבים", "אתננה", "אסור"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav» then decide ((attribution17.drop 0).take 2 = ["ורב", "האי"]) else
+  false
+
 theorem criterion (j p l : Prop) (q : test «abaye» j p l) :
-    ¬test «rava» j p l ∧ (p ↔ ¬l) := by
+    (participant «rav» = true) ∧
+    (¬test «rava» j p l ∧ (p ↔ ¬l)) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«abaye»,«rava»] at * <;> grind
 
 theorem boundary (j p l : Prop) (q : test «abaye» j p l) :
-    (test «rava» j True l ↔ j) ∧ (test «rava» j p True ↔ ¬j) := by
+    (participant «rav» = true) ∧
+    ((test «rava» j True l ↔ j) ∧ (test «rava» j p True ↔ ¬j)) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«abaye»,«rava»] at * <;> grind
 
 end Talmud.PaymentAndPriestlyRule

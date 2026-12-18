@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 17a:6–7. The flags mark that a person grew up in Torah and that he left the world with a good name. Rabbi Yoḥanan praises the one with both, and cites Solomon: a good name is better than oil. The flags mark that the person studies with all his heart and that he guards his mouth from sin. Rabbi Meir’s saying joins these conditions to the promise; both are required here. -/
 namespace Talmud.YochananEndsTheBookOfJob
@@ -16,21 +17,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-meir» then decide ((words.drop 53).take 1 = ["דר\"מ"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «book-of-job» then decide ((paragraph6.drop 6).take 1 = ["דאיוב"]) else
+  false
+
 theorem textualCase (g n : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «book-of-job» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «king-solomon» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 19).take 6 = ["אשרי", "מי", "שגדל", "בתורה", "ועמלו", "בתורה"]) ∧
-    (happyEnd g n = true ↔ g = true ∧ n = true) := by
+    (happyEnd g n = true ↔ g = true ∧ n = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases g <;> cases n <;> decide
 
 theorem consequence (s g : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «book-of-job» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «king-solomon» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 83).take 4 = ["ואני", "אהיה", "עמך", "בכל"]) ∧
-    (withYouEverywhere s g = true ↔ s = true ∧ g = true) := by
+    (withYouEverywhere s g = true ↔ s = true ∧ g = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> cases g <;> decide
 

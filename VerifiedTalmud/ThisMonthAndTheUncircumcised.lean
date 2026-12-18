@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 96a:14–16. The Gemara answers that “this” serves the derivations of Rabbi Elazar ben Azarya and Rabbi Akiva (the latter written as an abbreviation and not named in Lean); anyone the model marks as cited is Rabbi Elazar ben Azarya. “From it” he may not eat, but he eats matza and bitter herbs; the flags mark the Paschal lamb as the food and an uncircumcised eater. -/
+/-! 96a:14–16. The two cited sages are characterized exactly under this expansion of the abbreviation. “From it” he may not eat, but he eats matza and bitter herbs; the flags mark the Paschal lamb as the food and an uncircumcised eater. -/
 namespace Talmud.ThisMonthAndTheUncircumcised
 open Catalog
 
@@ -9,24 +10,33 @@ def paragraph16 : List String := ["אלא", "בו", "למה", "לי", "בו", "�
 
 def words : List String := paragraph14 ++ paragraph15 ++ paragraph16
 abbrev mayEatFrom (lamb uncircumcised : Bool) : Bool := !(lamb && uncircumcised)
-abbrev cited (p : Person) : Bool := decide (p = «rabbi-elazar-b-azaryah»)
+abbrev cited (p : Person) : Bool := decide (p = «rabbi-elazar-b-azaryah» ∨ p = «rabbi-akiva»)
 
 def inPassage (p : Person) : Bool :=
   if p = «rabbi-elazar-b-azaryah» then decide ((words.drop 5).take 3 = ["אלעזר", "בן", "עזריה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-akiva» then decide ((paragraph14.drop 8).take 1 = ["ור\"ע"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-elazar-b-azaryah» = true ∧
+    (participant «rabbi-akiva» = true) ∧
+    ((inPassage «rabbi-elazar-b-azaryah» = true ∧
      (words.drop 5).take 3 = ["אלעזר", "בן", "עזריה"]) ∧
-    (∀ p : Person, cited p = true → p = «rabbi-elazar-b-azaryah») := by
+    (∀ p : Person, cited p = true ↔ p = «rabbi-elazar-b-azaryah» ∨ p = «rabbi-akiva»)) := by
   refine ⟨by decide, ?_⟩
-  intro p h
-  exact of_decide_eq_true h
+  refine ⟨by decide, ?_⟩
+  intro p
+  simp [cited]
 
 theorem consequence (u : Bool) :
-    (inPassage «rabbi-elazar-b-azaryah» = true ∧
+    (participant «rabbi-akiva» = true) ∧
+    ((inPassage «rabbi-elazar-b-azaryah» = true ∧
      (words.drop 38).take 8 = ["בו", "אינו", "אוכל", "אבל", "הוא", "אוכל", "במצה", "ומרור"]) ∧
-    (mayEatFrom true true = false ∧ mayEatFrom false u = true) := by
+    (mayEatFrom true true = false ∧ mayEatFrom false u = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases u <;> decide
 

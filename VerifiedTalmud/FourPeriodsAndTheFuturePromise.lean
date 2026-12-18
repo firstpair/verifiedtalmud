@@ -23,8 +23,18 @@ def inPassage (p : Person) : Bool :=
   if p = «rabi» then decide ((words.drop 40).take 1 = ["רבי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «hananiah-of-daniel» then decide ((words.drop 9).take 1 = ["חנניה"]) else
+  if p = «mishael-of-daniel» then decide ((words.drop 10).take 1 = ["מישאל"]) else
+  if p = «azariah-of-daniel» then decide ((words.drop 11).take 1 = ["ועזריה"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «daniel» = true ∧
+    (participant «hananiah-of-daniel» = true ∧
+     participant «mishael-of-daniel» = true ∧
+     participant «azariah-of-daniel» = true) ∧
+    ((inPassage «daniel» = true ∧
      inPassage «chananiah-mishael-and-azariah» = true ∧
      inPassage «shimon-hatzaddik» = true ∧
      inPassage «hasmonean-and-his-sons» = true ∧
@@ -37,12 +47,16 @@ theorem textualCase  :
      (words.drop 14).take 10 = ["בימי", "יוונים", "שהעמדתי", "להם", "שמעון", "הצדיק", "וחשמונאי", "ובניו", "ומתתיה", "כה\"ג"] ∧
      (words.drop 25).take 6 = ["בימי", "המן", "שהעמדתי", "להם", "מרדכי", "ואסתר"] ∧
      (words.drop 34).take 7 = ["בימי", "פרסיים", "שהעמדתי", "להם", "של", "בית", "רבי"]) ∧
-    (headings = ["כשדים","יוונים","המן","פרסיים"] ∧ appointed.length = headings.length) := by
+    (headings = ["כשדים","יוונים","המן","פרסיים"] ∧ appointed.length = headings.length)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «daniel» = true ∧
+    (participant «hananiah-of-daniel» = true ∧
+     participant «mishael-of-daniel» = true ∧
+     participant «azariah-of-daniel» = true) ∧
+    ((inPassage «daniel» = true ∧
      inPassage «chananiah-mishael-and-azariah» = true ∧
      inPassage «shimon-hatzaddik» = true ∧
      inPassage «hasmonean-and-his-sons» = true ∧
@@ -53,7 +67,8 @@ theorem consequence  :
      inPassage «rabi» = true ∧
      (words.drop 43).take 6 = ["כי", "אני", "ה'", "אלהיהם", "לעתיד", "לבוא"] ∧
      (words.drop 49).take 7 = ["שאין", "כל", "אומה", "ולשון", "יכולה", "לשלוט", "בהם"]) ∧
-    ((ending.drop 4).take 2 = ["לעתיד","לבוא"] ∧ "שהעמדתי" ∉ ending) := by
+    ((ending.drop 4).take 2 = ["לעתיד","לבוא"] ∧ "שהעמדתי" ∉ ending)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

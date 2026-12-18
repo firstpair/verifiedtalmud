@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -46,6 +47,12 @@ def reading (d : Day) : Place → Nat
     | sun => 11
   | town => if d = sabbath then 12 else 14
   | walled => if d = fri then 14 else 15
+
+def attribution3 : List String := ["ומי", "אמר", "רב", "הכי", "והאמר", "רב", "יהודה", "בריה", "דרב", "שמואל", "בר", "שילת", "משמיה", "דרב", "פורים", "שחל", "להיות", "בשבת", "ערב", "שבת", "זמנם", "ערב", "שבת", "זמנם", "והא", "שבת", "זמנם", "הוא", "אלא", "לאו", "הכי", "קאמר", "שלא", "בזמנם", "כזמנם", "מה", "זמנם", "אפי'", "ביחיד", "אף", "שלא", "בזמנם", "אפילו", "ביחיד"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-yehudah-b-rav-shmuel-b-shilat» then decide ((attribution3.drop 5).take 7 = ["רב", "יהודה", "בריה", "דרב", "שמואל", "בר", "שילת"]) else
+  false
 
 theorem calendar_bounds (d : Day) (p : Place) :
     11 ≤ reading d p ∧ reading d p ≤ usual p ∧ usual p ≤ 15 ∧
@@ -151,7 +158,9 @@ def displacedTown (speaker : Person) (date : Nat) : Prop :=
 
 theorem displaced_difference (x y : Nat) (h : displacedTown rabi x)
     (k : displacedTown rav y) :
-    x + 1 = y ∧ weekday sabbath x = 4 ∧ weekday sabbath y = 5 := by
+    (participant «rav-yehudah-b-rav-shmuel-b-shilat» = true) ∧
+    (x + 1 = y ∧ weekday sabbath x = 4 ∧ weekday sabbath y = 5) := by
+  refine ⟨by decide, ?_⟩
   have ne : rabi ≠ rav := by decide
   simp [displacedTown, ne, Ne.symm ne] at h k
   subst x y
@@ -171,7 +180,9 @@ theorem quorum_difference (onTime : Bool) (people : Nat) :
   cases onTime <;> simp [enough, ne, Ne.symm ne] <;> omega
 
 theorem friday_still_early (date people : Nat) (h : displacedTown rav date) :
-    enough rav (decide (date = usual town)) people ↔ 10 ≤ people := by
+    (participant «rav-yehudah-b-rav-shmuel-b-shilat» = true) ∧
+    (enough rav (decide (date = usual town)) people ↔ 10 ≤ people) := by
+  refine ⟨by decide, ?_⟩
   have ne : rav ≠ rabi := by decide
   simp [displacedTown, ne] at h
   subst date

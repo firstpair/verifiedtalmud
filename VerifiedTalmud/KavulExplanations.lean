@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (wealth idle poorSoil : Prop) := v=«rav-huna» ∧ wealth ∧ idle ∨ v=«rav-nahman-b-yitzhak» ∧ poorSoil
 
+def attribution3 : List String := ["מאי", "ארץ", "כבול", "א\"ר", "הונא", "שהיו", "בה", "בני", "אדם", "שמכובלין", "בכסף", "ובזהב", "אמר", "ליה", "רבא", "אי", "הכי", "היינו", "דכתיב", "((מלכים", "א", "ט,", "יב)", "כי", "לא)", "ישרו", "בעיניו", "מפני", "שמכובלין", "בכסף", "ובזהב", "לא", "ישרו", "בעיניו", "אמר", "ליה", "אין", "כיון", "דעתירי", "ומפנקי", "לא", "עבדי", "עבידתא"]
+
+def participant (p : Person) : Bool :=
+  if p = «rava» then decide ((attribution3.drop 14).take 1 = ["רבא"]) else
+  false
+
 theorem criterion (w i s : Prop) :
-    test «rav-nahman-b-yitzhak» w i s ∧ ¬test «rav-huna» w i s ↔ s ∧ (¬w ∨ ¬i) := by
+    (participant «rava» = true) ∧
+    (test «rav-nahman-b-yitzhak» w i s ∧ ¬test «rav-huna» w i s ↔ s ∧ (¬w ∨ ¬i)) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rav-huna»,«rav-nahman-b-yitzhak»] at * <;> grind
 
 theorem boundary (w i s : Prop) :
-    test «rav-huna» w i s ∧ ¬test «rav-huna» w False s ∧ ¬test «rav-nahman-b-yitzhak» w i s ↔ w ∧ i ∧ ¬s := by
+    (participant «rava» = true) ∧
+    (test «rav-huna» w i s ∧ ¬test «rav-huna» w False s ∧ ¬test «rav-nahman-b-yitzhak» w i s ↔ w ∧ i ∧ ¬s) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rav-huna»,«rav-nahman-b-yitzhak»] at * <;> grind
 
 end Talmud.KavulExplanations

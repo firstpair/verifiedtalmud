@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 24b:7–8. A true flag means it would feed a rumor. The flags mark the days of David, of Solomon and of the Messiah. -/
 namespace Talmud.NoConvertsInGoodTimes
@@ -16,21 +17,33 @@ def inPassage (p : Person) : Bool :=
   if p = «king-solomon» then decide ((words.drop 36).take 1 = ["שלמה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-eliezer-b-hyrcanus» then decide ((paragraph8.drop 17).take 2 = ["א\"ר", "אליעזר"]) else
+  if p = «isaiah» then decide ((paragraph8.drop 21).take 1 = ["(ישעיהו"]) else
+  false
+
 theorem textualCase (r : Bool) :
-    (inPassage «rav-assi» = true ∧
+    (participant «rabbi-eliezer-b-hyrcanus» = true ∧
+     participant «isaiah» = true) ∧
+    ((inPassage «rav-assi» = true ∧
      inPassage «king-david» = true ∧
      inPassage «king-solomon» = true ∧
      (words.drop 13).take 6 = ["הסר", "ממך", "עקשות", "פה", "ולזות", "שפתים"]) ∧
-    (advisable r = true ↔ r = false) := by
+    (advisable r = true ↔ r = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 
 theorem consequence (d s m : Bool) :
-    (inPassage «rav-assi» = true ∧
+    (participant «rabbi-eliezer-b-hyrcanus» = true ∧
+     participant «isaiah» = true) ∧
+    ((inPassage «rav-assi» = true ∧
      inPassage «king-david» = true ∧
      inPassage «king-solomon» = true ∧
      (words.drop 28).take 9 = ["לא", "קבלו", "גרים", "לא", "בימי", "דוד", "ולא", "בימי", "שלמה"]) ∧
-    (accepted d s m = true ↔ d = false ∧ s = false ∧ m = false) := by
+    (accepted d s m = true ↔ d = false ∧ s = false ∧ m = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> cases s <;> cases m <;> decide
 

@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 45a:9–10. He answered three years and a day; count in whole years. From three on, the years after that age add back to the age itself. She married at six although three was possible, so she lost three years in her father’s house. Yusteni and her father Asveirus are not in the catalog. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 45a:9–10. Yusteni, daughter of Asveirus and granddaughter of Antoninus, questions Rabbi. The arithmetic counts whole years in the reported conversation. Yusteni describes a three-year difference between the stated age in whole years and her account of her marriage. This records the narrative only. -/
 namespace Talmud.YusteniBeforeRabbi
 open Catalog
 
@@ -12,10 +13,14 @@ abbrev lostYears (minAge actualAge : Nat) : Nat := actualAge - minAge
 def inPassage (p : Person) : Bool :=
   if p = «rabi» then decide ((words.drop 9).take 2 = ["לפני", "רבי"]) else
   if p = «antoninus1» then decide ((words.drop 7).take 1 = ["אנטנינוס"]) else
+  if p = «yusteni» then decide ((words.drop 2).take 1 = ["ביוסטני"]) else
+  if p = «asveirus» then decide ((words.drop 5).take 1 = ["אסוירוס"]) else
   false
 
 theorem textualCase (w : Nat) :
-    (inPassage «rabi» = true ∧
+    (inPassage «yusteni» = true ∧
+     inPassage «asveirus» = true ∧
+     inPassage «rabi» = true ∧
      inPassage «antoninus1» = true ∧
      (words.drop 14).take 3 = ["אשה", "בכמה", "ניסת"]) ∧
     (3 ≤ w → lostYears 3 w + 3 = w) := by
@@ -24,7 +29,9 @@ theorem textualCase (w : Nat) :
   omega
 
 theorem consequence (y : Nat) :
-    (inPassage «rabi» = true ∧
+    (inPassage «yusteni» = true ∧
+     inPassage «asveirus» = true ∧
+     inPassage «rabi» = true ∧
      inPassage «antoninus1» = true ∧
      (words.drop 35).take 5 = ["אני", "נשאתי", "בשש", "וילדתי", "בשבע"]) ∧
     (y = 6 → lostYears 3 y = 3) := by

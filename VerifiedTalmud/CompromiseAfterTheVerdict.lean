@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 6b:1–3. The first flag records that the verdict has been given; the second takes the view that compromise is forbidden at every stage. Before the verdict, on the view that permits it, compromise is allowed. He forbids compromise altogether, and Moses’ maxim that the law must pierce the mountain is cited in his support. Aaron, who loved and pursued peace, is the contrasting model of the following view and is not given a rule here. -/
 namespace Talmud.CompromiseAfterTheVerdict
@@ -16,21 +17,33 @@ def inPassage (p : Person) : Bool :=
   if p = «aaron» then decide ((words.drop 60).take 4 = ["אבל", "אהרן", "אוהב", "שלום"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yose-hagelili» then decide ((paragraph2.drop 6).take 3 = ["רבי", "יוסי", "הגלילי"]) else
+  if p = «malachi» then decide ((paragraph3.drop 33).take 3 = ["(מלאכי", "ב,", "ו)"]) else
+  false
+
 theorem textualCase (f : Bool) :
-    (inPassage «rabbi-eliezer-b-r-yose-hagelili» = true ∧
+    (participant «rabbi-yose-hagelili» = true ∧
+     participant «malachi» = true) ∧
+    ((inPassage «rabbi-eliezer-b-r-yose-hagelili» = true ∧
      inPassage «moses» = true ∧
      inPassage «aaron» = true ∧
      (words.drop 0).take 5 = ["נגמר", "הדין", "אי", "אתה", "רשאי"]) ∧
-    (mayCompromise true f = false ∧ mayCompromise false false = true) := by
+    (mayCompromise true f = false ∧ mayCompromise false false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases f <;> decide
 
 theorem consequence (v : Bool) :
-    (inPassage «rabbi-eliezer-b-r-yose-hagelili» = true ∧
+    (participant «rabbi-yose-hagelili» = true ∧
+     participant «malachi» = true) ∧
+    ((inPassage «rabbi-eliezer-b-r-yose-hagelili» = true ∧
      inPassage «moses» = true ∧
      inPassage «aaron» = true ∧
      (words.drop 16).take 4 = ["אסור", "לבצוע", "וכל", "הבוצע"]) ∧
-    (mayCompromise v true = false) := by
+    (mayCompromise v true = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases v <;> decide
 

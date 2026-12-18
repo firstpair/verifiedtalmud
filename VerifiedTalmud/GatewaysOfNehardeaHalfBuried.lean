@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 6b:7–8. They could not be locked and Mar Shmuel passed through them without comment; the second flag marks that they could not be locked. Those gateways were sealed, so they prove nothing about doors that are left open; the second flag marks the sealing. -/
 namespace Talmud.GatewaysOfNehardeaHalfBuried
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «shmuel-(amora)» then decide ((words.drop 22).take 3 = ["ונפיק", "מר", "שמואל"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-kahana-unspecified-bavli» then decide ((paragraph8.drop 1).take 2 = ["רב", "כהנא"]) else
+  false
+
 theorem textualCase (u : Bool) :
-    (inPassage «rav-anan» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav-anan» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      (words.drop 17).take 4 = ["דטימן", "עד", "פלגייהו", "בעפרא"]) ∧
-    (inferNoLock true u = u) := by
+    (inferNoLock true u = u)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases u <;> decide
 
 theorem consequence (s : Bool) :
-    (inPassage «rav-anan» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav-anan» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      (words.drop 33).take 3 = ["הנך", "מגופות", "הואי"]) ∧
-    (proofHolds s true = false) := by
+    (proofHolds s true = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 

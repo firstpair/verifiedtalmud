@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 5b:8. The flags record that the offering is brought after its owner’s death and that it is valid when offered for another purpose. If a guilt offering also comes after death, the first flag is true. -/
 namespace Talmud.GuiltOfferingAfterDeathReply
@@ -14,23 +15,32 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-shimon-b-lakish» then decide ((words.drop 13).take 2 = ["לריש", "לקיש"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-elazar-b-pedat» then decide ((words.drop 22).take 2 = ["ר\"א", "אשם"]) else
+  false
+
 theorem textualCase (c v : Bool) :
-    (inPassage «rav-huna» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true) ∧
+    ((inPassage «rav-huna» = true ∧
      inPassage «rav-nachman-b-yaakov» = true ∧
      inPassage «rav-sheshet» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      (words.drop 15).take 5 = ["אשם", "דלא", "אתי", "לאחר", "מיתה"]) ∧
-    (difficulty c v = true ↔ c = false ∧ v = true) := by
+    (difficulty c v = true ↔ c = false ∧ v = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> cases v <;> decide
 
 theorem consequence (v : Bool) :
-    (inPassage «rav-huna» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true) ∧
+    ((inPassage «rav-huna» = true ∧
      inPassage «rav-nachman-b-yaakov» = true ∧
      inPassage «rav-sheshet» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      (words.drop 23).take 5 = ["אשם", "נמי", "אתי", "לאחר", "מיתה"]) ∧
-    (difficulty true v = false) := by
+    (difficulty true v = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases v <;> decide
 

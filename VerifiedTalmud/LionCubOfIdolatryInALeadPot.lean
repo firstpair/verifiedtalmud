@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 64a:6–7. When a hair fell from the fiery lion cub its cry was heard for four hundred parasangs; the prophet (Zechariah, per the English; the Hebrew says only נביא) is left unnamed. The first flag says it was thrown into a lead pot, the second that the pot was covered with lead. Lead absorbs sound, so both were needed. -/
+/-! 64a:6–7. When a hair fell from the fiery lion cub its cry was heard for four hundred parasangs. The first flag says it was thrown into a lead pot, the second that the pot was covered with lead. Lead absorbs sound, so both were needed. -/
 namespace Talmud.LionCubOfIdolatryInALeadPot
 open Catalog
 
@@ -10,15 +11,24 @@ def words : List String := paragraph6 ++ paragraph7
 abbrev heard (parasangs : Nat) : Bool := decide (parasangs ≤ 400)
 abbrev silenced (leadPot leadLid : Bool) : Bool := leadPot && leadLid
 
+
+def participant (p : Person) : Bool :=
+  if p = «zechariah» then decide ((paragraph7.drop 10).take 1 = ["(זכריה"]) else
+  false
+
 theorem textualCase  :
-    ((words.drop 19).take 5 = ["ואזל", "קליה", "בארבע", "מאה", "פרסי"]) ∧
-    (heard 400 = true ∧ heard 401 = false) := by
+    (participant «zechariah» = true) ∧
+    (((words.drop 19).take 5 = ["ואזל", "קליה", "בארבע", "מאה", "פרסי"]) ∧
+    (heard 400 = true ∧ heard 401 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (c : Bool) :
-    ((words.drop 33).take 5 = ["שדיוהו", "בדודא", "דאברא", "וכסיוה", "באברא"]) ∧
-    (silenced true c = c) := by
+    (participant «zechariah» = true) ∧
+    (((words.drop 33).take 5 = ["שדיוהו", "בדודא", "דאברא", "וכסיוה", "באברא"]) ∧
+    (silenced true c = c)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 

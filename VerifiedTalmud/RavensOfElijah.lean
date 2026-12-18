@@ -16,21 +16,33 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-pedat» then decide ((words.drop 66).take 1 = ["פדת"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «oreb-of-midian» then decide ((paragraph4.drop 24).take 2 = ["את", "עורב"]) else
+  if p = «zeeb-of-midian» then decide ((paragraph4.drop 28).take 2 = ["ואת", "זאב"]) else
+  false
+
 theorem textualCase (a b : Nat) :
-    (inPassage «ravina-(i)» = true ∧
+    (participant «oreb-of-midian» = true ∧
+     participant «zeeb-of-midian» = true) ∧
+    ((inPassage «ravina-(i)» = true ∧
      inPassage «rav-adda-b-minyomi» = true ∧
      inPassage «rabbi-pedat» = true ∧
      (words.drop 11).take 6 = ["ודלמא", "תרי", "גברי", "דהוי", "שמייהו", "עורבים"]) ∧
-    (a = 1 → b = 1 → a + b = 2) := by
+    (a = 1 → b = 1 → a + b = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (a b : Nat) :
-    (inPassage «ravina-(i)» = true ∧
+    (participant «oreb-of-midian» = true ∧
+     participant «zeeb-of-midian» = true) ∧
+    ((inPassage «ravina-(i)» = true ∧
      inPassage «rav-adda-b-minyomi» = true ∧
      inPassage «rabbi-pedat» = true ∧
      (words.drop 59).take 6 = ["קרי", "לה", "נערה", "וקרי", "לה", "קטנה"]) ∧
-    (a = 1 → b = 1 → a + b = 2 ∧ a + b ≠ 1) := by
+    (a = 1 → b = 1 → a + b = 2 ∧ a + b ≠ 1)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

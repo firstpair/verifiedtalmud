@@ -1,6 +1,6 @@
 import VerifiedTalmud.Catalog
 import VerifiedTalmud.CatalogAdditions
-/-! 13b:7–8. One knew baking and cooking and the other spinning and weaving. The brother, Rav Dimi bar Ḥinnana, has no catalog entry. The second flag marks that each brother needs both maidservants, so an offer to take one each is not the demand the rule speaks of. -/
+/-! 13b:7–8. One knew baking and cooking and the other spinning and weaving.  The second flag marks that each brother needs both maidservants, so an offer to take one each is not the demand the rule speaks of. -/
 namespace Talmud.EitherSetAPriceOrIWill
 open Catalog
 
@@ -19,27 +19,39 @@ def inPassage (p : Person) : Bool :=
   if p = «shmuel-(amora)» then decide ((words.drop 93).take 1 = ["שמואל"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-dimi-b-hinnana» then decide ((paragraph7.drop 31).take 4 = ["ורב", "דימי", "בר", "חיננא"]) else
+  if p = «rav-shalman» then decide ((paragraph8.drop 47).take 2 = ["רב", "שלמן"]) else
+  false
+
 theorem textualCase (bakes spins : Nat) :
-    (inPassage «amemar» = true ∧
+    (participant «rav-dimi-b-hinnana» = true ∧
+     participant «rav-shalman» = true) ∧
+    ((inPassage «amemar» = true ∧
      inPassage «rav-ashi» = true ∧
      inPassage «ravin-b-hinnana» = true ∧
      inPassage «rava» = true ∧
      inPassage «rav-nachman-b-yaakov» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      (words.drop 35).take 5 = ["שבק", "להו", "אבוה", "תרתי", "אמהתא"]) ∧
-    (bakes = 1 → spins = 1 → bakes + spins = 2) := by
+    (bakes = 1 → spins = 1 → bakes + spins = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (n : Bool) :
-    (inPassage «amemar» = true ∧
+    (participant «rav-dimi-b-hinnana» = true ∧
+     participant «rav-shalman» = true) ∧
+    ((inPassage «amemar» = true ∧
      inPassage «rav-ashi» = true ∧
      inPassage «ravin-b-hinnana» = true ∧
      inPassage «rava» = true ∧
      inPassage «rav-nachman-b-yaakov» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      (words.drop 60).take 8 = ["דלמר", "מיבעי", "ליה", "תרוייהו", "ולמר", "מיבעי", "ליה", "תרוייהו"]) ∧
-    (mayCompel true n = true ↔ n = false) := by
+    (mayCompel true n = true ↔ n = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases n <;> decide
 

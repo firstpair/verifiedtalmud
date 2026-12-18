@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 21b:13. Record the attribution given in this line. Rav Kahana, who reports it, is not modeled because several sages bear that name. The chain recorded here stops with Rabbi Tanḥum. -/
+/-! 21b:13. Record the attribution given in this line. The chain recorded here stops with Rabbi Tanḥum. -/
 namespace Talmud.TanhumTransmission
 open Catalog
 
@@ -12,19 +13,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-tanchum» then decide ((words.drop 10).take 1 = ["תנחום"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-kahana-unspecified-bavli» then decide ((words.drop 1).take 2 = ["רב", "כהנא"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-natan-b-manyumi» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rabbi-natan-b-manyumi» = true ∧
      inPassage «rabbi-tanchum» = true ∧
      (words.drop 3).take 8 = ["דרש", "רב", "נתן", "בר", "מניומי", "משמיה", "דרבי", "תנחום"]) ∧
-    (source «rabbi-natan-b-manyumi» = some «rabbi-tanchum») := by
+    (source «rabbi-natan-b-manyumi» = some «rabbi-tanchum»)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rabbi-natan-b-manyumi» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rabbi-natan-b-manyumi» = true ∧
      inPassage «rabbi-tanchum» = true ∧
      (words.drop 0).take 4 = ["אמר", "רב", "כהנא", "דרש"]) ∧
-    (source «rabbi-tanchum» = none ∧ source «rabbi-natan-b-manyumi» ≠ source «rabbi-tanchum») := by
+    (source «rabbi-tanchum» = none ∧ source «rabbi-natan-b-manyumi» ≠ source «rabbi-tanchum»)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

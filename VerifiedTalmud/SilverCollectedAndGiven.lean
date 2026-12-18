@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 5a:10–11. The collection came to two hundred and one talents and eleven maneh. The question is put about Moses. The questioner, Kontrokos the officer, is named two paragraphs earlier and has no catalog entry. The questioner’s point is that not even a full half was handed over. -/
+/-! 5a:10–11. The collection came to two hundred and one talents and eleven maneh. The question is put about Moses. Kontrokos addresses Rabban Yohanan ben Zakkai at 5a:8. The questioner’s point is that not even a full half was handed over. -/
 namespace Talmud.SilverCollectedAndGiven
 open Catalog
 
@@ -14,17 +15,30 @@ def inPassage (p : Person) : Bool :=
   if p = «moses» then decide ((words.drop 39).take 2 = ["משה", "רבכם"]) else
   false
 
+def attribution8 : List String := ["שאל", "קונטרוקוס", "השר", "את", "רבן", "יוחנן", "בן", "זכאי", "בפרטן", "של", "לוים", "אתה", "מוצא", "עשרים", "ושנים", "אלף", "ושלש", "מאות", "בכללן", "אתה", "מוצא", "עשרים", "ושנים", "אלף", "ושלש", "מאות", "להיכן", "הלכו"]
+
+def participant (p : Person) : Bool :=
+  if p = «kontrokos-the-officer» then decide ((attribution8.drop 1).take 2 = ["קונטרוקוס", "השר"]) else
+  if p = «rabban-yochanan-b-zakkai» then decide ((attribution8.drop 4).take 4 = ["רבן", "יוחנן", "בן", "זכאי"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «moses» = true ∧
+    (participant «kontrokos-the-officer» = true ∧
+     participant «rabban-yochanan-b-zakkai» = true) ∧
+    ((inPassage «moses» = true ∧
      (words.drop 2).take 10 = ["בגיבוי", "כסף", "אתה", "מוצא", "מאתים", "ואחת", "ככר", "ואחת", "עשרה", "מנה"]) ∧
-    (gap 201 100 = 101) := by
+    (gap 201 100 = 101)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «moses» = true ∧
+    (participant «kontrokos-the-officer» = true ∧
+     participant «rabban-yochanan-b-zakkai» = true) ∧
+    ((inPassage «moses» = true ∧
      (words.drop 50).take 8 = ["נתן", "מחצה", "ונטל", "מחצה", "ומחצה", "שלם", "לא", "החזיר"]) ∧
-    (¬ fullHalfGiven 201 100) := by
+    (¬ fullHalfGiven 201 100)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

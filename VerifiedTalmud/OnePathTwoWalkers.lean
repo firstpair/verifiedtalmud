@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 23a:12–14. Both ate the offering; the second flag marks eating for gluttony. Rabba bar bar Ḥana reports the parable. The verse speaks of one path. The first flag marks one and the same act, the second differing intentions. Wife and sister are two acts; Lot and his daughters shared one act, they for a commandment and he for a transgression. -/
 namespace Talmud.OnePathTwoWalkers
@@ -16,19 +17,34 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 5).take 5 = ["אמר", "רבי", "יוחנן", "מאי", "דכתיב"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-shimon-b-lakish» then decide ((paragraph13.drop 2).take 1 = ["ר\"ל"]) else
+  if p = «lot» then decide ((paragraph14.drop 11).take 1 = ["ללוט"]) else
+  if p = «daughters-of-lot» then decide ((paragraph14.drop 12).take 2 = ["ושתי", "בנותיו"]) else
+  false
+
 theorem textualCase (g : Bool) :
-    (inPassage «rabbah-bar-bar-chanah» = true ∧
+    (participant «rabbi-shimon-b-lakish» = true ∧
+     participant «lot» = true ∧
+     participant «daughters-of-lot» = true) ∧
+    ((inPassage «rabbah-bar-bar-chanah» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 30).take 9 = ["אחד", "אכלו", "לשום", "מצוה", "ואחד", "אכלו", "לשום", "אכילה", "גסה"]) ∧
-    (stumbles true false = false ∧ stumbles true true = true ∧ stumbles false g = false) := by
+    (stumbles true false = false ∧ stumbles true true = true ∧ stumbles false g = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases g <;> decide
 
 theorem consequence (i : Bool) :
-    (inPassage «rabbah-bar-bar-chanah» = true ∧
+    (participant «rabbi-shimon-b-lakish» = true ∧
+     participant «lot» = true ∧
+     participant «daughters-of-lot» = true) ∧
+    ((inPassage «rabbah-bar-bar-chanah» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 109).take 7 = ["אנן", "קאמרינן", "חדא", "דרך", "הכא", "שני", "דרכים"]) ∧
-    (fitsVerse false i = false ∧ fitsVerse true true = true) := by
+    (fitsVerse false i = false ∧ fitsVerse true true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases i <;> decide
 

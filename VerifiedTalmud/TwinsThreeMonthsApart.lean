@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 27a:7. The numbers are months. Rav Menaḥem of Kefar She’arim, or Beit She’arim, who reports the case, has no catalog entry. Yehuda and Ḥizkiyya, the sons of Rabbi Ḥiyya. -/
+/-! 27a:7. The numbers are months. Yehuda and Ḥizkiyya, the sons of Rabbi Ḥiyya. -/
 namespace Talmud.TwinsThreeMonthsApart
 open Catalog
 
@@ -14,23 +15,32 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-chiyya» then decide ((words.drop 33).take 3 = ["בני", "רבי", "חייא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-menahem-of-kefar-shearim» then decide ((words.drop 6).take 5 = ["רב", "מנחם", "איש", "כפר", "שערים"]) else
+  false
+
 theorem textualCase (first second : Nat) :
-    (inPassage «ravin-b-rav-adda» = true ∧
+    (participant «rav-menahem-of-kefar-shearim» = true) ∧
+    ((inPassage «ravin-b-rav-adda» = true ∧
      inPassage «yehudah-b-hiyya» = true ∧
      inPassage «hizkiyah-b-hiyya» = true ∧
      inPassage «rabbi-chiyya» = true ∧
      (words.drop 16).take 7 = ["ונשתהה", "ולד", "אחד", "אחר", "חבירו", "ג'", "חדשים"]) ∧
-    (second = first + 3 → second - first = 3) := by
+    (second = first + 3 → second - first = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence  :
-    (inPassage «ravin-b-rav-adda» = true ∧
+    (participant «rav-menahem-of-kefar-shearim» = true) ∧
+    ((inPassage «ravin-b-rav-adda» = true ∧
      inPassage «yehudah-b-hiyya» = true ∧
      inPassage «hizkiyah-b-hiyya» = true ∧
      inPassage «rabbi-chiyya» = true ∧
      (words.drop 29).take 7 = ["ומאן", "נינהו", "יהודה", "וחזקיה", "בני", "רבי", "חייא"]) ∧
-    (twin «yehudah-b-hiyya» = true ∧ twin «hizkiyah-b-hiyya» = true) := by
+    (twin «yehudah-b-hiyya» = true ∧ twin «hizkiyah-b-hiyya» = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

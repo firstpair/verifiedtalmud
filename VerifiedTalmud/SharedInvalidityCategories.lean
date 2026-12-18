@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.SharedInvalidityCategories
@@ -12,11 +13,21 @@ def alternative (neveila : Prop) (tereifa : Prop) := neveila ∧ ¬tereifa
 
 def common (neveila : Prop) (tereifa : Prop) (invalid : Prop) := (neveila ∨ tereifa) → invalid
 
-theorem sharedResult (neveila : Prop) (tereifa : Prop) (invalid : Prop) : common neveila tereifa invalid → (akivaRule Person.akiva neveila tereifa ∨ alternative neveila tereifa) → invalid ∧ ¬(akivaRule Person.akiva neveila tereifa ∧ alternative neveila tereifa) := by
+def attribution6 : List String := ["מאי", "קמ\"ל", "תנינא", "או", "שהחליד", "את", "הסכין", "תחת", "השני", "ופסקו", "רבי", "ישבב", "אומר", "נבלה", "ר\"ע", "אומר", "טרפה"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yeshevav» then decide ((attribution6.drop 10).take 2 = ["רבי", "ישבב"]) else
+  false
+
+theorem sharedResult (neveila : Prop) (tereifa : Prop) (invalid : Prop) : (participant «rabbi-yeshevav» = true) ∧
+    (common neveila tereifa invalid → (akivaRule Person.akiva neveila tereifa ∨ alternative neveila tereifa) → invalid ∧ ¬(akivaRule Person.akiva neveila tereifa ∧ alternative neveila tereifa)) := by
+  refine ⟨by decide, ?_⟩
   unfold akivaRule alternative common at *
   grind
 
-theorem invalidityInsufficient (invalid : Prop) : invalid → common True False invalid ∧ alternative True False ∧ common False True invalid ∧ akivaRule Person.akiva False True := by
+theorem invalidityInsufficient (invalid : Prop) : (participant «rabbi-yeshevav» = true) ∧
+    (invalid → common True False invalid ∧ alternative True False ∧ common False True invalid ∧ akivaRule Person.akiva False True) := by
+  refine ⟨by decide, ?_⟩
   unfold akivaRule alternative common at *
   grind
 

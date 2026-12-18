@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -13,8 +14,12 @@ def accepts (strict : Bool) (present experts : Nat) :=
 def incident (member : Person) (present experts : Nat) :=
   member = «rabbi-oshaya-b-rabi» ∧ present=3 ∧ experts=3
 
-theorem observation (n e : Nat) (h : incident «rabbi-oshaya-b-rabi» n e) :
-    ∀ b, accepts b n e := by
+def panel : List Person := [«hiyya-bar-rabbi-yevamot», «rabbi-oshaya-b-rabi», «oshaya-bar-hiyya-yevamot»]
+def accounts : List (Person × Person) := [(«rabbah-b-nachmani», «hiyya-bar-rabbi-yevamot»), («rav-yosef-b-chiyya», «rabbi-oshaya-b-rabi»), («rav-safra», «oshaya-bar-hiyya-yevamot»)]
+
+theorem observation (n e : Nat) (h : incident «rabbi-oshaya-b-rabi» n e) : (panel = [«hiyya-bar-rabbi-yevamot», «rabbi-oshaya-b-rabi», «oshaya-bar-hiyya-yevamot»] ∧ panel.Nodup ∧ accounts.map Prod.snd = panel ∧ accounts.map Prod.fst = [«rabbah-b-nachmani», «rav-yosef-b-chiyya», «rav-safra»]) ∧
+    (∀ b, accepts b n e) := by
+  refine ⟨by decide, ?_⟩
   simp [incident] at h
   simp [accepts,h]
 
@@ -26,7 +31,7 @@ theorem cannotInfer :
     ¬ ∀ b, (∀ n e, incident «rabbi-oshaya-b-rabi» n e → accepts b n e) →
       ∀ n e, accepts b n e → 3 ≤ e := by
   intro h
-  have q := h false (fun n e p => observation n e p false) 3 2 (by simp [accepts])
+  have q := h false (fun n e p => (observation n e p).2 false) 3 2 (by simp [accepts])
   omega
 
 end Talmud.ExpertPanel

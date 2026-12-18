@@ -16,21 +16,33 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yehudah-b-haviva» then decide ((words.drop 28).take 4 = ["רב", "יהודה", "בר", "חביבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-elazar-b-shimon» then decide ((paragraph2.drop 13).take 3 = ["ר\"א", "ברבי", "שמעון"]) else
+  if p = «shimon-bar-yochai» then decide ((paragraph2.drop 14).take 2 = ["ברבי", "שמעון"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-huna» = true ∧
+    (participant «rabbi-elazar-b-shimon» = true ∧
+     participant «shimon-bar-yochai» = true) ∧
+    ((inPassage «rav-huna» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav-yehudah-b-haviva» = true ∧
      (words.drop 3).take 9 = ["רב", "הונא", "אומר", "כדי", "שיראה", "מראשו", "רבי", "יוחנן", "אומר"]) ∧
-    (measure «rav-huna» = 2 ∧ measure «rabbi-yochanan-b-napacha» = 1 ∧ measure «rav-huna» ≠ measure «rabbi-yochanan-b-napacha») := by
+    (measure «rav-huna» = 2 ∧ measure «rabbi-yochanan-b-napacha» = 1 ∧ measure «rav-huna» ≠ measure «rabbi-yochanan-b-napacha»)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (a b c : Nat) :
-    (inPassage «rav-huna» = true ∧
+    (participant «rabbi-elazar-b-shimon» = true ∧
+     participant «shimon-bar-yochai» = true) ∧
+    ((inPassage «rav-huna» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav-yehudah-b-haviva» = true ∧
      (words.drop 32).take 16 = ["פליגי", "בה", "תלתא", "תנאי", "חד", "אומר", "כגריס", "וחד", "אומר", "כדי", "שיראה", "מראשו", "וחד", "אומר", "כשתי", "שערות"]) ∧
-    (a = 1 → b = 1 → c = 1 → a + b + c = 3) := by
+    (a = 1 → b = 1 → c = 1 → a + b + c = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

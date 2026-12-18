@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 33a:16–17. Fates: 1 burial, 2 redemption. Reish Lakish (ר"ל) cites this baraita reversed: unblemished and blemished alike are buried. Unblemished are buried, blemished redeemed. ר"ש in the baraita is taken as Rabbi Shimon bar Yoḥai. -/
 namespace Talmud.DeadOfferingsBuriedOrRedeemed
@@ -14,19 +15,28 @@ def inPassage (p : Person) : Bool :=
   if p = «shimon-bar-yochai» then decide ((words.drop 14).take 2 = ["ר\"ש", "אומר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yochanan-b-napacha» then decide ((paragraph17.drop 7).take 3 = ["תיובתא", "דרבי", "יוחנן"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-shimon-b-lakish» = true ∧
+    (participant «rabbi-yochanan-b-napacha» = true) ∧
+    ((inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «shimon-bar-yochai» = true ∧
      (words.drop 7).take 7 = ["מתו", "בין", "תמימין", "בין", "בעלי", "מומין", "יקברו"]) ∧
-    (fate false true = 1 ∧ fate false false = 1) := by
+    (fate false true = 1 ∧ fate false false = 1)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rabbi-shimon-b-lakish» = true ∧
+    (participant «rabbi-yochanan-b-napacha» = true) ∧
+    ((inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «shimon-bar-yochai» = true ∧
      (words.drop 14).take 7 = ["ר\"ש", "אומר", "תמימים", "יקברו", "ובעלי", "מומין", "יפדו"]) ∧
-    (fate true true = 1 ∧ fate true false = 2) := by
+    (fate true true = 1 ∧ fate true false = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

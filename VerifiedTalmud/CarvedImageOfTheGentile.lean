@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 52a:8–9. The first flag selects the view of Rabbi Akiva, who appears as an abbreviation; the second marks an idol of a Jew. On that view a gentile’s idol is forbidden once carved and a Jew’s once worshipped; the other view reverses the two. A gentile can revoke the status of his own god. The first flag marks a revocation by a gentile, the second an idol of a gentile. -/
 namespace Talmud.CarvedImageOfTheGentile
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yosef-b-chiyya» then decide ((words.drop 28).take 3 = ["לכדתני", "רב", "יוסף"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-akiva» then decide ((paragraph8.drop 0).take 1 = ["ור\"ע"]) else
+  false
+
 theorem textualCase (w : Bool) :
-    (inPassage «ulla» = true ∧
+    (participant «rabbi-akiva» = true) ∧
+    ((inPassage «ulla» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 21).take 3 = ["משפסלו", "נעשה", "אלוה"]) ∧
-    (forbiddenNow true false w = true ∧ forbiddenNow true true w = w ∧ forbiddenNow false true w = true) := by
+    (forbiddenNow true false w = true ∧ forbiddenNow true true w = w ∧ forbiddenNow false true w = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> decide
 
 theorem consequence (g : Bool) :
-    (inPassage «ulla» = true ∧
+    (participant «rabbi-akiva» = true) ∧
+    ((inPassage «ulla» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 34).take 5 = ["מנין", "לעובד", "כוכבים", "שפוסל", "אלוהו"]) ∧
-    (revoked true true = true ∧ revoked false g = false) := by
+    (revoked true true = true ∧ revoked false g = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases g <;> decide
 

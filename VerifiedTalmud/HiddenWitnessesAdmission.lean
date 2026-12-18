@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 29b:2–3. A true flag marks an inconsequential matter. The flags record the admission and consent to the people present serving as witnesses. -/
 namespace Talmud.HiddenWitnessesAdmission
@@ -14,17 +15,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 11).take 1 = ["דרבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-pappa-b-rav-aha-b-adda» then decide ((paragraph2.drop 1).take 7 = ["רב", "פפא", "בריה", "דרב", "אחא", "בר", "אדא"]) else
+  if p = «rav-kahana-unspecified-bavli» then decide ((paragraph3.drop 23).take 2 = ["רב", "כהנא"]) else
+  false
+
 theorem textualCase (t : Bool) :
-    (inPassage «rava» = true ∧
+    (participant «rav-pappa-b-rav-aha-b-adda» = true ∧
+     participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rava» = true ∧
      (words.drop 12).take 6 = ["כל", "מילי", "דכדי", "לא", "דכירי", "אינשי"]) ∧
-    (remembered t = true ↔ t = false) := by
+    (remembered t = true ↔ t = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases t <;> decide
 
 theorem consequence (a c : Bool) :
-    (inPassage «rava» = true ∧
+    (participant «rav-pappa-b-rav-aha-b-adda» = true ∧
+     participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rava» = true ∧
      (words.drop 43).take 4 = ["הא", "אמר", "ליה", "לא"]) ∧
-    (bound true false = false ∧ (bound a c = true ↔ a = true ∧ c = true)) := by
+    (bound true false = false ∧ (bound a c = true ↔ a = true ∧ c = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases c <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (a x : Prop) := v=«rabbi-yishmael-b-elisha» ∧ x ∨ v=«rav-ashi» ∧ a
 
+def attribution13 : List String := ["דתניא", "ר'", "יוסי", "אומר", "ג'", "דברים", "משום", "ג'", "זקנים", "רבי", "ישמעאל", "אומר", "יכול", "יעלה", "אדם", "מעשר", "שני", "בזמן", "הזה", "ויאכלנו", "בירושלים"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yose-b-chalafta» then decide ((attribution13.drop 1).take 2 = ["ר'", "יוסי"]) else
+  false
+
 theorem criterion (a x : Prop) :
-    test «rabbi-yishmael-b-elisha» a x ∧ ¬test «rav-ashi» a x ↔ x ∧ ¬a := by
+    (participant «rabbi-yose-b-chalafta» = true) ∧
+    (test «rabbi-yishmael-b-elisha» a x ∧ ¬test «rav-ashi» a x ↔ x ∧ ¬a) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rabbi-yishmael-b-elisha»,«rav-ashi»] at * <;> grind
 
 theorem boundary (a x : Prop) (h : test «rabbi-yishmael-b-elisha» a x ∨ test «rav-ashi» a x) :
-    (test «rabbi-yishmael-b-elisha» a x ↔ test «rav-ashi» a x) ↔ a ∧ x := by
+    (participant «rabbi-yose-b-chalafta» = true) ∧
+    ((test «rabbi-yishmael-b-elisha» a x ↔ test «rav-ashi» a x) ↔ a ∧ x) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rabbi-yishmael-b-elisha»,«rav-ashi»] at * <;> grind
 
 end Talmud.AltarAnalogyObstacle

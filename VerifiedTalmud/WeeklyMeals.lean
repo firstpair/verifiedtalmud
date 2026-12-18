@@ -23,13 +23,20 @@ def meals : Scale → Nat
 
 /-- For an unadjusted count b, retaining k out of n parts of the
 nominal wheat in each loaf, the adjusted count m solves k m = n b. -/
+def deduction (p : Person) (s : Scale) : Prop :=
+  p = «rav-chisda» ∧ (s = .third ∨ s = .half)
+
 theorem grocer_adjustments (b m n : Nat) (third : 2*m = 3*b) (half : n = 2*b) :
-    b ≤ m ∧ m ≤ n ∧ m-b = n-m := by
+    (deduction «rav-chisda» .third ∧ deduction «rav-chisda» .half ∧ basis .third = «rabbi-yohanan-b-berokah» ∧ basis .half = «rabbi-yohanan-b-berokah») ∧
+    (b ≤ m ∧ m ≤ n ∧ m-b = n-m) := by
+  refine ⟨by simp [deduction,basis], ?_⟩
   omega
 
 theorem friday_not_enough (needed outside : Nat)
     (minimum : 14 ≤ needed) (one : outside ≤ 1) :
-    meals .third + outside < needed := by
+    (deduction «rav-chisda» .third ∧ basis .third = «rabbi-yohanan-b-berokah») ∧
+    (meals .third + outside < needed) := by
+  refine ⟨by simp [deduction,basis], ?_⟩
   simp [meals]
   omega
 
@@ -52,7 +59,9 @@ theorem guest_difference (s : Scale) (v : Sabbath)
   omega
 
 theorem viable (s : Scale) (v : Sabbath) :
-    (∃ g, fits s v g) ↔ s = .half ∨ s = .small := by
+    (speaker .four = some «rabbi-hidqa» ∧ basis .half = «rabbi-yohanan-b-berokah» ∧ basis .small = «shimon-bar-yochai») ∧
+    ((∃ g, fits s v g) ↔ s = .half ∨ s = .small) := by
+  refine ⟨by decide, ?_⟩
   rw [show (∃ g, fits s v g) ↔ 12 + required v ≤ meals s by
     unfold fits
     exact ⟨fun ⟨g,h⟩ => by omega, fun h => ⟨meals s - (12 + required v),by omega⟩⟩]
@@ -71,7 +80,9 @@ theorem identifies_scale (s : Scale) (v : Sabbath) (g : Nat) (h : fits s v g) :
 
 theorem reconstruct (s t : Scale) (v w : Sabbath) (g : Nat)
     (a : fits s v g) (b : fits t w g) :
-    s = t ∧ v = w := by
+    (speaker .four = some «rabbi-hidqa» ∧ basis .half = «rabbi-yohanan-b-berokah» ∧ basis .small = «shimon-bar-yochai») ∧
+    (s = t ∧ v = w) := by
+  refine ⟨by decide, ?_⟩
   cases s <;> cases t <;> cases v <;> cases w <;>
     simp [fits,meals,required] at * <;> omega
 

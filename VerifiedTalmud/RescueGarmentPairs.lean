@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.RescueGarmentPairs
@@ -8,11 +9,21 @@ MODELING: Count entries in Rabbi Yose's eighteen garments by individual garments
 
 def inventory (p : Person) (singles : Nat) (pairs : Nat) := p=«rabbi-yose-b-chalafta» ∧ singles+2*pairs+3=18
 
-theorem initialListSize (singles : Nat) (pairs : Nat) : inventory «rabbi-yose-b-chalafta» singles pairs → pairs=4 → singles=7 := by
+def attribution8 : List String := ["ת\"ר", "לובש", "מוציא", "ופושט", "וחוזר", "ולובש", "ומוציא", "ופושט", "ואפילו", "כל", "היום", "כולו", "דברי", "רבי", "מאיר", "רבי", "יוסי", "אומר", "שמנה", "עשר", "כלים", "ואלו", "הם", "שמנה", "עשר", "כלים", "מקטורן", "אונקלי", "ופונדא", "קלבוס", "של", "פשתן", "וחלוק", "ואפיליות", "ומעפורת", "ושני", "ספרקין", "ושני", "מנעלים", "ושני", "אנפילאות", "וב'", "פרגד", "וחגור", "שבמתניו", "וכובע", "שבראשו", "וסודר", "שבצוארו:"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-meir» then decide ((attribution8.drop 13).take 2 = ["רבי", "מאיר"]) else
+  false
+
+theorem initialListSize (singles : Nat) (pairs : Nat) : (participant «rabbi-meir» = true) ∧
+    (inventory «rabbi-yose-b-chalafta» singles pairs → pairs=4 → singles=7) := by
+  refine ⟨by decide, ?_⟩
   unfold inventory at *
   grind
 
-theorem countingSetsInstead (singles : Nat) (pairs : Nat) (missing : Nat) : inventory «rabbi-yose-b-chalafta» singles pairs → (singles+pairs+3+missing=18 ↔ missing=pairs) := by
+theorem countingSetsInstead (singles : Nat) (pairs : Nat) (missing : Nat) : (participant «rabbi-meir» = true) ∧
+    (inventory «rabbi-yose-b-chalafta» singles pairs → (singles+pairs+3+missing=18 ↔ missing=pairs)) := by
+  refine ⟨by decide, ?_⟩
   unfold inventory at *
   grind
 

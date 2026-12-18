@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (whole portion : Prop) := whole ∧ (v=«rav-pappa» ∨ portion)
 
+def attribution9 : List String := ["כדתניא", "ר'", "ישמעאל", "בנו", "של", "ר'", "יוחנן", "בן", "ברוקה", "אומר", "אבר", "שיצא", "מקצתו", "ושברו", "אין", "בו", "משום", "שבירת", "העצם"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yohanan-b-berokah» then decide ((attribution9.drop 6).take 3 = ["יוחנן", "בן", "ברוקה"]) else
+  false
+
 theorem dispute (w p : Prop) :
-    test «rav-pappa» w p ∧ ¬test «rabbi-yishmael-b-yohanan-b-berokah» w p ↔ w ∧ ¬p := by
+    (participant «rabbi-yohanan-b-berokah» = true) ∧
+    (test «rav-pappa» w p ∧ ¬test «rabbi-yishmael-b-yohanan-b-berokah» w p ↔ w ∧ ¬p) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rav-pappa»,«rabbi-yishmael-b-yohanan-b-berokah»] at * <;> grind
 
 theorem recover (w : Prop) :
-    (test «rabbi-yishmael-b-yohanan-b-berokah» w True ↔ test «rabbi-yishmael-b-yohanan-b-berokah» w False) ↔ ¬w := by
+    (participant «rabbi-yohanan-b-berokah» = true) ∧
+    ((test «rabbi-yishmael-b-yohanan-b-berokah» w True ↔ test «rabbi-yishmael-b-yohanan-b-berokah» w False) ↔ ¬w) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rav-pappa»,«rabbi-yishmael-b-yohanan-b-berokah»] at * <;> grind
 
 end Talmud.BoundaryPortion

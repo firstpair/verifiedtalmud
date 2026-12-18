@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 6:9:11. Rabbi Yona and Rabbi Yosei, taken as Rabbi Yosei bar Zevida, his regular colleague. Rabbi Aḥa is not linked to a catalog entry. One woman said the lamp had gone out; the other answered that the lamp of Israel does not go out. -/
+/-! 6:9:11. Rabbi Yona and Rabbi Yosei, taken as Rabbi Yosei bar Zevida, his regular colleague. One woman said the lamp had gone out; the other answered that the lamp of Israel does not go out. -/
 namespace Talmud.TheLampOfIsrael
 open Catalog
 
@@ -12,20 +13,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yose-b-zevida» then decide ((words.drop 2).take 3 = ["וְרִבִּי", "יוֹסֵה", "סָלְקוֹן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-aha» then decide ((words.drop 6).take 2 = ["לְרִבִּי", "אָחָא"]) else
+  false
+
 theorem textualCase (a b : Nat) :
-    (inPassage «rabbi-yonah» = true ∧
+    (participant «rav-aha» = true) ∧
+    ((inPassage «rabbi-yonah» = true ∧
      inPassage «rabbi-yose-b-zevida» = true ∧
      (words.drop 0).take 8 = ["רִבִּי", "יוֹנָה", "וְרִבִּי", "יוֹסֵה", "סָלְקוֹן", "מְבַקְּרָה", "לְרִבִּי", "אָחָא"]) ∧
-    (a = 1 → b = 1 → a + b = 2) := by
+    (a = 1 → b = 1 → a + b = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence  :
-    (inPassage «rabbi-yonah» = true ∧
+    (participant «rav-aha» = true) ∧
+    ((inPassage «rabbi-yonah» = true ∧
      inPassage «rabbi-yose-b-zevida» = true ∧
      (words.drop 21).take 2 = ["אִיטְפֵּי", "בּוֹצִינָה."] ∧
      (words.drop 25).take 6 = ["לָא", "יִתְטָּפֵי", "וְלָא", "מִיטְפֵּי", "בוֹצִינֵיהוֹן", "דְּיִשְׂרָאֵל."]) ∧
-    (goodOmen true true = true ∧ goodOmen true false = false) := by
+    (goodOmen true true = true ∧ goodOmen true false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 11a:15–17. Mar Zutra reads the days of Hannah’s pregnancy as at least two seasons and two days; a season is taken as three months. The first flag marks a word shared with Hannah’s verses and the second that those verses tie Hannah to the New Year. Remembering links Rachel and Hannah to the New Year; visiting links Hannah and Sarah. -/
 namespace Talmud.VisitedOnTheNewYear
@@ -19,26 +20,35 @@ def inPassage (p : Person) : Bool :=
   if p = «hannah» then decide ((words.drop 33).take 2 = ["וחנה", "מנלן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «samuel-(prophet)» then decide ((paragraph15.drop 15).take 4 = ["(שמואל", "א", "א,", "כ)"]) else
+  false
+
 theorem textualCase (s : Nat) :
-    (inPassage «mar-zutra» = true ∧
+    (participant «samuel-(prophet)» = true) ∧
+    ((inPassage «mar-zutra» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «sarah» = true ∧
      inPassage «rachel» = true ∧
      inPassage «hannah» = true ∧
      (words.drop 22).take 6 = ["מיעוט", "תקופות", "שתים", "ומיעוט", "ימים", "שנים"]) ∧
-    (monthsOf 2 = 6 ∧ monthsOf s = 3 * s) := by
+    (monthsOf 2 = 6 ∧ monthsOf s = 3 * s)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold monthsOf
   omega
 
 theorem consequence (t : Bool) :
-    (inPassage «mar-zutra» = true ∧
+    (participant «samuel-(prophet)» = true) ∧
+    ((inPassage «mar-zutra» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «sarah» = true ∧
      inPassage «rachel» = true ∧
      inPassage «hannah» = true ∧
      (words.drop 72).take 4 = ["פקידה", "פקידה", "כתיב", "בחנה"]) ∧
-    (visitedOnNewYear true t = t ∧ visitedOnNewYear false t = false) := by
+    (visitedOnNewYear true t = t ∧ visitedOnNewYear false t = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases t <;> decide
 

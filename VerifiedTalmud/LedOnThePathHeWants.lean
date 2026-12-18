@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 10b:5–6. Rabba bar Rav Huna in the name of Rav Huna, or Rav Huna in the name of Rabbi Elazar (alternative attributions; Rabbi Elazar is the Amora ben Pedat): from the Torah, the Prophets and the Writings. For Balaam the first answer was “you shall not go”; when he asked again he was told “go with them”. The number counts his requests and the flag is the first answer. -/
 namespace Talmud.LedOnThePathHeWants
@@ -16,21 +17,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-elazar-b-pedat» then decide ((words.drop 14).take 1 = ["אלעזר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «isaiah» then decide ((paragraph6.drop 19).take 1 = ["(ישעיהו"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbah-b-rav-huna» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «rabbah-b-rav-huna» = true ∧
      inPassage «rav-huna» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      (words.drop 15).take 6 = ["מן", "התורה", "ומן", "הנביאים", "ומן", "הכתובים"]) ∧
-    (sources.length = 3) := by
+    (sources.length = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rabbah-b-rav-huna» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «rabbah-b-rav-huna» = true ∧
      inPassage «rav-huna» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      (words.drop 41).take 3 = ["קום", "לך", "אתם"]) ∧
-    (allowed 1 false = false ∧ allowed 2 false = true) := by
+    (allowed 1 false = false ∧ allowed 2 false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

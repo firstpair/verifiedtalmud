@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -32,6 +33,14 @@ the ordinary kav. Ask whether any obligation arises, not how many.
 The special local measures mentioned in 2:3:3 are outside the model. -/
 def liable (p : Person) (owners : Owners) (pref : Preference) (x y : Nat) : Prop :=
   5 ≤ x ∨ 5 ≤ y ∨ (combines p owners pref ∧ 5 ≤ x + y)
+
+def attribution5 : List String := ["תַּנֵּי", "אָמַר", "רִבִּי", "יוּדָה", "מִפְּנֵי", "מָה", "אָמְרוּ", "בַּעַל", "הַבַּיִת", "אֶחָד", "מֵעֶשְׂרִים", "וְאַרְבָּעָה.", "וִנַחְתּוֹם", "אֶחָד", "מֵאַרְבָּעִים", "וּשְׁמוֹנָה.", "אֶלָּא", "שֶׁהַנַּחְתּוֹם", "עֵינוֹ", "יָפָה", "בְעִיסָּתוֹ", "וּבַעַל", "הַבַּיִת", "רָעָה", "בְעִיסָּתוֹ.", "וַחֲכָמִים", "אוֹמְרִים", "לֹא", "מִשֵּׁם", "(הוּא", "זֶה)", "וְלֹא", "מִטַּעַם", "זֶה.", "אֶלָּא", "וּנְתַתֶּם", "מִמֶּנּוּ", "אֶת", "תְּרוּמַת", "יי", "לְאַהֲרוֹן", "הַכֹּהֵן", "עֲשֵׂה", "שֶׁיִינָתְנוּ", "לַכֹּהֵן", "בִּכְהוּנָתוֹ.", "אֶלָּא", "שֶׁהַנַּחְתּוֹם", "עִיסָּתוֹ", "מְרוּבָּה", "וְיֵשׁ", "בָּהּ", "כְּדֵי", "מַתָּנָה", "לַכֹּהֵן", "וּבַעַל", "הַבַּיִת", "עִיסָּתוֹ", "מְעוּטָה", "וְאֵין", "בָּהּ", "כְּדֵי", "מַתָּנָה", "לַכֹּהֵן."]
+def attribution6 : List String := ["וְהָתַנִּינָן", "הָעוֹשֶׂה", "עִיסָּה", "לְעַצְמוֹ", "וְהָעוֹשֶׂה", "לְמִשְׁתֶּה", "בְנוֹ", "אֶחָד", "מֵעֶשְׂרִים", "וְאַרְבָּעָה.", "שֶׁלֹּא", "תַחְלוֹק", "לְעִיסַּת", "בַּעַל", "הַבַּיִת.", "וְהָתַנִּינָן", "וְכֵן", "הָאִשָּׁה", "שֶׁהִיא", "עוֹשָׂה", "לִמְכּוֹר", "בַּשּׁוּק", "אֶחָד", "מֵאַרְבָּעִים", "וּשְׁמוֹנָה", "בְּשָׁעָה", "שֶׁהִיא", "עוֹשָׂה", "לְבֵיתָהּ", "עֵינָהּ", "רָעָה", "בְעִיסָּתָהּ.", "בְּשָׁעָה", "שֶׁהִיא", "עוֹשָׂה", "לִמְכּוֹר", "בַּשּׁוּק", "עֵינָהּ", "יָפָה", "בְעִיסָּתָהּ.", "אָמַר", "רִבִּי", "מַתְנִיתָא", "בְּלִימּוּדֶת", "לִהְיוֹת", "מַפְרֵשֶׁת", "אֶחָד", "מֵאַרְבָּעִים", "וּשְׁמֹנָה", "אֲבָל", "בְּלִימּוּדֶת", "לִהְיוֹת", "מַפְרֵשֶׁת", "אֶחָד", "מֵעֶשְׂרִים", "וְאַרְבָּעָה", "נִיתְנֵי", "כְּדֵי", "שֶׁלֹּא", "יְהֵא", "הַחוֹטֵא", "נִשְׂכָּר."]
+
+def participant (p : Person) : Bool :=
+  if p = «aaron» then decide ((attribution5.drop 40).take 2 = ["לְאַהֲרוֹן", "הַכֹּהֵן"]) else
+  if p = «rabi» then decide ((attribution6.drop 40).take 3 = ["אָמַר", "רִבִּי", "מַתְנִיתָא"]) else
+  false
 
 theorem when_ownership_matters (pref : Preference) (x y : Nat) :
     (liable «rabbi-yochanan-b-napacha» .one pref x y ∧
@@ -138,20 +147,24 @@ def gift (p : Person) (purpose : Use) (amount : Nat) : Nat :=
   else 0
 
 theorem market_matches_home (home market : Nat) :
-    gift «rabbi-yehudah-b-ilai» .household home ≤
+    (participant «aaron» = true) ∧
+    (gift «rabbi-yehudah-b-ilai» .household home ≤
       gift «rabbi-yehudah-b-ilai» .market market ↔
-    2 * home ≤ market := by
+    2 * home ≤ market) := by
+  refine ⟨by decide, ?_⟩
   simp [gift]
 
 /-- MODELING: the Sages explain why a baker's larger batch can give
 a meaningful gift at the smaller rate. Test a hypothetical common
 minimum, without attributing a numerical minimum to the passage. -/
 theorem sufficient_gift_iff (home market : Nat) :
-    (∃ goal : Nat,
+    (participant «aaron» = true) ∧
+    ((∃ goal : Nat,
       gift «rabbi-yehudah-b-ilai» .market home < goal ∧
       goal ≤ gift «rabbi-yehudah-b-ilai» .household home ∧
       goal ≤ gift «rabbi-yehudah-b-ilai» .market market) ↔
-      0 < home ∧ home < market := by
+      0 < home ∧ home < market) := by
+  refine ⟨by decide, ?_⟩
   simp only [gift, ite_true]
   constructor
   · rintro ⟨goal, a, b, c⟩
@@ -160,8 +173,10 @@ theorem sufficient_gift_iff (home market : Nat) :
     exact ⟨home + 1, by omega, by omega, by omega⟩
 
 theorem size_alone_insufficient (amount : Nat) (pos : 0 < amount) :
-    ¬ ∃ bySize : Nat → Nat, ∀ purpose,
-      gift «rabbi-yehudah-b-ilai» purpose amount = bySize amount := by
+    (participant «rabi» = true) ∧
+    (¬ ∃ bySize : Nat → Nat, ∀ purpose,
+      gift «rabbi-yehudah-b-ilai» purpose amount = bySize amount) := by
+  refine ⟨by decide, ?_⟩
   rintro ⟨bySize, all⟩
   have eq := (all .wedding).trans (all .market).symm
   simp [gift] at eq

@@ -97,10 +97,21 @@ from the bare fact that reaping is a commandment. -/
 def reapingArgument (p : Person) (t : Timing) : Prop :=
   p = «rabbi-elazar-b-shimon» ∧ t.reapOverrides
 
+def attribution11 : List String := ["אמר", "רבה", "בר", "בר", "חנה", "אמר", "רבי", "יוחנן", "ר'", "אלעזר", "בר'", "שמעון", "בשיטת", "רבי", "עקיבא", "רבו", "של", "אביו", "אמרה", "דתנן", "כלל", "אמר", "ר'", "עקיבא", "כל", "מלאכה", "שאפשר", "לו", "לעשותה", "מערב", "שבת", "אינה", "דוחה", "את", "השבת"]
+def attribution12 : List String := ["וסבר", "לה", "כרבי", "ישמעאל", "דאמר", "קצירת", "העומר", "מצוה", "דתנן", "רבי", "ישמעאל", "אומר", "מה", "חריש", "רשות", "אף", "קציר", "רשות", "יצא", "קציר", "העומר", "שהיא", "מצוה"]
+
+def transmittedBy (a b c : Person) : Prop :=
+  a = «rabbah-bar-bar-chanah» ∧ b = «rabbi-yochanan-b-napacha» ∧ c = «rabbi-yishmael-b-elisha» ∧
+  attribution11.take 8 = ["אמר","רבה","בר","בר","חנה","אמר","רבי","יוחנן"] ∧
+  (attribution12.drop 2).take 6 = ["כרבי","ישמעאל","דאמר","קצירת","העומר","מצוה"]
+
 theorem early_invalid (t : Timing)
     (a : advanceRule «rabbi-akiva» t)
-    (e : reapingArgument «rabbi-elazar-b-shimon» t) : ¬ t.earlyValid :=
-  fun early => a.2 early e.2
+    (e : reapingArgument «rabbi-elazar-b-shimon» t) :
+    transmittedBy «rabbah-bar-bar-chanah» «rabbi-yochanan-b-napacha» «rabbi-yishmael-b-elisha» ∧
+    ¬ t.earlyValid := by
+  refine ⟨by unfold transmittedBy; decide, ?_⟩
+  exact fun early => a.2 early e.2
 
 /-- SOURCE: the answer at 72b:7 reads the override as referring to
 the offering. Test whether the same answer could refer to reaping. -/

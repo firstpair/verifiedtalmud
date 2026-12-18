@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 3:1:23. In the reply to the priest, the direction concerning danger precedes the expression of uncertainty about filial honor. Check the order of the conditional farewell and the interpretation as permission without converting the earlier uncertainty into a categorical answer. -/
 namespace Talmud.YohananJourneyFarewell
@@ -15,23 +16,35 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-elazar-b-pedat» then decide ((words.drop 53).take 1 = ["אֶלְעָזָר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-assi» then decide ((words.drop 6).take 2 = ["רִבִּי", "יָסָא"]) else
+  if p = «rabbi-shmuel-b-yitzhak» then decide ((words.drop 33).take 5 = ["רִבִּי", "שְׁמוּאֵל", "בַּר", "רַב", "יִצְחָק"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-assi» = true ∧
+     participant «rabbi-shmuel-b-yitzhak» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      (words.drop 13).take 5 = ["שָׁאַל", "לְרִבִּי", "יוֹחָנָן", "מַהוּ", "לָצֵאת."] ∧
      (words.drop 20).take 5 = ["אִי", "מִפְּנֵי", "סַכָּנַת", "דְּרָכִים", "צֵא."] ∧
      (words.drop 25).take 7 = ["אִי", "מִשּׁוּם", "כְּבוֹד", "אָבִיו", "וְאִמּוֹ", "אֵינִי", "יוֹדֵעַ."]) ∧
-    (dangerAt < undecidedAt ∧ undecidedAt < farewellAt) := by
+    (dangerAt < undecidedAt ∧ undecidedAt < farewellAt)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold dangerAt undecidedAt farewellAt
   decide
 
 theorem consequence  :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-assi» = true ∧
+     participant «rabbi-shmuel-b-yitzhak» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      (words.drop 46).take 5 = ["אִם", "גָּמַרְתָּ", "לָצֵאת", "תָּבֹא", "בְשָׁלוֹם."] ∧
      (words.drop 51).take 8 = ["שָׁמַע", "רִבִּי", "אֶלְעָזָר", "וָמַר", "אֵין", "רְשׁוּת", "גְּדוֹלָה", "מִזּוֹ."]) ∧
-    (undecidedAt < farewellAt ∧ farewellAt < inferenceAt) := by
+    (undecidedAt < farewellAt ∧ farewellAt < inferenceAt)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold undecidedAt farewellAt inferenceAt
   decide

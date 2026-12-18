@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 75a:8–11. Rav Ḥisda assigns the teaching to the view that she may give its value. Abaye limits that view to an item that no longer exists. That view requires a doubled condition, and here the husband did not double it. Rava then objects to this reading as well. -/
 namespace Talmud.ValueOrDoubledCondition
@@ -18,21 +19,39 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 53).take 3 = ["מתקיף", "לה", "רבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabban-shimon-b-gamliel-(ii)» then decide ((paragraph8.drop 11).take 1 = ["רשב\"ג"]) else
+  if p = «rabbi-meir» then decide ((paragraph10.drop 5).take 1 = ["ר\"מ"]) else
+  if p = «gad» then decide ((paragraph11.drop 20).take 2 = ["בני", "גד"]) else
+  if p = «reuben» then decide ((paragraph11.drop 22).take 2 = ["ובני", "ראובן"]) else
+  false
+
 theorem textualCase (e : Bool) :
-    (inPassage «rav-chisda» = true ∧
+    (participant «rabban-shimon-b-gamliel-(ii)» = true ∧
+     participant «rabbi-meir» = true ∧
+     participant «gad» = true ∧
+     participant «reuben» = true) ∧
+    ((inPassage «rav-chisda» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rava» = true ∧
      (words.drop 32).take 5 = ["היכא", "דאיתיה", "בעיניה", "מי", "אמר"]) ∧
-    (valueSuffices true e = true ↔ e = false) := by
+    (valueSuffices true e = true ↔ e = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases e <;> decide
 
 theorem consequence (d : Bool) :
-    (inPassage «rav-chisda» = true ∧
+    (participant «rabban-shimon-b-gamliel-(ii)» = true ∧
+     participant «rabbi-meir» = true ∧
+     participant «gad» = true ∧
+     participant «reuben» = true) ∧
+    ((inPassage «rav-chisda» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rava» = true ∧
      (words.drop 45).take 3 = ["בעינן", "תנאי", "כפול"]) ∧
-    (binds true d = true ↔ d = true) := by
+    (binds true d = true ↔ d = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> decide
 

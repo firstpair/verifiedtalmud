@@ -52,7 +52,7 @@ theorem neither_iff (t u p q : Nat) (whole : t + u = 12) :
 theorem decisive_six (p q : Nat) :
     report «rabbi-shimon-b-elazar» Person.meir 6 p q ↔
       Talmud.Courts.winning (p+q) ≤ p := by
-  rw [reported, Courts.least_majority]
+  rw [reported, (Courts.least_majority (p+q) p).2]
   unfold threshold
   omega
 

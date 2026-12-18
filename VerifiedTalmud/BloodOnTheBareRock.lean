@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 4:5:17. Code the women’s court as one, the court of Israel as two and the priests’ court as three. The answer is neither of the two he proposed. The victim held three offices, priest, prophet and judge; innocent blood was shed; the courtyard was defiled; and the day was both Sabbath and Day of Atonement. -/
 namespace Talmud.BloodOnTheBareRock
@@ -15,20 +16,38 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yudan» then decide ((words.drop 11).take 3 = ["רִבִּי", "יוּדָן", "שָׁאַל"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «zechariah-son-of-jehoiada» then decide ((words.drop 18).take 2 = ["אֶת", "זְכַרְיָה."]) else
+  if p = «rav-aha» then decide ((words.drop 14).take 2 = ["לְרִבִּי", "אָחָא."]) else
+  if p = «nebuzaradan» then decide ((words.drop 99).take 1 = ["נְבוּזַרְאַדָּן"]) else
+  if p = «ezekiel» then decide ((words.drop 58).take 4 = ["עַל", "צְחִיחַ", "סֶלַע", "שָׂמָתְהוּ"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «zechariah-son-of-jehoiada» = true ∧
+     participant «rav-aha» = true ∧
+     participant «nebuzaradan» = true ∧
+     participant «ezekiel» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yudan» = true ∧
      (words.drop 27).take 9 = ["לֹא", "בְעֶזְרַת", "יִשְׂרָאֵל", "וְלֹא", "בְעֶזְרַת", "הַנָּשִׁים", "אֶלָּא", "בְעֶזְרַת", "הַכֹּהֲנִים."]) ∧
-    (answeredCourt ∉ proposedCourts ∧ proposedCourts.length = 2 ∧ answeredCourt = 3) := by
+    (answeredCourt ∉ proposedCourts ∧ proposedCourts.length = 2 ∧ answeredCourt = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «zechariah-son-of-jehoiada» = true ∧
+     participant «rav-aha» = true ∧
+     participant «nebuzaradan» = true ∧
+     participant «ezekiel» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yudan» = true ∧
      (words.drop 3).take 5 = ["שְׁמוֹנִים", "אֶלֶף", "פִּירְחֵי", "כְהוּנָּה", "נֶהֶרְגּוּ"] ∧
      (words.drop 77).take 6 = ["שֶׁבַע", "עֲבֵירוֹת", "עָבְרוּ", "יִשְׂרָאֵל", "בִּאוֹתוֹ", "הַיּוֹם."]) ∧
-    (slain 80 = 80000 ∧ offenses 3 1 1 2 = 7) := by
+    (slain 80 = 80000 ∧ offenses 3 1 1 2 = 7)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 2:3:2–3. Each flag says whether that sage gave the first reason. The wording requires one reason for each. The inference is that mention of sin presupposes a valid act. -/
 namespace Talmud.TwoReasonsUnassigned
@@ -8,7 +9,7 @@ def paragraph3 : List String := ["אָמַר", "רִבִּי", "בּוּן", "ב
 
 def words : List String := paragraph2 ++ paragraph3
 abbrev fits (a b : Bool) := a != b
-abbrev stands (_sin : Bool) := true
+def premise (liable effective : Prop) := ¬effective → ¬liable
 
 def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 3).take 1 = ["יוֹחָנָן"]) else
@@ -16,22 +17,42 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-elazar-b-pedat» then decide ((words.drop 20).take 3 = ["רִבִּי", "לָעְזָר", "אָמַר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «judah-son-of-immi-terumot» then decide ((paragraph2.drop 78).take 5 = ["רִבִּי", "יְהוּדָה", "בֶּן", "רִבִּי", "אִימִּי"]) else
+  if p = «rabbi-shimon-b-lakish» then decide ((paragraph2.drop 83).take 3 = ["בְּשֵׁם", "רֵישׁ", "לָקִישׁ"]) else
+  if p = «rabbi-ammi» then decide ((paragraph2.drop 105).take 3 = ["אָמַר", "רִבִּי", "אִימִּי"]) else
+  if p = «rebbi-abbin-b-cahana» then decide ((paragraph3.drop 1).take 4 = ["רִבִּי", "בּוּן", "בַּר", "כַּהֲנָא"]) else
+  if p = «rabbi-ila-jerusalem» then decide ((paragraph3.drop 6).take 2 = ["רִבִּי", "הִילָא"]) else
+  false
+
 theorem textualCase (a b : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «judah-son-of-immi-terumot» = true ∧
+     participant «rabbi-shimon-b-lakish» = true ∧
+     participant «rabbi-ammi» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      (words.drop 33).take 10 = ["חָד", "אָמַר", "מִפְּנֵי", "שֶׁמְּמַעֲטוֹ", "מִשּׁוֹתָיו", "וְחָד", "אָמַר", "מִפְּנֵי", "שֶׁמְּמַעֲטוֹ", "מִמִּידָּתוֹ"]) ∧
-    (fits a b = true ↔ (a = true ∧ b = false) ∨ (a = false ∧ b = true)) := by
+    (fits a b = true ↔ (a = true ∧ b = false) ∨ (a = false ∧ b = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 
-theorem consequence (s : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+theorem consequence (liable : Prop) :
+    (participant «rebbi-abbin-b-cahana» = true ∧
+     participant «rabbi-ila-jerusalem» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      (words.drop 130).take 3 = ["מַה", "שֶׁעָשָׂה", "עָשׂוּי."]) ∧
-    (stands s = true) := by
+    ((∀ effective : Prop, premise liable effective → effective) ↔ liable)) := by
   refine ⟨by decide, ?_⟩
-  cases s <;> decide
+  refine ⟨by decide, ?_⟩
+  constructor
+  · intro h
+    exact h liable (fun hno => hno)
+  · intro h effective rule
+    exact Classical.byContradiction (fun hn => rule hn h)
 
 end Talmud.TwoReasonsUnassigned

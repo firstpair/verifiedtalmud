@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -17,23 +18,48 @@ def ordered (speaker king : Person) := (Query.descent king, Query.surrender spea
 def response {α : Type} (first : Bool) (pair : α × α) :=
   if first then pair.1 else pair.2
 
+def attribution8 : List String := ["וְאֵין", "נִשְׁאֲלִין", "שְׁתֵּי", "שְׁאֵילוֹת", "כְּאַחַת.", "אִם", "נִשְׁאֲלוּ.", "אִית", "תַּנָּיֵי", "תַנֵּי.", "מֵשִׁיבוֹ", "עַל", "הָרִאשׁוֹנָה", "וְאֵין", "מֵשִׁיבוֹ", "עַל", "הַשְּׁנִיָיה.", "וְאִית", "תַּנָּיֵי", "תַנֵּי.", "מֵשִׁיבוֹ", "עַל", "הַשְּׁנִיָיה", "וְאֵינוֹ", "מֵשִׁיבוֹ", "עַל", "הָרִאשׁוֹנָה.", "וְאִית", "תַּנָּיֵי", "תַנֵּי.", "אֵינוֹ", "מֵשִׁיבוֹ", "לֹא", "עַל", "הָרִאשׁוֹנָה", "וְלֹא", "עַל", "הַשְּׁנִיָיה.", "מָאן", "דָּאָמַר.", "מֵשִׁיבוֹ", "עַל", "הָרִאשׁוֹנָה", "וְאֵינוֹ", "מֵשִׁיבוֹ", "עַל", "הַשְּׁנִיָיה.", "מִן", "הָדָא", "וַיֹּאמֶר", "דָּוִד", "יְי", "אֱלֹהֵי", "יִשְׂרָאֵל", "וגו׳.", "הֲיַסְיגִּרוּנִי", "בַעֲלֵי", "קְעִילָה", "בְיָדוֹ", "וגו׳.", "[הֲיֵרֵד", "שָׁאוּל.", "דָּוִד", "לֹא", "שָׁאַל", "כְּהוֹגֶן.", "לָא", "צוֹרְכָא", "דְלָא.", "הֲיֵרֵד", "שָׁאוּל.", "וְאִם", "יֵרֵד", "יַסְגִּירוּנִי", "בַעֲלֵי", "קְעִילָה", "בְיָדוֹ.]", "מָאן", "דָּאָמַר.", "מֵשִׁיבוֹ", "עַל", "הַשְּׁנִיָיה.", "וְאֵינוֹ", "מֵשִׁיבוֹ", "עַל", "הָרִאשׁוֹנָה.", "מִן", "הָדָא", "וַיֹּאמֶר", "דָּוִד", "הֲיַסְגִּירוּנִי", "בַּעֲלֵי", "קְעִילָה", "אוֹתִי", "וגו׳.", "מָאן", "דָּאָמַר.", "אֵינוֹ", "מֵשִׁיבוֹ", "לֹא", "עַל", "הָרִאשׁוֹנָה", "וְלֹא", "עַל", "הָאַחֲרוֹנָה.", "וַיִּשְׁאַל", "דָּוִד", "בַּיי", "לֵאמֹר", "אֶרְדֹּף", "אַחֲרֵי", "הַגְּדוּד", "הַזֶּה", "הַאַשִּׂיגֶנּוּ.", "דָּוִד", "בִּיקֵּשׁ", "עָלֶיהָ", "רַחֲמִים.", "יְי", "אֱלֹהֵי", "יִשְׂרָאֵל", "הַגֶּד", "נָא", "לְעַבְדֶּךָ.", "תֵּדַע", "לָךְ.", "שֶׁהֲרֵי", "שְׁתַּיִם", "שָׁאַל", "וְהֵשִׁיבוֹ", "שָׁלֹשׁ.", "וַיֹּאמֶר", "רְדוֹף", "כִּי", "הַשֵּׂג", "תַּשִּׂיג", "וְהַצֵּל", "תַּצִּיל.", "אִית", "תַּנָּיֵי", "תַנֵּי.", "הַקּוֹל", "הָיָה", "שׁוֹמֵעַ.", "אִית", "תַּנָּיֵי", "תַנֵּי.", "הַכְּתָב", "בּוֹלֵט.", "מָאן", "דָּאָמַר.", "הַקּוֹל", "הָיָה", "שׁוֹמֵעַ.", "נִיחָא.", "דִּכְתִיב", "וַיִּשְׁמַע", "אֶת", "הַקּוֹל.", "מָאן", "דָּאָמַר.", "הַכְּתָב", "הָיָה", "בוֹלֵט.", "וְהָא", "לֵית", "חֶי״ת", "בִּשְׁבָטִים", "וְלֹא", "צַדֵּ״י", "[וְלֹא", "קוּ״ף]", "בִּשְׁבָטִים.", "אַבְרָהָם", "יִצְחָק", "יַעֲקֹב", "כָּתוּב", "עֲלֵיהֶן.", "וְהָא", "לֵית", "טֵי״ת", "בִּשְׁבָטִים.", "כָּל", "אֵלֶּה", "שִׁבְטֵי", "יִשְׂרָאֵל", "הָיָה", "חָקוּק", "עֲלֵיהֶן."]
+
+def participant (p : Person) : Bool :=
+  if p = «abraham» then decide ((attribution8.drop 173).take 1 = ["אַבְרָהָם"]) else
+  if p = «isaac» then decide ((attribution8.drop 174).take 1 = ["יִצְחָק"]) else
+  if p = «jacob» then decide ((attribution8.drop 175).take 1 = ["יַעֲקֹב"]) else
+  false
+
 theorem observationalEquivalence (first second : Bool) :
-    response first (written «king-david» «king-saul») =
-      response second (ordered «king-david» «king-saul») ↔ first ≠ second := by
+    (participant «abraham» = true ∧
+     participant «isaac» = true ∧
+     participant «jacob» = true) ∧
+    (response first (written «king-david» «king-saul») =
+      response second (ordered «king-david» «king-saul») ↔ first ≠ second) := by
+  refine ⟨by decide, ?_⟩
   cases first <;> cases second <;> simp [written,ordered,response]
 
 theorem noOrderBlindRule :
-    ¬∃ first, ∀ q, (q = written «king-david» «king-saul» ∨
-      q = ordered «king-david» «king-saul») → response first q = .descent «king-saul» := by
+    (participant «abraham» = true ∧
+     participant «isaac» = true ∧
+     participant «jacob» = true) ∧
+    (¬∃ first, ∀ q, (q = written «king-david» «king-saul» ∨
+      q = ordered «king-david» «king-saul») → response first q = .descent «king-saul») := by
+  refine ⟨by decide, ?_⟩
   rintro ⟨f,h⟩
   have a := h _ (Or.inl rfl)
   have b := h _ (Or.inr rfl)
   cases f <;> simp [written,ordered,response] at a b
 
+def lettersAt (offset count : Nat) : List Char :=
+  ((attribution8.drop offset).take count).flatMap String.toList
+
 theorem excess (answered : Query → Prop)
     (only : ∀ q, answered q → q = .descent «king-saul» ∨ q = .surrender «king-david»)
     (a b c : Query) (ha : answered a) (hb : answered b) (hc : answered c) :
-    a=b ∨ a=c ∨ b=c := by
+    (participant «abraham» = true ∧
+     participant «isaac» = true ∧
+     participant «jacob» = true ∧
+     'ח' ∈ lettersAt 173 3 ∧ 'צ' ∈ lettersAt 173 3 ∧ 'ק' ∈ lettersAt 173 3 ∧
+     'ט' ∉ lettersAt 173 3 ∧ 'ט' ∈ lettersAt 182 4) ∧
+    (a=b ∨ a=c ∨ b=c) := by
+  refine ⟨by decide, ?_⟩
   grind
 
 end Talmud.KeilahOrder

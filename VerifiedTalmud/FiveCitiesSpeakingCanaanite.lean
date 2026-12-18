@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 109b:20–21. The first flag marks Rabbi Meir’s view that Onias’ temple served idolatry, the second that the verse speaks of an altar in Egypt. The first flag marks the vow Hezekiah imposed, the second that the princes took it. They kept it, so five cities in Egypt spoke the language of Canaan. -/
 namespace Talmud.FiveCitiesSpeakingCanaanite
@@ -19,27 +20,36 @@ def inPassage (p : Person) : Bool :=
   if p = «hezekiah» then decide ((words.drop 22).take 2 = ["יצא", "חזקיה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «isaiah» then decide ((paragraph21.drop 21).take 1 = ["(ישעיהו"]) else
+  false
+
 theorem textualCase (i v : Bool) :
-    (inPassage «mar-keshisha-son-of-rav-hisda» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «mar-keshisha-son-of-rav-hisda» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rabbi-meir» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «sennacherib» = true ∧
      inPassage «hezekiah» = true ∧
      (words.drop 10).take 7 = ["האי", "קרא", "דרבי", "יהודה", "מאי", "עביד", "ליה"]) ∧
-    (needsOtherUse i v = true ↔ (i = true ∧ v = true)) := by
+    (needsOtherUse i v = true ↔ (i = true ∧ v = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases i <;> cases v <;> decide
 
 theorem consequence (v p : Bool) :
-    (inPassage «mar-keshisha-son-of-rav-hisda» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «mar-keshisha-son-of-rav-hisda» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rabbi-meir» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «sennacherib» = true ∧
      inPassage «hezekiah» = true ∧
      (words.drop 32).take 5 = ["הדירן", "שלא", "לעבוד", "עבודת", "כוכבים"]) ∧
-    (forbiddenWorship v p = true ↔ (v = true ∧ p = true)) := by
+    (forbiddenWorship v p = true ↔ (v = true ∧ p = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases v <;> cases p <;> decide
 

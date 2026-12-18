@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 62b:7–9. Rabba limits it to fodder that has grown stalks; Rav Yosef extends it to soft growth. Plain Rabba is taken as Rabba bar Naḥmani. The tanna has two bearers and is not linked. With the wife pregnant the words stand: for Rabba only when the pregnancy is recognizable, for Rav Yosef even when it is not. -/
 namespace Talmud.FodderOrSoftGrowth
@@ -16,19 +17,34 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yosef-b-chiyya» then decide ((words.drop 12).take 5 = ["רב", "יוסף", "אמר", "אפילו", "באגם"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «eliezer-ben-yaakov-teruma-detached» then decide ((paragraph7.drop 2).take 5 = ["לא", "א\"ר", "אליעזר", "בן", "יעקב"]) else
+  if p = «rabbi-elazar-b-pedat» then decide ((paragraph7.drop 24).take 1 = ["אר\"א"]) else
+  if p = «rabbi-chanina-b-chama» then decide ((paragraph8.drop 15).take 2 = ["וא\"ר", "חנינא"]) else
+  false
+
 theorem textualCase (g : Bool) :
-    (inPassage «rabbah-b-nachmani» = true ∧
+    (participant «eliezer-ben-yaakov-teruma-detached» = true ∧
+     participant «rabbi-elazar-b-pedat» = true ∧
+     participant «rabbi-chanina-b-chama» = true) ∧
+    ((inPassage «rabbah-b-nachmani» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 7).take 10 = ["אלא", "בשחת", "אבל", "באגם", "לא", "רב", "יוסף", "אמר", "אפילו", "באגם"]) ∧
-    ((valid false g = true ↔ g = true) ∧ valid true g = true) := by
+    ((valid false g = true ↔ g = true) ∧ valid true g = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases g <;> decide
 
 theorem consequence (r : Bool) :
-    (inPassage «rabbah-b-nachmani» = true ∧
+    (participant «eliezer-ben-yaakov-teruma-detached» = true ∧
+     participant «rabbi-elazar-b-pedat» = true ∧
+     participant «rabbi-chanina-b-chama» = true) ∧
+    ((inPassage «rabbah-b-nachmani» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 62).take 4 = ["אי", "כרבה", "כשהוכר", "עוברה"]) ∧
-    ((betrothalHolds false r = true ↔ r = true) ∧ betrothalHolds true r = true) := by
+    ((betrothalHolds false r = true ↔ r = true) ∧ betrothalHolds true r = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 

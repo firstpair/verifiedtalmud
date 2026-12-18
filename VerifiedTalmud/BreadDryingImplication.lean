@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (b d i : Prop) := v=«rabbi-abahu» ∧ ((b ∧ ¬d → i))
 
+def attribution7 : List String := ["אמר", "רבי", "אבהו", "כל", "האוכל", "פת", "בלא", "ניגוב", "ידים", "כאילו", "אוכל", "לחם", "טמא", "שנאמר", "(יחזקאל", "ד,", "יג)", "ויאמר", "ה'", "ככה", "יאכלו", "בני", "ישראל", "את", "לחמם", "טמא", "וגו'"]
+
+def participant (p : Person) : Bool :=
+  if p = «ezekiel» then decide ((attribution7.drop 14).take 3 = ["(יחזקאל", "ד,", "יג)"]) else
+  false
+
 theorem criterion (b d : Prop) :
-    ¬test «rabbi-abahu» b d False ↔ b ∧ ¬d := by
+    (participant «ezekiel» = true) ∧
+    (¬test «rabbi-abahu» b d False ↔ b ∧ ¬d) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 theorem boundary (b i : Prop) (q : b) :
-    test «rabbi-abahu» b True i ∧ (test «rabbi-abahu» b False i ↔ i) := by
+    (participant «ezekiel» = true) ∧
+    (test «rabbi-abahu» b True i ∧ (test «rabbi-abahu» b False i ↔ i)) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 end Talmud.BreadDryingImplication

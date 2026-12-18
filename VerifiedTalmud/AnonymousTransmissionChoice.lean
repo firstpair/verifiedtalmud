@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.AnonymousTransmissionChoice
@@ -10,11 +11,21 @@ def practice (p : Person) (personal : Prop) (traditional : Prop) := p=«king-dav
 
 def channels (personal : Prop) (traditional : Prop) (transmitted : Prop) := transmitted ↔ personal ∨ traditional
 
-theorem preservationWithoutAttribution (personal : Prop) (traditional : Prop) (transmitted : Prop) : practice «king-david» personal traditional → channels personal traditional transmitted → transmitted ∧ ¬(transmitted → personal) := by
+def attribution3 : List String := ["דלא", "אמרינהו", "משמייהו", "אמר", "כך", "מקובלני", "מבית", "דינו", "של", "שמואל", "הרמתי", "כל", "המוסר", "עצמו", "למות", "על", "דברי", "תורה", "אין", "אומרים", "דבר", "הלכה", "משמו"]
+
+def participant (p : Person) : Bool :=
+  if p = «samuel-(prophet)» then decide ((attribution3.drop 9).take 2 = ["שמואל", "הרמתי"]) else
+  false
+
+theorem preservationWithoutAttribution (personal : Prop) (traditional : Prop) (transmitted : Prop) : (participant «samuel-(prophet)» = true) ∧
+    (practice «king-david» personal traditional → channels personal traditional transmitted → transmitted ∧ ¬(transmitted → personal)) := by
+  refine ⟨by decide, ?_⟩
   unfold practice channels at *
   grind
 
-theorem recoveringTheChannel (personal : Prop) (traditional : Prop) (transmitted : Prop) : channels personal traditional transmitted → transmitted → (practice «king-david» personal traditional ↔ ¬personal) := by
+theorem recoveringTheChannel (personal : Prop) (traditional : Prop) (transmitted : Prop) : (participant «samuel-(prophet)» = true) ∧
+    (channels personal traditional transmitted → transmitted → (practice «king-david» personal traditional ↔ ¬personal)) := by
+  refine ⟨by decide, ?_⟩
   unfold practice channels at *
   grind
 

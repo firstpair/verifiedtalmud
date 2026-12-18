@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 41a:8–10. The first flag marks fringes on the fold, the second that the fold was fastened. An unfastened fold is not the corner the Torah means. Rabba bar Huna is taken as Rabba bar Rav Huna (identification assumed); Rava bar Rav Naḥman has no catalog entry. The flags mark the view that fringes are an obligation of the garment, that he owns it, and that he wears it. On that view an owned cloak needs fringes even when not worn. -/
+/-! 41a:8–10. The first flag marks fringes on the fold, the second that the fold was fastened. An unfastened fold is not the corner the Torah means. Rabba bar Huna is taken as Rabba bar Rav Huna (identification assumed). The flags mark the view that fringes are an obligation of the garment, that he owns it, and that he wears it. On that view an owned cloak needs fringes even when not worn. -/
 namespace Talmud.FringesAtTheFold
 open Catalog
 
@@ -15,17 +16,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbah-b-rav-huna» then decide ((words.drop 0).take 4 = ["רבה", "בר", "הונא", "איקלע"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rava-b-rav-nahman» then decide ((paragraph8.drop 5).take 4 = ["רבא", "בר", "רב", "נחמן"]) else
+  false
+
 theorem textualCase (s : Bool) :
-    (inPassage «rabbah-b-rav-huna» = true ∧
+    (participant «rava-b-rav-nahman» = true) ∧
+    ((inPassage «rabbah-b-rav-huna» = true ∧
      (words.drop 27).take 5 = ["לאו", "היינו", "כנף", "דכתב", "רחמנא"]) ∧
-    (cornerValid true false = false ∧ cornerValid false s = true) := by
+    (cornerValid true false = false ∧ cornerValid false s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem consequence (w o : Bool) :
-    (inPassage «rabbah-b-rav-huna» = true ∧
+    (participant «rava-b-rav-nahman» = true) ∧
+    ((inPassage «rabbah-b-rav-huna» = true ∧
      (words.drop 45).take 6 = ["חובת", "טלית", "הוא", "זיל", "רמי", "לה"]) ∧
-    (obliged true true w = true ∧ obliged false o false = false) := by
+    (obliged true true w = true ∧ obliged false o false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> cases o <;> decide
 

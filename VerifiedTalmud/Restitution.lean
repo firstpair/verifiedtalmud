@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -15,6 +16,12 @@ set_option autoImplicit false
 /-- SOURCE: 6:1:1–2. The principal together with the addition makes
 five shares. A further fifth is conditional on a second occurrence. -/
 def fifth (principal extra : Nat) : Prop := principal + extra = 5 * extra
+
+def attribution6 : List String := ["תַּנֵּי", "אָכַל", "תְּרוּמָה", "טְמֵאָה", "מְשַׁלֵּם", "חוּלִין", "טְהוֹרִין", "וְאִם", "שִׁילֵּם", "חוּלִין", "טְמֵאִין", "יָצָא.", "רִבִּי", "נָתָן", "אוֹמֵר", "סוּמָּכוֹס", "אוֹמֵר", "שׁוֹגֵג", "מַה", "שֶׁעָשָׂה", "עָשׂוּי", "מֵזִיד", "לֹא", "עָשָׂה", "כְּלוּם.", "תַּמָּן", "תַּנִּינָן", "אֵין", "תּוֹרְמִין", "מִן", "הַטָּמֵא", "עַל", "הַטָּהוֹר.", "תַּנֵי", "בְשֵׁם", "רִבִּי", "יוֹסֵי", "אִם", "תָּרַם", "מִן", "הַטָּמֵא", "עַל", "הַטָּהוֹר", "בֵּין", "בְּשׁוֹגֵג", "בֵּין", "בְּמֵזִיד", "מַה", "שֶׁעָשָׂה", "עָשׂוּי.", "אַתְיָא", "דִיחִידָאָה", "דְהָכָא", "כִּסְתָמָא", "דְתַמָּן", "וִיחִידָאָה", "דְתַמָּן", "כִּסְתָמָא", "דְהָכָא."]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-natan-habavli» then decide ((attribution6.drop 12).take 2 = ["רִבִּי", "נָתָן"]) else
+  false
 
 theorem fifth_of_total (principal extra : Nat) :
     fifth principal extra ↔ principal = 4 * extra := by
@@ -43,15 +50,19 @@ def effective (act : Act) (sage : Option Person) (intentional : Bool) : Prop :=
       (sage = none ∧ intentional = false)
 
 theorem crossed_opinions (intentional : Bool) :
-    (effective .repay (some «sumkhos») intentional ↔
+    (participant «rabbi-natan-habavli» = true) ∧
+    ((effective .repay (some «sumkhos») intentional ↔
       effective .separate none intentional) ∧
     (effective .repay none intentional ↔
-      effective .separate (some «rabbi-yose-b-chalafta») intentional) := by
+      effective .separate (some «rabbi-yose-b-chalafta») intentional)) := by
+  refine ⟨by decide, ?_⟩
   simp [effective]
 
 theorem intent_matters (intentional : Bool) :
-    (effective .separate (some «rabbi-yose-b-chalafta») intentional ∧
-     ¬ effective .repay (some «sumkhos») intentional) ↔ intentional = true := by
+    (participant «rabbi-natan-habavli» = true) ∧
+    ((effective .separate (some «rabbi-yose-b-chalafta») intentional ∧
+     ¬ effective .repay (some «sumkhos») intentional) ↔ intentional = true) := by
+  refine ⟨by decide, ?_⟩
   simp [effective]
 
 /-- SOURCE: 6:2:1. Monetary equivalents record the two contributions

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 87b:6–7. The flags mark a Hebrew slave and a daughter. The argument limits the power to withhold food to a Canaanite slave. Let e be earnings and m the cost of maintenance in the same coin, with earnings at least covering maintenance. -/
 namespace Talmud.MaintenanceSurplusReading
@@ -9,16 +10,25 @@ def paragraph7 : List String := ["כדאמר", "רבא", "בריה", "דרב", "
 def words : List String := paragraph6 ++ paragraph7
 abbrev maintained (hebrewSlave daughter : Bool) := hebrewSlave || daughter
 
+
+def participant (p : Person) : Bool :=
+  if p = «rava-bar-ulla» then decide ((paragraph7.drop 1).take 4 = ["רבא", "בריה", "דרב", "עולא"]) else
+  false
+
 theorem textualCase (h d : Bool) :
-    ((words.drop 16).take 8 = ["עביד", "עבידתא", "כולי", "יומא", "ולאורתא", "זיל", "סחר", "ואכול"] ∧
+    (participant «rava-bar-ulla» = true) ∧
+    (((words.drop 16).take 8 = ["עביד", "עבידתא", "כולי", "יומא", "ולאורתא", "זיל", "סחר", "ואכול"] ∧
      (words.drop 39).take 4 = ["לא", "כל", "שכן", "בתו"]) ∧
-    (maintained h d = false ↔ h = false ∧ d = false) := by
+    (maintained h d = false ↔ h = false ∧ d = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> cases d <;> decide
 
 theorem consequence (m e s : Nat) :
-    ((words.drop 48).take 4 = ["לא", "נצרכה", "אלא", "להעדפה"]) ∧
-    (m ≤ e → s = e - m → m + s = e) := by
+    (participant «rava-bar-ulla» = true) ∧
+    (((words.drop 48).take 4 = ["לא", "נצרכה", "אלא", "להעדפה"]) ∧
+    (m ≤ e → s = e - m → m + s = e)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

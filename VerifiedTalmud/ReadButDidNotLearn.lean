@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 22a:5–6. The first flag marks reading Scripture, the second learning Mishna. Once a man sins and repeats it, it seems permitted to him; Rabbi Yitzḥak reads the verse as about those who repeat halakhot without their reasons. -/
 namespace Talmud.ReadButDidNotLearn
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-huna» then decide ((words.drop 52).take 3 = ["דאמר", "רב", "הונא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «jeremiah» then decide ((paragraph5.drop 13).take 3 = ["(ירמיהו", "לא,", "כז)"]) else
+  false
+
 theorem textualCase (l : Bool) :
-    (inPassage «rabbi-yitzhak» = true ∧
+    (participant «jeremiah» = true) ∧
+    ((inPassage «rabbi-yitzhak» = true ∧
      inPassage «rav-huna» = true ∧
      (words.drop 0).take 6 = ["קרא", "ולא", "שנה", "הרי", "זה", "בור"]) ∧
-    (boor true l = !l) := by
+    (boor true l = !l)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases l <;> decide
 
 theorem consequence  :
-    (inPassage «rabbi-yitzhak» = true ∧
+    (participant «jeremiah» = true) ∧
+    ((inPassage «rabbi-yitzhak» = true ∧
      inPassage «rav-huna» = true ∧
      (words.drop 55).take 8 = ["כיון", "שעבר", "אדם", "עבירה", "ושנה", "בה", "הותרה", "לו"]) ∧
-    (seemsPermitted true true = true ∧ seemsPermitted true false = false) := by
+    (seemsPermitted true true = true ∧ seemsPermitted true false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

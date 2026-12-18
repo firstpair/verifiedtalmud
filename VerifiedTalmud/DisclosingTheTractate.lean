@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 53a:22–24. The first flag marks the Judeans and the second study from one teacher. The Ravina who gives the next explanation is not linked. The first flag marks one who disclosed the tractate. The second marks the verse that those who fear God saw him and were glad. -/
+/-! 53a:22–24. The first flag marks the Judeans and the second study from one teacher. The first flag marks one who disclosed the tractate. The second marks the verse that those who fear God saw him and were glad. -/
 namespace Talmud.DisclosingTheTractate
 open Catalog
 
@@ -16,19 +17,28 @@ def inPassage (p : Person) : Bool :=
   if p = «king-saul» then decide ((words.drop 39).take 3 = ["שאול", "לא", "גלי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ravina-unspecified» then decide ((paragraph23.drop 0).take 1 = ["רבינא"]) else
+  false
+
 theorem textualCase (j p : Bool) :
-    (inPassage «king-david» = true ∧
+    (participant «ravina-unspecified» = true) ∧
+    ((inPassage «king-david» = true ∧
      inPassage «king-saul» = true ∧
      (words.drop 2).take 6 = ["גמרו", "מחד", "רבה", "נתקיימה", "תורתן", "בידם"]) ∧
-    (fits j p = true ↔ j = p) := by
+    (fits j p = true ↔ j = p)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases j <;> cases p <;> decide
 
 theorem consequence (d g : Bool) :
-    (inPassage «king-david» = true ∧
+    (participant «ravina-unspecified» = true) ∧
+    ((inPassage «king-david» = true ∧
      inPassage «king-saul» = true ∧
      (words.drop 36).take 7 = ["דוד", "גלי", "מסכתא", "שאול", "לא", "גלי", "מסכתא"]) ∧
-    (outcome d g = true ↔ d = g) := by
+    (outcome d g = true ↔ d = g)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> cases g <;> decide
 

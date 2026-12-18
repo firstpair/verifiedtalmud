@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 94b:8–9. The flags mark Rabbi Akiva’s view and a wife still alive. On his view, relations with the mother-in-law after the wife’s death bring no burning. He reads it as he and one of them, so as Rava explains, burning applies even after the wife’s death; on Rabbi Akiva’s view it does not. -/
 namespace Talmud.MotherInLawAfterDeath
@@ -15,21 +16,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yishmael-b-elisha» then decide ((words.drop 34).take 3 = ["דברי", "ר'", "ישמעאל"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-kahana-unspecified-bavli» then decide ((paragraph8.drop 4).take 2 = ["לרב", "כהנא"]) else
+  false
+
 theorem textualCase (w : Bool) :
-    (inPassage «rav-ashi» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav-ashi» = true ∧
      inPassage «rabbi-akiva» = true ∧
      inPassage «rabbi-yishmael-b-elisha» = true ∧
      (words.drop 17).take 5 = ["חמותו", "לאחר", "מיתה", "לאו", "בשרפה"]) ∧
-    (burned true w = true ↔ w = true) := by
+    (burned true w = true ↔ w = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> decide
 
 theorem consequence (w : Bool) :
-    (inPassage «rav-ashi» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav-ashi» = true ∧
      inPassage «rabbi-akiva» = true ∧
      inPassage «rabbi-yishmael-b-elisha» = true ∧
      (words.drop 30).take 7 = ["אותו", "ואת", "אחת", "מהן", "דברי", "ר'", "ישמעאל"]) ∧
-    (burned false w = true ∧ burned true false = false) := by
+    (burned false w = true ∧ burned true false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> decide
 

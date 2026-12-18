@@ -1,4 +1,4 @@
-import VerifiedTalmud.Catalog
+import VerifiedTalmud.CatalogAdditions
 /-! 106b:1–2. The flag records that it is placed on the altar as fuel. Without that intent the prohibition against burning applies. It may not be offered as a pleasing aroma but may be brought up as wood. -/
 namespace Talmud.OfferedAsWood
 open Catalog
@@ -10,12 +10,12 @@ def words : List String := paragraph1 ++ paragraph2
 abbrev mayOffer (asWood : Bool) := asWood
 
 def inPassage (p : Person) : Bool :=
-  if p = «rabbi-yehudah-b-pazi» then decide ((words.drop 14).take 6 = ["יהודה", "בריה", "דרבי", "שמעון", "בן", "פזי"]) else
+  if p = «rabbi-yehuda-son-of-rabbi-shimon-b-pazi» then decide ((words.drop 14).take 6 = ["יהודה", "בריה", "דרבי", "שמעון", "בן", "פזי"]) else
   if p = «rabbi-eliezer-b-hyrcanus» then decide ((words.drop 24).take 2 = ["וכרבי", "אליעזר"]) else
   false
 
 theorem textualCase (w : Bool) :
-    (inPassage «rabbi-yehudah-b-pazi» = true ∧
+    (inPassage «rabbi-yehuda-son-of-rabbi-shimon-b-pazi» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      (words.drop 8).take 4 = ["הרי", "הוא", "בבל", "תקטירו"]) ∧
     (mayOffer w = false ↔ w = false) := by
@@ -23,7 +23,7 @@ theorem textualCase (w : Bool) :
   cases w <;> decide
 
 theorem consequence (w : Bool) :
-    (inPassage «rabbi-yehudah-b-pazi» = true ∧
+    (inPassage «rabbi-yehuda-son-of-rabbi-shimon-b-pazi» = true ∧
      inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      (words.drop 38).take 5 = ["אבל", "אתה", "מעלה", "לשום", "עצים"]) ∧
     (mayOffer w = true ↔ w = true) := by

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,25 @@ open Catalog
 
 def test (v w : Person) (j r p : Prop) := v=«rabbi-abahu» ∧ w=«rabbi-yose-b-chanina» ∧ ((r → p) ∧ (¬j → p) ∧ (j ∧ ¬r → ¬p))
 
+def attribution7 : List String := ["תַּפּוּחַ", "שֶׁרִיסְּקוֹ", "וּנְתָנוֹ", "לְתוֹךְ", "עִיסָּה", "וְחִימִיצָהּ", "הֲרֵי", "זוֹ", "אֲסוּרָה.", "תַּנֵּי", "רִבִּי", "יוֹסֵי", "מַתִּיר.", "רִבִּי", "אָחָא", "רִבִּי", "אַבָּהוּ", "בְשֵׁם", "רִבִּי", "יוֹסֵי", "בֶן", "חֲנִינָה", "מַה", "פְלִיגִין", "בִּמְחַמֵּץ", "בְּמֵימָיו", "אֲבָל", "בִּמְחַמֵּץ", "בְּגוּפוֹ", "מוּתָּר.", "כְּמַה", "דְּרִבִּי", "יוֹסֵי", "אָמַר", "תַּמָּן", "אֵין", "חִימּוּצוֹ", "חִימּוּץ", "בָּרוּר.", "כֵּן", "הוּא", "אוֹמֵר", "הָכָא", "אֵין", "תַּבְשִׁילוֹ", "תַּבְשִׁיל", "בָּרוּר."]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yose-b-chalafta» then decide ((attribution7.drop 10).take 3 = ["רִבִּי", "יוֹסֵי", "מַתִּיר."]) else
+  if p = «rav-aha» then decide ((attribution7.drop 13).take 2 = ["רִבִּי", "אָחָא"]) else
+  false
+
 theorem criterion (j p : Prop) :
-    test «rabbi-abahu» «rabbi-yose-b-chanina» j True p ∧ test «rabbi-abahu» «rabbi-yose-b-chanina» j False p ↔ ¬j ∧ p := by
+    (participant «rabbi-yose-b-chalafta» = true ∧
+     participant «rav-aha» = true) ∧
+    (test «rabbi-abahu» «rabbi-yose-b-chanina» j True p ∧ test «rabbi-abahu» «rabbi-yose-b-chanina» j False p ↔ ¬j ∧ p) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rabbi-abahu»,«rabbi-yose-b-chanina»] at * <;> grind
 
 theorem boundary (j r : Prop) :
-    test «rabbi-abahu» «rabbi-yose-b-chanina» j r True ∧ test «rabbi-abahu» «rabbi-yose-b-chanina» (¬j) r False ↔ ¬j ∧ ¬r := by
+    (participant «rabbi-yose-b-chalafta» = true ∧
+     participant «rav-aha» = true) ∧
+    (test «rabbi-abahu» «rabbi-yose-b-chanina» j r True ∧ test «rabbi-abahu» «rabbi-yose-b-chanina» (¬j) r False ↔ ¬j ∧ ¬r) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rabbi-abahu»,«rabbi-yose-b-chanina»] at * <;> grind
 
 end Talmud.AppleSouringDispute

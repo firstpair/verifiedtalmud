@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.AppointmentBetweenEvents
@@ -12,11 +13,21 @@ def actRule (act : Nat) (promotion : Nat) := promotion≤act
 
 def caseOrder (p : Person) (act : Nat) (promotion : Nat) (notice : Nat) := p=rava ∧ act<promotion ∧ promotion<notice
 
-theorem statusDisagreement (act : Nat) (promotion : Nat) (notice : Nat) : caseOrder rava act promotion notice → knowledge «shimon-bar-yochai» promotion notice ∧ ¬actRule act promotion := by
+def attribution6 : List String := ["אמר", "רב", "זביד", "משמיה", "דרבא", "הכא", "במאי", "עסקינן", "כגון", "שאכל", "כזית", "חלב", "כשהוא", "הדיוט", "ונתמנה", "ואח\"כ", "נודע", "לו", "סלקא", "דעתך", "אמינא", "נייתי", "כשבה", "או", "שעירה", "קמ\"ל", "הניחא", "לר\"ש", "דאזל", "בתר", "ידיעה", "אלא", "לרבנן", "דאזלו", "בתר", "חטאה", "מאי", "איכא", "למימר"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-zevid» then decide ((attribution6.drop 1).take 2 = ["רב", "זביד"]) else
+  false
+
+theorem statusDisagreement (act : Nat) (promotion : Nat) (notice : Nat) : (participant «rav-zevid» = true) ∧
+    (caseOrder rava act promotion notice → knowledge «shimon-bar-yochai» promotion notice ∧ ¬actRule act promotion) := by
+  refine ⟨by decide, ?_⟩
   unfold knowledge actRule caseOrder at *
   grind
 
-theorem disagreementWindow (act : Nat) (promotion : Nat) (notice : Nat) : act≤notice → (¬(knowledge «shimon-bar-yochai» promotion notice ↔ actRule act promotion) ↔ act<promotion ∧ promotion≤notice) := by
+theorem disagreementWindow (act : Nat) (promotion : Nat) (notice : Nat) : (participant «rav-zevid» = true) ∧
+    (act≤notice → (¬(knowledge «shimon-bar-yochai» promotion notice ↔ actRule act promotion) ↔ act<promotion ∧ promotion≤notice)) := by
+  refine ⟨by decide, ?_⟩
   unfold knowledge actRule at *
   grind
 

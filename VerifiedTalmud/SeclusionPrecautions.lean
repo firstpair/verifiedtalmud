@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 81b:11–12. A true flag marks one who adopts the stringency Abaye and Rav Sheshet practised. Count four pairs of women and then the woman with a young girl. -/
 namespace Talmud.SeclusionPrecautions
@@ -15,22 +16,34 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 40).take 2 = ["אמר", "רבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-hanan-of-nehardea» then decide ((paragraph11.drop 12).take 3 = ["רב", "חנן", "מנהרדעא"]) else
+  if p = «rav-kahana-unspecified-bavli» then decide ((paragraph11.drop 16).take 2 = ["לרב", "כהנא"]) else
+  false
+
 theorem textualCase (s : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «rav-hanan-of-nehardea» = true ∧
+     participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rav-sheshet» = true ∧
      inPassage «rava» = true ∧
      (words.drop 0).take 3 = ["אפילו", "עם", "בהמה"]) ∧
-    (avoids s = true ↔ s = true) := by
+    (avoids s = true ↔ s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem consequence (a b : Nat) :
-    (inPassage «abaye» = true ∧
+    (participant «rav-hanan-of-nehardea» = true ∧
+     participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rav-sheshet» = true ∧
      inPassage «rava» = true ∧
      (words.drop 44).take 13 = ["עם", "שתי", "יבמות", "ועם", "שתי", "צרות", "עם", "אשה", "וחמותה", "עם", "אשה", "ובת", "בעלה"] ∧
      (words.drop 57).take 6 = ["עם", "אשה", "ותינוקת", "שיודעת", "טעם", "ביאה"]) ∧
-    (a = 4 → b = 1 → a + b = 5) := by
+    (a = 4 → b = 1 → a + b = 5)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

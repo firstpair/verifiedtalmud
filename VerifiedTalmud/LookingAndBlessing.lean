@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 2:1:16–17. Rabbi Yaakov bar Idi lists the harm that followed two mistaken rulings; only the alternate report speaks of deaths. The first flag marks reciting a blessing, the second looking. The leniency holds for blessing only. Shmuel adds in the same paragraph that a woman’s voice is nakedness. -/
 namespace Talmud.LookingAndBlessing
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «shmuel-(amora)» then decide ((words.drop 52).take 3 = ["שְׁמוּאֵל", "אָמַר", "קוֹל"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «jeremiah» then decide ((paragraph17.drop 38).take 3 = ["וְהָיָה", "מִקּוֹל", "זְנוּתָהּ"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-yaakov-b-idi» = true ∧
+    (participant «jeremiah» = true) ∧
+    ((inPassage «rabbi-yaakov-b-idi» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      (words.drop 15).take 5 = ["וְיֵשׁ", "אוֹמְרִים", "שֶׁנֶּהֶרְגּוּ", "עָלֶיהָ", "שָׁלֹשׁ"]) ∧
-    (livesLost true = 3 ∧ livesLost false < livesLost true) := by
+    (livesLost true = 3 ∧ livesLost false < livesLost true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (b l : Bool) :
-    (inPassage «rabbi-yaakov-b-idi» = true ∧
+    (participant «jeremiah» = true) ∧
+    ((inPassage «rabbi-yaakov-b-idi» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      (words.drop 28).take 9 = ["הָדָא", "דְאַתְּ", "אָמַר", "לִבְרָכָה", "אֲבָל", "לְהַבִּיט", "אֲפִילוּ", "כָּל", "שֶׁהוּא"]) ∧
-    (allowed b l = true ↔ (b = true ∧ l = false)) := by
+    (allowed b l = true ↔ (b = true ∧ l = false))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases b <;> cases l <;> decide
 

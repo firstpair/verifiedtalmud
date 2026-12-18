@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 11a:12–15. The second flag is the view that such apostasy extends to blood. This is the first proposal for the difference between the two teachings. On Rava’s statement the extension is denied by all, so the dispute must concern another case. -/
 namespace Talmud.ApostateForFat
@@ -15,18 +16,33 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 62).take 1 = ["רבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-shimon-bar-yosei-horayot» then decide ((paragraph13.drop 0).take 3 = ["ר\"ש", "בר", "יוסי"]) else
+  if p = «shimon-bar-yochai» then decide ((paragraph13.drop 4).take 2 = ["משום", "ר\"ש"]) else
+  if p = «rav-hamnuna-unspecified-bavli» then decide ((paragraph14.drop 3).take 1 = ["המנונא"]) else
+  false
+
 theorem textualCase (e : Bool) :
-    (inPassage «rava» = true ∧
+    (participant «rabbi-shimon-bar-yosei-horayot» = true ∧
+     participant «shimon-bar-yochai» = true ∧
+     participant «rav-hamnuna-unspecified-bavli» = true) ∧
+    ((inPassage «rava» = true ∧
      (words.drop 1).take 4 = ["מעם", "הארץ", "פרט", "למומר"] ∧
      (words.drop 37).take 7 = ["מומר", "לאכול", "חלב", "ומביא", "קרבן", "על", "הדם"]) ∧
-    (brings true e = true ↔ e = false) := by
+    (brings true e = true ↔ e = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases e <;> decide
 
 theorem consequence (a : Bool) :
-    (inPassage «rava» = true ∧
+    (participant «rabbi-shimon-bar-yosei-horayot» = true ∧
+     participant «shimon-bar-yochai» = true ∧
+     participant «rav-hamnuna-unspecified-bavli» = true) ∧
+    ((inPassage «rava» = true ∧
      (words.drop 66).take 7 = ["מומר", "לאכול", "חלב", "לא", "הוי", "מומר", "לדם"]) ∧
-    (brings a false = true) := by
+    (brings a false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> decide
 

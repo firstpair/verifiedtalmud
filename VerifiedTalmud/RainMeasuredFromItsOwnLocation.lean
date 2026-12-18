@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 45b:14–15. The rainwater has two thousand cubits in each direction. Distance is measured from the water in cubits. He expects the range of the townspeople rather than a separate distance in each direction. The two phrases distinguish the proposed readings. -/
 namespace Talmud.RainMeasuredFromItsOwnLocation
@@ -15,20 +16,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-safra» then decide ((words.drop 8).take 2 = ["רב", "ספרא"]) else
   false
 
+def attribution10 : List String := ["יתיב", "אביי", "וקאמר", "לה", "להא", "שמעתא", "א\"ל", "רב", "ספרא", "לאביי", "ודילמא", "בגשמים", "הסמוכין", "לעיר", "עסקינן", "ואנשי", "אותה", "העיר", "דעתם", "עילייהו"]
+
+def participant (p : Person) : Bool :=
+  if p = «abaye» then decide ((attribution10.drop 0).take 2 = ["יתיב", "אביי"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-yosef-b-chiyya» = true ∧
+    (participant «abaye» = true) ∧
+    ((inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «rav-safra» = true ∧
      (words.drop 8).take 2 = ["רב", "ספרא"] ∧
      (words.drop 28).take 6 = ["יש", "להן", "אלפים", "אמה", "לכל", "רוח"]) ∧
-    (inRange 2000 = true ∧ inRange 2001 = false) := by
+    (inRange 2000 = true ∧ inRange 2001 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (t : Bool) :
-    (inPassage «rav-yosef-b-chiyya» = true ∧
+    (participant «abaye» = true) ∧
+    ((inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «rav-safra» = true ∧
      (words.drop 34).take 7 = ["הא", "כרגלי", "אנשי", "אותה", "העיר", "מיבעיא", "ליה:"]) ∧
-    (predictedWords t = "each direction" ↔ t = false) := by
+    (predictedWords t = "each direction" ↔ t = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases t <;> decide
 

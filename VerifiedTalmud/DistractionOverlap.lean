@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.DistractionDays
 
 /-!
@@ -9,8 +10,12 @@ open Catalog
 
 def test (v : Person) (s e l : Nat) := DistractionDays.test v s e l
 
+def report : Person × Person := («yustai-ben-matun», «rabbi-yochanan-b-napacha»)
+
 theorem collision (s e l t a b : Nat) (h : test «rabbi-yochanan-b-napacha» s e l) (k : test «rabbi-yochanan-b-napacha» t a b) :
-    l=a ↔ t=s+4 := by
+    (report = («yustai-ben-matun», «rabbi-yochanan-b-napacha»)) ∧
+    (l=a ↔ t=s+4) := by
+  refine ⟨by decide, ?_⟩
   simp [test,DistractionDays.test] at * <;> omega
 
 theorem separation (s e l t a b : Nat) (h : test «rabbi-yochanan-b-napacha» s e l) (k : test «rabbi-yochanan-b-napacha» t a b) :

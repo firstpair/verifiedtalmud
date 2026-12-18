@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 18b:8–9. A true flag places the women ahead of the man. Rav Ashi cites the verse against Manoah on Rav Naḥman’s view of him. Rank the four positions in the stated order of preference, lower being preferable. Transitivity of the preference is assumed. -/
 namespace Talmud.BehindTheManOrder
@@ -16,24 +17,33 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 35).take 1 = ["יוחנן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rebecca» then decide ((paragraph8.drop 22).take 1 = ["רבקה"]) else
+  false
+
 theorem textualCase (b : Bool) :
-    (inPassage «rav-ashi» = true ∧
+    (participant «rebecca» = true) ∧
+    ((inPassage «rav-ashi» = true ∧
      inPassage «rav-nachman-b-yaakov» = true ∧
      inPassage «manoah» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 27).take 6 = ["ותלכנה", "אחרי", "האיש", "ולא", "לפני", "האיש"]) ∧
-    (womenBehind b = true ↔ b = false) := by
+    (womenBehind b = true ↔ b = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases b <;> decide
 
 theorem consequence (a b c d : Nat) :
-    (inPassage «rav-ashi» = true ∧
+    (participant «rebecca» = true) ∧
+    ((inPassage «rav-ashi» = true ∧
      inPassage «rav-nachman-b-yaakov» = true ∧
      inPassage «manoah» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 36).take 5 = ["אחרי", "ארי", "ולא", "אחרי", "אשה"] ∧
      (words.drop 47).take 9 = ["אחורי", "עבודת", "כוכבים", "ולא", "אחורי", "בית", "הכנסת", "בשעה", "שמתפללין"]) ∧
-    (a < b → b < c → c < d → a < d) := by
+    (a < b → b < c → c < d → a < d)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

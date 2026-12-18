@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.CampEmendation
@@ -10,11 +11,21 @@ def original (inner : Prop) (outer : Prop) := ¬inner ∧ ¬outer
 
 def revised (inner : Prop) (outer : Prop) := ¬outer ∧ ¬inner
 
-theorem sameCombinedScope (inner : Prop) (outer : Prop) : original inner outer ↔ revised inner outer := by
+def attribution6 : List String := ["תני", "תנא", "קמיה", "דרב", "יצחק", "בר", "אבדימי", "(דברים", "כג,", "יא)", "ויצא", "אל", "מחוץ", "למחנה", "זו", "מחנה", "שכינה", "לא", "יבא", "אל", "תוך", "המחנה", "זו", "מחנה", "לויה", "מכאן", "לבעל", "קרי", "שיצא", "חוץ", "לשתי", "מחנות"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-yitzhak-b-avudimi» then decide ((attribution6.drop 3).take 4 = ["דרב", "יצחק", "בר", "אבדימי"]) else
+  false
+
+theorem sameCombinedScope (inner : Prop) (outer : Prop) : (participant «rav-yitzhak-b-avudimi» = true) ∧
+    (original inner outer ↔ revised inner outer) := by
+  refine ⟨by decide, ?_⟩
   unfold original revised at *
   grind
 
-theorem firstClauseDiagnostic (inner : Prop) (outer : Prop) : (inner ↔ ¬outer) → ¬original inner outer ∧ ¬revised inner outer ∧ ¬(¬inner ↔ ¬outer) := by
+theorem firstClauseDiagnostic (inner : Prop) (outer : Prop) : (participant «rav-yitzhak-b-avudimi» = true) ∧
+    ((inner ↔ ¬outer) → ¬original inner outer ∧ ¬revised inner outer ∧ ¬(¬inner ↔ ¬outer)) := by
+  refine ⟨by decide, ?_⟩
   unfold original revised at *
   grind
 

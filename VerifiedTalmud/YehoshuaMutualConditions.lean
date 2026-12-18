@@ -17,13 +17,13 @@ theorem textualCase (b f : Bool) :
      (words.drop 13).take 13 = ["רבי", "יהושע", "אומר", "אם", "אין", "דם", "אין", "בשר", "אם", "אין", "בשר", "אין", "דם"]) ∧
     (common = (BloodAndFleshMutualConditions.words.drop 6).take 20 ∧ (BloodAndFleshMutualConditions.compatible b f = true ↔ b = f)) := by
   refine ⟨by decide, ?_⟩
-  exact ⟨by decide,(BloodAndFleshMutualConditions.textualCase b f).2⟩
+  exact ⟨by decide,(BloodAndFleshMutualConditions.textualCase b f).2.2⟩
 
 theorem consequence (b f : Bool) :
     (inPassage «rabbi-yehoshua-b-hananyah» = true ∧
      (words.drop 16).take 10 = ["אם", "אין", "דם", "אין", "בשר", "אם", "אין", "בשר", "אין", "דם"]) ∧
     (common = (BloodAndFleshMutualConditions.words.drop 6).take 20 ∧ (((!f || b) = true ∧ BloodAndFleshMutualConditions.compatible b f = false) ↔ b = true ∧ f = false)) := by
   refine ⟨by decide, ?_⟩
-  exact ⟨by decide,(BloodAndFleshMutualConditions.consequence b f).2⟩
+  exact ⟨by decide,(BloodAndFleshMutualConditions.consequence b f).2.2⟩
 
 end Talmud.YehoshuaMutualConditions

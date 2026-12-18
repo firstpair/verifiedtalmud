@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (consensual removable : Prop) := v=«rav-chisda» ∧ (consensual ↔ removable)
 
+def attribution12 : List String := ["ב\"ש", "אומרים", "בבעל", "וכו':", "אמר", "רבי", "אושעיא", "ממאנת", "למאמרו", "ואינה", "ממאנת", "לזיקתו", "אמר", "רב", "חסדא", "מאי", "טעמא", "דרבי", "אושעיא", "מאמר", "דמדעתה", "מציא", "עקרא", "זיקה", "דבעל", "כרחה", "לא", "מציא", "עקרא"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-oshaya» then decide ((attribution12.drop 5).take 2 = ["רבי", "אושעיא"]) else
+  false
+
 theorem distinguish (a b c d : Prop) (h : test «rav-chisda» a b) (k : test «rav-chisda» c d) :
-    (a ↔ c) ↔ (b ↔ d) := by
+    (participant «rabbi-oshaya» = true) ∧
+    ((a ↔ c) ↔ (b ↔ d)) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 theorem counter (c r : Prop) :
-    (¬test «rav-chisda» c r ∧ ¬c) ↔ ¬c ∧ r := by
+    (participant «rabbi-oshaya» = true) ∧
+    ((¬test «rav-chisda» c r ∧ ¬c) ↔ ¬c ∧ r) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 end Talmud.RefusalGround

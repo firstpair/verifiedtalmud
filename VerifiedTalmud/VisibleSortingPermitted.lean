@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 60b:2–3. The flag marks an improvement the buyer can see. Rabbi Aḥa, named as the source of the lenient view, has no catalog entry and is not modeled. Count the two practices quoted here and the soaking of meat that follows them in the same list. -/
+/-! 60b:2–3. The flag marks an improvement the buyer can see. Count the two practices quoted here and the soaking of meat that follows them in the same list. -/
 namespace Talmud.VisibleSortingPermitted
 open Catalog
 
@@ -14,19 +15,31 @@ def inPassage (p : Person) : Bool :=
   if p = «zeiri» then decide ((words.drop 49).take 1 = ["זעירי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-aha-visible-sorting» then decide ((paragraph2.drop 10).take 4 = ["מאן", "חכמים", "רבי", "אחא"]) else
+  if p = «rav-kahana-unspecified-bavli» then decide ((paragraph3.drop 31).take 2 = ["רב", "כהנא"]) else
+  false
+
 theorem textualCase (v : Bool) :
-    (inPassage «abba-shaul» = true ∧
+    (participant «rabbi-aha-visible-sorting» = true ∧
+     participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «abba-shaul» = true ∧
      inPassage «zeiri» = true ∧
      (words.drop 15).take 5 = ["רבי", "אחא", "מתיר", "בדבר", "הנראה:"]) ∧
-    (allowed v = true ↔ v = true) := by
+    (allowed v = true ↔ v = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases v <;> decide
 
 theorem consequence (a b c : Nat) :
-    (inPassage «abba-shaul» = true ∧
+    (participant «rabbi-aha-visible-sorting» = true ∧
+     participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «abba-shaul» = true ∧
      inPassage «zeiri» = true ∧
      (words.drop 30).take 7 = ["אין", "משרבטין", "את", "הבהמה", "ואין", "נופחין", "בקרביים"]) ∧
-    (a = 1 → b = 1 → c = 1 → a + b + c = 3) := by
+    (a = 1 → b = 1 → c = 1 → a + b + c = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

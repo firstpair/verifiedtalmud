@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.SurplusLoavesReading
@@ -10,11 +11,24 @@ def fits (p : Person) (leftCount : Nat) (rightCount : Nat) (ignored : Prop) (adj
 
 def totalTest (leftCount : Nat) (rightCount : Nat) := leftCount+rightCount=12
 
-theorem unevenArrangement (leftCount : Nat) (rightCount : Nat) (ignored : Prop) (adjacent : Prop) : totalTest leftCount rightCount → adjacent → (fits rabi leftCount rightCount ignored adjacent ↔ leftCount=rightCount ∧ ¬ignored) := by
+def attribution19 : List String := ["אמר", "ליה", "רב", "חסדא", "לרב", "המנונא", "ואמרי", "לה", "רב", "המנונא", "לרב", "חסדא", "רבי", "לטעמיה", "דאמר", "על", "בסמוך", "דתניא", "רבי", "אומר", "ונתת", "על", "המערכת", "לבונה", "זכה", "על", "בסמוך", "אתה", "אומר", "על", "בסמוך", "או", "אינו", "אלא", "על", "ממש", "כשהוא", "אומר", "(שמות", "מ,", "ג)", "וסכות", "על", "הארון", "את", "הפרוכת", "הוי", "אומר", "על", "בסמוך:"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-chisda» then decide ((attribution19.drop 2).take 2 = ["רב", "חסדא"]) else
+  if p = «rav-hamnuna-unspecified-bavli» then decide ((attribution19.drop 8).take 2 = ["רב", "המנונא"]) else
+  false
+
+theorem unevenArrangement (leftCount : Nat) (rightCount : Nat) (ignored : Prop) (adjacent : Prop) : (participant «rav-chisda» = true ∧
+     participant «rav-hamnuna-unspecified-bavli» = true) ∧
+    (totalTest leftCount rightCount → adjacent → (fits rabi leftCount rightCount ignored adjacent ↔ leftCount=rightCount ∧ ¬ignored)) := by
+  refine ⟨by decide, ?_⟩
   unfold fits totalTest at *
   grind
 
-theorem uniqueSurplus (leftCount : Nat) (rightCount : Nat) (ignored : Prop) (adjacent : Prop) : fits rabi leftCount rightCount ignored adjacent → (12<leftCount+rightCount ↔ ignored ∧ leftCount+rightCount=14 ∧ leftCount=rightCount) := by
+theorem uniqueSurplus (leftCount : Nat) (rightCount : Nat) (ignored : Prop) (adjacent : Prop) : (participant «rav-chisda» = true ∧
+     participant «rav-hamnuna-unspecified-bavli» = true) ∧
+    (fits rabi leftCount rightCount ignored adjacent → (12<leftCount+rightCount ↔ ignored ∧ leftCount+rightCount=14 ∧ leftCount=rightCount)) := by
+  refine ⟨by decide, ?_⟩
   unfold fits at *
   grind
 

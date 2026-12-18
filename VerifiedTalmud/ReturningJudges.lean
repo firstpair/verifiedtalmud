@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (publicity prior : Prop) := (v=«ulla» ∧ publicity) ∨ (v=«rava» ∧ prior)
 
+def attribution14 : List String := ["אמר", "עולא", "בחוששין", "ללעז", "קמיפלגי", "רבי", "מאיר", "סבר", "אין", "חוששין", "ללעז", "ורבנן", "סברי", "חוששין", "ללעז"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-meir» then decide ((attribution14.drop 5).take 2 = ["רבי", "מאיר"]) else
+  false
+
 theorem independence (p q : Prop) :
-    (test «ulla» p q ↔ test «rava» p q) ↔ (p ↔ q) := by
+    (participant «rabbi-meir» = true) ∧
+    ((test «ulla» p q ↔ test «rava» p q) ↔ (p ↔ q)) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«ulla»,«rava»] at * <;> grind
 
 theorem history (p : Prop) :
-    test «rava» p True ∧ ¬test «rava» p False ∧ (test «ulla» p True ↔ test «ulla» p False) := by
+    (participant «rabbi-meir» = true) ∧
+    (test «rava» p True ∧ ¬test «rava» p False ∧ (test «ulla» p True ↔ test «ulla» p False)) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«ulla»,«rava»] at * <;> grind
 
 end Talmud.ReturningJudges

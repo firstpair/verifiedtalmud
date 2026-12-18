@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 24b:18–19. The flags mark square stitching and square diagonals. Rava requires both. The flag marks phylacteries made round like a nut. On Rav Pappa’s reading the mishna speaks only of that shape, so it does not prove the square requirement. -/
 namespace Talmud.RoundPhylacteriesLikeANut
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-pappa» then decide ((words.drop 22).take 2 = ["רב", "פפא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «moses» then decide ((paragraph18.drop 15).take 1 = ["למשה"]) else
+  false
+
 theorem textualCase (s d : Bool) :
-    (inPassage «rava» = true ∧
+    (participant «moses» = true) ∧
+    ((inPassage «rava» = true ∧
      inPassage «rav-pappa» = true ∧
      (words.drop 17).take 4 = ["ואמר", "רבא", "בתפרן", "ובאלכסונן"]) ∧
-    (squareEnough s d = true ↔ s = true ∧ d = true) := by
+    (squareEnough s d = true ↔ s = true ∧ d = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> cases d <;> decide
 
 theorem consequence (b : Bool) :
-    (inPassage «rava» = true ∧
+    (participant «moses» = true) ∧
+    ((inPassage «rava» = true ∧
      inPassage «rav-pappa» = true ∧
      (words.drop 24).take 4 = ["מתניתין", "דעבידא", "כי", "אמגוזא:"]) ∧
-    (mishnaCovers «rav-pappa» b = b) := by
+    (mishnaCovers «rav-pappa» b = b)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases b <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 8:1:17. View 1 is what Rabbi Avina reports from Rabbi Yirmeya; view 2 is Rabbi Yose ben Yose. The Rabbi Aḥa of the last statement is not identified here. Both acts are needed. -/
 namespace Talmud.ShredsThatInvalidateCircumcision
@@ -17,8 +18,14 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-abahu» then decide ((words.drop 49).take 2 = ["רִבִּי", "אַבָּהוּ."]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-aha» then decide ((words.drop 46).take 2 = ["רִבִּי", "אָחָא"]) else
+  false
+
 theorem textualCase (h t : Bool) :
-    (inPassage «rabbi-avina» = true ∧
+    (participant «rav-aha» = true) ∧
+    ((inPassage «rabbi-avina» = true ∧
      inPassage «rabbi-yirmeyah» = true ∧
      inPassage «rebbi-yose-b-yose» = true ∧
      inPassage «rebbi-tebi» = true ∧
@@ -26,19 +33,22 @@ theorem textualCase (h t : Bool) :
      inPassage «rabbi-abahu» = true ∧
      (words.drop 13).take 4 = ["בְּחוֹפֶה", "רוֹב", "גּוֹבְהָהּ", "שֶׁלָּעֲטָרָה."] ∧
      (words.drop 22).take 4 = ["בְּחוֹפֶה", "רוֹב", "גַּגָּהּ", "שֶׁלָּעֲטָרָה."]) ∧
-    ((invalid 1 h t = true ↔ h = true) ∧ (invalid 2 h t = true ↔ t = true)) := by
+    ((invalid 1 h t = true ↔ h = true) ∧ (invalid 2 h t = true ↔ t = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> cases t <;> decide
 
 theorem consequence (u : Bool) :
-    (inPassage «rabbi-avina» = true ∧
+    (participant «rav-aha» = true) ∧
+    ((inPassage «rabbi-avina» = true ∧
      inPassage «rabbi-yirmeyah» = true ∧
      inPassage «rebbi-yose-b-yose» = true ∧
      inPassage «rebbi-tebi» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «rabbi-abahu» = true ∧
      (words.drop 35).take 8 = ["מָל", "וְלֹא", "פָרַע", "אֶת", "הַמִּילָה", "כִּילּוּ", "לֹא", "מָל."]) ∧
-    (circumcised true u = true ↔ u = true) := by
+    (circumcised true u = true ↔ u = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases u <;> decide
 

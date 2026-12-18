@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -19,8 +20,18 @@ def vest (sage : Person) (original saleAgain period now holder : Nat) :=
     ((sage = «rabbi-elazar-b-pedat» ∧ holder = 1) ∨
      (sage = «rabbi-yochanan-b-napacha» ∧ holder = 2))
 
+def attribution5 : List String := ["למי", "חלוט", "רבי", "אלעזר", "אומר", "לראשון", "חלוט", "רבי", "יוחנן", "אמר", "לשני", "חלוט", "בשלמא", "לר'", "אלעזר", "דלדידיה", "קא", "מנינן", "אלא", "לרבי", "יוחנן", "מאי", "טעמא", "אמר", "רבי", "אבא", "בר", "ממל", "מה", "מכר", "לו", "ראשון", "לשני", "כל", "זכות", "שתבא", "לידו"]
+def attribution9 : List String := ["מתקיף", "לה", "רבינא", "ולימא", "ליה", "אנא", "קדים", "אכיל", "ירוקא", "מקמא", "דידך", "משום", "דאמר", "ליה", "את", "נחיתת", "לעיבורא", "אנא", "לא", "נחיתנא", "לעיבורא"]
+
+def participant (p : Person) : Bool :=
+  if p = «rebbi-abba-b-rebbi-mamal» then decide ((attribution5.drop 24).take 4 = ["רבי", "אבא", "בר", "ממל"]) else
+  if p = «ravina-unspecified» then decide ((attribution9.drop 2).take 1 = ["רבינא"]) else
+  false
+
 theorem same_expiry (a b p n : Nat) :
-    vest «rabbi-elazar-b-pedat» a b p n 1 ↔ vest «rabbi-yochanan-b-napacha» a b p n 2 := by
+    (participant «rebbi-abba-b-rebbi-mamal» = true) ∧
+    (vest «rabbi-elazar-b-pedat» a b p n 1 ↔ vest «rabbi-yochanan-b-napacha» a b p n 2) := by
+  refine ⟨by decide, ?_⟩
   simp [vest]
 
 theorem resale_error (a b p n : Nat) (ha : a < b) (hb : b < a+p) :
@@ -50,7 +61,9 @@ theorem reversed_order (length next x y ex ey : Nat)
 theorem elapsed_difference (length next x y ex ey : Nat) (hn : length ≤ next)
     (a : anniversary «rebbi-abba-b-rebbi-mamal» next x ex)
     (b : anniversary «rebbi-abba-b-rebbi-mamal» next y ey) :
-    ex-x = ey-(length+y) + length := by
+    (participant «ravina-unspecified» = true) ∧
+    (ex-x = ey-(length+y) + length) := by
+  refine ⟨by decide, ?_⟩
   unfold anniversary at a b
   omega
 

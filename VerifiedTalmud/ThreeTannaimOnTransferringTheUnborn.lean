@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 62b:11. Rabbi and Rabbi Meir are among the three he names. Rabbi Eliezer ben Ya’akov, the third, is not modeled because the catalog has two entries for that name. For one who holds the principle it is valid; otherwise only things already in the world can be transferred. -/
 namespace Talmud.ThreeTannaimOnTransferringTheUnborn
@@ -14,21 +15,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-meir» then decide ((words.drop 7).take 2 = ["ורבי", "מאיר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «eliezer-ben-yaakov-teruma-detached» then decide ((words.drop 2).take 5 = ["רבי", "אליעזר", "בן", "יעקב", "ורבי"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «abaye» = true ∧
+    (participant «eliezer-ben-yaakov-teruma-detached» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rabi» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 9).take 5 = ["כולהו", "סבירא", "להו", "אדם", "מקנה"]) ∧
-    (holdsTransferNotInWorld «rabi» = true ∧ holdsTransferNotInWorld «rabbi-meir» = true) := by
+    (holdsTransferNotInWorld «rabi» = true ∧ holdsTransferNotInWorld «rabbi-meir» = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (n : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «eliezer-ben-yaakov-teruma-detached» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rabi» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 15).take 6 = ["רבי", "אליעזר", "בן", "יעקב", "הא", "דאמרן"]) ∧
-    (transferValid true (holdsTransferNotInWorld «rabbi-meir») = true ∧ transferValid n false = !n) := by
+    (transferValid true (holdsTransferNotInWorld «rabbi-meir») = true ∧ transferValid n false = !n)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases n <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 40b:3–4. The first flag marks a righteous life and the second a rebellion at its end. Reish Lakish answers the question why the person is not weighed as half sins and half merits: only one who regrets his earlier deeds loses them. The first flag marks the sin and the second the regret. -/
 namespace Talmud.RebelledAtTheEndAndRegret
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-shimon-b-lakish» then decide ((words.drop 54).take 3 = ["אמר", "ריש", "לקיש"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ezekiel» then decide ((paragraph3.drop 15).take 4 = ["(יחזקאל", "לג,", "יב)", "צדקת"]) else
+  false
+
 theorem textualCase (r : Bool) :
-    (inPassage «shimon-bar-yochai» = true ∧
+    (participant «ezekiel» = true) ∧
+    ((inPassage «shimon-bar-yochai» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      (words.drop 4).take 10 = ["אפילו", "צדיק", "גמור", "כל", "ימיו", "ומרד", "באחרונה", "איבד", "את", "הראשונות"]) ∧
-    (keepsMerit true true = false ∧ keepsMerit true false = true ∧ keepsMerit false r = false) := by
+    (keepsMerit true true = false ∧ keepsMerit true false = true ∧ keepsMerit false r = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 
 theorem consequence (g : Bool) :
-    (inPassage «shimon-bar-yochai» = true ∧
+    (participant «ezekiel» = true) ∧
+    ((inPassage «shimon-bar-yochai» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      (words.drop 54).take 6 = ["אמר", "ריש", "לקיש", "בתוהא", "על", "הראשונות"]) ∧
-    (losesAll true false = false ∧ losesAll true true = true ∧ losesAll false g = false) := by
+    (losesAll true false = false ∧ losesAll true true = true ∧ losesAll false g = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases g <;> decide
 

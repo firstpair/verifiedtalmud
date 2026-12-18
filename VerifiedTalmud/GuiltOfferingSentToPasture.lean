@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 112a:8–9. The flag marks a male animal, as a burnt offering must be. A guilt offering is male. A sin offering is female. Rabbi Ḥiyya of Yustinya, who has no catalog entry, answers with the male goat of a prince. -/
+/-! 112a:8–9. The flag marks a male animal, as a burnt offering must be. A guilt offering is male. A sin offering is female. -/
 namespace Talmud.GuiltOfferingSentToPasture
 open Catalog
 
@@ -14,19 +15,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav» then decide ((words.drop 2).take 2 = ["אמר", "רב"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-hiyya-of-yustinya» then decide ((paragraph9.drop 12).take 2 = ["חייא", "מיוסתיניא"]) else
+  false
+
 theorem textualCase (x : Bool) :
-    (inPassage «rav-huna» = true ∧
+    (participant «rabbi-hiyya-of-yustinya» = true) ∧
+    ((inPassage «rav-huna» = true ∧
      inPassage «rav» = true ∧
      (words.drop 9).take 7 = ["אשם", "שניתק", "לרעייה", "ושחטו", "סתם", "כשר", "לעולה"]) ∧
-    (fitAsBurnt true = true) := by
+    (fitAsBurnt true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases x <;> decide
 
 theorem consequence (m : Bool) :
-    (inPassage «rav-huna» = true ∧
+    (participant «rabbi-hiyya-of-yustinya» = true) ∧
+    ((inPassage «rav-huna» = true ∧
      inPassage «rav» = true ∧
      (words.drop 18).take 9 = ["התם", "אשם", "זכר", "ועולה", "זכר", "אבל", "חטאת", "נקבה", "היא"]) ∧
-    (fitAsBurnt m = false ↔ m = false) := by
+    (fitAsBurnt m = false ↔ m = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases m <;> decide
 

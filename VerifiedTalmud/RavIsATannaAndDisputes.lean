@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 83b:2–3. Penalty 1 is lashes and penalty 2 is death at the hand of Heaven. Rav holds that “I am the Lord who sanctifies them” interrupts the passage. Rav Kahana, who objects with Rav Asi, is not linked. The first flag marks the standing of a tanna, which lets him disagree with a baraita. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 83b:2–3. One denotes lashes, two death at the hand of Heaven. Rav Kahana and Rav Asi object. Rav replies that the sanctification clause interrupts the passage. The first flag marks the standing of a tanna, which lets him disagree with a baraita. -/
 namespace Talmud.RavIsATannaAndDisputes
 open Catalog
 
@@ -13,10 +14,12 @@ abbrev mayDisagree (isTanna baraitaAgainst : Bool) := isTanna || !baraitaAgainst
 def inPassage (p : Person) : Bool :=
   if p = «rav» then decide ((words.drop 4).take 3 = ["אמר", "רב", "זר"]) else
   if p = «rav-assi» then decide ((words.drop 15).take 3 = ["ורב", "אסי", "לרב"]) else
+  if p = «rav-kahana-unspecified-bavli» then decide ((words.drop 13).take 2 = ["רב", "כהנא"]) else
   false
 
 theorem textualCase (i : Bool) :
-    (inPassage «rav» = true ∧
+    (inPassage «rav-kahana-unspecified-bavli» = true ∧
+     inPassage «rav» = true ∧
      inPassage «rav-assi» = true ∧
      (words.drop 6).take 5 = ["זר", "שאכל", "את", "התרומה", "לוקה"]) ∧
     (penalty true i = 1 ↔ i = true) := by

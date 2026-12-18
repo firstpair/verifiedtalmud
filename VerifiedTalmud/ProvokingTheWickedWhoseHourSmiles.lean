@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 6b:5–7. No; the Gemara resolves the clash with Rabbi Shimon ben Yoḥai by limiting this to one’s own affairs. The flags mark good fortune and one’s own affairs. Rabbi Dostai bar Matun, quoted in the baraita, has no catalog entry. One may provoke the wicked in this world; on the resolution, in Heaven’s affairs. The second flag marks one’s own affairs. -/
+/-! 6b:5–7. No; the Gemara resolves the clash with Rabbi Shimon ben Yoḥai by limiting this to one’s own affairs. The flags mark good fortune and one’s own affairs. One may provoke the wicked in this world; on the resolution, in Heaven’s affairs. The second flag marks one’s own affairs. -/
 namespace Talmud.ProvokingTheWickedWhoseHourSmiles
 open Catalog
 
@@ -16,21 +17,30 @@ def inPassage (p : Person) : Bool :=
   if p = «shimon-bar-yochai» then decide ((words.drop 57).take 3 = ["בן", "יוחי", "מותר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-dostai-b-matun» then decide ((paragraph6.drop 26).take 4 = ["ר'", "דוסתאי", "בר", "מתון"]) else
+  false
+
 theorem textualCase (o : Bool) :
-    (inPassage «rabbi-yitzhak» = true ∧
+    (participant «rabbi-dostai-b-matun» = true) ∧
+    ((inPassage «rabbi-yitzhak» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «shimon-bar-yochai» = true ∧
      (words.drop 3).take 9 = ["אם", "ראית", "רשע", "שהשעה", "משחקת", "לו", "אל", "תתגרה", "בו"]) ∧
-    (mayProvoke true o = !o) := by
+    (mayProvoke true o = !o)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases o <;> decide
 
 theorem consequence (h : Bool) :
-    (inPassage «rabbi-yitzhak» = true ∧
+    (participant «rabbi-dostai-b-matun» = true) ∧
+    ((inPassage «rabbi-yitzhak» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «shimon-bar-yochai» = true ∧
      (words.drop 59).take 5 = ["מותר", "להתגרות", "ברשעים", "בעולם", "הזה"]) ∧
-    (mayProvoke h false = true) := by
+    (mayProvoke h false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> decide
 

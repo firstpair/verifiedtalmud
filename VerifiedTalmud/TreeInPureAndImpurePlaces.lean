@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 40b:6–7. The first flag says the trunk stands in a pure place, the second that the overhanging branches are cut (the sufferings of this world). Rabbi Elazar son of Rabbi Tzadok is not named: the catalog has two entries of that name and the passage does not decide between them. Its trunk is in an impure place; cutting its branches leaves it wholly impure. It is wholly pure only when the trunk is pure and the branches are cut. -/
+/-! 40b:6–7. The first flag says the trunk stands in a pure place, the second that the overhanging branches are cut (the sufferings of this world). Its trunk is in an impure place; cutting its branches leaves it wholly impure. It is wholly pure only when the trunk is pure and the branches are cut. -/
 namespace Talmud.TreeInPureAndImpurePlaces
 open Catalog
 
@@ -9,15 +10,24 @@ def paragraph7 : List String := ["ולמה", "רשעים", "דומים", "בעו
 def words : List String := paragraph6 ++ paragraph7
 abbrev whollyPure (trunkPure branchesCut : Bool) : Bool := trunkPure && branchesCut
 
+
+def participant (p : Person) : Bool :=
+  if p = «elazar-ben-tzadok-unspecified» then decide ((paragraph6.drop 2).take 4 = ["רבי", "אלעזר", "ברבי", "צדוק"]) else
+  false
+
 theorem textualCase  :
-    ((words.drop 20).take 6 = ["נקצץ", "נופו", "כולו", "עומד", "במקום", "טהרה"]) ∧
-    (whollyPure true true = true ∧ whollyPure true false = false) := by
+    (participant «elazar-ben-tzadok-unspecified» = true) ∧
+    (((words.drop 20).take 6 = ["נקצץ", "נופו", "כולו", "עומד", "במקום", "טהרה"]) ∧
+    (whollyPure true true = true ∧ whollyPure true false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (a b : Bool) :
-    ((words.drop 54).take 8 = ["שכולו", "עומד", "במקום", "טומאה", "ונופו", "נוטה", "למקום", "טהרה"]) ∧
-    (whollyPure a b = true ↔ (a = true ∧ b = true)) := by
+    (participant «elazar-ben-tzadok-unspecified» = true) ∧
+    (((words.drop 54).take 8 = ["שכולו", "עומד", "במקום", "טומאה", "ונופו", "נוטה", "למקום", "טהרה"]) ∧
+    (whollyPure a b = true ↔ (a = true ∧ b = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 

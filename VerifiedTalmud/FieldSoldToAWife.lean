@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 51b:4–5. The second flag marks a sale as against a gift. Rabbi Elazar, and Rabbi Yoḥanan as reported by Ravin, deny the husband the produce in both cases. Rav’s grandsons Rabban Ukva and Rabban Neḥemya have no catalog entry. -/
+/-! 51b:4–5. The second flag marks a sale as against a gift. Rabbi Elazar, and Rabbi Yoḥanan as reported by Ravin, deny the husband the produce in both cases. -/
 namespace Talmud.FieldSoldToAWife
 open Catalog
 
@@ -17,25 +18,37 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 57).take 4 = ["אמר", "ר'", "יוחנן", "אחד"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabban-ukva-grandson-of-rav» then decide ((paragraph5.drop 8).take 2 = ["רבן", "עוקבא"]) else
+  if p = «rabban-nehemya-grandson-of-rav» then decide ((paragraph5.drop 10).take 2 = ["ורבן", "נחמיה"]) else
+  false
+
 theorem textualCase (s : Bool) :
-    (inPassage «rav» = true ∧
+    (participant «rabban-ukva-grandson-of-rav» = true ∧
+     participant «rabban-nehemya-grandson-of-rav» = true) ∧
+    ((inPassage «rav» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rav-chisda» = true ∧
      inPassage «ravin» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 9).take 6 = ["במתנה", "קנתה", "ואין", "הבעל", "אוכל", "פירות"]) ∧
-    (husbandEats true s = true ↔ s = true) := by
+    (husbandEats true s = true ↔ s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem consequence (s : Bool) :
-    (inPassage «rav» = true ∧
+    (participant «rabban-ukva-grandson-of-rav» = true ∧
+     participant «rabban-nehemya-grandson-of-rav» = true) ∧
+    ((inPassage «rav» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rav-chisda» = true ∧
      inPassage «ravin» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 27).take 6 = ["עבד", "רב", "חסדא", "עובדא", "כרבי", "אלעזר"]) ∧
-    (husbandEats false s = false) := by
+    (husbandEats false s = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 

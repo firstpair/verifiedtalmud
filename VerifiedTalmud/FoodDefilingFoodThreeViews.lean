@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 14a:10–12. Kind 0 is non-sacred food, 1 is teruma and 2 is sacrificial food. View 1 is Abaye’s. View 2 is the version in Rava’s name that limits the rule to non-sacred food and teruma. View 3 is the other version in his name, under which food never makes food like itself. The tradents of both versions have namesakes and are left unnamed. -/
+/-! 14a:10–12. Kind 0 is non-sacred food, 1 is teruma and 2 is sacrificial food. View 1 is Abaye’s. View 2 is the version in Rava’s name that limits the rule to non-sacred food and teruma. View 3 is the other version in his name, under which food never makes food like itself. -/
 namespace Talmud.FoodDefilingFoodThreeViews
 open Catalog
 
@@ -15,19 +16,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 17).take 3 = ["משמיה", "דרבא", "נמי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-adda-bar-ahava-unspecified» then decide ((paragraph11.drop 0).take 4 = ["ולרב", "אדא", "בר", "אהבה"]) else
+  if p = «ravina-unspecified» then decide ((paragraph12.drop 0).take 2 = ["אלא", "לרבינא"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «abaye» = true ∧
+    (participant «rav-adda-bar-ahava-unspecified» = true ∧
+     participant «ravina-unspecified» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rava» = true ∧
      (words.drop 3).take 10 = ["לא", "שנו", "אלא", "בחולין", "אבל", "בתרומה", "וקדשים", "עושה", "כיוצא", "בו"]) ∧
-    (makesLike 1 0 = false ∧ makesLike 1 1 = true ∧ makesLike 1 2 = true) := by
+    (makesLike 1 0 = false ∧ makesLike 1 1 = true ∧ makesLike 1 2 = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «abaye» = true ∧
+    (participant «rav-adda-bar-ahava-unspecified» = true ∧
+     participant «ravina-unspecified» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rava» = true ∧
      (words.drop 41).take 13 = ["לא", "שנא", "חולין", "לא", "שנא", "תרומה", "לא", "שנא", "קדשים", "אינו", "עושה", "כיוצא", "בו"]) ∧
-    (makesLike 2 1 = false ∧ makesLike 2 2 = true ∧ makesLike 3 0 = false ∧ makesLike 3 1 = false ∧ makesLike 3 2 = false) := by
+    (makesLike 2 1 = false ∧ makesLike 2 2 = true ∧ makesLike 3 0 = false ∧ makesLike 3 1 = false ∧ makesLike 3 2 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

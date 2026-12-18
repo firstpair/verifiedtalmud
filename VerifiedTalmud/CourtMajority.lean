@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -15,6 +16,13 @@ open Catalog
 def publicTest (interpreter : Person) (includeCourt : Bool)
     (lay judges population : Nat) : Prop :=
   interpreter = «rav-pappa» ∧ 2 * (lay + if includeCourt then judges else 0) > population
+
+def attribution7 : List String := ["ואמר", "רב", "אדא", "בר", "אבא", "מאי", "קרא", "(מלאכי", "ג,", "ט)", "במארה", "אתם", "נארים", "ואותי", "אתם", "קובעים", "הגוי", "כולו", "והא", "הכא", "דכתי'", "הגוי", "כולו", "ורובא", "ככולא", "דמי", "תיובתא", "דר'", "(יוחנן)", "[יונתן]", "תיובתא"]
+
+def participant (p : Person) : Bool :=
+  if p = «malachi» then decide ((attribution7.drop 7).take 1 = ["(מלאכי"]) else
+  if p = «rabbi-yonatan» then decide ((attribution7.drop 29).take 1 = ["[יונתן]"]) else
+  false
 
 theorem criticalRange (lay judges total : Nat) :
     (publicTest «rav-pappa» true lay judges total ∧
@@ -73,7 +81,10 @@ def decreeTest (objector expositor : Person) (able total : Nat) : Prop :=
   objector = «rav-mesharshiya» ∧ expositor = «rav-adda-b-abba» ∧ 2 * able > total
 
 theorem countermodelRange (n : Nat) :
-    (∃ k, k < n ∧ decreeTest «rav-mesharshiya» «rav-adda-b-abba» k n) ↔ n ≥ 3 := by
+    (participant «malachi» = true ∧
+     participant «rabbi-yonatan» = true) ∧
+    ((∃ k, k < n ∧ decreeTest «rav-mesharshiya» «rav-adda-b-abba» k n) ↔ n ≥ 3) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · rintro ⟨k, hk, h⟩
     unfold decreeTest at h

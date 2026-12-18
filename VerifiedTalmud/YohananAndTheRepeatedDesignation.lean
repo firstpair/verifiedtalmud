@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 1:3:22. Compare the twelve-word rule at the beginning and end, ignoring punctuation. The two starting points are separated by more than the length of the clause. Locate the exception in the reply and the exception attached to the repeated teaching. The first lies between the two statements, the last follows both. -/
 namespace Talmud.YohananAndTheRepeatedDesignation
@@ -13,21 +14,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 15).take 2 = ["דְּרִבִּי", "יוֹחָנָן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-oshaya» then decide ((words.drop 20).take 2 = ["דְּרִבִּי", "הוֹשַׁעְיָא"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-oshaya» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 1).take 5 = ["וְכוּלָּן", "שֶׁקָּרָא", "שֵׁם", "לִתְרוּמַת", "מַעֲשֵׂר"] ∧
      (words.drop 10).take 3 = ["מַה", "שֶׁעָשָׂה", "עָשׂוּי."] ∧
      (words.drop 47).take 4 = ["מִפְּנֵי", "אֶחָד", "שֶׁאֵינוֹ", "מְתֻקָּן."]) ∧
-    (starts.length = 2 ∧ clause.length = 12 ∧ starts.Pairwise (fun a b => a+clause.length < b)) := by
+    (starts.length = 2 ∧ clause.length = 12 ∧ starts.Pairwise (fun a b => a+clause.length < b))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-oshaya» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 13).take 5 = ["עַל", "דַּעְתֵּיהּ", "דְּרִבִּי", "יוֹחָנָן", "נִיחָא."] ∧
      (words.drop 30).take 4 = ["שֶׁאֵין", "אֵימַת", "קֳדָשִׁים", "עָלָיו."] ∧
      (words.drop 47).take 4 = ["מִפְּנֵי", "אֶחָד", "שֶׁאֵינוֹ", "מְתֻקָּן."]) ∧
-    (let x := 26; let y := 47; starts.headD 0 + clause.length ≤ x ∧ x < starts.getLast?.getD 0 ∧ starts.getLast?.getD 0 + clause.length ≤ y) := by
+    (let x := 26; let y := 47; starts.headD 0 + clause.length ≤ x ∧ x < starts.getLast?.getD 0 ∧ starts.getLast?.getD 0 + clause.length ≤ y)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

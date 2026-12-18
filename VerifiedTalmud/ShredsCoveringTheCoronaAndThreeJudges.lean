@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 47b:12–14. The corona is measured in tenths of its height. Rabbi Yirmeya bar Abba reports Rav that the invalidating flesh covers most of the height of the corona, so more than half invalidates and half does not. The flag says Rabbi Yoḥanan’s correction of the baraita is applied. The baraita says two, but Rabbi Yoḥanan holds that a convert requires three and told the reciter to teach three. -/
 namespace Talmud.ShredsCoveringTheCoronaAndThreeJudges
@@ -17,21 +18,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 56).take 4 = ["יוחנן", "גר", "צריך", "שלשה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-chiyya» then decide ((paragraph14.drop 6).take 2 = ["א\"ר", "חייא"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-yirmeyah-b-abba» = true ∧
+    (participant «rabbi-chiyya» = true) ∧
+    ((inPassage «rav-yirmeyah-b-abba» = true ∧
      inPassage «rav» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 26).take 4 = ["בשר", "החופה", "רוב", "גובהה"]) ∧
-    (invalidating 6 = true ∧ invalidating 5 = false) := by
+    (invalidating 6 = true ∧ invalidating 5 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rav-yirmeyah-b-abba» = true ∧
+    (participant «rabbi-chiyya» = true) ∧
+    ((inPassage «rav-yirmeyah-b-abba» = true ∧
      inPassage «rav» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 57).take 3 = ["גר", "צריך", "שלשה"]) ∧
-    (judgesNeeded true = judgesNeeded false + 1 ∧ judgesNeeded true = 3) := by
+    (judgesNeeded true = judgesNeeded false + 1 ∧ judgesNeeded true = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

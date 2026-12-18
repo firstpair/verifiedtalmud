@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 26b:6–7. The first flag marks one of those lowered and not raised; the scraping is done under a pretext, the second flag. Rav Sheshet the ledge, Rabbah and Rav Yosef the stone, Ravina the ladder. -/
 namespace Talmud.LadderAndLedgeInThePit
@@ -14,7 +15,7 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-sheshet» then decide ((words.drop 18).take 2 = ["רב", "ששת"]) else
   if p = «rabbah-b-nachmani» then decide ((words.drop 35).take 3 = ["רבה", "ורב", "יוסף"]) else
   if p = «rav-yosef-b-chiyya» then decide ((words.drop 35).take 3 = ["רבה", "ורב", "יוסף"]) else
-  if p = «ravina-(i)» then decide ((words.drop 53).take 2 = ["רבינא", "אמר"]) else
+  if p = «ravina-unspecified» then decide ((words.drop 53).take 2 = ["רבינא", "אמר"]) else
   false
 
 theorem textualCase (p : Bool) :
@@ -22,7 +23,7 @@ theorem textualCase (p : Bool) :
      inPassage «rav-sheshet» = true ∧
      inPassage «rabbah-b-nachmani» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
-     inPassage «ravina-(i)» = true ∧
+     inPassage «ravina-unspecified» = true ∧
      (words.drop 26).take 4 = ["מגררה", "דנקיט", "ליה", "עילא"]) ∧
     (mayRemoveAid true p = p) := by
   refine ⟨by decide, ?_⟩
@@ -33,7 +34,7 @@ theorem consequence (ledge stone ladder : Nat) :
      inPassage «rav-sheshet» = true ∧
      inPassage «rabbah-b-nachmani» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
-     inPassage «ravina-(i)» = true ∧
+     inPassage «ravina-unspecified» = true ∧
      (words.drop 53).take 6 = ["רבינא", "אמר", "שאם", "היה", "סולם", "מסלקו"]) ∧
     (ledge = 1 → stone = 1 → ladder = 1 → ledge + stone + ladder = 3) := by
   refine ⟨by decide, ?_⟩

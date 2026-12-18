@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 57a:20. Abaye grants their righteousness. Rav Yosef identifies a specific failure to mourn Jerusalem. The cited verse addresses mourners. The test concerns this omission alone and makes no prediction of punishment. -/
 namespace Talmud.AbayesQuestionAboutJerusalem
@@ -12,20 +13,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yosef-b-chiyya» then decide ((words.drop 2).take 2 = ["לרב", "יוסף"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «isaiah» then decide ((words.drop 19).take 1 = ["(ישעיהו"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «abaye» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 4).take 5 = ["ומאחר", "דהוו", "צדיקים", "כולי", "האי"] ∧
      (words.drop 13).take 5 = ["משום", "דלא", "איאבול", "על", "ירושלים"]) ∧
-    (omission true false = true) := by
+    (omission true false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (r : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 29).take 6 = ["שישו", "אתה", "משוש", "כל", "המתאבלים", "עליה:"]) ∧
-    (omission r true = false ∧ omission r false = true) := by
+    (omission r true = false ∧ omission r false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 

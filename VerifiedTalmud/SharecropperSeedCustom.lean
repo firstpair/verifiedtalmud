@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 74b:12–14. The flags record whether local custom has the sharecropper supply the seed and whether he has already gone down to the field. Where he supplies the seed he can still be removed, so the loan is no added profit. The same definition. Where the owner supplies the seed, a sharecropper who has gone down cannot be removed, so the loan is forbidden; before he goes down it is permitted. -/
 namespace Talmud.SharecropperSeedCustom
@@ -14,17 +15,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 39).take 2 = ["אמר", "רבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «idi-on-sharecropper-seed» then decide ((paragraph13.drop 2).take 2 = ["ר'", "אידי"]) else
+  false
+
 theorem textualCase (w : Bool) :
-    (inPassage «rava» = true ∧
+    (participant «idi-on-sharecropper-seed» = true) ∧
+    ((inPassage «rava» = true ∧
      (words.drop 45).take 6 = ["באתרא", "דתנא", "דידן", "אריסא", "יהיב", "ביזרא"]) ∧
-    (mayLend true w = true) := by
+    (mayLend true w = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> decide
 
 theorem consequence (g w : Bool) :
-    (inPassage «rava» = true ∧
+    (participant «idi-on-sharecropper-seed» = true) ∧
+    ((inPassage «rava» = true ∧
      (words.drop 90).take 7 = ["אי", "ירד", "דלא", "מצי", "מסליק", "ליה", "אסור"]) ∧
-    (mayLend g w = false ↔ g = false ∧ w = true) := by
+    (mayLend g w = false ↔ g = false ∧ w = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases g <;> cases w <;> decide
 

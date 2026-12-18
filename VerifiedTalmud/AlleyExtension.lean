@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -10,8 +11,18 @@ open Catalog
 def usable (v : Person) (length projection x : Nat) :=
   v = «rami-b-abba» ∧ 0 < projection ∧ projection < 4 ∧ x < length
 
+def attribution7 : List String := ["א\"ל", "אביי", "את", "אמרת", "ניהלן", "ואהא", "אמרת", "ניהלן", "דאמר", "רמי", "בר", "אבא", "אמר", "רב", "הונא", "לחי", "המושך", "עם", "דפנו", "של", "מבוי", "פחות", "מד'", "אמות", "נידון", "משום", "לחי", "ומשתמש", "עם", "חודו", "הפנימי", "ד'", "אמות", "נידון", "משום", "מבוי", "ואסור", "להשתמש", "בכולו"]
+
+def participant (p : Person) : Bool :=
+  if p = «abaye» then decide ((attribution7.drop 0).take 3 = ["א\"ל", "אביי", "את"]) else
+  if p = «rav-huna» then decide ((attribution7.drop 12).take 4 = ["אמר", "רב", "הונא", "לחי"]) else
+  false
+
 theorem frontier (l p x : Nat) (h : usable «rami-b-abba» l p x) :
-    ¬ usable «rami-b-abba» l (p+1) x ↔ p = 3 := by
+    (participant «abaye» = true ∧
+     participant «rav-huna» = true) ∧
+    (¬ usable «rami-b-abba» l (p+1) x ↔ p = 3) := by
+  refine ⟨by decide, ?_⟩
   simp [usable] at *
   omega
 

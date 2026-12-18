@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 25b:2–3. The flags mark a palm or cedar and that the tree belongs to another of the cedar species. For palms and cedars the buyer digs and uproots, since their stumps do not regrow. Rabba bar Huna counts ten species of cedar; the baraita speaks of other species, so for the regrowing cedar the uprooting rule does not apply. Rabba bar Huna (רבה בר הונא) is left unnamed: the catalog entry rabbah-b-rav-huna is spelled בר רב הונא. -/
+/-! 25b:2–3. The flags mark a palm or cedar and that the tree belongs to another of the cedar species. For palms and cedars the buyer digs and uproots, since their stumps do not regrow. Rabba bar Huna counts ten species of cedar; the baraita speaks of other species, so for the regrowing cedar the uprooting rule does not apply. -/
 namespace Talmud.CedarsThatDoNotRegrow
 open Catalog
 
@@ -9,15 +10,27 @@ def paragraph3 : List String := ["הכא", "במאי", "עסקינן", "בשאר
 def words : List String := paragraph2 ++ paragraph3
 abbrev mustUproot (cedarOrPalm anotherCedarSpecies : Bool) : Bool := cedarOrPalm && !anotherCedarSpecies
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabba-bar-huna-cedars» then decide ((paragraph3.drop 9).take 4 = ["דאמר", "רבה", "בר", "הונא"]) else
+  if p = «isaiah» then decide ((paragraph3.drop 18).take 3 = ["(ישעיהו", "מא,", "יט)"]) else
+  false
+
 theorem textualCase (o : Bool) :
-    ((words.drop 26).take 5 = ["בדקלים", "ובארזים", "חופר", "למטה", "ומשריש"]) ∧
-    (mustUproot true false = true ∧ mustUproot false o = false) := by
+    (participant «rabba-bar-huna-cedars» = true ∧
+     participant «isaiah» = true) ∧
+    (((words.drop 26).take 5 = ["בדקלים", "ובארזים", "חופר", "למטה", "ומשריש"]) ∧
+    (mustUproot true false = true ∧ mustUproot false o = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases o <;> decide
 
 theorem consequence (c : Bool) :
-    ((words.drop 48).take 4 = ["עשרה", "מיני", "ארזים", "הן"]) ∧
-    (mustUproot c true = false) := by
+    (participant «rabba-bar-huna-cedars» = true ∧
+     participant «isaiah» = true) ∧
+    (((words.drop 48).take 4 = ["עשרה", "מיני", "ארזים", "הן"]) ∧
+    (mustUproot c true = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 

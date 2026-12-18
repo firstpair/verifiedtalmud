@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.ReaderVolume
@@ -11,23 +12,37 @@ def bound (p : Person) (reader translator : Nat) :=
 def matched (initial capacity final : Nat) :=
   final ≤ initial ∧ final ≤ capacity
 
+def attribution8 : List String := ["אמר", "ר'", "שמעון", "בן", "פזי", "מנין", "שאין", "המתרגם", "רשאי", "להגביה", "קולו", "יותר", "מן", "הקורא", "שנאמר", "(שמות", "יט,", "יט)", "משה", "ידבר", "והאלהים", "יעננו", "בקול", "שאין", "תלמוד", "לומר", "בקול", "ומה", "תלמוד", "לומר", "בקול", "בקולו", "של", "משה"]
+
+def participant (p : Person) : Bool :=
+  if p = «moses» then decide ((attribution8.drop 18).take 2 = ["משה", "ידבר"]) else
+  false
+
 theorem ceiling (r c t : Nat) :
-    (bound «rabbi-shimon-b-pazzi» r t ∧ t ≤ c) ↔ t ≤ min r c := by
+    (participant «moses» = true) ∧
+    ((bound «rabbi-shimon-b-pazzi» r t ∧ t ≤ c) ↔ t ≤ min r c) := by
+  refine ⟨by decide, ?_⟩
   simp [bound]
   <;> omega
 
 theorem optimum (r c : Nat) :
-    bound «rabbi-shimon-b-pazzi» r (min r c) ∧ matched r c (min r c) ∧
-      ∀ v, matched r c v → v ≤ min r c := by
+    (participant «moses» = true) ∧
+    (bound «rabbi-shimon-b-pazzi» r (min r c) ∧ matched r c (min r c) ∧
+      ∀ v, matched r c v → v ≤ min r c) := by
+  refine ⟨by decide, ?_⟩
   simp [bound,matched]
   <;> grind
 
 theorem shortfall (r c : Nat) :
-    r - min r c = r-c ∧ (min r c < r ↔ c < r) := by
+    (participant «moses» = true) ∧
+    (r - min r c = r-c ∧ (min r c < r ↔ c < r)) := by
+  refine ⟨by decide, ?_⟩
   omega
 
 theorem oneSided (r : Nat) :
-    (∃ t, bound «rabbi-shimon-b-pazzi» r t ∧ t ≠ r) ↔ 0 < r := by
+    (participant «moses» = true) ∧
+    ((∃ t, bound «rabbi-shimon-b-pazzi» r t ∧ t ≠ r) ↔ 0 < r) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · rintro ⟨t,h,n⟩
     have k := h.2

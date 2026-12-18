@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 70b:11–12. One verse serves obligatory offerings and the other voluntary ones. This is the answer given for Rabbi Elazar son of Rabbi Shimon after Rabbi’s source is stated. Count the spoon and the coal pan once each. -/
 namespace Talmud.TwoVersesBothNeeded
@@ -15,21 +16,30 @@ def inPassage (p : Person) : Bool :=
   if p = «aaron» then decide ((words.drop 22).take 1 = ["אהרן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «shimon-bar-yochai» then decide ((paragraph11.drop 7).take 2 = ["ברבי", "שמעון"]) else
+  false
+
 theorem textualCase (a b : Bool) :
-    (inPassage «rabi» = true ∧
+    (participant «shimon-bar-yochai» = true) ∧
+    ((inPassage «rabi» = true ∧
      inPassage «rabbi-elazar-b-shimon» = true ∧
      inPassage «aaron» = true ∧
      (words.drop 9).take 5 = ["חד", "בחובה", "וחד", "בנדבה", "וצריכי"]) ∧
-    ((covered true a b = true ∧ covered false a b = true) ↔ (a = true ∧ b = true)) := by
+    ((covered true a b = true ∧ covered false a b = true) ↔ (a = true ∧ b = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 
 theorem consequence (k m : Nat) :
-    (inPassage «rabi» = true ∧
+    (participant «shimon-bar-yochai» = true) ∧
+    ((inPassage «rabi» = true ∧
      inPassage «rabbi-elazar-b-shimon» = true ∧
      inPassage «aaron» = true ∧
      (words.drop 26).take 8 = ["למה", "הוא", "בא", "להוציא", "את", "הכף", "ואת", "המחתה"]) ∧
-    (k = 1 → m = 1 → k + m = 2) := by
+    (k = 1 → m = 1 → k + m = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

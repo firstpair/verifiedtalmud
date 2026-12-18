@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 77b:6–8. The first flag marks an existing prohibition, the second a new one wider in scope. Rav Ḥana bar Rav Ketina explains that zona is wider since it also disqualifies her to an Israelite; he has no catalog entry and is not linked. Widow, divorcée, ḥalala and zona, one each. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 77b:6–8. Rava distinguishes a new prohibition of wider scope. Rav Ḥana bar Rav Ketina explains the added scope of zona by its application to an Israelite as well. The flags mark an existing prohibition and wider scope. Widow, divorcée, ḥalala and zona, one each. -/
 namespace Talmud.ZonaAddsAProhibition
 open Catalog
 
@@ -13,10 +14,12 @@ abbrev stages (widow divorcee halala zona : Nat) : Nat := widow + divorcee + hal
 
 def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 0).take 3 = ["אמר", "רבא", "האי"]) else
+  if p = «rav-hana-b-rav-ketina» then decide ((words.drop 62).take 5 = ["רב", "חנא", "בר", "רב", "קטינא"]) else
   false
 
 theorem textualCase (w : Bool) :
-    (inPassage «rava» = true ∧
+    (inPassage «rav-hana-b-rav-ketina» = true ∧
+     inPassage «rava» = true ∧
      (words.drop 2).take 12 = ["האי", "תנא", "איסור", "חל", "על", "איסור", "לית", "ליה", "איסור", "מוסיף", "אית", "ליה"]) ∧
     (added true true = true ∧ added true false = false ∧ added false w = true) := by
   refine ⟨by decide, ?_⟩

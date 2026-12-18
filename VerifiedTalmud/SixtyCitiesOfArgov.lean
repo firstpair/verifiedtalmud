@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 16a:13–14. The first flag marks a city found and listed by those returning from exile, the second the view that the first sanctification held for the future. On this statement it did not, so only the listed cities remain holy. He objects that the Sages’ short list cannot be all the walled cities, since the verse counts sixty in Argov. -/
 namespace Talmud.SixtyCitiesOfArgov
@@ -14,17 +15,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yishmael-b-yose» then decide ((words.drop 36).take 4 = ["ר'", "ישמעאל", "בר'", "יוסי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «og» then decide ((paragraph14.drop 22).take 1 = ["עוג"]) else
+  false
+
 theorem textualCase (r p : Bool) :
-    (inPassage «rabbi-yishmael-b-yose» = true ∧
+    (participant «og» = true) ∧
+    ((inPassage «rabbi-yishmael-b-yose» = true ∧
      (words.drop 28).take 6 = ["קידשה", "לשעתה", "ולא", "קידשה", "לעתיד", "לבא"]) ∧
-    (stillHoly r false = r ∧ (stillHoly r p = false ↔ (r = false ∧ p = false))) := by
+    (stillHoly r false = r ∧ (stillHoly r p = false ↔ (r = false ∧ p = false)))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> cases p <;> decide
 
 theorem consequence (c : Nat) :
-    (inPassage «rabbi-yishmael-b-yose» = true ∧
+    (participant «og» = true) ∧
+    ((inPassage «rabbi-yishmael-b-yose» = true ∧
      (words.drop 50).take 5 = ["ששים", "עיר", "כל", "חבל", "ארגוב"]) ∧
-    (c = citiesOfArgov → c = 60) := by
+    (c = citiesOfArgov → c = 60)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold citiesOfArgov
   omega

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 46b:4–5. The first flag marks a tree still attached to the ground. The second marks Rabbi Yosei’s view that it lacks both detaching and burial. Count the one made king and the one who became a bandit. Rabbi Meir, who tells the parable, appears only in abbreviation. -/
 namespace Talmud.HangingTreeAndTwins
@@ -13,17 +14,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yose-b-chalafta» then decide ((words.drop 1).take 2 = ["יוסי", "אומר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-meir» then decide ((paragraph5.drop 10).take 1 = ["ר\"מ"]) else
+  false
+
 theorem textualCase (a : Bool) :
-    (inPassage «rabbi-yose-b-chalafta» = true ∧
+    (participant «rabbi-meir» = true) ∧
+    ((inPassage «rabbi-yose-b-chalafta» = true ∧
      (words.drop 13).take 5 = ["ורבנן", "תלישה", "לאו", "כלום", "היא:"]) ∧
-    (fitForHanging a false = true ∧ (fitForHanging a true = true ↔ a = false)) := by
+    (fitForHanging a false = true ∧ (fitForHanging a true = true ↔ a = false))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> decide
 
 theorem consequence (k b : Nat) :
-    (inPassage «rabbi-yose-b-chalafta» = true ∧
+    (participant «rabbi-meir» = true) ∧
+    ((inPassage «rabbi-yose-b-chalafta» = true ∧
      (words.drop 34).take 5 = ["לשני", "אחים", "תאומים", "בעיר", "אחת"]) ∧
-    (k = 1 → b = 1 → k + b = 2) := by
+    (k = 1 → b = 1 → k + b = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

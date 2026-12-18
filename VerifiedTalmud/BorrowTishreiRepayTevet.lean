@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 72b:15–16. Tishrei is the seventh month and Tevet the tenth. The question is put by Rav Yosef bar Ḥama or, in another version, by Rav Yose bar Abba, who has no catalog entry. At first he held that one may not. He changed on hearing the ruling of Rabbi Elazar reported by Rabbi Shmuel bar Ḥiyya; neither is linked. -/
+/-! 72b:15–16. Tishrei is the seventh month and Tevet the tenth. The question is put by Rav Yosef bar Ḥama or, in another version, by Rav Yose bar Abba. At first he held that one may not. He changed on hearing the ruling of Rabbi Elazar reported by Rabbi Shmuel bar Ḥiyya. -/
 namespace Talmud.BorrowTishreiRepayTevet
 open Catalog
 
@@ -15,21 +16,36 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yosef-b-chama» then decide ((words.drop 13).take 4 = ["רב", "יוסף", "בר", "חמא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-yose-b-abba» then decide ((paragraph15.drop 21).take 4 = ["רב", "יוסי", "בר", "אבא"]) else
+  if p = «shmuel-bar-hiyya-bm72b» then decide ((paragraph16.drop 10).take 3 = ["שמואל", "בר", "חייא"]) else
+  if p = «rabbi-elazar-b-pedat» then decide ((paragraph16.drop 14).take 1 = ["אלעזר"]) else
+  false
+
 theorem textualCase (tishrei tevet : Nat) :
-    (inPassage «rav-sheshet» = true ∧
+    (participant «rav-yose-b-abba» = true ∧
+     participant «shmuel-bar-hiyya-bm72b» = true ∧
+     participant «rabbi-elazar-b-pedat» = true) ∧
+    ((inPassage «rav-sheshet» = true ∧
      inPassage «rav-huna» = true ∧
      inPassage «rav-yosef-b-chama» = true ∧
      (words.drop 40).take 4 = ["דיזפי", "בתשרי", "ופרעי", "בטבת"]) ∧
-    (tishrei = 7 → tevet = 10 → tevet - tishrei = 3) := by
+    (tishrei = 7 → tevet = 10 → tevet - tishrei = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (h : Bool) :
-    (inPassage «rav-sheshet» = true ∧
+    (participant «rav-yose-b-abba» = true ∧
+     participant «shmuel-bar-hiyya-bm72b» = true ∧
+     participant «rabbi-elazar-b-pedat» = true) ∧
+    ((inPassage «rav-sheshet» = true ∧
      inPassage «rav-huna» = true ∧
      inPassage «rav-yosef-b-chama» = true ∧
      (words.drop 76).take 4 = ["אמר", "איהו", "נמי", "לוין"]) ∧
-    (permitsBorrowing false h = true ↔ h = true) := by
+    (permitsBorrowing false h = true ↔ h = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> decide
 

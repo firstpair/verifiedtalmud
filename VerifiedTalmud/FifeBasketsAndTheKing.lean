@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 3:4:1–2. Stages: 0 on the road, 1 the Temple Mount, 2 the Temple courtyard. The fife plays until the Temple Mount; from there every bringer, even king Agrippas (the flag), carries the basket on his own shoulder. The mishna follows the verse: the priest takes the basket from the bringer’s hand, which happens only on reaching the courtyard. -/
 namespace Talmud.FifeBasketsAndTheKing
@@ -8,7 +9,7 @@ def paragraph2 : List String := ["הלכה:", "רַב", "הוּנָא", "אָמ�
 
 def words : List String := paragraph1 ++ paragraph2
 abbrev fifePlays (stage : Nat) : Bool := stage < 1
-abbrev onOwnShoulder (stage : Nat) (king : Bool) : Bool := stage ≥ 1
+abbrev onOwnShoulder (stage : Nat) (_king : Bool) : Bool := stage ≥ 1
 abbrev priestTakes (stage : Nat) : Bool := stage ≥ 2
 
 def inPassage (p : Person) : Bool :=
@@ -16,19 +17,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-huna» then decide ((words.drop 141).take 3 = ["רַב", "הוּנָא", "אָמַר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yehudah-b-ilai» then decide ((paragraph1.drop 59).take 2 = ["רִבִּי", "יוּדָה"]) else
+  false
+
 theorem textualCase (k : Bool) :
-    (inPassage «agrippa» = true ∧
+    (participant «rabbi-yehudah-b-ilai» = true) ∧
+    ((inPassage «agrippa» = true ∧
      inPassage «rav-huna» = true ∧
      (words.drop 11).take 7 = ["אֲפִילוּ", "אַגְרִיפַּס", "הַמֶּלֶךְ", "נוֹטֵל", "הַסָּל", "עַל", "כְּתֵיפוֹ"]) ∧
-    (fifePlays 0 = true ∧ fifePlays 1 = false ∧ onOwnShoulder 1 k = true) := by
+    (fifePlays 0 = true ∧ fifePlays 1 = false ∧ onOwnShoulder 1 k = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases k <;> decide
 
 theorem consequence  :
-    (inPassage «agrippa» = true ∧
+    (participant «rabbi-yehudah-b-ilai» = true) ∧
+    ((inPassage «agrippa» = true ∧
      inPassage «rav-huna» = true ∧
      (words.drop 146).take 3 = ["וְלָקַח", "הַכֹּהֵן", "הַטֶּנֶא"]) ∧
-    (priestTakes 2 = true ∧ priestTakes 1 = false) := by
+    (priestTakes 2 = true ∧ priestTakes 1 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

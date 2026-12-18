@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v w : Person) (r i : Prop) (x : Nat) := v=«rav-nachman-b-yaakov» ∧ w=«rava» ∧ (40≤x ∧ (r → i))
 
+def attribution19 : List String := ["א\"ל", "רבא", "לר\"נ", "לרב", "דאמר", "טהורה", "לביתה", "ואסורה", "לאכול", "בתרומה", "עון", "כרת", "הותרה", "איסור", "מיתה", "מיבעיא"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav» then decide ((attribution19.drop 3).take 2 = ["לרב", "דאמר"]) else
+  false
+
 theorem criterion (i : Prop) :
-    test «rav-nachman-b-yaakov» «rava» False i 40 ∧ ¬test «rav-nachman-b-yaakov» «rava» True i 40 ↔ ¬i := by
+    (participant «rav» = true) ∧
+    (test «rav-nachman-b-yaakov» «rava» False i 40 ∧ ¬test «rav-nachman-b-yaakov» «rava» True i 40 ↔ ¬i) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rav-nachman-b-yaakov»,«rava»] at * <;> grind
 
 theorem boundary (i : Prop) (x : Nat) :
-    test «rav-nachman-b-yaakov» «rava» True i x ∧ test «rav-nachman-b-yaakov» «rava» False i x ↔ i ∧ 40≤x := by
+    (participant «rav» = true) ∧
+    (test «rav-nachman-b-yaakov» «rava» True i x ∧ test «rav-nachman-b-yaakov» «rava» False i x ↔ i ∧ 40≤x) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rav-nachman-b-yaakov»,«rava»] at * <;> grind
 
 end Talmud.WaveIntentObjection

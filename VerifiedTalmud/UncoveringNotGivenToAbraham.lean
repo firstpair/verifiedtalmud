@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 71b:14–16. The uncovering of the corona was not commanded to Abraham, and Joshua was told to circumcise “again”. The first flag is that uncovering had been commanded before; the second that the men were already circumcised. Rabba bar Yitzḥak is left unnamed: the catalog sends this spelling to Rabba bar Toviya bar Yitzḥak, which may be a different man. Then “again” would mean nothing; it refers to uncovering, needed by men already circumcised because uncovering had not been commanded before. -/
+/-! 71b:14–16. The uncovering of the corona was not commanded to Abraham, and Joshua was told to circumcise “again”. The first flag is that uncovering had been commanded before; the second that the men were already circumcised. Then “again” would mean nothing; it refers to uncovering, needed by men already circumcised because uncovering had not been commanded before. -/
 namespace Talmud.UncoveringNotGivenToAbraham
 open Catalog
 
@@ -16,21 +17,30 @@ def inPassage (p : Person) : Bool :=
   if p = «joshua» then decide ((words.drop 21).take 1 = ["יהושע"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabba-b-toviya-b-yitzhak» then decide ((paragraph14.drop 1).take 3 = ["רבה", "בר", "יצחק"]) else
+  false
+
 theorem textualCase (c : Bool) :
-    (inPassage «rav» = true ∧
+    (participant «rabba-b-toviya-b-yitzhak» = true) ∧
+    ((inPassage «rav» = true ∧
      inPassage «abraham» = true ∧
      inPassage «joshua» = true ∧
      (words.drop 6).take 6 = ["לא", "ניתנה", "פריעת", "מילה", "לאברהם", "אבינו"]) ∧
-    (secondCircumcisionNeeded false c = c) := by
+    (secondCircumcisionNeeded false c = c)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 
 theorem consequence (c : Bool) :
-    (inPassage «rav» = true ∧
+    (participant «rabba-b-toviya-b-yitzhak» = true) ∧
+    ((inPassage «rav» = true ∧
      inPassage «abraham» = true ∧
      inPassage «joshua» = true ∧
      (words.drop 45).take 6 = ["א\"כ", "מאי", "שוב", "אלא", "לאו", "לפריעה"]) ∧
-    (secondCircumcisionNeeded true c = false ∧ secondCircumcisionNeeded false true = true) := by
+    (secondCircumcisionNeeded true c = false ∧ secondCircumcisionNeeded false true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 

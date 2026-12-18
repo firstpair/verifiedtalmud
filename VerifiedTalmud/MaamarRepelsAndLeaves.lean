@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 29b:4–5. The second flag marks a complete repelling. The version denies it, so something of the bond remains. The author of the statement is abbreviated and not linked. If the repelling were complete the brothers could act beforehand. With an incomplete repelling only keeping after the fact is allowed, which is what the wording says. Rabbi Avin, who argues this, is not linked. -/
+/-! 29b:4–5. The second flag marks a complete repelling. The version denies it, so something of the bond remains. If the repelling were complete the brothers could act beforehand. With an incomplete repelling only keeping after the fact is allowed, which is what the wording says. -/
 namespace Talmud.MaamarRepelsAndLeaves
 open Catalog
 
@@ -14,17 +15,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-ashi» then decide ((words.drop 0).take 2 = ["רב", "אשי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-elazar-b-pedat» then decide ((paragraph4.drop 4).take 2 = ["אמר", "ר\"א"]) else
+  if p = «rabbi-avin-unspecified» then decide ((paragraph5.drop 0).take 2 = ["א\"ר", "אבין"]) else
+  false
+
 theorem textualCase (m : Bool) :
-    (inPassage «rav-ashi» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true ∧
+     participant «rabbi-avin-unspecified» = true) ∧
+    ((inPassage «rav-ashi» = true ∧
      (words.drop 19).take 3 = ["דוחה", "ומשייר", "הוא"]) ∧
-    (rivalFreeOfHalitza m false = false) := by
+    (rivalFreeOfHalitza m false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases m <;> decide
 
 theorem consequence (b : Bool) :
-    (inPassage «rav-ashi» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true ∧
+     participant «rabbi-avin-unspecified» = true) ∧
+    ((inPassage «rav-ashi» = true ∧
      (words.drop 31).take 4 = ["יקיימו", "אין", "לכתחלה", "לא"]) ∧
-    (allowed false b = true ↔ b = false) := by
+    (allowed false b = true ↔ b = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases b <;> decide
 

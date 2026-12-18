@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 3:2:31. Simeon was defiled by the king’s spittle and his brother Jehudah served in his place, so their mother saw two sons as High Priests that day. The brother Jehudah is not named because the catalog has no entry for him. Qimḥit had seven sons and all seven served. -/
+/-! 3:2:31. Simeon was defiled by the king’s spittle and his brother Jehudah served in his place, so their mother saw two sons as High Priests that day. Qimḥit had seven sons and all seven served. -/
 namespace Talmud.KimhitsSonsInOneDay
 open Catalog
 
@@ -13,19 +14,28 @@ def inPassage (p : Person) : Bool :=
   if p = «kimchit» then decide ((words.drop 37).take 1 = ["לְקִמְחִית"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «yehudah-son-of-kimchit» then decide ((words.drop 21).take 2 = ["יְהוּדָה", "אָחִיו"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «simeon-b-qimhit» = true ∧
+    (participant «yehudah-son-of-kimchit» = true) ∧
+    ((inPassage «simeon-b-qimhit» = true ∧
      inPassage «kimchit» = true ∧
      (words.drop 25).take 8 = ["אוֹתוֹ", "הַיּוֹם", "רָאָת", "אִימָּן", "שְׁנֵי", "בָנֶיהָ", "כֹּהֲנִים", "גְּדוֹלִים."]) ∧
-    (highPriestsThatDay 1 1 = 2) := by
+    (highPriestsThatDay 1 1 = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «simeon-b-qimhit» = true ∧
+    (participant «yehudah-son-of-kimchit» = true) ∧
+    ((inPassage «simeon-b-qimhit» = true ∧
      inPassage «kimchit» = true ∧
      (words.drop 33).take 9 = ["שִׁבְעָה", "בָנִים", "הָיוּ", "לָהּ", "לְקִמְחִית", "וְכוּלָּן", "שִׁימְּשׁוּ", "בִכְהוּנָּה", "גְדוֹלָה."]) ∧
-    (allServed 7 7 = true ∧ allServed 7 2 = false) := by
+    (allServed 7 7 = true ∧ allServed 7 2 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

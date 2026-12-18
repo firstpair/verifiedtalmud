@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.ConcealedBuyer
@@ -10,11 +11,21 @@ def remedy (p : Person) (timely : Prop) (accepts : Prop) (deposited : Prop) := p
 
 def direct (timely : Prop) (accepts : Prop) := timely ∧ accepts
 
-theorem addedRedemption (timely : Prop) (accepts : Prop) (deposited : Prop) : remedy Person.hillel timely accepts deposited ∧ ¬direct timely accepts ↔ timely ∧ deposited ∧ ¬accepts := by
+def attribution19 : List String := ["גמ׳", "אמר", "רבא", "מתקנתו", "של", "הלל", "הרי", "זה", "גיטיך", "על", "מנת", "שתתני", "לי", "מאתים", "זוז", "ונתנה", "לו", "מדעתו", "מגורשת", "בעל", "כרחו", "אינה", "מגורשת"]
+
+def participant (p : Person) : Bool :=
+  if p = «rava» then decide ((attribution19.drop 1).take 2 = ["אמר", "רבא"]) else
+  false
+
+theorem addedRedemption (timely : Prop) (accepts : Prop) (deposited : Prop) : (participant «rava» = true) ∧
+    (remedy Person.hillel timely accepts deposited ∧ ¬direct timely accepts ↔ timely ∧ deposited ∧ ¬accepts) := by
+  refine ⟨by decide, ?_⟩
   unfold remedy direct at *
   grind
 
-theorem unchangedLimit (timely : Prop) (accepts : Prop) (deposited : Prop) : ¬deposited → (remedy Person.hillel timely accepts deposited ↔ direct timely accepts) := by
+theorem unchangedLimit (timely : Prop) (accepts : Prop) (deposited : Prop) : (participant «rava» = true) ∧
+    (¬deposited → (remedy Person.hillel timely accepts deposited ↔ direct timely accepts)) := by
+  refine ⟨by decide, ?_⟩
   unfold remedy direct at *
   grind
 

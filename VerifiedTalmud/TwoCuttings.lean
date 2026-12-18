@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 8:1:12. Count the cut and the uncovering. A true flag marks Rabbi Akiva’s view that doubled wording adds something. On Rabbi Yishmael’s view another source is sought, which Rabbi Yehuda bar Pazi supplies. -/
 namespace Talmud.TwoCuttings
@@ -13,22 +14,34 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yishmael-b-elisha» then decide ((words.drop 22).take 2 = ["כְּרִבִּי", "יִשְׁמָעֵאל"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav» then decide ((words.drop 61).take 2 = ["רַב", "אָמַר."]) else
+  if p = «rabbi-levi» then decide ((words.drop 89).take 2 = ["רִבִּי", "לֵוִי."]) else
+  false
+
 theorem textualCase (a b : Nat) :
-    (inPassage «rabbi-yehudah-b-pazi» = true ∧
+    (participant «rav» = true ∧
+     participant «rabbi-levi» = true) ∧
+    ((inPassage «rabbi-yehudah-b-pazi» = true ∧
      inPassage «rabbi-akiva» = true ∧
      inPassage «rabbi-yishmael-b-elisha» = true ∧
      (words.drop 2).take 7 = ["גְּזֵירָה", "לִשְׁתֵּי", "מִילוֹת.", "אֶחָד", "לְמִילָה", "וְאֶחָד", "לִפְרִיעָה."]) ∧
-    (a = 1 → b = 1 → a + b = 2) := by
+    (a = 1 → b = 1 → a + b = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (i : Bool) :
-    (inPassage «rabbi-yehudah-b-pazi» = true ∧
+    (participant «rav» = true ∧
+     participant «rabbi-levi» = true) ∧
+    ((inPassage «rabbi-yehudah-b-pazi» = true ∧
      inPassage «rabbi-akiva» = true ∧
      inPassage «rabbi-yishmael-b-elisha» = true ∧
      (words.drop 19).take 3 = ["לְשׁוֹנוֹת", "רִיבּוּיִין", "הֵן."] ∧
      (words.drop 26).take 3 = ["לְשׁוֹנוֹת", "כְּפוּלִין", "הֵן."]) ∧
-    (derives i = true ↔ i = true) := by
+    (derives i = true ↔ i = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases i <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 27b:17–18. The first flag marks a strict reading of the term, the second the presence of the Ark. In the Second Temple there was no Ark or Ark Cover, so on the strict reading no sprinkling could be performed there. The flags mark the presence of the Ark and a place sanctified for it. The verse speaks of the place dedicated to the holy, so sprinkling toward that place atones even when the Ark is absent. -/
 namespace Talmud.ArkCoverAndSanctifiedPlace
@@ -13,13 +14,13 @@ abbrev atonesAt (arkPresent sanctifiedPlace : Bool) := arkPresent || sanctifiedP
 def inPassage (p : Person) : Bool :=
   if p = «rav-yosef-b-chiyya» then decide ((words.drop 0).take 4 = ["מתקיף", "לה", "רב", "יוסף"]) else
   if p = «rabbi-yehudah-b-ilai» then decide ((words.drop 4).take 2 = ["לרבי", "יהודה"]) else
-  if p = «rava-bar-ulla» then decide ((words.drop 23).take 4 = ["אמר", "רבה", "בר", "עולא"]) else
+  if p = «rabbah-bar-ulla» then decide ((words.drop 23).take 4 = ["אמר", "רבה", "בר", "עולא"]) else
   false
 
 theorem textualCase (a : Bool) :
     (inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
-     inPassage «rava-bar-ulla» = true ∧
+     inPassage «rabbah-bar-ulla» = true ∧
      (words.drop 13).take 6 = ["דמקדש", "שני", "דלא", "הוו", "ארון", "וכפורת"]) ∧
     (possible true false = false ∧ possible false a = true) := by
   refine ⟨by decide, ?_⟩
@@ -28,7 +29,7 @@ theorem textualCase (a : Bool) :
 theorem consequence (a : Bool) :
     (inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
-     inPassage «rava-bar-ulla» = true ∧
+     inPassage «rabbah-bar-ulla» = true ∧
      (words.drop 36).take 3 = ["מקום", "המקודש", "לקודש"]) ∧
     (atonesAt false true = true ∧ atonesAt a false = a) := by
   refine ⟨by decide, ?_⟩

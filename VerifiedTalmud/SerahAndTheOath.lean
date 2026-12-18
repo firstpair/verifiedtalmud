@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 13a:14. Serah supplies the location. Moses’ conditional release from the oath is considered at the river before the coffin surfaces. -/
 namespace Talmud.SerahAndTheOath
@@ -14,23 +15,32 @@ def inPassage (p : Person) : Bool :=
   if p = «joseph» then decide ((words.drop 6).take 2 = ["יוסף", "קבור"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «asher» then decide ((words.drop 10).take 2 = ["בת", "אשר"]) else
+  false
+
 theorem conditional (seen : Bool) :
-    (inPassage «serah-the-daughter-of-asher» = true ∧
+    (participant «asher» = true) ∧
+    ((inPassage «serah-the-daughter-of-asher» = true ∧
      inPassage «moses» = true ∧
      inPassage «joseph» = true ∧
      (words.drop 34).take 3 = ["וקבעוהו", "בנילוס", "הנהר"] ∧
      (words.drop 62).take 11 = ["אם", "אתה", "מראה", "עצמך", "מוטב", "אם", "לאו", "הרי", "אנו", "מנוקין", "משבועתך"]) ∧
-    (location «serah-the-daughter-of-asher» = some "Nile" ∧ (released seen = true ↔ seen = false)) := by
+    (location «serah-the-daughter-of-asher» = some "Nile" ∧ (released seen = true ↔ seen = false))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases seen <;> decide
 
 theorem event  :
-    (inPassage «serah-the-daughter-of-asher» = true ∧
+    (participant «asher» = true) ∧
+    ((inPassage «serah-the-daughter-of-asher» = true ∧
      inPassage «moses» = true ∧
      inPassage «joseph» = true ∧
      (words.drop 40).take 6 = ["הלך", "משה", "ועמד", "על", "שפת", "נילוס"] ∧
      (words.drop 73).take 5 = ["מיד", "צף", "ארונו", "של", "יוסף"]) ∧
-    (location «serah-the-daughter-of-asher» = some "Nile" ∧ released true = false ∧ released false = true) := by
+    (location «serah-the-daughter-of-asher» = some "Nile" ∧ released true = false ∧ released false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

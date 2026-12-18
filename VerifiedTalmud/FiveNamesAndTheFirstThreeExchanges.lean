@@ -22,8 +22,14 @@ def inPassage (p : Person) : Bool :=
   if p = «toda-sanhedrin» then decide ((words.drop 10).take 1 = ["ותודה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «isaiah» then decide ((paragraph24.drop 6).take 1 = ["(ישעיה"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «yeshu-b-pandera» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «yeshu-b-pandera» = true ∧
      inPassage «mattai-sanhedrin» = true ∧
      inPassage «nakai-sanhedrin» = true ∧
      inPassage «netzer-sanhedrin» = true ∧
@@ -31,12 +37,14 @@ theorem textualCase  :
      inPassage «toda-sanhedrin» = true ∧
      (words.drop 1).take 5 = ["חמשה", "תלמידים", "היו", "לו", "לישו"] ∧
      (words.drop 6).take 5 = ["מתאי", "נקאי", "נצר", "ובוני", "ותודה"]) ∧
-    (roster.length = 5 ∧ listed.length = roster.length ∧ listed.Nodup ∧ «yeshu-b-pandera» ∉ listed) := by
+    (roster.length = 5 ∧ listed.length = roster.length ∧ listed.Nodup ∧ «yeshu-b-pandera» ∉ listed)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «yeshu-b-pandera» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «yeshu-b-pandera» = true ∧
      inPassage «mattai-sanhedrin» = true ∧
      inPassage «nakai-sanhedrin» = true ∧
      inPassage «netzer-sanhedrin» = true ∧
@@ -45,7 +53,8 @@ theorem consequence  :
      (words.drop 11).take 2 = ["אתיוהו", "למתי"] ∧
      (words.drop 39).take 2 = ["אתיוהו", "לנקאי"] ∧
      (words.drop 65).take 2 = ["אתיוהו", "לנצר"]) ∧
-    (roster.take 3 = ["מתאי","נקאי","נצר"] ∧ summoned = [some "למתי",some "לנקאי",some "לנצר"]) := by
+    (roster.take 3 = ["מתאי","נקאי","נצר"] ∧ summoned = [some "למתי",some "לנקאי",some "לנצר"])) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

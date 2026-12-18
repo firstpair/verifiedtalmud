@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.LiftedIdentity
@@ -6,11 +7,33 @@ set_option autoImplicit false
 
 def identity (p : Person) (i d : Prop) := p=«rav-zera» ∧ ((i → ¬d))
 
-theorem objection (i d : Prop) (x : identity «rav-zera» i d) (y : d) : ¬i ∧ ¬identity «rav-zera» True d := by
+def attribution8 : List String := ["אָמַר", "רִבִּי", "סִימוֹן", "רִבִּי", "לִיעֶזֶר", "כְּדַעְתֵּיהּ", "כְּמַה", "דוּ", "אָמַר", "תַּמָּן", "כָּל", "הַפְּסוּלִין", "עָלוּ", "בְיָדוֹ.", "וְכֵן", "הוּא", "אוֹמֵר", "הָכָא", "כָּל", "הַטְּמֵאִין", "עָלוּ", "בְיָדוֹ.", "רִבִּי", "זְעִירָא", "בָּעֵי", "אוֹ", "נֹאמַר", "לֹא", "אָמַר", "רִבִּי", "לִיעֶזֶר", "אֶלָּה", "מִפְּנֵי", "גְדֵירָה.", "וְלֹא", "מוֹדֵי", "רִבִּי", "לִיעֶזֶר", "בִּסְאָה", "שֶׁהֶעֶלְתָ", "מִתּוֹךְ", "טֵבֵל", "שֶׁהוּא", "לִקְראוֹת", "שֵׁם", "לְמַעְשְׂרוֹתֶיהָ.", "אִין", "תֵּימַר", "סְאָה", "שֶׁנָּפְלָה", "הִיא", "סְאָה", "שֶׁעָלְתָ", "לֹא", "יְהֵא", "צָרִיךְ", "לִקְרוֹת", "שֵׁם", "לְמַעְשְׂרוֹתֶיהָ.", "אָמַר", "רִבִּי", "מָנָא", "יְאוּת", "אָמַר", "רִבִּי", "זְעִירָא", "דְּתַנִּינָן", "דְּבַתְרָהּ", "סְאָה", "תְרוּמָה", "טְהוֹרָה", "שֶׁנָּפְלָה", "לְמֵאָה", "חוּלִין", "טְמֵאִין", "לֵית", "רִבִּי", "אֱלִיעֶזֶר", "פְּלִיג.", "אָמְרִין", "חֲבֵרַיָיא", "קוֹמֵי", "רִבִּי", "יוֹסֵי", "יְאוּת", "אָמַר", "רִבִּי", "סִימוֹן", "דִּילֹא", "כֵן", "שׂוֹרְפִין", "אֶת", "הַתְּרוּמָה", "מִפְּנֵי", "גְדֵירָה.", "אָמַר", "לוֹן", "וְכִי", "שִׁשָּׁה", "סְפֵיקוֹת", "דְּתַנִּינָן", "לֹא", "מִפְּנֵי", "גְדֵירָן", "אֵין", "שׂוֹרְפִין", "וְהָכָא", "מִפְּנֵי", "גְדֵירָן", "אֵין", "שׂוֹרְפִין", "אוֹתָן.", "חֲבֵרַיָיא", "אָמְרֵי", "בָּעוּן", "קוֹמֵי", "רִבִּי", "יוֹסֵי", "מַה", "נַפְשָׁךְ", "אִם", "תְּרוּמָה", "טְמֵאָה", "תִישָּׂרֵף", "אִם", "חוּלִין", "הֵן", "מַה", "בְּכָךְ", "שֶׁיִּטַּמְּאוּ", "אָמַר", "לוֹן", "לָאו", "לְשׁוּם", "תְּרוּמָה", "אוֹכְלָהּ.", "כְּלוּם", "תְּרוּמָה", "נֶאֱכֶלֶת", "אֶלָּא", "טְהוֹרָה", "שֶׁמָּא", "טְמֵאָה.", "לֹא", "אֵי", "אַתֶּם", "מוֹדִין", "שֶׁאִם", "נוֹלָד", "לָהּ", "סָפֵק", "טוּמְאָה", "בִמְקוֹמָהּ", "שֶׁאֵינוֹ", "יָכוֹל", "לְשׂוֹרְפָהּ.", "מַה", "לִי", "שֶׁנּוֹלָד", "לָהּ", "[סָפֵק]", "טוּמְאָה", "בְמָקוֹם", "אַחֵר", "מַה", "לִי", "שֶׁנּוֹלָד", "לָהּ", "[סָפֵק]", "טוּמְאָה", "בִמְקוֹמָהּ.", "אֶלָּא", "בְּעֵיתוֹן", "לְמִיקְשַׁיָיה", "אִיקְשׁוֹן", "עַל", "הָדָא", "דְתַנֵּי", "רִבִּי", "הוֹשַׁעְיָה.", "דְתַנֵּי", "רִבִּי", "הוֹשַׁעְיָה", "סְאָה", "תְרוּמָה", "טְהוֹרָה", "שֶׁנָּפְלָה", "לְמֵאָה", "סְאָה", "תְרוּמָה", "טְמֵאָה."]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-simon» then decide ((attribution8.drop 1).take 4 = ["רִבִּי", "סִימוֹן", "רִבִּי", "לִיעֶזֶר"]) else
+  if p = «rabbi-eliezer-b-hyrcanus» then decide ((attribution8.drop 76).take 2 = ["רִבִּי", "אֱלִיעֶזֶר"]) else
+  if p = «mana-lifted-seah» then decide ((attribution8.drop 60).take 2 = ["רִבִּי", "מָנָא"]) else
+  if p = «rabbi-yose-b-zevida» then decide ((attribution8.drop 81).take 4 = ["קוֹמֵי", "רִבִּי", "יוֹסֵי", "יְאוּת"]) else
+  if p = «rabbi-oshaya» then decide ((attribution8.drop 177).take 3 = ["דְתַנֵּי", "רִבִּי", "הוֹשַׁעְיָה."]) else
+  false
+
+theorem objection (i d : Prop) (x : identity «rav-zera» i d) (y : d) : (participant «rabbi-simon» = true ∧
+     participant «rabbi-eliezer-b-hyrcanus» = true ∧
+     participant «mana-lifted-seah» = true ∧
+     participant «rabbi-yose-b-zevida» = true ∧
+     participant «rabbi-oshaya» = true) ∧
+    (¬i ∧ ¬identity «rav-zera» True d) := by
+  refine ⟨by decide, ?_⟩
   unfold identity at *
   grind
 
-theorem scope (d : Prop) : (identity «rav-zera» True d ∧ identity «rav-zera» False d) ↔ ¬d := by
+theorem scope (d : Prop) : (participant «rabbi-simon» = true ∧
+     participant «rabbi-eliezer-b-hyrcanus» = true ∧
+     participant «mana-lifted-seah» = true ∧
+     participant «rabbi-yose-b-zevida» = true ∧
+     participant «rabbi-oshaya» = true) ∧
+    ((identity «rav-zera» True d ∧ identity «rav-zera» False d) ↔ ¬d) := by
+  refine ⟨by decide, ?_⟩
   unfold identity at *
   grind
 

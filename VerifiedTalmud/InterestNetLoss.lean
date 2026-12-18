@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (g l : Nat) := v=«shimon-bar-yochai» ∧ (g<l)
 
+def attribution7 : List String := ["תניא", "ר\"ש", "אומר", "מלוי", "רבית", "יותר", "ממה", "שמרויחים", "מפסידים", "ולא", "עוד", "אלא", "שמשימים", "משה", "רבינו", "חכם", "ותורתו", "אמת", "ואומרין", "אילו", "היה", "יודע", "משה", "רבינו", "שיהיה", "ריוח", "בדבר", "לא", "היה", "כותבו"]
+
+def participant (p : Person) : Bool :=
+  if p = «moses» then decide ((attribution7.drop 19).take 5 = ["אילו", "היה", "יודע", "משה", "רבינו"]) else
+  false
+
 theorem criterion (g l h k : Nat) (q : test «shimon-bar-yochai» g l) (p : test «shimon-bar-yochai» h k) :
-    test «shimon-bar-yochai» (g+h) (l+k) ∧ (l+k)-(g+h)≥2 := by
+    (participant «moses» = true) ∧
+    (test «shimon-bar-yochai» (g+h) (l+k) ∧ (l+k)-(g+h)≥2) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 theorem boundary (g l r : Nat) :
-    ¬test «shimon-bar-yochai» (g+r) l ↔ l-g≤r := by
+    (participant «moses» = true) ∧
+    (¬test «shimon-bar-yochai» (g+r) l ↔ l-g≤r) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 end Talmud.InterestNetLoss

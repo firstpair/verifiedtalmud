@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 3a:22–24. Height is in cubits, thickness in handbreadths. A chiseled wall needs five handbreadths for every four cubits; the partition of six handbreadths had an extra handbreadth and so stood up to thirty cubits. The Second Temple was taller than thirty cubits (from “greater shall be the glory of this latter house”, explained by Rav and Shmuel, or Rabbi Yoḥanan and Rabbi Elazar, as alternative attributions; ר״א is read as Rabbi Elazar with the English, as he is paired with Rabbi Yoḥanan). -/
 namespace Talmud.PartitionOfSixHandbreadths
@@ -17,23 +18,32 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-elazar-b-pedat» then decide ((words.drop 70).take 1 = ["ור\"א"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «haggai» then decide ((paragraph24.drop 5).take 1 = ["(חגי"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav» = true ∧
+    (participant «haggai» = true) ∧
+    ((inPassage «rav» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      (words.drop 26).take 3 = ["שית", "פושכי", "וקם"]) ∧
-    (stands 30 6 = true ∧ stands 8 5 = false ∧ stands 4 5 = true) := by
+    (stands 30 6 = true ∧ stands 8 5 = false ∧ stands 4 5 = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rav» = true ∧
+    (participant «haggai» = true) ∧
+    ((inPassage «rav» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      (words.drop 41).take 7 = ["כי", "קאי", "בתלתין", "קאי", "טפי", "לא", "קאי"]) ∧
-    (stands 31 6 = false) := by
+    (stands 31 6 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

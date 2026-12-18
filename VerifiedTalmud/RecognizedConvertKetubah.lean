@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 11b:10–11. Amounts are in dinars, with one maneh equal to one hundred. Rabbi Meir assigns two hundred either way. Amounts are in dinars. -/
 namespace Talmud.RecognizedConvertKetubah
@@ -13,17 +14,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 2).take 1 = ["רבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-meir» then decide ((paragraph10.drop 10).take 1 = ["לר\"מ"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rava» = true ∧
+    (participant «rabbi-meir» = true) ∧
+    ((inPassage «rava» = true ∧
      (words.drop 12).take 9 = ["לרבנן", "הכיר", "בה", "מנה", "לא", "הכיר", "בה", "ולא", "כלום"]) ∧
-    (sagesSum true = 100 ∧ sagesSum false = 0) := by
+    (sagesSum true = 100 ∧ sagesSum false = 0)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (m : Nat) :
-    (inPassage «rava» = true ∧
+    (participant «rabbi-meir» = true) ∧
+    ((inPassage «rava» = true ∧
      (words.drop 38).take 9 = ["אם", "יש", "עדים", "שזינתה", "תחתיו", "יש", "לה", "כתובה", "מנה"]) ∧
-    (m = 100 → 200 - m = 100) := by
+    (m = 100 → 200 - m = 100)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

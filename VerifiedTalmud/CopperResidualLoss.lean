@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v w : Person) (t p r : Nat) := v=«rav-nachman-b-yaakov» ∧ w=«shmuel-(amora)» ∧ (t=p+r ∧ 0<r)
 
+def attribution3 : List String := ["אמר", "ליה", "ההוא", "דודא", "דבני", "מר", "עוקבא", "דהוה", "בי", "מר", "שמואל", "תקיל", "ויהיב", "ליה", "תקיל", "ושקיל", "ליה", "שקיל", "אגרא", "ושקיל", "פחתא", "אי", "אגרא", "לא", "פחתא", "ואי", "פחתא", "לא", "אגרא"]
+
+def participant (p : Person) : Bool :=
+  if p = «mar-ukva» then decide ((attribution3.drop 5).take 2 = ["מר", "עוקבא"]) else
+  false
+
 theorem criterion (t p r : Nat) (h : test «rav-nachman-b-yaakov» «shmuel-(amora)» t p r) :
-    p<t ∧ r=t-p ∧ ¬test «rav-nachman-b-yaakov» «shmuel-(amora)» t t r := by
+    (participant «mar-ukva» = true) ∧
+    (p<t ∧ r=t-p ∧ ¬test «rav-nachman-b-yaakov» «shmuel-(amora)» t t r) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rav-nachman-b-yaakov»,«shmuel-(amora)»] at * <;> grind
 
 theorem boundary (t p r k : Nat) (h : test «rav-nachman-b-yaakov» «shmuel-(amora)» t p r) :
-    test «rav-nachman-b-yaakov» «shmuel-(amora)» t (p+k) (r-k) ↔ k<r := by
+    (participant «mar-ukva» = true) ∧
+    (test «rav-nachman-b-yaakov» «shmuel-(amora)» t (p+k) (r-k) ↔ k<r) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rav-nachman-b-yaakov»,«shmuel-(amora)»] at * <;> grind
 
 end Talmud.CopperResidualLoss

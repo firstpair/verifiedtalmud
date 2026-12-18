@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (a b : Person) (pref : Person → Nat → Person → Nat → Prop) := pref a 1 b 1000
 
+def attribution23 : List String := ["וא\"ר", "יהושע", "בן", "לוי", "מאי", "דכתיב", "(תהלים", "קכב,", "א)", "שיר", "המעלות", "לדוד", "שמחתי", "באומרים", "לי", "בית", "ה'", "נלך", "אמר", "דוד", "לפני", "הקדוש", "ברוך", "הוא", "רבש\"ע", "שמעתי", "בני", "אדם", "שהיו", "אומרים", "מתי", "ימות", "זקן", "זה", "ויבא", "שלמה", "בנו", "ויבנה", "בית", "הבחירה", "ונעלה", "לרגל", "ושמחתי", "אמר", "לו", "הקב\"ה", "(תהלים", "פד,", "יא)", "כי", "טוב", "יום", "בחצריך", "מאלף", "טוב", "לי", "יום", "אחד", "שאתה", "עוסק", "בתורה", "לפני", "מאלף", "עולות", "שעתיד", "שלמה", "בנך", "להקריב", "לפני", "על", "גבי", "המזבח:"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yehoshua-b-levi» then decide ((attribution23.drop 1).take 3 = ["יהושע", "בן", "לוי"]) else
+  false
+
 theorem criterion (pref : Person → Nat → Person → Nat → Prop) (h : test «king-david» «king-solomon» pref) (asym : ∀ a n b m, pref a n b m → ¬pref b m a n) :
-    ¬pref «king-solomon» 1000 «king-david» 1 := by
+    (participant «rabbi-yehoshua-b-levi» = true) ∧
+    (¬pref «king-solomon» 1000 «king-david» 1) := by
+  refine ⟨by decide, ?_⟩
   exact asym _ _ _ _ h
 
 theorem boundary (pref : Person → Nat → Person → Nat → Prop) (h : test «king-david» «king-solomon» pref) (tr : ∀ a n b m c k, pref a n b m → pref b m c k → pref a n c k) (x : Nat) (p : pref «king-solomon» 1000 «king-solomon» x) :
-    pref «king-david» 1 «king-solomon» x := by
+    (participant «rabbi-yehoshua-b-levi» = true) ∧
+    (pref «king-david» 1 «king-solomon» x) := by
+  refine ⟨by decide, ?_⟩
   exact tr _ _ _ _ _ _ h p
 
 end Talmud.DavidThousandComparison

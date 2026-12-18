@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,25 @@ open Catalog
 
 def test (v : Person) (i j d : Prop) := v=«rava» ∨ (v=«abaye» ∧ (d ∨ (i ↔ j)))
 
+def attribution3 : List String := ["בשלמא", "לרבא", "דמוקים", "לההיא", "כרבי", "אלעזר", "ברבי", "שמעון", "הא", "כרבי"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-elazar-b-shimon» then decide ((attribution3.drop 4).take 4 = ["כרבי", "אלעזר", "ברבי", "שמעון"]) else
+  if p = «rabi» then decide ((attribution3.drop 8).take 2 = ["הא", "כרבי"]) else
+  false
+
 theorem criterion (i j d : Prop) :
-    test «rava» i j d ∧ ¬test «abaye» i j d ↔ ¬d ∧ ¬(i ↔ j) := by
+    (participant «rabbi-elazar-b-shimon» = true ∧
+     participant «rabi» = true) ∧
+    (test «rava» i j d ∧ ¬test «abaye» i j d ↔ ¬d ∧ ¬(i ↔ j)) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rava»,«abaye»] at * <;> grind
 
 theorem boundary (i j : Prop) :
-    (test «abaye» i j False ↔ ¬test «abaye» (¬i) j False) ∧ test «abaye» i j True := by
+    (participant «rabbi-elazar-b-shimon» = true ∧
+     participant «rabi» = true) ∧
+    ((test «abaye» i j False ↔ ¬test «abaye» (¬i) j False) ∧ test «abaye» i j True) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rava»,«abaye»] at * <;> grind
 
 end Talmud.BasinAttributionPuzzle

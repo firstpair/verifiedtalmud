@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 96b:19–20. The word “in the wilderness” appears in both passages. If it is true he reveals what the Torah concealed; if not he slanders a righteous man. Rabbi Yehuda ben Beteira, who says this, is not linked because two sages bear the name. -/
+/-! 96b:19–20. The word “in the wilderness” appears in both passages. If it is true he reveals what the Torah concealed; if not he slanders a righteous man. -/
 namespace Talmud.WoodGathererIdentified
 open Catalog
 
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-akiva» then decide ((words.drop 41).take 5 = ["עקיבא", "בין", "כך", "ובין", "כך"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «yehuda-ben-beteira-unspecified» then decide ((paragraph20.drop 2).take 4 = ["ר'", "יהודה", "בן", "בתירא"]) else
+  false
+
 theorem textualCase (a b : Bool) :
-    (inPassage «zelophehad» = true ∧
+    (participant «yehuda-ben-beteira-unspecified» = true) ∧
+    ((inPassage «zelophehad» = true ∧
      inPassage «rabbi-akiva» = true ∧
      (words.drop 26).take 6 = ["מה", "להלן", "צלפחד", "אף", "כאן", "צלפחד"]) ∧
-    (sameMan a b = true ↔ a = true ∧ b = true) := by
+    (sameMan a b = true ↔ a = true ∧ b = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 
 theorem consequence (t : Bool) :
-    (inPassage «zelophehad» = true ∧
+    (participant «yehuda-ben-beteira-unspecified» = true) ∧
+    ((inPassage «zelophehad» = true ∧
      inPassage «rabbi-akiva» = true ∧
      (words.drop 42).take 9 = ["בין", "כך", "ובין", "כך", "אתה", "עתיד", "ליתן", "את", "הדין"]) ∧
-    (charges t true ≠ 0 ∧ charges t false = 0) := by
+    (charges t true ≠ 0 ∧ charges t false = 0)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases t <;> decide
 

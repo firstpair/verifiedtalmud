@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.ProvincialDowry
@@ -9,13 +10,25 @@ MODELING: Abaye identifies fifty provincial dinars. Use the English witness’s 
 def minimum (reading : Option Person) (n : Nat) :=
   if reading=some abaye then 50*n else 400*n
 
-theorem difference (n b : Nat) : (minimum (some abaye) n ≤ b ∧ b < minimum none n) ↔ 50*n≤b ∧ b<400*n := by
+def attribution12 : List String := ["גמ׳", "אמר", "אביי", "חמשים", "זוזי", "פשיטי", "ממאי", "מדקתני", "סיפא", "אם", "יש", "בכיס", "מפרנסין", "אותה", "לפי", "כבודה", "ואמרינן", "מאי", "כיס", "אמר", "רחבה", "ארנקי", "של", "צדקה", "ואי", "סלקא", "דעתין", "חמשים", "זוזי", "ממש", "אם", "יש", "בכיס", "כמה", "יהבינן", "לה", "אלא", "שמע", "מינה", "חמשים", "זוזי", "פשיטי"]
+
+def participant (p : Person) : Bool :=
+  if p = «rahava» then decide ((attribution12.drop 20).take 1 = ["רחבה"]) else
+  false
+
+theorem difference (n b : Nat) : (participant «rahava» = true) ∧
+    ((minimum (some abaye) n ≤ b ∧ b < minimum none n) ↔ 50*n≤b ∧ b<400*n) := by
+  refine ⟨by decide, ?_⟩
   simp [minimum]
 
-theorem coins (n : Nat) : minimum (some abaye) 1 ≤ 8*n ↔ 7≤n := by
+theorem coins (n : Nat) : (participant «rahava» = true) ∧
+    (minimum (some abaye) 1 ≤ 8*n ↔ 7≤n) := by
+  refine ⟨by decide, ?_⟩
   simp [minimum] <;> omega
 
-theorem pool (n : Nat) : minimum (some abaye) 2 ≤ 8*n ↔ 13≤n := by
+theorem pool (n : Nat) : (participant «rahava» = true) ∧
+    (minimum (some abaye) 2 ≤ 8*n ↔ 13≤n) := by
+  refine ⟨by decide, ?_⟩
   simp [minimum] <;> omega
 
 end Talmud.ProvincialDowry

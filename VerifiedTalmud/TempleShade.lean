@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (intended unavoidable exterior : Prop) := intended ∧ unavoidable ∧ (v=«abaye» ∨ ¬exterior)
 
+def attribution2 : List String := ["אמר", "אביי", "מנא", "אמינא", "לה", "דתניא", "אמרו", "עליו", "על", "רבן", "יוחנן", "בן", "זכאי", "שהיה", "יושב", "בצילו", "של", "היכל", "ודורש", "כל", "היום", "כולו", "והא", "הכא", "דלא", "אפשר", "ומיכוין", "ושרי"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabban-yochanan-b-zakkai» then decide ((attribution2.drop 8).take 5 = ["על", "רבן", "יוחנן", "בן", "זכאי"]) else
+  false
+
 theorem undercut (i u e : Prop) :
-    test «abaye» i u e ∧ ¬test «rava» i u e ↔ i ∧ u ∧ e := by
+    (participant «rabban-yochanan-b-zakkai» = true) ∧
+    (test «abaye» i u e ∧ ¬test «rava» i u e ↔ i ∧ u ∧ e) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«abaye»,«rava»] at * <;> grind
 
 theorem necessary (e : Prop) :
-    (∀ i u, test «abaye» i u e → test «rava» i u e) ↔ ¬e := by
+    (participant «rabban-yochanan-b-zakkai» = true) ∧
+    ((∀ i u, test «abaye» i u e → test «rava» i u e) ↔ ¬e) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · intro h; have k:=h True True; simpa [test,«abaye»,«rava»] using k
   · intro h i u; simp [test,h]

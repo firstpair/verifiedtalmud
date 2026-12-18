@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 39b:12–13. The first flag records the errand, the second an established danger such as a rickety ladder. Rabbi Elazar, whose rule is cited, is not named because the name has several bearers. The first flag records what he saw, the second that he read the verse as his daughter’s son Rabbi Yaakov did, of the world to come. Aḥer is Elisha ben Abuya. Rabbi Yaakov is not named because the catalog does not settle which entry is this grandson. -/
+/-! 39b:12–13. The first flag records the errand, the second an established danger such as a rickety ladder. The first flag records what he saw, the second that he read the verse as his daughter’s son Rabbi Yaakov did, of the world to come. Aḥer is Elisha ben Abuya. -/
 namespace Talmud.EstablishedDangerOnMitzvaErrand
 open Catalog
 
@@ -17,23 +18,35 @@ def inPassage (p : Person) : Bool :=
   if p = «king-saul» then decide ((words.drop 33).take 2 = ["ושמע", "שאול"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-elazar-b-pedat» then decide ((paragraph12.drop 2).take 2 = ["רבי", "אלעזר"]) else
+  if p = «rabbi-yaakov-grandson-of-aher» then decide ((paragraph13.drop 8).take 4 = ["כרבי", "יעקב", "בר", "ברתיה"]) else
+  false
+
 theorem textualCase (d : Bool) :
-    (inPassage «rav-yosef-b-chiyya» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true ∧
+     participant «rabbi-yaakov-grandson-of-aher» = true) ∧
+    ((inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «elisha-ben-abuya» = true ∧
      inPassage «samuel-(prophet)» = true ∧
      inPassage «king-saul» = true ∧
      (words.drop 17).take 7 = ["וכל", "היכא", "דקביע", "היזיקא", "לא", "סמכינן", "אניסא"]) ∧
-    (safe true d = true ↔ d = false) := by
+    (safe true d = true ↔ d = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> decide
 
 theorem consequence (s : Bool) :
-    (inPassage «rav-yosef-b-chiyya» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true ∧
+     participant «rabbi-yaakov-grandson-of-aher» = true) ∧
+    ((inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «elisha-ben-abuya» = true ∧
      inPassage «samuel-(prophet)» = true ∧
      inPassage «king-saul» = true ∧
      (words.drop 39).take 11 = ["אילמלי", "דרשיה", "אחר", "להאי", "קרא", "כרבי", "יעקב", "בר", "ברתיה", "לא", "חטא"]) ∧
-    (sinned s true = false ∧ (sinned s false = true ↔ s = true)) := by
+    (sinned s true = false ∧ (sinned s false = true ↔ s = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 

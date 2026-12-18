@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 8b:10–12. The numbers stand for kinds: 0 a woman, 1 ground, 2 a sycamore; the flag says she or it was already used (had intercourse, was worked, was felled). Three kinds count as virgin while unused. The baraita is cited by Rav Kahana, left unnamed because plain Rav Kahana is not yet resolved in the catalog. The first flag says the sycamore is a virgin one, the second that it is the Sabbatical Year. Felling a virgin sycamore promotes growth, so it is agricultural work forbidden then. -/
+/-! 8b:10–12. The numbers stand for kinds: 0 a woman, 1 ground, 2 a sycamore; the flag says she or it was already used (had intercourse, was worked, was felled). Three kinds count as virgin while unused. The baraita is cited by Rav Kahana. The first flag says the sycamore is a virgin one, the second that it is the Sabbatical Year. Felling a virgin sycamore promotes growth, so it is agricultural work forbidden then. -/
 namespace Talmud.ThreeKindsOfVirgin
 open Catalog
 
@@ -11,15 +12,24 @@ def words : List String := paragraph10 ++ paragraph11 ++ paragraph12
 abbrev virgin (kind : Nat) (used : Bool) : Bool := kind < 3 && !used
 abbrev mayFell (virginTree seventh : Bool) : Bool := !(virginTree && seventh)
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-kahana-unspecified-bavli» then decide ((paragraph10.drop 2).take 2 = ["רב", "כהנא"]) else
+  false
+
 theorem textualCase  :
-    ((words.drop 8).take 6 = ["בתולת", "אדם", "בתולת", "קרקע", "בתולת", "שקמה"]) ∧
-    (((List.range 5).filter (fun k => virgin k false)).length = 3 ∧ virgin 1 true = false) := by
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    (((words.drop 8).take 6 = ["בתולת", "אדם", "בתולת", "קרקע", "בתולת", "שקמה"]) ∧
+    (((List.range 5).filter (fun k => virgin k false)).length = 3 ∧ virgin 1 true = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (v s : Bool) :
-    ((words.drop 52).take 8 = ["אין", "קוצצין", "בתולת", "שקמה", "בשביעית", "מפני", "שהיא", "עבודה"]) ∧
-    (mayFell v s = false ↔ v = true ∧ s = true) := by
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    (((words.drop 52).take 8 = ["אין", "קוצצין", "בתולת", "שקמה", "בשביעית", "מפני", "שהיא", "עבודה"]) ∧
+    (mayFell v s = false ↔ v = true ∧ s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases v <;> cases s <;> decide
 

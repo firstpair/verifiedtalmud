@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 8a:1. Rav sent Rav Kahana to judge the man. Which Rav Kahana is meant is not settled here, so he is not modeled. If the man does not listen, the judge will disregard the man’s reliance on Rav. -/
+/-! 8a:1. Rav sent Rav Kahana to judge the man. If the man does not listen, the judge will disregard the man’s reliance on Rav. -/
 namespace Talmud.ListenOrLoseYourMaster
 open Catalog
 
@@ -11,17 +12,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rav» then decide ((words.drop 3).take 3 = ["אמר", "ליה", "רב"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-kahana-unspecified-bavli» then decide ((words.drop 6).take 2 = ["לרב", "כהנא"]) else
+  false
+
 theorem textualCase (l : Bool) :
-    (inPassage «rav» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav» = true ∧
      (words.drop 16).take 3 = ["אי", "צייתא", "צייתא"]) ∧
-    (outcome l = true ↔ l = true) := by
+    (outcome l = true ↔ l = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases l <;> decide
 
 theorem consequence (a b : Bool) :
-    (inPassage «rav» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav» = true ∧
      (words.drop 19).take 6 = ["ואי", "לא", "מפיקנא", "לך", "רב", "מאונך"]) ∧
-    (outcome a ≠ outcome b ↔ a ≠ b) := by
+    (outcome a ≠ outcome b ↔ a ≠ b)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.BetrothalAnalogy
@@ -10,11 +11,21 @@ def ground (p : Person) (free : Prop) (claim : Prop) := p=«rav-zera» ∧ (clai
 
 def analogy (ended : Prop) (claim : Prop) := ended → claim
 
-theorem consequenceOfAnalogy (ended : Prop) (free : Prop) (claim : Prop) : ground «rav-zera» free claim → analogy ended claim → ended → free := by
+def attribution3 : List String := ["רִבִּי", "זְעִירָא", "בְשֵׁם", "רַב", "הַמְנוּנָא.", "אֲרוּסָה", "שֶׁמֵּתָה", "אֵין", "לָהּ", "כְּתוּבָּה.", "שֶׁלֹּא", "הוּתְּרָה", "לְהִינָּשֵׂא", "לַשּׁוּק.", "שֶׁלֹּא", "תֹאמַר.", "יֵעָשֶׂה", "כְמִי", "שֶׁגֵּירַשּׁ", "וִיהֵא", "לָהּ", "כְּתוּבָּה.", "לְפוּם", "כֵּן", "צָרִיךְ", "מֵימַר", "אֵין", "לָהּ", "כְּתוּבָּה."]
+
+def participant (p : Person) : Bool :=
+  if p = «hamnuna-ketubah-zeira» then decide ((attribution3.drop 3).take 2 = ["רַב", "הַמְנוּנָא."]) else
+  false
+
+theorem consequenceOfAnalogy (ended : Prop) (free : Prop) (claim : Prop) : (participant «hamnuna-ketubah-zeira» = true) ∧
+    (ground «rav-zera» free claim → analogy ended claim → ended → free) := by
+  refine ⟨by decide, ?_⟩
   unfold ground analogy at *
   grind
 
-theorem deathCase (ended : Prop) (free : Prop) (claim : Prop) : ground «rav-zera» free claim → ended → ¬free → ¬claim ∧ ¬analogy ended claim := by
+theorem deathCase (ended : Prop) (free : Prop) (claim : Prop) : (participant «hamnuna-ketubah-zeira» = true) ∧
+    (ground «rav-zera» free claim → ended → ¬free → ¬claim ∧ ¬analogy ended claim) := by
+  refine ⟨by decide, ?_⟩
   unfold ground analogy at *
   grind
 

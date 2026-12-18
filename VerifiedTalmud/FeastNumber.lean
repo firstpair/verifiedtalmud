@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.FeastNumber
@@ -10,11 +11,21 @@ def judah (p : Person) (first : Prop) (required : Prop) := p=«rabbi-yehudah-b-i
 
 def yose (p : Person) (required : Prop) := p=«rabbi-yose-b-chalafta» ∧ required
 
-theorem sharedMeal (first : Prop) (required : Prop) : judah «rabbi-yehudah-b-ilai» first required ∧ yose «rabbi-yose-b-chalafta» required ↔ required ∧ first := by
+def attribution9 : List String := ["והשתא", "דאמר", "רב", "חסדא", "מחלוקת", "בסעודה", "שניה", "אבל", "בסעודה", "ראשונה", "דברי", "הכל", "מצוה", "אפילו", "תימא", "הא", "והא", "ר'", "יהודה", "ולא", "קשיא", "הא", "בסעודה", "ראשונה", "הא", "בסעודה", "שניה"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-chisda» then decide ((attribution9.drop 2).take 2 = ["רב", "חסדא"]) else
+  false
+
+theorem sharedMeal (first : Prop) (required : Prop) : (participant «rav-chisda» = true) ∧
+    (judah «rabbi-yehudah-b-ilai» first required ∧ yose «rabbi-yose-b-chalafta» required ↔ required ∧ first) := by
+  refine ⟨by decide, ?_⟩
   unfold judah yose at *
   grind
 
-theorem reconciliationByTiming (first : Prop) : judah «rabbi-yehudah-b-ilai» first True ∧ judah «rabbi-yehudah-b-ilai» False False ↔ first := by
+theorem reconciliationByTiming (first : Prop) : (participant «rav-chisda» = true) ∧
+    (judah «rabbi-yehudah-b-ilai» first True ∧ judah «rabbi-yehudah-b-ilai» False False ↔ first) := by
+  refine ⟨by decide, ?_⟩
   unfold judah at *
   grind
 

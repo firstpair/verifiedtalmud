@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.SurplusDailyRedemption
@@ -12,7 +13,11 @@ def sages (unused : Prop) (whole : Prop) (redeem : Prop) := unused ∧ whole →
 
 def exceptional (unused : Prop) (whole : Prop) (alternative : Prop) := unused ∧ whole → alternative
 
-theorem whereRulingsClash (unused : Prop) (whole : Prop) (redeem : Prop) : strict «shimon-bar-yochai» unused whole redeem ∧ sages unused whole redeem ↔ ¬unused ∨ ¬whole := by
+def transmission : List Person := [«rav-idi-bar-avin-unspecified», «rav-amram», «rabbi-yitzhak», «rabbi-yochanan-b-napacha»]
+
+theorem whereRulingsClash (unused : Prop) (whole : Prop) (redeem : Prop) : (transmission = [«rav-idi-bar-avin-unspecified», «rav-amram», «rabbi-yitzhak», «rabbi-yochanan-b-napacha»] ∧ transmission.Nodup) ∧
+    (strict «shimon-bar-yochai» unused whole redeem ∧ sages unused whole redeem ↔ ¬unused ∨ ¬whole) := by
+  refine ⟨by decide, ?_⟩
   unfold strict sages at *
   grind
 

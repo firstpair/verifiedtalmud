@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 10b:15–16. The flags mark one moment and many years. Rabbi wept: one acquires his world in one moment, another in many years. The flags mark the master still alive and his attendant’s death. Antoninus served Rabbi, and Adrakan served Rav; at each death the master said the bundle is separated. Adrakan has no catalog entry. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 10b:15–16. The flags mark one moment and many years. Rabbi wept: one acquires his world in one moment, another in many years. The flags mark the master still alive and his attendant’s death. Antoninus served Rabbi and Adrakan served Rav. This paragraph gives Rabbi’s words and introduces Rav’s reply, which continues on the next folio. -/
 namespace Talmud.WorldAcquiredInOneHour
 open Catalog
 
@@ -15,6 +16,7 @@ def inPassage (p : Person) : Bool :=
   if p = «rabi» then decide ((words.drop 10).take 2 = ["בכה", "רבי"]) else
   if p = «antoninus1» then decide ((words.drop 23).take 2 = ["אנטונינוס", "שמשיה"]) else
   if p = «rav» then decide ((words.drop 38).take 2 = ["אמר", "רב"]) else
+  if p = «adrakan» then decide ((paragraph16.drop 3).take 3 = ["אדרכן", "שמשיה", "לרב"]) else
   false
 
 theorem textualCase  :
@@ -28,7 +30,8 @@ theorem textualCase  :
   decide
 
 theorem consequence (m : Bool) :
-    (inPassage «ketiya-b-shalom» = true ∧
+    (inPassage «adrakan» = true ∧
+     inPassage «ketiya-b-shalom» = true ∧
      inPassage «rabi» = true ∧
      inPassage «antoninus1» = true ∧
      inPassage «rav» = true ∧

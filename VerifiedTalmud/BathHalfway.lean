@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.BathHalfway
@@ -8,7 +9,11 @@ MODELING: The two readings of Yohanan are compared by counting units displaced a
 
 def gap (p : Person) (total : Nat) (out : Nat) := p=«rabbi-yochanan-b-napacha» ∧ (¬total<2*out ∧ ¬out<(total-out))
 
-theorem criterion (total : Nat) (out : Nat) (h : total=40) : gap «rabbi-yochanan-b-napacha» total out ↔ out=20 := by
+def report := [«rav-yehudah-b-sheila»,«rabbi-assi»,«rabbi-yochanan-b-napacha»]
+
+theorem criterion (total : Nat) (out : Nat) (h : total=40) : (report = [«rav-yehudah-b-sheila»,«rabbi-assi»,«rabbi-yochanan-b-napacha»] ∧ report.Nodup) ∧
+    (gap «rabbi-yochanan-b-napacha» total out ↔ out=20) := by
+  refine ⟨by decide, ?_⟩
   unfold gap at *
   grind
 

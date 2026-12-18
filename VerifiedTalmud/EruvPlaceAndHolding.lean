@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 85b:17–18. A true flag marks a house in the courtyard. A gatehouse, portico or balcony does not qualify. The flag records that the owner keeps a holding in the place, as in the courtyard of Bonyas. -/
 namespace Talmud.EruvPlaceAndHolding
@@ -16,21 +17,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yehudah-b-ilai» then decide ((words.drop 37).take 3 = ["רבי", "יהודה", "אומר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «bonyas» then decide ((paragraph18.drop 16).take 1 = ["בונייס"]) else
+  false
+
 theorem textualCase (h : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «bonyas» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rabbah-b-nachmani» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      (words.drop 29).take 8 = ["עירובי", "חצירות", "בבית", "שבחצר", "שיתופי", "מבואות", "בחצר", "שבמבוי:"]) ∧
-    (validPlace h = true ↔ h = true) := by
+    (validPlace h = true ↔ h = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> decide
 
 theorem consequence (h : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «bonyas» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rabbah-b-nachmani» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      (words.drop 46).take 8 = ["היכי", "דמי", "תפיסת", "יד", "כגון", "חצירו", "של", "בונייס"]) ∧
-    (restricts h = false ↔ h = true) := by
+    (restricts h = false ↔ h = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> decide
 

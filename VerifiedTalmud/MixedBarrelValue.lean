@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -10,8 +11,16 @@ open Catalog
 def net (v : Person) (gross forbidden : Nat) :=
   if v=«rav-chisda» then gross-forbidden else 0
 
+def attribution7 : List String := ["אמר", "רב", "אדא", "בר", "אהבה", "לא", "שנו", "אלא", "פת", "אבל", "חבית", "לא", "ורב", "חסדא", "אמר", "אפילו", "חבית", "מותרת"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-adda-bar-ahava-unspecified» then decide ((attribution7.drop 1).take 4 = ["רב", "אדא", "בר", "אהבה"]) else
+  false
+
 theorem fullRemoval (g f : Nat) :
-    net «rav-chisda» g f + f = g ↔ f≤g := by
+    (participant «rav-adda-bar-ahava-unspecified» = true) ∧
+    (net «rav-chisda» g f + f = g ↔ f≤g) := by
+  refine ⟨by decide, ?_⟩
   simp [net]; omega
 
 theorem isolate (g r : Nat) (h : 4≤g) :
@@ -19,7 +28,9 @@ theorem isolate (g r : Nat) (h : 4≤g) :
   simp [net]; omega
 
 theorem gain (g f k : Nat) (h : f≤g) :
-    net «rav-chisda» (g+k) f = net «rav-chisda» g f + k := by
+    (participant «rav-adda-bar-ahava-unspecified» = true) ∧
+    (net «rav-chisda» (g+k) f = net «rav-chisda» g f + k) := by
+  refine ⟨by decide, ?_⟩
   simp [net]; omega
 
 end Talmud.MixedBarrelValue

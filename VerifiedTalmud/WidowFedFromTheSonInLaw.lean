@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 139a:19–21. The first flag treats the daughter’s husband as an heir and the second marks an estate that has passed to him. Before it passes to him she is sustained on either view. If the husband is an heir the widow is still sustained; if he were a purchaser she would not be. The ruling reported by Rav Yehuda, the nephew of Rabbi Yosei ben Ḥanina, sustains her. -/
 namespace Talmud.WidowFedFromTheSonInLaw
@@ -18,25 +19,34 @@ def inPassage (p : Person) : Bool :=
   if p = «abaye» then decide ((words.drop 59).take 4 = ["אמר", "אביי", "אי", "לאו"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yose-b-chanina» then decide ((paragraph19.drop 30).take 4 = ["ר'", "יוסי", "(בן)", "חנינא"]) else
+  false
+
 theorem textualCase (h : Bool) :
-    (inPassage «rav-pappa» = true ∧
+    (participant «rabbi-yose-b-chanina» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      inPassage «rava» = true ∧
      inPassage «ravin» = true ∧
      inPassage «rabbi-yehuda-b-the-sister-of-rabbi-yosei-b-hanina» = true ∧
      inPassage «abaye» = true ∧
      (words.drop 17).take 5 = ["נשאת", "הבת", "אלמנתו", "נזונת", "מנכסיו"]) ∧
-    (widowFed h false = true) := by
+    (widowFed h false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> decide
 
 theorem consequence (e : Bool) :
-    (inPassage «rav-pappa» = true ∧
+    (participant «rabbi-yose-b-chanina» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      inPassage «rava» = true ∧
      inPassage «ravin» = true ∧
      inPassage «rabbi-yehuda-b-the-sister-of-rabbi-yosei-b-hanina» = true ∧
      inPassage «abaye» = true ∧
      (words.drop 41).take 10 = ["אי", "אמרת", "בשלמא", "יורש", "הוי", "משום", "הכי", "אלמנתו", "נזונת", "מנכסיו"]) ∧
-    (widowFed true e = true ∧ widowFed false true = false) := by
+    (widowFed true e = true ∧ widowFed false true = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases e <;> decide
 

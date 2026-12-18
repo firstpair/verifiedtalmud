@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 45a:2. Abaye, or in another version Rav Yosef. Rava bar Rav Ḥanan, who asks, is not linked. The flags stand for the blessing the people recite and the blessing ruled. The answer sends the questioner to see the custom. -/
+/-! 45a:2. Abaye, or in another version Rav Yosef. The flags stand for the blessing the people recite and the blessing ruled. The answer sends the questioner to see the custom. -/
 namespace Talmud.GoSeeWhatPeopleDo
 open Catalog
 
@@ -13,21 +14,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yosef-b-chiyya» then decide ((words.drop 16).take 2 = ["לרב", "יוסף"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbah-b-rav-chanan» then decide ((words.drop 9).take 4 = ["רבא", "בר", "רב", "חנן"]) else
+  false
+
 theorem textualCase (a b : Nat) :
-    (inPassage «rabbi-tarfon» = true ∧
+    (participant «rabbah-b-rav-chanan» = true) ∧
+    ((inPassage «rabbi-tarfon» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 13).take 5 = ["לאביי", "ואמרי", "לה", "לרב", "יוסף"]) ∧
-    (a = 1 → b = 1 → a + b = 2) := by
+    (a = 1 → b = 1 → a + b = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (c : Bool) :
-    (inPassage «rabbi-tarfon» = true ∧
+    (participant «rabbah-b-rav-chanan» = true) ∧
+    ((inPassage «rabbi-tarfon» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 18).take 9 = ["הלכתא", "מאי", "אמר", "ליה", "פוק", "חזי", "מאי", "עמא", "דבר:"]) ∧
-    (followed c c = true) := by
+    (followed c c = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 

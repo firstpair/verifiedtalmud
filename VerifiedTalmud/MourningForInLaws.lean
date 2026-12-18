@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 3:5:27. The flag marks a father-in-law or mother-in-law as opposed to other relatives of the spouse. The baraita lists the spouse’s other relatives as well. -/
 namespace Talmud.MourningForInLaws
@@ -15,24 +16,36 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 69).take 1 = ["יוֹחָנָן."]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yose-b-zevida» then decide ((words.drop 73).take 2 = ["רִבִּי", "יוֹסֵה"]) else
+  if p = «bar-nehemiah» then decide ((words.drop 98).take 2 = ["דְּבַר", "נְחֶמְיָה"]) else
+  false
+
 theorem textualCase (p : Bool) :
-    (inPassage «shmuel-(amora)» = true ∧
+    (participant «rabbi-yose-b-zevida» = true ∧
+     participant «bar-nehemiah» = true) ∧
+    ((inPassage «shmuel-(amora)» = true ∧
      inPassage «rebbi-abba-b-cohen» = true ∧
      inPassage «rabbi-yehudah-b-pazi» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 44).take 6 = ["לֹא", "שָׁנוּ", "אֶלָּא", "חָמִיו", "אוֹ", "חָמוֹתוֹ."] ∧
      (words.drop 50).take 5 = ["הָא", "אֶחָד", "כָּל", "הַקְּרוֹבִים", "לֹא."]) ∧
-    (shmuelRule p = true ↔ p = true) := by
+    (shmuelRule p = true ↔ p = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 
 theorem consequence (p : Bool) :
-    (inPassage «shmuel-(amora)» = true ∧
+    (participant «rabbi-yose-b-zevida» = true ∧
+     participant «bar-nehemiah» = true) ∧
+    ((inPassage «shmuel-(amora)» = true ∧
      inPassage «rebbi-abba-b-cohen» = true ∧
      inPassage «rabbi-yehudah-b-pazi» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 5).take 4 = ["אוֹ", "אֶחָד", "מִקְּרוֹבֵי", "אִשְׁתּוֹ"]) ∧
-    (baraita p ≠ shmuelRule p ↔ p = false) := by
+    (baraita p ≠ shmuelRule p ↔ p = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 

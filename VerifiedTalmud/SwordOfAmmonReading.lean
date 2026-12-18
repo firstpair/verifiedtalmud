@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 43a:11–12. The first flag records that the verse singles out this killing. The second marks the victim as a rebel against the king. The rebellion is found in his calling Joab “my lord” before the king. -/
 namespace Talmud.SwordOfAmmonReading
@@ -14,20 +15,29 @@ def inPassage (p : Person) : Bool :=
   if p = «yoav» then decide ((words.drop 44).take 1 = ["יואב"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «king-david» then decide ((paragraph12.drop 10).take 4 = ["אין", "אתה", "נענש", "עליו"]) else
+  false
+
 theorem textualCase (v : Bool) :
-    (inPassage «uriah-the-hittite» = true ∧
+    (participant «king-david» = true) ∧
+    ((inPassage «uriah-the-hittite» = true ∧
      inPassage «yoav» = true ∧
      (words.drop 6).take 5 = ["אותו", "הרגת", "בחרב", "בני", "עמון"]) ∧
-    (punished v false = true ↔ v = true) := by
+    (punished v false = true ↔ v = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases v <;> decide
 
 theorem consequence (v : Bool) :
-    (inPassage «uriah-the-hittite» = true ∧
+    (participant «king-david» = true) ∧
+    ((inPassage «uriah-the-hittite» = true ∧
      inPassage «yoav» = true ∧
      (words.drop 17).take 15 = ["מה", "חרב", "בני", "עמון", "אין", "אתה", "נענש", "עליו", "אף", "אוריה", "החתי", "אי", "אתה", "נענש", "עליו"] ∧
      (words.drop 34).take 3 = ["מורד", "במלכות", "הוה"]) ∧
-    (punished v true = false) := by
+    (punished v true = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases v <;> decide
 

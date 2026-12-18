@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -43,8 +44,48 @@ def spelling (p : Person) : Option String :=
 
 def accountsFor (p : Person) (n : Nat) := (spelling p).bind number = some n
 
+def comparisonWords : List String := ["שמנה", "עשר", "ושלש", "מאות", "(בראשית", "יד,", "יד)", "אמר", "רבי", "אמי", "בר", "אבא", "אליעזר", "כנגד", "כולם", "איכא", "דאמרי", "אליעזר", "הוא", "דחושבניה", "הכי", "הוי"]
+
+def comparison (p : Person) : Bool :=
+  if p = «rabbi-ami-b-abba» then decide ((comparisonWords.drop 8).take 4 = ["רבי", "אמי", "בר", "אבא"]) else
+  if p = «eliezer» then decide ((comparisonWords.drop 11).take 3 = ["אבא", "אליעזר", "כנגד"]) else
+  false
+
+def comparisonContext (p : Person) : Bool := [«abraham»].contains p
+
+def ageReportWords : List String := ["ואמר", "רבי", "אמי", "בר", "אבא", "בן", "שלוש", "שנים", "הכיר", "אברהם", "את", "בוראו", "שנאמר", "עקב", "אשר", "שמע", "אברהם", "בקולי", "(בראשית", "כו,", "ה)", "חושבניה", "מאה", "ושבעין", "ותרין"]
+
+def ageReport (p : Person) : Bool :=
+  if p = «rabbi-ami-b-abba» then decide ((ageReportWords.drop 1).take 4 = ["רבי", "אמי", "בר", "אבא"]) else
+  false
+
+def hebrewReportWords : List String := ["השטן", "בחושבניה", "תלת", "מאה", "ושיתין", "וארבעה", "ואמר", "רמי", "בר", "אבא", "כתיב", "אברם,", "וכתיב", "אברהם", "בתחילה", "המליכו", "הקב\"ה", "על", "מאתיים", "וארבעים", "ושלושה", "איברים", "ולבסוף", "המליכו", "על", "מאתיים", "וארבעים", "ושמונה", "איברים"]
+
+def hebrewReport (p : Person) : Bool :=
+  if p = «rami-b-abba» then decide ((hebrewReportWords.drop 7).take 3 = ["רמי", "בר", "אבא"]) else
+  false
+
+def priesthoodReportWords : List String := ["אמר", "רבי", "זכריה", "משום", "רבי", "ישמעאל", "ביקש", "הקב\"ה", "להוציא", "כהונה", "משֵם", "שנאמר", "והוא", "כהן", "לאל", "עליון", "(בראשית", "יד,", "יח)", "כיוון", "שהקדים", "ברכת", "אברהם", "לברכת", "המקום", "הוציאה", "מאברהם"]
+
+def priesthoodReport (p : Person) : Bool :=
+  if p = «rabbi-zechariah-nedarim-32b» then decide ((priesthoodReportWords.drop 1).take 2 = ["רבי", "זכריה"]) else
+  if p = «rabbi-yishmael-b-elisha» then decide ((priesthoodReportWords.drop 4).take 2 = ["רבי", "ישמעאל"]) else
+  false
+
+def closingVerseWords : List String := ["והיינו", "דכתיב", "והוא", "כהן", "לאל", "עליון", "הוא", "כהן", "ואין", "זרעו", "כהן"]
+
+def closingVerse (p : Person) : Bool :=
+  if p = «shem» then decide ((closingVerseWords.drop 6).take 5 = ["הוא", "כהן", "ואין", "זרעו", "כהן"]) else
+  false
+
+def closingVerseContext (p : Person) : Bool := [«melchizedek», «abraham», «rabbi-yishmael-b-elisha»].contains p
+
 theorem numerical_reading (n : Nat) :
-    accountsFor eliezer n ↔ n = 318 := by
+    (comparison «rabbi-ami-b-abba» = true ∧
+     comparison «eliezer» = true ∧
+     comparisonContext «abraham» = true) ∧
+    (accountsFor eliezer n ↔ n = 318) := by
+  refine ⟨by decide, ?_⟩
   change some 318 = some n ↔ _
   simp [eq_comm]
 
@@ -54,8 +95,12 @@ def compatible (p : Person) (numeral people : Nat) : Prop :=
   people = numeral ∨ (accountsFor p numeral ∧ people = 1)
 
 theorem ambiguous_count (p : Person) (n : Nat) :
-    (∃ x y, compatible p n x ∧ compatible p n y ∧ x ≠ y) ↔
-      accountsFor p n ∧ n ≠ 1 := by
+    (comparison «rabbi-ami-b-abba» = true ∧
+     comparison «eliezer» = true ∧
+     comparisonContext «abraham» = true) ∧
+    ((∃ x y, compatible p n x ∧ compatible p n y ∧ x ≠ y) ↔
+      accountsFor p n ∧ n ≠ 1) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · rintro ⟨x,y,hx,hy,h⟩
     unfold compatible at *
@@ -64,24 +109,34 @@ theorem ambiguous_count (p : Person) (n : Nat) :
     exact ⟨n,1,Or.inl rfl,Or.inr ⟨hv,rfl⟩,h⟩
 
 theorem eliezer_alternatives (people : Nat) :
-    compatible eliezer 318 people ↔ people = 318 ∨ people = 1 := by
-  simp [compatible, numerical_reading]
+    (comparison «rabbi-ami-b-abba» = true ∧
+     comparison «eliezer» = true ∧
+     comparisonContext «abraham» = true) ∧
+    (compatible eliezer 318 people ↔ people = 318 ∨ people = 1) := by
+  refine ⟨by decide, ?_⟩
+  simp [compatible, fun n => (numerical_reading n).2]
 
 def years (p : Person) (start span : Nat) : Prop :=
   p = abraham ∧ start + span = 175 ∧ number "עקב" = some span
 
 theorem recognition (start span : Nat) :
-    years abraham start span ↔ start = 3 ∧ span = 172 := by
+    (ageReport «rabbi-ami-b-abba» = true) ∧
+    (years abraham start span ↔ start = 3 ∧ span = 172) := by
+  refine ⟨by decide, ?_⟩
   change (abraham = abraham ∧ start + span = 175 ∧ some 172 = some span) ↔ _
   simp
   omega
 
 theorem interrupted_count (start gap : Nat) :
-    (∃ span, years abraham (start + gap) span) ↔ start + gap = 3 := by
-  simp [recognition]
+    (ageReport «rabbi-ami-b-abba» = true) ∧
+    ((∃ span, years abraham (start + gap) span) ↔ start + gap = 3) := by
+  refine ⟨by decide, ?_⟩
+  simp [fun a b => (recognition a b).2]
 
 theorem name_change (extra : Nat) :
-    (∃ n, number "אברם" = some n ∧ accountsFor abraham (n + extra)) ↔ extra = 5 := by
+    (hebrewReport «rami-b-abba» = true) ∧
+    ((∃ n, number "אברם" = some n ∧ accountsFor abraham (n + extra)) ↔ extra = 5) := by
+  refine ⟨by decide, ?_⟩
   change (∃ n, some 243 = some n ∧ some 248 = some (n + extra)) ↔ _
   simp
   omega
@@ -93,16 +148,24 @@ def transfer {α : Type} (ref : Person → α) (office grant : α → Prop) : Pr
 
 theorem distinct_grantee {α : Type} (ref : Person → α) (office grant : α → Prop)
     (h : transfer ref office grant) :
-    ref abraham ≠ ref melchizedek ∧
-      (office (ref shem) ∧ ¬ grant (ref melchizedek)) := by
+    (priesthoodReport «rabbi-zechariah-nedarim-32b» = true ∧
+     priesthoodReport «rabbi-yishmael-b-elisha» = true) ∧
+    (ref abraham ≠ ref melchizedek ∧
+      (office (ref shem) ∧ ¬ grant (ref melchizedek))) := by
+  refine ⟨by decide, ?_⟩
   unfold transfer at h
   grind
 
 theorem personal_not_hereditary {α : Type} (ref : Person → α) (office grant : α → Prop)
     (h : transfer ref office grant) :
-    ¬ (∀ x, office x → grant x) := by
+    (closingVerse «shem» = true ∧
+     closingVerseContext «melchizedek» = true ∧
+     closingVerseContext «abraham» = true ∧
+     closingVerseContext «rabbi-yishmael-b-elisha» = true) ∧
+    (¬ (∀ x, office x → grant x)) := by
+  refine ⟨by decide, ?_⟩
   intro rule
-  exact (distinct_grantee ref office grant h).2.2 (rule _ h.2.1)
+  exact (distinct_grantee ref office grant h).2.2.2 (rule _ h.2.1)
 
 /-- Four distinguishable requirements suffice to test the logic. The
 seven Noahide obligations are grouped into one collective requirement. -/

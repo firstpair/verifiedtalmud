@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 111a:8–10. The money returns to the watch holding the guilt offering if that offering still exists. The first flag is that the offering is extant; the second that the watches waived their claims, which the Gemara considers separately. One might have thought they waived their claims against each other; the baraita teaches that since they did not demand, the original rule applies, so the outcome turns only on whether the offering is extant. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 111a:8–10. The discussion distinguishes the departure of Joiarib without demanding payment. The flags mark whether the offering remains and whether claims were waived. One might have thought they waived their claims against each other; the baraita teaches that since they did not demand, the original rule applies, so the outcome turns only on whether the offering is extant. -/
 namespace Talmud.MoneyReturnsToTheGuiltOffering
 open Catalog
 
@@ -13,10 +14,12 @@ abbrev moneyReturns (offeringExtant waived : Bool) := offeringExtant && !waived
 def inPassage (p : Person) : Bool :=
   if p = «rabi» then decide ((words.drop 25).take 2 = ["אמר", "רבי"]) else
   if p = «rabbi-yehudah-b-ilai» then decide ((words.drop 1).take 2 = ["רבי", "יהודה"]) else
+  if p = «yehoyariv» then decide ((words.drop 15).take 1 = ["דיהויריב"]) else
   false
 
 theorem textualCase (w : Bool) :
-    (inPassage «rabi» = true ∧
+    (inPassage «yehoyariv» = true ∧
+     inPassage «rabi» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      (words.drop 25).take 12 = ["אמר", "רבי", "לדברי", "רבי", "יהודה", "אם", "קיים", "אשם", "יחזור", "כסף", "אצל", "אשם"]) ∧
     (moneyReturns true w = !w) := by

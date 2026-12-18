@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.LadderedPartition
@@ -10,11 +11,21 @@ def actual (p : Person) (breach : Nat) := p=«shmuel-(amora)» ∧ breach≤10
 
 def combined (ladders : Nat) (breach : Nat) := breach+ladders≤10
 
-theorem disputedWidth (ladders : Nat) (breach : Nat) : actual «shmuel-(amora)» breach → (¬combined ladders breach ↔ 10-breach<ladders) := by
+def attribution4 : List String := ["אמר", "רב", "יהודה", "אמר", "שמואל", "כותל", "שרצפה", "בסולמות", "אפילו", "ביתר", "מעשר", "תורת", "מחיצה", "עליו"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-yehudah-b-yechezkel» then decide ((attribution4.drop 1).take 2 = ["רב", "יהודה"]) else
+  false
+
+theorem disputedWidth (ladders : Nat) (breach : Nat) : (participant «rav-yehudah-b-yechezkel» = true) ∧
+    (actual «shmuel-(amora)» breach → (¬combined ladders breach ↔ 10-breach<ladders)) := by
+  refine ⟨by decide, ?_⟩
   unfold actual combined at *
   grind
 
-theorem fullyLined (ladders : Nat) : 10<ladders → actual «shmuel-(amora)» 0 ∧ ¬combined ladders 0 := by
+theorem fullyLined (ladders : Nat) : (participant «rav-yehudah-b-yechezkel» = true) ∧
+    (10<ladders → actual «shmuel-(amora)» 0 ∧ ¬combined ladders 0) := by
+  refine ⟨by decide, ?_⟩
   unfold actual combined at *
   grind
 

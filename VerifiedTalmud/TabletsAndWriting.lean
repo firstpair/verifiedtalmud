@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 4:5:2. Compare the subjects and the outcomes of the two statements. The first concerns attempted flight and the second actual departure. -/
 namespace Talmud.TabletsAndWriting
@@ -14,24 +15,63 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-nehemiyah» then decide ((words.drop 306).take 2 = ["רִבִּי", "נְחֶמְיָה."]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «aaron» then decide ((words.drop 57).take 2 = ["עַל", "אַהֲרֹן"]) else
+  if p = «joshua» then decide ((words.drop 79).take 2 = ["וַיִּשְׁמַע", "יְהוֹשֻׁעַ"]) else
+  if p = «rabbi-assi» then decide ((words.drop 120).take 3 = ["אָמַר", "רִבִּי", "יָסָא."]) else
+  if p = «rabbi-yudan» then decide ((words.drop 129).take 2 = ["רִבִּי", "יוּדָן"]) else
+  if p = «rebbi-hilqiah» then decide ((words.drop 153).take 2 = ["רִבִּי", "חִלְקִיָּה"]) else
+  if p = «rav-aha» then decide ((words.drop 155).take 3 = ["בְשֵׁם", "רִבִּי", "אָחָא."]) else
+  if p = «rabbi-yishmael-b-elisha» then decide ((words.drop 203).take 2 = ["רִבִּי", "יִשְׁמָעֵאל."]) else
+  if p = «rabbi-shmuel-b-nahmani» then decide ((words.drop 229).take 4 = ["רִבִּי", "שְׁמוּאֵל", "בַּר", "נַחְמָן"]) else
+  if p = «rabbi-yonatan-reported-by-shmuel-bar-nahmani» then decide ((words.drop 233).take 3 = ["בְּשֵׁם", "רִבִּי", "יוֹנָתָן."]) else
+  if p = «rabbi-ezra» then decide ((words.drop 311).take 2 = ["רִבִּי", "עֶזְרָה"]) else
+  if p = «rebbi-yehudah-b-rebbi-simon» then decide ((words.drop 314).take 4 = ["רִבִּי", "יְהוּדָה", "בֵּירִבִּי", "סִימוֹן."]) else
+  false
+
 theorem tension (s : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «aaron» = true ∧
+     participant «joshua» = true ∧
+     participant «rabbi-assi» = true ∧
+     participant «rabbi-yudan» = true ∧
+     participant «rebbi-hilqiah» = true ∧
+     participant «rav-aha» = true ∧
+     participant «rabbi-yishmael-b-elisha» = true ∧
+     participant «rabbi-shmuel-b-nahmani» = true ∧
+     participant «rabbi-yonatan-reported-by-shmuel-bar-nahmani» = true ∧
+     participant «rabbi-ezra» = true ∧
+     participant «rebbi-yehudah-b-rebbi-simon» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rebbi-yose-b-abbai» = true ∧
      inPassage «moses» = true ∧
      inPassage «rabbi-nehemiyah» = true ∧
      (words.drop 294).take 6 = ["הָיוּ", "מְבַקְּשִׁין", "לִפְרוֹחַ", "וְהָיָה", "מֹשֶׁה", "תוֹפְשָׂן."] ∧
      (words.drop 308).take 3 = ["הַכְּתָב", "עַצְמוֹ", "פָרַח."]) ∧
-    (compatible s true true = true ↔ s = false) := by
+    (compatible s true true = true ↔ s = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem attempt (held : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «aaron» = true ∧
+     participant «joshua» = true ∧
+     participant «rabbi-assi» = true ∧
+     participant «rabbi-yudan» = true ∧
+     participant «rebbi-hilqiah» = true ∧
+     participant «rav-aha» = true ∧
+     participant «rabbi-yishmael-b-elisha» = true ∧
+     participant «rabbi-shmuel-b-nahmani» = true ∧
+     participant «rabbi-yonatan-reported-by-shmuel-bar-nahmani» = true ∧
+     participant «rabbi-ezra» = true ∧
+     participant «rebbi-yehudah-b-rebbi-simon» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rebbi-yose-b-abbai» = true ∧
      inPassage «moses» = true ∧
      (words.drop 294).take 3 = ["הָיוּ", "מְבַקְּשִׁין", "לִפְרוֹחַ"] ∧
      (words.drop 301).take 3 = ["וָאֶתְפּוֹשׂ", "בִּשְׁנֵי", "הַלּוּחוֹת."]) ∧
-    (compatible true held false = true) := by
+    (compatible true held false = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases held <;> decide
 

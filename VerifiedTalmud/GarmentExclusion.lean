@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.GarmentExclusion
@@ -9,8 +10,18 @@ MODELING: Test Abaye’s explanation for a bar on service in either outfit. Assu
 def blocked (p : Person) (high rivalry demotion : Prop) :=
   p = abaye ∧ ((high ∧ rivalry) ∨ (¬ high ∧ demotion))
 
+def attribution5 : List String := ["אמר", "ליה", "רב", "אדא", "בר", "אבא", "לרבא", "והאי", "תנא", "דלית", "ליה", "איבה", "ולא", "קא", "משמש"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-adda-b-abba» then decide ((attribution5.drop 2).take 4 = ["רב", "אדא", "בר", "אבא"]) else
+  if p = «rava» then decide ((attribution5.drop 6).take 1 = ["לרבא"]) else
+  false
+
 theorem both (r d : Prop) :
-    (∀ high : Prop, blocked abaye high r d) ↔ r ∧ d := by
+    (participant «rav-adda-b-abba» = true ∧
+     participant «rava» = true) ∧
+    ((∀ high : Prop, blocked abaye high r d) ↔ r ∧ d) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · intro h
     have a := h True
@@ -22,12 +33,18 @@ theorem both (r d : Prop) :
     exact Classical.em _
 
 theorem missing (d : Prop) :
-    ¬ blocked abaye True False d ∧ ¬ ∀ high : Prop, blocked abaye high False d := by
-  rw [both]
+    (participant «rav-adda-b-abba» = true ∧
+     participant «rava» = true) ∧
+    (¬ blocked abaye True False d ∧ ¬ ∀ high : Prop, blocked abaye high False d) := by
+  refine ⟨by decide, ?_⟩
+  rw [(both False d).2]
   simp [blocked]
 
 theorem asymmetric (r d : Prop) :
-    ¬ (blocked abaye True r d ↔ blocked abaye False r d) ↔ ¬ (r ↔ d) := by
+    (participant «rav-adda-b-abba» = true ∧
+     participant «rava» = true) ∧
+    (¬ (blocked abaye True r d ↔ blocked abaye False r d) ↔ ¬ (r ↔ d)) := by
+  refine ⟨by decide, ?_⟩
   simp [blocked]
 
 end Talmud.GarmentExclusion

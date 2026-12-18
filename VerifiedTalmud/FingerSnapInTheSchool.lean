@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 19b:12–13. The flag records Rav Huna’s demonstration of the finger snap. The request names a single act. -/
 namespace Talmud.FingerSnapInTheSchool
@@ -14,19 +15,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-huna» then decide ((words.drop 12).take 2 = ["רב", "הונא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yitzhak» then decide ((paragraph13.drop 10).take 2 = ["רב", "יצחק"]) else
+  false
+
 theorem textualCase (s : Bool) :
-    (inPassage «rav-yehudah-b-yechezkel» = true ∧
+    (participant «rabbi-yitzhak» = true) ∧
+    ((inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav-huna» = true ∧
      (words.drop 11).take 8 = ["מחוי", "רב", "הונא", "ואזל", "קלא", "בכולי", "בי", "רב"]) ∧
-    (heard s = true ↔ s = true) := by
+    (heard s = true ↔ s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem consequence (n : Nat) :
-    (inPassage «rav-yehudah-b-yechezkel» = true ∧
+    (participant «rabbi-yitzhak» = true) ∧
+    ((inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav-huna» = true ∧
      (words.drop 23).take 4 = ["הפג", "אחת", "על", "הרצפה"]) ∧
-    (n = 1 → n ≤ 1 ∧ 0 < n) := by
+    (n = 1 → n ≤ 1 ∧ 0 < n)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

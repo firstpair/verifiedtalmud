@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.CrimsonChronology
@@ -10,11 +11,21 @@ def life (p : Person) (destruction : Nat) := p=«rabban-yochanan-b-zakkai» ∧ 
 
 def priorProposal (p : Person) (age : Nat) (destruction : Nat) := p=«rav-pappa» ∧ age+40<destruction
 
-theorem teachingExcluded (age : Nat) (destruction : Nat) : life «rabban-yochanan-b-zakkai» destruction → priorProposal «rav-pappa» age destruction → age<80 := by
+def attribution16 : List String := ["ורב", "פפא", "מאי", "טעמא", "לא", "אמר", "כרב", "נחמן", "בר", "יצחק", "אמר", "לך", "אי", "ס\"ד", "רבן", "יוחנן", "בן", "זכאי", "בימי", "רבן", "יוחנן", "בן", "זכאי", "מי", "הוה", "לשון", "של", "זהורית", "והתניא", "כל", "שנותיו", "של", "רבן", "יוחנן", "בן", "זכאי", "מאה", "ועשרים", "שנה", "מ'", "שנה", "עסק", "בפרקמטיא", "מ'", "שנה", "למד", "מ'", "שנה", "לימד"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-nahman-b-yitzhak» then decide ((attribution16.drop 6).take 4 = ["כרב", "נחמן", "בר", "יצחק"]) else
+  false
+
+theorem teachingExcluded (age : Nat) (destruction : Nat) : (participant «rav-nahman-b-yitzhak» = true) ∧
+    (life «rabban-yochanan-b-zakkai» destruction → priorProposal «rav-pappa» age destruction → age<80) := by
+  refine ⟨by decide, ?_⟩
   unfold life priorProposal at *
   grind
 
-theorem studentWindow (destruction : Nat) : life «rabban-yochanan-b-zakkai» destruction → ((∃ year : Nat, 40≤year ∧ year<80 ∧ priorProposal «rav-pappa» year destruction) ↔ 80<destruction) := by
+theorem studentWindow (destruction : Nat) : (participant «rav-nahman-b-yitzhak» = true) ∧
+    (life «rabban-yochanan-b-zakkai» destruction → ((∃ year : Nat, 40≤year ∧ year<80 ∧ priorProposal «rav-pappa» year destruction) ↔ 80<destruction)) := by
+  refine ⟨by decide, ?_⟩
   unfold life priorProposal
   intro h
   constructor

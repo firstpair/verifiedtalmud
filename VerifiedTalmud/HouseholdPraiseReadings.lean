@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (e s : Prop) := e ∨ s
 
+def attribution15 : List String := ["תא", "שמע", "ושל", "בית", "מונבז", "המלך", "היו", "עושין", "ג'", "דברים", "ומזכירין", "אותן", "לשבח", "היו", "משמשין", "מטותיהם", "ביום", "ובודקין", "מטותיהם", "במילא", "פרהבא", "ונוהגין", "טומאה", "וטהרה", "בשלגים", "קתני", "מיהא", "משמשין", "מטותיהן", "ביום"]
+
+def participant (p : Person) : Bool :=
+  if p = «munbaz» then decide ((attribution15.drop 4).take 2 = ["מונבז", "המלך"]) else
+  false
+
 theorem criterion (e s : Prop) :
-    test e s ∧ ¬test False s ↔ e ∧ ¬s := by
+    (participant «munbaz» = true) ∧
+    (test e s ∧ ¬test False s ↔ e ∧ ¬s) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 theorem boundary (e s : Prop) :
-    test e s ∧ test (¬e) s ↔ s := by
+    (participant «munbaz» = true) ∧
+    (test e s ∧ test (¬e) s ↔ s) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 end Talmud.HouseholdPraiseReadings

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 3:2:26–27. Count each listed item once. The Rabbis read the same word as including him. Rabbi Hila then explains that each reading serves its own passage. -/
 namespace Talmud.FiveThingsLacking
@@ -14,19 +15,34 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-ila-jerusalem» then decide ((words.drop 106).take 1 = ["הִילָא."]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ina-reporting-aha» then decide ((paragraph26.drop 12).take 2 = ["רִבִּי", "אִינָא"]) else
+  if p = «rav-aha» then decide ((paragraph26.drop 15).take 2 = ["רִבִּי", "אָחָא."]) else
+  if p = «haggai» then decide ((paragraph26.drop 28).take 4 = ["עֲלוּ", "הָהָר", "וַהֲבֵאתֶם", "עֵץ"]) else
+  false
+
 theorem textualCase (fire ark urim tummim oil : Nat) :
-    (inPassage «rabbi-meir» = true ∧
+    (participant «ina-reporting-aha» = true ∧
+     participant «rav-aha» = true ∧
+     participant «haggai» = true) ∧
+    ((inPassage «rabbi-meir» = true ∧
      inPassage «rabbi-ila-jerusalem» = true ∧
      (words.drop 47).take 6 = ["אֵשׁ", "וָאָרוֹן", "וְאוּרִים", "וְתוּמִּים", "וְשֶׁמֶן", "הַקּוֹדֶשׁ."]) ∧
-    (fire = 1 → ark = 1 → urim = 1 → tummim = 1 → oil = 1 → fire + ark + urim + tummim + oil = 5) := by
+    (fire = 1 → ark = 1 → urim = 1 → tummim = 1 → oil = 1 → fire + ark + urim + tummim + oil = 5)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence  :
-    (inPassage «rabbi-meir» = true ∧
+    (participant «ina-reporting-aha» = true ∧
+     participant «rav-aha» = true ∧
+     participant «haggai» = true) ∧
+    ((inPassage «rabbi-meir» = true ∧
      inPassage «rabbi-ila-jerusalem» = true ∧
      (words.drop 75).take 3 = ["לְהוֹצִיא", "לִמְרוּבֶּה", "בְגָדִים."]) ∧
-    (excludes «rabbi-meir» = true) := by
+    (excludes «rabbi-meir» = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

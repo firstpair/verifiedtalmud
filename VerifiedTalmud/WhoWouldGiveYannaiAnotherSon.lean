@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 14b:2–5. The flags mark danger to life and that the men were powerful. Rabbi Dostai: had they killed him, who would have given his father Yannai another son like him; yielding is justified only by real danger from powerful men. The flags mark closeness to the government and horses and mules running after them. Asked whether the men were close to the kingdom and had such retinues, he answered yes, and was told he acted rightly. -/
 namespace Talmud.WhoWouldGiveYannaiAnotherSon
@@ -17,19 +18,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yose-b-kippar» then decide ((words.drop 7).take 4 = ["ר'", "יוסי", "בר", "כיפר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-achai-b-yoshiah» then decide ((paragraph3.drop 0).take 3 = ["כי", "אתו", "לגביה"]) else
+  if p = «rabbi-yannai» then decide ((paragraph4.drop 28).take 2 = ["לינאי", "אבא"]) else
+  false
+
 theorem textualCase (p : Bool) :
-    (inPassage «rabbi-dostai-b-r-yannai» = true ∧
+    (participant «rabbi-achai-b-yoshiah» = true ∧
+     participant «rabbi-yannai» = true) ∧
+    ((inPassage «rabbi-dostai-b-r-yannai» = true ∧
      inPassage «rabbi-yose-b-kippar» = true ∧
      (words.drop 72).take 10 = ["אילו", "הרגו", "את", "דוסתאי", "מי", "נתן", "לינאי", "אבא", "בר", "כמותי"]) ∧
-    (yieldWasRight true true = true ∧ yieldWasRight false p = false) := by
+    (yieldWasRight true true = true ∧ yieldWasRight false p = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 
 theorem consequence (n : Bool) :
-    (inPassage «rabbi-dostai-b-r-yannai» = true ∧
+    (participant «rabbi-achai-b-yoshiah» = true ∧
+     participant «rabbi-yannai» = true) ∧
+    ((inPassage «rabbi-dostai-b-r-yannai» = true ∧
      inPassage «rabbi-yose-b-kippar» = true ∧
      (words.drop 83).take 6 = ["בני", "אדם", "הללו", "קרובים", "למלכות", "הן"]) ∧
-    (powerfulMen true true = true ∧ powerfulMen n false = false) := by
+    (powerfulMen true true = true ∧ powerfulMen n false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases n <;> decide
 

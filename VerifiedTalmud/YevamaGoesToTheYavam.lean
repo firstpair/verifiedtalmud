@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 31b:13–15. Rabbi Ami: even from Tiberias to Tzippori, though Tiberias has the greater court. The first flag marks the yavam’s city, the second a long or downward journey. “The elders of his city shall call him”, not the elders of her city (Deuteronomy 25:8). The verse is cited by Rav Kahana, left unnamed because the catalog has not yet split the several Rav Kahanas. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 31b:13–15. Rabbi Ami: even from Tiberias to Tzippori, though Tiberias has the greater court. The first flag marks the yavam’s city, the second a long or downward journey. Rav Kahana cites Deuteronomy 25:8. The elders are those of his city. The passage leaves Kahana’s generation open. -/
 namespace Talmud.YevamaGoesToTheYavam
 open Catalog
 
@@ -12,6 +13,7 @@ abbrev hearingAt (hisCity farAway : Bool) : Bool := hisCity
 
 def inPassage (p : Person) : Bool :=
   if p = «rabbi-ammi» then decide ((words.drop 8).take 2 = ["רבי", "אמי"]) else
+  if p = «rav-kahana-unspecified-bavli» then decide ((words.drop 14).take 2 = ["רב", "כהנא"]) else
   false
 
 theorem textualCase (f : Bool) :
@@ -22,7 +24,8 @@ theorem textualCase (f : Bool) :
   cases f <;> decide
 
 theorem consequence (f h : Bool) :
-    (inPassage «rabbi-ammi» = true ∧
+    (inPassage «rav-kahana-unspecified-bavli» = true ∧
+     inPassage «rabbi-ammi» = true ∧
      (words.drop 25).take 3 = ["ולא", "זקני", "עירה"]) ∧
     (hearingAt false f = false ∧ hearingAt h false = h) := by
   refine ⟨by decide, ?_⟩

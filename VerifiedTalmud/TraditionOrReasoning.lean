@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 60a:17. A true flag marks a received tradition, a false flag reasoning. Rav Yosef’s reply declines to choose. -/
 namespace Talmud.TraditionOrReasoning
@@ -12,19 +13,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yosef-b-chiyya» then decide ((words.drop 4).take 1 = ["יוסף"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yitzhak» then decide ((words.drop 6).take 2 = ["דרבי", "יצחק"]) else
+  false
+
 theorem textualCase (a b : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «rabbi-yitzhak» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 8).take 3 = ["גמרא", "או", "סברא"]) ∧
-    (tradition a ≠ tradition b ↔ a ≠ b) := by
+    (tradition a ≠ tradition b ↔ a ≠ b)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 
 theorem consequence (t : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «rabbi-yitzhak» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      (words.drop 19).take 4 = ["גמרא", "גמור", "זמורתא", "תהא:"]) ∧
-    (tradition t = true ↔ t = true) := by
+    (tradition t = true ↔ t = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases t <;> decide
 

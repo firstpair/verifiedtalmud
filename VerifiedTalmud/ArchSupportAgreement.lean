@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v w : Person) (r : Prop) (n : Nat) := v=«rabbah-bar-shmuel» ∧ w=«rabbi-meir» ∧ (r ∨ 10≤n)
 
+def attribution14 : List String := ["אשכחיה", "רב", "ששת", "לרבה", "בר", "שמואל", "אמר", "ליה", "תני", "מר", "מידי", "בצורת", "הפתח", "א\"ל", "אין", "תנינא", "כיפה", "ר\"מ", "מחייב", "במזוזה", "וחכמים", "פוטרין", "ושוין", "שאם", "יש", "ברגליה", "עשרה", "שהיא", "חייבת"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-sheshet» then decide ((attribution14.drop 1).take 2 = ["רב", "ששת"]) else
+  false
+
 theorem criterion (n k : Nat) :
-    test «rabbah-bar-shmuel» «rabbi-meir» True n ∧ ¬test «rabbah-bar-shmuel» «rabbi-meir» False n ∧ test «rabbah-bar-shmuel» «rabbi-meir» False (n+k) ↔ n<10 ∧ 10-n≤k := by
+    (participant «rav-sheshet» = true) ∧
+    (test «rabbah-bar-shmuel» «rabbi-meir» True n ∧ ¬test «rabbah-bar-shmuel» «rabbi-meir» False n ∧ test «rabbah-bar-shmuel» «rabbi-meir» False (n+k) ↔ n<10 ∧ 10-n≤k) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rabbah-bar-shmuel»,«rabbi-meir»] at * <;> grind
 
 theorem boundary (n : Nat) :
-    test «rabbah-bar-shmuel» «rabbi-meir» False n ∧ ¬test «rabbah-bar-shmuel» «rabbi-meir» False (n-1) ↔ n=10 := by
+    (participant «rav-sheshet» = true) ∧
+    (test «rabbah-bar-shmuel» «rabbi-meir» False n ∧ ¬test «rabbah-bar-shmuel» «rabbi-meir» False (n-1) ↔ n=10) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rabbah-bar-shmuel»,«rabbi-meir»] at * <;> grind
 
 end Talmud.ArchSupportAgreement

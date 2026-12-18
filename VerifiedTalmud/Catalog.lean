@@ -407,7 +407,6 @@ def «jonathan-b-johanan-the-lion-from-kefar-shihla» : Person := ⟨"jonathan-b
 def «joseph» : Person := ⟨"joseph"⟩
 def «joseph-the-priest» : Person := ⟨"joseph-the-priest"⟩
 def «joshua» : Person := ⟨"joshua"⟩
-def «joshua-b-yehosadaq» : Person := ⟨"joshua-b-yehosadaq"⟩
 def «joshua-b-zeruz» : Person := ⟨"joshua-b-zeruz"⟩
 def «joshua-b-zeruz-b-rebbi-mers-father-in-law» : Person := ⟨"joshua-b-zeruz-b-rebbi-mers-father-in-law"⟩
 def «joshua-the-high-priest» : Person := ⟨"joshua-the-high-priest"⟩

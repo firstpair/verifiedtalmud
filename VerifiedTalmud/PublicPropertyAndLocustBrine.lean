@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 10:5:6–7. A true flag marks something belonging to the public. Rabbi Yaakov bar Zavdi then reports a question about this answer. True asks about making food susceptible and false about imparting impurity. The value says whether the brine has that effect. -/
 namespace Talmud.PublicPropertyAndLocustBrine
@@ -17,23 +18,35 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-tzadok-(i)» then decide ((words.drop 41).take 1 = ["צָדוֹק"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yitzhak» then decide ((paragraph6.drop 24).take 2 = ["רִבִּי", "יִצְחָק"]) else
+  if p = «caius-lycus-terumot» then decide ((paragraph6.drop 30).take 2 = ["גַיֻיס", "לוּקֹס"]) else
+  false
+
 theorem textualCase (p : Bool) :
-    (inPassage «rabbi-haggai» = true ∧
+    (participant «rabbi-yitzhak» = true ∧
+     participant «caius-lycus-terumot» = true) ∧
+    ((inPassage «rabbi-haggai» = true ∧
      inPassage «rebbi-abba-b-zavida» = true ∧
      inPassage «rabbi-yaakov-b-zavdi» = true ∧
      inPassage «rabbi-tzadok-(i)» = true ∧
      (words.drop 14).take 5 = ["דָּבָר", "שֶׁל", "רַבִּים", "אֵינוֹ", "נֶאֱסָר."]) ∧
-    (prohibited p = false ↔ p = true) := by
+    (prohibited p = false ↔ p = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 
 theorem consequence (q : Bool) :
-    (inPassage «rabbi-haggai» = true ∧
+    (participant «rabbi-yitzhak» = true ∧
+     participant «caius-lycus-terumot» = true) ∧
+    ((inPassage «rabbi-haggai» = true ∧
      inPassage «rebbi-abba-b-zavida» = true ∧
      inPassage «rabbi-yaakov-b-zavdi» = true ∧
      inPassage «rabbi-tzadok-(i)» = true ∧
      (words.drop 50).take 8 = ["טָהוֹר", "מִלְּהַכְשִׁיר.", "הָא", "לְטַמֵּא", "אֲפִילוּ", "כָּל", "שֶׁהוּא", "מְטַמֵּא."]) ∧
-    (brine q = false ↔ q = true) := by
+    (brine q = false ↔ q = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases q <;> decide
 

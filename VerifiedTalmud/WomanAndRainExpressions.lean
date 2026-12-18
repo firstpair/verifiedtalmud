@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 8b:1–3. It must be written of both. Count closing up, giving birth and remembering. The verse for remembering names Sarah. -/
 namespace Talmud.WomanAndRainExpressions
@@ -14,17 +15,26 @@ def inPassage (p : Person) : Bool :=
   if p = «sarah» then decide ((words.drop 65).take 1 = ["שרה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «isaiah» then decide ((paragraph2.drop 20).take 3 = ["(ישעיהו", "נה,", "י)"]) else
+  false
+
 theorem textualCase (w r : Bool) :
-    (inPassage «sarah» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «sarah» = true ∧
      (words.drop 0).take 3 = ["נאמרה", "עצירה", "באשה"]) ∧
-    (shared w r = true ↔ w = true ∧ r = true) := by
+    (shared w r = true ↔ w = true ∧ r = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> cases r <;> decide
 
 theorem consequence (c b r : Nat) :
-    (inPassage «sarah» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «sarah» = true ∧
      (words.drop 49).take 6 = ["נאמר", "פקידה", "באשה", "ונאמר", "פקידה", "בגשמים"]) ∧
-    (c = 1 → b = 1 → r = 1 → c + b + r = 3) := by
+    (c = 1 → b = 1 → r = 1 → c + b + r = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

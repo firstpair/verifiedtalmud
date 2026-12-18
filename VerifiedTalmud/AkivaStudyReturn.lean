@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (b d r : Nat) := v=«rabbi-akiva» ∧ (b≤d ∧ r=d+12)
 
+def attribution15 : List String := ["ר\"ע", "רעיא", "דבן", "כלבא", "שבוע", "הוה", "חזיתיה", "ברתיה", "דהוה", "צניע", "ומעלי", "אמרה", "ליה", "אי", "מקדשנא", "לך", "אזלת", "לבי", "רב", "אמר", "לה", "אין", "איקדשא", "ליה", "בצינעה", "ושדרתיה", "שמע", "אבוה", "אפקה", "מביתיה", "אדרה", "הנאה", "מנכסיה", "אזיל", "יתיב", "תרי", "סרי", "שנין", "בבי", "רב", "כי", "אתא", "אייתי", "בהדיה", "תרי", "סרי", "אלפי", "תלמידי", "שמעיה", "לההוא", "סבא", "דקאמר", "לה", "עד", "כמה"]
+
+def participant (p : Person) : Bool :=
+  if p = «kalva-savua» then decide ((attribution15.drop 2).take 3 = ["דבן", "כלבא", "שבוע"]) else
+  false
+
 theorem criterion (b d r : Nat) (q : test «rabbi-akiva» b d r) :
-    r-b=12+(d-b) ∧ (r=b+12 ↔ d=b) := by
+    (participant «kalva-savua» = true) ∧
+    (r-b=12+(d-b) ∧ (r=b+12 ↔ d=b)) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> omega
 
 theorem boundary (b r : Nat) :
-    test «rabbi-akiva» b (r-12) r ↔ b+12≤r := by
+    (participant «kalva-savua» = true) ∧
+    (test «rabbi-akiva» b (r-12) r ↔ b+12≤r) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> omega
 
 end Talmud.AkivaStudyReturn

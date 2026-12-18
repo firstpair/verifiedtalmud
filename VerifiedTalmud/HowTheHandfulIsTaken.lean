@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 11a:4–7. The first flag marks a pebble inside the handful and the second that it lies at the side. Rabbi Yirmeya answers that it is at the side. The first flag marks a full hand and the second wiping it level. Abaye explains to Rava that the baraita naming the fingers teaches levelling with the little finger so that it is neither short nor over. -/
 namespace Talmud.HowTheHandfulIsTaken
@@ -17,19 +18,28 @@ def inPassage (p : Person) : Bool :=
   if p = «abaye» then decide ((words.drop 20).take 4 = ["אמר", "ליה", "אביי", "לרבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rava» then decide ((paragraph5.drop 3).take 2 = ["לרבא", "כיצד"]) else
+  false
+
 theorem textualCase (p : Bool) :
-    (inPassage «rabbi-yirmeyah» = true ∧
+    (participant «rava» = true) ∧
+    ((inPassage «rabbi-yirmeyah» = true ∧
      inPassage «abaye» = true ∧
      (words.drop 12).take 4 = ["ותיפוק", "ליה", "משום", "חציצה"]) ∧
-    (interposes true false = true ∧ interposes p true = false) := by
+    (interposes true false = true ∧ interposes p true = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 
 theorem consequence (l : Bool) :
-    (inPassage «rabbi-yirmeyah» = true ∧
+    (participant «rava» = true) ∧
+    ((inPassage «rabbi-yirmeyah» = true ∧
      inPassage «abaye» = true ∧
      (words.drop 41).take 2 = ["אלא", "להשוות"]) ∧
-    (validHandful true l = l ∧ validHandful false l = false) := by
+    (validHandful true l = l ∧ validHandful false l = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases l <;> decide
 

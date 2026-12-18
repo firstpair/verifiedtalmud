@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 10a:2–5. Rest (Shiloh) is likened to inheritance (Jerusalem): after each there is permission for private altars, on the view that the first sanctity did not consecrate for the future. The flags mark Shiloh and a permanent first sanctity. Rav Mari cited the mishna: after the sanctity of Jerusalem there is no permission for private altars. Only for Jerusalem with permanent sanctity is there no permission. -/
 namespace Talmud.SacrificeInTheTempleOfOnias
@@ -17,21 +18,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-mari-b-rachel» then decide ((words.drop 80).take 2 = ["רב", "מרי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «חוניו» then decide ((paragraph2.drop 5).take 2 = ["בבית", "חוניו"]) else
+  false
+
 theorem textualCase (p : Bool) :
-    (inPassage «rabbi-yitzhak» = true ∧
+    (participant «חוניו» = true) ∧
+    ((inPassage «rabbi-yitzhak» = true ∧
      inPassage «rava» = true ∧
      inPassage «rav-mari-b-rachel» = true ∧
      (words.drop 48).take 10 = ["מה", "מנוחה", "יש", "אחריה", "היתר", "אף", "נחלה", "יש", "אחריה", "היתר"]) ∧
-    (bamotAfter false false = true ∧ bamotAfter true p = true) := by
+    (bamotAfter false false = true ∧ bamotAfter true p = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 
 theorem consequence (s p : Bool) :
-    (inPassage «rabbi-yitzhak» = true ∧
+    (participant «חוניו» = true) ∧
+    ((inPassage «rabbi-yitzhak» = true ∧
      inPassage «rava» = true ∧
      inPassage «rav-mari-b-rachel» = true ∧
      (words.drop 87).take 5 = ["קדושת", "ירושלים", "אין", "אחריה", "היתר"]) ∧
-    (bamotAfter false true = false ∧ (bamotAfter s p = false ↔ s = false ∧ p = true)) := by
+    (bamotAfter false true = false ∧ (bamotAfter s p = false ↔ s = false ∧ p = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> cases p <;> decide
 

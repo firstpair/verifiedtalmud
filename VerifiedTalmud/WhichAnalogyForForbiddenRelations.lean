@@ -1,6 +1,6 @@
 import VerifiedTalmud.Catalog
 import VerifiedTalmud.CatalogAdditions
-/-! 8a:6–8. The flag marks the stringent analogy, to a wife’s sister, over the lenient one, to a brother’s wife. Ravina, whom he addresses, and the author of the analogy, given as Rabbi Yona or Rav Huna son of Rav Yehoshua, are not modeled. The numbers count the prohibitions in the source case and in the case derived. -/
+/-! 8a:6–8. The flag marks the stringent analogy, to a wife’s sister, over the lenient one, to a brother’s wife. The numbers count the prohibitions in the source case and in the case derived. -/
 namespace Talmud.WhichAnalogyForForbiddenRelations
 open Catalog
 
@@ -16,17 +16,32 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-aha-of-difti» then decide ((words.drop 49).take 3 = ["רב", "אחא", "מדפתי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yonah» then decide ((paragraph6.drop 8).take 2 = ["רבי", "יונה"]) else
+  if p = «rav-huna-b-r-yehoshua» then decide ((paragraph6.drop 11).take 5 = ["רב", "הונא", "בריה", "דרב", "יהושע"]) else
+  if p = «ravina-(i)» then decide ((paragraph7.drop 5).take 1 = ["לרבינא"]) else
+  false
+
 theorem textualCase (s : Bool) :
-    (inPassage «rav-aha-of-difti» = true ∧
+    (participant «rabbi-yonah» = true ∧
+     participant «rav-huna-b-r-yehoshua» = true ∧
+     participant «ravina-(i)» = true) ∧
+    ((inPassage «rav-aha-of-difti» = true ∧
      (words.drop 64).take 5 = ["מאי", "חזית", "דאקשת", "לאחות", "אשה"]) ∧
-    (chosen s = true ↔ s = true) := by
+    (chosen s = true ↔ s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem consequence  :
-    (inPassage «rav-aha-of-difti» = true ∧
+    (participant «rabbi-yonah» = true ∧
+     participant «rav-huna-b-r-yehoshua» = true ∧
+     participant «ravina-(i)» = true) ∧
+    ((inPassage «rav-aha-of-difti» = true ∧
      (words.drop 93).take 4 = ["ותרי", "מחדא", "לא", "ילפינן"]) ∧
-    (derivable 2 2 = true ∧ derivable 1 2 = false) := by
+    (derivable 2 2 = true ∧ derivable 1 2 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

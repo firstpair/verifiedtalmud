@@ -16,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-dimi» then decide ((words.drop 18).take 1 = ["דימי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-shabbetai» then decide ((paragraph8.drop 4).take 2 = ["א\"ר", "שבתי"]) else
+  false
+
 theorem textualCase (s f : Bool) :
-    (inPassage «rabbi-kruspedai» = true ∧
+    (participant «rabbi-shabbetai» = true) ∧
+    ((inPassage «rabbi-kruspedai» = true ∧
      inPassage «rav-dimi» = true ∧
      (words.drop 22).take 5 = ["בן", "ולא", "הראוי", "לקרותו", "אב"]) ∧
-    (liable s f = true ↔ s = true ∧ f = false) := by
+    (liable s f = true ↔ s = true ∧ f = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> cases f <;> decide
 
 theorem consequence (m : Nat) :
-    (inPassage «rabbi-kruspedai» = true ∧
+    (participant «rabbi-shabbetai» = true) ∧
+    ((inPassage «rabbi-kruspedai» = true ∧
      inPassage «rav-dimi» = true ∧
      (words.drop 33).take 8 = ["כל", "ימיו", "של", "בן", "סורר", "ומורה", "אינן", "אלא"]) ∧
-    (window m → window (m+1) ∨ m = 3) := by
+    (window m → window (m+1) ∨ m = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold window
   omega

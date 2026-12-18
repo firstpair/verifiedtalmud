@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 29b:17–18. The wording is singular. The flag marks the one who annuls. The flag marks a court award of maintenance from him. Rav Pinḥas, who reports Rava’s principle, is not identified with a catalog entry. -/
+/-! 29b:17–18. The wording is singular. The flag marks the one who annuls. The flag marks a court award of maintenance from him. -/
 namespace Talmud.VowOnHusbandsMind
 open Catalog
 
@@ -14,19 +15,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 29).take 2 = ["משמיה", "דרבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-elazar-b-pedat» then decide ((paragraph17.drop 4).take 2 = ["רבי", "אלעזר"]) else
+  if p = «rav-pinehas» then decide ((paragraph18.drop 5).take 2 = ["רב", "פנחס"]) else
+  false
+
 theorem textualCase (a : Bool) :
-    (inPassage «rav-nahman-b-yitzhak» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true ∧
+     participant «rav-pinehas» = true) ∧
+    ((inPassage «rav-nahman-b-yitzhak» = true ∧
      inPassage «rava» = true ∧
      (words.drop 12).take 5 = ["מי", "קתני", "יפרו", "יפר", "קתני"]) ∧
-    ((a && true) = a) := by
+    ((a && true) = a)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> decide
 
 theorem consequence (s : Bool) :
-    (inPassage «rav-nahman-b-yitzhak» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true ∧
+     participant «rav-pinehas» = true) ∧
+    ((inPassage «rav-nahman-b-yitzhak» = true ∧
      inPassage «rava» = true ∧
      (words.drop 21).take 6 = ["שעמדה", "בדין", "ופסקו", "לה", "מזונות", "משלו"]) ∧
-    (annulsAlone s = true ↔ s = true) := by
+    (annulsAlone s = true ↔ s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 

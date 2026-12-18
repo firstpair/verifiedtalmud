@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 57b:14–16. Count the six items and their six scriptural introductions in the omen list. This is a textual count only. The recovery list has one alternative and the relapse list two. Counting introductions keeps the reported variants separate. -/
 namespace Talmud.ThreeListsAndTheirAlternativeEndings
@@ -11,19 +12,31 @@ def words : List String := paragraph14 ++ paragraph15 ++ paragraph16
 abbrev alternatives144 (p : List String) := (p.filter (· == "וי\"א")).length
 abbrev initial144 := (paragraph14.drop 7).take 6
 
+
+def participant (p : Person) : Bool :=
+  if p = «book-of-job» then decide ((paragraph14.drop 15).take 2 = ["(איוב", "מא,"]) else
+  if p = «isaiah» then decide ((paragraph14.drop 32).take 2 = ["(ישעיהו", "נא,"]) else
+  false
+
 theorem textualCase  :
-    ((words.drop 0).take 5 = ["ששה", "דברים", "סימן", "יפה", "לחולה"] ∧
+    (participant «book-of-job» = true ∧
+     participant «isaiah» = true) ∧
+    (((words.drop 0).take 5 = ["ששה", "דברים", "סימן", "יפה", "לחולה"] ∧
      (words.drop 7).take 6 = ["עטוש", "זיעה", "שלשול", "קרי", "ושינה", "וחלום"]) ∧
-    (initial144.length = 6 ∧ (paragraph14.filter (· == "דכתיב")).length = 6) := by
+    (initial144.length = 6 ∧ (paragraph14.filter (· == "דכתיב")).length = 6)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    ((words.drop 66).take 5 = ["ששה", "דברים", "מרפאין", "את", "החולה"] ∧
+    (participant «book-of-job» = true ∧
+     participant «isaiah» = true) ∧
+    (((words.drop 66).take 5 = ["ששה", "דברים", "מרפאין", "את", "החולה"] ∧
      (words.drop 84).take 4 = ["וי\"א", "אף", "דגים", "קטנים"] ∧
      (words.drop 99).take 6 = ["עשרה", "דברים", "מחזירין", "את", "החולה", "לחליו"] ∧
      (words.drop 125).take 6 = ["וי\"א", "אף", "אגוזים", "וי\"א", "אף", "קשואים"]) ∧
-    (alternatives144 paragraph14 = 0 ∧ alternatives144 paragraph15 = 1 ∧ alternatives144 paragraph16 = 2) := by
+    (alternatives144 paragraph14 = 0 ∧ alternatives144 paragraph15 = 1 ∧ alternatives144 paragraph16 = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

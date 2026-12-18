@@ -69,17 +69,17 @@ theorem first_one (p : Option Person) (day : Nat) :
     have : n = 1 := by omega
     subst n; simpa [date,ordinary]
 
--- None denotes Rabbi Asi without assigning either of the two Rav Assi keys.
+-- Rabbi Asi is named at Taanit 18b:11.
 def begun (speaker : Option Person) (policy : Option Person) (day : Nat) :=
   (speaker = some «rav-aha» ∧ completed policy day 3) ∨
-  (speaker = none ∧ completed policy day 1)
+  (speaker = some «rabbi-assi» ∧ completed policy day 1)
 
 theorem early_holiday (p : Option Person) (d : Nat) :
-    (begun none p d ∧ ¬ begun (some «rav-aha») p d) ↔ 1 ≤ d ∧ d ≤ 7 := by
-  simp [begun,first_three,first_one]; omega
+    (begun (some «rabbi-assi») p d ∧ ¬ begun (some «rav-aha») p d) ↔ 1 ≤ d ∧ d ≤ 7 := by
+  simp [begun,first_three,first_one,show «rabbi-assi» ≠ «rav-aha» by decide,show «rav-aha» ≠ «rabbi-assi» by decide]; omega
 
 theorem scheduled_only (p : Option Person) (n : Nat) (h : FastDuties.active n) :
-    (begun none p (date p n) ∧ ¬ begun (some «rav-aha») p (date p n)) ↔
+    (begun (some «rabbi-assi») p (date p n) ∧ ¬ begun (some «rav-aha») p (date p n)) ↔
       n = 2 ∨ n = 3 := by
   rw [early_holiday]
   unfold FastDuties.active at h

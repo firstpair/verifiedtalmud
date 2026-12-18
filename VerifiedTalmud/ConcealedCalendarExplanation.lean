@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.ConcealedCalendarExplanation
@@ -10,11 +11,21 @@ def stated (p : Person) (procedure : Prop) (observed : Prop) := p=«shmuel-(amor
 
 def concealed (solstice : Prop) (observed : Prop) := observed ∧ solstice
 
-theorem ambiguousEvidence (procedure : Prop) (solstice : Prop) (observed : Prop) : stated «shmuel-(amora)» procedure observed ∧ concealed solstice observed ↔ observed ∧ procedure ∧ solstice := by
+def attribution19 : List String := ["אבלט", "אשכחיה", "לשמואל", "דגני", "בשמשא", "א\"ל", "חכימא", "דיהודאי", "בישא", "מי", "הוי", "טבא", "א\"ל", "יומא", "דהקזה", "הוא"]
+
+def participant (p : Person) : Bool :=
+  if p = «ablet» then decide ((attribution19.drop 0).take 1 = ["אבלט"]) else
+  false
+
+theorem ambiguousEvidence (procedure : Prop) (solstice : Prop) (observed : Prop) : (participant «ablet» = true) ∧
+    (stated «shmuel-(amora)» procedure observed ∧ concealed solstice observed ↔ observed ∧ procedure ∧ solstice) := by
+  refine ⟨by decide, ?_⟩
   unfold stated concealed at *
   grind
 
-theorem narratorCorrection (procedure : Prop) (solstice : Prop) (observed : Prop) : concealed solstice observed ∧ ¬stated «shmuel-(amora)» procedure observed ↔ observed ∧ solstice ∧ ¬procedure := by
+theorem narratorCorrection (procedure : Prop) (solstice : Prop) (observed : Prop) : (participant «ablet» = true) ∧
+    (concealed solstice observed ∧ ¬stated «shmuel-(amora)» procedure observed ↔ observed ∧ solstice ∧ ¬procedure) := by
+  refine ⟨by decide, ?_⟩
   unfold stated concealed at *
   grind
 

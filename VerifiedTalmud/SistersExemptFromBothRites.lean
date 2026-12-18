@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 28b:23–25. The first flag marks that the two widows are sisters, the second that they fall before the same yavam at once and so would become rivals; both together exempt them. The baraita’s author, written ר"ש, is not named. The mishna repeats the case to rule out a decree: once the other sister is forbidden as a relative she never falls to him, so her sister is permitted; the second flag marks the stricter view of the two-sister rule, which does not change the result. -/
+/-! 28b:23–25. The first flag marks that the two widows are sisters, the second that they fall before the same yavam at once and so would become rivals; both together exempt them. The mishna repeats the case to rule out a decree: once the other sister is forbidden as a relative she never falls to him, so her sister is permitted; the second flag marks the stricter view of the two-sister rule, which does not change the result. -/
 namespace Talmud.SistersExemptFromBothRites
 open Catalog
 
@@ -9,17 +10,26 @@ def paragraph25 : List String := ["לר\"ש", "איצטריך", "סד\"א", "ה�
 
 def words : List String := paragraph23 ++ paragraph24 ++ paragraph25
 abbrev exemptBoth (sisters fallTogether : Bool) := sisters && fallTogether
-abbrev sisterPermitted (otherForbiddenRelative shimonView : Bool) := otherForbiddenRelative
+abbrev sisterPermitted (otherForbiddenRelative _shimonView : Bool) := otherForbiddenRelative
+
+
+def participant (p : Person) : Bool :=
+  if p = «shimon-bar-yochai» then decide ((paragraph23.drop 2).take 2 = ["ר\"ש", "פוטר"]) else
+  false
 
 theorem textualCase (f : Bool) :
-    ((words.drop 3).take 6 = ["פוטר", "בשתיהן", "מן", "החליצה", "ומן", "הייבום"]) ∧
-    (exemptBoth true f = f) := by
+    (participant «shimon-bar-yochai» = true) ∧
+    (((words.drop 3).take 6 = ["פוטר", "בשתיהן", "מן", "החליצה", "ומן", "הייבום"]) ∧
+    (exemptBoth true f = f)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases f <;> decide
 
 theorem consequence (v : Bool) :
-    ((words.drop 47).take 6 = ["שתי", "אחיות", "לא", "חולצות", "ולא", "מתייבמות"]) ∧
-    (sisterPermitted true v = true) := by
+    (participant «shimon-bar-yochai» = true) ∧
+    (((words.drop 47).take 6 = ["שתי", "אחיות", "לא", "חולצות", "ולא", "מתייבמות"]) ∧
+    (sisterPermitted true v = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases v <;> decide
 

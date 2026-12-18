@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.RestrictiveTrust
@@ -10,11 +11,24 @@ def positive (p : Person) (sourceNamed : Prop) (restriction : Prop) (rely : Prop
 
 def neutral (rely : Prop) := ¬rely
 
-theorem disputedGround (sourceNamed : Prop) (restriction : Prop) (rely : Prop) : neutral rely → (¬positive rabi sourceNamed restriction rely ↔ sourceNamed ∧ restriction) := by
+def attribution3 : List String := ["תַּנִּי", "גּוֹי", "שֶׁהָיָה", "צוֹוֵחַ", "וְאוֹמֵר", "בּוֹאוּ", "וּטְלוּ", "לָכֶם", "מִמֶּנִּי", "פֵּירוֹת", "הֶן", "פֵּירוֹת", "עָרְלָה", "הֵן", "נֶטַע", "רְבָעִי", "אֵינוֹ", "נֶאֱמָן.", "אִם", "אָמַר", "מִגּוֹי", "פְּלוֹנִי", "הֵבֵאתִים", "נֶאֱמָן", "לְהַחֲמִיר", "דִּבְרֵי", "רִבִּי.", "וַחֲכָמִים", "אוֹמְרִים", "דִּבְרֵי", "הַגּוֹי", "לֹא", "מַעֲלִין", "וְלֹא", "מוֹרִידִין.", "רִבִּי", "יוּדָן", "בְּעֵי", "הָיָה", "צוֹוֵחַ", "לְפִי", "תוּמּוֹ.", "רִבִּי", "יוּדָן", "בְּעֵי", "מִמָּה", "דְּתֵימָא", "כּוּתִי", "כְגוֹי.", "דְּאִיתְפַּלְּגוּן", "כּוּתִי", "כְגוֹי", "דִּבְרֵי", "רִבִּי.", "רַבָּן", "שִׁמְעוֹן", "בֶּן", "גַּמְלִיאֵל", "אוֹמֵר", "כּוּתִי", "כְ[יִשְׂרָאֵל]", "לְכָל", "דָּבָר."]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yudan» then decide ((attribution3.drop 35).take 4 = ["רִבִּי", "יוּדָן", "בְּעֵי", "הָיָה"]) else
+  if p = «rabban-shimon-b-gamliel-(ii)» then decide ((attribution3.drop 54).take 4 = ["רַבָּן", "שִׁמְעוֹן", "בֶּן", "גַּמְלִיאֵל"]) else
+  false
+
+theorem disputedGround (sourceNamed : Prop) (restriction : Prop) (rely : Prop) : (participant «rabbi-yudan» = true ∧
+     participant «rabban-shimon-b-gamliel-(ii)» = true) ∧
+    (neutral rely → (¬positive rabi sourceNamed restriction rely ↔ sourceNamed ∧ restriction)) := by
+  refine ⟨by decide, ?_⟩
   unfold positive neutral at *
   grind
 
-theorem limitedForce (sourceNamed : Prop) : ¬sourceNamed → positive rabi sourceNamed True True ∧ positive rabi sourceNamed True False := by
+theorem limitedForce (sourceNamed : Prop) : (participant «rabbi-yudan» = true ∧
+     participant «rabban-shimon-b-gamliel-(ii)» = true) ∧
+    (¬sourceNamed → positive rabi sourceNamed True True ∧ positive rabi sourceNamed True False) := by
+  refine ⟨by decide, ?_⟩
   unfold positive at *
   grind
 

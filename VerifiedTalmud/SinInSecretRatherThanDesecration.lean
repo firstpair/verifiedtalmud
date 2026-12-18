@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 40a:16. The first flag marks a transgression in private, the second a public desecration of God’s name. Of the two, the private transgression is preferable; neither is permitted. Plain Rabbi Ḥanina is taken as Rabbi Ḥanina bar Ḥama. The first flag marks idol worship, which the verse states sarcastically, the second profaning God’s holy name, which it forbids outright. The warning attaches to the second flag whatever the first. -/
 namespace Talmud.SinInSecretRatherThanDesecration
@@ -13,19 +14,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-chanina-b-chama» then decide ((words.drop 3).take 3 = ["משום", "רבי", "חנינא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ezekiel» then decide ((words.drop 18).take 1 = ["(יחזקאל"]) else
+  false
+
 theorem textualCase (s : Bool) :
-    (inPassage «rabbi-abahu» = true ∧
+    (participant «ezekiel» = true) ∧
+    ((inPassage «rabbi-abahu» = true ∧
      inPassage «rabbi-chanina-b-chama» = true ∧
      (words.drop 6).take 11 = ["נוח", "לו", "לאדם", "שיעבור", "עבירה", "בסתר", "ואל", "יחלל", "שם", "שמים", "בפרהסיא"]) ∧
-    (preferable true false = true ∧ preferable s true = false ∧ preferable false false = false) := by
+    (preferable true false = true ∧ preferable s true = false ∧ preferable false false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem consequence (i : Bool) :
-    (inPassage «rabbi-abahu» = true ∧
+    (participant «ezekiel» = true) ∧
+    ((inPassage «rabbi-abahu» = true ∧
      inPassage «rabbi-chanina-b-chama» = true ∧
      (words.drop 36).take 5 = ["ואת", "שם", "קדשי", "לא", "תחללו"]) ∧
-    (verseWarnsAgainst i true = true ∧ verseWarnsAgainst i false = false) := by
+    (verseWarnsAgainst i true = true ∧ verseWarnsAgainst i false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases i <;> decide
 

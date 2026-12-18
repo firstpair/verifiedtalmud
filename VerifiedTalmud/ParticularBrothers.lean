@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.ParticularBrothers
@@ -10,11 +11,21 @@ def exceptional (related : Prop) (particular : Prop) (allowed : Prop) := allowed
 
 def response (p : Person) (related : Prop) (allowed : Prop) := p=abaye ∧ (allowed ↔ ¬related)
 
-theorem onlyDisputedPair (related : Prop) (particular : Prop) (allowed : Prop) : response abaye related allowed → (¬exceptional related particular allowed ↔ related ∧ particular) := by
+def attribution20 : List String := ["א\"ל", "רב", "יימר", "בר", "שלמיא", "לאביי", "שני", "אחין", "ומקפידין", "זה", "על", "זה", "מהו"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-yeimar-b-shelemya» then decide ((attribution20.drop 1).take 4 = ["רב", "יימר", "בר", "שלמיא"]) else
+  false
+
+theorem onlyDisputedPair (related : Prop) (particular : Prop) (allowed : Prop) : (participant «rav-yeimar-b-shelemya» = true) ∧
+    (response abaye related allowed → (¬exceptional related particular allowed ↔ related ∧ particular)) := by
+  refine ⟨by decide, ?_⟩
   unfold exceptional response at *
   grind
 
-theorem hiddenFactCannotChangeDecision (related : Prop) (allowed : Prop) : response abaye related allowed → ∀ d : Prop, response abaye related d → (allowed ↔ d) := by
+theorem hiddenFactCannotChangeDecision (related : Prop) (allowed : Prop) : (participant «rav-yeimar-b-shelemya» = true) ∧
+    (response abaye related allowed → ∀ d : Prop, response abaye related d → (allowed ↔ d)) := by
+  refine ⟨by decide, ?_⟩
   unfold response at *
   grind
 

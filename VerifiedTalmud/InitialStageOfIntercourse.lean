@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 55b:15–17. Stages are numbered 1 for external contact (a kiss), 2 for insertion of the corona and 3 for complete intercourse. Rabbi Yoḥanan calls everything from the kiss to the insertion of the corona the initial stage. Complete intercourse is literal completion, stage 3, which therefore never coincides with the initial stage. -/
 namespace Talmud.InitialStageOfIntercourse
@@ -17,22 +18,34 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-shmuel-b-yehudah» then decide ((words.drop 29).take 4 = ["רב", "שמואל", "בר", "יהודה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbah-bar-bar-chanah» then decide ((paragraph15.drop 9).take 4 = ["אדרבה", "בר", "בר", "חנה"]) else
+  if p = «shmuel-(amora)» then decide ((paragraph15.drop 15).take 1 = ["אדשמואל"]) else
+  false
+
 theorem textualCase (s : Nat) :
-    (inPassage «ravin» = true ∧
+    (participant «rabbah-bar-bar-chanah» = true ∧
+     participant «shmuel-(amora)» = true) ∧
+    ((inPassage «ravin» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav-shmuel-b-yehudah» = true ∧
      (words.drop 20).take 7 = ["מנשיקה", "ועד", "הכנסת", "עטרה", "העראה", "קרי", "לה"]) ∧
-    (isInitial s ↔ s = 1 ∨ s = 2) := by
+    (isInitial s ↔ s = 1 ∨ s = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold isInitial
   omega
 
 theorem consequence (s : Nat) :
-    (inPassage «ravin» = true ∧
+    (participant «rabbah-bar-bar-chanah» = true ∧
+     participant «shmuel-(amora)» = true) ∧
+    ((inPassage «ravin» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav-shmuel-b-yehudah» = true ∧
      (words.drop 39).take 5 = ["גמר", "ביאה", "גמר", "ביאה", "ממש"]) ∧
-    (¬ (isInitial s ∧ isComplete s)) := by
+    (¬ (isInitial s ∧ isComplete s))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold isInitial isComplete
   omega

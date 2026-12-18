@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 5:4:2–3. The count of eight is from the text. Holding two at a time is an assumption of the model. Both became lame after demonstrating before Rabbi. The record marks the one who was healed. -/
 namespace Talmud.TorchesAndBowing
@@ -17,25 +18,34 @@ def inPassage (p : Person) : Bool :=
   if p = «levi-b-sisi» then decide ((words.drop 152).take 3 = ["לֵוִי", "בַּר", "סִיסִי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ben-yehotzadak-leaps» then decide ((paragraph3.drop 0).take 2 = ["בֶּן", "יְהוֹצָדָק"]) else
+  false
+
 theorem textualCase (total held : Nat) :
-    (inPassage «hillel» = true ∧
+    (participant «ben-yehotzadak-leaps» = true) ∧
+    ((inPassage «hillel» = true ∧
      inPassage «rabban-shimon-b-gamliel» = true ∧
      inPassage «rabbi-chiyya» = true ∧
      inPassage «rabi» = true ∧
      inPassage «levi-b-sisi» = true ∧
      (words.drop 113).take 5 = ["שֶׁהָיָה", "מְרַקֵּד", "בִּשְׁמוֹנֶה", "אֲבוּקוֹת", "שֶׁלְזָהָב"]) ∧
-    (total = 8 → held = 2 → total - held = 6) := by
+    (total = 8 → held = 2 → total - held = 6)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence  :
-    (inPassage «hillel» = true ∧
+    (participant «ben-yehotzadak-leaps» = true) ∧
+    ((inPassage «hillel» = true ∧
      inPassage «rabban-shimon-b-gamliel» = true ∧
      inPassage «rabbi-chiyya» = true ∧
      inPassage «rabi» = true ∧
      inPassage «levi-b-sisi» = true ∧
      (words.drop 146).take 6 = ["הֶרְאָה", "כְרִיעָה", "לִפְנֵי", "רִבִּי", "[וְנִפְסַח]", "וְנִתְרַפֵּא."]) ∧
-    (healed «rabbi-chiyya» = true ∧ healed «levi-b-sisi» = false) := by
+    (healed «rabbi-chiyya» = true ∧ healed «levi-b-sisi» = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

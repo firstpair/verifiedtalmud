@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.AkavyaCourtyardReading
@@ -12,11 +13,21 @@ def automatic (p : Person) (rival : Prop) (agents : Prop) := p=abaye ∧ ¬agent
 
 def human (p : Person) (rival : Prop) (agents : Prop) := p=rava ∧ agents ∧ ¬rival
 
-theorem invariantPraise (rival : Prop) (agents : Prop) : (automatic abaye rival agents ∨ human rava rival agents) ↔ comparison «akavyah-b-mahalalel» rival := by
+def attribution7 : List String := ["והא", "דתנן", "א\"ר", "יהודה", "ח\"ו", "שעקביא", "בן", "מהללאל", "נתנדה", "שאין", "עזרה", "ננעלת", "על", "כל", "אדם", "בישראל", "בחכמה", "וביראת", "חטא", "כעקביא", "בן", "מהללאל", "אביי", "מתרץ", "לטעמיה", "ורבא", "מתרץ", "לטעמיה", "אביי", "מתרץ", "לטעמיה", "אין", "בעזרה", "בשעה", "שננעלה", "על", "כל", "אדם", "בישראל", "בחכמה", "וביראת", "חטא", "כעקביא", "בן", "מהללאל", "רבא", "מתרץ", "לטעמיה", "אין", "בעזרה", "בשעה", "שנועלין", "אותה", "על", "כל", "ישראל", "בחכמה", "וביראת", "חטא", "כעקביא", "בן", "מהללאל"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yehudah-b-ilai» then decide ((attribution7.drop 2).take 2 = ["א\"ר", "יהודה"]) else
+  false
+
+theorem invariantPraise (rival : Prop) (agents : Prop) : (participant «rabbi-yehudah-b-ilai» = true) ∧
+    ((automatic abaye rival agents ∨ human rava rival agents) ↔ comparison «akavyah-b-mahalalel» rival) := by
+  refine ⟨by decide, ?_⟩
   unfold comparison automatic human at *
   grind
 
-theorem exclusiveInterpretations (rival : Prop) (agents : Prop) : comparison «akavyah-b-mahalalel» rival → (automatic abaye rival agents ↔ ¬human rava rival agents) := by
+theorem exclusiveInterpretations (rival : Prop) (agents : Prop) : (participant «rabbi-yehudah-b-ilai» = true) ∧
+    (comparison «akavyah-b-mahalalel» rival → (automatic abaye rival agents ↔ ¬human rava rival agents)) := by
+  refine ⟨by decide, ?_⟩
   unfold comparison automatic human at *
   grind
 

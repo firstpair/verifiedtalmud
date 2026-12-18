@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 46a:5–6. The flag says the view is Rabbi Yannai’s; level 0 is between the wings and level 1 below them. A cut within the cord makes the bird a tereifa: for Rabbi Yannai down to below the wings, for Reish Lakish (ר״ל) only to between them. The first flag says checking between the wings was enough, the second that the house of the Nasi summoned the examiner. Ben Pazi left after checking between the wings, but he was summoned, so his leaving is explained either way. Ben Pazi is left unnamed: the Hebrew does not say which ben Pazi. -/
+/-! 46a:5–6. The flag says the view is Rabbi Yannai’s; level 0 is between the wings and level 1 below them. A cut within the cord makes the bird a tereifa: for Rabbi Yannai down to below the wings, for Reish Lakish (ר״ל) only to between them. The first flag says checking between the wings was enough, the second that the house of the Nasi summoned the examiner. Ben Pazi left after checking between the wings, but he was summoned, so his leaving is explained either way. -/
 namespace Talmud.SpinalCordOfABird
 open Catalog
 
@@ -16,21 +17,30 @@ def inPassage (p : Person) : Bool :=
   if p = «ulla» then decide ((words.drop 13).take 1 = ["עולא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-shimon-b-pazzi» then decide ((paragraph6.drop 5).take 2 = ["דבן", "פזי"]) else
+  false
+
 theorem textualCase (y : Bool) :
-    (inPassage «rabbi-yannai» = true ∧
+    (participant «rabbi-shimon-b-pazzi» = true) ∧
+    ((inPassage «rabbi-yannai» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «ulla» = true ∧
      (words.drop 1).take 6 = ["ר'", "ינאי", "אומר", "למטה", "מן", "האגפים"]) ∧
-    (treifa y 0 = true ∧ treifa true 1 = true ∧ treifa false 1 = false) := by
+    (treifa y 0 = true ∧ treifa true 1 = true ∧ treifa false 1 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases y <;> decide
 
 theorem consequence (s : Bool) :
-    (inPassage «rabbi-yannai» = true ∧
+    (participant «rabbi-shimon-b-pazzi» = true) ∧
+    ((inPassage «rabbi-yannai» = true ∧
      inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «ulla» = true ∧
      (words.drop 32).take 8 = ["ולא", "ידענא", "אי", "משום", "דלא", "צריך", "למבדק", "טפי"]) ∧
-    (leftWhy s true = true) := by
+    (leftWhy s true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 

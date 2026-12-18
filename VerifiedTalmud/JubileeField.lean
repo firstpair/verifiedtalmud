@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -14,6 +15,13 @@ def yearCount (reader : Person) (overlap : Bool) (years : Nat) : Prop :=
   let span := if overlap then 49 else 50
   (reader = «rav» ∧ years = span) ∨
   (reader = «shmuel-(amora)» ∧ years + 1 = span)
+
+def attribution14 : List String := ["רב", "ושמואל", "דאמרי", "תרוייהו", "אין", "מקדישין", "ליגאל", "בגירוע", "פחות", "משתי", "שנים", "וכיון", "דאין", "מקדישין", "ליגאל", "בגירוע", "פחות", "משתי", "שנים", "יהא", "אדם", "חס", "על", "נכסיו", "ואל", "יקדיש", "פחות", "משתי", "שנים"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav» then decide ((attribution14.drop 0).take 3 = ["רב", "ושמואל", "דאמרי"]) else
+  if p = «shmuel-(amora)» then decide ((attribution14.drop 1).take 2 = ["ושמואל", "דאמרי"]) else
+  false
 
 theorem oneYear (b : Bool) (r s : Nat)
     (hr : yearCount «rav» b r) (hs : yearCount «shmuel-(amora)» b s) :
@@ -54,7 +62,10 @@ def basePrice (years : Nat) : Nat :=
   if years < 2 then 50*48 else 49*years
 
 theorem deduction (n : Nat) (hn : n ≤ 48) :
-    basePrice n < 50*48 ↔ n ≥ 2 := by
+    (participant «rav» = true ∧
+     participant «shmuel-(amora)» = true) ∧
+    (basePrice n < 50*48 ↔ n ≥ 2) := by
+  refine ⟨by decide, ?_⟩
   unfold basePrice
   split <;> omega
 

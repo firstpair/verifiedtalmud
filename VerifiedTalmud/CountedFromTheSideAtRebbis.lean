@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 59a:1–3. The first flag marks a capital case, the second the court at Rebbi’s house. Monetary and purity cases start from the greatest, capital cases from the side. At Rebbi’s house every count began from the side, so even a monetary vote did not start with the greatest. The answer is given by Rabba son of Rava, who has no catalog entry, or by Rabbi Hillel son of Rabbi Valles. -/
+/-! 59a:1–3. The first flag marks a capital case, the second the court at Rebbi’s house. Monetary and purity cases start from the greatest, capital cases from the side. At Rebbi’s house every count began from the side, so even a monetary vote did not start with the greatest. -/
 namespace Talmud.CountedFromTheSideAtRebbis
 open Catalog
 
@@ -15,19 +16,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-hillel-b-rabbi-valles» then decide ((words.drop 29).take 2 = ["הילל", "בריה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav» then decide ((paragraph1.drop 0).take 2 = ["אנא", "הואי"]) else
+  if p = «rabba-son-of-rava» then decide ((paragraph3.drop 1).take 3 = ["רבה", "בריה", "דרבא"]) else
+  false
+
 theorem textualCase (c r : Bool) :
-    (inPassage «rabi» = true ∧
+    (participant «rav» = true ∧
+     participant «rabba-son-of-rava» = true) ∧
+    ((inPassage «rabi» = true ∧
      inPassage «rabbi-hillel-b-rabbi-valles» = true ∧
      (words.drop 18).take 5 = ["ודיני", "נפשות", "מתחילין", "מן", "הצד"]) ∧
-    (startsFromGreatest c r = true ↔ c = false ∧ r = false) := by
+    (startsFromGreatest c r = true ↔ c = false ∧ r = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> cases r <;> decide
 
 theorem consequence (c : Bool) :
-    (inPassage «rabi» = true ∧
+    (participant «rav» = true ∧
+     participant «rabba-son-of-rava» = true) ∧
+    ((inPassage «rabi» = true ∧
      inPassage «rabbi-hillel-b-rabbi-valles» = true ∧
      (words.drop 37).take 6 = ["דכולהו", "מנינייהו", "מן", "הצד", "הוו", "מתחילין"]) ∧
-    (startsFromGreatest c true = false) := by
+    (startsFromGreatest c true = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 

@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 51b:18–20. Cases are numbered: 1 vegetables, 2 water, 3 mitzvot. The first flag says one blesses after vegetables, the second after water. Normally it adds vegetables; for Rabbi Yitzḥak, who blesses after vegetables, it adds water. Plain Rabbi Yitzḥak is not identified with a catalog entry here. Rav Pappa blesses after water, and the model assumes he also follows the view that blesses after vegetables; then the clause adds mitzvot, blessed before and not after. -/
+/-! 51b:18–20. Cases are numbered: 1 vegetables, 2 water, 3 mitzvot. The first flag says one blesses after vegetables, the second after water. Normally it adds vegetables; for Rabbi Yitzḥak, who blesses after vegetables, it adds water. Rav Pappa blesses after water, and the model assumes he also follows the view that blesses after vegetables; then the clause adds mitzvot, blessed before and not after. -/
 namespace Talmud.BlessingBeforeButNotAfter
 open Catalog
 
@@ -14,17 +15,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-pappa» then decide ((words.drop 29).take 3 = ["ולרב", "פפא", "דמברך"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yitzhak» then decide ((paragraph19.drop 5).take 2 = ["ולרבי", "יצחק"]) else
+  false
+
 theorem textualCase (w : Bool) :
-    (inPassage «rav-pappa» = true ∧
+    (participant «rabbi-yitzhak» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      (words.drop 19).take 6 = ["לאתויי", "ירק", "ולרבי", "יצחק", "דמברך", "אירק"]) ∧
-    (addedCase false w = 1 ∧ addedCase true false = 2) := by
+    (addedCase false w = 1 ∧ addedCase true false = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> decide
 
 theorem consequence  :
-    (inPassage «rav-pappa» = true ∧
+    (participant «rabbi-yitzhak» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      (words.drop 29).take 8 = ["ולרב", "פפא", "דמברך", "אמיא", "לאתויי", "מאי", "לאתויי", "מצות"]) ∧
-    (addedCase true true = 3) := by
+    (addedCase true true = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

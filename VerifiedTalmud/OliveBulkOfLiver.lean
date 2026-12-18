@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 46a:8–9. True records dipping it and false throwing it away, as Rav Yosef reports. The flags record an olive-bulk at the gallbladder and at the place from which the liver lives. Rav Adda bar Ahava, who gives the second place, has a namesake and is not modeled. -/
+/-! 46a:8–9. True records dipping it and false throwing it away, as Rav Yosef reports. The flags record an olive-bulk at the gallbladder and at the place from which the liver lives. -/
 namespace Talmud.OliveBulkOfLiver
 open Catalog
 
@@ -19,8 +20,14 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-pappa» then decide ((words.drop 55).take 1 = ["פפא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-adda-bar-ahava-unspecified» then decide ((paragraph9.drop 19).take 4 = ["רב", "אדא", "בר", "אהבה"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-yosef-b-chiyya» = true ∧
+    (participant «rav-adda-bar-ahava-unspecified» = true) ∧
+    ((inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «rabbi-chiyya» = true ∧
      inPassage «rabbi-shimon-b-rabbi» = true ∧
      inPassage «rabbah-b-nachmani» = true ∧
@@ -28,19 +35,22 @@ theorem textualCase  :
      inPassage «rav-pappa» = true ∧
      (words.drop 15).take 3 = ["חייא", "זריק", "לה"] ∧
      (words.drop 19).take 4 = ["בר", "רבי", "מטביל", "לה"]) ∧
-    (dips «rabbi-chiyya» = some false ∧ dips «rabbi-shimon-b-rabbi» = some true) := by
+    (dips «rabbi-chiyya» = some false ∧ dips «rabbi-shimon-b-rabbi» = some true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (g v : Bool) :
-    (inPassage «rav-yosef-b-chiyya» = true ∧
+    (participant «rav-adda-bar-ahava-unspecified» = true) ∧
+    ((inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «rabbi-chiyya» = true ∧
      inPassage «rabbi-shimon-b-rabbi» = true ∧
      inPassage «rabbah-b-nachmani» = true ∧
      inPassage «rav-zera» = true ∧
      inPassage «rav-pappa» = true ∧
      (words.drop 57).take 9 = ["בעינן", "כזית", "במקום", "מרה", "ובעינן", "כזית", "במקום", "שהיא", "חיה"]) ∧
-    (kosher g v = true ↔ g = true ∧ v = true) := by
+    (kosher g v = true ↔ g = true ∧ v = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases g <;> cases v <;> decide
 

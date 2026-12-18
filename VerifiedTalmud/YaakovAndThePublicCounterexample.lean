@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 8:3:9. Rabbi Yaakov bar Aḥa limits a quoted claim to a case not publicly known. In a logical model of those reports, the restriction matters only beyond thirty days. This is an analysis of the narrative, not a claim about survival. A reported case satisfying the visibility condition can never refute the qualified statement. Refuting it would require both a longer interval and the absence of that very condition. -/
 namespace Talmud.YaakovAndThePublicCounterexample
@@ -13,25 +14,49 @@ def inPassage (p : Person) : Bool :=
   if p = «rav» then decide ((words.drop 187).take 2 = ["בְשֵׁם", "רַב."]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-eliezer-b-hyrcanus» then decide ((words.drop 1).take 3 = ["אֶת", "רִבִּי", "אֱלִיעֶזֶר."]) else
+  if p = «rabbi-chanina-b-chama» then decide ((words.drop 28).take 3 = ["דְּאָמַר", "רִבִּי", "חֲנִינָה."]) else
+  if p = «rabbi-levi» then decide ((words.drop 51).take 5 = ["וְאַיְיתִינָהּ", "כַּיי", "דָמַר", "רִבִּי", "לֵוִי"]) else
+  if p = «rabbi-shimon-b-lakish» then decide ((words.drop 51).take 10 = ["וְאַיְיתִינָהּ", "כַּיי", "דָמַר", "רִבִּי", "לֵוִי", "בְשֵׁם", "רִבִּי", "שִׁמְעוֹן", "בֶּן", "לָקִישׁ."]) else
+  if p = «rav-zera» then decide ((words.drop 145).take 2 = ["רִבִּי", "זְעִירָא"]) else
+  if p = «rabbi-abba» then decide ((words.drop 183).take 2 = ["רִבִּי", "בָּא"]) else
+  false
+
 theorem textualCase (d : Nat) :
-    (inPassage «rabbi-yaakov-b-acha» = true ∧
+    (participant «rabbi-eliezer-b-hyrcanus» = true ∧
+     participant «rabbi-chanina-b-chama» = true ∧
+     participant «rabbi-levi» = true ∧
+     participant «rabbi-shimon-b-lakish» = true ∧
+     participant «rav-zera» = true ∧
+     participant «rabbi-abba» = true) ∧
+    ((inPassage «rabbi-yaakov-b-acha» = true ∧
      inPassage «rav-huna» = true ∧
      inPassage «rav» = true ∧
      (words.drop 139).take 6 = ["אֵין", "מַמְזֵר", "חַי", "יוֹתֵר", "מִשְּׁלֹשִׁים", "יוֹם."] ∧
      (words.drop 196).take 3 = ["בִּזְמַן", "שֶׁאֵינוֹ", "מְפוּרְסָם."] ∧
      (words.drop 199).take 6 = ["הָא", "אִם", "הָיָה", "מְפוּרְסָם", "חַי", "הוּא."]) ∧
-    ((fits true d ∧ ¬ fits false d) ↔ 30 < d) := by
+    ((fits true d ∧ ¬ fits false d) ↔ 30 < d)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   simp [fits]
 
 theorem consequence (p : Bool) (d : Nat) :
-    (inPassage «rabbi-yaakov-b-acha» = true ∧
+    (participant «rabbi-eliezer-b-hyrcanus» = true ∧
+     participant «rabbi-chanina-b-chama» = true ∧
+     participant «rabbi-levi» = true ∧
+     participant «rabbi-shimon-b-lakish» = true ∧
+     participant «rav-zera» = true ∧
+     participant «rabbi-abba» = true) ∧
+    ((inPassage «rabbi-yaakov-b-acha» = true ∧
      inPassage «rav-huna» = true ∧
      inPassage «rav» = true ∧
      (words.drop 150).take 3 = ["שְׁמַע", "קָלִין", "קַרְיָין."] ∧
      (words.drop 159).take 5 = ["הָא", "אֲזִילָא", "הַהִיא", "דְּרַב", "הוּנָא."] ∧
      (words.drop 199).take 6 = ["הָא", "אִם", "הָיָה", "מְפוּרְסָם", "חַי", "הוּא."]) ∧
-    (¬ fits p d ↔ p = false ∧ 30 < d) := by
+    (¬ fits p d ↔ p = false ∧ 30 < d)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> simp [fits]
 

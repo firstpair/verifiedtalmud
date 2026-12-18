@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 55a:6–8. Each mnemonic orders the six psalms of the intermediate days by their initials; numbering the psalms by the baraita’s days, Rav Pappa’s order swaps the fourth and fifth. The verse teaches that the blasts are lengthened, not that each additional offering gets its own blasts. With two additional offerings the model gives one set of blasts when they are only lengthened and two when multiplied. Ravina, who gives this answer, is left unnamed (two Sages share the name). -/
+/-! 55a:6–8. Each mnemonic orders the six psalms of the intermediate days by their initials; numbering the psalms by the baraita’s days, Rav Pappa’s order swaps the fourth and fifth. The verse teaches that the blasts are lengthened, not that each additional offering gets its own blasts. With two additional offerings the model gives one set of blasts when they are only lengthened and two when multiplied.  -/
 namespace Talmud.MnemonicsForTheIntermediateDays
 open Catalog
 
@@ -18,21 +19,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-aha-b-rabbi-hanina» then decide ((words.drop 17).take 3 = ["אחא", "בר", "חנינא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ravina-unspecified» then decide ((paragraph8.drop 1).take 1 = ["רבינא"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-safra» = true ∧
+    (participant «ravina-unspecified» = true) ∧
+    ((inPassage «rav-safra» = true ∧
      inPassage «rav-pappa» = true ∧
      inPassage «rabbi-aha-b-rabbi-hanina» = true ∧
      (words.drop 0).take 5 = ["רב", "ספרא", "מנח", "בהו", "סימנא"]) ∧
-    (pappaOrder ≠ safraOrder ∧ pappaOrder.length = safraOrder.length ∧ ((safraOrder.zip pappaOrder).filter (fun x => x.1 != x.2)).length = 2) := by
+    (pappaOrder ≠ safraOrder ∧ pappaOrder.length = safraOrder.length ∧ ((safraOrder.zip pappaOrder).filter (fun x => x.1 != x.2)).length = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rav-safra» = true ∧
+    (participant «ravina-unspecified» = true) ∧
+    ((inPassage «rav-safra» = true ∧
      inPassage «rav-pappa» = true ∧
      inPassage «rabbi-aha-b-rabbi-hanina» = true ∧
      (words.drop 31).take 3 = ["לומר", "שמאריכין", "בתקיעות"]) ∧
-    (blasts 2 true = 1 ∧ blasts 2 false = 2) := by
+    (blasts 2 true = 1 ∧ blasts 2 false = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

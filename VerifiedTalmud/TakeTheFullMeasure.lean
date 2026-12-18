@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 13b:2–3. The flag records such an offer. Rabban Shimon ben Gamliel has two catalog entries and is not linked. On the emended baraita the first view also heeds a demand to buy or sell, and the dissenting view heeds neither. -/
+/-! 13b:2–3. The flag records such an offer.  On the emended baraita the first view also heeds a demand to buy or sell, and the dissenting view heeds neither. -/
 namespace Talmud.TakeTheFullMeasure
 open Catalog
 
@@ -10,15 +11,24 @@ def words : List String := paragraph2 ++ paragraph3
 abbrev firstView (offer : Bool) := offer
 abbrev gamlielView (_offer : Bool) := false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabban-shimon-b-gamliel-(ii)» then decide ((paragraph2.drop 22).take 4 = ["רבן", "שמעון", "בן", "גמליאל"]) else
+  false
+
 theorem textualCase (o : Bool) :
-    ((words.drop 15).take 7 = ["טול", "אתה", "שיעור", "ואני", "פחות", "שומעין", "לו"]) ∧
-    (firstView o = true ↔ o = true) := by
+    (participant «rabban-shimon-b-gamliel-(ii)» = true) ∧
+    (((words.drop 15).take 7 = ["טול", "אתה", "שיעור", "ואני", "פחות", "שומעין", "לו"]) ∧
+    (firstView o = true ↔ o = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases o <;> decide
 
 theorem consequence (o : Bool) :
-    ((words.drop 50).take 6 = ["וגוד", "או", "אגוד", "נמי", "שומעין", "לו"]) ∧
-    (firstView o ≠ gamlielView o ↔ o = true) := by
+    (participant «rabban-shimon-b-gamliel-(ii)» = true) ∧
+    (((words.drop 50).take 6 = ["וגוד", "או", "אגוד", "נמי", "שומעין", "לו"]) ∧
+    (firstView o ≠ gamlielView o ↔ o = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases o <;> decide
 

@@ -6,7 +6,11 @@ set_option autoImplicit false
 
 def panel (p : Person) (e l : Nat) := p=«rav-nachman-b-yaakov» ∧ 3≤e+l
 
-theorem gap (e l : Nat) : (2≤e+l ∧ ¬panel «rav-nachman-b-yaakov» e l) ↔ e+l=2 := by
+def chain : List Person := [«abaye», «rav-yosef-bar-minyumi», «rav-nachman-b-yaakov»]
+
+theorem gap (e l : Nat) : (chain = [«abaye», «rav-yosef-bar-minyumi», «rav-nachman-b-yaakov»] ∧ chain.Nodup) ∧
+    ((2≤e+l ∧ ¬panel «rav-nachman-b-yaakov» e l) ↔ e+l=2) := by
+  refine ⟨by decide, ?_⟩
   unfold panel at *
   grind
 

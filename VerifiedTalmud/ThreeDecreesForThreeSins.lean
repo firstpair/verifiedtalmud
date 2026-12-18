@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 9b:9–11. Three decrees (Zion plowed as a field, Jerusalem heaps, the Temple Mount a forest) for their three sins. Group 0 is the princes of Israel, 1 the people. The verse about stabbing with the tongue speaks of the princes only. -/
 namespace Talmud.ThreeDecreesForThreeSins
@@ -11,16 +12,31 @@ def words : List String := paragraph9 ++ paragraph10 ++ paragraph11
 abbrev decrees : Nat := 3
 abbrev hatredAmong (group : Nat) : Bool := group == 0
 
+
+def participant (p : Person) : Bool :=
+  if p = «micah» then decide ((paragraph9.drop 10).take 3 = ["(מיכה", "ג,", "יא)"]) else
+  if p = «ezekiel» then decide ((paragraph10.drop 8).take 1 = ["(יחזקאל"]) else
+  if p = «rabbi-eliezer-b-hyrcanus» then decide ((paragraph10.drop 21).take 2 = ["וא\"ר", "(אליעזר)"]) else
+  false
+
 theorem textualCase (s : Nat) :
-    ((words.drop 49).take 10 = ["ציון", "שדה", "תחרש", "וירושלים", "עיין", "תהיה", "והר", "הבית", "לבמות", "יער"]) ∧
-    (s = 3 → decrees = s) := by
+    (participant «micah» = true ∧
+     participant «ezekiel» = true ∧
+     participant «rabbi-eliezer-b-hyrcanus» = true) ∧
+    (((words.drop 49).take 10 = ["ציון", "שדה", "תחרש", "וירושלים", "עיין", "תהיה", "והר", "הבית", "לבמות", "יער"]) ∧
+    (s = 3 → decrees = s)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold decrees
   omega
 
 theorem consequence  :
-    ((words.drop 96).take 4 = ["ההיא", "בנשיאי", "ישראל", "הואי"]) ∧
-    (hatredAmong 0 = true ∧ hatredAmong 1 = false) := by
+    (participant «micah» = true ∧
+     participant «ezekiel» = true ∧
+     participant «rabbi-eliezer-b-hyrcanus» = true) ∧
+    (((words.drop 96).take 4 = ["ההיא", "בנשיאי", "ישראל", "הואי"]) ∧
+    (hatredAmong 0 = true ∧ hatredAmong 1 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

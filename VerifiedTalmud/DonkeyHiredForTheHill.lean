@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 6:3:2–3. The flags record a change from the owner’s instructions and the death of the animal. Rabbi Shimon ben Yakim, who gives another explanation, has no catalog entry. In the teaching that equates them, the second flag marks an owner who could have reached a settlement. -/
 namespace Talmud.DonkeyHiredForTheHill
@@ -15,19 +16,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-meir» then decide ((words.drop 30).take 4 = ["רִבִּי", "מֵאִיר", "הִיא", "דְּאָמַר."]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rebbi-simeon-b-yaqim» then decide ((paragraph2.drop 12).take 4 = ["רִבִּי", "שִׁמְעוֹן", "בֶּן", "יָקִים"]) else
+  if p = «rebbi-dositheus» then decide ((paragraph2.drop 20).take 4 = ["רִבִּי", "דּוֹסִתַּי", "בֶּן", "יַנַּאי"]) else
+  false
+
 theorem textualCase (d : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rebbi-simeon-b-yaqim» = true ∧
+     participant «rebbi-dositheus» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 34).take 8 = ["כָּל", "הַמְשַׁנֶּה", "עַל", "דַּעַת", "בַּעַל", "הַבַּיִת", "נִקְרָא", "גַזְלָן."]) ∧
-    (liable d true = true ↔ d = true) := by
+    (liable d true = true ↔ d = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> decide
 
 theorem consequence (c : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rebbi-simeon-b-yaqim» = true ∧
+     participant «rebbi-dositheus» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 66).take 3 = ["בְּאוֹתוֹ", "שֶׁיָּכוֹל", "לְפַשֵּׁר."]) ∧
-    (mustReplace true c = false ↔ c = false) := by
+    (mustReplace true c = false ↔ c = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 

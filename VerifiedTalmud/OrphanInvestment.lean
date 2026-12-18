@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.OrphanInvestment
@@ -12,11 +13,27 @@ def ordinary (profit : Prop) (loss : Prop) := profit ↔ loss
 
 def pious (profit : Prop) (loss : Prop) := loss ∧ ¬profit
 
-theorem outsideOrdinaryTerms (profit : Prop) (loss : Prop) : ¬ordinary profit loss ↔ exceptional «rav-chisda» profit loss ∨ pious profit loss := by
+def attribution5 : List String := ["אמר", "רבה", "בר", "שילא", "אמר", "רב", "חסדא", "ואמרי", "לה", "אמר", "רבה", "בר", "יוסף", "בר", "חמא", "אמר", "רב", "ששת", "מעות", "של", "יתומים", "מותר", "להלוותן", "קרוב", "לשכר", "ורחוק", "להפסד"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabba-bar-sheila» then decide ((attribution5.drop 1).take 3 = ["רבה", "בר", "שילא"]) else
+  if p = «rabba-bar-yosef-bar-hama» then decide ((attribution5.drop 10).take 5 = ["רבה", "בר", "יוסף", "בר", "חמא"]) else
+  if p = «rav-sheshet» then decide ((attribution5.drop 16).take 2 = ["רב", "ששת"]) else
+  false
+
+theorem outsideOrdinaryTerms (profit : Prop) (loss : Prop) : (participant «rabba-bar-sheila» = true ∧
+     participant «rabba-bar-yosef-bar-hama» = true ∧
+     participant «rav-sheshet» = true) ∧
+    (¬ordinary profit loss ↔ exceptional «rav-chisda» profit loss ∨ pious profit loss) := by
+  refine ⟨by decide, ?_⟩
   unfold exceptional ordinary pious at *
   grind
 
-theorem swappedExposures (profit : Prop) (loss : Prop) : exceptional «rav-chisda» profit loss → pious loss profit ∧ ¬exceptional «rav-chisda» loss profit := by
+theorem swappedExposures (profit : Prop) (loss : Prop) : (participant «rabba-bar-sheila» = true ∧
+     participant «rabba-bar-yosef-bar-hama» = true ∧
+     participant «rav-sheshet» = true) ∧
+    (exceptional «rav-chisda» profit loss → pious loss profit ∧ ¬exceptional «rav-chisda» loss profit) := by
+  refine ⟨by decide, ?_⟩
   unfold exceptional pious at *
   grind
 

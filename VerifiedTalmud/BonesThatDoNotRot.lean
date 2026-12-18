@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 152b:9–11. The first flag marks a righteous person, the second envy in the heart. Rav Naḥman had cited Rav Mari that the righteous turn to dust; the verse from Proverbs makes envy the test. Rav Mari has namesakes and is not named. The first flag records that Rav Naḥman felt substance in him, the second that the graves have been opened. The verse from Ezekiel makes only the second count. -/
 namespace Talmud.BonesThatDoNotRot
@@ -16,19 +17,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-achai-b-yoshiah» then decide ((words.drop 29).take 4 = ["אנא", "אחאי", "בר", "יאשיה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-mari-b-rachel» then decide ((paragraph9.drop 34).take 4 = ["ולאו", "אמר", "רב", "מרי"]) else
+  false
+
 theorem textualCase (r : Bool) :
-    (inPassage «rav-nachman-b-yaakov» = true ∧
+    (participant «rav-mari-b-rachel» = true) ∧
+    ((inPassage «rav-nachman-b-yaakov» = true ∧
      inPassage «rabbi-achai-b-yoshiah» = true ∧
      (words.drop 79).take 8 = ["כל", "שאין", "לו", "קנאה", "בלבו", "אין", "עצמותיו", "מרקיבים"]) ∧
-    (bonesRot r false = false ∧ bonesRot r true = true) := by
+    (bonesRot r false = false ∧ bonesRot r true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 
 theorem consequence (s : Bool) :
-    (inPassage «rav-nachman-b-yaakov» = true ∧
+    (participant «rav-mari-b-rachel» = true) ∧
+    ((inPassage «rav-nachman-b-yaakov» = true ∧
      inPassage «rabbi-achai-b-yoshiah» = true ∧
      (words.drop 87).take 5 = ["גששיה", "חזייה", "דאית", "ביה", "מששא"]) ∧
-    (mayRise s false = false) := by
+    (mayRise s false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 

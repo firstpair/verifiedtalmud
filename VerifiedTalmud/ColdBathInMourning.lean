@@ -16,22 +16,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-chisda» then decide ((words.drop 44).take 1 = ["חסדא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yose-hakohen» then decide ((paragraph3.drop 6).take 4 = ["משום", "רבי", "יוסי", "הכהן"]) else
+  false
+
 theorem textualCase (c : Bool) :
-    (inPassage «rabbi-abba-the-priest» = true ∧
+    (participant «rabbi-yose-hakohen» = true) ∧
+    ((inPassage «rabbi-abba-the-priest» = true ∧
      inPassage «rabbi-yose-b-chanina» = true ∧
      inPassage «rav-chisda» = true ∧
      (words.drop 18).take 4 = ["ורחץ", "בצונן", "כל", "שבעה"]) ∧
-    (mayBathe c true = true ↔ c = true) := by
+    (mayBathe c true = true ↔ c = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 
 theorem consequence (c s : Bool) :
-    (inPassage «rabbi-abba-the-priest» = true ∧
+    (participant «rabbi-yose-hakohen» = true) ∧
+    ((inPassage «rabbi-abba-the-priest» = true ∧
      inPassage «rabbi-yose-b-chanina» = true ∧
      inPassage «rav-chisda» = true ∧
      (words.drop 24).take 5 = ["בשתכפוהו", "אבליו", "זה", "אחר", "זה"] ∧
      (words.drop 45).take 4 = ["בתער", "אבל", "לא", "במספרים"]) ∧
-    (mayBathe c s = true ↔ c = true ∧ s = true) := by
+    (mayBathe c s = true ↔ c = true ∧ s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> cases s <;> decide
 

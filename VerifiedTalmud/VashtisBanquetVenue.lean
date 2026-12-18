@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 12a:19. Compare the two noun phrases following the description of the women’s banquet. Read the explicit dual reference as applying to both hosts in the aligned account. Only Vashti is named in the quoted verse fragment. -/
 namespace Talmud.VashtisBanquetVenue
@@ -13,20 +14,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 14).take 2 = ["אמר", "רבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ahasuerus» then decide ((words.drop 16).take 1 = ["שניהן"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «vashti» = true ∧
+    (participant «ahasuerus» = true) ∧
+    ((inPassage «vashti» = true ∧
      inPassage «rava» = true ∧
      (words.drop 2).take 8 = ["גם", "ושתי", "המלכה", "עשתה", "משתה", "נשים", "בית", "המלכות"] ∧
      (words.drop 10).take 4 = ["בית", "הנשים", "מיבעי", "ליה"]) ∧
-    (venue = ["בית","המלכות"] ∧ expectedVenue = ["בית","הנשים"]) := by
+    (venue = ["בית","המלכות"] ∧ expectedVenue = ["בית","הנשים"])) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «vashti» = true ∧
+    (participant «ahasuerus» = true) ∧
+    ((inPassage «vashti» = true ∧
      inPassage «rava» = true ∧
      (words.drop 14).take 6 = ["אמר", "רבא", "שניהן", "לדבר", "עבירה", "נתכוונו"]) ∧
-    ((words.drop 16).take 4 = ["שניהן","לדבר","עבירה","נתכוונו"]) := by
+    ((words.drop 16).take 4 = ["שניהן","לדבר","עבירה","נתכוונו"])) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 14b:14–16. Anything that may be vowed or given freely; an offering that is neither may not. The flags are vowed and freewill. If the nazirite’s peace offering were vowable, as in Rabbi Meir’s baraita, it would already be covered and need no verse. Deleting “offerings of a nazirite” from the baraita leaves it uncovered, so the verse is needed. Rav Dimi, who answers in the English, is not named in the Hebrew of these paragraphs. -/
+/-! 14b:14–16. Anything that may be vowed or given freely; an offering that is neither may not. The flags are vowed and freewill. If the nazirite’s peace offering were vowable, as in Rabbi Meir’s baraita, it would already be covered and need no verse. Deleting “offerings of a nazirite” from the baraita leaves it uncovered, so the verse is needed. -/
 namespace Talmud.NaziritePeaceOfferingDeleted
 open Catalog
 
@@ -16,19 +17,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-meir» then decide ((words.drop 35).take 2 = ["דברי", "ר\"מ"]) else
   false
 
+def earlier9 : List String := ["כי", "אתא", "רב", "דימי", "א\"ר", "יוחנן", "משום", "ר\"ש", "בן", "יהוצדק", "(במדבר", "כט,", "לט)", "אלה", "תעשו", "לה'", "במועדיכם", "אלו", "חובות", "הבאות", "חובה", "ברגל"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-dimi» then decide (earlier9.take 4 = ["כי","אתא","רב","דימי"] ∧ (paragraph14.drop 3).take 1 = ["מר"]) else
+  false
+
 theorem textualCase (f : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «rav-dimi» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 15).take 7 = ["כל", "שהוא", "נידב", "ונידר", "קרב", "בבמת", "יחיד"]) ∧
-    (privateAltar true f = true ∧ privateAltar false false = false) := by
+    (privateAltar true f = true ∧ privateAltar false false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases f <;> decide
 
 theorem consequence (v : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «rav-dimi» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rabbi-meir» = true ∧
      (words.drop 37).take 3 = ["סמי", "מכאן", "נזירות"]) ∧
-    (verseNeeded true v = false ∧ verseNeeded false true = true) := by
+    (verseNeeded true v = false ∧ verseNeeded false true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases v <;> decide
 

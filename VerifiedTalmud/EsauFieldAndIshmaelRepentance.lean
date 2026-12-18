@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 16b:14–15. Count one for each transgression named. Expiring alone is also said of the generation of the flood, so both terms are required; they are used of Ishmael. Ravina and Rav Ḥama bar Buzi, who discuss it, are not named: several are called Ravina, and Rav Ḥama bar Buzi has no catalog entry. -/
+/-! 16b:14–15. Count one for each transgression named. Expiring alone is also said of the generation of the flood, so both terms are required; they are used of Ishmael. -/
 namespace Talmud.EsauFieldAndIshmaelRepentance
 open Catalog
 
@@ -15,8 +16,18 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 94).take 1 = ["דרבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «jeremiah» then decide ((paragraph14.drop 29).take 1 = ["(ירמיהו"]) else
+  if p = «ravina-unspecified» then decide ((paragraph15.drop 7).take 1 = ["דרבינא"]) else
+  if p = «rav-hama-b-buzi» then decide ((paragraph15.drop 8).take 4 = ["ורב", "חמא", "בר", "בוזי"]) else
+  false
+
 theorem textualCase (a b c d e : Nat) :
-    (inPassage «esau» = true ∧
+    (participant «jeremiah» = true ∧
+     participant «ravina-unspecified» = true ∧
+     participant «rav-hama-b-buzi» = true) ∧
+    ((inPassage «esau» = true ∧
      inPassage «ishmael» = true ∧
      inPassage «rava» = true ∧
      (words.drop 0).take 4 = ["בא", "על", "נערה", "מאורסה"] ∧
@@ -24,16 +35,21 @@ theorem textualCase (a b c d e : Nat) :
      (words.drop 39).take 2 = ["וכפר", "בעיקר"] ∧
      (words.drop 57).take 3 = ["וכפר", "בתחיית", "המתים"] ∧
      (words.drop 68).take 3 = ["ושט", "את", "הבכורה"]) ∧
-    (a = 1 → b = 1 → c = 1 → d = 1 → e = 1 → a + b + c + d + e = 5) := by
+    (a = 1 → b = 1 → c = 1 → d = 1 → e = 1 → a + b + c + d + e = 5)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (e g : Bool) :
-    (inPassage «esau» = true ∧
+    (participant «jeremiah» = true ∧
+     participant «ravina-unspecified» = true ∧
+     participant «rav-hama-b-buzi» = true) ∧
+    ((inPassage «esau» = true ∧
      inPassage «ishmael» = true ∧
      inPassage «rava» = true ∧
      (words.drop 124).take 4 = ["אנן", "גויעה", "ואסיפה", "קאמרינן"]) ∧
-    (righteousDeath e g = true ↔ e = true ∧ g = true) := by
+    (righteousDeath e g = true ↔ e = true ∧ g = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases e <;> cases g <;> decide
 

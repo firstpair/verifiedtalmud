@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 90a:3–4. One positive and one negative commandment. Rav Hamnuna, who objects, is left unnamed because of namesakes. The flags mark idolatry and uprooting a commandment entirely. -/
+/-! 90a:3–4. One positive and one negative commandment. The flags mark idolatry and uprooting a commandment entirely. -/
 namespace Talmud.PartialUprootingForIdolatry
 open Catalog
 
@@ -13,17 +14,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-chisda» then decide ((words.drop 27).take 2 = ["רב", "חסדא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-hamnuna-unspecified-bavli» then decide ((paragraph3.drop 1).take 2 = ["רב", "המנונא"]) else
+  false
+
 theorem textualCase (a b : Nat) :
-    (inPassage «rav-chisda» = true ∧
+    (participant «rav-hamnuna-unspecified-bavli» = true) ∧
+    ((inPassage «rav-chisda» = true ∧
      (words.drop 6).take 9 = ["ללכת", "זו", "מצות", "עשה", "בה", "זו", "מצות", "לא", "תעשה"]) ∧
-    (a = 1 → b = 1 → a + b = 2) := by
+    (a = 1 → b = 1 → a + b = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (u : Bool) :
-    (inPassage «rav-chisda» = true ∧
+    (participant «rav-hamnuna-unspecified-bavli» = true) ∧
+    ((inPassage «rav-chisda» = true ∧
      (words.drop 53).take 5 = ["מן", "הדרך", "אפילו", "מקצת", "הדרך"]) ∧
-    (liable true u = true ∧ (liable false u = true ↔ u = true)) := by
+    (liable true u = true ∧ (liable false u = true ↔ u = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases u <;> decide
 

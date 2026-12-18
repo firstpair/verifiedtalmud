@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 1:12:9. Gilgal combines conquest and distribution. Nov and Gibeon supply the second interval. Count the years as reported. The later Temple lasts ten years longer. The full sum also includes the Tent and Shiloh among periods of prohibition. -/
 namespace Talmud.YearsOfPermissionBetweenSanctuaries
@@ -8,16 +9,28 @@ def words : List String := ["אִית", "תַּנָּיֵי", "תַנֵּי.", "
 abbrev permitted393 := (7+7)+(13+44)
 abbrev forbidden393 := 39+369+410+420
 
+
+def participant (p : Person) : Bool :=
+  if p = «jeremiah» then decide ((words.drop 42).take 5 = ["הָיְתָה", "לִּי", "נַחֲלָתִי", "כְּאַרְיֵה", "בַיָּעַר."]) else
+  if p = «haggai» then decide ((words.drop 142).take 8 = ["גָּדוֹל", "יִהְיֶה", "כְּבוֹד", "הַבַּיִת", "הַזֶּה", "הָאַחֲרוֹן", "מִן", "הָרִאשׁוֹן."]) else
+  false
+
 theorem textualCase  :
-    ((words.drop 102).take 8 = ["בַּגִּלְגַּל", "עָשׂוּ", "אַרְבַּע", "עֶשְׂרֵה.", "שֶׁבַע", "שֶׁכִּיבְּשׁוּ", "וְשֶׁבַע", "שֶׁחִילְקוּ."] ∧
+    (participant «jeremiah» = true ∧
+     participant «haggai» = true) ∧
+    (((words.drop 102).take 8 = ["בַּגִּלְגַּל", "עָשׂוּ", "אַרְבַּע", "עֶשְׂרֵה.", "שֶׁבַע", "שֶׁכִּיבְּשׁוּ", "וְשֶׁבַע", "שֶׁחִילְקוּ."] ∧
      (words.drop 116).take 11 = ["בְּנוֹב", "וּבְגִבְעוֹן", "עָשׂוּ", "חֲמִשִּׁים", "וְשֶׁבַע.", "שְׁלֹשׁ", "עֶשְׂרֵה", "בְנוֹב", "וְאַרְבָּעִים", "וְאַרְבַּע", "בְּגִבְעוֹן."]) ∧
-    (7+7 = 14 ∧ 13+44 = 57 ∧ permitted393 = 71) := by
+    (7+7 = 14 ∧ 13+44 = 57 ∧ permitted393 = 71)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    ((words.drop 129).take 10 = ["בְּבִנְיָין", "הָרִאשׁוֹן", "אַרְבַּע", "מְאוֹת", "וָעֶשֶׂר", "וּבְבִנְיָין", "הָאַחֲרוֹן", "אַרְבַּע", "מְאוֹת", "וָעֶשְׂרִים."]) ∧
-    (420 = 410+10 ∧ permitted393 + forbidden393 = 1309) := by
+    (participant «jeremiah» = true ∧
+     participant «haggai» = true) ∧
+    (((words.drop 129).take 10 = ["בְּבִנְיָין", "הָרִאשׁוֹן", "אַרְבַּע", "מְאוֹת", "וָעֶשֶׂר", "וּבְבִנְיָין", "הָאַחֲרוֹן", "אַרְבַּע", "מְאוֹת", "וָעֶשְׂרִים."]) ∧
+    (420 = 410+10 ∧ permitted393 + forbidden393 = 1309)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

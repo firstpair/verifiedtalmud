@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 21a:7–8. A true flag means the material is burned as the wick and a false flag that it only floats the wick. A true flag means some oil was added. -/
 namespace Talmud.MeltedFatWithOil
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav» then decide ((words.drop 64).take 3 = ["אמר", "רב", "חלב"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabban-shimon-b-gamliel-(ii)» then decide ((paragraph7.drop 47).take 4 = ["שרבן", "שמעון", "בן", "גמליאל"]) else
+  false
+
 theorem textualCase (l : Bool) :
-    (inPassage «rav-berona» = true ∧
+    (participant «rabban-shimon-b-gamliel-(ii)» = true) ∧
+    ((inPassage «rav-berona» = true ∧
      inPassage «rav» = true ∧
      (words.drop 44).take 3 = ["אבל", "להקפות", "מותר"]) ∧
-    (wickUse l = true ↔ l = false) := by
+    (wickUse l = true ↔ l = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases l <;> decide
 
 theorem consequence (o : Bool) :
-    (inPassage «rav-berona» = true ∧
+    (participant «rabban-shimon-b-gamliel-(ii)» = true) ∧
+    ((inPassage «rav-berona» = true ∧
      inPassage «rav» = true ∧
      (words.drop 71).take 7 = ["אדם", "נותן", "לתוכו", "שמן", "כל", "שהוא", "ומדליק"]) ∧
-    (mayLight o = true ↔ o = true) := by
+    (mayLight o = true ↔ o = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases o <;> decide
 

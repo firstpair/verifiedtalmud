@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 26a:16–17. Count three tannaitic teachings and two amoraic ones. Sheila of Kefar Temarta has no catalog entry. Each of length, width and height is one handbreadth; the sum only counts the three dimensions. -/
+/-! 26a:16–17. Count three tannaitic teachings and two amoraic ones. Each of length, width and height is one handbreadth; the sum only counts the three dimensions. -/
 namespace Talmud.HandbreadthTeachings
 open Catalog
 
@@ -15,21 +16,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-chiyya» then decide ((words.drop 23).take 2 = ["רבי", "חייא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «sheila-of-kefar-temarta» then decide ((paragraph16.drop 6).take 4 = ["שילא", "איש", "כפר", "תמרתא"]) else
+  false
+
 theorem textualCase (m s : Nat) :
-    (inPassage «rabbi-hanina-b-pappa» = true ∧
+    (participant «sheila-of-kefar-temarta» = true) ∧
+    ((inPassage «rabbi-hanina-b-pappa» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rabbi-chiyya» = true ∧
      (words.drop 10).take 4 = ["תלת", "מתניתא", "ותרתי", "שמעתתא"]) ∧
-    (m = 3 → s = 2 → m + s = 5) := by
+    (m = 3 → s = 2 → m + s = 5)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (l w h : Nat) :
-    (inPassage «rabbi-hanina-b-pappa» = true ∧
+    (participant «sheila-of-kefar-temarta» = true) ∧
+    ((inPassage «rabbi-hanina-b-pappa» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rabbi-chiyya» = true ∧
      (words.drop 30).take 6 = ["טפח", "על", "טפח", "על", "רום", "טפח"]) ∧
-    (l = 1 → w = 1 → h = 1 → l + w + h = 3) := by
+    (l = 1 → w = 1 → h = 1 → l + w + h = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

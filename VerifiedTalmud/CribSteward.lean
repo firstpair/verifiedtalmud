@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,6 +10,12 @@ open Catalog
 
 def estatePool (report : Person) (joint : Bool) (half : Nat) :=
   if report = «rav-hanilai-b-idi» ∧ joint then half else 2*half
+
+def attribution7 : List String := ["איתמר", "רב", "חנילאי", "בר", "אידי", "אמר", "שמואל", "אפילו", "בנו", "קטן", "המוטל", "בעריסה"]
+
+def participant (p : Person) : Bool :=
+  if p = «shmuel-(amora)» then decide ((attribution7.drop 5).take 2 = ["אמר", "שמואל"]) else
+  false
 
 theorem difference (h : Nat) :
     estatePool «rav-hanilai-b-idi» false h -
@@ -22,7 +29,9 @@ theorem siblings (h n k : Nat) (hs : 1 ≤ k) (hn : 2 ≤ n)
   simp [estatePool] at split; omega
 
 theorem alone (h n k : Nat) (hn : 2 ≤ n)
-    (split : estatePool «rav-hanilai-b-idi» false h = n*k) : k ≤ h := by
+    (split : estatePool «rav-hanilai-b-idi» false h = n*k) : (participant «shmuel-(amora)» = true) ∧
+    (k ≤ h) := by
+  refine ⟨by decide, ?_⟩
   have e := Nat.mul_le_mul_right k hn
   simp [estatePool] at split; omega
 

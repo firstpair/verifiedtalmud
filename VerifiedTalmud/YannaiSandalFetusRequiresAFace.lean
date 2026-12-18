@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 25b:12–13. First flag: the discharge is a sandal; second: it has the shape of a face. Rav Yehuda in Shmuel’s name: a sandal counts only with a face. First flag: the faceless sandal is deemed pure; second: a sandal always comes with a twin. Purifying it would purify the birth of the twin as well. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 25b:12–13. First flag: the discharge is a sandal; second: it has the shape of a face. Rav Yehuda in Shmuel’s name: a sandal counts only with a face. Rav Adda reports through Rav Yosef that Rabbi Yitzḥak includes even a face at the back. First flag: the faceless sandal is deemed pure; second: a sandal always comes with a twin. Purifying it would purify the birth of the twin as well. -/
 namespace Talmud.YannaiSandalFetusRequiresAFace
 open Catalog
 
@@ -14,10 +15,16 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yehudah-b-yechezkel» then decide ((words.drop 1).take 1 = ["יהודה"]) else
   if p = «shmuel-(amora)» then decide ((words.drop 3).take 1 = ["שמואל"]) else
   if p = «rabbi-yannai» then decide ((words.drop 31).take 2 = ["רבי", "ינאי"]) else
+  if p = «rav-adda-reporting-yosef» then decide ((words.drop 11).take 1 = ["אדא"]) else
+  if p = «rav-yosef-b-chiyya» then decide ((words.drop 13).take 1 = ["יוסף"]) else
+  if p = «rabbi-yitzhak» then decide ((words.drop 15).take 1 = ["יצחק"]) else
   false
 
 theorem textualCase (h : Bool) :
-    (inPassage «rav-yehudah-b-yechezkel» = true ∧
+    (inPassage «rav-adda-reporting-yosef» = true ∧
+     inPassage «rav-yosef-b-chiyya» = true ∧
+     inPassage «rabbi-yitzhak» = true ∧
+     inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      inPassage «rabbi-yannai» = true ∧
      (words.drop 4).take 5 = ["הלכה", "סנדל", "צריך", "צורת", "פנים"]) ∧

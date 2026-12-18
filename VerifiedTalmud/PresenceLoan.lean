@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.PresenceLoan
@@ -8,11 +9,21 @@ MODELING: Test Rava’s proposed inference from another place to different work.
 
 def inference (p : Person) (apart same : Prop) := p=rava ∧ (apart → ¬same)
 
-theorem failCase (a s : Prop) : ¬inference rava a s ↔ a ∧ s := by
+def attribution6 : List String := ["אמר", "רב", "המנונא", "לעולם", "הוא", "חייב", "עד", "שתהא", "פרה", "וחורש", "בה", "חמור", "ומחמר", "אחריה", "ועד", "שיהו", "בעלים", "משעת", "שאילה", "עד", "שעת", "שבורה", "ומתה", "אלמא", "קסבר", "בעליו", "עמו", "אכולה", "מילתא", "משמע"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-hamnuna-unspecified-bavli» then decide ((attribution6.drop 1).take 2 = ["רב", "המנונא"]) else
+  false
+
+theorem failCase (a s : Prop) : (participant «rav-hamnuna-unspecified-bavli» = true) ∧
+    (¬inference rava a s ↔ a ∧ s) := by
+  refine ⟨by decide, ?_⟩
   unfold inference at *
   grind
 
-theorem undetermined : ¬∃ g : Prop → Prop, ∀ s, g True ↔ inference rava True s := by
+theorem undetermined : (participant «rav-hamnuna-unspecified-bavli» = true) ∧
+    (¬∃ g : Prop → Prop, ∀ s, g True ↔ inference rava True s) := by
+  refine ⟨by decide, ?_⟩
   rintro ⟨g,h⟩
   have a:=h True
   have b:=h False

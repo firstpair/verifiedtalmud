@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 31a:6–7. On that reading only the key matters, whatever the distance. Near the city it qualifies without a key, and with a key it qualifies anywhere inside the Shabbat limit. Rabbi Yirmeya rules like Rabbi Yose in this lenient sense. -/
 namespace Talmud.KeyToTheEnclosure
@@ -14,19 +15,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yirmeyah» then decide ((words.drop 60).take 2 = ["רבי", "ירמיה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-salla» then decide ((paragraph7.drop 21).take 2 = ["רב", "סלא"]) else
+  false
+
 theorem textualCase (n k : Bool) :
-    (inPassage «rabbi-yose-b-chalafta» = true ∧
+    (participant «rav-salla» = true) ∧
+    ((inPassage «rabbi-yose-b-chalafta» = true ∧
      inPassage «rabbi-yirmeyah» = true ∧
      (words.drop 27).take 9 = ["אבל", "לית", "ליה", "פותחת", "אפילו", "סמוך", "לעיר", "נמי", "לא"]) ∧
-    (enclosure false n k = true ↔ k = true) := by
+    (enclosure false n k = true ↔ k = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases n <;> cases k <;> decide
 
 theorem consequence  :
-    (inPassage «rabbi-yose-b-chalafta» = true ∧
+    (participant «rav-salla» = true) ∧
+    ((inPassage «rabbi-yose-b-chalafta» = true ∧
      inPassage «rabbi-yirmeyah» = true ∧
      (words.drop 50).take 5 = ["רבי", "יוסי", "תרתי", "לקולא", "קאמר"]) ∧
-    (enclosure true true false = true ∧ enclosure true false true = true ∧ enclosure true false false = false) := by
+    (enclosure true true false = true ∧ enclosure true false true = true ∧ enclosure true false false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

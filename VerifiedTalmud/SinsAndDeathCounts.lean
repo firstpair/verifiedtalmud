@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 32a:8–9. The clause is quoted before further opinions are added. The sages named in this paragraph are not identified with catalog persons. Two sins are named for the unlearned, and Rabbi Yose counts three in the woman. Rabbi Yishmael ben Elazar, who states the first, has no catalog entry. -/
+/-! 32a:8–9. The clause is quoted before further opinions are added. Two sins are named for the unlearned, and Rabbi Yose counts three in the woman. -/
 namespace Talmud.SinsAndDeathCounts
 open Catalog
 
@@ -13,18 +14,33 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yose-b-chalafta» then decide ((words.drop 54).take 2 = ["יוסי", "אומר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «elazar-shabbat-32a» then decide ((paragraph8.drop 8).take 2 = ["רבי", "אלעזר"]) else
+  if p = «rabbi-aha-shabbat-32a» then decide ((paragraph8.drop 15).take 2 = ["אחא", "אומר"]) else
+  if p = «rabbi-yishmael-b-elazar» then decide ((paragraph9.drop 2).take 3 = ["ישמעאל", "בן", "אלעזר"]) else
+  false
+
 theorem textualCase (n : Nat) :
-    (inPassage «rabbi-yose-b-chalafta» = true ∧
+    (participant «elazar-shabbat-32a» = true ∧
+     participant «rabbi-aha-shabbat-32a» = true ∧
+     participant «rabbi-yishmael-b-elazar» = true) ∧
+    ((inPassage «rabbi-yose-b-chalafta» = true ∧
      (words.drop 2).take 5 = ["על", "שלש", "עבירות", "נשים", "מתות"]) ∧
-    (n = 3 → 2 < n ∧ n < 4) := by
+    (n = 3 → 2 < n ∧ n < 4)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (s d : Nat) :
-    (inPassage «rabbi-yose-b-chalafta» = true ∧
+    (participant «elazar-shabbat-32a» = true ∧
+     participant «rabbi-aha-shabbat-32a» = true ∧
+     participant «rabbi-yishmael-b-elazar» = true) ∧
+    ((inPassage «rabbi-yose-b-chalafta» = true ∧
      (words.drop 34).take 3 = ["בעון", "שני", "דברים"] ∧
      (words.drop 56).take 5 = ["שלשה", "בדקי", "מיתה", "נבראו", "באשה"]) ∧
-    (s = 2 → d = 3 → s < d ∧ s + d = 5) := by
+    (s = 2 → d = 3 → s < d ∧ s + d = 5)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

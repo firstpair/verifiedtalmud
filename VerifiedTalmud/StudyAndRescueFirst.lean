@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 10a:13–14. A true flag means his mouth had fallen silent from study. A true flag means he was first to attempt a rescue. The speaker, Rabbi Tanḥum bar Ḥanilai, has no catalog entry. -/
+/-! 10a:13–14. A true flag means his mouth had fallen silent from study. A true flag means he was first to attempt a rescue. -/
 namespace Talmud.StudyAndRescueFirst
 open Catalog
 
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «reuben» then decide ((words.drop 47).take 1 = ["ראובן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-tanchum-b-chanilai» then decide ((paragraph14.drop 1).take 3 = ["תנחום", "בר", "חנילאי"]) else
+  false
+
 theorem textualCase (s : Bool) :
-    (inPassage «rav-chisda» = true ∧
+    (participant «rabbi-tanchum-b-chanilai» = true) ∧
+    ((inPassage «rav-chisda» = true ∧
      inPassage «reuben» = true ∧
      (words.drop 25).take 5 = ["דלא", "הוה", "שתיק", "פומיה", "מגירסא"]) ∧
-    (canApproach s = false ↔ s = false) := by
+    (canApproach s = false ↔ s = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem consequence (o : Bool) :
-    (inPassage «rav-chisda» = true ∧
+    (participant «rabbi-tanchum-b-chanilai» = true) ∧
+    ((inPassage «rav-chisda» = true ∧
      inPassage «reuben» = true ∧
      (words.drop 51).take 5 = ["מפני", "שהוא", "פתח", "בהצלה", "תחלה"]) ∧
-    (listedFirst o = true ↔ o = true) := by
+    (listedFirst o = true ↔ o = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases o <;> decide
 

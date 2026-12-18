@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-! Kiddushin 33a:13–14 and 33b:15–16. MODEL: approach and departure
@@ -21,6 +22,16 @@ def finish (authority : Person) (o : Office) (passed : Nat) (seated : Prop) :=
 def abayeRule (p : Person) (primary seen : Prop) (d : Nat) :=
   p = «abaye» ∧ seen ∧ (primary ∨ d ≤ 4)
 
+def attribution15 : List String := ["(שמות", "לג,", "ח)", "והביטו", "אחרי", "משה", "עד", "בואו", "האהלה", "ר'", "אמי", "ור'", "יצחק", "נפחא", "חד", "אמר", "לגנאי", "וחד", "אמר", "לשבח", "מאן", "דאמר", "לגנאי", "כדאיתא", "מ\"ד", "לשבח", "אמר", "חזקיה"]
+def attribution16 : List String := ["אמר", "לי", "ר'", "חנינא", "בריה", "דר'", "אבהו", "א\"ר", "אבהו", "א\"ר", "אבדימי", "דמן", "חיפא", "חכם", "עובר", "עומד", "מלפניו", "ד'", "אמות", "וכיון", "שעבר", "ד'", "אמות", "יושב", "אב", "ב\"ד", "עובר", "עומד", "מלפניו", "מלא", "עיניו", "וכיון", "שעבר", "ד'", "אמות", "יושב", "נשיא", "עובר", "עומד", "מלפניו", "מלא", "עיניו", "ואינו", "יושב", "עד", "שישב", "במקומו", "שנאמר", "והביטו", "אחרי", "משה", "עד", "בואו", "האהלה"]
+
+def participant (p : Person) : Bool :=
+  if p = «moses» then decide ((attribution15.drop 5).take 1 = ["משה"]) else
+  if p = «hizkiyah-b-hiyya» then decide ((attribution15.drop 27).take 1 = ["חזקיה"]) else
+  if p = «rebbi-hananiah-b-rebbi-abbahu» then decide ((attribution16.drop 2).take 5 = ["ר'", "חנינא", "בריה", "דר'", "אבהו"]) else
+  if p = «rabbi-abahu» then decide ((attribution16.drop 7).take 2 = ["א\"ר", "אבהו"]) else
+  false
+
 theorem distance_changes (seen : Prop) (d : Nat) :
     (abayeRule «abaye» True seen d ∧ ¬ abayeRule «abaye» False seen d) ↔ seen ∧ 4 < d := by
   simp [abayeRule]
@@ -35,8 +46,11 @@ theorem teacher_pair (seen : Prop) (d : Nat) :
   simp [abayeRule,start]
 
 theorem same_start (o : Office) :
-    (∀ s d, start «rebbi-eudaimon-from-haifa» o s d ↔
-      start «rebbi-eudaimon-from-haifa» nasi s d) ↔ o = chiefJudge ∨ o = nasi := by
+    (participant «rebbi-hananiah-b-rebbi-abbahu» = true ∧
+     participant «rabbi-abahu» = true) ∧
+    ((∀ s d, start «rebbi-eudaimon-from-haifa» o s d ↔
+      start «rebbi-eudaimon-from-haifa» nasi s d) ↔ o = chiefJudge ∨ o = nasi) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · intro h
     have e := h True 5
@@ -44,8 +58,11 @@ theorem same_start (o : Office) :
   · rintro (rfl|rfl) <;> simp [start]
 
 theorem same_finish (o : Office) :
-    (∀ d s, finish «rebbi-eudaimon-from-haifa» o d s ↔
-      finish «rebbi-eudaimon-from-haifa» scholar d s) ↔ o = scholar ∨ o = chiefJudge := by
+    (participant «rebbi-hananiah-b-rebbi-abbahu» = true ∧
+     participant «rabbi-abahu» = true) ∧
+    ((∀ d s, finish «rebbi-eudaimon-from-haifa» o d s ↔
+      finish «rebbi-eudaimon-from-haifa» scholar d s) ↔ o = scholar ∨ o = chiefJudge) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · intro h
     have e := h 5 False
@@ -53,20 +70,29 @@ theorem same_finish (o : Office) :
   · rintro (rfl|rfl) <;> simp [finish]
 
 theorem intermediate (o : Office) :
-    ((∀ s d, start «rebbi-eudaimon-from-haifa» o s d ↔
+    (participant «rebbi-hananiah-b-rebbi-abbahu» = true ∧
+     participant «rabbi-abahu» = true) ∧
+    (((∀ s d, start «rebbi-eudaimon-from-haifa» o s d ↔
       start «rebbi-eudaimon-from-haifa» nasi s d) ∧
      (∀ d s, finish «rebbi-eudaimon-from-haifa» o d s ↔
-      finish «rebbi-eudaimon-from-haifa» scholar d s)) ↔ o = chiefJudge := by
-  rw [same_start,same_finish]
+      finish «rebbi-eudaimon-from-haifa» scholar d s)) ↔ o = chiefJudge) := by
+  refine ⟨by decide, ?_⟩
+  rw [(same_start o).2,(same_finish o).2]
   cases o <;> simp
 
 theorem after_passing (d : Nat) (s : Prop) :
-    (finish «rebbi-eudaimon-from-haifa» chiefJudge d s ∧
-     ¬ finish «rebbi-eudaimon-from-haifa» nasi d s) ↔ 4 ≤ d ∧ ¬ s := by
+    (participant «rebbi-hananiah-b-rebbi-abbahu» = true ∧
+     participant «rabbi-abahu» = true) ∧
+    ((finish «rebbi-eudaimon-from-haifa» chiefJudge d s ∧
+     ¬ finish «rebbi-eudaimon-from-haifa» nasi d s) ↔ 4 ≤ d ∧ ¬ s) := by
+  refine ⟨by decide, ?_⟩
   simp [finish]
 
 theorem no_distance_only :
-    ¬ ∃ f : Nat → Prop, ∀ d s, f d ↔ finish «rebbi-eudaimon-from-haifa» nasi d s := by
+    (participant «rebbi-hananiah-b-rebbi-abbahu» = true ∧
+     participant «rabbi-abahu» = true) ∧
+    (¬ ∃ f : Nat → Prop, ∀ d s, f d ↔ finish «rebbi-eudaimon-from-haifa» nasi d s) := by
+  refine ⟨by decide, ?_⟩
   rintro ⟨f,h⟩
   have e := (h 5 False).mp ((h 5 True).mpr (by simp [finish]))
   simp [finish] at e
@@ -78,8 +104,11 @@ def pair (p q : Person) :=
   (p = «rabbi-yitzhak-nappaha» ∧ q = «rabbi-ammi»)
 
 theorem unresolved (p : Person) :
-    ((∃ critic, pair p critic) ∧ (∃ praiser, pair praiser p)) ↔
-    p = «rabbi-ammi» ∨ p = «rabbi-yitzhak-nappaha» := by
+    (participant «moses» = true ∧
+     participant «hizkiyah-b-hiyya» = true) ∧
+    (((∃ critic, pair p critic) ∧ (∃ praiser, pair praiser p)) ↔
+    p = «rabbi-ammi» ∨ p = «rabbi-yitzhak-nappaha») := by
+  refine ⟨by decide, ?_⟩
   constructor
   · rintro ⟨⟨_,h⟩,_⟩
     exact h.imp And.left And.left

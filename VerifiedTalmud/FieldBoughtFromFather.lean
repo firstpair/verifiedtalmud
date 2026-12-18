@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 26b:14–15. A true flag means the father died before the consecration. A true value means the field is treated as an ancestral field. His reading turns on the field being fit to become ancestral, whatever the order of events. -/
 namespace Talmud.FieldBoughtFromFather
@@ -14,17 +15,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yehudah-b-ilai» then decide ((words.drop 23).take 1 = ["יהודה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-meir» then decide ((paragraph14.drop 20).take 2 = ["דברי", "ר\"מ"]) else
+  false
+
 theorem textualCase (d : Bool) :
-    (inPassage «rabbi-yehudah-b-ilai» = true ∧
+    (participant «rabbi-meir» = true) ∧
+    ((inPassage «rabbi-yehudah-b-ilai» = true ∧
      (words.drop 16).take 5 = ["הרי", "היא", "כשדה", "מקנה", "דברי"]) ∧
-    (firstView d = true ↔ d = true) := by
+    (firstView d = true ↔ d = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> decide
 
 theorem consequence (d : Bool) :
-    (inPassage «rabbi-yehudah-b-ilai» = true ∧
+    (participant «rabbi-meir» = true) ∧
+    ((inPassage «rabbi-yehudah-b-ilai» = true ∧
      (words.drop 41).take 13 = ["שדה", "שאינה", "ראויה", "להיות", "שדה", "אחוזה", "יצתה", "זו", "שהיא", "ראויה", "להיות", "שדה", "אחוזה"]) ∧
-    (firstView d ≠ yehudaView d ↔ d = false) := by
+    (firstView d ≠ yehudaView d ↔ d = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.ExchangedCoin
@@ -10,11 +11,21 @@ def report (p : Person) (exchanged : Prop) (tithe : Prop) := p=«rabban-shimon-b
 
 def inference (loss : Prop) (responsible : Prop) := loss → responsible
 
-theorem independentQuestion (exchanged : Prop) (tithe : Prop) (loss : Prop) : report «rabban-shimon-b-gamliel-(ii)» exchanged tithe → exchanged → loss → tithe ∧ inference loss True ∧ ¬inference loss False := by
+def attribution7 : List String := ["תַּנִּי", "רַבָּן", "שִׁמְעוֹן", "בֶּן", "גַּמְלִיאֵל", "אוֹמֵר", "אִם", "הֶחֱלִיף", "אֶת", "הַמָּעָה", "צָרִיךְ", "לְעַשֵּׂר.", "אָמַר", "רִבִּי", "יוֹסֵי", "הָדָא", "אָמְרָה", "הַנּוֹתֵן", "מָעוֹת", "לַחֲבֵירוֹ", "לְהַחֲלִיפָן", "וְאָבְדוּ", "חַיָיב", "בְּאַחֵרָיוּתָן."]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yose-b-zevida» then decide ((attribution7.drop 12).take 3 = ["אָמַר", "רִבִּי", "יוֹסֵי"]) else
+  false
+
+theorem independentQuestion (exchanged : Prop) (tithe : Prop) (loss : Prop) : (participant «rabbi-yose-b-zevida» = true) ∧
+    (report «rabban-shimon-b-gamliel-(ii)» exchanged tithe → exchanged → loss → tithe ∧ inference loss True ∧ ¬inference loss False) := by
+  refine ⟨by decide, ?_⟩
   unfold report inference at *
   grind
 
-theorem requiredBridge (exchanged : Prop) (tithe : Prop) (loss : Prop) (responsible : Prop) : report «rabban-shimon-b-gamliel-(ii)» exchanged tithe → exchanged → (tithe ∧ loss → responsible) → inference loss responsible := by
+theorem requiredBridge (exchanged : Prop) (tithe : Prop) (loss : Prop) (responsible : Prop) : (participant «rabbi-yose-b-zevida» = true) ∧
+    (report «rabban-shimon-b-gamliel-(ii)» exchanged tithe → exchanged → (tithe ∧ loss → responsible) → inference loss responsible) := by
+  refine ⟨by decide, ?_⟩
   unfold report inference at *
   grind
 

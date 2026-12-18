@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.OnsetOrThroughout
@@ -10,11 +11,21 @@ def opening (p : Person) (moment : Nat) := p=abaye ∧ moment=0
 
 def whole (p : Person) (moment : Nat) (length : Nat) := p=«rabbah-bar-bar-chanah» ∧ moment<length
 
-theorem lateCounterexample (length : Nat) : 1<length → whole «rabbah-bar-bar-chanah» (length-1) length ∧ ¬opening abaye (length-1) := by
+def attribution10 : List String := ["איכא", "דאמרי", "אמר", "ליה", "רבא", "בר", "חנן", "לאביי", "מה", "אילו", "אכל", "כזית", "חלב", "שחרית", "ביום", "הכיפורים", "וכזית", "חלב", "במנחה", "ביוה\"כ", "הכי", "נמי", "דמיחייב", "שתי", "חטאות"]
+
+def participant (p : Person) : Bool :=
+  if p = «rava-b-hanan» then decide ((attribution10.drop 4).take 3 = ["רבא", "בר", "חנן"]) else
+  false
+
+theorem lateCounterexample (length : Nat) : (participant «rava-b-hanan» = true) ∧
+    (1<length → whole «rabbah-bar-bar-chanah» (length-1) length ∧ ¬opening abaye (length-1)) := by
+  refine ⟨by decide, ?_⟩
   unfold opening whole at *
   grind
 
-theorem initialSegment (moment : Nat) (length : Nat) : opening abaye moment → whole «rabbah-bar-bar-chanah» moment length → ∀ n : Nat, moment<n → n<length → whole «rabbah-bar-bar-chanah» n length ∧ ¬opening abaye n := by
+theorem initialSegment (moment : Nat) (length : Nat) : (participant «rava-b-hanan» = true) ∧
+    (opening abaye moment → whole «rabbah-bar-bar-chanah» moment length → ∀ n : Nat, moment<n → n<length → whole «rabbah-bar-bar-chanah» n length ∧ ¬opening abaye n) := by
+  refine ⟨by decide, ?_⟩
   unfold opening whole at *
   grind
 

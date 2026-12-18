@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 132a:3–5. The flags mark a matter of the whole life and a matter of one limb. Circumcision concerns one limb and overrides Shabbat. This is the objection to Ulla’s statement that circumcision overrides Shabbat by tradition. Rabbi Yitzḥak, who says the same, is not linked because the name is shared. -/
+/-! 132a:3–5. The flags mark a matter of the whole life and a matter of one limb. Circumcision concerns one limb and overrides Shabbat. This is the objection to Ulla’s statement that circumcision overrides Shabbat by tradition. -/
 namespace Talmud.NoInferenceFromTradition
 open Catalog
 
@@ -17,21 +18,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-akiva» then decide ((words.drop 69).take 1 = ["עקיבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yitzhak» then decide ((paragraph3.drop 21).take 2 = ["רבי", "יצחק"]) else
+  false
+
 theorem textualCase (l : Bool) :
-    (inPassage «ulla» = true ∧
+    (participant «rabbi-yitzhak» = true) ∧
+    ((inPassage «ulla» = true ∧
      inPassage «rabbi-elazar-b-azaryah» = true ∧
      inPassage «rabbi-akiva» = true ∧
      (words.drop 36).take 10 = ["מה", "מילה", "שהיא", "אחת", "מאיבריו", "של", "אדם", "דוחה", "את", "השבת"]) ∧
-    (overridesShabbat true l = true) := by
+    (overridesShabbat true l = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases l <;> decide
 
 theorem consequence (t : Bool) :
-    (inPassage «ulla» = true ∧
+    (participant «rabbi-yitzhak» = true) ∧
+    ((inPassage «ulla» = true ∧
      inPassage «rabbi-elazar-b-azaryah» = true ∧
      inPassage «rabbi-akiva» = true ∧
      (words.drop 78).take 5 = ["ואין", "דנין", "קל", "וחומר", "מהלכה"]) ∧
-    (inferenceValid t = true ↔ t = false) := by
+    (inferenceValid t = true ↔ t = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases t <;> decide
 

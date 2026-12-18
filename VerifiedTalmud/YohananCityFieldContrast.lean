@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 5:6:3. The same seven-word statement follows both introductions. The comparison concerns the words attributed to the owner. The contrasting rulings precede Shmuel’s extension, and the attribution to Rabbi Yoḥanan comes later. -/
 namespace Talmud.YohananCityFieldContrast
@@ -15,23 +16,38 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yochanan-b-napacha» then decide ((words.drop 62).take 1 = ["יוֹחָנָן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-zera» then decide ((words.drop 34).take 3 = ["רִבִּי", "זְעִירָא", "בְשֵׁם"]) else
+  if p = «rebbi-abba-b-kahana» then decide ((words.drop 54).take 4 = ["רִבִּי", "אַבָּא", "בַּר", "כַּהֲנָא"]) else
+  if p = «rabbi-assi» then decide ((words.drop 58).take 3 = ["רִבִּי", "יָסָא", "בְשֵׁם"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «shmuel-(amora)» = true ∧
+    (participant «rav-zera» = true ∧
+     participant «rebbi-abba-b-kahana» = true ∧
+     participant «rabbi-assi» = true) ∧
+    ((inPassage «shmuel-(amora)» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 0).take 4 = ["הָיָה", "עוֹמֵד", "בָּעִיר", "וְאוֹמֵר"] ∧
      (words.drop 14).take 4 = ["הָיָה", "עוֹמֵד", "בַּשָּׂדֶה", "וְאָמַר"]) ∧
-    (hits.length = 2 ∧ hits.headD 0 = 4 ∧ hits.getLast?.getD 0 = 14 + 4) := by
+    (hits.length = 2 ∧ hits.headD 0 = 4 ∧ hits.getLast?.getD 0 = 14 + 4)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «shmuel-(amora)» = true ∧
+    (participant «rav-zera» = true ∧
+     participant «rebbi-abba-b-kahana» = true ∧
+     participant «rabbi-assi» = true) ∧
+    ((inPassage «shmuel-(amora)» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      (words.drop 12).take 2 = ["אֵינוֹ", "שִׁכְחָה."] ∧
      (words.drop 25).take 3 = ["הֲרֵי", "זוּ", "שִׁכְחָה"] ∧
      (words.drop 37).take 5 = ["שְׁמוּאֵל", "אַף", "לְעִנְיָין", "מִצִיאָה", "כֵן."] ∧
      (words.drop 62).take 4 = ["יוֹחָנָן", "וְהוּא", "שֶׁיָּכוֹל", "לִיגַּע"]) ∧
-    (hits.headD 0 < 12 ∧ 12 < hits.getLast?.getD 0 ∧ hits.getLast?.getD 0 < 25 ∧ 25 < 37 ∧ 37 < 62) := by
+    (hits.headD 0 < 12 ∧ 12 < hits.getLast?.getD 0 ∧ hits.getLast?.getD 0 < 25 ∧ 25 < 37 ∧ 37 < 62)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

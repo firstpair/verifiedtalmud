@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 53a:9–10. The modest withdraw their hands and the gluttons take; one who snatched his own share and his fellow’s was called son of a grasper until his death. Rabba bar Rav Sheila cites a verse from Psalms and Rabba one from Isaiah. Rabba is taken as Rabba bar Naḥmani. -/
 namespace Talmud.ModestPriestsWithdraw
@@ -15,22 +16,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbah-b-nachmani» then decide ((words.drop 49).take 3 = ["רבה", "אמר", "מהכא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav» then decide ((paragraph9.drop 2).take 1 = ["וכרב"]) else
+  false
+
 theorem textualCase (m : Bool) :
-    (inPassage «rava» = true ∧
+    (participant «rav» = true) ∧
+    ((inPassage «rava» = true ∧
      inPassage «rabba-bar-sheila» = true ∧
      inPassage «rabbah-b-nachmani» = true ∧
      (words.drop 7).take 6 = ["הצנועים", "מושכין", "את", "ידיהם", "והגרגרנים", "חולקים"]) ∧
-    (takesShare m true = true ↔ m = false) := by
+    (takesShare m true = true ↔ m = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases m <;> decide
 
 theorem consequence (a b : Nat) :
-    (inPassage «rava» = true ∧
+    (participant «rav» = true) ∧
+    ((inPassage «rava» = true ∧
      inPassage «rabba-bar-sheila» = true ∧
      inPassage «rabbah-b-nachmani» = true ∧
      (words.drop 46).take 3 = ["מכף", "מעול", "וחומץ"] ∧
      (words.drop 59).take 2 = ["אשרו", "חמוץ"]) ∧
-    (a = 1 → b = 1 → a + b = 2) := by
+    (a = 1 → b = 1 → a + b = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

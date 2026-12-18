@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 47b:3–4. Compare the timing of atonement in the objection and reply. Leave Rav Adda bar Ahava’s numbered identity open. Use the sequence of bone collection as evidence for the proposed timing. Do not infer a new obligation of mourning. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 47b:3–4. Rav Adda bar Ahava challenges the timing of atonement from the absence of mourning. No ordinal is supplied. Compare burial alone with the further requirement in the reply. Use the sequence of bone collection as evidence for the proposed timing. Do not infer a new obligation of mourning. -/
 namespace Talmud.BurialAndTheAdditionalCondition
 open Catalog
 
@@ -9,8 +10,13 @@ def paragraph4 : List String := ["בעינן", "נמי", "עיכול", "בשר",
 def words : List String := paragraph3 ++ paragraph4
 abbrev atoned (requireDecay buried decayed : Bool) := buried && (!requireDecay || decayed)
 
+def inPassage (p : Person) : Bool :=
+  if p = «rav-adda-bar-ahava-unspecified» then decide ((words.drop 1).take 4 = ["רב", "אדא", "בר", "אהבה"]) else
+  false
+
 theorem textualCase (b d : Bool) :
-    ((words.drop 14).take 9 = ["ואי", "סלקא", "דעתך", "כיון", "דאיקבור", "הויא", "להו", "כפרה", "ליאבלו"] ∧
+    (inPassage «rav-adda-bar-ahava-unspecified» = true ∧
+     (words.drop 14).take 9 = ["ואי", "סלקא", "דעתך", "כיון", "דאיקבור", "הויא", "להו", "כפרה", "ליאבלו"] ∧
      (words.drop 23).take 4 = ["בעינן", "נמי", "עיכול", "בשר"]) ∧
     (atoned false b d ≠ atoned true b d ↔ b = true ∧ d = false) := by
   refine ⟨by decide, ?_⟩

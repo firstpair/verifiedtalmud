@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 105a:8–10. The flags record whether kiddush was missed at night and whether it is recited later that day. By analogy with havdala through the week, a missed kiddush may be made up throughout the day. The flags record whether kiddush was missed at night and whether a makeup is allowed. A kiddush by day arises only through a missed night, and the teaching lists only the regular case of one who recited at night. -/
 namespace Talmud.KiddushThroughTheDay
@@ -16,19 +17,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-nahman-b-yitzhak» then decide ((words.drop 3).take 4 = ["מרב", "נחמן", "בר", "יצחק"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «sons-of-hiyya-menachot» then decide ((paragraph8.drop 20).take 3 = ["בני", "רבי", "חייא"]) else
+  false
+
 theorem textualCase (l : Bool) :
-    (inPassage «ravina-(i)» = true ∧
+    (participant «sons-of-hiyya-menachot» = true) ∧
+    ((inPassage «ravina-(i)» = true ∧
      inPassage «rav-nahman-b-yitzhak» = true ∧
      (words.drop 35).take 10 = ["מי", "שלא", "קידש", "בערב", "שבת", "מקדש", "והולך", "כל", "היום", "כולו"]) ∧
-    (mayRecite true l = l ∧ mayRecite false l = true) := by
+    (mayRecite true l = l ∧ mayRecite false l = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases l <;> decide
 
 theorem consequence (m a : Bool) :
-    (inPassage «ravina-(i)» = true ∧
+    (participant «sons-of-hiyya-menachot» = true) ∧
+    ((inPassage «ravina-(i)» = true ∧
      inPassage «rav-nahman-b-yitzhak» = true ∧
      (words.drop 104).take 5 = ["אמר", "ליה", "דאי", "לא", "קתני"]) ∧
-    (dayKiddushTaught m a = true ↔ m = true ∧ a = true) := by
+    (dayKiddushTaught m a = true ↔ m = true ∧ a = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases m <;> cases a <;> decide
 

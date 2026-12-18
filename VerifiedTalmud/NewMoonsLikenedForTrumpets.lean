@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 55a:2–3. With two additional offerings, Sabbath and New Moon, and no likening, there would be two separate soundings. Rava bar Shmuel is taken as the catalog’s Rabba bar Shmuel, a variant spelling. Abaye likens all new moons to one another; Rav Ashi finds the month with two heads, Rosh HaShana. With three additional offerings on one day, one sounding covers them. -/
 namespace Talmud.NewMoonsLikenedForTrumpets
@@ -15,21 +16,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-ashi» then decide ((words.drop 48).take 3 = ["רב", "אשי", "אמר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-aha-b-rabbi-hanina» then decide ((paragraph2.drop 31).take 2 = ["דרבי", "אחא"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbah-bar-shmuel» = true ∧
+    (participant «rabbi-aha-b-rabbi-hanina» = true) ∧
+    ((inPassage «rabbah-bar-shmuel» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rav-ashi» = true ∧
      (words.drop 5).take 12 = ["יכול", "כשם", "שתוקעין", "על", "שבת", "בפני", "עצמו", "ועל", "ראש", "חדש", "בפני", "עצמו"]) ∧
-    (blastSets 2 false = 2) := by
+    (blastSets 2 false = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rabbah-bar-shmuel» = true ∧
+    (participant «rabbi-aha-b-rabbi-hanina» = true) ∧
+    ((inPassage «rabbah-bar-shmuel» = true ∧
      inPassage «abaye» = true ∧
      inPassage «rav-ashi» = true ∧
      (words.drop 55).take 10 = ["ואיזה", "חדש", "שיש", "לו", "שני", "ראשים", "הוי", "אומר", "זה", "ר\"ה"]) ∧
-    (blastSets 3 true = 1 ∧ blastSets 3 false = 3) := by
+    (blastSets 3 true = 1 ∧ blastSets 3 false = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

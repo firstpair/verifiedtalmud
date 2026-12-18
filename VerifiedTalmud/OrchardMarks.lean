@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.OrchardMarks
@@ -18,9 +19,26 @@ def signal (teacher : Person) (s : Site) (isolated : Bool) (m : Mark) :=
       | .grave => .lime
       | .orlah => if isolated then .handle else .shard
 
+def attribution1 : List String := ["משנה:", "כֶּרֶם", "רְבָעִי", "מְצַיְינִים", "אוֹתוֹ", "בְקוֹזְזוֹת", "אֲדָמָה", "וְשֶׁל", "עָרְלָה", "בְחַרְסִית", "וְשֶׁל", "קְבָרוֹת", "בְּסִיד", "וּמַמְחֶה", "וְשׁוֹפֵךְ.", "אָמַר", "רִבִּי", "שִׁמְעוֹן", "בֶּן", "גַּמְלִיאֵל", "בַּמֶּה", "דְבָרִים", "אֲמוּרִים", "בַּשְּׁבִיעִית", "וְהַצְּנוּעִין", "מַנִּיחִין", "אֶת", "הַמָּעוֹת", "וְאוֹמֵר", "כָּל", "הַנִּלְקָט", "מִזֶּה", "מְחוּלָּל", "עַל", "הַמָּעוֹת", "הָאֵלּוּ."]
+def attribution2 : List String := ["הלכה:", "זוּנָא", "שָׁאַל", "לְרִבִּי", "מַה", "נִיתְנֵי.", "כֶּרֶם", "רְבָעִי", "אוֹ", "נֶטַע", "רְבָעִי.", "אָמַר", "לוֹן", "פֻּקּוּן", "שְׁאָלוּן", "לְרִבִּי", "יִצְחָק", "רוֹבָא", "דְּבָחַנִת", "לֵיהּ", "כָּל", "מַתְנִיתָא.", "נַפְקוּן", "וְשָׁאֲלוּן", "לֵיהּ.", "אָמַר", "לוֹן", "קַדְמִיָּא", "כֶּרֶם", "רְבָעִי", "וְתִינְיָינָא", "נֶטַע", "רְבָעִי.", "רִבִּי", "זְעִירָא", "קָבַל", "לְסַבַּיָּא", "דִהֲווֹן", "בְּיוֹמוֹי", "דְּרִבִּי", "יִצְחָק", "רוֹבָא", "דְּלָא", "בָחֲנוּן", "כָּל", "מַתְנִיָיתָא", "מִינֵיהּ."]
+
+def participant (p : Person) : Bool :=
+  if p = «rabban-shimon-b-gamliel-(ii)» then decide ((attribution1.drop 16).take 4 = ["רִבִּי", "שִׁמְעוֹן", "בֶּן", "גַּמְלִיאֵל"]) else
+  if p = «rebbi-zenon» then decide ((attribution2.drop 1).take 1 = ["זוּנָא"]) else
+  if p = «rabi» then decide ((attribution2.drop 2).take 2 = ["שָׁאַל", "לְרִבִּי"]) else
+  if p = «rebbi-isaac-ruba» then decide ((attribution2.drop 14).take 4 = ["שְׁאָלוּן", "לְרִבִּי", "יִצְחָק", "רוֹבָא"]) else
+  if p = «rav-zera» then decide ((attribution2.drop 33).take 2 = ["רִבִּי", "זְעִירָא"]) else
+  false
+
 theorem identify (s t : Site) (a b : Bool) (m : Mark)
     (x : signal «rebbi-halaphta-b-shal» s a m)
-    (y : signal «rebbi-halaphta-b-shal» t b m) : s = t := by
+    (y : signal «rebbi-halaphta-b-shal» t b m) : (participant «rabban-shimon-b-gamliel-(ii)» = true ∧
+     participant «rebbi-zenon» = true ∧
+     participant «rabi» = true ∧
+     participant «rebbi-isaac-ruba» = true ∧
+     participant «rav-zera» = true) ∧
+    (s = t) := by
+  refine ⟨by decide, ?_⟩
   cases s <;> cases t <;> cases a <;> cases b <;> simp_all [signal]
 
 theorem isolation (s : Site) :

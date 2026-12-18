@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 21a:13. A true value marks the one who explained it. Mari bar Mar, the expositor, has no catalog entry and is not modeled. Each is said to have stated the matter without explaining it. -/
+/-! 21a:13. A true value marks the one who explained it. Each is said to have stated the matter without explaining it. -/
 namespace Talmud.ZechariahExplains
 open Catalog
 
@@ -15,25 +16,37 @@ def inPassage (p : Person) : Bool :=
   if p = «zechariah» then decide ((words.drop 35).take 3 = ["זכריה", "בן", "עדו"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «marei-b-mar» then decide ((words.drop 4).take 3 = ["מרי", "בר", "מר"]) else
+  if p = «iddo» then decide ((words.drop 37).take 1 = ["עדו"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-chisda» = true ∧
+    (participant «marei-b-mar» = true ∧
+     participant «iddo» = true) ∧
+    ((inPassage «rav-chisda» = true ∧
      inPassage «king-david» = true ∧
      inPassage «job-of-uz» = true ∧
      inPassage «ezekiel» = true ∧
      inPassage «zechariah» = true ∧
      (words.drop 33).take 6 = ["עד", "שבא", "זכריה", "בן", "עדו", "ופירשו"]) ∧
-    (explained «zechariah» = true) := by
+    (explained «zechariah» = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rav-chisda» = true ∧
+    (participant «marei-b-mar» = true ∧
+     participant «iddo» = true) ∧
+    ((inPassage «rav-chisda» = true ∧
      inPassage «king-david» = true ∧
      inPassage «job-of-uz» = true ∧
      inPassage «ezekiel» = true ∧
      inPassage «zechariah» = true ∧
      (words.drop 21).take 12 = ["אמרו", "דוד", "ולא", "פירשו", "אמרו", "איוב", "ולא", "פירשו", "אמרו", "יחזקאל", "ולא", "פירשו"]) ∧
-    (explained «king-david» = false ∧ explained «job-of-uz» = false ∧ explained «ezekiel» = false) := by
+    (explained «king-david» = false ∧ explained «job-of-uz» = false ∧ explained «ezekiel» = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

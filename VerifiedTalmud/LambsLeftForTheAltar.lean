@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 12a:6–7. Code 1 is redemption and 2 is offering them on the altar. The Sages rely on the court’s stipulation; Rabbi Shimon, named by abbreviation, does not. Rabbi Yitzḥak, taken as Rabbi Yitzḥak Nappaḥa, reports in Rabbi Yoḥanan’s name that they are offered when the altar is idle. -/
 namespace Talmud.LambsLeftForTheAltar
@@ -14,19 +15,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yitzhak-nappaha» then decide ((words.drop 24).take 1 = ["יצחק"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «shimon-bar-yochai» then decide ((paragraph6.drop 6).take 2 = ["לדברי", "ר\"ש"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «shimon-bar-yochai» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yitzhak-nappaha» = true ∧
      (words.drop 3).take 3 = ["גמרא", "גמיר", "לה"]) ∧
-    (fate false true = 1 ∧ fate true false = 2) := by
+    (fate false true = 1 ∧ fate true false = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (c : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «shimon-bar-yochai» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yitzhak-nappaha» = true ∧
      (words.drop 27).take 4 = ["מקיצין", "בהן", "את", "המזבח"]) ∧
-    (fate true c = 2) := by
+    (fate true c = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 

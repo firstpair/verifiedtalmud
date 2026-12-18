@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 36b:19–20. A slave bought for twenty pieces of silver was to rule only if he also knew seventy languages. The name Joseph is written with four letters; the verse cited spells it with five. -/
 namespace Talmud.SeventyLanguagesAndALetter
@@ -16,24 +17,33 @@ def inPassage (p : Person) : Bool :=
   if p = «joseph» then decide ((words.drop 11).take 1 = ["ליוסף"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «gabriel» then decide ((paragraph20.drop 8).take 1 = ["גבריאל"]) else
+  false
+
 theorem textualCase (r s : Bool) :
-    (inPassage «rabbi-chiyya-b-abba» = true ∧
+    (participant «gabriel» = true) ∧
+    ((inPassage «rabbi-chiyya-b-abba» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «pharaoh» = true ∧
      inPassage «joseph» = true ∧
      (words.drop 34).take 5 = ["גנוני", "מלכות", "אני", "רואה", "בו"] ∧
      (words.drop 42).take 4 = ["יהא", "יודע", "בשבעים", "לשון"]) ∧
-    (fitToRule r s = true ↔ r = true ∧ s = true) := by
+    (fitToRule r s = true ↔ r = true ∧ s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> cases s <;> decide
 
 theorem consequence (n : Nat) :
-    (inPassage «rabbi-chiyya-b-abba» = true ∧
+    (participant «gabriel» = true) ∧
+    ((inPassage «rabbi-chiyya-b-abba» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «pharaoh» = true ∧
      inPassage «joseph» = true ∧
      (words.drop 54).take 7 = ["הוסיף", "לו", "אות", "אחת", "משמו", "של", "הקב\"ה"]) ∧
-    (n = 4 → n + 1 = 5) := by
+    (n = 4 → n + 1 = 5)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

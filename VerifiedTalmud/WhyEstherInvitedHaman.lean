@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 15b:14–16. The first paragraph of the span has four speakers and the second has three, counting Rabbi Elazar HaModa’i. Rabbi Shimon ben Menasya is abbreviated in the citation and is not linked. The two flags mark the reasons of all the tannaim and of all the amoraim. -/
+/-! 15b:14–16. The first paragraph of the span has four speakers and the second has three, counting Rabbi Elazar HaModa’i. The two flags mark the reasons of all the tannaim and of all the amoraim. -/
 namespace Talmud.WhyEstherInvitedHaman
 open Catalog
 
@@ -24,8 +25,20 @@ def inPassage (p : Person) : Bool :=
   if p = «elijah» then decide ((words.drop 102).take 1 = ["לאליהו"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-shimon-b-menasya» then decide ((paragraph14.drop 34).take 3 = ["ר\"ש", "בן", "מנסיא"]) else
+  if p = «ahasuerus» then decide ((paragraph15.drop 15).take 2 = ["מלך", "הפכפכן"]) else
+  if p = «jeremiah» then decide ((paragraph16.drop 12).take 1 = ["(ירמיהו"]) else
+  if p = «esther» then decide ((paragraph16.drop 28).take 1 = ["אסתר"]) else
+  false
+
 theorem textualCase (first second : Nat) :
-    (inPassage «rabbi-yehudah-b-ilai» = true ∧
+    (participant «rabbi-shimon-b-menasya» = true ∧
+     participant «ahasuerus» = true ∧
+     participant «jeremiah» = true ∧
+     participant «esther» = true) ∧
+    ((inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «rabbi-nehemiyah» = true ∧
      inPassage «rabbi-yose-b-chalafta» = true ∧
      inPassage «rabbi-yehoshua-b-korha» = true ∧
@@ -37,12 +50,17 @@ theorem textualCase (first second : Nat) :
      inPassage «rabbah-b-avuha» = true ∧
      inPassage «elijah» = true ∧
      (words.drop 44).take 8 = ["רבי", "יהושע", "בן", "קרחה", "אומר", "אסביר", "לו", "פנים"]) ∧
-    (first = 4 → second = 3 → first + second = 7) := by
+    (first = 4 → second = 3 → first + second = 7)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (t a : Bool) :
-    (inPassage «rabbi-yehudah-b-ilai» = true ∧
+    (participant «rabbi-shimon-b-menasya» = true ∧
+     participant «ahasuerus» = true ∧
+     participant «jeremiah» = true ∧
+     participant «esther» = true) ∧
+    ((inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «rabbi-nehemiyah» = true ∧
      inPassage «rabbi-yose-b-chalafta» = true ∧
      inPassage «rabbi-yehoshua-b-korha» = true ∧
@@ -54,7 +72,8 @@ theorem consequence (t a : Bool) :
      inPassage «rabbah-b-avuha» = true ∧
      inPassage «elijah» = true ∧
      (words.drop 110).take 4 = ["ככולהו", "תנאי", "וככולהו", "אמוראי"]) ∧
-    (intended t a = true ↔ (t = true ∧ a = true)) := by
+    (intended t a = true ↔ (t = true ∧ a = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases t <;> cases a <;> decide
 

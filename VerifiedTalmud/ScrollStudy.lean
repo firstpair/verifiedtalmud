@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.ScrollStudy
@@ -6,11 +7,24 @@ set_option autoImplicit false
 
 def permitted (p : Person) (a s q : Prop) := p=«rabbi-yishmael-b-yose» ∧ (a ∨ s ∨ q)
 
-theorem before (s q : Prop) : (¬permitted «rabbi-yishmael-b-yose» False s q ↔ ¬s ∧ ¬q) ∧ permitted «rabbi-yishmael-b-yose» True s q := by
+def attribution4 : List String := ["אַף", "עַל", "פִּי", "שֶׁאָמְרוּ", "אֵין", "קוֹרִין", "בְּכִתְבֵי", "הַקּוֹדֶשׁ", "אֶלָּא", "מִן", "הַמִּנְחָה", "וּלְמַעֲלָה.", "אֲבָל", "שׁוֹנִין", "וְדוֹרְשִׁין", "בָּהֶן.", "צַרָךְ", "דָּבָר", "נוֹטֵל", "וּבוֹדֵק.", "דֵּלֹמָא.", "רִבִּי", "וְרִבִּי", "חִיָיא", "רַבָּא", "וְרִבִּי", "יִשְׁמָעֵאל", "בֵּירִבִּי", "יוֹסֵה", "הָיוּ", "יוֹשְׁבִין", "וּפוֹשְׁטִין", "בִּמְגִילַּת", "קִינּוֹת", "עֶרֶב", "תִּשְׁעַה", "בְאַב", "שֶׁחָל", "לִהְיוֹת", "בַּשַּׁבָּת", "מִן", "הַמִּנְחָה", "וּלְמַעֲלָה.", "וְשִׁיְירוּ", "בָהּ", "אֲלֵ״ף", "בֵּי״ת", "אֶחָד.", "אָמְרוּ.", "לְמָחָר", "אָנוּ", "בָאִין", "וְגוֹמְרִין", "אוֹתָהּ.", "עִם", "כְּשֶׁרִבִּי", "נִפְטַר", "לְבֵיתוֹ", "נִכְשַׁל", "בְּאֶצְבָּעוֹ", "וְקָרָא", "עַל", "גַּרְמֵיהּ", "רַבִּים", "מַכְאוֹבִים", "לָרָשָׁע.", "אָמַר", "לֵיהּ", "רִבִּי", "חִיָיה.", "בְּחוֹבֵינוּ", "מַטָּתָךְ", "כֵּן.", "דִּכְתִיב", "רוּחַ", "אַפֵּינוּ", "מְשִׁיחַ", "יְי", "נִלְכַּד", "בִּשְׁחִיתוֹתָם.", "אָמַר", "לוֹ", "רִבִּי", "יִשְׁמָעֵאל", "בֵּירִבִּי", "יוֹסֵי.", "אִילּוּ", "לֹא", "הָיִינוּ", "עוֹסְקִין", "בָּעִנְיָין", "כָּךְ", "הָיָה", "לָנוּ", "לוֹמַר.", "עַל", "אַחַת", "כַּמָּה", "וְכַמָּה", "שֶׁהָיִינוּ", "עוֹסְקִין", "בָּעִנְיָין.", "וְעָלָה", "לָבֵיתוֹ", "וְנָתַן", "עָלֶיהָ", "סְפּוֹג", "יָבֵשׁ", "וְקָשַׁר", "עָלֶיהָ", "גָמִי", "מִבַּחוּץ.", "אָמַר", "רִבִּי", "יִשְׁמָעֵאל", "בֵּירִבִּי", "יוֹסֵי.", "מִמֶּנּוּ", "לָמַדְנוּ", "שְׁלֹשָׁה", "דְבָרִים.", "סְפּוֹג", "אֵינוֹ", "מְרַפֵּא", "אֶלָּא", "מְשַׁמֵּר.", "גָּמִי", "שֶׁהוּא", "מִן", "הַמּוּכָן.", "וְאֵין", "קוֹרִין", "בְּכִתְבֵי", "הַקּוֹדֶשׁ", "אֶלָּא", "מִן", "הַמִּנְחָה", "וּלְמַעֲלָה."]
+
+def participant (p : Person) : Bool :=
+  if p = «rabi» then decide ((attribution4.drop 21).take 3 = ["רִבִּי", "וְרִבִּי", "חִיָיא"]) else
+  if p = «rabbi-chiyya» then decide ((attribution4.drop 22).take 3 = ["וְרִבִּי", "חִיָיא", "רַבָּא"]) else
+  false
+
+theorem before (s q : Prop) : (participant «rabi» = true ∧
+     participant «rabbi-chiyya» = true) ∧
+    ((¬permitted «rabbi-yishmael-b-yose» False s q ↔ ¬s ∧ ¬q) ∧ permitted «rabbi-yishmael-b-yose» True s q) := by
+  refine ⟨by decide, ?_⟩
   unfold permitted at *
   grind
 
-theorem restrict (a s q : Prop) : (permitted «rabbi-yishmael-b-yose» a s q ∧ ¬a) ↔ ¬a ∧ (s ∨ q) := by
+theorem restrict (a s q : Prop) : (participant «rabi» = true ∧
+     participant «rabbi-chiyya» = true) ∧
+    ((permitted «rabbi-yishmael-b-yose» a s q ∧ ¬a) ↔ ¬a ∧ (s ∨ q)) := by
+  refine ⟨by decide, ?_⟩
   unfold permitted at *
   grind
 

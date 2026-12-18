@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 33a:2–3. Count the four offenses and the four calamities named before the further consequences. Each teaching names four offenses. The count assumes no item is shared between the lists. -/
 namespace Talmud.FourSinsFourPunishments
@@ -9,16 +10,25 @@ def paragraph3 : List String := ["בעון", "שבועת", "שוא", "ושבוע
 def words : List String := paragraph2 ++ paragraph3
 
 
+
+def participant (p : Person) : Bool :=
+  if p = «jeremiah» then decide ((paragraph2.drop 39).take 3 = ["(ירמיהו", "לג,", "כה)"]) else
+  false
+
 theorem textualCase (s p : Nat) :
-    ((words.drop 0).take 9 = ["בעון", "עינוי", "הדין", "ועיוות", "הדין", "וקלקול", "הדין", "וביטול", "תורה"] ∧
+    (participant «jeremiah» = true) ∧
+    (((words.drop 0).take 9 = ["בעון", "עינוי", "הדין", "ועיוות", "הדין", "וקלקול", "הדין", "וביטול", "תורה"] ∧
      (words.drop 9).take 6 = ["חרב", "וביזה", "רבה", "ודבר", "ובצורת", "בא"]) ∧
-    (s = 4 → p = 4 → s = p) := by
+    (s = 4 → p = 4 → s = p)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (a b : Nat) :
-    ((words.drop 68).take 9 = ["בעון", "שבועת", "שוא", "ושבועת", "שקר", "וחילול", "השם", "וחילול", "שבת"]) ∧
-    (a = 4 → b = 4 → a + b = 8) := by
+    (participant «jeremiah» = true) ∧
+    (((words.drop 68).take 9 = ["בעון", "שבועת", "שוא", "ושבועת", "שקר", "וחילול", "השם", "וחילול", "שבת"]) ∧
+    (a = 4 → b = 4 → a + b = 8)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

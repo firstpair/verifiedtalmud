@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 17b:13–15. The flags record war and that it comes before the Messiah; the war of the seventh year is itself the start of redemption. Healing is eighth because circumcision is on the eighth day; Rabbi Alexandri explains the ninth for years. -/
 namespace Talmud.RedemptionHealingAndYears
@@ -17,21 +18,30 @@ def inPassage (p : Person) : Bool :=
   if p = «king-david» then decide ((words.drop 66).take 3 = ["ודוד", "כי", "אמרה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-aha-healing-eighth» then decide ((paragraph14.drop 6).take 2 = ["רבי", "אחא"]) else
+  false
+
 theorem textualCase (w b : Bool) :
-    (inPassage «rava» = true ∧
+    (participant «rabbi-aha-healing-eighth» = true) ∧
+    ((inPassage «rava» = true ∧
      inPassage «rabbi-alexandri» = true ∧
      inPassage «king-david» = true ∧
      (words.drop 25).take 5 = ["מלחמה", "נמי", "אתחלתא", "דגאולה", "היא"]) ∧
-    (partOfRedemption w b = true ↔ w = true ∧ b = true) := by
+    (partOfRedemption w b = true ↔ w = true ∧ b = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> cases b <;> decide
 
 theorem consequence (r : Nat) :
-    (inPassage «rava» = true ∧
+    (participant «rabbi-aha-healing-eighth» = true) ∧
+    ((inPassage «rava» = true ∧
      inPassage «rabbi-alexandri» = true ∧
      inPassage «king-david» = true ∧
      (words.drop 38).take 4 = ["מתוך", "שנתנה", "מילה", "בשמינית"]) ∧
-    (r = 7 → slot r 1 = 8 ∧ slot r 2 = 9) := by
+    (r = 7 → slot r 1 = 8 ∧ slot r 2 = 9)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold slot
   omega

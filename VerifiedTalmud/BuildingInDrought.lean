@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 1:8:1–2. Count trade, building, planting, betrothal, marriage and greeting. A true flag marks building for joy. A leaning wall may be taken down and rebuilt. Shmuel’s short remark that follows is not modeled. -/
 namespace Talmud.BuildingInDrought
@@ -14,19 +15,28 @@ def inPassage (p : Person) : Bool :=
   if p = «shmuel-(amora)» then decide ((words.drop 56).take 2 = ["שְׁמוּאֵל", "אָמַר."]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «samuel-(prophet)» then decide ((paragraph1.drop 34).take 4 = ["הֲלוֹא", "קְצִיר", "חִטִּים", "הַיּוֹם."]) else
+  false
+
 theorem textualCase (a b : Nat) :
-    (inPassage «rabbi-yehoshua-b-levi» = true ∧
+    (participant «samuel-(prophet)» = true) ∧
+    ((inPassage «rabbi-yehoshua-b-levi» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      (words.drop 6).take 8 = ["בְּמַשָּׂא", "וּמַתָּן", "בְּבִנְיָין", "וּבִנְטִיעָה", "בְּאֵירוּסִין", "וּבְנִישּׂוּאִין", "וּבִשְׁאֵילַת", "שָׁלוֹם"]) ∧
-    (a = 3 → b = 3 → a + b = 6) := by
+    (a = 3 → b = 3 → a + b = 6)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (j : Bool) :
-    (inPassage «rabbi-yehoshua-b-levi» = true ∧
+    (participant «samuel-(prophet)» = true) ∧
+    ((inPassage «rabbi-yehoshua-b-levi» = true ∧
      inPassage «shmuel-(amora)» = true ∧
      (words.drop 47).take 9 = ["בְּבִנְיָין", "שֶׁלְשִׂמְחָה.", "אֲבָל", "אִם", "הָיָה", "כוֹתְלוֹ", "גּוֹהֶה", "סוֹתְרוֹ", "וּבוֹנֶיהוּ."]) ∧
-    (restricted j = false ↔ j = false) := by
+    (restricted j = false ↔ j = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases j <;> decide
 

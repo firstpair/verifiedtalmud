@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.NoTimeForAtonement
@@ -10,14 +11,24 @@ def opportunity (act : Nat) (sunset : Nat) (last : Nat) := ∃ n : Nat, act<n �
 
 def continuous (p : Person) (act : Nat) (sunset : Nat) (last : Nat) := p=rava ∧ act<sunset ∧ act<last
 
-theorem failureCases (act : Nat) (sunset : Nat) (last : Nat) : continuous rava act sunset last → (¬opportunity act sunset last ↔ sunset=act+1 ∨ last=act+1) := by
+def attribution20 : List String := ["רבא", "אמר", "הא", "והא", "רבי", "אליבא", "דנפשיה", "ומודה", "רבי", "בעבירות", "דיוה\"כ", "גופיה", "דלא", "מכפר", "דאי", "לא", "תימא", "הכי", "כרת", "דיוה\"כ", "לרבי", "כיון", "דבכל", "שעתא", "ושעתא", "מכפר", "היכי", "משכחת", "לה"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabi» then decide ((attribution20.drop 7).take 2 = ["ומודה", "רבי"]) else
+  false
+
+theorem failureCases (act : Nat) (sunset : Nat) (last : Nat) : (participant «rabi» = true) ∧
+    (continuous rava act sunset last → (¬opportunity act sunset last ↔ sunset=act+1 ∨ last=act+1)) := by
+  refine ⟨by decide, ?_⟩
   unfold continuous opportunity
   intro h
   constructor
   · intro g; apply Classical.byContradiction; intro e; exact g ⟨act+1, by grind⟩
   · grind
 
-theorem jointPostponement (act : Nat) (sunset : Nat) (last : Nat) : continuous rava act sunset last → opportunity act (sunset+1) (last+1) := by
+theorem jointPostponement (act : Nat) (sunset : Nat) (last : Nat) : (participant «rabi» = true) ∧
+    (continuous rava act sunset last → opportunity act (sunset+1) (last+1)) := by
+  refine ⟨by decide, ?_⟩
   unfold continuous opportunity
   intro h
   exact ⟨act+1, by grind⟩

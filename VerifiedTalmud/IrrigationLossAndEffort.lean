@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 1:1:2. The ruling about declining crops agrees with the Sages’ two-condition test except in the disputed combination of worsening loss and burdensome effort. The model leaves that question visible. For crops already declining, changing the effort condition changes the preliminary ruling. If no loss threatens, effort cannot restore permission under that reading. -/
 namespace Talmud.IrrigationLossAndEffort
@@ -13,21 +14,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-huna» then decide ((words.drop 146).take 2 = ["רַב", "חוּנָה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yonah» then decide ((words.drop 157).take 5 = ["רִבִּי", "יוֹנָה", "וְרִבִּי", "יוֹסֵי", "הוֹרוּן"]) else
+  false
+
 theorem textualCase (d e : Bool) :
-    (inPassage «rabbi-meir» = true ∧
+    (participant «rabbi-yonah» = true) ∧
+    ((inPassage «rabbi-meir» = true ∧
      inPassage «rav-huna» = true ∧
      (words.drop 81).take 11 = ["אֵין", "מַשְׁקִין", "מִמֶּנּוּ", "אֶלָּא", "דָבָר", "שֶׁהוּא", "אָבֵד", "וּבִלְבַד", "דָּבָר", "שֶׁאֵינוֹ", "טָרִיחַ."] ∧
      (words.drop 149).take 8 = ["אִילֵּין", "דְּאַכְחֲשִׁין", "יִשְׁתְּיָין.", "אִילֵּין", "דְּלָא", "אַכְחֲשִׁין", "לָא", "יִשְׁתִּיִין."]) ∧
-    (sages d e ≠ reportedCase d ↔ d = true ∧ e = true) := by
+    (sages d e ≠ reportedCase d ↔ d = true ∧ e = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> cases e <;> decide
 
 theorem consequence (d : Bool) :
-    (inPassage «rabbi-meir» = true ∧
+    (participant «rabbi-yonah» = true) ∧
+    ((inPassage «rabbi-meir» = true ∧
      inPassage «rav-huna» = true ∧
      (words.drop 66).take 12 = ["עַל", "דַּעְתֵּיהּ", "דְּרִבִּי", "מֵאִיר", "מַשְׁקִין", "מִמֶּנּוּ", "דָּבָר", "שֶׁאֵינוֹ", "אָבֵד.", "וְדָבָר", "שֶׁהוּא", "טָרִיחַ."] ∧
      (words.drop 92).take 6 = ["אָבֵד", "וְטָרִחַ", "מָה", "אָמְרֵי", "בָהּ", "רַבָּנִן."]) ∧
-    (sages d true ≠ sages d false ↔ d = true) := by
+    (sages d true ≠ sages d false ↔ d = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> decide
 

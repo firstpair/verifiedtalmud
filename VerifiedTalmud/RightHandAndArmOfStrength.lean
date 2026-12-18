@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 6a:17–18. The first flag says the word is “the arm of His strength”, the second that it is “His right hand”. Rabbi Avin bar Rav Adda in the name of Rabbi Yitzḥak reads the right hand as the Torah, given “from His right hand” (Deuteronomy 33:2). The catalog entry ravin-b-rav-adda is taken to be this Rabbi Avin bar Rav Adda. The arm of strength is the tefillin, since “the Lord gives strength to His people” (Psalms 29:11). -/
 namespace Talmud.RightHandAndArmOfStrength
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yitzhak» then decide ((words.drop 6).take 2 = ["יצחק", "מנין"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «isaiah» then decide ((paragraph17.drop 12).take 1 = ["(ישעיהו"]) else
+  false
+
 theorem textualCase (a : Bool) :
-    (inPassage «ravin-b-rav-adda» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «ravin-b-rav-adda» = true ∧
      inPassage «rabbi-yitzhak» = true ∧
      (words.drop 20).take 3 = ["בימינו", "זו", "תורה"]) ∧
-    (isTorah a true = !a) := by
+    (isTorah a true = !a)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> decide
 
 theorem consequence (r : Bool) :
-    (inPassage «ravin-b-rav-adda» = true ∧
+    (participant «isaiah» = true) ∧
+    ((inPassage «ravin-b-rav-adda» = true ∧
      inPassage «rabbi-yitzhak» = true ∧
      (words.drop 31).take 4 = ["ובזרוע", "עוזו", "אלו", "תפילין"]) ∧
-    (isTefillin true r = !r) := by
+    (isTefillin true r = !r)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 

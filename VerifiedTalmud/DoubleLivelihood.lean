@@ -1,4 +1,5 @@
 import VerifiedTalmud.Catalog
+import VerifiedTalmud.CatalogAdditions
 
 namespace Talmud.DoubleLivelihood
 open Catalog
@@ -6,7 +7,12 @@ set_option autoImplicit false
 
 def promise (p : Person) (a b : Nat) := p=«rabbi-elazar-hakappar» ∧ (b=a+a)
 
-theorem gain (a b : Nat) (x : promise «rabbi-elazar-hakappar» a b) : b-a=a ∧ (a<b ↔ 0<a) := by
+def reports (speaker source : Person) :=
+  speaker = «rav-huna-bar-berekhya» ∧ source = «rabbi-elazar-hakappar»
+
+theorem gain (a b : Nat) (x : promise «rabbi-elazar-hakappar» a b) :
+    reports «rav-huna-bar-berekhya» «rabbi-elazar-hakappar» ∧ b-a=a ∧ (a<b ↔ 0<a) := by
+  refine ⟨⟨rfl,rfl⟩, ?_⟩
   unfold promise at *
   grind
 

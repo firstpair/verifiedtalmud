@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 18b:12–13. The baraita corresponds to the case where awareness of doubt does not divide the acts. The objection of Rav Idi bar Avin assumes that awareness of doubt divides. Rabbi Zeira’s statement is then assigned to another view. -/
 namespace Talmud.DoubtfulAwarenessDivides
@@ -13,17 +14,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-zera» then decide ((words.drop 53).take 1 = ["זירא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-idi-bar-avin-unspecified» then decide ((paragraph12.drop 1).take 4 = ["רב", "אידי", "בר", "אבין"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-zera» = true ∧
+    (participant «rav-idi-bar-avin-unspecified» = true) ∧
+    ((inPassage «rav-zera» = true ∧
      (words.drop 9).take 5 = ["אינו", "חייב", "אלא", "חטאת", "אחת"]) ∧
-    (offerings false = 1) := by
+    (offerings false = 1)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (d : Bool) :
-    (inPassage «rav-zera» = true ∧
+    (participant «rav-idi-bar-avin-unspecified» = true) ∧
+    ((inPassage «rav-zera» = true ∧
      (words.drop 46).take 3 = ["ליחייב", "שתי", "חטאות"]) ∧
-    (offerings d = 2 ↔ d = true) := by
+    (offerings d = 2 ↔ d = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> decide
 

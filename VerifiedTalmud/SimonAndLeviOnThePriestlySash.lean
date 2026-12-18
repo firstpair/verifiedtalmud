@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 7:3:4. Model Rabbi Levi’s two directions as parts of the stated length. The passage does not require them to be equal. -/
 namespace Talmud.SimonAndLeviOnThePriestlySash
@@ -12,20 +13,32 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-levi» then decide ((words.drop 72).take 2 = ["רִבִּי", "לֵוִי."]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rebbi-jonathan-from-bet-gubrin» then decide ((words.drop 112).take 4 = ["רִבִּי", "יוֹנָתָן", "דְּבֵית", "גּוּבְרִין."]) else
+  if p = «aaron» then decide ((words.drop 148).take 2 = ["עַל", "אַהֲרֹן"]) else
+  false
+
 theorem textualCase (l r : Nat) :
-    (inPassage «rabbi-levi» = true ∧
+    (participant «rebbi-jonathan-from-bet-gubrin» = true ∧
+     participant «aaron» = true) ∧
+    ((inPassage «rabbi-levi» = true ∧
      inPassage «rabbi-simon» = true ∧
      (words.drop 3).take 6 = ["כְּשֵׁם", "שָׁהַקָּרְבָּנוֹת", "מְכַפְּרִין", "כָּךְ", "הַבְּגָדִים", "מְכַפְּרִין."] ∧
      (words.drop 74).take 9 = ["שְׁלֹשִׁים", "וּשְׁתַּיִם", "אַמָּה", "הָיָה", "בוֹ", "וְהָיָה", "מְעַקְּמוֹ", "לְכָאן", "וּלְכָאן."]) ∧
-    (allocation l r → ((l = r ↔ l = 16) ∧ (l ≠ r → l ≥ 17 ∨ r ≥ 17))) := by
+    (allocation l r → ((l = r ↔ l = 16) ∧ (l ≠ r → l ≥ 17 ∨ r ≥ 17)))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold allocation
   omega
 
 theorem consequence (l r x y : Nat) :
-    (inPassage «rabbi-levi» = true ∧
+    (participant «rebbi-jonathan-from-bet-gubrin» = true ∧
+     participant «aaron» = true) ∧
+    ((inPassage «rabbi-levi» = true ∧
      (words.drop 74).take 9 = ["שְׁלֹשִׁים", "וּשְׁתַּיִם", "אַמָּה", "הָיָה", "בוֹ", "וְהָיָה", "מְעַקְּמוֹ", "לְכָאן", "וּלְכָאן."]) ∧
-    (allocation l r → allocation x y → (l < x ↔ y < r) ∧ (l + y = x + r ↔ l = x)) := by
+    (allocation l r → allocation x y → (l < x ↔ y < r) ∧ (l + y = x + r ↔ l = x))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold allocation
   omega

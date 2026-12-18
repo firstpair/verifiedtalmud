@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 10:1:14. The first flag marks the Sabbatical year, the second the condition not to demand payment. Rav rules that the condition does not prevent the release. Rebbi Eleazar’s attribution to Rebbi Jehudah concerns the related baraita of the cow divided on New Year’s Day. Rebbi Eleazar is read as the amora Elazar ben Pedat. Link 0 is Rebbi Abba bar Mamal, link 1 Rav Amram, link 2 Rav Mattanah and link 3 Rav. -/
 namespace Talmud.LoanWithoutDemandIsReleased
@@ -18,8 +19,14 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-zera» then decide ((words.drop 51).take 3 = ["בְשֵׁם", "רִבִּי", "זְעִירָא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-abba» then decide ((words.drop 48).take 4 = ["דְּאָמַר", "רִבִּי", "בָּא", "בְשֵׁם"]) else
+  false
+
 theorem textualCase (c : Bool) :
-    (inPassage «rabbi-elazar-b-pedat» = true ∧
+    (participant «rabbi-abba» = true) ∧
+    ((inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «rebbi-abba-b-rebbi-mamal» = true ∧
      inPassage «rav-amram» = true ∧
@@ -27,12 +34,14 @@ theorem textualCase (c : Bool) :
      inPassage «rav» = true ∧
      inPassage «rav-zera» = true ∧
      (words.drop 20).take 9 = ["הַמַּלְוֶה", "אֶת", "חֲבֵירוֹ", "עַל", "מְנָת", "שֶׁלֹּא", "לְתוֹבְעוֹ", "שְׁבִיעִית", "מְשַׁמְּטָתוֹ."]) ∧
-    (released true true = true ∧ released true false = true ∧ released false c = false) := by
+    (released true true = true ∧ released true false = true ∧ released false c = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 
 theorem consequence  :
-    (inPassage «rabbi-elazar-b-pedat» = true ∧
+    (participant «rabbi-abba» = true) ∧
+    ((inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      inPassage «rebbi-abba-b-rebbi-mamal» = true ∧
      inPassage «rav-amram» = true ∧
@@ -40,7 +49,8 @@ theorem consequence  :
      inPassage «rav» = true ∧
      inPassage «rav-zera» = true ∧
      (words.drop 10).take 10 = ["רִבִּי", "בָּא", "בַּר", "מָמָל", "רַב", "עַמְרָם", "רַב", "מַתָּנָה", "בְשֵׁם", "רַב"]) ∧
-    (chainOf 0 = «rebbi-abba-b-rebbi-mamal» ∧ chainOf 1 = «rav-amram» ∧ chainOf 2 = «rav-matenah» ∧ chainOf 3 = «rav») := by
+    (chainOf 0 = «rebbi-abba-b-rebbi-mamal» ∧ chainOf 1 = «rav-amram» ∧ chainOf 2 = «rav-matenah» ∧ chainOf 3 = «rav»)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

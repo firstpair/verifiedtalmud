@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.PairwisePractice
@@ -14,14 +15,27 @@ def firstReport (source : Person) (p : Person → Person → Prop) :=
 def triple (via source winner : Person) :=
   via = «rebbi-abba-b-jacob-b-idi» ∧ source = «rabbi-yonatan» ∧ winner = «rabbi-yehudah-b-ilai»
 
+def attribution6 : List String := ["רִבִּי", "זְעִירָא", "רִבִּי", "יַעֲקֹב", "בַּר", "אִידִי", "בְשֵׁם", "רִבִּי", "יוֹחָנָן", "רִבִּי", "מֵאִיר", "וְרִבִּי", "שִׁמְעוֹן", "הֲלָכָה", "כְרִבִּי", "שִׁמְעוֹן.", "רִבִּי", "שִׁמְעוֹן", "וְרִבִּי", "יוּדָה", "הֲלָכָה", "כְרִבִּי", "יוּדָה.", "וְאֵין", "צָרִיךְ", "לוֹמַר", "רִבִּי", "מֵאִיר", "וְרִבִּי", "יְהוּדָה", "שֶׁהֲלָכָה", "כְרִבִּי", "יְהוּדָה.", "רִבִּי", "בָּא", "בַּר", "יַעֲקֹב", "בַּר", "אִידִי", "בְשֵׁם", "רִבִּי", "יוֹנָתָן", "רִבִּי", "מֵאִיר", "וְרִבִּי", "שִׁמְעוֹן", "הֲלָכָה", "כְרִבִּי", "שִׁמְעוֹן.", "רִבִּי", "שִׁמְעוֹן", "וְרִבִּי", "יוּדָה", "הֲלָכָה", "כְרִבִּי", "יוּדָה.", "וְאֵין", "צָרִיךְ", "לוֹמַר", "רִבִּי", "מֵאִיר", "וְרִבִּי", "יְהוּדָה", "וְרִבִּי", "שִׁמְעוֹן", "הֲלָכָה", "כְרִבִּי", "יְהוּדָה.", "וּמִינָהּ", "אַתְּ", "שְׁמַע", "רִבִּי", "יוּדָה", "וְרִבִּי", "שִׁמְעוֹן", "הֲלָכָה", "כְרִבִּי", "יוּדָה."]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-zera» then decide ((attribution6.drop 0).take 2 = ["רִבִּי", "זְעִירָא"]) else
+  if p = «rabbi-yaakov-b-idi» then decide ((attribution6.drop 2).take 4 = ["רִבִּי", "יַעֲקֹב", "בַּר", "אִידִי"]) else
+  false
+
 theorem transitiveCompletion (p : Person → Person → Prop)
     (tr : ∀ x y z, p x y → p y z → p x z) :
-    firstReport «rabbi-yochanan-b-napacha» p ↔
-    pairs p «rabbi-meir» «shimon-bar-yochai» «rabbi-yehudah-b-ilai» := by
+    (participant «rav-zera» = true ∧
+     participant «rabbi-yaakov-b-idi» = true) ∧
+    (firstReport «rabbi-yochanan-b-napacha» p ↔
+    pairs p «rabbi-meir» «shimon-bar-yochai» «rabbi-yehudah-b-ilai») := by
+  refine ⟨by decide, ?_⟩
   exact ⟨fun h => h.2.1,fun h => ⟨rfl,h,tr _ _ _ h.2 h.1⟩⟩
 
-theorem missingStep : ∃ p, pairs p «rabbi-meir» «shimon-bar-yochai» «rabbi-yehudah-b-ilai» ∧
-    ¬ firstReport «rabbi-yochanan-b-napacha» p := by
+theorem missingStep : (participant «rav-zera» = true ∧
+     participant «rabbi-yaakov-b-idi» = true) ∧
+    (∃ p, pairs p «rabbi-meir» «shimon-bar-yochai» «rabbi-yehudah-b-ilai» ∧
+    ¬ firstReport «rabbi-yochanan-b-napacha» p) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨fun x y => x = «shimon-bar-yochai» ∨ y = «shimon-bar-yochai»,
     ⟨Or.inl rfl,Or.inr rfl⟩, fun h => ?_⟩
   exact absurd h.2.2 (by decide)

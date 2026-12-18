@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 37b:10–11. He did not know where the soul leaves the body until he reached the neck. Ḥizkiya his brother objects from the earth that swallowed Korah’s company; the answer distinguishes harm from good. -/
 namespace Talmud.CainAndTheMouthOfTheEarth
@@ -17,23 +18,35 @@ def inPassage (p : Person) : Bool :=
   if p = «hizkiyah-b-hiyya» then decide ((words.drop 60).take 2 = ["חזקיה", "אחיו"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-chiyya» then decide ((paragraph10.drop 8).take 2 = ["חייא", "מלמד"]) else
+  if p = «isaiah» then decide ((paragraph11.drop 18).take 3 = ["(ישעיהו", "כד,", "טז)"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «yehudah-b-hiyya» = true ∧
+    (participant «rabbi-chiyya» = true ∧
+     participant «isaiah» = true) ∧
+    ((inPassage «yehudah-b-hiyya» = true ∧
      inPassage «cain» = true ∧
      inPassage «abel» = true ∧
      inPassage «hizkiyah-b-hiyya» = true ∧
      (words.drop 10).take 8 = ["שעשה", "קין", "בהבל", "אחיו", "חבורות", "חבורות", "פציעות", "פציעות"]) ∧
-    (victimOf «cain» = some «abel») := by
+    (victimOf «cain» = some «abel»)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (h g : Bool) :
-    (inPassage «yehudah-b-hiyya» = true ∧
+    (participant «rabbi-chiyya» = true ∧
+     participant «isaiah» = true) ∧
+    ((inPassage «yehudah-b-hiyya» = true ∧
      inPassage «cain» = true ∧
      inPassage «abel» = true ∧
      inPassage «hizkiyah-b-hiyya» = true ∧
      (words.drop 70).take 5 = ["לרעה", "פתחה", "לטובה", "לא", "פתחה"]) ∧
-    (openedAgain h g = true ↔ h = true ∧ g = false) := by
+    (openedAgain h g = true ↔ h = true ∧ g = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> cases g <;> decide
 

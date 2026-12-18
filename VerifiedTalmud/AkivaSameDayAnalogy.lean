@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 8:3:12. Two citations introduce the comparison. Two further instances apply it before the closing reference to Rabbi Akiva. The opening pair and the application both put work first and affliction second. The words introducing the subject differ between the pairs. -/
 namespace Talmud.AkivaSameDayAnalogy
@@ -14,20 +15,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-akiva» then decide ((words.drop 49).take 1 = ["עֲקִיבָה."]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «eliezer-ben-yaakov-same-day» then decide ((words.drop 1).take 4 = ["רִבִּי", "אֱלִיעֶזֶר", "בֶּן", "יַעֲקב"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-akiva» = true ∧
+    (participant «eliezer-ben-yaakov-same-day» = true) ∧
+    ((inPassage «rabbi-akiva» = true ∧
      (words.drop 6).take 5 = ["נֶאֱמַר", "בְּעֶצֶם", "הַיּוֹם", "הַזֶּה", "בִּמְלָאכָה."] ∧
      (words.drop 11).take 5 = ["וְנֶאֱמַר", "בְּעֶצֶם", "הַיּוֹם", "הַזֶּה", "בְּעִינּוּי."] ∧
      (words.drop 46).take 4 = ["עַד", "כְדוֹן", "כְּרִבִּי", "עֲקִיבָה."]) ∧
-    (hits.length = 4 ∧ hits.getLast?.getD 0 < 46) := by
+    (hits.length = 4 ∧ hits.getLast?.getD 0 < 46)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence  :
-    (inPassage «rabbi-akiva» = true ∧
+    (participant «eliezer-ben-yaakov-same-day» = true) ∧
+    ((inPassage «rabbi-akiva» = true ∧
      (words.drop 16).take 6 = ["מַה", "בְּעֶצֶם", "הַיּוֹם", "הַזֶּה", "שֶׁנֶּאֱמַר", "בִּמְלָאכָה"] ∧
      (words.drop 31).take 6 = ["אַף", "בְּעֶצֶם", "הַיּוֹם", "הַזֶּה", "שֶׁנֶּאֱמַר", "בְּעִינּוּי"]) ∧
-    (hits = [7, 12, 17, 32]) := by
+    (hits = [7, 12, 17, 32])) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

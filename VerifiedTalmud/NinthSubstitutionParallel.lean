@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (d n s : Prop) := v=«rav-nahman-b-yitzhak» ∧ ((d → ¬n) ∧ (d → ¬s))
 
+def attribution10 : List String := ["רב", "נחמן", "בר", "יצחק", "מתני", "לה", "הכי", "א\"ר", "אחא", "בריה", "דרב", "עזא", "בען", "במערבא", "המטיל", "מום", "בתשיעי", "של", "מעשר", "מהו", "א\"ל", "ותיבעי", "לך", "המטיל", "מום", "בתמורת", "בכור", "ומעשר"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-aha-son-of-rav-azza» then decide ((attribution10.drop 8).take 4 = ["אחא", "בריה", "דרב", "עזא"]) else
+  false
+
 theorem criterion (d n s : Prop) (q : test «rav-nahman-b-yitzhak» d n s) (k : ¬(n ↔ s)) :
-    ¬d ∧ test «rav-nahman-b-yitzhak» d s n := by
+    (participant «rav-aha-son-of-rav-azza» = true) ∧
+    (¬d ∧ test «rav-nahman-b-yitzhak» d s n) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 theorem boundary (n s : Prop) :
-    test «rav-nahman-b-yitzhak» False n s ∧ ¬test «rav-nahman-b-yitzhak» True n s ↔ n ∨ s := by
+    (participant «rav-aha-son-of-rav-azza» = true) ∧
+    (test «rav-nahman-b-yitzhak» False n s ∧ ¬test «rav-nahman-b-yitzhak» True n s ↔ n ∨ s) := by
+  refine ⟨by decide, ?_⟩
   simp [test] at * <;> grind
 
 end Talmud.NinthSubstitutionParallel

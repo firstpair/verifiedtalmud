@@ -16,19 +16,34 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-nehemyah-b-rav-yosef» then decide ((words.drop 34).take 4 = ["נחמיה", "בריה", "דרב", "יוסף"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ravin-b-sheva» then decide ((paragraph3.drop 4).take 3 = ["רבין", "בר", "שבא"]) else
+  if p = «mar-zutra-b-rav-huna-b-rav-pappi» then decide ((paragraph4.drop 10).take 8 = ["מר", "זוטרא", "בריה", "דרב", "הונא", "בריה", "דרב", "פפי"]) else
+  if p = «ravina-unspecified» then decide ((paragraph4.drop 18).take 1 = ["לרבינא"]) else
+  false
+
 theorem textualCase (w : Bool) :
-    (inPassage «rava» = true ∧
+    (participant «ravin-b-sheva» = true ∧
+     participant «mar-zutra-b-rav-huna-b-rav-pappi» = true ∧
+     participant «ravina-unspecified» = true) ∧
+    ((inPassage «rava» = true ∧
      inPassage «rav-nehemyah-b-rav-yosef» = true ∧
      (words.drop 15).take 7 = ["אי", "איכא", "ריעותא", "בדופן", "תלינן", "בתר", "דופן"]) ∧
-    (tereifa true w = true ↔ w = false) := by
+    (tereifa true w = true ↔ w = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> decide
 
 theorem consequence (p : Bool) :
-    (inPassage «rava» = true ∧
+    (participant «ravin-b-sheva» = true ∧
+     participant «mar-zutra-b-rav-huna-b-rav-pappi» = true ∧
+     participant «ravina-unspecified» = true) ∧
+    ((inPassage «rava» = true ∧
      inPassage «rav-nehemyah-b-rav-yosef» = true ∧
      (words.drop 74).take 4 = ["לית", "להו", "בדיקותא", "לאכשורי"]) ∧
-    (permittedAfterTest true p = false ∧ (permittedAfterTest false p = true ↔ p = true)) := by
+    (permittedAfterTest true p = false ∧ (permittedAfterTest false p = true ↔ p = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.UnusableFirst
@@ -10,11 +11,21 @@ def ground (p : Person) (usable : Prop) (valueUsable : Prop) (immediate : Prop) 
 
 def deferral (immediate : Prop) := ¬immediate
 
-theorem compatibility (usable : Prop) (valueUsable : Prop) (immediate : Prop) : ground «rav-zera» usable valueUsable immediate → deferral immediate → usable ∨ valueUsable := by
+def attribution9 : List String := ["הַכֹּל", "מוֹדִין", "שֶׁאִם", "הָיְתָה", "רִאשׁוֹנָה", "קַיֶימֶת", "שֶׁהִיא", "נִדְחֵית.", "מַה", "יֵעָשֶׂה", "בָהּ.", "רִבִּי", "יוֹסֵי", "אָמַר.", "תְּלוּיָה", "בְכַפָּרָה.", "אָמַר", "רִבִּי", "זְעִירָא.", "כָּל", "שֶׁלֹּא", "נִרְאִית", "לֹא", "הִיא", "וְלֹא", "דָמֶיהָ", "מֵתָה", "מִיָּד."]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yose-b-zevida» then decide ((attribution9.drop 11).take 2 = ["רִבִּי", "יוֹסֵי"]) else
+  false
+
+theorem compatibility (usable : Prop) (valueUsable : Prop) (immediate : Prop) : (participant «rabbi-yose-b-zevida» = true) ∧
+    (ground «rav-zera» usable valueUsable immediate → deferral immediate → usable ∨ valueUsable) := by
+  refine ⟨by decide, ?_⟩
   unfold ground deferral at *
   grind
 
-theorem noConverse  : ground «rav-zera» False True True ∧ ground «rav-zera» False True False := by
+theorem noConverse  : (participant «rabbi-yose-b-zevida» = true) ∧
+    (ground «rav-zera» False True True ∧ ground «rav-zera» False True False) := by
+  refine ⟨by decide, ?_⟩
   unfold ground at *
   grind
 

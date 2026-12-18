@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 3:5:7. Number the days of mourning from one. Permission on the third day is for private work only. Bar Kappara extends the bar through the third day, in line with his view that mourning is at full strength for three days. -/
 namespace Talmud.MournerThirdDayWork
@@ -14,22 +15,49 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-levi» then decide ((words.drop 54).take 1 = ["לֵוִי."]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «abba-son-of-pappi-berakhot» then decide ((words.drop 44).take 5 = ["רִבִּי", "אבָּא", "בְּרֵיהּ", "דְּרִבִּי", "פַּפַּי"]) else
+  if p = «rabbi-haggai» then decide ((words.drop 93).take 2 = ["רִבִּי", "חַגַּיי"]) else
+  if p = «rabbi-yoshiah» then decide ((words.drop 96).take 2 = ["רִבִּי", "יֹאשִׁיָה"]) else
+  if p = «malachi» then decide ((words.drop 102).take 4 = ["וְזֵירִיתִי", "פֶרֶשׁ", "עַל", "פְּנֵיכֶם"]) else
+  if p = «book-of-job» then decide ((words.drop 111).take 4 = ["אַךְ", "בְּשָׂרוֹ", "עָלָיו", "יִכְאָב"]) else
+  if p = «rabbi-yehoshua-b-levi» then decide ((words.drop 129).take 4 = ["רִבִּי", "יְהוֹשֻׁעַ", "בֶּן", "לֵוִי"]) else
+  if p = «rabbi-yose-b-zevida» then decide ((words.drop 144).take 2 = ["רִבִּי", "יוֹסֵה."]) else
+  false
+
 theorem textualCase (d : Nat) :
-    (inPassage «bar-kappara» = true ∧
+    (participant «abba-son-of-pappi-berakhot» = true ∧
+     participant «rabbi-haggai» = true ∧
+     participant «rabbi-yoshiah» = true ∧
+     participant «malachi» = true ∧
+     participant «book-of-job» = true ∧
+     participant «rabbi-yehoshua-b-levi» = true ∧
+     participant «rabbi-yose-b-zevida» = true) ∧
+    ((inPassage «bar-kappara» = true ∧
      inPassage «rebbi-joshua-from-sikhnin» = true ∧
      inPassage «rabbi-levi» = true ∧
      (words.drop 5).take 10 = ["בַּיּוֹם", "הָרִאשׁוֹן", "וּבַשֵּׁינִי", "אֵינוֹ", "עוֹשֶׂה", "מְלָאכָה.", "בַּשְּׁלִישִׁי", "הוּא", "עוֹשֶׂה", "בְצִינְעָה."]) ∧
-    (1 ≤ d → (firstView d ↔ d ≠ 1 ∧ d ≠ 2)) := by
+    (1 ≤ d → (firstView d ↔ d ≠ 1 ∧ d ≠ 2))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold firstView
   omega
 
 theorem consequence (d : Nat) :
-    (inPassage «bar-kappara» = true ∧
+    (participant «abba-son-of-pappi-berakhot» = true ∧
+     participant «rabbi-haggai» = true ∧
+     participant «rabbi-yoshiah» = true ∧
+     participant «malachi» = true ∧
+     participant «book-of-job» = true ∧
+     participant «rabbi-yehoshua-b-levi» = true ∧
+     participant «rabbi-yose-b-zevida» = true) ∧
+    ((inPassage «bar-kappara» = true ∧
      inPassage «rebbi-joshua-from-sikhnin» = true ∧
      inPassage «rabbi-levi» = true ∧
      (words.drop 25).take 6 = ["אֲפִילוּ", "בַשְּׁלִישִׁי", "לֹא", "יַעֲשֶׂה", "כָל", "עִיקָּר."]) ∧
-    ((firstView d ∧ ¬ kappara d) ↔ d = 3) := by
+    ((firstView d ∧ ¬ kappara d) ↔ d = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold firstView kappara
   omega

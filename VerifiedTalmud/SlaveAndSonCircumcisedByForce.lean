@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 8:1:10. The verse says “every slave of a man”; the first flag marks a slave, the second an adult. Not an adult son; Rabbi Joḥanan asks about a minor son. The goal covers a son, who is not a slave. -/
 namespace Talmud.SlaveAndSonCircumcisedByForce
@@ -15,25 +16,40 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-oshaya» then decide ((words.drop 74).take 2 = ["רִבִּי", "הוֹשַׁעְיָה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-abba» then decide ((words.drop 35).take 2 = ["בְשֵׁם", "רַבָּא."]) else
+  if p = «rabbi-ila-jerusalem» then decide ((words.drop 100).take 2 = ["רִבִּי", "הִילָא"]) else
+  if p = «rabbi-assi» then decide ((words.drop 103).take 2 = ["רִבִּי", "יָסָא."]) else
+  false
+
 theorem textualCase (a : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-abba» = true ∧
+     participant «rabbi-ila-jerusalem» = true ∧
+     participant «rabbi-assi» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-hizkiyah» = true ∧
      inPassage «rabbi-abahu» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rabbi-oshaya» = true ∧
      (words.drop 7).take 5 = ["עֶבֶד", "אִישׁ", "אַתְּ", "מוֹהֲלוֹ", "בְּעַל"]) ∧
-    (byForce true a = true) := by
+    (byForce true a = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> decide
 
 theorem consequence (a : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-abba» = true ∧
+     participant «rabbi-ila-jerusalem» = true ∧
+     participant «rabbi-assi» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-hizkiyah» = true ∧
      inPassage «rabbi-abahu» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rabbi-oshaya» = true ∧
      (words.drop 13).take 6 = ["בֶּן", "אִישׁ", "אֵין", "אַתְּ", "מוֹהֲלוֹ", "בְּעַל"]) ∧
-    (byForce false a = !a) := by
+    (byForce false a = !a)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> decide
 

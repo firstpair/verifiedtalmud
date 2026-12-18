@@ -15,21 +15,30 @@ def inPassage (p : Person) : Bool :=
   if p = «gabriel» then decide ((words.drop 9).take 2 = ["ירד", "גבריאל"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «pharaohs-daughter-wife-of-solomon» then decide ((words.drop 7).take 2 = ["בת", "פרעה"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbi-yitzhak» = true ∧
+    (participant «pharaohs-daughter-wife-of-solomon» = true) ∧
+    ((inPassage «rabbi-yitzhak» = true ∧
      inPassage «king-solomon» = true ∧
      inPassage «gabriel» = true ∧
      (words.drop 3).take 6 = ["בשעה", "שנשא", "שלמה", "את", "בת", "פרעה"]) ∧
-    (actorOf 1 = some «king-solomon» ∧ actorOf 2 = some «gabriel» ∧ actorOf 0 = none) := by
+    (actorOf 1 = some «king-solomon» ∧ actorOf 2 = some «gabriel» ∧ actorOf 0 = none)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (r m : Bool) :
-    (inPassage «rabbi-yitzhak» = true ∧
+    (participant «pharaohs-daughter-wife-of-solomon» = true) ∧
+    ((inPassage «rabbi-yitzhak» = true ∧
      inPassage «king-solomon» = true ∧
      inPassage «gabriel» = true ∧
      (words.drop 14).take 7 = ["והעלה", "שירטון", "ועליו", "נבנה", "כרך", "גדול", "שברומי"]) ∧
-    (cityRises true true = true ∧ cityRises false r = false ∧ cityRises m false = false) := by
+    (cityRises true true = true ∧ cityRises false r = false ∧ cityRises m false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> cases m <;> decide
 

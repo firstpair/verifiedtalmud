@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 25b:8–9. The first flag marks the water libation, the second the festival of Sukkot. Plain Rabbi Elazar, written א״ר אלעזר, is taken as Rabbi Elazar ben Pedat. The first flag marks the upper deep, the second the lower; the upper is told to drip, the lower to flow. Ridya, the angel, has no catalog entry. -/
+/-! 25b:8–9. The first flag marks the water libation, the second the festival of Sukkot. Plain Rabbi Elazar, written א״ר אלעזר, is taken as Rabbi Elazar ben Pedat. The first flag marks the upper deep, the second the lower; the upper is told to drip, the lower to flow. -/
 namespace Talmud.DeepCallsToDeepAtTheLibation
 open Catalog
 
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbah-b-nachmani» then decide ((words.drop 27).take 3 = ["אמר", "רבה", "לדידי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ridya» then decide ((paragraph9.drop 6).take 1 = ["רידיא"]) else
+  false
+
 theorem textualCase (f : Bool) :
-    (inPassage «rabbi-elazar-b-pedat» = true ∧
+    (participant «ridya» = true) ∧
+    ((inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rabbah-b-nachmani» = true ∧
      (words.drop 20).take 4 = ["תהום", "אל", "תהום", "קורא"]) ∧
-    (deepCalls true f = f) := by
+    (deepCalls true f = f)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases f <;> decide
 
 theorem consequence (l : Bool) :
-    (inPassage «rabbi-elazar-b-pedat» = true ∧
+    (participant «ridya» = true) ∧
+    ((inPassage «rabbi-elazar-b-pedat» = true ∧
      inPassage «rabbah-b-nachmani» = true ∧
      (words.drop 48).take 2 = ["חשור", "מימיך"]) ∧
-    (holdsBack true l = !l) := by
+    (holdsBack true l = !l)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases l <;> decide
 

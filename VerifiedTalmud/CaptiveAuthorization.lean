@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -13,12 +14,22 @@ def manage (v : Person) (deathReport : Prop) :=
 def nahman (v : Person) (sell : Prop) :=
   v = «rav-nachman-b-yaakov» ∧ ¬ sell
 
+def attribution10 : List String := ["הכי", "נמי", "מסתברא", "דאמר", "רבא", "אמר", "רב", "נחמן", "הלכה", "כדברי", "חכמים", "ואמר", "רב", "נחמן", "מורידין", "קרוב", "לנכסי", "שבוי", "אלא", "ש\"מ", "תרי", "טעמי", "נינהו", "שמע", "מינה"]
+
+def participant (p : Person) : Bool :=
+  if p = «rava» then decide ((attribution10.drop 4).take 1 = ["רבא"]) else
+  if p = «rav-nachman-b-yaakov» then decide ((attribution10.drop 5).take 4 = ["אמר", "רב", "נחמן", "הלכה"]) else
+  false
+
 theorem separates (d : Prop) :
     (manage «rav» d ↔ manage «shmuel-(amora)» d) ↔ d := by
   simp [manage, «rav», «shmuel-(amora)», «rav-nachman-b-yaakov»]
 
 theorem noLink (d : Prop) :
-    ¬ ∀ v s, nahman v s → manage v d → s := by
+    (participant «rava» = true ∧
+     participant «rav-nachman-b-yaakov» = true) ∧
+    (¬ ∀ v s, nahman v s → manage v d → s) := by
+  refine ⟨by decide, ?_⟩
   intro h
   exact h «rav-nachman-b-yaakov» False ⟨rfl,id⟩ (Or.inr (Or.inr rfl))
 

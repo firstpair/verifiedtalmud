@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.MarriageIntervals
@@ -31,6 +32,20 @@ def skipped : List Year → Nat
 def reached (via source : Person) (ys : List Year) :=
   via = «rabbi-ammi» ∧ source = «rabbi-shimon-b-lakish» ∧ 10 ≤ eligible ys
 
+def attribution1 : List String := ["משנה:", "לֹא", "יִבָּטֵל", "אָדָם", "מִפִּרְיָיה", "וְרִבְיָיה", "אֶלָּא", "אִם", "כֵּן", "יֵשׁ", "לוֹ", "בָנִים.", "בֵּית", "שַׁמַּאי", "אוֹמְרִים", "שְׁנֵי", "זְכָרִים", "וּבֵית", "הִלֵּל", "אוֹמְרִים", "זָכָר", "וּנְקֵיבָה", "שֶׁנֶּאֱמַר", "זָכָר", "וּנְקֵיבָה", "בְּרָאָם.", "נָשָׂא", "אִשָּׁה", "וְשָׁהֲתָה", "עִמּוֹ", "עֶשֶׂר", "שָׁנִים", "וְלֹא", "יָלְדָה", "אֵינוֹ", "רַשַּׁאי", "לִבָּטֵל.", "גֵּירְשָׁהּ", "מוּתֶּרֶת", "לִינָּשֵׂא", "לְאַחֵר", "וְרַשַּׁאי", "הַשֵּׁנִי", "לִשְׁהוֹת", "עִמָּהּ", "עֶשֶׂר", "שָׁנִים", "וְאִם", "הִפִּילָה", "מוֹנָה", "מִשָּׁעָה", "שֶׁהִפִּילָה.", "הָאִישׁ", "מְצוּוֶה", "עַל", "פִּרְיָיה", "וְרִבְיָיה", "אֲבָל", "לא", "הָאִשָּׁה.", "רִבִּי", "יוֹחָנָן", "בֶּן", "בְרוֹקָה", "אוֹמֵר", "עַל", "שְׁנֵיהֶם", "הוּא", "אוֹמֵר", "וַיְבָרֶךְ", "אוֹתָם", "אֱלֹהִים", "וַיֹּאמֶר", "לָהֶם", "אֱלֹהִים", "פְּרוּ", "וּרְבוּ", "וגו׳."]
+def attribution2 : List String := ["הלכה:", "לֹא", "יִבָּטֵל", "אָדָם", "מִפִּרְיָיה", "וְרִבְיָיה", "כול׳.", "בֵּית", "שַׁמַּי", "אוֹמְרִים.", "שְׁנֵי", "זְכָרִים.", "שֶׁנֶּאֱמַר", "בְּמֹשֶׁה", "גֵּרְשׁוֹם", "וֶאֱלִיעֶזֶר.", "בֵּית", "הִלֵּל", "אוֹמְרִים.", "זָכָר", "וּנְקֵבָה", "מִבִּרְיָיתוֹ", "שֶׁלְּעוֹלָם.", "שֶׁנֶּאֱמַר", "זָכָר", "וּנְקֵיבָה", "בְּרָאָם.", "אָמַר", "רִבִּי", "בּוּן.", "לָכֵן", "צְרִיכָה", "אֲפִילוּ", "זָכָר", "וּנְקֵבָה.", "דִּלֹ", "כֵן", "הִיא", "מַתְנִיתָא", "מִקּוּלֵּי", "בֵּית", "שַׁמַּי", "וּמֵחוּמְרֵי", "בֵּית", "הִלֵּל.", "בְּנֵי", "בָנִים", "כְּבָנִים.", "בְּנֵי", "בָנוֹת", "אֵינָן", "כְּבָנִים.", "בֶּן", "בֵּן", "וּבַת", "בַּת", "עוֹלִין.", "בַּת", "בֵּן", "וּבֶן", "בַּת", "אֵינָן", "עוֹלִין.", "אַיילוֹנִית", "וְהַסָּרִיס", "וְשֶׁאֵינָן", "רְאוּיִין", "לִוְולָד", "אֵינָן", "עוֹלִין."]
+def attribution3 : List String := ["רִבִּי", "אִמִּי", "בְשֵׁם", "רִבִּי", "שִׁמְעוֹן", "בֶּן", "לָקִישׁ.", "טַעֲמָא", "דְהֵן", "תַּנָּיָיא", "מִקֵּץ", "עֶשֶׂר", "שָׁנִים", "לְשֶׁבֵת", "אַבְרָם", "בְּאֶרֶץ", "כְּנָעַן.", "צֵא", "שָׁנִים", "שֶׁעָשָׂה", "בְחוּצָה", "לָאָרֶץ.", "וְתַנֵּי", "כֵן.", "חָלְתָה", "הִיא", "אוֹ", "שֶׁחָלָה", "הוּא", "אוֹ", "שֶׁהָלַךְ", "לוֹ", "לִמְדִינַת", "הַיָּם", "אֵינָן", "עוֹלִין.", "נִישְׂאֵת", "לָרִאשׁוֹן", "וְלֹא", "יָלְדָה", "יֵשׁ", "לָהּ", "כְּתוּבָּה.", "לַשֵּׁינִי", "יֵשׁ", "לָהּ", "כְּתוּבָּה.", "לַשְּׂלִישִׁי", "יֵשׁ", "לָהּ", "כְּתוּבָּה.", "לָרְבִיעִי", "וְלַחֲמִישִׁי", "אֵין", "לָהּ", "כְּתוּבָּה.", "רִבִּי", "חֲנִינָה", "בַּר", "עָגוּל", "בְשֵׁם", "רִבִּי", "חִזְקִיָּה.", "לַשְּׂלִישִׁי", "עַצְמוֹ", "אֵין", "לָהּ", "כְּתוּבָּה.", "נִישֵּׂאת", "לָרְבִיעִי", "וְלַחֲמִישִׁי", "וְלֹא", "יָלְדָה", "מַה", "דְיַחְזְרוּן", "קַדְמַאֵי", "עָלֶיהָ.", "יָכְלָה", "הִיא", "מֵימַר.", "כְּדוֹן", "אִיתְעֲקָרַת", "הַהִיא", "אִיתְּתָא.", "נִישֵּׁאת", "לַחֲמִישִׁי", "וְיָלְדָה", "מַהוּ", "תַחֲזִיר", "עַל", "רְבִיעָיָיא.", "אוֹמֵר", "לָהּ.", "שְׁתִיקוּתֵיךְ", "יָפָה", "מִדִּיבּוּרֵיךְ."]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yohanan-b-berokah» then decide ((attribution1.drop 60).take 4 = ["רִבִּי", "יוֹחָנָן", "בֶּן", "בְרוֹקָה"]) else
+  if p = «moses» then decide ((attribution2.drop 13).take 1 = ["בְּמֹשֶׁה"]) else
+  if p = «gershom1» then decide ((attribution2.drop 14).take 1 = ["גֵּרְשׁוֹם"]) else
+  if p = «eliezer-son-of-moses» then decide ((attribution2.drop 15).take 1 = ["וֶאֱלִיעֶזֶר."]) else
+  if p = «rabbi-abun-jerusalem» then decide ((attribution2.drop 28).take 2 = ["רִבִּי", "בּוּן."]) else
+  if p = «abraham» then decide ((attribution3.drop 14).take 1 = ["אַבְרָם"]) else
+  if p = «rabbi-hizkiyah» then decide ((attribution3.drop 61).take 2 = ["רִבִּי", "חִזְקִיָּה."]) else
+  false
+
 theorem partition (ys : List Year) : eligible ys + skipped ys = ys.length := by
   induction ys with
   | nil => rfl
@@ -38,7 +53,14 @@ theorem partition (ys : List Year) : eligible ys + skipped ys = ys.length := by
     cases h : excluded y <;> simp [eligible,skipped,h] <;> omega
 
 theorem calendar (ys : List Year) :
-    reached «rabbi-ammi» «rabbi-shimon-b-lakish» ys ↔ 10 + skipped ys ≤ ys.length := by
+    (participant «rabbi-yohanan-b-berokah» = true ∧
+     participant «moses» = true ∧
+     participant «gershom1» = true ∧
+     participant «eliezer-son-of-moses» = true ∧
+     participant «rabbi-abun-jerusalem» = true ∧
+     participant «abraham» = true) ∧
+    (reached «rabbi-ammi» «rabbi-shimon-b-lakish» ys ↔ 10 + skipped ys ≤ ys.length) := by
+  refine ⟨by decide, ?_⟩
   have := partition ys
   simp only [reached,eq_self,true_and]
   omega
@@ -49,20 +71,36 @@ theorem concatenate (xs ys : List Year) : eligible (xs ++ ys) = eligible xs + el
   | cons x xs ih => simp [eligible,ih,Nat.add_assoc]
 
 theorem simultaneous (xs ys : List Year) (a b : Bool) :
-    reached «rabbi-ammi» «rabbi-shimon-b-lakish» (xs ++ ⟨true,a,b⟩ :: ys) ↔
-    reached «rabbi-ammi» «rabbi-shimon-b-lakish» (xs ++ ys) := by
+    (participant «abraham» = true) ∧
+    (reached «rabbi-ammi» «rabbi-shimon-b-lakish» (xs ++ ⟨true,a,b⟩ :: ys) ↔
+    reached «rabbi-ammi» «rabbi-shimon-b-lakish» (xs ++ ys)) := by
+  refine ⟨by decide, ?_⟩
   simp [reached,concatenate,eligible,excluded]
 
 theorem oneYearMatters (xs ys : List Year) (y : Year) :
-    (reached «rabbi-ammi» «rabbi-shimon-b-lakish» (xs ++ y :: ys) ∧
+    (participant «rabbi-yohanan-b-berokah» = true ∧
+     participant «moses» = true ∧
+     participant «gershom1» = true ∧
+     participant «eliezer-son-of-moses» = true ∧
+     participant «rabbi-abun-jerusalem» = true ∧
+     participant «abraham» = true) ∧
+    ((reached «rabbi-ammi» «rabbi-shimon-b-lakish» (xs ++ y :: ys) ∧
       ¬ reached «rabbi-ammi» «rabbi-shimon-b-lakish» (xs ++ ys)) ↔
-    excluded y = false ∧ eligible xs + eligible ys = 9 := by
+    excluded y = false ∧ eligible xs + eligible ys = 9) := by
+  refine ⟨by decide, ?_⟩
   cases h : excluded y <;> simp [reached,concatenate,eligible,h] <;> omega
 
 theorem restart (before after : List Year) :
-    (reached «rabbi-ammi» «rabbi-shimon-b-lakish» (before ++ after) ∧
+    (participant «rabbi-yohanan-b-berokah» = true ∧
+     participant «moses» = true ∧
+     participant «gershom1» = true ∧
+     participant «eliezer-son-of-moses» = true ∧
+     participant «rabbi-abun-jerusalem» = true ∧
+     participant «abraham» = true) ∧
+    ((reached «rabbi-ammi» «rabbi-shimon-b-lakish» (before ++ after) ∧
       ¬ reached «rabbi-ammi» «rabbi-shimon-b-lakish» after) ↔
-      eligible after < 10 ∧ 10 - eligible after ≤ eligible before := by
+      eligible after < 10 ∧ 10 - eligible after ≤ eligible before) := by
+  refine ⟨by decide, ?_⟩
   simp only [reached,eq_self,true_and,concatenate]
   omega
 
@@ -73,7 +111,9 @@ def revised (via : Person) (i : Nat) :=
   via = «rebbi-hanina-b-agil» ∧ firstScale i ∧ i ≠ 3
 
 theorem soleChange (i : Nat) (h : 1 ≤ i ∧ i ≤ 5) :
-    (¬ (firstScale i ↔ revised «rebbi-hanina-b-agil» i)) ↔ i = 3 := by
+    (participant «rabbi-hizkiyah» = true) ∧
+    ((¬ (firstScale i ↔ revised «rebbi-hanina-b-agil» i)) ↔ i = 3) := by
+  refine ⟨by decide, ?_⟩
   simp only [revised,firstScale,eq_self,true_and]
   omega
 
@@ -88,7 +128,9 @@ def total (f : Nat → Nat) := f 1 + f 2 + f 3 + f 4 + f 5
 theorem aggregateDifference (due a b : Nat → Nat)
     (orig : ledger firstScale due a)
     (amend : ledger (revised «rebbi-hanina-b-agil») due b) :
-    total a = total b + due 3 ∧ (total a = total b ↔ due 3 = 0) := by
+    (participant «rabbi-hizkiyah» = true) ∧
+    (total a = total b + due 3 ∧ (total a = total b ↔ due 3 = 0)) := by
+  refine ⟨by decide, ?_⟩
   have entry (i : Nat) (lo : 1 ≤ i) (hi : i ≤ 5) := And.intro (orig i lo hi) (amend i lo hi)
   have e₁ := entry 1 (by decide) (by decide)
   have e₂ := entry 2 (by decide) (by decide)

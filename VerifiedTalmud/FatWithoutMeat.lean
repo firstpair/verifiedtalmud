@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 26a:8–9. The second flag marks the initial supposition, which the teaching rejects. The derivation reads the verse about the fat without any mention of meat. Rabbi Yishmael, also named in the chain, is not identified. -/
+/-! 26a:8–9. The second flag marks the initial supposition, which the teaching rejects. The derivation reads the verse about the fat without any mention of meat. -/
 namespace Talmud.FatWithoutMeat
 open Catalog
 
@@ -8,7 +9,7 @@ def paragraph9 : List String := ["מנהני", "מילי", "אמר", "רבי", "
 
 def words : List String := paragraph8 ++ paragraph9
 abbrev likeTheSacrifice (comesWithIt firstThought : Bool) := comesWithIt && firstThought
-abbrev burned (fat meat : Bool) := fat
+abbrev burned (fat _meat : Bool) := fat
 
 def inPassage (p : Person) : Bool :=
   if p = «rav-pappa» then decide ((words.drop 4).take 2 = ["רב", "פפא"]) else
@@ -16,21 +17,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yehoshua-b-hananyah» then decide ((words.drop 29).take 4 = ["רבי", "יהושע", "בן", "חנניא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yishmael-b-elisha» then decide ((paragraph9.drop 6).take 2 = ["רבי", "ישמעאל"]) else
+  false
+
 theorem textualCase (c : Bool) :
-    (inPassage «rav-pappa» = true ∧
+    (participant «rabbi-yishmael-b-elisha» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yehoshua-b-hananyah» = true ∧
      (words.drop 14).take 3 = ["כגופיה", "דזיבחא", "דמיא"]) ∧
-    (likeTheSacrifice c false = false) := by
+    (likeTheSacrifice c false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 
 theorem consequence (m : Bool) :
-    (inPassage «rav-pappa» = true ∧
+    (participant «rabbi-yishmael-b-elisha» = true) ∧
+    ((inPassage «rav-pappa» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yehoshua-b-hananyah» = true ∧
      (words.drop 45).take 2 = ["שאין", "בשר"]) ∧
-    (burned true m = true) := by
+    (burned true m = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases m <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 59b:8–9. Record only the separation stated in the verse from Chronicles. Count opening first, blessing first and taking a fine portion first. -/
 namespace Talmud.PriestFirstInSanctity
@@ -17,25 +18,34 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yishmael-b-elisha» then decide ((words.drop 34).take 1 = ["ישמעאל"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «amram» then decide ((paragraph8.drop 10).take 1 = ["עמרם"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rav-ashi» = true ∧
+    (participant «amram» = true) ∧
+    ((inPassage «rav-ashi» = true ∧
      inPassage «aaron» = true ∧
      inPassage «moses» = true ∧
      inPassage «rabbi-chiyya-b-abba» = true ∧
      inPassage «rabbi-yishmael-b-elisha» = true ∧
      (words.drop 9).take 9 = ["בני", "עמרם", "אהרן", "ומשה", "ויבדל", "אהרן", "להקדישו", "קדש", "קדשים"]) ∧
-    (setApart «aaron» = true ∧ setApart «moses» = false) := by
+    (setApart «aaron» = true ∧ setApart «moses» = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (a b c : Nat) :
-    (inPassage «rav-ashi» = true ∧
+    (participant «amram» = true) ∧
+    ((inPassage «rav-ashi» = true ∧
      inPassage «aaron» = true ∧
      inPassage «moses» = true ∧
      inPassage «rabbi-chiyya-b-abba» = true ∧
      inPassage «rabbi-yishmael-b-elisha» = true ∧
      (words.drop 39).take 8 = ["לפתוח", "ראשון", "ולברך", "ראשון", "וליטול", "מנה", "יפה", "ראשון"]) ∧
-    (a = 1 → b = 1 → c = 1 → a + b + c = 3) := by
+    (a = 1 → b = 1 → c = 1 → a + b + c = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

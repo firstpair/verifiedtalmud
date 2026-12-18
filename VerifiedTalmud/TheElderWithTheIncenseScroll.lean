@@ -1,5 +1,6 @@
 import VerifiedTalmud.Catalog
-/-! 38a:14–16. Rabbi Yishmael ben Luga, who has no catalog entry and is unnamed; Rabbi Akiva reports it. From now on it is forbidden to disparage the House of Avtinas. -/
+import VerifiedTalmud.CatalogAdditions
+/-! 38a:14–16. Rabbi Akiva reports the encounter related to him by Rabbi Yishmael ben Luga. From now on it is forbidden to disparage the House of Avtinas. -/
 namespace Talmud.TheElderWithTheIncenseScroll
 open Catalog
 
@@ -14,10 +15,12 @@ abbrev tellers (p : Person) : Bool := decide (p = «rabbi-yohanan-b-nuri») || d
 def inPassage (p : Person) : Bool :=
   if p = «rabbi-yohanan-b-nuri» then decide ((words.drop 64).take 4 = ["ר'", "יוחנן", "בן", "נורי"]) else
   if p = «rabbi-akiva» then decide ((words.drop 1).take 2 = ["ר'", "עקיבא"]) else
+  if p = «rabbi-yishmael-b-luga» then decide ((words.drop 7).take 4 = ["ר'", "ישמעאל", "בן", "לוגא"]) else
   false
 
 theorem textualCase  :
-    (inPassage «rabbi-yohanan-b-nuri» = true ∧
+    (inPassage «rabbi-yishmael-b-luga» = true ∧
+     inPassage «rabbi-yohanan-b-nuri» = true ∧
      inPassage «rabbi-akiva» = true ∧
      (words.drop 5).take 6 = ["סח", "לי", "ר'", "ישמעאל", "בן", "לוגא"]) ∧
     (tellers «rabbi-akiva» = true ∧ mayDisparage true = false) := by

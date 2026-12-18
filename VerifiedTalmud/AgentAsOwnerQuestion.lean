@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 96a:16–17. A true flag adopts the principle that an agent counts as the principal. The question concerns an agent lent together with the cow. The reply assigns the husband to one dispute and the agent to another. The model leaves the two rulings independent. -/
 namespace Talmud.AgentAsOwnerQuestion
@@ -17,25 +18,40 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yoshiah» then decide ((words.drop 42).take 1 = ["יאשיה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ravina-(i)» then decide ((paragraph16.drop 0).take 5 = ["אמר", "ליה", "רבינא", "לרב", "אשי"]) else
+  if p = «rav-aha-b-rav-avya» then decide ((paragraph17.drop 1).take 5 = ["רב", "אחא", "בריה", "דרב", "אויא"]) else
+  if p = «rabbi-shimon-b-lakish» then decide ((paragraph17.drop 12).take 1 = ["ור\"ל"]) else
+  false
+
 theorem textualCase (a : Bool) :
-    (inPassage «rav-ashi» = true ∧
+    (participant «ravina-(i)» = true ∧
+     participant «rav-aha-b-rav-avya» = true ∧
+     participant «rabbi-shimon-b-lakish» = true) ∧
+    ((inPassage «rav-ashi» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yonatan» = true ∧
      inPassage «rabbi-yoshiah» = true ∧
      (words.drop 13).take 4 = ["בעליו", "ממש", "בעינא", "וליכא"] ∧
      (words.drop 19).take 5 = ["שלוחו", "של", "אדם", "כמותו", "ואיכא"]) ∧
-    (ownerWith a = true ↔ a = true) := by
+    (ownerWith a = true ↔ a = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> decide
 
 theorem consequence (a b : Bool) :
-    (inPassage «rav-ashi» = true ∧
+    (participant «ravina-(i)» = true ∧
+     participant «rav-aha-b-rav-avya» = true ∧
+     participant «rabbi-shimon-b-lakish» = true) ∧
+    ((inPassage «rav-ashi» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-yonatan» = true ∧
      inPassage «rabbi-yoshiah» = true ∧
      (words.drop 32).take 2 = ["בעל", "פלוגתא"] ∧
      (words.drop 37).take 2 = ["שליח", "פלוגתא"]) ∧
-    (sameAnswer a b = true ↔ a = b) := by
+    (sameAnswer a b = true ↔ a = b)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases b <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 98a:13–14. The first flag selects the reading “the mouth above,” the others say the patient is mute or barren. One reading heals the mouth above, speech; the other the mouth below, the womb. Which Sage holds which is not stated. Ḥizkiya says the leaves open the mouth of the mute, Bar Kappara the mouth of barren women: the two readings of the preceding dispute. Ḥizkiya is taken to be Ḥizkiya son of Rabbi Ḥiyya, Bar Kappara’s usual partner. -/
 namespace Talmud.LeavesForTheUpperAndLowerMouth
@@ -16,23 +17,32 @@ def inPassage (p : Person) : Bool :=
   if p = «bar-kappara» then decide ((words.drop 27).take 3 = ["בר", "קפרא", "אמר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «ezekiel» then decide ((paragraph13.drop 0).take 1 = ["(יחזקאל"]) else
+  false
+
 theorem textualCase (u m b : Bool) :
-    (inPassage «rav-chisda» = true ∧
+    (participant «ezekiel» = true) ∧
+    ((inPassage «rav-chisda» = true ∧
      inPassage «rav-yitzhak-b-avudimi» = true ∧
      inPassage «hizkiyah-b-hiyya» = true ∧
      inPassage «bar-kappara» = true ∧
      (words.drop 3).take 8 = ["ועלהו", "לתרופה", "רב", "חסדא", "ורב", "יצחק", "בר", "אבדימי"]) ∧
-    (cures u m b = true ↔ (u = true ∧ m = true) ∨ (u = false ∧ b = true)) := by
+    (cures u m b = true ↔ (u = true ∧ m = true) ∨ (u = false ∧ b = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases u <;> cases m <;> cases b <;> decide
 
 theorem consequence (m b : Bool) :
-    (inPassage «rav-chisda» = true ∧
+    (participant «ezekiel» = true) ∧
+    ((inPassage «rav-chisda» = true ∧
      inPassage «rav-yitzhak-b-avudimi» = true ∧
      inPassage «hizkiyah-b-hiyya» = true ∧
      inPassage «bar-kappara» = true ∧
      (words.drop 22).take 5 = ["חזקיה", "אמר", "להתיר", "פה", "אלמים"]) ∧
-    (cures true m b = m ∧ cures false m b = b) := by
+    (cures true m b = m ∧ cures false m b = b)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases m <;> cases b <;> decide
 

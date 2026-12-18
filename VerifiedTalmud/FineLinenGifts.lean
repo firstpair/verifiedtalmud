@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 59a:16–17. A true flag marks cloth that is rubbed and drawn out. Let n be the size of a nut and h half of it. -/
 namespace Talmud.FineLinenGifts
@@ -16,23 +17,32 @@ def inPassage (p : Person) : Bool :=
   if p = «rabi» then decide ((words.drop 35).take 2 = ["לרבי", "סיבני"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «bunyam-b-nunyam» then decide ((paragraph17.drop 8).take 3 = ["בוניים", "בן", "נוניים"]) else
+  false
+
 theorem textualCase (r : Bool) :
-    (inPassage «rabbi-abba-b-yaakov» = true ∧
+    (participant «bunyam-b-nunyam» = true) ∧
+    ((inPassage «rabbi-abba-b-yaakov» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav-dimi» = true ∧
      inPassage «rabi» = true ∧
      (words.drop 21).take 3 = ["דבר", "הנמלל", "ונמתח"]) ∧
-    (malmala r = true ↔ r = true) := by
+    (malmala r = true ↔ r = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 
 theorem consequence (n h : Nat) :
-    (inPassage «rabbi-abba-b-yaakov» = true ∧
+    (participant «bunyam-b-nunyam» = true) ∧
+    ((inPassage «rabbi-abba-b-yaakov» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav-dimi» = true ∧
      inPassage «rabi» = true ∧
      (words.drop 42).take 3 = ["כאמגוזא", "ופלגיה", "דאמגוזא"]) ∧
-    (n = 2 * h → n + h = 3 * h) := by
+    (n = 2 * h → n + h = 3 * h)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

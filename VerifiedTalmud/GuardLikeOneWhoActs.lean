@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 93a:10–11. Rav Aḥa bar Rav Huna objects from the guard of the heifer. Rabba bar Ulla, linked to the catalog entry spelled Rava bar Ulla, answers that it is a decree lest he move a limb. He eats from each field in proportion and not from one alone. Rav Kahana has namesakes and is not modeled. -/
+/-! 93a:10–11. Rav Aḥa bar Rav Huna objects from the guard of the heifer. Rabba bar Ulla answers that it is a decree lest he move a limb. He eats from each field in proportion and not from one alone. -/
 namespace Talmud.GuardLikeOneWhoActs
 open Catalog
 
@@ -12,22 +13,31 @@ abbrev mayEat (guardLikeDoer fromOneOnly : Bool) := guardLikeDoer && !fromOneOnl
 
 def inPassage (p : Person) : Bool :=
   if p = «rav-aha-b-rav-huna» then decide ((words.drop 1).take 5 = ["רב", "אחא", "בר", "רב", "הונא"]) else
-  if p = «rava-bar-ulla» then decide ((words.drop 22).take 3 = ["רבה", "בר", "עולא"]) else
+  if p = «rabbah-bar-ulla» then decide ((words.drop 22).take 3 = ["רבה", "בר", "עולא"]) else
+  false
+
+
+def participant (p : Person) : Bool :=
+  if p = «rav-kahana-unspecified-bavli» then decide ((paragraph11.drop 1).take 2 = ["רב", "כהנא"]) else
   false
 
 theorem textualCase (d : Bool) :
-    (inPassage «rav-aha-b-rav-huna» = true ∧
-     inPassage «rava-bar-ulla» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav-aha-b-rav-huna» = true ∧
+     inPassage «rabbah-bar-ulla» = true ∧
      (words.drop 25).take 5 = ["גזירה", "שמא", "יזיז", "בה", "אבר"]) ∧
-    (defilesGarments false d = true ↔ d = true) := by
+    (defilesGarments false d = true ↔ d = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases d <;> decide
 
 theorem consequence (o : Bool) :
-    (inPassage «rav-aha-b-rav-huna» = true ∧
-     inPassage «rava-bar-ulla» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true) ∧
+    ((inPassage «rav-aha-b-rav-huna» = true ∧
+     inPassage «rabbah-bar-ulla» = true ∧
      (words.drop 39).take 12 = ["לא", "ימלא", "כריסו", "מאחד", "מהן", "אלא", "מכל", "אחד", "ואחד", "אוכל", "לפי", "חשבון"]) ∧
-    (mayEat true o = true ↔ o = false) := by
+    (mayEat true o = true ↔ o = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases o <;> decide
 

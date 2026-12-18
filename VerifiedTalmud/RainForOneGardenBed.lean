@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 9b:3–5. From “to every man grass in the field”: rain falls for one man, one field, even one plant; the flags mark need and merit. Rain fell only on the beds he said needed water. He is the catalog’s Rav Daniel bar Rav Ketina. -/
 namespace Talmud.RainForOneGardenBed
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rebbi-daniel-b-rav-qatina» then decide ((words.drop 53).take 4 = ["דרב", "דניאל", "בר", "קטינא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «zechariah» then decide ((paragraph3.drop 13).take 3 = ["(זכריה", "י,", "א)"]) else
+  false
+
 theorem textualCase (n : Bool) :
-    (inPassage «rabbi-shimon-b-lakish» = true ∧
+    (participant «zechariah» = true) ∧
+    ((inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «rebbi-daniel-b-rav-qatina» = true ∧
      (words.drop 8).take 4 = ["מנין", "למטר", "בשביל", "יחיד"]) ∧
-    (rains true true = true ∧ rains n false = false) := by
+    (rains true true = true ∧ rains n false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases n <;> decide
 
 theorem consequence (m : Bool) :
-    (inPassage «rabbi-shimon-b-lakish» = true ∧
+    (participant «zechariah» = true) ∧
+    ((inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «rebbi-daniel-b-rav-qatina» = true ∧
      (words.drop 72).take 5 = ["והא", "מישרא", "לא", "בעיא", "מיא"]) ∧
-    (rains false m = false ∧ rains true m = m) := by
+    (rains false m = false ∧ rains true m = m)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases m <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 37b:11–14. The case is a respite from both pain and blood. The second view is the one the text attributes to Rabbi Ḥanina, whom the model does not identify. The flags record that the pain ceased and that the bleeding ceased. -/
 namespace Talmud.RespiteFromPainAndBlood
@@ -18,19 +19,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yehoshua-b-hananyah» then decide ((words.drop 36).take 2 = ["רבי", "יהושע"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-chanina-b-chama» then decide ((paragraph11.drop 10).take 4 = ["רבי", "חנינא", "אמר", "טהורה"]) else
+  false
+
 theorem textualCase (x : Bool) :
-    (inPassage «rav-chisda» = true ∧
+    (participant «rabbi-chanina-b-chama» = true) ∧
+    ((inPassage «rav-chisda» = true ∧
      inPassage «rabbi-yehoshua-b-hananyah» = true ∧
      (words.drop 6).take 8 = ["רב", "חסדא", "אמר", "טמאה", "רבי", "חנינא", "אמר", "טהורה"]) ∧
-    (hisdaPure x ≠ otherPure x) := by
+    (hisdaPure x ≠ otherPure x)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases x <;> decide
 
 theorem consequence (p b : Bool) :
-    (inPassage «rav-chisda» = true ∧
+    (participant «rabbi-chanina-b-chama» = true) ∧
+    ((inPassage «rav-chisda» = true ∧
      inPassage «rabbi-yehoshua-b-hananyah» = true ∧
      (words.drop 44).take 6 = ["ששפתה", "מן", "הצער", "ולא", "מן", "הדם"]) ∧
-    (mishnahCase p b = true ↔ p = true ∧ b = false) := by
+    (mishnahCase p b = true ↔ p = true ∧ b = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases p <;> cases b <;> decide
 

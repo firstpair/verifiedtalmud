@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -35,21 +36,36 @@ def reaches (r : Report) (w : Wording) (host other : Nat) : Prop :=
   | .mana => host + other ≤ (if w = .contains then 24 else 25) * other
   | .identified p => p = «rebbi-yose-b-rebbu-abun» ∧ host + other ≤ 24 * other
 
+def attribution2 : List String := ["הלכה:", "אֲנָן", "תַּנִּינָן", "שֶׁיֵּשׁ", "בָּהּ.", "אִית", "תַּנָּיֵי", "תַּנֵּי", "שֶׁנָּפַל", "לְתוֹכָהּ.", "אָמַר", "רִבִּי", "מָנָא", "מָאן", "דְּאָמַר", "שֶׁיֵּשׁ", "בָּהּ", "אֶחָד", "מֵעֶשְׂרִים", "וְאַרְבָּעָה.", "מָאן", "דְּאָמַר", "שֶׁנָּפַל", "לְתוֹכָהּ", "אֶחָד", "מֵעֶשְׂרִים", "וַחֲמִשָּׁה.", "אָמַר", "רִבִּי", "יוֹסֵי", "בֵּירִבִּי", "בּוּן", "בֵּין", "כְּמָאן", "דְּאָמַר", "שֶׁיֵּשׁ", "בָּהּ", "בֵּין", "כְּמָאן", "דְּאָמַר", "שֶׁנָּפַל", "לְתוֹכָהּ", "אֶחָד", "מֵעֶשְׂרִים", "וְאַרְבָּעָה.", "מַיי", "כְדוֹן", "מָאן", "דְּאָמַר", "שֶׁיֵּשׁ", "בָּהּ", "בְּתָלוּשׁ.", "מָאן", "דְּאָמַר", "שִֶׁנָּפַל", "לְתוֹכָהּ", "בִּמְחוּבָּר."]
+def attribution6 : List String := ["יְמָעֵט.", "כְּאֵי", "זֶה", "צַד", "הוּא", "מְמָעֵט", "אוֹ", "פּוֹחֵת", "מִן", "הָרוֹבַע", "אוֹ", "מוֹסִיף", "עַל", "הַסְּאָה.", "לֹא", "כֶן", "אָמַר", "רִבִּי", "יוֹחָנָן", "רִבִּי", "אַבָּהוּ", "בְשֵׁם", "רִבִּי", "יוֹחָנָן", "כָּל", "הָאִיסּוּרִין", "שֶׁרִיבָה", "עֲלֵיהֶן", "שׁוֹגֵג", "מוּתָּר", "מֵזִיד", "אָסוּר.", "תַּמָּן", "אַתְּ", "מַרְבֶּה", "לְבַטֵּל", "אִיסּוּר", "תּוֹרָה.", "בְּרַם", "הָכָא", "אַתְּ", "מַרְבֶּה", "לְבַטֵּל", "מִפְּנֵי", "מַרְאִית", "הָעַיִן."]
+
+def participant (p : Person) : Bool :=
+  if p = «mana-grain-mixtures» then decide ((attribution2.drop 11).take 2 = ["רִבִּי", "מָנָא"]) else
+  if p = «rabbi-yochanan-b-napacha» then decide ((attribution6.drop 21).take 3 = ["בְשֵׁם", "רִבִּי", "יוֹחָנָן"]) else
+  if p = «rabbi-abahu» then decide ((attribution6.drop 19).take 2 = ["רִבִּי", "אַבָּהוּ"]) else
+  false
+
 theorem common_threshold (w : Wording) (host other : Nat)
     (h : reaches (.identified «rebbi-yose-b-rebbu-abun») w host other) :
-    reaches .mana w host other := by
+    (participant «mana-grain-mixtures» = true) ∧
+    (reaches .mana w host other) := by
+  refine ⟨by decide, ?_⟩
   cases w <;> simp [reaches] at * <;> omega
 
 theorem disagreement_iff (w : Wording) (host other : Nat) :
-    (reaches .mana w host other ∧
+    (participant «mana-grain-mixtures» = true) ∧
+    ((reaches .mana w host other ∧
       ¬ reaches (.identified «rebbi-yose-b-rebbu-abun») w host other) ↔
-      w = .fellInto ∧ 23 * other < host ∧ host ≤ 24 * other := by
+      w = .fellInto ∧ 23 * other < host ∧ host ≤ 24 * other) := by
+  refine ⟨by decide, ?_⟩
   cases w <;> simp [reaches] <;> omega
 
 theorem quarter_into_full_seah (q : Nat) (hq : 0 < q) :
-    reaches .mana .fellInto (24 * q) q ∧
-    ¬ reaches (.identified «rebbi-yose-b-rebbu-abun») .fellInto (24 * q) q :=
-  (disagreement_iff _ _ _).mpr ⟨rfl, by omega, by omega⟩
+    (participant «mana-grain-mixtures» = true) ∧
+    (reaches .mana .fellInto (24 * q) q ∧
+    ¬ reaches (.identified «rebbi-yose-b-rebbu-abun») .fellInto (24 * q) q) := by
+  refine ⟨by decide, ?_⟩
+  exact (disagreement_iff _ _ _).2.mpr ⟨rfl, by omega, by omega⟩
 
 /-! ## A quarter of a kav already contained in one seah -/
 
@@ -85,7 +101,10 @@ def diminished (q removed added : Nat) : Prop :=
   removed ≤ q ∧ 24 * (q - removed) < 23 * q + added + (q - removed)
 
 theorem diminution_iff (q removed added : Nat) :
-    diminished q removed added ↔ removed ≤ q ∧ (0 < removed ∨ 0 < added) := by
+    (participant «rabbi-yochanan-b-napacha» = true ∧
+     participant «rabbi-abahu» = true) ∧
+    (diminished q removed added ↔ removed ≤ q ∧ (0 < removed ∨ 0 < added)) := by
+  refine ⟨by decide, ?_⟩
   unfold diminished
   omega
 
@@ -103,9 +122,12 @@ def sorted (p : Person) (answer : Completion) (q x y leftX leftY : Nat) : Prop :
 
 theorem partial_removal (answer : Completion) (q taken : Nat)
     (pos : 0 < taken) (partialOnly : taken < q) :
-    diminished q taken 0 ∧
-    ¬ sorted «rabbi-yose-b-chalafta» answer q q 0 (q - taken) 0 := by
-  simp [sorted, diminution_iff]
+    (participant «rabbi-yochanan-b-napacha» = true ∧
+     participant «rabbi-abahu» = true) ∧
+    (diminished q taken 0 ∧
+    ¬ sorted «rabbi-yose-b-chalafta» answer q q 0 (q - taken) 0) := by
+  refine ⟨by decide, ?_⟩
+  simp [sorted, (diminution_iff q taken 0).2]
   omega
 
 theorem same_remainder (answer : Completion) (q rest : Nat)

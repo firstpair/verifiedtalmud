@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 76a:12–13. One entry for each reported view: off the bone, adjacent to the bone, and above the arkum. Rava son of Rabba bar Rav Huna, who reports the third, has no catalog entry. The first flag stands for the claim that the arkum itself is included, which Rabbi Abba tells them not to heed; the second for Rav Yehuda’s place where the butchers split the leg. -/
+/-! 76a:12–13. One entry for each reported view: off the bone, adjacent to the bone, and above the arkum. The first flag stands for the claim that the arkum itself is included, which Rabbi Abba tells them not to heed; the second for Rav Yehuda’s place where the butchers split the leg. -/
 namespace Talmud.ConvergenceOfSinews
 open Catalog
 
@@ -17,25 +18,40 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-assi» then decide ((words.drop 25).take 3 = ["אמר", "רב", "אסי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabba-chullin-76a» then decide ((paragraph12.drop 4).take 2 = ["רבה", "אמר"]) else
+  if p = «rav-ashi» then decide ((paragraph12.drop 6).take 4 = ["רב", "אשי", "דאגרמא", "ולבר"]) else
+  if p = «rava-b-rabbah-b-rav-huna» then decide ((paragraph12.drop 19).take 6 = ["רבא", "בריה", "דרבה", "בר", "רב", "הונא"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «rabbah-b-rav-huna» = true ∧
+    (participant «rabba-chullin-76a» = true ∧
+     participant «rav-ashi» = true ∧
+     participant «rava-b-rabbah-b-rav-huna» = true) ∧
+    ((inPassage «rabbah-b-rav-huna» = true ∧
      inPassage «rabbi-abba» = true ∧
      inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav-assi» = true ∧
      (words.drop 8).take 2 = ["דאגרמא", "ולבר"] ∧
      (words.drop 17).take 2 = ["דאגרמא", "ולגיו"] ∧
      (words.drop 28).take 2 = ["דעילוי", "ערקומא"]) ∧
-    (views.length = 3) := by
+    (views.length = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (w : Bool) :
-    (inPassage «rabbah-b-rav-huna» = true ∧
+    (participant «rabba-chullin-76a» = true ∧
+     participant «rav-ashi» = true ∧
+     participant «rava-b-rabbah-b-rav-huna» = true) ∧
+    ((inPassage «rabbah-b-rav-huna» = true ∧
      inPassage «rabbi-abba» = true ∧
      inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav-assi» = true ∧
      (words.drop 44).take 3 = ["לא", "תציתו", "ליה"]) ∧
-    (accepted true w = false ∧ (accepted false w = true ↔ w = true)) := by
+    (accepted true w = false ∧ (accepted false w = true ↔ w = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases w <;> decide
 

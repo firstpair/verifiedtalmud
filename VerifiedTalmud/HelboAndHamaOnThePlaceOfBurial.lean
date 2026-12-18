@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 12:3:13. Hold the place of death fixed abroad. Count two concerns for burial there, one for local burial under the first view and none under the atonement reading. The speakers are left unassigned. For the two possible assignments to the named speakers the sum is invariant. A total of one identifies local burial without resolving the assignment. -/
 namespace Talmud.HelboAndHamaOnThePlaceOfBurial
@@ -13,26 +14,38 @@ def inPassage (p : Person) : Bool :=
   if p = «pashhur-b-immer» then decide ((words.drop 2).take 1 = ["פַּשְׁחוּר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rebbi-abba-b-zamina» then decide ((words.drop 14).take 2 = ["רִבִּי", "אַבָּא"]) else
+  if p = «jeremiah» then decide ((words.drop 1).take 2 = ["וְאַתָּה", "פַּשְׁחוּר"]) else
+  false
+
 theorem textualCase (h : Bool) :
-    (inPassage «rabbi-helbo» = true ∧
+    (participant «rebbi-abba-b-zamina» = true ∧
+     participant «jeremiah» = true) ∧
+    ((inPassage «rabbi-helbo» = true ∧
      inPassage «rabbi-hama-b-r-hanina» = true ∧
      inPassage «pashhur-b-immer» = true ∧
      (words.drop 25).take 7 = ["מֵת", "שָׁם", "וְנִקְבַּר", "שָׁם", "וְיֵשׁ", "בְּיָדוֹ", "שְׁתַּיִם."] ∧
      (words.drop 32).take 7 = ["מֵת", "שָׁם", "וְנִקְבַּר", "כָּאן", "יֵשׁ", "בְּיָדוֹ", "אַחַת."] ∧
      (words.drop 41).take 5 = ["קְבוּרָה", "מְכַפֶּרֶת", "עַל", "מִיתָה", "שֶׁלָּהֶן."]) ∧
-    (remaining true h ≠ remaining false h ↔ h = true) := by
+    (remaining true h ≠ remaining false h ↔ h = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> decide
 
 theorem consequence (a h : Bool) :
-    (inPassage «rabbi-helbo» = true ∧
+    (participant «rebbi-abba-b-zamina» = true ∧
+     participant «jeremiah» = true) ∧
+    ((inPassage «rabbi-helbo» = true ∧
      inPassage «rabbi-hama-b-r-hanina» = true ∧
      inPassage «pashhur-b-immer» = true ∧
      (words.drop 23).take 2 = ["חַד", "אָמַר."] ∧
      (words.drop 39).take 2 = ["וְחָרָנָה", "אָמַר."] ∧
      (words.drop 41).take 2 = ["קְבוּרָה", "מְכַפֶּרֶת"] ∧
      (words.drop 12).take 2 = ["וְשָׁמָּה", "תִּיקָּבֵר."]) ∧
-    (remaining a h + remaining (!a) h = 1 ↔ h = true) := by
+    (remaining a h + remaining (!a) h = 1 ↔ h = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases a <;> cases h <;> decide
 

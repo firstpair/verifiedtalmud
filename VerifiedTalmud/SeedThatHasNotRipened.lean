@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 69a:2–4. He has seed but cannot father a child, like grain that has not reached a third of its growth; the second flag marks ripe seed. A man “ripens” and fathers, a minor does not; Rav Mordekhai asks Rav Ashi how yazid means ripening and is answered from “Jacob cooked a stew”. The first flag marks seed, the second its ripeness in an adult. -/
 namespace Talmud.SeedThatHasNotRipened
@@ -16,21 +17,33 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-ashi» then decide ((words.drop 46).take 2 = ["לרב", "אשי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «hizkiyah-b-hiyya» then decide ((paragraph4.drop 1).take 1 = ["חזקיה"]) else
+  if p = «jacob» then decide ((paragraph4.drop 33).take 1 = ["יעקב"]) else
+  false
+
 theorem textualCase (h : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «hizkiyah-b-hiyya» = true ∧
+     participant «jacob» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rav-mordekhai» = true ∧
      inPassage «rav-ashi» = true ∧
      (words.drop 18).take 8 = ["יש", "לו", "ואינו", "מוליד", "כתבואה", "שלא", "הביאה", "שליש"]) ∧
-    (fathers h false = false) := by
+    (fathers h false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> decide
 
 theorem consequence (h : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «hizkiyah-b-hiyya» = true ∧
+     participant «jacob» = true) ∧
+    ((inPassage «abaye» = true ∧
      inPassage «rav-mordekhai» = true ∧
      inPassage «rav-ashi» = true ∧
      (words.drop 36).take 7 = ["איש", "מזיד", "ומזריע", "ואין", "קטן", "מזיד", "ומזריע"]) ∧
-    (fathers true true = true ∧ fathers h false = false) := by
+    (fathers true true = true ∧ fathers h false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases h <;> decide
 

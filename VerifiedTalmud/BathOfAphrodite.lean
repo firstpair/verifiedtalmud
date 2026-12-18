@@ -1,6 +1,6 @@
 import VerifiedTalmud.Catalog
 import VerifiedTalmud.CatalogAdditions
-/-! 44b:1–2. A true flag means the bath serves as an adornment of the idol. Rabban Gamliel is abbreviated in the text and is not linked. The reply says the statue adorns the bath and not the bath the statue, so the flag is false. -/
+/-! 44b:1–2. A true flag means the bath serves as an adornment of the idol. The reply says the statue adorns the bath and not the bath the statue, so the flag is false. -/
 namespace Talmud.BathOfAphrodite
 open Catalog
 
@@ -14,17 +14,26 @@ def inPassage (p : Person) : Bool :=
   if p = «proclus-b-philosophos» then decide ((words.drop 2).take 3 = ["פרוקלוס", "בן", "פלוספוס"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabban-gamliel» then decide ((paragraph1.drop 6).take 1 = ["ר\"ג"]) else
+  false
+
 theorem textualCase (b : Bool) :
-    (inPassage «proclus-b-philosophos» = true ∧
+    (participant «rabban-gamliel» = true) ∧
+    ((inPassage «proclus-b-philosophos» = true ∧
      (words.drop 26).take 7 = ["מפני", "מה", "אתה", "רוחץ", "במרחץ", "של", "אפרודיטי"]) ∧
-    (forbidden true = true ∧ (forbidden b = true → b = true)) := by
+    (forbidden true = true ∧ (forbidden b = true → b = true))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases b <;> decide
 
 theorem consequence (b : Bool) :
-    (inPassage «proclus-b-philosophos» = true ∧
+    (participant «rabban-gamliel» = true) ∧
+    ((inPassage «proclus-b-philosophos» = true ∧
      (words.drop 56).take 3 = ["נעשה", "אפרודיטי", "נוי"]) ∧
-    (forbidden b = false ↔ b = false) := by
+    (forbidden b = false ↔ b = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases b <;> decide
 

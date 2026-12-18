@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 51b:14–17. A fish with scales is kosher; one with fins but no scales is not. The flags mark fins and scales. Every fish with scales also has fins, so among possible fish the rule by scales alone gives the same result as the rule by both signs; Rabbi Abbahu answers that fins are written to magnify the Torah. -/
 namespace Talmud.FinsAndScales
@@ -9,24 +10,33 @@ def paragraph16 : List String := ["והשתא", "דכתב", "רחמנא", "סנ�
 def paragraph17 : List String := ["ולכתוב", "רחמנא", "קשקשת", "ולא", "בעי", "סנפיר", "א\"ר", "אבהו", "וכן", "תנא", "דבי", "רבי", "ישמעאל", "(ישעיהו", "מב,", "כא)", "יגדיל", "תורה", "ויאדיר"]
 
 def words : List String := paragraph14 ++ paragraph15 ++ paragraph16 ++ paragraph17
-abbrev kosherFish (fins scales : Bool) : Bool := scales
+abbrev kosherFish (_fins scales : Bool) : Bool := scales
 abbrev possible (fins scales : Bool) : Bool := !scales || fins
 
 def inPassage (p : Person) : Bool :=
   if p = «rabbi-abahu» then decide ((words.drop 68).take 1 = ["אבהו"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yishmael-b-elisha» then decide ((paragraph17.drop 10).take 3 = ["דבי", "רבי", "ישמעאל"]) else
+  false
+
 theorem textualCase (f : Bool) :
-    (inPassage «rabbi-abahu» = true ∧
+    (participant «rabbi-yishmael-b-elisha» = true) ∧
+    ((inPassage «rabbi-abahu» = true ∧
      (words.drop 7).take 9 = ["יש", "שיש", "לו", "סנפיר", "ואין", "לו", "קשקשת", "דג", "טמא"]) ∧
-    (kosherFish true false = false ∧ kosherFish f true = true) := by
+    (kosherFish true false = false ∧ kosherFish f true = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases f <;> decide
 
 theorem consequence (f s : Bool) :
-    (inPassage «rabbi-abahu» = true ∧
+    (participant «rabbi-yishmael-b-elisha» = true) ∧
+    ((inPassage «rabbi-abahu» = true ∧
      (words.drop 61).take 6 = ["ולכתוב", "רחמנא", "קשקשת", "ולא", "בעי", "סנפיר"]) ∧
-    (possible f s = true → kosherFish f s = (f && s)) := by
+    (possible f s = true → kosherFish f s = (f && s))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases f <;> cases s <;> decide
 

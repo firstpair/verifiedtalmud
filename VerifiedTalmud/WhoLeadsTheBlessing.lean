@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 47a:13–14. The first flag selects the rule that the greatest person leads. With it off, only presence at the main part of the meal counts. The flag records that he could renounce his property and become poor, the reason the Gemara gives. -/
 namespace Talmud.WhoLeadsTheBlessing
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-huna» then decide ((words.drop 54).take 3 = ["ואמר", "רב", "הונא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-aha» then decide ((paragraph13.drop 6).take 2 = ["רב", "אחא"]) else
+  false
+
 theorem textualCase (g m : Bool) :
-    (inPassage «rav» = true ∧
+    (participant «rav-aha» = true) ∧
+    ((inPassage «rav» = true ∧
      inPassage «rav-huna» = true ∧
      (words.drop 20).take 3 = ["עיקר", "שבסעודה", "מברך"]) ∧
-    (blesses false g m = m) := by
+    (blesses false g m = m)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases g <;> cases m <;> decide
 
 theorem consequence (c : Bool) :
-    (inPassage «rav» = true ∧
+    (participant «rav-aha» = true) ∧
+    ((inPassage «rav» = true ∧
      inPassage «rav-huna» = true ∧
      (words.drop 47).take 7 = ["מאכילין", "את", "העניים", "דמאי", "ואת", "האכסניא", "דמאי"]) ∧
-    (fit c = true ↔ c = true) := by
+    (fit c = true ↔ c = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases c <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 3:3:20. The flags mark that lesser men than he were ordained and that he was ordained. The flags mark his expertise in pearls and his having a loaf to eat. -/
 namespace Talmud.ExpertInPearlsWithoutBread
@@ -14,21 +15,30 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-abahu» then decide ((words.drop 51).take 3 = ["רִבִּי", "אַבָּהוּ", "חָדָא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «abraham» then decide ((words.drop 39).take 1 = ["שֶׁלְאַבְרָהָם"]) else
+  false
+
 theorem textualCase (l h : Bool) :
-    (inPassage «rabbi-shimon-b-abba» = true ∧
+    (participant «abraham» = true) ∧
+    ((inPassage «rabbi-shimon-b-abba» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-abahu» = true ∧
      (words.drop 5).take 5 = ["וְאִיתְמַנּוּן", "דְּקִיקִין", "מִינֵּיהּ", "וְהוּא", "לֹא"]) ∧
-    (passedOver l h = true ↔ (l = true ∧ h = false)) := by
+    (passedOver l h = true ↔ (l = true ∧ h = false))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases l <;> cases h <;> decide
 
 theorem consequence (e l : Bool) :
-    (inPassage «rabbi-shimon-b-abba» = true ∧
+    (participant «abraham» = true) ∧
+    ((inPassage «rabbi-shimon-b-abba» = true ∧
      inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rabbi-abahu» = true ∧
      (words.drop 15).take 8 = ["בָּקִי", "בְּמַרְגָּלִיתָא", "בְּכָל", "מִילָּה", "וְלָא", "הֲוָה", "לֵיהּ", "עִיגּוּל"]) ∧
-    (breadNotToTheWise e l = true ↔ (e = true ∧ l = false)) := by
+    (breadNotToTheWise e l = true ↔ (e = true ∧ l = false))) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases e <;> cases l <;> decide
 

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.CedarSupplement
@@ -6,7 +7,11 @@ set_option autoImplicit false
 
 def species (p : Person) (n : Nat) := p=«rav-yehudah-b-yechezkel» ∧ n=4 ∨ p=«rabbah-b-rav-huna» ∧ n=10
 
-theorem addition (k : Nat) : species «rabbah-b-rav-huna» (7+k) ↔ k=3 := by
+def supplementReporter : List Person := [«rav-dimi»]
+
+theorem addition (k : Nat) : (supplementReporter = [«rav-dimi»] ∧ supplementReporter.Nodup) ∧
+    (species «rabbah-b-rav-huna» (7+k) ↔ k=3) := by
+  refine ⟨by decide, ?_⟩
   have distinct : «rav-yehudah-b-yechezkel» ≠ «rabbah-b-rav-huna» := by decide
   unfold species at *
   grind

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 13b:11–12. Count the letters of the written form and of the proposed reading, four and five. Count the letters of the two spellings quoted, six and seven. Rav’s explanation of the change is not modeled. -/
 namespace Talmud.PotipharSpellings
@@ -15,21 +16,36 @@ def inPassage (p : Person) : Bool :=
   if p = «potiphar» then decide ((words.drop 18).take 1 = ["פוטיפר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-elazar-b-pedat» then decide ((paragraph11.drop 7).take 1 = ["אלעזר"]) else
+  if p = «pharaoh» then decide ((paragraph11.drop 15).take 1 = ["פרעה"]) else
+  if p = «gabriel» then decide ((paragraph12.drop 12).take 2 = ["גבריאל", "ופירעו"]) else
+  false
+
 theorem textualCase (a b : Nat) :
-    (inPassage «joseph» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true ∧
+     participant «pharaoh» = true ∧
+     participant «gabriel» = true) ∧
+    ((inPassage «joseph» = true ∧
      inPassage «rav» = true ∧
      inPassage «potiphar» = true ∧
      (words.drop 8).take 5 = ["אל", "תיקרי", "הורד", "אלא", "הוריד"]) ∧
-    (a = 4 → b = 5 → b = a + 1) := by
+    (a = 4 → b = 5 → b = a + 1)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence (a b : Nat) :
-    (inPassage «joseph» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true ∧
+     participant «pharaoh» = true ∧
+     participant «gabriel» = true) ∧
+    ((inPassage «joseph» = true ∧
      inPassage «rav» = true ∧
      inPassage «potiphar» = true ∧
      (words.drop 31).take 5 = ["מעיקרא", "כתיב", "פוטיפר", "ולבסוף", "פוטיפרע"]) ∧
-    (a = 6 → b = 7 → b = a + 1) := by
+    (a = 6 → b = 7 → b = a + 1)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

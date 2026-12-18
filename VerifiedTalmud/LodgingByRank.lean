@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 152a:12–13. Count the wife and the children. Rav Kahana, who gives it, is not identified among his namesakes. Ranks are numbers; all enter by one gate but lodge by rank. Rabbi Yitzḥak is not identified. -/
+/-! 152a:12–13. Count the wife and the children. Ranks are numbers; all enter by one gate but lodge by rank. -/
 namespace Talmud.LodgingByRank
 open Catalog
 
@@ -13,17 +14,29 @@ def inPassage (p : Person) : Bool :=
   if p = «rav» then decide ((words.drop 5).take 2 = ["קמיה", "דרב"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-kahana-unspecified-bavli» then decide ((paragraph12.drop 19).take 3 = ["אמר", "רב", "כהנא"]) else
+  if p = «rabbi-yitzhak» then decide ((paragraph13.drop 10).take 1 = ["יצחק"]) else
+  false
+
 theorem textualCase (w c : Nat) :
-    (inPassage «rav» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true ∧
+     participant «rabbi-yitzhak» = true) ∧
+    ((inPassage «rav» = true ∧
      (words.drop 30).take 8 = ["ויהי", "זו", "אשה", "הוא", "צוה", "ויעמוד", "אלו", "בנים"]) ∧
-    (w = 1 → c = 1 → w + c = 2) := by
+    (w = 1 → c = 1 → w + c = 2)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence  :
-    (inPassage «rav» = true ∧
+    (participant «rav-kahana-unspecified-bavli» = true ∧
+     participant «rabbi-yitzhak» = true) ∧
+    ((inPassage «rav» = true ∧
      (words.drop 83).take 8 = ["כל", "אחד", "ואחד", "נותנין", "לו", "מדור", "לפי", "כבודו"]) ∧
-    (sameLodging 1 1 = true ∧ sameLodging 1 2 = false) := by
+    (sameLodging 1 1 = true ∧ sameLodging 1 2 = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

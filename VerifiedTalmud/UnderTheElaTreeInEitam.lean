@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 106b:1–3. The court gives him fitting advice, as “the elders of his city shall speak to him”. The first flag is that the speaker is a judge; the second that Rabbi Yehuda’s view governs. The first tanna: the judges, not the students. Rabbi Yehuda: all who stand there. Rabbi Hyrkanus of Kefar Eitam is not linked, as the catalog does not settle which Hyrkanus he is. The first flag is that the speaker is a judge; the second that Rabbi Yehuda’s view governs. -/
+/-! 106b:1–3. The court gives him fitting advice, as “the elders of his city shall speak to him”. The first flag is that the speaker is a judge; the second that Rabbi Yehuda’s view governs. The first tanna: the judges, not the students. Rabbi Yehuda: all who stand there. The first flag is that the speaker is a judge; the second that Rabbi Yehuda’s view governs. -/
 namespace Talmud.UnderTheElaTreeInEitam
 open Catalog
 
@@ -14,17 +15,26 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yehudah-b-ilai» then decide ((words.drop 100).take 2 = ["רבי", "יהודה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «hyrkanus-kefar-eitam» then decide ((paragraph3.drop 1).take 2 = ["רבי", "הורקנוס"]) else
+  false
+
 theorem textualCase (y : Bool) :
-    (inPassage «rabbi-yehudah-b-ilai» = true ∧
+    (participant «hyrkanus-kefar-eitam» = true) ∧
+    ((inPassage «rabbi-yehudah-b-ilai» = true ∧
      (words.drop 8).take 6 = ["והן", "משיאין", "לו", "עצה", "ההוגנת", "לו"]) ∧
-    (recites true y = true) := by
+    (recites true y = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases y <;> decide
 
 theorem consequence (y : Bool) :
-    (inPassage «rabbi-yehudah-b-ilai» = true ∧
+    (participant «hyrkanus-kefar-eitam» = true) ∧
+    ((inPassage «rabbi-yehudah-b-ilai» = true ∧
      (words.drop 103).take 6 = ["מצוה", "על", "כל", "העומדים", "שם", "לומר"]) ∧
-    (recites false true = true ∧ recites false false = false ∧ recites true y = true) := by
+    (recites false true = true ∧ recites false false = false ∧ recites true y = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases y <;> decide
 

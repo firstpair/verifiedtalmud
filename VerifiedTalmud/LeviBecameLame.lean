@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 25a:17–18. Levi who decreed the fast is taken as Levi ben Sisi, the disciple of Rabbi who also showed the bow before him. Rabbi Elazar, who draws the lesson, is not linked. The flags mark his words toward Heaven and his demonstration of the bow. The answer is that both caused it. -/
 namespace Talmud.LeviBecameLame
@@ -15,19 +16,28 @@ def inPassage (p : Person) : Bool :=
   if p = «rabi» then decide ((words.drop 49).take 2 = ["קמיה", "דרבי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-elazar-b-pedat» then decide ((paragraph17.drop 22).take 4 = ["אמר", "רבי", "אלעזר", "לעולם"]) else
+  false
+
 theorem textualCase  :
-    (inPassage «levi-b-sisi» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true) ∧
+    ((inPassage «levi-b-sisi» = true ∧
      inPassage «rabi» = true ∧
      (words.drop 40).take 2 = ["ומנו", "לוי"]) ∧
-    (greatManStruck «levi-b-sisi» true = true ∧ greatManStruck «levi-b-sisi» false = false) := by
+    (greatManStruck «levi-b-sisi» true = true ∧ greatManStruck «levi-b-sisi» false = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 
 theorem consequence (r b : Bool) :
-    (inPassage «levi-b-sisi» = true ∧
+    (participant «rabbi-elazar-b-pedat» = true) ∧
+    ((inPassage «levi-b-sisi» = true ∧
      inPassage «rabi» = true ∧
      (words.drop 52).take 4 = ["הא", "והא", "גרמא", "ליה"]) ∧
-    (lame r b = true ↔ r = true ∧ b = true) := by
+    (lame r b = true ↔ r = true ∧ b = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> cases b <;> decide
 

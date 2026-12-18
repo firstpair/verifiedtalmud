@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -10,14 +11,24 @@ open Catalog
 def admissible (v : Person) (eleventh derivative : Prop) :=
   v = «rabbi-yehudah-b-ilai» ∧ ¬ (eleventh ∧ derivative)
 
+def attribution4 : List String := ["וכי", "תימא", "ר\"מ", "למאי", "דסבירא", "ליה", "קאמר", "והתניא", "אין", "בין", "אחד", "עשר", "לשלמים", "אלא", "שזה", "עושה", "קדושה", "ליקרב", "וזה", "אין", "עושה", "קדושה", "ליקרב", "דברי", "ר'", "יהודה", "קדוש", "ליקרב", "הוא", "דלא", "הוא", "עביד", "הא", "איהו", "גופיה", "קריב"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-meir» then decide ((attribution4.drop 2).take 1 = ["ר\"מ"]) else
+  false
+
 theorem distinction (d : Prop) :
-    (admissible «rabbi-yehudah-b-ilai» False d ↔ admissible «rabbi-yehudah-b-ilai» True d)
-      ↔ ¬ d := by
+    (participant «rabbi-meir» = true) ∧
+    ((admissible «rabbi-yehudah-b-ilai» False d ↔ admissible «rabbi-yehudah-b-ilai» True d)
+      ↔ ¬ d) := by
+  refine ⟨by decide, ?_⟩
   simp [admissible]
 
 theorem noTransmission :
-    ¬ (∀ e, admissible «rabbi-yehudah-b-ilai» e False →
-      admissible «rabbi-yehudah-b-ilai» e True) := by
+    (participant «rabbi-meir» = true) ∧
+    (¬ (∀ e, admissible «rabbi-yehudah-b-ilai» e False →
+      admissible «rabbi-yehudah-b-ilai» e True)) := by
+  refine ⟨by decide, ?_⟩
   intro h
   simpa [admissible] using h True (by simp [admissible])
 

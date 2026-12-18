@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 48b:2–4. Scripture equates woman and man; a man is judged by the lower sign alone, so the first flag decides. Rabbi Eliezer son of Rabbi Tzadok, who reports the Yavne reading, has two catalog entries and is not named. The baraita disregards the upper sign; the result is the same with or without it. -/
+/-! 48b:2–4. Scripture equates woman and man; a man is judged by the lower sign alone, so the first flag decides. Rabbi Eliezer son of Rabbi Tzadok reports the Yavne reading. The baraita disregards the upper sign; the result is the same with or without it. -/
 namespace Talmud.WomanJudgedByTheLowerSign
 open Catalog
 
@@ -15,19 +16,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rav» then decide ((words.drop 9).take 3 = ["אמר", "רב", "וכן"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yishmael-b-elisha» then decide ((paragraph2.drop 13).take 3 = ["דבי", "ר'", "ישמעאל"]) else
+  if p = «rabbi-eliezer-b-tzadok-unspecified» then decide ((paragraph4.drop 4).take 3 = ["אליעזר", "בר'", "צדוק"]) else
+  false
+
 theorem textualCase (u : Bool) :
-    (inPassage «rav-yehudah-b-yechezkel» = true ∧
+    (participant «rabbi-yishmael-b-elisha» = true ∧
+     participant «rabbi-eliezer-b-tzadok-unspecified» = true) ∧
+    ((inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav» = true ∧
      (words.drop 29).take 7 = ["השוה", "הכתוב", "אשה", "לאיש", "לכל", "עונשין", "שבתורה"]) ∧
-    (adultWoman true u = true) := by
+    (adultWoman true u = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases u <;> decide
 
 theorem consequence (l : Bool) :
-    (inPassage «rav-yehudah-b-yechezkel» = true ∧
+    (participant «rabbi-yishmael-b-elisha» = true ∧
+     participant «rabbi-eliezer-b-tzadok-unspecified» = true) ∧
+    ((inPassage «rav-yehudah-b-yechezkel» = true ∧
      inPassage «rav» = true ∧
      (words.drop 72).take 8 = ["כיון", "שבא", "תחתון", "שוב", "אין", "משגיחין", "על", "עליון"]) ∧
-    (adultWoman l true = adultWoman l false) := by
+    (adultWoman l true = adultWoman l false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases l <;> decide
 

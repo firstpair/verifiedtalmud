@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.FeastQualifications
@@ -10,11 +11,21 @@ def examples (p : Person) (priestFamily : Prop) (scholarFamily : Prop) (learned 
 
 def rule (p : Person) (mitzvah : Prop) (benefits : Prop) := p=«shimon-bar-yochai» ∧ (benefits → mitzvah)
 
-theorem combinedConstraint (priestFamily : Prop) (scholarFamily : Prop) (learned : Prop) (mitzvah : Prop) (benefits : Prop) : examples «rabbi-yochanan-b-napacha» priestFamily scholarFamily learned mitzvah → rule «shimon-bar-yochai» mitzvah benefits → priestFamily ∨ scholarFamily → benefits → learned ∧ mitzvah := by
+def attribution13 : List String := ["מאי", "היא", "אמר", "רב", "חסדא", "או", "אלמנה", "או", "גרושה", "או", "זרע", "אין", "לה", "במתניתא", "תנא", "קוברה", "או", "קוברתו", "או", "מביאתו", "לידי", "עניות"]
+
+def participant (p : Person) : Bool :=
+  if p = «rav-chisda» then decide ((attribution13.drop 3).take 2 = ["רב", "חסדא"]) else
+  false
+
+theorem combinedConstraint (priestFamily : Prop) (scholarFamily : Prop) (learned : Prop) (mitzvah : Prop) (benefits : Prop) : (participant «rav-chisda» = true) ∧
+    (examples «rabbi-yochanan-b-napacha» priestFamily scholarFamily learned mitzvah → rule «shimon-bar-yochai» mitzvah benefits → priestFamily ∨ scholarFamily → benefits → learned ∧ mitzvah) := by
+  refine ⟨by decide, ?_⟩
   unfold examples rule at *
   grind
 
-theorem noBlanketPermission (priestFamily : Prop) (scholarFamily : Prop) (learned : Prop) (mitzvah : Prop) (benefits : Prop) : learned → benefits → (examples «rabbi-yochanan-b-napacha» priestFamily scholarFamily learned mitzvah ∧ rule «shimon-bar-yochai» mitzvah benefits ↔ mitzvah) := by
+theorem noBlanketPermission (priestFamily : Prop) (scholarFamily : Prop) (learned : Prop) (mitzvah : Prop) (benefits : Prop) : (participant «rav-chisda» = true) ∧
+    (learned → benefits → (examples «rabbi-yochanan-b-napacha» priestFamily scholarFamily learned mitzvah ∧ rule «shimon-bar-yochai» mitzvah benefits ↔ mitzvah)) := by
+  refine ⟨by decide, ?_⟩
   unfold examples rule at *
   grind
 

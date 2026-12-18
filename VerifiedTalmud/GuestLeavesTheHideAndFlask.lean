@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 12a:6. The flags mark a house in Jerusalem and that the occupant owns it. Jerusalem was not divided among the tribes, so houses there are not rented. Rabbi Elazar son of Rabbi Tzadok, who adds beds, has identical catalog entries and is left unnamed. The flags mark a guest and proper conduct. Abaye: it is proper for a guest to leave the flask and the hide of his offering to his host. -/
+/-! 12a:6. The flags mark a house in Jerusalem and that the occupant owns it. Jerusalem was not divided among the tribes, so houses there are not rented. Rabbi Elazar bar Tzadok adds beds. The flags mark a guest and proper conduct. Abaye: it is proper for a guest to leave the flask and the hide of his offering to his host. -/
 namespace Talmud.GuestLeavesTheHideAndFlask
 open Catalog
 
@@ -12,17 +13,26 @@ def inPassage (p : Person) : Bool :=
   if p = «abaye» then decide ((words.drop 32).take 1 = ["אביי"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-elazar-bar-tzadok-unspecified» then decide ((words.drop 16).take 3 = ["אלעזר", "בר", "(צדוק)"]) else
+  false
+
 theorem textualCase (o : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «rabbi-elazar-bar-tzadok-unspecified» = true) ∧
+    ((inPassage «abaye» = true ∧
      (words.drop 8).take 4 = ["אין", "משכירין", "בתים", "בירושלים"]) ∧
-    (mayRent true o = false) := by
+    (mayRent true o = false)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases o <;> decide
 
 theorem consequence (g c : Bool) :
-    (inPassage «abaye» = true ∧
+    (participant «rabbi-elazar-bar-tzadok-unspecified» = true) ∧
+    ((inPassage «abaye» = true ∧
      (words.drop 35).take 7 = ["אורח", "ארעא", "למישבק", "איניש", "גולפא", "ומשכא", "לאושפיזיה"]) ∧
-    (leavesToHost g c = true → g = true ∧ c = true) := by
+    (leavesToHost g c = true → g = true ∧ c = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases g <;> cases c <;> decide
 

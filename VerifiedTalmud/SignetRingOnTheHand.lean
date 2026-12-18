@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 62a:15–16. A woman treasurer wears such a ring as her own; the first flag marks that. A wife wears her husband’s signet ring on her hand until she reaches the box; the same holds for a husband taking her ring to the craftsman. -/
 namespace Talmud.SignetRingOnTheHand
@@ -14,19 +15,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rava» then decide ((words.drop 21).take 2 = ["אמר", "רבא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbah-bar-bar-chanah» then decide ((paragraph15.drop 7).take 4 = ["רבה", "(בר", "בר", "חנה"]) else
+  if p = «rabbi-yochanan-b-napacha» then decide ((paragraph15.drop 12).take 2 = ["רבי", "יוחנן)"]) else
+  false
+
 theorem textualCase (s : Bool) :
-    (inPassage «rabbi-yirmeyah» = true ∧
+    (participant «rabbah-bar-bar-chanah» = true ∧
+     participant «rabbi-yochanan-b-napacha» = true) ∧
+    ((inPassage «rabbi-yirmeyah» = true ∧
      inPassage «rava» = true ∧
      (words.drop 3).take 3 = ["באשה", "גזברית", "עסקינן"]) ∧
-    (usualCarrying true s = true) := by
+    (usualCarrying true s = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 
 theorem consequence (s : Bool) :
-    (inPassage «rabbi-yirmeyah» = true ∧
+    (participant «rabbah-bar-bar-chanah» = true ∧
+     participant «rabbi-yochanan-b-napacha» = true) ∧
+    ((inPassage «rabbi-yirmeyah» = true ∧
      inPassage «rava» = true ∧
      (words.drop 33).take 5 = ["ומניחתה", "בידה", "עד", "שמגעת", "לקופסא"]) ∧
-    (usualCarrying false s = s) := by
+    (usualCarrying false s = s)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> decide
 

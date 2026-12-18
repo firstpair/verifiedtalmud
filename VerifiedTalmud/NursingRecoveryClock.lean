@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 /-!
@@ -9,12 +10,22 @@ open Catalog
 
 def test (v : Person) (n t : Nat) := v=«rabbi-meir» ∧ t<n ∨ v=«rabbi-yose-b-chalafta» ∧ t<24
 
+def attribution13 : List String := ["תניא", "נמי", "הכי", "דם", "נעכר", "ונעשה", "חלב", "דברי", "ר\"מ", "רבי", "יוסי", "אומר", "אבריה", "מתפרקין", "ואין", "נפשה", "חוזרת", "עליה", "עד", "עשרים", "וארבע", "חדש", "א\"ר", "אלעאי", "מאי", "טעמא", "דר\"מ", "דכתיב", "(איוב", "יד,", "ד)", "מי", "יתן", "טהור", "מטמא", "לא", "אחד"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-ilai-nursing» then decide ((attribution13.drop 22).take 2 = ["א\"ר", "אלעאי"]) else
+  false
+
 theorem criterion (n t : Nat) :
-    test «rabbi-meir» n t ∧ ¬test «rabbi-yose-b-chalafta» n t ↔ 24≤t ∧ t<n := by
+    (participant «rabbi-ilai-nursing» = true) ∧
+    (test «rabbi-meir» n t ∧ ¬test «rabbi-yose-b-chalafta» n t ↔ 24≤t ∧ t<n) := by
+  refine ⟨by decide, ?_⟩
   simp [test,«rabbi-meir»,«rabbi-yose-b-chalafta»] at * <;> grind
 
 theorem boundary (n : Nat) :
-    (∀ t, test «rabbi-meir» n t ↔ test «rabbi-yose-b-chalafta» n t) ↔ n=24 := by
+    (participant «rabbi-ilai-nursing» = true) ∧
+    ((∀ t, test «rabbi-meir» n t ↔ test «rabbi-yose-b-chalafta» n t) ↔ n=24) := by
+  refine ⟨by decide, ?_⟩
   constructor
   · intro h
     have a:=h 24

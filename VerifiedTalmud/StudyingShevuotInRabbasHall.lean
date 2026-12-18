@@ -1,5 +1,6 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
-/-! 36b:19. Three students are named (Rav Aḥa bar Huna, Rav Shmuel son of Rabba bar bar Ḥana and Rav Yitzḥak son of Rav Yehuda) and Rav Kahana met them: four in all. Rav Kahana is left unnamed (his catalog entries are not yet split); Rav Shmuel son of Rabba bar bar Ḥana has no catalog entry. The flags mark that they studied Shevuot and that they did so in the study hall of Rabba, taken to be Rabba bar Naḥmani. Both hold in the account. -/
+/-! 36b:19. Three students are named (Rav Aḥa bar Huna, Rav Shmuel son of Rabba bar bar Ḥana and Rav Yitzḥak son of Rav Yehuda) and Rav Kahana met them: four in all. The flags mark that they studied Shevuot and that they did so in the study hall of Rabba, taken to be Rabba bar Naḥmani. Both hold in the account. -/
 namespace Talmud.StudyingShevuotInRabbasHall
 open Catalog
 
@@ -14,22 +15,40 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbah-b-nachmani» then decide ((words.drop 20).take 1 = ["רבה"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rav-shmuel-b-rabba-b-bar-hana» then decide ((words.drop 5).take 7 = ["ורב", "שמואל", "בריה", "דרבה", "בר", "בר", "חנה"]) else
+  if p = «rav-kahana-unspecified-bavli» then decide ((words.drop 23).take 2 = ["רב", "כהנא"]) else
+  if p = «rabbah-bar-bar-chanah» then decide ((words.drop 8).take 4 = ["דרבה", "בר", "בר", "חנה"]) else
+  if p = «rav-yehudah-b-yechezkel» then decide ((words.drop 15).take 2 = ["דרב", "יהודה"]) else
+  false
+
 theorem textualCase (s v : Nat) :
-    (inPassage «rav-aha-b-rav-huna» = true ∧
+    (participant «rav-shmuel-b-rabba-b-bar-hana» = true ∧
+     participant «rav-kahana-unspecified-bavli» = true ∧
+     participant «rabbah-bar-bar-chanah» = true ∧
+     participant «rav-yehudah-b-yechezkel» = true) ∧
+    ((inPassage «rav-aha-b-rav-huna» = true ∧
      inPassage «rav-yitzhak-b-rav-yehudah» = true ∧
      inPassage «rabbah-b-nachmani» = true ∧
      (words.drop 17).take 4 = ["תנו", "שבועות", "בי", "רבה"]) ∧
-    (s = 3 → v = 1 → groupSize s v = 4) := by
+    (s = 3 → v = 1 → groupSize s v = 4)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold groupSize
   omega
 
 theorem consequence (s a : Bool) :
-    (inPassage «rav-aha-b-rav-huna» = true ∧
+    (participant «rav-shmuel-b-rabba-b-bar-hana» = true ∧
+     participant «rav-kahana-unspecified-bavli» = true ∧
+     participant «rabbah-bar-bar-chanah» = true ∧
+     participant «rav-yehudah-b-yechezkel» = true) ∧
+    ((inPassage «rav-aha-b-rav-huna» = true ∧
      inPassage «rav-yitzhak-b-rav-yehudah» = true ∧
      inPassage «rabbah-b-nachmani» = true ∧
      (words.drop 21).take 4 = ["פגע", "בהו", "רב", "כהנא"]) ∧
-    (inRabbasHall s a = true ↔ s = true ∧ a = true) := by
+    (inRabbasHall s a = true ↔ s = true ∧ a = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases s <;> cases a <;> decide
 

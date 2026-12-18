@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 11a:4–6. They eat and drink like a bear, are coated with flesh like a bear, grow their hair like a bear, and have no rest like a bear: four. Reish Lakish reads the roaring lion as Nebuchadnezzar, the bear as Ahasuerus and the wicked ruler as Haman. The flags mark that Israel was lazy and that they did not engage in Torah. Through both, “the enemy of the Holy One” became poor. Rabbi Elazar is the Amora Rabbi Elazar ben Pedat. -/
 namespace Talmud.LionBearAndWickedRulerOverPurim
@@ -20,28 +21,40 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-elazar-b-pedat» then decide ((words.drop 80).take 1 = ["אלעזר"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «jeremiah» then decide ((paragraph4.drop 27).take 1 = ["(ירמיהו"]) else
+  if p = «daniel» then decide ((paragraph4.drop 39).take 1 = ["(דניאל"]) else
+  false
+
 theorem textualCase (e f h r : Nat) :
-    (inPassage «rabbi-shimon-b-lakish» = true ∧
+    (participant «jeremiah» = true ∧
+     participant «daniel» = true) ∧
+    ((inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «nebuchadnezzar» = true ∧
      inPassage «ahasuerus» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «haman» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      (words.drop 62).take 4 = ["ואין", "להם", "מנוחה", "כדוב"]) ∧
-    (e = 1 → f = 1 → h = 1 → r = 1 → bearTraits e f h r = 4) := by
+    (e = 1 → f = 1 → h = 1 → r = 1 → bearTraits e f h r = 4)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   unfold bearTraits
   omega
 
 theorem consequence (l n : Bool) :
-    (inPassage «rabbi-shimon-b-lakish» = true ∧
+    (participant «jeremiah» = true ∧
+     participant «daniel» = true) ∧
+    ((inPassage «rabbi-shimon-b-lakish» = true ∧
      inPassage «nebuchadnezzar» = true ∧
      inPassage «ahasuerus» = true ∧
      inPassage «rav-yosef-b-chiyya» = true ∧
      inPassage «haman» = true ∧
      inPassage «rabbi-elazar-b-pedat» = true ∧
      (words.drop 102).take 3 = ["שלא", "עסקו", "בתורה"]) ∧
-    (godMadePoor l n = true ↔ l = true ∧ n = true) := by
+    (godMadePoor l n = true ↔ l = true ∧ n = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases l <;> cases n <;> decide
 

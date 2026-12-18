@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 64b:7. Two meals for each person it serves. Code a weekday meal as one and a Sabbath meal as two. Each chooses the day he holds to be the smaller meal. -/
 namespace Talmud.TwoMealsWeekdayOrSabbath
@@ -12,19 +13,31 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yehudah-b-ilai» then decide ((words.drop 25).take 4 = ["רבי", "יהודה", "אומר", "לשבת"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yohanan-b-berokah» then decide ((words.drop 4).take 4 = ["רבי", "יוחנן", "בן", "ברוקא"]) else
+  if p = «shimon-bar-yochai» then decide ((words.drop 9).take 1 = ["ר\"ש"]) else
+  false
+
 theorem textualCase (m n : Nat) :
-    (inPassage «rabbi-meir» = true ∧
+    (participant «rabbi-yohanan-b-berokah» = true ∧
+     participant «shimon-bar-yochai» = true) ∧
+    ((inPassage «rabbi-meir» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      (words.drop 13).take 6 = ["מזון", "שתי", "סעודות", "לכל", "אחד", "ואחד"]) ∧
-    (m = 2 * n → n ≤ m ∧ m - n = n) := by
+    (m = 2 * n → n ≤ m ∧ m - n = n)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 
 theorem consequence  :
-    (inPassage «rabbi-meir» = true ∧
+    (participant «rabbi-yohanan-b-berokah» = true ∧
+     participant «shimon-bar-yochai» = true) ∧
+    ((inPassage «rabbi-meir» = true ∧
      inPassage «rabbi-yehudah-b-ilai» = true ∧
      (words.drop 28).take 7 = ["לשבת", "ולא", "לחול", "וזה", "וזה", "מתכוונין", "להקל"]) ∧
-    (basis «rabbi-meir» = 1 ∧ basis «rabbi-yehudah-b-ilai» = 2 ∧ basis «rabbi-meir» ≠ basis «rabbi-yehudah-b-ilai») := by
+    (basis «rabbi-meir» = 1 ∧ basis «rabbi-yehudah-b-ilai» = 2 ∧ basis «rabbi-meir» ≠ basis «rabbi-yehudah-b-ilai»)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   decide
 

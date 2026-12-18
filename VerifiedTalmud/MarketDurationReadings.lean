@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 
 namespace Talmud.MarketDurationReadings
@@ -10,11 +11,21 @@ def opportunity (p : Person) (nowTick : Nat) (marketEnd : Nat) (lit : Prop) := p
 
 def supply (p : Person) (marketEnd : Nat) (fuel : Nat) := p=«rabbi-yochanan-b-napacha» ∧ marketEnd≤fuel
 
-theorem insufficientFuel (nowTick : Nat) (marketEnd : Nat) (lit : Prop) : opportunity «rabbi-yochanan-b-napacha» nowTick marketEnd lit → (¬supply «rabbi-yochanan-b-napacha» marketEnd (marketEnd-nowTick) ↔ 0<nowTick) := by
+def attribution4 : List String := ["עד", "שתכלה", "רגל", "מן", "השוק", "ועד", "כמה", "אמר", "רבה", "בר", "בר", "חנה", "אמר", "ר'", "יוחנן", "עד", "דכליא", "ריגלא", "דתרמודאי:"]
+
+def participant (p : Person) : Bool :=
+  if p = «rabbah-bar-bar-chanah» then decide ((attribution4.drop 8).take 4 = ["רבה", "בר", "בר", "חנה"]) else
+  false
+
+theorem insufficientFuel (nowTick : Nat) (marketEnd : Nat) (lit : Prop) : (participant «rabbah-bar-bar-chanah» = true) ∧
+    (opportunity «rabbi-yochanan-b-napacha» nowTick marketEnd lit → (¬supply «rabbi-yochanan-b-napacha» marketEnd (marketEnd-nowTick) ↔ 0<nowTick)) := by
+  refine ⟨by decide, ?_⟩
   unfold opportunity supply at *
   grind
 
-theorem noRelightingImplication (nowTick : Nat) (marketEnd : Nat) (fuel : Nat) (lit : Prop) : supply «rabbi-yochanan-b-napacha» marketEnd fuel → nowTick<marketEnd → (opportunity «rabbi-yochanan-b-napacha» nowTick marketEnd lit ↔ ¬lit) ∧ nowTick<fuel := by
+theorem noRelightingImplication (nowTick : Nat) (marketEnd : Nat) (fuel : Nat) (lit : Prop) : (participant «rabbah-bar-bar-chanah» = true) ∧
+    (supply «rabbi-yochanan-b-napacha» marketEnd fuel → nowTick<marketEnd → (opportunity «rabbi-yochanan-b-napacha» nowTick marketEnd lit ↔ ¬lit) ∧ nowTick<fuel) := by
+  refine ⟨by decide, ?_⟩
   unfold opportunity supply at *
   grind
 

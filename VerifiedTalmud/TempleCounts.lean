@@ -77,9 +77,26 @@ def narrowed (interpreter precedent : Person) (under mixed stiff : Prop) (layers
   interpreter = «rav-ashi» ∧ precedent = «rav-huna-b-r-yehoshua» ∧
   blocked «rebbi-yossi-b-shaul» «rabbi-yehoshua-b-levi» under mixed layers ∧ ¬ stiff
 
+def attribution3 : List String := ["וכי", "תימא", "דמפסיק", "מידי", "והאמר", "ר\"ש", "א\"ר", "יהושע", "בן", "לוי", "א\"ר", "יוסי", "בן", "שאול", "משום", "קהלא", "קדישא", "שבירושלים", "אפילו", "עשר", "מצעות", "זו", "על", "גב", "זו", "וכלאים", "תחתיהן", "אסור", "לישן", "עליהן", "אלא", "ש\"מ", "נגד", "ראשיהן"]
+def beitzahParallel : List String := ["וכ\"ת", "דמפסיק", "מידי", "ביני", "ביני", "והאמר", "ר'", "שמעון", "בן", "פזי", "א\"ר", "יהושע", "בן", "לוי", "אמר", "ר'", "יוסי", "בן", "שאול", "אמר", "רבי", "משום", "קהלא", "קדישא", "דבירושלים", "אפילו", "עשר", "מצעות", "זו", "על", "גבי", "זו", "וכלאים", "תחתיהן", "אסור", "לישן", "עליהם", "(משום", "שנאמר", "לא", "יעלה", "עליך)"]
+def yomaParallel : List String := ["וכ\"ת", "דמפסיק", "ליה", "מידי", "ביני", "ביני", "והאמר", "ר\"ש", "בן", "פזי", "אמר", "ר'", "יהושע", "בן", "לוי", "אמר", "רבי", "משום", "קהלא", "קדישא", "שבירושלים", "אפי'", "עשר", "מצעות", "זו", "על", "גב", "זו", "וכלאים", "תחתיהן", "אסור", "לישן", "עליהן", "אלא", "לאו", "שמע", "מינה", "כנגד", "ראשיהן", "שמע", "מינה"]
+
+abbrev parallelReporter (p : Person) :=
+  p = «rabbi-shimon-b-pazzi» ∧
+  (attribution3.drop 5).take 1 = ["ר\"ש"] ∧
+  (beitzahParallel.drop 6).take 4 = ["ר'","שמעון","בן","פזי"] ∧
+  (yomaParallel.drop 7).take 3 = ["ר\"ש","בן","פזי"] ∧
+  (attribution3.drop 7).take 3 = (beitzahParallel.drop 11).take 3 ∧
+  (attribution3.drop 7).take 3 = (yomaParallel.drop 12).take 3 ∧
+  (attribution3.drop 19).take 11 = (yomaParallel.drop 22).take 11 ∧
+  (attribution3.drop 19).take 4 = (beitzahParallel.drop 26).take 4 ∧
+  (attribution3.drop 25).take 4 = (beitzahParallel.drop 32).take 4
+
 theorem layers_irrelevant (u m : Prop) (x y : Nat) (hx : x ≤ 10) (hy : y ≤ 10) :
-    blocked «rebbi-yossi-b-shaul» «rabbi-yehoshua-b-levi» u m x ↔
-    blocked «rebbi-yossi-b-shaul» «rabbi-yehoshua-b-levi» u m y := by
+    parallelReporter «rabbi-shimon-b-pazzi» ∧
+    (blocked «rebbi-yossi-b-shaul» «rabbi-yehoshua-b-levi» u m x ↔
+    blocked «rebbi-yossi-b-shaul» «rabbi-yehoshua-b-levi» u m y) := by
+  refine ⟨by decide, ?_⟩
   simp [blocked, hx, hy]
 
 theorem exception_exact (u m s : Prop) (n : Nat) (h : n ≤ 10) :

@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 43b:3–4. Rav Ḥisda objects that the altar is no immersion pool; Rabbi Zeira limits the statement to offerings the fire has taken hold of. Count piggul, leftover and impure. Rabbi Yitzḥak bar Bisna’s objection in the next paragraph concerns the impure one. -/
 namespace Talmud.AltarRemovesProhibition
@@ -16,24 +17,33 @@ def inPassage (p : Person) : Bool :=
   if p = «rav-yitzhak-b-bisna» then decide ((words.drop 31).take 3 = ["יצחק", "בר", "ביסנא"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «rabbi-yitzhak» then decide ((paragraph3.drop 1).take 2 = ["רבי", "יצחק"]) else
+  false
+
 theorem textualCase (f : Bool) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-yitzhak» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav-chisda» = true ∧
      inPassage «rav-zera» = true ∧
      inPassage «rav-yitzhak-b-bisna» = true ∧
      (words.drop 9).take 6 = ["שהעלן", "לגבי", "מזבח", "פקע", "איסור", "מהן"] ∧
      (words.drop 26).take 3 = ["שמשלה", "בהן", "האור"]) ∧
-    (prohibitionLifted f = true ↔ f = true) := by
+    (prohibitionLifted f = true ↔ f = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases f <;> decide
 
 theorem consequence (a b c : Nat) :
-    (inPassage «rabbi-yochanan-b-napacha» = true ∧
+    (participant «rabbi-yitzhak» = true) ∧
+    ((inPassage «rabbi-yochanan-b-napacha» = true ∧
      inPassage «rav-chisda» = true ∧
      inPassage «rav-zera» = true ∧
      inPassage «rav-yitzhak-b-bisna» = true ∧
      (words.drop 6).take 3 = ["הפיגול", "והנותר", "והטמא"]) ∧
-    (a = 1 → b = 1 → c = 1 → a + b + c = 3) := by
+    (a = 1 → b = 1 → c = 1 → a + b + c = 3)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   omega
 

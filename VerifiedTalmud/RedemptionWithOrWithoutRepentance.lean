@@ -1,3 +1,4 @@
+import VerifiedTalmud.CatalogAdditions
 import VerifiedTalmud.Catalog
 /-! 97b:15–17. The first flag marks the view that redemption depends on repentance. Rabbi Yehoshua reads his verses as promising redemption without a condition. -/
 namespace Talmud.RedemptionWithOrWithoutRepentance
@@ -15,19 +16,34 @@ def inPassage (p : Person) : Bool :=
   if p = «rabbi-yehoshua-b-hananyah» then decide ((words.drop 21).take 2 = ["רבי", "יהושע"]) else
   false
 
+
+def participant (p : Person) : Bool :=
+  if p = «jeremiah» then decide ((paragraph15.drop 11).take 3 = ["(ירמיהו", "ג,", "כב)"]) else
+  if p = «isaiah» then decide ((paragraph15.drop 26).take 3 = ["(ישעיהו", "נב,", "ג)"]) else
+  if p = «malachi» then decide ((paragraph16.drop 9).take 3 = ["(מלאכי", "ג,", "ז)"]) else
+  false
+
 theorem textualCase (r : Bool) :
-    (inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
+    (participant «jeremiah» = true ∧
+     participant «isaiah» = true ∧
+     participant «malachi» = true) ∧
+    ((inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      inPassage «rabbi-yehoshua-b-hananyah» = true ∧
      (words.drop 5).take 5 = ["אם", "ישראל", "עושין", "תשובה", "נגאלין"]) ∧
-    (redeemed true r = true ↔ r = true) := by
+    (redeemed true r = true ↔ r = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 
 theorem consequence (r : Bool) :
-    (inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
+    (participant «jeremiah» = true ∧
+     participant «isaiah» = true ∧
+     participant «malachi» = true) ∧
+    ((inPassage «rabbi-eliezer-b-hyrcanus» = true ∧
      inPassage «rabbi-yehoshua-b-hananyah» = true ∧
      (words.drop 75).take 6 = ["ולקחתי", "אתכם", "אחד", "מעיר", "ושנים", "ממשפחה"]) ∧
-    (redeemed false r = true) := by
+    (redeemed false r = true)) := by
+  refine ⟨by decide, ?_⟩
   refine ⟨by decide, ?_⟩
   cases r <;> decide
 
