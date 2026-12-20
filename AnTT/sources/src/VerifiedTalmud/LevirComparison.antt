@@ -1,0 +1,221 @@
+from ml.Base.Cases use by_contra, or_rec, path-prop
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Lemmas use Eq-symm, eq_true
+from ml.Base.Primitives use And-intro, propext
+from ml.Base.Prop use El, Ω
+from ml.Init.Core use and_comm
+from ml.Init.Grind.Lemmas use and_eq_of_eq_false_left, and_eq_of_eq_true_left, and_eq_of_eq_true_right, eq_false_of_not_eq_true, eq_false_of_or_eq_false_right, eq_true_of_and_eq_true_right, false_of_not_eq_self, not_eq_of_eq_true, of_eq-eq_true, or_eq_of_eq_false_left, or_eq_of_eq_false_right
+from ml.Init.Grind.Norm use Lean-Grind-not_and, Lean-Grind-not_not, Lean-Grind-not_or, Lean-Grind-simp_1, iff_eq, not_eq_prop
+from ml.Init.SimpLemmas use and_false, and_true, iff_self
+from ml.VerifiedTalmud.Catalog use rabbi_akiva, rabbi_eliezer_b_hyrcanus, rabbi_yehoshua_b_hananyah
+from ml.VerifiedTalmud.LevirProfiles use Allows, Allowsᵖ, Panel, identify, split
+from ml.VerifiedTalmud.Person use Person, Person-coded
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+abbrev pub Recordedᵖ : (p : Person) (n : ℕ) → Ω
+Recordedᵖ p n = Orᵖ (Eqᵖ {0} Person p rabbi_eliezer_b_hyrcanus) (Andᵖ (Eqᵖ {0} ℕ n 1) (Eqᵖ {0} Person
+  p rabbi_yehoshua_b_hananyah))
+
+pub record Recorded (p : Person) (n : ℕ) : Type 0 where
+  pub out : El (Recordedᵖ p n)
+
+abbrev pub Jointlyᵖ : (p : Person) (n : ℕ) (cooperation : Ω) → Ω
+Jointlyᵖ p n cooperation = Andᵖ (Recordedᵖ p n) cooperation
+
+pub record Jointly (p : Person) (n : ℕ) (cooperation : Ω) : Type 0 where
+  pub out : El (Jointlyᵖ p n cooperation)
+
+abbrev pub parallel-simp_1_2 : (a : Ω) → (b : Ω) → ◌≡◌ {0} {A = Ω} (Andᵖ a b) (Andᵖ b a)
+parallel-simp_1_2 = λ a. λ b.
+  let s1 : ◌↔◌ {0, 0} ((El a) × El b) ((El b) × El a) = and_comm a b in
+  propext {a = Andᵖ a b} {b = Andᵖ b a} (λ x.
+  let s2 = s1.0 (∧ᵖ_left a b x, ∧ᵖ_right a b x) in
+  ∧ᵖ_intro b a s2.0 s2.1, λ x.
+  let s2 = s1.1 (∧ᵖ_left b a x, ∧ᵖ_right b a x) in
+  ∧ᵖ_intro a b s2.0 s2.1)
+
+pub parallel : (p : Person) (n : ℕ) → ◌↔◌ {0, 0} (Recorded p n) (Allows p n)
+parallel p n =
+  let s1 : Ω = Eqᵖ {0} Person p rabbi_eliezer_b_hyrcanus in
+  let s2 : Ω = Eqᵖ {0} Person p rabbi_yehoshua_b_hananyah in
+  let s3 : Ω = Orᵖ s1 (Andᵖ s2 (Eqᵖ {0} ℕ n 1)) in
+  let s4 = coe 1 0 (i. El (Iffᵖ (Orᵖ s1 (parallel-simp_1_2 (Eqᵖ {0} ℕ n 1) s2 i)) s3)) (coe 1 0 (i. El (iff_self
+  s3 i)) ⊤ᵖ_intro) in
+  (λ x. record { out = ↔ᵖ_mp (Recordedᵖ p n) (Allowsᵖ p n) s4 x.out }, λ x. record { out = ↔ᵖ_mpr
+  (Recordedᵖ p n) (Allowsᵖ p n) s4 x.out })
+
+abbrev pub still_identifies-simp_1_2 : (p : Person) → (n : ℕ) → ◌≡◌ {0} {A = Ω} (Recordedᵖ p n) (Allowsᵖ
+    p n)
+still_identifies-simp_1_2 = λ p. λ n. propext {a = Recordedᵖ p n} {b = Allowsᵖ p n} (λ x. ((parallel p n).0
+  (record { out = x })).out, λ x. ((parallel p n).1 (record { out = x })).out)
+
+pub still_identifies : (p q : Person) (hp : Panel p) (hq : Panel q) (one : ◌↔◌ {0, 0} (Jointly p 1 Trueᵖ)
+    (Jointly q 1 Trueᵖ)) (two : ◌↔◌ {0, 0} (Jointly p 2 Trueᵖ) (Jointly q 2 Trueᵖ)) → ◌≡◌ {0}
+    {A = Person} p q
+still_identifies p q hp hq one two =
+  let s1 : Ω = Allowsᵖ p 1 in
+  let s2 : Ω = Allowsᵖ q 1 in
+  let s3 = coe 0 1 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Recordedᵖ p 1) Trueᵖ) (and_true
+  s1 i1)) (λ i1. Andᵖ (still_identifies-simp_1_2 p 1 i1) Trueᵖ)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ
+  (Recordedᵖ q 1) Trueᵖ) (and_true s2 i1)) (λ i1. Andᵖ (still_identifies-simp_1_2 q 1 i1) Trueᵖ)) i)))
+  (↔ᵖ_intro (Jointlyᵖ p 1 Trueᵖ) (Jointlyᵖ q 1 Trueᵖ) (λ x. (one.0 (record { out = x })).out) (λ x. (one.1
+  (record { out = x })).out)) in
+  let s4 : Ω = Allowsᵖ p 2 in
+  let s5 : Ω = Allowsᵖ q 2 in
+  let s6 = coe 0 1 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Recordedᵖ p 2) Trueᵖ) (and_true
+  s4 i1)) (λ i1. Andᵖ (still_identifies-simp_1_2 p 2 i1) Trueᵖ)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ
+  (Recordedᵖ q 2) Trueᵖ) (and_true s5 i1)) (λ i1. Andᵖ (still_identifies-simp_1_2 q 2 i1) Trueᵖ)) i)))
+  (↔ᵖ_intro (Jointlyᵖ p 2 Trueᵖ) (Jointlyᵖ q 2 Trueᵖ) (λ x. (two.0 (record { out = x })).out) (λ x. (two.1
+  (record { out = x })).out)) in
+  identify p q hp hq (λ x. record { out = ↔ᵖ_mp s1 s2 s3 x.out }, λ x. record { out = ↔ᵖ_mpr s1 s2 s3
+  x.out }) (λ x. record { out = ↔ᵖ_mp s4 s5 s6 x.out }, λ x. record { out = ↔ᵖ_mpr s4 s5 s6 x.out })
+
+abbrev pub distinguish-proof_1_3 : (p : Person) →
+    let s1 : Ω = Allowsᵖ p 1 in
+    let s2 : Ω = Allowsᵖ p 2 in
+    let s3 : Ω = Notᵖ s2 in
+    let s4 : Ω = Andᵖ s1 s3 in
+    let s5 : Ω = Eqᵖ {0} Person p rabbi_yehoshua_b_hananyah in
+    (f : Ω) →
+    let s6 : Ω = Andᵖ s1 f in
+    let s7 : Ω = Andᵖ s2 f in
+    let s8 : Ω = Notᵖ s7 in
+    let s9 : Ω = Andᵖ s6 s8 in
+    let s10 : Ω = Andᵖ s5 f in
+    (this : El (Iffᵖ s4 s5)) → El (Iffᵖ s9 s10)
+distinguish-proof_1_3 = λ p.
+  let s1 : Ω = Allowsᵖ p 1 in
+  let s2 : Ω = Allowsᵖ p 2 in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Eqᵖ {0} Person p rabbi_yehoshua_b_hananyah in
+  λ f.
+  let s6 : Ω = Andᵖ s1 f in
+  let s7 : Ω = Andᵖ s2 f in
+  let s8 : Ω = Notᵖ s7 in
+  let s9 : Ω = Andᵖ s6 s8 in
+  let s10 : Ω = Andᵖ s5 f in
+  λ this.
+  let s11 = λ (a : Ω) (f1 : Ω) (c : Ω). Lean-Grind-simp_1 a f1 c in
+  let s12 = λ (a : Ω). eq_true {p = a} in
+  let s13 = λ (a : Ω) (f1 : Ω). and_eq_of_eq_true_left a f1 in
+  let s14 = λ (a : Ω) (f1 : Ω). or_eq_of_eq_false_right a f1 in
+  let s15 = λ (a : Ω) (f1 : Ω). Eq-symm {0} {α = Ω} {a = a} {b = f1} in
+  let s16 : Ω = Notᵖ s5 in
+  let s17 = ◌≡◌ {0} {A = Ω} s1 Trueᵖ in
+  let s18 : Ω = Notᵖ s1 in
+  let s19 : Ω = Notᵖ s16 in
+  let s20 = ◌↔◌ {0, 0} (((Allows p 1) × El f) × (((Allows p 2) × El f) → ⊥)) ((◌≡◌ {0} {A = Person}
+  p rabbi_yehoshua_b_hananyah) × El f) in
+  let s21 : Ω = Orᵖ s3 (Notᵖ f) in
+  let s22 : Ω = Andᵖ f s21 in
+  let s23 : Ω = Andᵖ s1 s22 in
+  let s24 : Ω = Orᵖ s16 (Notᵖ f) in
+  let s25 = El s23 in
+  let s26 = El s24 in
+  let s27 : Ω = Andᵖ s21 s24 in
+  let s28 : Ω = Andᵖ f s27 in
+  let s29 : Ω = Andᵖ s22 s24 in
+  let s30 : Ω = Orᵖ (Notᵖ f) s7 in
+  let s31 : Ω = Orᵖ s18 s30 in
+  let s32 = El s31 in
+  let s33 : Ω = Notᵖ (Notᵖ f) in
+  let s34 = or_eq_of_eq_false_left s18 s30 in
+  let s35 = coe 0 1 (i. El (iff_eq s4 s5 i)) this in
+  let s36 : s20 = by_contra {0} s20 (λ u v i. (λ x. (path-prop {0} Person Person-coded p rabbi_yehoshua_b_hananyah
+  (u.0 x).0 (v.0 x).0 i, (u.0 x).1), u.1)) (λ x.
+  let h : ◌≡◌ {0} {A = Ω} s23 s24 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s23 (Lean-Grind-not_and s5 f i)) (≡ᵖ_elim {0}
+  Ω Ω-coded s23 (Notᵖ s10) (coe 0 1 (i. El (not_eq_prop s23 s10 i)) (∀ᵖ_intro {0} (El (Eqᵖ {0} Ω s23
+  s10)) (λ _. Falseᵖ) (λ x1.
+  let s37 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (s11 s1 f s21 i1)) (λ i1. Andᵖ s6
+  (Lean-Grind-not_and s2 f i1))) i) s10)) (coe 1 0 (i. El (iff_eq s23 s10 i)) x1) in
+  ⊥ᵖ_intro (x (λ x2.
+  let s38 = ↔ᵖ_mp s9 s10 s37 (∧ᵖ_intro s6 s8 (∧ᵖ_intro s1 f x2.0.0.out x2.0.1) (¬ᵖ_intro s7 (λ x3. x2.1
+  (record { out = ∧ᵖ_left s2 f x3 }, ∧ᵖ_right s2 f x3)))) in
+  (≡ᵖ_elim {0} Person Person-coded p rabbi_yehoshua_b_hananyah (∧ᵖ_left s5 f s38), ∧ᵖ_right s5 f s38),
+  λ x2.
+  let s38 = ↔ᵖ_mpr s9 s10 s37 (∧ᵖ_intro s5 f (≡ᵖ_intro {0} Person p rabbi_yehoshua_b_hananyah x2.0)
+  x2.1) in
+  let s39 = ∧ᵖ_left s6 s8 s38 in
+  ((record { out = ∧ᵖ_left s1 f s39 }, ∧ᵖ_right s1 f s39), λ x3. ¬ᵖ_elim s7 (∧ᵖ_right s6 s8 s38)
+  (∧ᵖ_intro s2 f x3.0.out x3.1)))))))) in or_rec {0, 0, 0} (s25 × s26) ((s25 → ⊥) × (s26 → ⊥)) ⊥
+  (λ x1 _ _. x1) (of_eq-eq_true s23 s24 (s12 (Eqᵖ {0} Ω s23 s24) (≡ᵖ_intro {0} Ω s23 s24 h))) (λ x1.
+  let s37 : El (Andᵖ s1 s29) = coe 0 1 (i. El (s11 s1 s22 s24 i)) (∧ᵖ_intro s23 s24 x1.0 x1.1) in
+  let s38 : (El s1) × El s28 = And-intro {a = s1} {b = s28} (∧ᵖ_left s1 s29 s37) (coe 0 1 (i. El (s11 f s21
+  s24 i)) (∧ᵖ_right s1 s29 s37)) in
+  let s39 : s17 = s12 s1 s38.0 in
+  let s40 : ◌≡◌ {0} {A = Ω} f Trueᵖ = s12 f (∧ᵖ_left f s27 s38.1) in
+  let s41 : ◌≡◌ {0} {A = Ω} (Notᵖ f) Falseᵖ = not_eq_of_eq_true f s40 in
+  false_of_not_eq_self s5 (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s16 (≡ᵖ_elim {0} Ω Ω-coded s4 s5 s35 i)) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Ω} s16 (s13 s1 s3 s39 i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s16 (s14 s3 (Notᵖ f) s41 i)) (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} s16 (s13 f s21 s40 i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s16 (s13 s1 s22 s39 i)) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Ω} s16 (h i)) (s15 s24 s16 (s14 s16 (Notᵖ f) s41))))))))) (λ x1.
+  let s37 : El (Andᵖ s19 s33) = coe 0 1 (i. El (Lean-Grind-not_or s16 (Notᵖ f) i)) (¬ᵖ_intro s24 x1.1) in
+  let s38 : s32 × El s10 = And-intro {a = s31} {b = s10} (coe 0 1 (i. El (Orᵖ s18 ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s22) (Orᵖ (Notᵖ f) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s21) (Andᵖ (Lean-Grind-not_not
+  s2 i2) (Lean-Grind-not_not f i2))) (Lean-Grind-not_or s3 (Notᵖ f))) i1))) (Lean-Grind-not_and f s21)) i))) (coe 0 1 (i. El
+  (Lean-Grind-not_and s1 s22 i)) (¬ᵖ_intro s23 x1.0))) (∧ᵖ_intro s5 f (coe 0 1 (i. El (Lean-Grind-not_not
+  s5 i)) (∧ᵖ_left s19 s33 s37)) (coe 0 1 (i. El (Lean-Grind-not_not f i)) (∧ᵖ_right s19 s33 s37))) in
+  let s39 : s32 = s38.0 in
+  let s40 = ∧ᵖ_left s5 f s38.1 in
+  let s41 : ◌≡◌ {0} {A = Ω} s3 Trueᵖ = eq_true_of_and_eq_true_right s1 s3 (coe 0 1 (i. ◌≡◌ {0} {A = Ω}
+  s4 (s12 s5 s40 i)) (≡ᵖ_elim {0} Ω Ω-coded s4 s5 s35)) in
+  let s42 : s17 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s1 (s12 s5 s40 i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s1 (≡ᵖ_elim {0}
+  Ω Ω-coded s4 s5 s35 i)) (s15 s4 s1 (and_eq_of_eq_true_right s1 s3 s41))) in
+  let s43 = not_eq_of_eq_true s1 s42 in
+  let s44 = and_eq_of_eq_false_left s2 f (eq_false_of_not_eq_true s2 s41) in
+  ⊥ᵖ_elim (coe 0 1 (i. El (eq_false_of_or_eq_false_right s16 (Notᵖ f) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s24 (and_eq_of_eq_false_left f s21 (eq_false_of_not_eq_true f (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ f)
+  (s12 s31 s39 i2)) (coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ f) (s34 s43 i2)) (s15 s30 (Notᵖ f) (s14 (Notᵖ
+  f) s7 s44))))) i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s24 (s13 s1 s22 s42 i1)) (s15 s23 s24 h))) i)) (coe 0 1 (i. El
+  (s14 (Notᵖ f) s7 s44 i)) (coe 0 1 (i. El (s34 s43 i)) s39))))) in
+  ↔ᵖ_intro s9 s10 (λ x.
+  let s37 = ∧ᵖ_left s6 s8 x in
+  let s38 = s36.0 ((record { out = ∧ᵖ_left s1 f s37 }, ∧ᵖ_right s1 f s37), λ x1. ¬ᵖ_elim s7 (∧ᵖ_right
+  s6 s8 x) (∧ᵖ_intro s2 f x1.0.out x1.1)) in
+  ∧ᵖ_intro s5 f (≡ᵖ_intro {0} Person p rabbi_yehoshua_b_hananyah s38.0) s38.1) (λ x.
+  let s37 = s36.1 (≡ᵖ_elim {0} Person Person-coded p rabbi_yehoshua_b_hananyah (∧ᵖ_left s5 f x), ∧ᵖ_right
+  s5 f x) in
+  let s38 = s37.0 in
+  ∧ᵖ_intro s6 s8 (∧ᵖ_intro s1 f s38.0.out s38.1) (¬ᵖ_intro s7 (λ x1. s37.1 (record { out = ∧ᵖ_left
+  s2 f x1 }, ∧ᵖ_right s2 f x1))))
+
+abbrev pub distinguish-simp_1_2 : (p : Person) → (n : ℕ) → ◌≡◌ {0} {A = Ω} (Recordedᵖ p n) (Allowsᵖ
+    p n)
+distinguish-simp_1_2 = λ p. λ n. propext {a = Recordedᵖ p n} {b = Allowsᵖ p n} (λ x. ((parallel p n).0 (record {
+  out = x })).out, λ x. ((parallel p n).1 (record { out = x })).out)
+
+pub distinguish : (p : Person) (f : Ω) → ◌↔◌ {0, 0} ((Jointly p 1 f) × (Jointly p 2 f → ⊥)) ((◌≡◌ {0}
+    {A = Person} p rabbi_yehoshua_b_hananyah) × El f)
+distinguish p f =
+  let s1 : Ω = Eqᵖ {0} Person p rabbi_yehoshua_b_hananyah in
+  let s2 : Ω = Jointlyᵖ p 1 f in
+  let s3 : Ω = Jointlyᵖ p 2 f in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = Andᵖ s1 f in
+  let s7 : Ω = Allowsᵖ p 1 in
+  let s8 : Ω = Allowsᵖ p 2 in
+  let s9 : Ω = Notᵖ s8 in
+  let s10 = coe 1 0 (i. El (Iffᵖ (Andᵖ (Andᵖ (distinguish-simp_1_2 p 1 i) f) (Notᵖ (Andᵖ (distinguish-simp_1_2
+  p 2 i) f))) s6)) (distinguish-proof_1_3 p f (↔ᵖ_intro (Andᵖ s7 s9) s1 (λ x. ≡ᵖ_intro {0} Person p rabbi_yehoshua_b_hananyah
+  ((split p).0 (record { out = ∧ᵖ_left s7 s9 x }, λ x1. ¬ᵖ_elim s8 (∧ᵖ_right s7 s9 x) x1.out))) (λ x.
+  let s11 = (split p).1 (≡ᵖ_elim {0} Person Person-coded p rabbi_yehoshua_b_hananyah x) in
+  ∧ᵖ_intro s7 s9 s11.0.out (¬ᵖ_intro s8 (λ x1. s11.1 (record { out = x1 })))))) in
+  (λ x.
+  let s11 = ↔ᵖ_mp s5 s6 s10 (∧ᵖ_intro s2 s4 x.0.out (¬ᵖ_intro s3 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Person Person-coded p rabbi_yehoshua_b_hananyah (∧ᵖ_left s1 f s11), ∧ᵖ_right s1 f s11),
+  λ x.
+  let s11 = ↔ᵖ_mpr s5 s6 s10 (∧ᵖ_intro s1 f (≡ᵖ_intro {0} Person p rabbi_yehoshua_b_hananyah x.0) x.1) in
+  (record { out = ∧ᵖ_left s2 s4 s11 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s11) x1.out))
+
+pub masked : ◌↔◌ {0, 0} (Jointly rabbi_eliezer_b_hyrcanus 1 Falseᵖ) (Jointly rabbi_akiva 1 Falseᵖ)
+masked =
+  let s1 : Ω = Jointlyᵖ rabbi_eliezer_b_hyrcanus 1 Falseᵖ in
+  let s2 : Ω = Jointlyᵖ rabbi_akiva 1 Falseᵖ in
+  let s3 = coe 1 0 (i. El (Iffᵖ (and_false (Recordedᵖ rabbi_eliezer_b_hyrcanus 1) i) (and_false (Recordedᵖ
+  rabbi_akiva 1) i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  (λ x. record { out = ↔ᵖ_mp s1 s2 s3 x.out }, λ x. record { out = ↔ᵖ_mpr s1 s2 s3 x.out })

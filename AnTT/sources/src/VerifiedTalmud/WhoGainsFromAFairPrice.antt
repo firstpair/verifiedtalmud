@@ -1,0 +1,654 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use bne, inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-append, List-coded, List-cons-con, List-nil-con, String, String-coded, String-of_list, dite', inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use shmuel__amora_
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Demand : Type 0 where
+  Demand-slow-con : Demand
+  Demand-ordinary-con : Demand
+  Demand-keen-con : Demand
+
+abbrev pub Demand-vcode : Demand → V⁰ {0}
+Demand-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Demand-slow-con ↦ ind_tag {0} 0 (ind_nil {0}) | Demand-ordinary-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Demand-keen-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Demand-vinj : (x : Demand) → (x1 : Demand) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Demand-vcode
+    x) (Demand-vcode x1)) → Id {0} Demand x x1
+Demand-vinj = λ x. elim x as (λ x1. (x2 : Demand) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Demand-vcode x1)
+  (Demand-vcode x2)) → Id {0} Demand x1 x2) [ Demand-slow-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Demand-vcode Demand-slow-con) (Demand-vcode x2)) → Id {0} Demand Demand-slow-con x2) [ Demand-slow-con ↦ λ _. same_refl {0}
+  Demand Demand-slow-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Demand-ordinary-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Demand-vcode Demand-ordinary-con) (Demand-vcode x2)) → Id {0} Demand Demand-ordinary-con
+  x2) [ Demand-ordinary-con ↦ λ _. same_refl {0} Demand Demand-ordinary-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | Demand-keen-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Demand-vcode Demand-keen-con)
+  (Demand-vcode x2)) → Id {0} Demand Demand-keen-con x2) [ Demand-keen-con ↦ λ _. same_refl {0} Demand Demand-keen-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Demand-coded : Coded {0} Demand
+Demand-coded = record { code = Demand-vcode; inj = Demand-vinj }
+
+abbrev pub Demand-cases_on {ℓu} : {motive : Demand → Type ℓu} (t : Demand) (slow : motive Demand-slow-con)
+    (ordinary : motive Demand-ordinary-con) (keen : motive Demand-keen-con) → motive t
+Demand-cases_on {motive} t slow ordinary keen = elim t as (λ t1. motive t1) [ Demand-slow-con ↦ slow | Demand-ordinary-con ↦ ordinary
+  | Demand-keen-con ↦ keen ]
+
+abbrev pub Demand-ctor_idx : (x : Demand) → ℕ
+Demand-ctor_idx x = elim x as (λ _. ℕ) [ Demand-slow-con ↦ 0 | Demand-ordinary-con ↦ 1 | Demand-keen-con ↦ 2 ]
+
+abbrev pub Demand-of_nat : (x : ℕ) → Demand
+Demand-of_nat x = elim (Nat-ble x 0) as (λ _. Demand) [ false ↦ elim (Nat-ble x 1) as (λ _. Demand) [ false ↦ Demand-keen-con
+  | true ↦ Demand-ordinary-con ] | true ↦ Demand-slow-con ]
+
+abbrev pub Demand-of_nat_ctor_idx : (x : Demand) → ◌≡◌ {0} {A = Demand} (Demand-of_nat (Demand-ctor_idx
+    x)) x
+Demand-of_nat_ctor_idx = λ x. Demand-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Demand} (Demand-of_nat (Demand-ctor_idx
+  x1)) x1} x (λ _. Demand-slow-con) (λ _. Demand-ordinary-con) (λ _. Demand-keen-con)
+
+abbrev pub inst_decidable_eq_demand-proof_2 : (x : Demand) →
+    let s1 : ℕ = Demand-ctor_idx x in
+    (y : Demand) → (h : ◌≡◌ {0} {A = ℕ} s1 (Demand-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Demand}
+    x y → El Falseᵖ
+inst_decidable_eq_demand-proof_2 = λ x.
+  let s1 : ℕ = Demand-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Demand-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_demand : DecidableEq {0} Demand
+inst_decidable_eq_demand = λ x y.
+  let s1 : ℕ = Demand-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Demand x y in
+  let s3 : ℕ = Demand-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Demand = Demand-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Demand x (Demand-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Demand (Demand-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Demand (Demand-of_nat s1) s5 (λ i. Demand-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_demand-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Demand Demand-coded x y h1))))
+
+abbrev pub buyer_gains : (d : Demand) → Bool
+buyer_gains d = bne {0} {α = Demand} ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = Demand} ⦃i1 = inst_decidable_eq_demand⦄⦄
+  d Demand-slow-con
+
+abbrev pub context31ap10 : List {0} String
+context31ap10 =
+  let s1 : Char = Char-of_nat 1502 in
+  let s2 : Char = Char-of_nat 1488 in
+  let s3 : Char = Char-of_nat 1512 in
+  let s4 : Char = Char-of_nat 1493 in
+  let s5 : Char = Char-of_nat 1500 in
+  let s6 : Char = Char-of_nat 1492 in
+  let s7 : Char = Char-of_nat 1511 in
+  let s8 : List {0} Char = List-cons-con s5 (List-cons-con s4 (List-cons-con s7 (List-cons-con (Char-of_nat 1495)
+  List-nil-con))) in
+  let s9 : Char = Char-of_nat 1497 in
+  let s10 : List {0} Char = List-cons-con s1 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+  let s11 : Char = Char-of_nat 1489 in
+  let s12 : Char = Char-of_nat 1504 in
+  List-cons-con (String-of_list (List-cons-con (Char-of_nat 1490) (List-cons-con s1 (List-cons-con (Char-of_nat
+  1523) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s1 (List-cons-con s3 List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con s1 (List-cons-con s4 (List-cons-con
+  s2 (List-cons-con s5 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s6 s8)) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1499) (List-cons-con s5 (List-cons-con s9 List-nil-con)))) (List-cons-con (String-of_list
+  s10) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s2 (List-cons-con s4 s10)))) (List-cons-con
+  (String-of_list (List-cons-con s5 (List-cons-con s11 (List-cons-con s7 (List-cons-con s3 (List-cons-con s4 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s12 (List-cons-con s2 (List-cons-con s12 (List-cons-con
+  (Char-of_nat 1505) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s11 (List-cons-con s9 (List-cons-con
+  (Char-of_nat 1491) (List-cons-con s4 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1495) (List-cons-con s9 (List-cons-con s9 (List-cons-con s11 List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con s2 (List-cons-con s5 (List-cons-con s1 (List-cons-con s2 List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con s7 (List-cons-con (Char-of_nat 1505) (List-cons-con s11 (List-cons-con s3 List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s6 (List-cons-con s12 (List-cons-con s2 (List-cons-con (Char-of_nat 1514) List-nil-con)))))
+  (List-cons-con (String-of_list s8) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s9 (List-cons-con
+  s2 List-nil-con)))) List-nil-con)))))))))))))))
+
+abbrev pub Talmud-WhoGainsFromAFairPrice-in_passage : (p : Person) → Bool
+Talmud-WhoGainsFromAFairPrice-in_passage p = ite {0} {α = Bool} (Eqᵖ {0} Person p shmuel__amora_) ⦃h = inst_decidable_eq_person
+  p shmuel__amora_⦄ (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  1 context31ap10)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat
+  1502) (List-cons-con (Char-of_nat 1512) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1513) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1488) (List-cons-con
+  (Char-of_nat 1500) List-nil-con)))))) List-nil-con))).decide false
+
+abbrev pub seller_gains : (d : Demand) → Bool
+seller_gains d = bne {0} {α = Demand} ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = Demand} ⦃i1 = inst_decidable_eq_demand⦄⦄
+  d Demand-keen-con
+
+abbrev pub Talmud-WhoGainsFromAFairPrice-paragraph12 : List {0} String
+Talmud-WhoGainsFromAFairPrice-paragraph12 =
+  let s1 : Char = Char-of_nat 1488 in
+  let s2 : Char = Char-of_nat 1497 in
+  let s3 : Char = Char-of_nat 1502 in
+  let s4 : String = String-of_list (List-cons-con s1 (List-cons-con s2 (List-cons-con s3 (List-cons-con s1 List-nil-con)))) in
+  let s5 : Char = Char-of_nat 1512 in
+  let s6 : Char = Char-of_nat 1513 in
+  let s7 : Char = Char-of_nat 1500 in
+  let s8 : Char = Char-of_nat 1493 in
+  let s9 : List {0} Char = List-cons-con s7 (List-cons-con s8 (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat
+  1495) List-nil-con))) in
+  let s10 : Char = Char-of_nat 1489 in
+  let s11 : String = String-of_list (List-cons-con s10 (List-cons-con s2 (List-cons-con s8 (List-cons-con (Char-of_nat
+  1514) (List-cons-con s5 List-nil-con))))) in
+  let s12 : Char = Char-of_nat 1508 in
+  let s13 : Char = Char-of_nat 1504 in
+  let s14 : Char = Char-of_nat 1492 in
+  let s15 : List {0} Char = List-cons-con s6 (List-cons-con s8 (List-cons-con s14 List-nil-con)) in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1501) List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1503) List-nil-con))) (List-cons-con
+  s4 (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s2 (List-cons-con s6 (List-cons-con s1 List-nil-con)))))
+  (List-cons-con (String-of_list s9) (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con
+  (Char-of_nat 1506) (List-cons-con s8 (List-cons-con (Char-of_nat 1491) List-nil-con))))) (List-cons-con s4 (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1505) (List-cons-con s2 (List-cons-con s12 (List-cons-con s1 List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s2 (List-cons-con s6 (List-cons-con s5 (List-cons-con
+  s1 (List-cons-con s7 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s14
+  (List-cons-con s13 (List-cons-con s2 (List-cons-con (Char-of_nat 1503) List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con s7 (List-cons-con s2 List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  91) s9)) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s12 (List-cons-con (Char-of_nat 1495)
+  (List-cons-con s8 (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat 93) List-nil-con))))))) (List-cons-con
+  (String-of_list (List-cons-con s8 (List-cons-con s3 (List-cons-con s8 (List-cons-con (Char-of_nat 1499) (List-cons-con
+  s5 List-nil-con)))))) (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con s1 (List-cons-con
+  s2 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con (Char-of_nat 1494) (List-cons-con
+  s10 (List-cons-con s2 (List-cons-con s13 (List-cons-con s1 List-nil-con))))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1491) (List-cons-con s5 (List-cons-con s3 (List-cons-con s2 List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1506) (List-cons-con s7 List-nil-con))) (List-cons-con (String-of_list
+  (List-cons-con s1 (List-cons-con s12 (List-cons-con s2 (List-cons-con s14 List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con s1 (List-cons-con s12 (List-cons-con s2 (List-cons-con s7 (List-cons-con s8 List-nil-con))))))
+  (List-cons-con (String-of_list s15) (List-cons-con (String-of_list (List-cons-con s10 s15)) List-nil-con)))))))))))))))))))))))
+
+abbrev pub paragraph13 : List {0} String
+paragraph13 =
+  let s1 : Char = Char-of_nat 1497 in
+  let s2 : Char = Char-of_nat 1508 in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : List {0} Char = List-cons-con s1 (List-cons-con s2 (List-cons-con s3 List-nil-con)) in
+  let s5 : Char = Char-of_nat 1489 in
+  let s6 : Char = Char-of_nat 1495 in
+  let s7 : Char = Char-of_nat 1500 in
+  let s8 : Char = Char-of_nat 1493 in
+  let s9 : List {0} Char = List-cons-con (Char-of_nat 1513) (List-cons-con s8 (List-cons-con s8 (List-cons-con (Char-of_nat
+  1492) List-nil-con))) in
+  List-cons-con (String-of_list (List-cons-con (Char-of_nat 1505) s4)) (List-cons-con (String-of_list (List-cons-con
+  s5 (List-cons-con (Char-of_nat 1494) (List-cons-con s5 (List-cons-con s1 (List-cons-con (Char-of_nat 1504) (List-cons-con
+  s3 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con (Char-of_nat 1512) s4)))
+  (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s1 List-nil-con))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1499) (List-cons-con s1 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s7 (List-cons-con s8 (List-cons-con (Char-of_nat 1511) (List-cons-con s6 List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s2 (List-cons-con s6 (List-cons-con s8 (List-cons-con
+  (Char-of_nat 1514) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s2 (List-cons-con
+  s1 (List-cons-con s7 (List-cons-con s8 List-nil-con)))))) (List-cons-con (String-of_list s9) (List-cons-con (String-of_list
+  (List-cons-con s5 s9)) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s7 (List-cons-con s3 List-nil-con))))
+  List-nil-con))))))))))
+
+abbrev pub Talmud-WhoGainsFromAFairPrice-words : List {0} String
+Talmud-WhoGainsFromAFairPrice-words = List-append {0} {α = String} ⦃cα = String-coded⦄ Talmud-WhoGainsFromAFairPrice-paragraph12
+  paragraph13
+
+abbrev pub context31bp1 : List {0} String
+context31bp1 =
+  let s1 : Char = Char-of_nat 1502 in
+  let s2 : Char = Char-of_nat 1497 in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : String = String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1494) (List-cons-con
+  (Char-of_nat 1489) (List-cons-con s2 (List-cons-con (Char-of_nat 1504) (List-cons-con s3 List-nil-con)))))) in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat
+  1504) (List-cons-con s2 (List-cons-con (Char-of_nat 1514) (List-cons-con s2 (List-cons-con (Char-of_nat 1503)
+  List-nil-con)))))))) (List-cons-con s4 (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con s2 (List-cons-con
+  (Char-of_nat 1510) (List-cons-con (Char-of_nat 1506) (List-cons-con s3 List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat 1513) (List-cons-con
+  s1 (List-cons-con (Char-of_nat 1493) (List-cons-con s3 (List-cons-con (Char-of_nat 1500) List-nil-con))))))))
+  (List-cons-con s4 (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat
+  1512) (List-cons-con s2 (List-cons-con (Char-of_nat 1508) (List-cons-con s3 List-nil-con)))))) List-nil-con)))))
+
+abbrev pub must_adjust : (d : Demand) (buying vowTakerCannotGain : Bool) → Bool
+must_adjust d buying vowTakerCannotGain = ite {0} {α = Bool} (Eqᵖ {0} Bool (Bool-beq buying vowTakerCannotGain)
+  true) ⦃h = inst_decidable_eq_bool (Bool-beq buying vowTakerCannotGain) true⦄ (buyer_gains d) (seller_gains
+  d)
+
+pub Talmud-WhoGainsFromAFairPrice-consequence : (d : Demand) →
+    let s1 = List {0} String in
+    let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    let s4 : Char = Char-of_nat 1497 in
+    let s5 : Char = Char-of_nat 1508 in
+    let s6 : Char = Char-of_nat 1488 in
+    let s7 : List {0} Char = List-cons-con s4 (List-cons-con s5 (List-cons-con s6 List-nil-con)) in
+    let s8 : Char = Char-of_nat 1489 in
+    let s9 : Char = Char-of_nat 1504 in
+    let s10 : String = String-of_list (List-cons-con s8 (List-cons-con (Char-of_nat 1494) (List-cons-con s8 (List-cons-con
+    s4 (List-cons-con s9 (List-cons-con s6 List-nil-con)))))) in
+    let s11 : Char = Char-of_nat 1495 in
+    let s12 : String = String-of_list (List-cons-con s11 (List-cons-con (Char-of_nat 1512) s7)) in
+    let s13 : Char = Char-of_nat 1492 in
+    let s14 : Char = Char-of_nat 1500 in
+    let s15 : Char = Char-of_nat 1493 in
+    let s16 : String = String-of_list (List-cons-con s14 (List-cons-con s15 (List-cons-con (Char-of_nat 1511) (List-cons-con
+    s11 List-nil-con)))) in
+    let s17 : Char = Char-of_nat 1514 in
+    let s18 : List {0} Char = List-cons-con (Char-of_nat 1513) (List-cons-con s15 (List-cons-con s15 (List-cons-con
+    s13 List-nil-con))) in
+    let s19 : Char = Char-of_nat 1502 in
+    ((◌≡◌ {0} {A = Bool} (Talmud-WhoGainsFromAFairPrice-in_passage shmuel__amora_) true) × ◌≡◌ {0}
+    {A = s1} (s2 11 (s3 24 Talmud-WhoGainsFromAFairPrice-words)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1505) s7)) (List-cons-con s10 (List-cons-con s12 (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con
+    s4 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con (Char-of_nat 1499) (List-cons-con
+    s4 List-nil-con)))) (List-cons-con s16 (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con s5 (List-cons-con
+    s11 (List-cons-con s15 (List-cons-con s17 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s6
+    (List-cons-con s5 (List-cons-con s4 (List-cons-con s14 (List-cons-con s15 List-nil-con)))))) (List-cons-con
+    (String-of_list s18) (List-cons-con (String-of_list (List-cons-con s8 s18)) (List-cons-con (String-of_list (List-cons-con
+    s6 (List-cons-con s14 (List-cons-con s6 List-nil-con)))) List-nil-con)))))))))))) × (((◌≡◌ {0} {A = s1}
+    (s2 3 (s3 13 context31ap10)) (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s9 (List-cons-con
+    s6 (List-cons-con s17 List-nil-con))))) (List-cons-con s16 (List-cons-con (String-of_list (List-cons-con s13
+    (List-cons-con s4 (List-cons-con s6 List-nil-con)))) List-nil-con)))) × ◌≡◌ {0} {A = s1} (s2 6 (s3 0
+    context31bp1)) (List-cons-con (String-of_list (List-cons-con s19 (List-cons-con s17 (List-cons-con s9 (List-cons-con
+    s4 (List-cons-con s17 (List-cons-con s4 (List-cons-con (Char-of_nat 1503) List-nil-con)))))))) (List-cons-con
+    s10 (List-cons-con (String-of_list (List-cons-con s19 (List-cons-con s4 (List-cons-con (Char-of_nat 1510) (List-cons-con
+    (Char-of_nat 1506) (List-cons-con s6 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s15 (List-cons-con
+    (Char-of_nat 1491) (List-cons-con (Char-of_nat 1513) (List-cons-con s19 (List-cons-con s15 (List-cons-con s6
+    (List-cons-con s14 List-nil-con)))))))) (List-cons-con s10 (List-cons-con s12 List-nil-con))))))) × ◌↔◌ {0, 0}
+    ((◌≡◌ {0} {A = Bool} (buyer_gains d) true) × ◌≡◌ {0} {A = Bool} (seller_gains d) false) ((◌≡◌ {0}
+    {A = Demand} d Demand-keen-con) × ◌≡◌ {0} {A = Bool} (must_adjust d true false) false))
+Talmud-WhoGainsFromAFairPrice-consequence d =
+  let s1 : Bool = Talmud-WhoGainsFromAFairPrice-in_passage shmuel__amora_ in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s6 : s3 = s4 11 (s5 24 Talmud-WhoGainsFromAFairPrice-words) in
+  let s7 : Char = Char-of_nat 1497 in
+  let s8 : Char = Char-of_nat 1508 in
+  let s9 : Char = Char-of_nat 1488 in
+  let s10 : List {0} Char = List-cons-con s7 (List-cons-con s8 (List-cons-con s9 List-nil-con)) in
+  let s11 : Char = Char-of_nat 1489 in
+  let s12 : Char = Char-of_nat 1504 in
+  let s13 : String = String-of_list (List-cons-con s11 (List-cons-con (Char-of_nat 1494) (List-cons-con s11 (List-cons-con
+  s7 (List-cons-con s12 (List-cons-con s9 List-nil-con)))))) in
+  let s14 : Char = Char-of_nat 1495 in
+  let s15 : String = String-of_list (List-cons-con s14 (List-cons-con (Char-of_nat 1512) s10)) in
+  let s16 : Char = Char-of_nat 1492 in
+  let s17 : Char = Char-of_nat 1500 in
+  let s18 : Char = Char-of_nat 1493 in
+  let s19 : String = String-of_list (List-cons-con s17 (List-cons-con s18 (List-cons-con (Char-of_nat 1511) (List-cons-con
+  s14 List-nil-con)))) in
+  let s20 : Char = Char-of_nat 1514 in
+  let s21 : List {0} Char = List-cons-con (Char-of_nat 1513) (List-cons-con s18 (List-cons-con s18 (List-cons-con
+  s16 List-nil-con))) in
+  let s22 : s3 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1505) s10)) (List-cons-con s13 (List-cons-con
+  s15 (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con s7 List-nil-con))) (List-cons-con (String-of_list
+  (List-cons-con s16 (List-cons-con (Char-of_nat 1499) (List-cons-con s7 List-nil-con)))) (List-cons-con s19 (List-cons-con
+  (String-of_list (List-cons-con s11 (List-cons-con s8 (List-cons-con s14 (List-cons-con s18 (List-cons-con s20
+  List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con s8 (List-cons-con s7 (List-cons-con
+  s17 (List-cons-con s18 List-nil-con)))))) (List-cons-con (String-of_list s21) (List-cons-con (String-of_list (List-cons-con
+  s11 s21)) (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con s17 (List-cons-con s9 List-nil-con))))
+  List-nil-con)))))))))) in
+  let s23 : Ω = Eqᵖ {0} s3 s6 s22 in
+  let s24 : Ω = Andᵖ s2 s23 in
+  let s25 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s26 : Decidable s23 = s25 s6 s22 in
+  let s27 = Eq-refl {0} {α = Bool} in
+  let s28 : El s24 = of_decide-eq_true s24 (inst_decidable_and {p = s2} {q = s23} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = s26⦄) (s27 (Bool-and (Bool-beq s1 true) s26.decide)) in
+  let s29 : Coded {0} s3 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s30 : s3 = s4 3 (s5 13 context31ap10) in
+  let s31 : s3 = List-cons-con (String-of_list (List-cons-con s16 (List-cons-con s12 (List-cons-con s9 (List-cons-con
+  s20 List-nil-con))))) (List-cons-con s19 (List-cons-con (String-of_list (List-cons-con s16 (List-cons-con s7 (List-cons-con
+  s9 List-nil-con)))) List-nil-con)) in
+  let s32 : Ω = Eqᵖ {0} s3 s30 s31 in
+  let s33 : s3 = s4 6 (s5 0 context31bp1) in
+  let s34 : Char = Char-of_nat 1502 in
+  let s35 : s3 = List-cons-con (String-of_list (List-cons-con s34 (List-cons-con s20 (List-cons-con s12 (List-cons-con
+  s7 (List-cons-con s20 (List-cons-con s7 (List-cons-con (Char-of_nat 1503) List-nil-con)))))))) (List-cons-con
+  s13 (List-cons-con (String-of_list (List-cons-con s34 (List-cons-con s7 (List-cons-con (Char-of_nat 1510) (List-cons-con
+  (Char-of_nat 1506) (List-cons-con s9 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s18 (List-cons-con
+  (Char-of_nat 1491) (List-cons-con (Char-of_nat 1513) (List-cons-con s34 (List-cons-con s18 (List-cons-con s9 (List-cons-con
+  s17 List-nil-con)))))))) (List-cons-con s13 (List-cons-con s15 List-nil-con))))) in
+  let s36 : Ω = Eqᵖ {0} s3 s33 s35 in
+  let s37 : Ω = Andᵖ s32 s36 in
+  let s38 : Decidable s32 = s25 s30 s31 in
+  let s39 : Decidable s36 = s25 s33 s35 in
+  let s40 : El s37 = of_decide-eq_true s37 (inst_decidable_and {p = s32} {q = s36} ⦃dp = s38⦄ ⦃dq = s39⦄)
+  (s27 (Bool-and s38.decide s39.decide)) in
+  let s41 : Ω = Eqᵖ {0} Demand Demand-slow-con Demand-keen-con in
+  let s42 : Bool = must_adjust Demand-slow-con true false in
+  let s43 : Ω = Eqᵖ {0} Bool s42 false in
+  let s44 : Bool = buyer_gains Demand-slow-con in
+  let s45 : Ω = Eqᵖ {0} Bool s44 true in
+  let s46 : Bool = seller_gains Demand-slow-con in
+  let s47 : Ω = Eqᵖ {0} Bool s46 false in
+  let s48 : Ω = Andᵖ s45 s47 in
+  let s49 : Ω = Andᵖ s41 s43 in
+  let s50 : Ω = Iffᵖ s48 s49 in
+  let s51 : El s50 = of_decide-eq_true s50 (inst_decidable_iff {p = s48} {q = s49} ⦃dp = inst_decidable_and {p = s45}
+  {q = s47} ⦃dp = inst_decidable_eq_bool s44 true⦄ ⦃dq = inst_decidable_eq_bool s46 false⦄⦄ ⦃dq = inst_decidable_and
+  {p = s41} {q = s43} ⦃dp = inst_decidable_eq_demand Demand-slow-con Demand-keen-con⦄ ⦃dq = inst_decidable_eq_bool
+  s42 false⦄⦄) (λ _. true) in
+  let s52 : Ω = Eqᵖ {0} Demand Demand-ordinary-con Demand-keen-con in
+  let s53 : Bool = must_adjust Demand-ordinary-con true false in
+  let s54 : Ω = Eqᵖ {0} Bool s53 false in
+  let s55 : Bool = buyer_gains Demand-ordinary-con in
+  let s56 : Ω = Eqᵖ {0} Bool s55 true in
+  let s57 : Bool = seller_gains Demand-ordinary-con in
+  let s58 : Ω = Eqᵖ {0} Bool s57 false in
+  let s59 : Ω = Andᵖ s56 s58 in
+  let s60 : Ω = Andᵖ s52 s54 in
+  let s61 : Ω = Iffᵖ s59 s60 in
+  let s62 : El s61 = of_decide-eq_true s61 (inst_decidable_iff {p = s59} {q = s60} ⦃dp = inst_decidable_and {p = s56}
+  {q = s58} ⦃dp = inst_decidable_eq_bool s55 true⦄ ⦃dq = inst_decidable_eq_bool s57 false⦄⦄ ⦃dq = inst_decidable_and
+  {p = s52} {q = s54} ⦃dp = inst_decidable_eq_demand Demand-ordinary-con Demand-keen-con⦄ ⦃dq = inst_decidable_eq_bool
+  s53 false⦄⦄) (λ _. true) in
+  let s63 : Ω = Eqᵖ {0} Demand Demand-keen-con Demand-keen-con in
+  let s64 : Bool = must_adjust Demand-keen-con true false in
+  let s65 : Ω = Eqᵖ {0} Bool s64 false in
+  let s66 : Bool = buyer_gains Demand-keen-con in
+  let s67 : Ω = Eqᵖ {0} Bool s66 true in
+  let s68 : Bool = seller_gains Demand-keen-con in
+  let s69 : Ω = Eqᵖ {0} Bool s68 false in
+  let s70 : Ω = Andᵖ s67 s69 in
+  let s71 : Ω = Andᵖ s63 s65 in
+  let s72 : Ω = Iffᵖ s70 s71 in
+  let s73 : El s72 = of_decide-eq_true s72 (inst_decidable_iff {p = s70} {q = s71} ⦃dp = inst_decidable_and {p = s67}
+  {q = s69} ⦃dp = inst_decidable_eq_bool s66 true⦄ ⦃dq = inst_decidable_eq_bool s68 false⦄⦄ ⦃dq = inst_decidable_and
+  {p = s63} {q = s65} ⦃dp = inst_decidable_eq_demand Demand-keen-con Demand-keen-con⦄ ⦃dq = inst_decidable_eq_bool
+  s64 false⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s23 s28), ≡ᵖ_elim {0} s3 s29 s6 s22 (∧ᵖ_right
+  s2 s23 s28)), ((≡ᵖ_elim {0} s3 s29 s30 s31 (∧ᵖ_left s32 s36 s40), ≡ᵖ_elim {0} s3 s29 s33 s35 (∧ᵖ_right
+  s32 s36 s40)), Demand-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Demand} d t → ◌↔◌ {0, 0} ((◌≡◌ {0}
+  {A = Bool} (buyer_gains d) true) × ◌≡◌ {0} {A = Bool} (seller_gains d) false) ((◌≡◌ {0} {A = Demand}
+  d Demand-keen-con) × ◌≡◌ {0} {A = Bool} (must_adjust d true false) false)} d (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Bool} (buyer_gains (h i)) true) × ◌≡◌ {0} {A = Bool} (seller_gains (h i)) false) ((◌≡◌ {0}
+  {A = Demand} (h i) Demand-keen-con) × ◌≡◌ {0} {A = Bool} (must_adjust (h i) true false) false)) (λ x.
+  let s74 = ↔ᵖ_mp s48 s49 s51 (∧ᵖ_intro s45 s47 (≡ᵖ_intro {0} Bool s44 true x.0) (≡ᵖ_intro {0} Bool
+  s46 false x.1)) in
+  (≡ᵖ_elim {0} Demand Demand-coded Demand-slow-con Demand-keen-con (∧ᵖ_left s41 s43 s74), ≡ᵖ_elim {0}
+  Bool Bool-coded s42 false (∧ᵖ_right s41 s43 s74)), λ x.
+  let s74 = ↔ᵖ_mpr s48 s49 s51 (∧ᵖ_intro s41 s43 (≡ᵖ_intro {0} Demand Demand-slow-con Demand-keen-con
+  x.0) (≡ᵖ_intro {0} Bool s42 false x.1)) in
+  (≡ᵖ_elim {0} Bool Bool-coded s44 true (∧ᵖ_left s45 s47 s74), ≡ᵖ_elim {0} Bool Bool-coded s46 false
+  (∧ᵖ_right s45 s47 s74)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool} (buyer_gains (h i))
+  true) × ◌≡◌ {0} {A = Bool} (seller_gains (h i)) false) ((◌≡◌ {0} {A = Demand} (h i) Demand-keen-con) ×
+  ◌≡◌ {0} {A = Bool} (must_adjust (h i) true false) false)) (λ x.
+  let s74 = ↔ᵖ_mp s59 s60 s62 (∧ᵖ_intro s56 s58 (≡ᵖ_intro {0} Bool s55 true x.0) (≡ᵖ_intro {0} Bool
+  s57 false x.1)) in
+  (≡ᵖ_elim {0} Demand Demand-coded Demand-ordinary-con Demand-keen-con (∧ᵖ_left s52 s54 s74), ≡ᵖ_elim {0}
+  Bool Bool-coded s53 false (∧ᵖ_right s52 s54 s74)), λ x.
+  let s74 = ↔ᵖ_mpr s59 s60 s62 (∧ᵖ_intro s52 s54 (≡ᵖ_intro {0} Demand Demand-ordinary-con Demand-keen-con
+  x.0) (≡ᵖ_intro {0} Bool s53 false x.1)) in
+  (≡ᵖ_elim {0} Bool Bool-coded s55 true (∧ᵖ_left s56 s58 s74), ≡ᵖ_elim {0} Bool Bool-coded s57 false
+  (∧ᵖ_right s56 s58 s74)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool} (buyer_gains (h i))
+  true) × ◌≡◌ {0} {A = Bool} (seller_gains (h i)) false) ((◌≡◌ {0} {A = Demand} (h i) Demand-keen-con) ×
+  ◌≡◌ {0} {A = Bool} (must_adjust (h i) true false) false)) (λ x.
+  let s74 = ↔ᵖ_mp s70 s71 s73 (∧ᵖ_intro s67 s69 (≡ᵖ_intro {0} Bool s66 true x.0) (≡ᵖ_intro {0} Bool
+  s68 false x.1)) in
+  (≡ᵖ_elim {0} Demand Demand-coded Demand-keen-con Demand-keen-con (∧ᵖ_left s63 s65 s74), ≡ᵖ_elim {0}
+  Bool Bool-coded s64 false (∧ᵖ_right s63 s65 s74)), λ x.
+  let s74 = ↔ᵖ_mpr s70 s71 s73 (∧ᵖ_intro s63 s65 (≡ᵖ_intro {0} Demand Demand-keen-con Demand-keen-con
+  x.0) (≡ᵖ_intro {0} Bool s64 false x.1)) in
+  (≡ᵖ_elim {0} Bool Bool-coded s66 true (∧ᵖ_left s67 s69 s74), ≡ᵖ_elim {0} Bool Bool-coded s68 false
+  (∧ᵖ_right s67 s69 s74)))) (λ _. d)))
+
+abbrev pub context31ap9 : List {0} String
+context31ap9 =
+  let s1 = List {0} Char in
+  let s2 : Char = Char-of_nat 1502 in
+  let s3 : Char = Char-of_nat 1514 in
+  let s4 : Char = Char-of_nat 1504 in
+  let s5 : Char = Char-of_nat 1497 in
+  let s6 : Char = Char-of_nat 1513 in
+  let s7 : Char = Char-of_nat 1488 in
+  let s8 : String = String-of_list (List-cons-con s6 (List-cons-con s7 (List-cons-con s5 (List-cons-con s4 (List-cons-con
+  s5 List-nil-con))))) in
+  let s9 : Char = Char-of_nat 1492 in
+  let s10 : s1 = List-cons-con s9 (List-cons-con s4 (List-cons-con s9 List-nil-con)) in
+  let s11 : String = String-of_list (List-cons-con s4 s10) in
+  let s12 : Char = Char-of_nat 1512 in
+  let s13 : Char = Char-of_nat 1500 in
+  let s14 : s1 = List-cons-con s5 (List-cons-con s6 (List-cons-con s12 (List-cons-con s7 (List-cons-con s13 List-nil-con)))) in
+  let s15 : Char = Char-of_nat 1493 in
+  let s16 : String = String-of_list (List-cons-con s13 (List-cons-con s15 (List-cons-con (Char-of_nat 1511) (List-cons-con
+  (Char-of_nat 1495) List-nil-con)))) in
+  let s17 : String = String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con s5 (List-cons-con s15 (List-cons-con
+  s3 (List-cons-con s12 List-nil-con))))) in
+  let s18 : String = String-of_list (List-cons-con s15 (List-cons-con s2 (List-cons-con s15 (List-cons-con (Char-of_nat
+  1499) (List-cons-con s12 List-nil-con))))) in
+  let s19 : String = String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1508) (List-cons-con
+  (Char-of_nat 1495) (List-cons-con s15 (List-cons-con s3 List-nil-con))))) in
+  let s20 : s1 = List-cons-con s5 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+  let s21 : String = String-of_list (List-cons-con s13 (List-cons-con s5 List-nil-con)) in
+  let s22 : s1 = List-cons-con s9 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+  List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s3 (List-cons-con s4 (List-cons-con s5 (List-cons-con
+  (Char-of_nat 1523) List-nil-con)))))) (List-cons-con s8 (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con
+  s2 s14)) (List-cons-con s16 (List-cons-con s17 (List-cons-con s18 (List-cons-con s19 (List-cons-con (String-of_list
+  (List-cons-con s6 s14)) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s9 (List-cons-con s4 s20))))
+  (List-cons-con s21 (List-cons-con s16 (List-cons-con s19 (List-cons-con s18 (List-cons-con s17 (List-cons-con
+  (String-of_list (List-cons-con s15 (List-cons-con s7 s20))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con
+  s15 (List-cons-con s2 (List-cons-con (Char-of_nat 1506) s20))))) (List-cons-con (String-of_list (List-cons-con
+  s13 (List-cons-con s15 List-nil-con))) (List-cons-con s8 (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con
+  s13 s22)) (List-cons-con (String-of_list (List-cons-con s15 s22)) (List-cons-con s21 (List-cons-con (String-of_list
+  (List-cons-con s5 s10)) (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s4 (List-cons-con s15
+  (List-cons-con (Char-of_nat 1499) (List-cons-con s12 (List-cons-con s5 (List-cons-con (Char-of_nat 1501) List-nil-con))))))))
+  List-nil-con))))))))))))))))))))))))
+
+pub Talmud-WhoGainsFromAFairPrice-textual_case : (d : Demand) →
+    let s1 = List {0} String in
+    let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    let s4 = List {0} Char in
+    let s5 : Char = Char-of_nat 1488 in
+    let s6 : Char = Char-of_nat 1497 in
+    let s7 : Char = Char-of_nat 1502 in
+    let s8 : Char = Char-of_nat 1512 in
+    let s9 : Char = Char-of_nat 1513 in
+    let s10 : Char = Char-of_nat 1500 in
+    let s11 : Char = Char-of_nat 1493 in
+    let s12 : Char = Char-of_nat 1495 in
+    let s13 : s4 = List-cons-con s10 (List-cons-con s11 (List-cons-con (Char-of_nat 1511) (List-cons-con s12 List-nil-con))) in
+    let s14 : String = String-of_list s13 in
+    let s15 : Char = Char-of_nat 1489 in
+    let s16 : Char = Char-of_nat 1514 in
+    let s17 : String = String-of_list (List-cons-con s15 (List-cons-con s6 (List-cons-con s11 (List-cons-con s16
+    (List-cons-con s8 List-nil-con))))) in
+    let s18 : s1 = List-cons-con s17 List-nil-con in
+    let s19 : s4 = List-cons-con s6 (List-cons-con s9 (List-cons-con s8 (List-cons-con s5 (List-cons-con s10 List-nil-con)))) in
+    let s20 : Char = Char-of_nat 1504 in
+    let s21 : Char = Char-of_nat 1492 in
+    let s22 : Char = Char-of_nat 1508 in
+    let s23 : String = String-of_list (List-cons-con s11 (List-cons-con s7 (List-cons-con s11 (List-cons-con (Char-of_nat
+    1499) (List-cons-con s8 List-nil-con))))) in
+    let s24 : s4 = List-cons-con s9 (List-cons-con s11 (List-cons-con s21 List-nil-con)) in
+    ((◌≡◌ {0} {A = s1} (s2 4 (s3 2 Talmud-WhoGainsFromAFairPrice-words)) (List-cons-con (String-of_list (List-cons-con
+    s5 (List-cons-con s6 (List-cons-con s7 (List-cons-con s5 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+    s8 (List-cons-con s6 (List-cons-con s9 (List-cons-con s5 List-nil-con))))) (List-cons-con s14 s18)))) × ((◌≡◌ {0}
+    {A = s1} (s2 7 (s3 9 Talmud-WhoGainsFromAFairPrice-words)) (List-cons-con (String-of_list (List-cons-con s9
+    s19)) (List-cons-con (String-of_list (List-cons-con s20 (List-cons-con s21 (List-cons-con s20 (List-cons-con
+    s6 (List-cons-con (Char-of_nat 1503) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con
+    s6 List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 91) s13)) (List-cons-con (String-of_list
+    (List-cons-con s15 (List-cons-con s22 (List-cons-con s12 (List-cons-con s11 (List-cons-con s16 (List-cons-con
+    (Char-of_nat 93) List-nil-con))))))) (List-cons-con s23 s18))))))) × ◌≡◌ {0} {A = s1} (s2 8 (s3 16 Talmud-WhoGainsFromAFairPrice-words))
+    (List-cons-con (String-of_list (List-cons-con s11 (List-cons-con s5 (List-cons-con s6 List-nil-con)))) (List-cons-con
+    (String-of_list (List-cons-con s15 (List-cons-con (Char-of_nat 1494) (List-cons-con s15 (List-cons-con s6 (List-cons-con
+    s20 (List-cons-con s5 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1491) (List-cons-con
+    s8 (List-cons-con s7 (List-cons-con s6 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1506) (List-cons-con s10 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s22
+    (List-cons-con s6 (List-cons-con s21 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con
+    s22 (List-cons-con s6 (List-cons-con s10 (List-cons-con s11 List-nil-con)))))) (List-cons-con (String-of_list
+    s24) (List-cons-con (String-of_list (List-cons-con s15 s24)) List-nil-con)))))))))) × ((◌≡◌ {0} {A = s1}
+    (s2 7 (s3 1 context31ap9)) (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con s5 (List-cons-con
+    s6 (List-cons-con s20 (List-cons-con s6 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s20
+    (List-cons-con s21 (List-cons-con s20 (List-cons-con s21 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+    s7 s19)) (List-cons-con s14 (List-cons-con s17 (List-cons-con s23 (List-cons-con (String-of_list (List-cons-con
+    s15 (List-cons-con s22 (List-cons-con s12 (List-cons-con s11 (List-cons-con s16 List-nil-con)))))) List-nil-con)))))))) ×
+    ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool} (must_adjust d true true) true) × ((◌≡◌ {0} {A = Bool} (must_adjust
+    d false true) true) × ((◌≡◌ {0} {A = Bool} (must_adjust d true false) true) × ◌≡◌ {0} {A = Bool}
+    (must_adjust d false false) true))) (◌≡◌ {0} {A = Demand} d Demand-ordinary-con))
+Talmud-WhoGainsFromAFairPrice-textual_case d =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 : s1 = s3 4 (s4 2 Talmud-WhoGainsFromAFairPrice-words) in
+  let s6 = List {0} Char in
+  let s7 : Char = Char-of_nat 1488 in
+  let s8 : Char = Char-of_nat 1497 in
+  let s9 : Char = Char-of_nat 1502 in
+  let s10 : Char = Char-of_nat 1512 in
+  let s11 : Char = Char-of_nat 1513 in
+  let s12 : Char = Char-of_nat 1500 in
+  let s13 : Char = Char-of_nat 1493 in
+  let s14 : Char = Char-of_nat 1495 in
+  let s15 : s6 = List-cons-con s12 (List-cons-con s13 (List-cons-con (Char-of_nat 1511) (List-cons-con s14 List-nil-con))) in
+  let s16 : String = String-of_list s15 in
+  let s17 : Char = Char-of_nat 1489 in
+  let s18 : Char = Char-of_nat 1514 in
+  let s19 : String = String-of_list (List-cons-con s17 (List-cons-con s8 (List-cons-con s13 (List-cons-con s18 (List-cons-con
+  s10 List-nil-con))))) in
+  let s20 : s1 = List-cons-con s19 List-nil-con in
+  let s21 : s1 = List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s8 (List-cons-con s9 (List-cons-con
+  s7 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s8 (List-cons-con s11 (List-cons-con
+  s7 List-nil-con))))) (List-cons-con s16 s20)) in
+  let s22 : Ω = Eqᵖ {0} s1 s5 s21 in
+  let s23 : s1 = s3 7 (s4 9 Talmud-WhoGainsFromAFairPrice-words) in
+  let s24 : s6 = List-cons-con s8 (List-cons-con s11 (List-cons-con s10 (List-cons-con s7 (List-cons-con s12 List-nil-con)))) in
+  let s25 : Char = Char-of_nat 1504 in
+  let s26 : Char = Char-of_nat 1492 in
+  let s27 : Char = Char-of_nat 1508 in
+  let s28 : String = String-of_list (List-cons-con s13 (List-cons-con s9 (List-cons-con s13 (List-cons-con (Char-of_nat
+  1499) (List-cons-con s10 List-nil-con))))) in
+  let s29 : s1 = List-cons-con (String-of_list (List-cons-con s11 s24)) (List-cons-con (String-of_list (List-cons-con
+  s25 (List-cons-con s26 (List-cons-con s25 (List-cons-con s8 (List-cons-con (Char-of_nat 1503) List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s12 (List-cons-con s8 List-nil-con))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 91) s15)) (List-cons-con (String-of_list (List-cons-con s17 (List-cons-con s27 (List-cons-con
+  s14 (List-cons-con s13 (List-cons-con s18 (List-cons-con (Char-of_nat 93) List-nil-con))))))) (List-cons-con s28
+  s20))))) in
+  let s30 : Ω = Eqᵖ {0} s1 s23 s29 in
+  let s31 : s1 = s3 8 (s4 16 Talmud-WhoGainsFromAFairPrice-words) in
+  let s32 : s6 = List-cons-con s11 (List-cons-con s13 (List-cons-con s26 List-nil-con)) in
+  let s33 : s1 = List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s7 (List-cons-con s8 List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con s17 (List-cons-con (Char-of_nat 1494) (List-cons-con s17 (List-cons-con
+  s8 (List-cons-con s25 (List-cons-con s7 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1491) (List-cons-con s10 (List-cons-con s9 (List-cons-con s8 List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1506) (List-cons-con s12 List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+  s7 (List-cons-con s27 (List-cons-con s8 (List-cons-con s26 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+  s7 (List-cons-con s27 (List-cons-con s8 (List-cons-con s12 (List-cons-con s13 List-nil-con)))))) (List-cons-con
+  (String-of_list s32) (List-cons-con (String-of_list (List-cons-con s17 s32)) List-nil-con))))))) in
+  let s34 : Ω = Eqᵖ {0} s1 s31 s33 in
+  let s35 : Ω = Andᵖ s30 s34 in
+  let s36 : Ω = Andᵖ s22 s35 in
+  let s37 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s38 : Decidable s22 = s37 s5 s21 in
+  let s39 : Decidable s30 = s37 s23 s29 in
+  let s40 : Decidable s34 = s37 s31 s33 in
+  let s41 = Eq-refl {0} {α = Bool} in
+  let s42 : El s36 = of_decide-eq_true s36 (inst_decidable_and {p = s22} {q = s35} ⦃dp = s38⦄ ⦃dq = inst_decidable_and
+  {p = s30} {q = s34} ⦃dp = s39⦄ ⦃dq = s40⦄⦄) (s41 (Bool-and s38.decide (Bool-and s39.decide s40.decide))) in
+  let s43 = ∧ᵖ_right s22 s35 s42 in
+  let s44 : s1 = s3 7 (s4 1 context31ap9) in
+  let s45 : s1 = List-cons-con (String-of_list (List-cons-con s11 (List-cons-con s7 (List-cons-con s8 (List-cons-con
+  s25 (List-cons-con s8 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s25 (List-cons-con s26
+  (List-cons-con s25 (List-cons-con s26 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s9 s24))
+  (List-cons-con s16 (List-cons-con s19 (List-cons-con s28 (List-cons-con (String-of_list (List-cons-con s17 (List-cons-con
+  s27 (List-cons-con s14 (List-cons-con s13 (List-cons-con s18 List-nil-con)))))) List-nil-con)))))) in
+  let s46 : Ω = Eqᵖ {0} s1 s44 s45 in
+  let s47 : Decidable s46 = s37 s44 s45 in
+  let s48 : Bool = must_adjust Demand-slow-con true true in
+  let s49 : Ω = Eqᵖ {0} Bool s48 true in
+  let s50 : Bool = must_adjust Demand-slow-con false true in
+  let s51 : Ω = Eqᵖ {0} Bool s50 true in
+  let s52 : Bool = must_adjust Demand-slow-con true false in
+  let s53 : Ω = Eqᵖ {0} Bool s52 true in
+  let s54 : Bool = must_adjust Demand-slow-con false false in
+  let s55 : Ω = Eqᵖ {0} Bool s54 true in
+  let s56 : Ω = Andᵖ s53 s55 in
+  let s57 : Ω = Andᵖ s51 s56 in
+  let s58 : Ω = Andᵖ s49 s57 in
+  let s59 : Ω = Eqᵖ {0} Demand Demand-slow-con Demand-ordinary-con in
+  let s60 : Ω = Iffᵖ s58 s59 in
+  let s61 : El s60 = of_decide-eq_true s60 (inst_decidable_iff {p = s58} {q = s59} ⦃dp = inst_decidable_and {p = s49}
+  {q = s57} ⦃dp = inst_decidable_eq_bool s48 true⦄ ⦃dq = inst_decidable_and {p = s51} {q = s56} ⦃dp = inst_decidable_eq_bool
+  s50 true⦄ ⦃dq = inst_decidable_and {p = s53} {q = s55} ⦃dp = inst_decidable_eq_bool s52 true⦄ ⦃dq = inst_decidable_eq_bool
+  s54 true⦄⦄⦄⦄ ⦃dq = inst_decidable_eq_demand Demand-slow-con Demand-ordinary-con⦄) (λ _. true) in
+  let s62 : Bool = must_adjust Demand-ordinary-con true true in
+  let s63 : Ω = Eqᵖ {0} Bool s62 true in
+  let s64 : Bool = must_adjust Demand-ordinary-con false true in
+  let s65 : Ω = Eqᵖ {0} Bool s64 true in
+  let s66 : Bool = must_adjust Demand-ordinary-con true false in
+  let s67 : Ω = Eqᵖ {0} Bool s66 true in
+  let s68 : Bool = must_adjust Demand-ordinary-con false false in
+  let s69 : Ω = Eqᵖ {0} Bool s68 true in
+  let s70 : Ω = Andᵖ s67 s69 in
+  let s71 : Ω = Andᵖ s65 s70 in
+  let s72 : Ω = Andᵖ s63 s71 in
+  let s73 : Ω = Eqᵖ {0} Demand Demand-ordinary-con Demand-ordinary-con in
+  let s74 : Ω = Iffᵖ s72 s73 in
+  let s75 : El s74 = of_decide-eq_true s74 (inst_decidable_iff {p = s72} {q = s73} ⦃dp = inst_decidable_and {p = s63}
+  {q = s71} ⦃dp = inst_decidable_eq_bool s62 true⦄ ⦃dq = inst_decidable_and {p = s65} {q = s70} ⦃dp = inst_decidable_eq_bool
+  s64 true⦄ ⦃dq = inst_decidable_and {p = s67} {q = s69} ⦃dp = inst_decidable_eq_bool s66 true⦄ ⦃dq = inst_decidable_eq_bool
+  s68 true⦄⦄⦄⦄ ⦃dq = inst_decidable_eq_demand Demand-ordinary-con Demand-ordinary-con⦄) (λ _. true) in
+  let s76 : Bool = must_adjust Demand-keen-con true true in
+  let s77 : Ω = Eqᵖ {0} Bool s76 true in
+  let s78 : Bool = must_adjust Demand-keen-con false true in
+  let s79 : Ω = Eqᵖ {0} Bool s78 true in
+  let s80 : Bool = must_adjust Demand-keen-con true false in
+  let s81 : Ω = Eqᵖ {0} Bool s80 true in
+  let s82 : Bool = must_adjust Demand-keen-con false false in
+  let s83 : Ω = Eqᵖ {0} Bool s82 true in
+  let s84 : Ω = Andᵖ s81 s83 in
+  let s85 : Ω = Andᵖ s79 s84 in
+  let s86 : Ω = Andᵖ s77 s85 in
+  let s87 : Ω = Eqᵖ {0} Demand Demand-keen-con Demand-ordinary-con in
+  let s88 : Ω = Iffᵖ s86 s87 in
+  let s89 : El s88 = of_decide-eq_true s88 (inst_decidable_iff {p = s86} {q = s87} ⦃dp = inst_decidable_and {p = s77}
+  {q = s85} ⦃dp = inst_decidable_eq_bool s76 true⦄ ⦃dq = inst_decidable_and {p = s79} {q = s84} ⦃dp = inst_decidable_eq_bool
+  s78 true⦄ ⦃dq = inst_decidable_and {p = s81} {q = s83} ⦃dp = inst_decidable_eq_bool s80 true⦄ ⦃dq = inst_decidable_eq_bool
+  s82 true⦄⦄⦄⦄ ⦃dq = inst_decidable_eq_demand Demand-keen-con Demand-ordinary-con⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s5 s21 (∧ᵖ_left s22 s35 s42), (≡ᵖ_elim {0} s1 s2 s23 s29 (∧ᵖ_left s30 s34
+  s43), ≡ᵖ_elim {0} s1 s2 s31 s33 (∧ᵖ_right s30 s34 s43))), (≡ᵖ_elim {0} s1 s2 s44 s45 (of_decide-eq_true
+  s46 s47 (s41 s47.decide)), Demand-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Demand} d t → ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Bool} (must_adjust d true true) true) × ((◌≡◌ {0} {A = Bool} (must_adjust d false
+  true) true) × ((◌≡◌ {0} {A = Bool} (must_adjust d true false) true) × ◌≡◌ {0} {A = Bool} (must_adjust
+  d false false) true))) (◌≡◌ {0} {A = Demand} d Demand-ordinary-con)} d (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Bool} (must_adjust (h i) true true) true) × ((◌≡◌ {0} {A = Bool} (must_adjust (h i)
+  false true) true) × ((◌≡◌ {0} {A = Bool} (must_adjust (h i) true false) true) × ◌≡◌ {0} {A = Bool}
+  (must_adjust (h i) false false) true))) (◌≡◌ {0} {A = Demand} (h i) Demand-ordinary-con)) (λ x. ≡ᵖ_elim {0}
+  Demand Demand-coded Demand-slow-con Demand-ordinary-con (↔ᵖ_mp s58 s59 s61 (∧ᵖ_intro s49 s57 (≡ᵖ_intro {0}
+  Bool s48 true x.0) (∧ᵖ_intro s51 s56 (≡ᵖ_intro {0} Bool s50 true x.1.0) (∧ᵖ_intro s53 s55 (≡ᵖ_intro {0}
+  Bool s52 true x.1.1.0) (≡ᵖ_intro {0} Bool s54 true x.1.1.1))))), λ x.
+  let s90 = ↔ᵖ_mpr s58 s59 s61 (≡ᵖ_intro {0} Demand Demand-slow-con Demand-ordinary-con x) in
+  let s91 = ∧ᵖ_right s49 s57 s90 in
+  let s92 = ∧ᵖ_right s51 s56 s91 in
+  (≡ᵖ_elim {0} Bool Bool-coded s48 true (∧ᵖ_left s49 s57 s90), (≡ᵖ_elim {0} Bool Bool-coded s50 true
+  (∧ᵖ_left s51 s56 s91), (≡ᵖ_elim {0} Bool Bool-coded s52 true (∧ᵖ_left s53 s55 s92), ≡ᵖ_elim {0}
+  Bool Bool-coded s54 true (∧ᵖ_right s53 s55 s92)))))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool}
+  (must_adjust (h i) true true) true) × ((◌≡◌ {0} {A = Bool} (must_adjust (h i) false true) true) × ((◌≡◌ {0}
+  {A = Bool} (must_adjust (h i) true false) true) × ◌≡◌ {0} {A = Bool} (must_adjust (h i) false false) true)))
+  (◌≡◌ {0} {A = Demand} (h i) Demand-ordinary-con)) (λ x. ≡ᵖ_elim {0} Demand Demand-coded Demand-ordinary-con
+  Demand-ordinary-con (↔ᵖ_mp s72 s73 s75 (∧ᵖ_intro s63 s71 (≡ᵖ_intro {0} Bool s62 true x.0) (∧ᵖ_intro
+  s65 s70 (≡ᵖ_intro {0} Bool s64 true x.1.0) (∧ᵖ_intro s67 s69 (≡ᵖ_intro {0} Bool s66 true x.1.1.0)
+  (≡ᵖ_intro {0} Bool s68 true x.1.1.1))))), λ x.
+  let s90 = ↔ᵖ_mpr s72 s73 s75 (≡ᵖ_intro {0} Demand Demand-ordinary-con Demand-ordinary-con x) in
+  let s91 = ∧ᵖ_right s63 s71 s90 in
+  let s92 = ∧ᵖ_right s65 s70 s91 in
+  (≡ᵖ_elim {0} Bool Bool-coded s62 true (∧ᵖ_left s63 s71 s90), (≡ᵖ_elim {0} Bool Bool-coded s64 true
+  (∧ᵖ_left s65 s70 s91), (≡ᵖ_elim {0} Bool Bool-coded s66 true (∧ᵖ_left s67 s69 s92), ≡ᵖ_elim {0}
+  Bool Bool-coded s68 true (∧ᵖ_right s67 s69 s92)))))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool}
+  (must_adjust (h i) true true) true) × ((◌≡◌ {0} {A = Bool} (must_adjust (h i) false true) true) × ((◌≡◌ {0}
+  {A = Bool} (must_adjust (h i) true false) true) × ◌≡◌ {0} {A = Bool} (must_adjust (h i) false false) true)))
+  (◌≡◌ {0} {A = Demand} (h i) Demand-ordinary-con)) (λ x. ≡ᵖ_elim {0} Demand Demand-coded Demand-keen-con
+  Demand-ordinary-con (↔ᵖ_mp s86 s87 s89 (∧ᵖ_intro s77 s85 (≡ᵖ_intro {0} Bool s76 true x.0) (∧ᵖ_intro
+  s79 s84 (≡ᵖ_intro {0} Bool s78 true x.1.0) (∧ᵖ_intro s81 s83 (≡ᵖ_intro {0} Bool s80 true x.1.1.0)
+  (≡ᵖ_intro {0} Bool s82 true x.1.1.1))))), λ x.
+  let s90 = ↔ᵖ_mpr s86 s87 s89 (≡ᵖ_intro {0} Demand Demand-keen-con Demand-ordinary-con x) in
+  let s91 = ∧ᵖ_right s77 s85 s90 in
+  let s92 = ∧ᵖ_right s79 s84 s91 in
+  (≡ᵖ_elim {0} Bool Bool-coded s76 true (∧ᵖ_left s77 s85 s90), (≡ᵖ_elim {0} Bool Bool-coded s78 true
+  (∧ᵖ_left s79 s84 s91), (≡ᵖ_elim {0} Bool Bool-coded s80 true (∧ᵖ_left s81 s83 s92), ≡ᵖ_elim {0}
+  Bool Bool-coded s82 true (∧ᵖ_right s81 s83 s92)))))) (λ _. d)))

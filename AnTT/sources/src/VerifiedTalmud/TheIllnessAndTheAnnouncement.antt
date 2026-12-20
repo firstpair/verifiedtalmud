@@ -1,0 +1,191 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, ¬ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.GetElem use List-get?internal
+from ml.Init.Prelude use Bool-and, Bool-beq, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons-con, List-nil-con, Option, Option-coded, Option-some-con, String, String-coded, String-of_list, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_helbo
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Path use ◌≡◌
+
+pub data Event : Type 0 where
+  Event-illness-con : Event
+  Event-departure-con : Event
+  Event-announcement-con : Event
+
+abbrev pub Event-vcode : Event → V⁰ {0}
+Event-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Event-illness-con ↦ ind_tag {0} 0 (ind_nil {0}) | Event-departure-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Event-announcement-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Event-vinj : (x : Event) → (x1 : Event) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode x) (Event-vcode
+    x1)) → Id {0} Event x x1
+Event-vinj = λ x. elim x as (λ x1. (x2 : Event) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode x1) (Event-vcode
+  x2)) → Id {0} Event x1 x2) [ Event-illness-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Event-vcode Event-illness-con) (Event-vcode x2)) → Id {0} Event Event-illness-con x2) [ Event-illness-con ↦ λ _. same_refl {0}
+  Event Event-illness-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Event-departure-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode Event-departure-con) (Event-vcode x2)) → Id {0} Event
+  Event-departure-con x2) [ Event-departure-con ↦ λ _. same_refl {0} Event Event-departure-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Event-announcement-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Event-vcode Event-announcement-con) (Event-vcode x2)) → Id {0} Event Event-announcement-con x2) [ Event-announcement-con ↦ λ _. same_refl {0}
+  Event Event-announcement-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Event-coded : Coded {0} Event
+Event-coded = record { code = Event-vcode; inj = Event-vinj }
+
+abbrev pub Event-cases_on {ℓu} : {motive : Event → Type ℓu} (t : Event) (illness : motive Event-illness-con)
+    (departure : motive Event-departure-con) (announcement : motive Event-announcement-con) → motive t
+Event-cases_on {motive} t illness departure announcement = elim t as (λ t1. motive t1) [ Event-illness-con ↦ illness
+  | Event-departure-con ↦ departure | Event-announcement-con ↦ announcement ]
+
+abbrev pub Event-ctor_idx : (x : Event) → ℕ
+Event-ctor_idx x = elim x as (λ _. ℕ) [ Event-illness-con ↦ 0 | Event-departure-con ↦ 1 | Event-announcement-con ↦ 2 ]
+
+abbrev pub inst_decidable_eq_event-proof_2 : (x : Event) →
+    let s1 : ℕ = Event-ctor_idx x in
+    (y : Event) → (h : ◌≡◌ {0} {A = ℕ} s1 (Event-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Event} x
+    y → El Falseᵖ
+inst_decidable_eq_event-proof_2 = λ x.
+  let s1 : ℕ = Event-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Event-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Event-of_nat : (x : ℕ) → Event
+Event-of_nat x = elim (Nat-ble x 0) as (λ _. Event) [ false ↦ elim (Nat-ble x 1) as (λ _. Event) [ false ↦ Event-announcement-con
+  | true ↦ Event-departure-con ] | true ↦ Event-illness-con ]
+
+abbrev pub Event-of_nat_ctor_idx : (x : Event) → ◌≡◌ {0} {A = Event} (Event-of_nat (Event-ctor_idx x)) x
+Event-of_nat_ctor_idx = λ x. Event-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Event} (Event-of_nat (Event-ctor_idx
+  x1)) x1} x (λ _. Event-illness-con) (λ _. Event-departure-con) (λ _. Event-announcement-con)
+
+abbrev pub Talmud-TheIllnessAndTheAnnouncement-words : List {0} String
+Talmud-TheIllnessAndTheAnnouncement-words =
+  let s1 : String = String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1489) List-nil-con)) in
+  List-cons-con s1 (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat
+  1500) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1493) List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1513) List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1508) (List-cons-con
+  (Char-of_nat 1511) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con
+  (Char-of_nat 1499) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+  1494) List-nil-con)))))) (List-cons-con s1 (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con
+  (Char-of_nat 1492) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1488) List-nil-con))))) List-nil-con))))))
+
+abbrev pub Talmud-TheIllnessAndTheAnnouncement-in_passage : (p : Person) → Bool
+Talmud-TheIllnessAndTheAnnouncement-in_passage p = ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_helbo) ⦃h = inst_decidable_eq_person
+  p rabbi_helbo⦄ (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-TheIllnessAndTheAnnouncement-words)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512)
+  (List-cons-con (Char-of_nat 1489) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1495)
+  (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1493) List-nil-con)))))
+  List-nil-con))).decide false
+
+abbrev pub events : List {0} Event
+events = List-cons-con Event-illness-con (List-cons-con Event-departure-con (List-cons-con Event-announcement-con
+  List-nil-con))
+
+abbrev pub inst_decidable_eq_event : DecidableEq {0} Event
+inst_decidable_eq_event = λ x y.
+  let s1 : ℕ = Event-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Event x y in
+  let s3 : ℕ = Event-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Event = Event-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Event x (Event-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Event (Event-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Event (Event-of_nat s1) s5 (λ i. Event-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_event-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Event Event-coded x y h1))))
+
+pub Talmud-TheIllnessAndTheAnnouncement-textual_case : ((◌≡◌ {0} {A = Bool} (Talmud-TheIllnessAndTheAnnouncement-in_passage
+    rabbi_helbo) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    7 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 0 Talmud-TheIllnessAndTheAnnouncement-words)) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1489) List-nil-con))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat
+    1489) (List-cons-con (Char-of_nat 1493) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1495) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1513) List-nil-con)))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat 1511) List-nil-con))))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1499) (List-cons-con
+    (Char-of_nat 1512) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1494) List-nil-con)))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1489) List-nil-con))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat
+    1504) (List-cons-con (Char-of_nat 1488) List-nil-con))))) List-nil-con)))))))) × ((◌≡◌ {0} {A = Option {0}
+    Event} (List-get?internal {0} {α = Event} ⦃cα = Event-coded⦄ events 0) (Option-some-con Event-illness-con)) ×
+    ◌≡◌ {0} {A = Option {0} Event} (List-get?internal {0} {α = Event} ⦃cα = Event-coded⦄ events 1) (Option-some-con
+    Event-departure-con))
+Talmud-TheIllnessAndTheAnnouncement-textual_case =
+  let s1 : Bool = Talmud-TheIllnessAndTheAnnouncement-in_passage rabbi_helbo in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-TheIllnessAndTheAnnouncement-words) in
+  let s5 : String = String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1489) List-nil-con)) in
+  let s6 : s3 = List-cons-con s5 (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con
+  (Char-of_nat 1500) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1493) List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat
+  1513) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat
+  1508) (List-cons-con (Char-of_nat 1511) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1488) (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1497) (List-cons-con
+  (Char-of_nat 1494) List-nil-con)))))) (List-cons-con s5 (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1499) (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1488) List-nil-con)))))
+  List-nil-con)))))) in
+  let s7 : Ω = Eqᵖ {0} s3 s4 s6 in
+  let s8 : Ω = Andᵖ s2 s7 in
+  let s9 : Decidable s7 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s6 in
+  let s10 : El s8 = of_decide-eq_true s8 (inst_decidable_and {p = s2} {q = s7} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = s9⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s9.decide)) in
+  let s11 = Option {0} Event in
+  let s12 : Coded {0} s11 = Option-coded {0} {α = Event} ⦃cα = Event-coded⦄ in
+  let s13 : s11 = List-get?internal {0} {α = Event} ⦃cα = Event-coded⦄ events 0 in
+  let s14 : Ω = Eqᵖ {0} s11 s13 (Option-some-con Event-illness-con) in
+  let s15 : s11 = List-get?internal {0} {α = Event} ⦃cα = Event-coded⦄ events 1 in
+  let s16 : Ω = Eqᵖ {0} s11 s15 (Option-some-con Event-departure-con) in
+  let s17 : Ω = Andᵖ s14 s16 in
+  let s18 = Option-inst_decidable_eq {0} {α = Event} ⦃cα = Event-coded⦄ ⦃i1 = inst_decidable_eq_event⦄ in
+  let s19 : El s17 = of_decide-eq_true s17 (inst_decidable_and {p = s14} {q = s16} ⦃dp = s18 s13 (Option-some-con
+  Event-illness-con)⦄ ⦃dq = s18 s15 (Option-some-con Event-departure-con)⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s7 s10), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s6 (∧ᵖ_right s2 s7 s10)), (≡ᵖ_elim {0} s11 s12 s13 (Option-some-con Event-illness-con)
+  (∧ᵖ_left s14 s16 s19), ≡ᵖ_elim {0} s11 s12 s15 (Option-some-con Event-departure-con) (∧ᵖ_right s14
+  s16 s19)))
+
+pub Talmud-TheIllnessAndTheAnnouncement-consequence : ((◌≡◌ {0} {A = Bool} (Talmud-TheIllnessAndTheAnnouncement-in_passage
+    rabbi_helbo) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 3 Talmud-TheIllnessAndTheAnnouncement-words)) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat
+    1511) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat
+    1499) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1494)
+    List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat
+    1489) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat
+    1492) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1488) List-nil-con))))) List-nil-con))))) ×
+    ◌≡◌ {0} {A = List {0} Event} (List-drop {0} {α = Event} ⦃cα = Event-coded⦄ 1 events) (List-cons-con
+    Event-departure-con (List-cons-con Event-announcement-con List-nil-con))
+Talmud-TheIllnessAndTheAnnouncement-consequence =
+  let s1 : Bool = Talmud-TheIllnessAndTheAnnouncement-in_passage rabbi_helbo in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  3 Talmud-TheIllnessAndTheAnnouncement-words) in
+  let s5 : s3 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1508)
+  (List-cons-con (Char-of_nat 1511) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1488) (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1497) (List-cons-con
+  (Char-of_nat 1494) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con
+  (Char-of_nat 1489) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con
+  (Char-of_nat 1492) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1488) List-nil-con))))) List-nil-con))) in
+  let s6 : Ω = Eqᵖ {0} s3 s4 s5 in
+  let s7 : Ω = Andᵖ s2 s6 in
+  let s8 : Decidable s6 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s5 in
+  let s9 : El s7 = of_decide-eq_true s7 (inst_decidable_and {p = s2} {q = s6} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = s8⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s8.decide)) in
+  let s10 = List {0} Event in
+  let s11 : s10 = List-drop {0} {α = Event} ⦃cα = Event-coded⦄ 1 events in
+  let s12 : s10 = List-cons-con Event-departure-con (List-cons-con Event-announcement-con List-nil-con) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s6 s9), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s5 (∧ᵖ_right s2 s6 s9)), ≡ᵖ_elim {0} s10 (List-coded {0} {α = Event} ⦃cα = Event-coded⦄)
+  s11 s12 (of_decide-eq_true (Eqᵖ {0} s10 s11 s12) (inst_decidable_eq_list {0} {α = Event} ⦃cα = Event-coded⦄
+  ⦃i1 = inst_decidable_eq_event⦄ s11 s12) (λ _. true)))

@@ -1,0 +1,113 @@
+from ml.Base.Cases use void
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Prop use El, Ω
+from ml.Base.Short use ∨ᵖ_right
+from ml.Init.Prelude use Or-resolve_left, id
+from ml.VerifiedTalmud.Catalog use rav_malkiyu
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+
+pub record Outcomes : Type 0 where
+  pub deficient_without_repair : Ω
+  pub refill : Ω
+  pub proceed : Ω
+  pub eat : Ω
+
+abbrev pub Outcomes-mk : (deficientWithoutRepair refill proceed eat : Ω) → Outcomes
+Outcomes-mk deficientWithoutRepair refill proceed eat = record { deficient_without_repair = deficientWithoutRepair;
+  refill = refill; proceed = proceed; eat = eat }
+
+abbrev pub Outcomes-Refillᵖ : (self : Outcomes) → Ω
+Outcomes-Refillᵖ self = self.refill
+
+pub record Outcomes-Refill (self : Outcomes) : Type 0 where
+  pub out : El (Outcomes-Refillᵖ self)
+
+abbrev pub Outcomes-Proceedᵖ : (self : Outcomes) → Ω
+Outcomes-Proceedᵖ self = self.proceed
+
+pub record Outcomes-Proceed (self : Outcomes) : Type 0 where
+  pub out : El (Outcomes-Proceedᵖ self)
+
+abbrev pub Challengeᵖ : (who : Person) (o : Outcomes) → Ω
+Challengeᵖ who o = Andᵖ (Eqᵖ {0} Person who rav_malkiyu) (Andᵖ (Notᵖ o.refill) (Notᵖ o.proceed))
+
+pub record Challenge (who : Person) (o : Outcomes) : Type 0 where
+  pub out : El (Challengeᵖ who o)
+
+abbrev pub Outcomes-Eatᵖ : (self : Outcomes) → Ω
+Outcomes-Eatᵖ self = self.eat
+
+pub record Outcomes-Eat (self : Outcomes) : Type 0 where
+  pub out : El (Outcomes-Eatᵖ self)
+
+abbrev pub Outcomes-DeficientWithoutRepairᵖ : (self : Outcomes) → Ω
+Outcomes-DeficientWithoutRepairᵖ self = self.deficient_without_repair
+
+pub record Outcomes-DeficientWithoutRepair (self : Outcomes) : Type 0 where
+  pub out : El (Outcomes-DeficientWithoutRepairᵖ self)
+
+abbrev pub Replyᵖ : (o : Outcomes) → Ω
+Replyᵖ o = Andᵖ o.refill (Andᵖ o.proceed (Andᵖ (Notᵖ o.eat) o.deficient_without_repair))
+
+pub record Reply (o : Outcomes) : Type 0 where
+  pub out : El (Replyᵖ o)
+
+pub rival : {o : Outcomes} (h : Reply o) → (Challenge rav_malkiyu o → ⊥) × ((Outcomes-Proceed o → Outcomes-Eat
+    o) → ⊥)
+rival {o} h =
+  let s1 : Ω = o.deficient_without_repair in
+  let s2 : Ω = Andᵖ (Notᵖ o.eat) s1 in
+  let s3 : Ω = Andᵖ o.proceed s2 in
+  let s4 : El s3 = ∧ᵖ_right o.refill s3 h.out in
+  (λ k. ⊥ᵖ_elim (∀ᵖ_elim {0} (El o.refill) (λ _. Falseᵖ) (∧ᵖ_left (Notᵖ o.refill) (Notᵖ o.proceed)
+  (∧ᵖ_right (Eqᵖ {0} Person rav_malkiyu rav_malkiyu) (Andᵖ (Notᵖ o.refill) (Notᵖ o.proceed)) k.out))
+  (∧ᵖ_left o.refill s3 h.out)), λ e. ⊥ᵖ_elim (∀ᵖ_elim {0} (El o.eat) (λ _. Falseᵖ) (∧ᵖ_left
+  (Notᵖ o.eat) s1 (∧ᵖ_right o.proceed s2 s4)) (e (record { out = ∧ᵖ_left o.proceed s2 s4 })).out))
+
+abbrev pub TwoRestrictionsᵖ : (o : Outcomes) → Ω
+TwoRestrictionsᵖ o = Andᵖ o.deficient_without_repair (Orᵖ (Notᵖ o.proceed) (Notᵖ o.eat))
+
+pub record TwoRestrictions (o : Outcomes) : Type 0 where
+  pub out : El (TwoRestrictionsᵖ o)
+
+pub missing_assumptions : (o : Outcomes) (restricted : TwoRestrictions o) → ◌↔◌ {0, 0} (Challenge rav_malkiyu
+    o) ((Outcomes-DeficientWithoutRepair o → Outcomes-Refill o → ⊥) × (Outcomes-Proceed o → Outcomes-Eat
+    o))
+missing_assumptions o restricted =
+  let s1 : Ω = Notᵖ o.refill in
+  let s2 : Ω = Notᵖ o.proceed in
+  let s3 : Ω = Andᵖ s1 s2 in
+  let s4 : Ω = Eqᵖ {0} Person rav_malkiyu rav_malkiyu in
+  let s5 = El o.proceed in
+  let s6 : Ω = o.deficient_without_repair in
+  let s7 : Ω = Notᵖ o.eat in
+  let s8 : Ω = Orᵖ s2 s7 in
+  (λ h.
+  let s9 : El s3 = ∧ᵖ_right s4 s3 h.out in
+  (λ _ x. ¬ᵖ_elim o.refill (∧ᵖ_left s1 s2 s9) x.out, λ p. void {0} (Outcomes-Eat o) (⊥ᵖ_elim (∀ᵖ_elim {0}
+  s5 (λ _. Falseᵖ) (∧ᵖ_right s1 s2 s9) p.out))), λ a. record { out = ∧ᵖ_intro s4 s3 (≡ᵖ_intro {0}
+  Person rav_malkiyu rav_malkiyu (λ _. rav_malkiyu)) (∧ᵖ_intro s1 s2 (¬ᵖ_intro o.refill (λ x. a.0 (record {
+  out = ∧ᵖ_left s6 s8 restricted.out }) (record { out = x }))) (∀ᵖ_intro {0} s5 (λ _. Falseᵖ) (λ can. ∀ᵖ_elim {0}
+  (El o.eat) (λ _. Falseᵖ) (Or-resolve_left s2 s7 (∨ᵖ_elim {0, 0} s2 s7 (El s2) (El s7) (λ x. x) (λ x. x)
+  (∧ᵖ_right s6 s8 restricted.out)) (λ blocked. ⊥ᵖ_elim (∀ᵖ_elim {0} s5 (λ _. Falseᵖ) blocked can)))
+  (a.1 (record { out = can })).out))) })
+
+pub weaker_reading : ∥◌∥₁ {0} ((o : Outcomes) × ((TwoRestrictions o) × ((Challenge rav_malkiyu o → ⊥) ×
+    Reply o)))
+weaker_reading =
+  let s1 : Outcomes = record { deficient_without_repair = Trueᵖ; refill = Trueᵖ; proceed = Trueᵖ; eat = Falseᵖ } in
+  let s2 : Outcomes = Outcomes-mk Trueᵖ Trueᵖ Trueᵖ Falseᵖ in
+  let s3 : Ω = s2.refill in
+  let s4 : Ω = s2.proceed in
+  let s5 : Ω = s2.eat in
+  let s6 : Ω = Notᵖ s5 in
+  let s7 : Ω = s2.deficient_without_repair in
+  let s8 : Ω = Andᵖ s6 s7 in
+  let s9 : Ω = Andᵖ s4 s8 in
+  let s10 : Ω = Notᵖ s4 in
+  let r : Reply s1 = record { out = ∧ᵖ_intro s3 s9 ⊤ᵖ_intro (∧ᵖ_intro s4 s8 ⊤ᵖ_intro (∧ᵖ_intro
+  s6 s7 (∀ᵖ_intro {0} (El s5) (λ _. s5) (λ a. (id {0} {α = Outcomes-Eat s1} (record { out = a })).out)) ⊤ᵖ_intro)) } in
+  let s11 : El s8 = ∧ᵖ_right s4 s8 (∧ᵖ_right s3 s9 r.out) in
+  ∣◌∣₁ (s1, (record { out = ∧ᵖ_intro s7 (Orᵖ s10 s6) (∧ᵖ_right s6 s7 s11) (∨ᵖ_right s10 s6
+  (∧ᵖ_left s6 s7 s11)) }, ((rival {o = s1} r).0, r)))

@@ -1,0 +1,143 @@
+from ml.Base.Cases use ex_rec, trunc-prop
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.SimpLemmas use false_or, iff_self, not_false_eq_true, not_true_eq_false, true_and, true_or
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rav, rav_jeremiah_of_ibeb
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Material : Type 0 where
+  Material-salt-con : Material
+  Material-sulfur-con : Material
+  Material-olive-con : Material
+
+abbrev pub Material-vcode : Material → V⁰ {0}
+Material-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Material-salt-con ↦ ind_tag {0} 0 (ind_nil {0}) | Material-sulfur-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Material-olive-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Material-vinj : (x : Material) → (x1 : Material) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Material-vcode
+    x) (Material-vcode x1)) → Id {0} Material x x1
+Material-vinj = λ x. elim x as (λ x1. (x2 : Material) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Material-vcode
+  x1) (Material-vcode x2)) → Id {0} Material x1 x2) [ Material-salt-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Material-vcode Material-salt-con) (Material-vcode x2)) → Id {0} Material Material-salt-con
+  x2) [ Material-salt-con ↦ λ _. same_refl {0} Material Material-salt-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] | Material-sulfur-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Material-vcode
+  Material-sulfur-con) (Material-vcode x2)) → Id {0} Material Material-sulfur-con x2) [ Material-sulfur-con ↦ λ _. same_refl {0}
+  Material Material-sulfur-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Material-olive-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Material-vcode Material-olive-con) (Material-vcode x2)) → Id {0}
+  Material Material-olive-con x2) [ Material-olive-con ↦ λ _. same_refl {0} Material Material-olive-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Material-coded : Coded {0} Material
+Material-coded = record { code = Material-vcode; inj = Material-vinj }
+
+abbrev pub Material-ctor_idx : (x : Material) → ℕ
+Material-ctor_idx x = elim x as (λ _. ℕ) [ Material-salt-con ↦ 0 | Material-sulfur-con ↦ 1 | Material-olive-con ↦ 2 ]
+
+abbrev pub Reportsᵖ : (source : Person) (first second : Material → Ω) → Ω
+Reportsᵖ source first second = Andᵖ (Eqᵖ {0} Person source Talmud-Catalog-rav) (Andᵖ (first Material-salt-con)
+  (Andᵖ (first Material-sulfur-con) (Andᵖ (second Material-salt-con) (second Material-olive-con))))
+
+pub record Reports (source : Person) (first second : Material → Ω) : Type 0 where
+  pub out : El (Reportsᵖ source first second)
+
+abbrev pub Occasionᵖ : (wearer : Person) (disapproved : Material → Ω) → Ω
+Occasionᵖ wearer disapproved = Andᵖ (Eqᵖ {0} Person wearer rav_jeremiah_of_ibeb) (disapproved Material-olive-con)
+
+pub record Occasion (wearer : Person) (disapproved : Material → Ω) : Type 0 where
+  pub out : El (Occasionᵖ wearer disapproved)
+
+pub independent : (a b : Ω) → ∥◌∥₁ {0} ((x : Material → Ω) × ∥◌∥₁ {0} ((y : Material →
+    Ω) × ((Reports Talmud-Catalog-rav x y) × ((◌↔◌ {0, 0} (El (x Material-olive-con)) (El a)) × ◌↔◌ {0, 0}
+    (El (y Material-sulfur-con)) (El b)))))
+independent a b =
+  let s1 = ◌≢ᵖ◌ {0} {A = Material} in
+  let s2 : Ω = Orᵖ (s1 Material-salt-con Material-olive-con) a in
+  let s3 : Ω = Orᵖ (s1 Material-sulfur-con Material-olive-con) a in
+  let s4 : Ω = Orᵖ (s1 Material-salt-con Material-sulfur-con) b in
+  let s5 : Ω = Orᵖ (s1 Material-olive-con Material-sulfur-con) b in
+  let s6 : Ω = Andᵖ s4 s5 in
+  let s7 : Ω = Andᵖ s3 s6 in
+  let s8 : Ω = Eqᵖ {0} Material Material-salt-con Material-olive-con in
+  let s9 = λ (a1 : Ω). eq_false {p = a1} in
+  let s10 = λ (f : Material → ℕ) (m : Material) (m1 : Material). no_confusion_of_nat {0} {α = Material} f
+  {a = m} {b = m1} in
+  let s11 : El (Orᵖ Trueᵖ a) = coe 1 0 (i. El (true_or a i)) ⊤ᵖ_intro in
+  let s12 : Ω = Eqᵖ {0} Material Material-sulfur-con Material-olive-con in
+  let s13 : Ω = Eqᵖ {0} Material Material-salt-con Material-sulfur-con in
+  let s14 : El (Orᵖ Trueᵖ b) = coe 1 0 (i. El (true_or b i)) ⊤ᵖ_intro in
+  let s15 : Ω = Eqᵖ {0} Material Material-olive-con Material-sulfur-con in
+  let s16 = coe 1 0 (i. El (iff_self a i)) ⊤ᵖ_intro in
+  let s17 = coe 1 0 (i. El (iff_self b i)) ⊤ᵖ_intro in
+  ∣◌∣₁ (λ m. Orᵖ (s1 m Material-olive-con) a, ∣◌∣₁ (λ m. Orᵖ (s1 m Material-sulfur-con) b,
+  (record { out = ∧ᵖ_intro (Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav) (Andᵖ s2 s7) (≡ᵖ_intro {0}
+  Person Talmud-Catalog-rav Talmud-Catalog-rav (λ _. Talmud-Catalog-rav)) (∧ᵖ_intro s2 s7 (coe 1 0 (i. El (Orᵖ
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s8) (not_false_eq_true i1)) (λ i1. Notᵖ (s9 s8 (λ h. ⊥ᵖ_elim
+  (s10 Material-ctor_idx Material-salt-con Material-olive-con (≡ᵖ_elim {0} Material Material-coded Material-salt-con
+  Material-olive-con h))) i1))) i) a)) s11) (∧ᵖ_intro s3 s6 (coe 1 0 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s12) (not_false_eq_true i1)) (λ i1. Notᵖ (s9 s12 (λ h. ⊥ᵖ_elim (s10 Material-ctor_idx
+  Material-sulfur-con Material-olive-con (≡ᵖ_elim {0} Material Material-coded Material-sulfur-con Material-olive-con
+  h))) i1))) i) a)) s11) (∧ᵖ_intro s4 s5 (coe 1 0 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ
+  s13) (not_false_eq_true i1)) (λ i1. Notᵖ (s9 s13 (λ h. ⊥ᵖ_elim (s10 Material-ctor_idx Material-salt-con
+  Material-sulfur-con (≡ᵖ_elim {0} Material Material-coded Material-salt-con Material-sulfur-con h))) i1)))
+  i) b)) s14) (coe 1 0 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s15) (not_false_eq_true i1))
+  (λ i1. Notᵖ (s9 s15 (λ h. ⊥ᵖ_elim (s10 Material-ctor_idx Material-olive-con Material-sulfur-con (≡ᵖ_elim {0}
+  Material Material-coded Material-olive-con Material-sulfur-con h))) i1))) i) b)) s14)))) }, (coe 1 0 (i. ◌↔◌ {0, 0}
+  (El ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (s1 Material-olive-con Material-olive-con) a) (false_or a i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} Material Material-olive-con Material-olive-con))
+  (not_true_eq_false i2)) (λ i2. Notᵖ (eq_self {0} {α = Material} Material-olive-con i2))) i1) a)) i)) (El a))
+  (↔ᵖ_mp a a s16, ↔ᵖ_mpr a a s16), coe 1 0 (i. ◌↔◌ {0, 0} (El ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Orᵖ (s1 Material-sulfur-con Material-sulfur-con) b) (false_or b i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Notᵖ (Eqᵖ {0} Material Material-sulfur-con Material-sulfur-con)) (not_true_eq_false i2)) (λ i2. Notᵖ
+  (eq_self {0} {α = Material} Material-sulfur-con i2))) i1) b)) i)) (El b)) (↔ᵖ_mp b b s17, ↔ᵖ_mpr b b
+  s17)))))
+
+pub no_exclusion : (∥◌∥₁ {0} ((x : Material → Ω) × ∥◌∥₁ {0} ((y : Material → Ω) × ((Reports
+    Talmud-Catalog-rav x y) × (Occasion rav_jeremiah_of_ibeb x → ⊥))))) × ∥◌∥₁ {0} ((x : Material →
+    Ω) × ∥◌∥₁ {0} ((y : Material → Ω) × ((Reports Talmud-Catalog-rav x y) × Occasion rav_jeremiah_of_ibeb
+    x)))
+no_exclusion =
+  let s1 = Material → Ω in
+  let s2 = (x : s1) × ∥◌∥₁ {0} ((y : s1) × ((Reports Talmud-Catalog-rav x y) × (Occasion rav_jeremiah_of_ibeb
+  x → ⊥))) in
+  let s3 = (x : s1) × ∥◌∥₁ {0} ((y : s1) × ((Reports Talmud-Catalog-rav x y) × Occasion rav_jeremiah_of_ibeb
+  x)) in
+  let s4 = (∥◌∥₁ {0} s2) × ∥◌∥₁ {0} s3 in
+  let s5 : Ω = Eqᵖ {0} Person rav_jeremiah_of_ibeb rav_jeremiah_of_ibeb in
+  ex_rec {0, 0, 0} s1 (λ x. ∥◌∥₁ {0} ((y : s1) × ((Reports Talmud-Catalog-rav x y) × ((◌↔◌ {0, 0}
+  (El (x Material-olive-con)) (El Falseᵖ)) × ◌↔◌ {0, 0} (El (y Material-sulfur-con)) (El Trueᵖ))))) s4
+  (λ u v i. (trunc-prop {0} s2 u.0 v.0 i, trunc-prop {0} s3 u.1 v.1 i)) (independent Falseᵖ Trueᵖ) (λ x h. ex_rec {0, 0, 0}
+  s1 (λ y. (Reports Talmud-Catalog-rav x y) × ((◌↔◌ {0, 0} (El (x Material-olive-con)) (El Falseᵖ)) ×
+  ◌↔◌ {0, 0} (El (y Material-sulfur-con)) (El Trueᵖ))) s4 (λ u v i. (trunc-prop {0} s2 u.0 v.0 i, trunc-prop {0}
+  s3 u.1 v.1 i)) h (λ y h1. ex_rec {0, 0, 0} s1 (λ x1. ∥◌∥₁ {0} ((y1 : s1) × ((Reports Talmud-Catalog-rav
+  x1 y1) × ((◌↔◌ {0, 0} (El (x1 Material-olive-con)) (El Trueᵖ)) × ◌↔◌ {0, 0} (El (y1 Material-sulfur-con))
+  (El Trueᵖ))))) s4 (λ u v i. (trunc-prop {0} s2 u.0 v.0 i, trunc-prop {0} s3 u.1 v.1 i)) (independent Trueᵖ
+  Trueᵖ) (λ u h2. ex_rec {0, 0, 0} s1 (λ y1. (Reports Talmud-Catalog-rav u y1) × ((◌↔◌ {0, 0} (El (u
+  Material-olive-con)) (El Trueᵖ)) × ◌↔◌ {0, 0} (El (y1 Material-sulfur-con)) (El Trueᵖ))) s4 (λ u1 v i. (trunc-prop {0}
+  s2 u1.0 v.0 i, trunc-prop {0} s3 u1.1 v.1 i)) h2 (λ v h3. (∣◌∣₁ (x, ∣◌∣₁ (y, (h1.0, λ m. ⊥ᵖ_elim
+  (h1.1.0.0 (∧ᵖ_right s5 (x Material-olive-con) m.out))))), ∣◌∣₁ (u, ∣◌∣₁ (v, (h3.0, record {
+  out = ∧ᵖ_intro s5 (u Material-olive-con) (≡ᵖ_intro {0} Person rav_jeremiah_of_ibeb rav_jeremiah_of_ibeb
+  (λ _. rav_jeremiah_of_ibeb)) (h3.1.0.1 ⊤ᵖ_intro) }))))))))
+
+pub included : (x y : Material → Ω) (h : Reports Talmud-Catalog-rav x y) → (Occasion rav_jeremiah_of_ibeb y) ×
+    ◌↔◌ {0, 0} (Occasion rav_jeremiah_of_ibeb x) (El (x Material-olive-con))
+included x y h =
+  let s1 : Ω = Eqᵖ {0} Person rav_jeremiah_of_ibeb rav_jeremiah_of_ibeb in
+  let s2 : Ω = y Material-olive-con in
+  let s3 : Ω = x Material-sulfur-con in
+  let s4 : Ω = Andᵖ (y Material-salt-con) s2 in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 : Ω = Occasionᵖ rav_jeremiah_of_ibeb x in
+  let s7 : Ω = x Material-olive-con in
+  let s8 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s7) (true_and s7 i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Person} rav_jeremiah_of_ibeb i1) s7)) i) s7)) (coe 1 0 (i. El (iff_self s7 i)) ⊤ᵖ_intro) in
+  (record { out = ∧ᵖ_intro s1 s2 (≡ᵖ_intro {0} Person rav_jeremiah_of_ibeb rav_jeremiah_of_ibeb (λ _. rav_jeremiah_of_ibeb))
+  (∧ᵖ_right (y Material-salt-con) s2 (∧ᵖ_right s3 s4 (∧ᵖ_right (x Material-salt-con) s5 (∧ᵖ_right
+  (Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav) (Andᵖ (x Material-salt-con) s5) h.out)))) }, (λ x1. ↔ᵖ_mp
+  s6 s7 s8 x1.out, λ x1. record { out = ↔ᵖ_mpr s6 s7 s8 x1 }))

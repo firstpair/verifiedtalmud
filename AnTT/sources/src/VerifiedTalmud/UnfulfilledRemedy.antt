@@ -1,0 +1,228 @@
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use Bool, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Bool-not, Decidable, inst_decidable_not, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, iff_self, iff_true, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, not_false_eq_true, not_true_eq_false
+from ml.VerifiedTalmud.Catalog use rabbi_shimon_b_lakish, rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data State : Type 0 where
+  State-fulfilled-con : State
+  State-open_case-con : State
+  State-prevented-con : State
+
+abbrev pub State-vcode : State → V⁰ {0}
+State-vcode = λ x. elim x as (λ _. V⁰ {0}) [ State-fulfilled-con ↦ ind_tag {0} 0 (ind_nil {0}) | State-open_case-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | State-prevented-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub State-vinj : (x : State) → (x1 : State) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode x) (State-vcode
+    x1)) → Id {0} State x x1
+State-vinj = λ x. elim x as (λ x1. (x2 : State) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode x1) (State-vcode
+  x2)) → Id {0} State x1 x2) [ State-fulfilled-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (State-vcode State-fulfilled-con) (State-vcode x2)) → Id {0} State State-fulfilled-con x2) [ State-fulfilled-con ↦ λ _. same_refl {0}
+  State State-fulfilled-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | State-open_case-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode State-open_case-con) (State-vcode x2)) → Id {0} State
+  State-open_case-con x2) [ State-open_case-con ↦ λ _. same_refl {0} State State-open_case-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | State-prevented-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode
+  State-prevented-con) (State-vcode x2)) → Id {0} State State-prevented-con x2) [ State-prevented-con ↦ λ _. same_refl {0}
+  State State-prevented-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub State-coded : Coded {0} State
+State-coded = record { code = State-vcode; inj = State-vinj }
+
+abbrev pub Liableᵖ : (p : Person) (s : State) → Ω
+Liableᵖ p s = ite {0} {α = Ω} (Eqᵖ {0} Person p rabbi_yochanan_b_napacha) ⦃h = inst_decidable_eq_person
+  p rabbi_yochanan_b_napacha⦄ (Eqᵖ {0} State s State-prevented-con) (◌≢ᵖ◌ {0} {A = State} s State-fulfilled-con)
+
+pub record Liable (p : Person) (s : State) : Type 0 where
+  pub out : El (Liableᵖ p s)
+
+abbrev pub State-cases_on {ℓu} : {motive : State → Type ℓu} (t : State) (fulfilled : motive State-fulfilled-con)
+    (openCase : motive State-open_case-con) (prevented : motive State-prevented-con) → motive t
+State-cases_on {motive} t fulfilled openCase prevented = elim t as (λ t1. motive t1) [ State-fulfilled-con ↦ fulfilled
+  | State-open_case-con ↦ openCase | State-prevented-con ↦ prevented ]
+
+abbrev pub State-ctor_idx : (x : State) → ℕ
+State-ctor_idx x = elim x as (λ _. ℕ) [ State-fulfilled-con ↦ 0 | State-open_case-con ↦ 1 | State-prevented-con ↦ 2 ]
+
+pub separation : (s : State) → ◌↔◌ {0, 0} ((Liable rabbi_shimon_b_lakish s) × (Liable rabbi_yochanan_b_napacha
+    s → ⊥)) (◌≡◌ {0} {A = State} s State-open_case-con)
+separation s =
+  let s2 : Ω = Liableᵖ rabbi_shimon_b_lakish State-fulfilled-con in
+  let s3 : Ω = Liableᵖ rabbi_yochanan_b_napacha State-fulfilled-con in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = Eqᵖ {0} State State-fulfilled-con State-open_case-con in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_shimon_b_lakish rabbi_yochanan_b_napacha in
+  let s8 : Decidable s7 = inst_decidable_eq_person rabbi_shimon_b_lakish rabbi_yochanan_b_napacha in
+  let s9 : Ω = Eqᵖ {0} State State-fulfilled-con State-prevented-con in
+  let s10 = ◌≢ᵖ◌ {0} {A = State} in
+  let s11 : Ω = s10 State-fulfilled-con State-fulfilled-con in
+  let s12 = λ (p : Ω). eq_false {p = p} in
+  let s13 : ◌≡◌ {0} {A = Ω} s7 Falseᵖ = s12 s7 (¬ᵖ_elim s7 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person}
+  rabbi_shimon_b_lakish rabbi_yochanan_b_napacha) (inst_decidable_not {p = s7} ⦃dp = s8⦄) (Eq-refl {0} {α = Bool}
+  (Bool-not s8.decide)))) in
+  let s14 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s15 : Decidable s14 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s16 = ite {0} {α = Ω} s14 ⦃h = s15⦄ in
+  let s17 = λ (f : State → ℕ) (t : State) (b : State). no_confusion_of_nat {0} {α = State} f {a = t} {b = b} in
+  let s18 : ◌≡◌ {0} {A = Ω} s14 Trueᵖ = eq_self {0} {α = Person} rabbi_yochanan_b_napacha in
+  let s19 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s20 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (ite-eq_right_of_eq_false {0} Ω Ω-coded s7 s8 s9 s11 s13 i2) Falseᵖ)
+  (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} State State-fulfilled-con State-fulfilled-con)) (not_true_eq_false
+  i2)) (λ i2. Notᵖ (eq_self {0} {α = State} State-fulfilled-con i2)))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s4 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (s16 s9 s11) (s12 s9 (λ h. ⊥ᵖ_elim
+  (s17 State-ctor_idx State-fulfilled-con State-prevented-con (≡ᵖ_elim {0} State State-coded State-fulfilled-con
+  State-prevented-con h))) i3)) (ite-eq_left_of_eq_true {0} Ω Ω-coded s14 s15 s9 s11 s18)) i2))) i1))) i) (s12
+  s6 (λ h. ⊥ᵖ_elim (s17 State-ctor_idx State-fulfilled-con State-open_case-con (≡ᵖ_elim {0} State State-coded
+  State-fulfilled-con State-open_case-con h))) i))) s19 in
+  let s21 : Ω = Liableᵖ rabbi_shimon_b_lakish State-open_case-con in
+  let s22 : Ω = Liableᵖ rabbi_yochanan_b_napacha State-open_case-con in
+  let s23 : Ω = Notᵖ s22 in
+  let s24 : Ω = Andᵖ s21 s23 in
+  let s25 : Ω = Eqᵖ {0} State State-open_case-con State-open_case-con in
+  let s26 : Ω = Eqᵖ {0} State State-open_case-con State-prevented-con in
+  let s27 : Ω = s10 State-open_case-con State-fulfilled-con in
+  let s28 : Ω = Eqᵖ {0} State State-open_case-con State-fulfilled-con in
+  let s29 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s24 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (ite-eq_right_of_eq_false {0} Ω Ω-coded s7 s8 s26 s27 s13 i2) Trueᵖ)
+  (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s28) (not_false_eq_true i2)) (λ i2. Notᵖ (s12 s28 (λ h. ⊥ᵖ_elim
+  (s17 State-ctor_idx State-open_case-con State-fulfilled-con (≡ᵖ_elim {0} State State-coded State-open_case-con
+  State-fulfilled-con h))) i2)))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s23 (not_false_eq_true i2)) (λ i2. Notᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (s16 s26 s27) (s12 s26 (λ h. ⊥ᵖ_elim (s17 State-ctor_idx State-open_case-con
+  State-prevented-con (≡ᵖ_elim {0} State State-coded State-open_case-con State-prevented-con h))) i3)) (ite-eq_left_of_eq_true {0}
+  Ω Ω-coded s14 s15 s26 s27 s18)) i2))) i1))) i) (eq_self {0} {α = State} State-open_case-con i))) (coe 1 0 (i. El
+  (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s30 : Ω = Liableᵖ rabbi_shimon_b_lakish State-prevented-con in
+  let s31 : Ω = Liableᵖ rabbi_yochanan_b_napacha State-prevented-con in
+  let s32 : Ω = Notᵖ s31 in
+  let s33 : Ω = Andᵖ s30 s32 in
+  let s34 : Ω = Eqᵖ {0} State State-prevented-con State-open_case-con in
+  let s35 : Ω = Eqᵖ {0} State State-prevented-con State-prevented-con in
+  let s36 : Ω = s10 State-prevented-con State-fulfilled-con in
+  let s37 : Ω = Eqᵖ {0} State State-prevented-con State-fulfilled-con in
+  let s38 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s33 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (ite-eq_right_of_eq_false {0} Ω Ω-coded s7 s8 s35 s36 s13 i2) Trueᵖ)
+  (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s37) (not_false_eq_true i2)) (λ i2. Notᵖ (s12 s37 (λ h. ⊥ᵖ_elim
+  (s17 State-ctor_idx State-prevented-con State-fulfilled-con (≡ᵖ_elim {0} State State-coded State-prevented-con
+  State-fulfilled-con h))) i2)))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s32 (not_true_eq_false i2)) (λ i2. Notᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (s16 s35 s36) (eq_self {0} {α = State} State-prevented-con i3)) (ite-eq_left_of_eq_true {0}
+  Ω Ω-coded s14 s15 s35 s36 s18)) i2))) i1))) i) (s12 s34 (λ h. ⊥ᵖ_elim (s17 State-ctor_idx State-prevented-con
+  State-open_case-con (≡ᵖ_elim {0} State State-coded State-prevented-con State-open_case-con h))) i))) s19 in
+  State-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = State} s t → ◌↔◌ {0, 0} ((Liable rabbi_shimon_b_lakish
+  s) × (Liable rabbi_yochanan_b_napacha s → ⊥)) (◌≡◌ {0} {A = State} s State-open_case-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Liable rabbi_shimon_b_lakish (h i)) × (Liable rabbi_yochanan_b_napacha (h i) → ⊥)) (◌≡◌ {0} {A = State}
+  (h i) State-open_case-con)) (λ x. ≡ᵖ_elim {0} State State-coded State-fulfilled-con State-open_case-con (↔ᵖ_mp
+  s5 s6 s20 (∧ᵖ_intro s2 s4 x.0.out (¬ᵖ_intro s3 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s39 = ↔ᵖ_mpr s5 s6 s20 (≡ᵖ_intro {0} State State-fulfilled-con State-open_case-con x) in
+  (record { out = ∧ᵖ_left s2 s4 s39 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s39) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Liable rabbi_shimon_b_lakish (h i)) × (Liable rabbi_yochanan_b_napacha (h i) → ⊥)) (◌≡◌ {0} {A = State}
+  (h i) State-open_case-con)) (λ x. ≡ᵖ_elim {0} State State-coded State-open_case-con State-open_case-con (↔ᵖ_mp
+  s24 s25 s29 (∧ᵖ_intro s21 s23 x.0.out (¬ᵖ_intro s22 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s39 = ↔ᵖ_mpr s24 s25 s29 (≡ᵖ_intro {0} State State-open_case-con State-open_case-con x) in
+  (record { out = ∧ᵖ_left s21 s23 s39 }, λ x1. ¬ᵖ_elim s22 (∧ᵖ_right s21 s23 s39) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Liable rabbi_shimon_b_lakish (h i)) × (Liable rabbi_yochanan_b_napacha (h i) → ⊥)) (◌≡◌ {0} {A = State}
+  (h i) State-open_case-con)) (λ x. ≡ᵖ_elim {0} State State-coded State-prevented-con State-open_case-con (↔ᵖ_mp
+  s33 s34 s38 (∧ᵖ_intro s30 s32 x.0.out (¬ᵖ_intro s31 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s39 = ↔ᵖ_mpr s33 s34 s38 (≡ᵖ_intro {0} State State-prevented-con State-open_case-con x) in
+  (record { out = ∧ᵖ_left s30 s32 s39 }, λ x1. ¬ᵖ_elim s31 (∧ᵖ_right s30 s32 s39) x1.out))) (λ _. s)
+
+pub compatible : (s : State) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Liable rabbi_yochanan_b_napacha s) (Liable
+    rabbi_shimon_b_lakish s)) (◌≡◌ {0} {A = State} s State-open_case-con → ⊥)
+compatible s =
+  let s2 : Ω = Eqᵖ {0} State State-fulfilled-con State-open_case-con in
+  let s3 : Ω = Liableᵖ rabbi_yochanan_b_napacha State-fulfilled-con in
+  let s4 : Ω = Liableᵖ rabbi_shimon_b_lakish State-fulfilled-con in
+  let s5 : Ω = Iffᵖ s3 s4 in
+  let s6 = ◌≢ᵖ◌ {0} {A = State} in
+  let s7 : Ω = s6 State-fulfilled-con State-open_case-con in
+  let s8 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s9 : Decidable s8 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s10 = ite {0} {α = Ω} s8 ⦃h = s9⦄ in
+  let s11 : Ω = Eqᵖ {0} State State-fulfilled-con State-prevented-con in
+  let s12 : Ω = s6 State-fulfilled-con State-fulfilled-con in
+  let s13 = λ (p : Ω). eq_false {p = p} in
+  let s14 = λ (f : State → ℕ) (t : State) (b : State). no_confusion_of_nat {0} {α = State} f {a = t} {b = b} in
+  let s15 : ◌≡◌ {0} {A = Ω} s8 Trueᵖ = eq_self {0} {α = Person} rabbi_yochanan_b_napacha in
+  let s16 : Ω = Eqᵖ {0} Person rabbi_shimon_b_lakish rabbi_yochanan_b_napacha in
+  let s17 : Decidable s16 = inst_decidable_eq_person rabbi_shimon_b_lakish rabbi_yochanan_b_napacha in
+  let s18 : ◌≡◌ {0} {A = Ω} s16 Falseᵖ = s13 s16 (¬ᵖ_elim s16 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person}
+  rabbi_shimon_b_lakish rabbi_yochanan_b_napacha) (inst_decidable_not {p = s16} ⦃dp = s17⦄) (Eq-refl {0} {α = Bool}
+  (Bool-not s17.decide)))) in
+  let s19 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s20 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (iff_self Falseᵖ i1)) (λ i1. Iffᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (s10 s11 s12) (s13 s11 (λ h. ⊥ᵖ_elim (s14 State-ctor_idx State-fulfilled-con
+  State-prevented-con (≡ᵖ_elim {0} State State-coded State-fulfilled-con State-prevented-con h))) i2)) (ite-eq_left_of_eq_true {0}
+  Ω Ω-coded s8 s9 s11 s12 s15)) i1) ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (ite-eq_right_of_eq_false {0} Ω Ω-coded
+  s16 s17 s11 s12 s18 i2) Falseᵖ) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} State State-fulfilled-con
+  State-fulfilled-con)) (not_true_eq_false i2)) (λ i2. Notᵖ (eq_self {0} {α = State} State-fulfilled-con i2))))
+  i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s2) (not_false_eq_true i1)) (λ i1. Notᵖ (s13 s2 (λ h. ⊥ᵖ_elim
+  (s14 State-ctor_idx State-fulfilled-con State-open_case-con (≡ᵖ_elim {0} State State-coded State-fulfilled-con
+  State-open_case-con h))) i1))) i))) s19 in
+  let s21 : Ω = Eqᵖ {0} State State-open_case-con State-open_case-con in
+  let s22 : Ω = Liableᵖ rabbi_yochanan_b_napacha State-open_case-con in
+  let s23 : Ω = Liableᵖ rabbi_shimon_b_lakish State-open_case-con in
+  let s24 : Ω = Iffᵖ s22 s23 in
+  let s25 : Ω = s6 State-open_case-con State-open_case-con in
+  let s26 : Ω = Eqᵖ {0} State State-open_case-con State-prevented-con in
+  let s27 : Ω = s6 State-open_case-con State-fulfilled-con in
+  let s28 : Ω = Eqᵖ {0} State State-open_case-con State-fulfilled-con in
+  let s29 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s24 (iff_true Falseᵖ i1)) (λ i1. Iffᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (s10 s26 s27) (s13 s26 (λ h. ⊥ᵖ_elim (s14 State-ctor_idx State-open_case-con
+  State-prevented-con (≡ᵖ_elim {0} State State-coded State-open_case-con State-prevented-con h))) i2)) (ite-eq_left_of_eq_true {0}
+  Ω Ω-coded s8 s9 s26 s27 s15)) i1) ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (ite-eq_right_of_eq_false {0} Ω Ω-coded
+  s16 s17 s26 s27 s18 i2) Trueᵖ) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s28) (not_false_eq_true i2)) (λ i2. Notᵖ
+  (s13 s28 (λ h. ⊥ᵖ_elim (s14 State-ctor_idx State-open_case-con State-fulfilled-con (≡ᵖ_elim {0} State
+  State-coded State-open_case-con State-fulfilled-con h))) i2)))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Notᵖ s21) (not_true_eq_false i1)) (λ i1. Notᵖ (eq_self {0} {α = State} State-open_case-con i1))) i))) (coe 1 0 (i. El
+  (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s30 : Ω = Eqᵖ {0} State State-prevented-con State-open_case-con in
+  let s31 : Ω = Liableᵖ rabbi_yochanan_b_napacha State-prevented-con in
+  let s32 : Ω = Liableᵖ rabbi_shimon_b_lakish State-prevented-con in
+  let s33 : Ω = Iffᵖ s31 s32 in
+  let s34 : Ω = s6 State-prevented-con State-open_case-con in
+  let s35 : Ω = Eqᵖ {0} State State-prevented-con State-prevented-con in
+  let s36 : Ω = s6 State-prevented-con State-fulfilled-con in
+  let s37 : Ω = Eqᵖ {0} State State-prevented-con State-fulfilled-con in
+  let s38 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s33 (iff_self Trueᵖ i1)) (λ i1. Iffᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (s10 s35 s36) (eq_self {0} {α = State} State-prevented-con i2)) (ite-eq_left_of_eq_true {0}
+  Ω Ω-coded s8 s9 s35 s36 s15)) i1) ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (ite-eq_right_of_eq_false {0} Ω Ω-coded
+  s16 s17 s35 s36 s18 i2) Trueᵖ) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s37) (not_false_eq_true i2)) (λ i2. Notᵖ
+  (s13 s37 (λ h. ⊥ᵖ_elim (s14 State-ctor_idx State-prevented-con State-fulfilled-con (≡ᵖ_elim {0} State
+  State-coded State-prevented-con State-fulfilled-con h))) i2)))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Notᵖ s30) (not_false_eq_true i1)) (λ i1. Notᵖ (s13 s30 (λ h. ⊥ᵖ_elim (s14 State-ctor_idx State-prevented-con
+  State-open_case-con (≡ᵖ_elim {0} State State-coded State-prevented-con State-open_case-con h))) i1))) i)))
+  s19 in
+  State-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = State} s t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Liable
+  rabbi_yochanan_b_napacha s) (Liable rabbi_shimon_b_lakish s)) (◌≡◌ {0} {A = State} s State-open_case-con →
+  ⊥)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Liable rabbi_yochanan_b_napacha (h i)) (Liable
+  rabbi_shimon_b_lakish (h i))) (◌≡◌ {0} {A = State} (h i) State-open_case-con → ⊥)) (λ x x1. ¬ᵖ_elim
+  s2 (↔ᵖ_mp s5 s7 s20 (↔ᵖ_intro s3 s4 (λ x2. (x.0 (record { out = x2 })).out) (λ x2. (x.1 (record { out = x2 })).out)))
+  (≡ᵖ_intro {0} State State-fulfilled-con State-open_case-con x1), λ x.
+  let s39 = ↔ᵖ_mpr s5 s7 s20 (¬ᵖ_intro s2 (λ x1. x (≡ᵖ_elim {0} State State-coded State-fulfilled-con
+  State-open_case-con x1))) in
+  (λ x1. record { out = ↔ᵖ_mp s3 s4 s39 x1.out }, λ x1. record { out = ↔ᵖ_mpr s3 s4 s39 x1.out }))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (Liable rabbi_yochanan_b_napacha (h i)) (Liable rabbi_shimon_b_lakish (h i))) (◌≡◌ {0}
+  {A = State} (h i) State-open_case-con → ⊥)) (λ x x1. ¬ᵖ_elim s21 (↔ᵖ_mp s24 s25 s29 (↔ᵖ_intro
+  s22 s23 (λ x2. (x.0 (record { out = x2 })).out) (λ x2. (x.1 (record { out = x2 })).out))) (≡ᵖ_intro {0}
+  State State-open_case-con State-open_case-con x1), λ x.
+  let s39 = ↔ᵖ_mpr s24 s25 s29 (¬ᵖ_intro s21 (λ x1. x (≡ᵖ_elim {0} State State-coded State-open_case-con
+  State-open_case-con x1))) in
+  (λ x1. record { out = ↔ᵖ_mp s22 s23 s39 x1.out }, λ x1. record { out = ↔ᵖ_mpr s22 s23 s39 x1.out })))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Liable rabbi_yochanan_b_napacha (h i)) (Liable rabbi_shimon_b_lakish
+  (h i))) (◌≡◌ {0} {A = State} (h i) State-open_case-con → ⊥)) (λ x x1. ¬ᵖ_elim s30 (↔ᵖ_mp s33
+  s34 s38 (↔ᵖ_intro s31 s32 (λ x2. (x.0 (record { out = x2 })).out) (λ x2. (x.1 (record { out = x2 })).out)))
+  (≡ᵖ_intro {0} State State-prevented-con State-open_case-con x1), λ x.
+  let s39 = ↔ᵖ_mpr s33 s34 s38 (¬ᵖ_intro s30 (λ x1. x (≡ᵖ_elim {0} State State-coded State-prevented-con
+  State-open_case-con x1))) in
+  (λ x1. record { out = ↔ᵖ_mp s31 s32 s39 x1.out }, λ x1. record { out = ↔ᵖ_mpr s31 s32 s39 x1.out })))
+  (λ _. s)

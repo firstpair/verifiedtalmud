@@ -1,0 +1,490 @@
+from ml.Base.Cases use or_rec
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_elazar_b_pedat, rabbi_yochanan_b_napacha, rabbi_yonah, rabbi_yose_b_chanina
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Stage : Type 0 where
+  Stage-sworn-con : Stage
+  Stage-undertaken-con : Stage
+  Stage-paid-con : Stage
+
+abbrev pub Stage-vcode : Stage → V⁰ {0}
+Stage-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Stage-sworn-con ↦ ind_tag {0} 0 (ind_nil {0}) | Stage-undertaken-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Stage-paid-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Stage-vinj : (x : Stage) → (x1 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x) (Stage-vcode
+    x1)) → Id {0} Stage x x1
+Stage-vinj = λ x. elim x as (λ x1. (x2 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x1) (Stage-vcode
+  x2)) → Id {0} Stage x1 x2) [ Stage-sworn-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Stage-vcode Stage-sworn-con) (Stage-vcode x2)) → Id {0} Stage Stage-sworn-con x2) [ Stage-sworn-con ↦ λ _. same_refl {0}
+  Stage Stage-sworn-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Stage-undertaken-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode Stage-undertaken-con) (Stage-vcode x2)) → Id {0} Stage Stage-undertaken-con
+  x2) [ Stage-undertaken-con ↦ λ _. same_refl {0} Stage Stage-undertaken-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | Stage-paid-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode Stage-paid-con)
+  (Stage-vcode x2)) → Id {0} Stage Stage-paid-con x2) [ Stage-paid-con ↦ λ _. same_refl {0} Stage Stage-paid-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Stage-coded : Coded {0} Stage
+Stage-coded = record { code = Stage-vcode; inj = Stage-vinj }
+
+abbrev pub AsPaidᵖ : (p : Person) (s : Stage) → Ω
+AsPaidᵖ p s = Orᵖ (Eqᵖ {0} Stage s Stage-paid-con) (Andᵖ (Eqᵖ {0} Stage s Stage-undertaken-con) (Orᵖ
+  (Eqᵖ {0} Person p rabbi_yochanan_b_napacha) (Orᵖ (Eqᵖ {0} Person p rabbi_elazar_b_pedat) (Eqᵖ {0} Person
+  p rabbi_yose_b_chanina))))
+
+pub record AsPaid (p : Person) (s : Stage) : Type 0 where
+  pub out : El (AsPaidᵖ p s)
+
+abbrev pub Receivesᵖ : (source view : Person) (s : Stage) → Ω
+Receivesᵖ source view s = Andᵖ (Eqᵖ {0} Person source rabbi_yonah) (AsPaidᵖ view s)
+
+pub record Receives (source view : Person) (s : Stage) : Type 0 where
+  pub out : El (Receivesᵖ source view s)
+
+abbrev pub Stage-cases_on {ℓu} : {motive : Stage → Type ℓu} (t : Stage) (sworn : motive Stage-sworn-con) (undertaken : motive
+    Stage-undertaken-con) (paid : motive Stage-paid-con) → motive t
+Stage-cases_on {motive} t sworn undertaken paid = elim t as (λ t1. motive t1) [ Stage-sworn-con ↦ sworn | Stage-undertaken-con ↦ undertaken
+  | Stage-paid-con ↦ paid ]
+
+abbrev pub Stage-ctor_idx : (x : Stage) → ℕ
+Stage-ctor_idx x = elim x as (λ _. ℕ) [ Stage-sworn-con ↦ 0 | Stage-undertaken-con ↦ 1 | Stage-paid-con ↦ 2 ]
+
+abbrev pub Stage-of_nat : (x : ℕ) → Stage
+Stage-of_nat x = elim (Nat-ble x 0) as (λ _. Stage) [ false ↦ elim (Nat-ble x 1) as (λ _. Stage) [ false ↦ Stage-paid-con
+  | true ↦ Stage-undertaken-con ] | true ↦ Stage-sworn-con ]
+
+abbrev pub Stage-of_nat_ctor_idx : (x : Stage) → ◌≡◌ {0} {A = Stage} (Stage-of_nat (Stage-ctor_idx x)) x
+Stage-of_nat_ctor_idx = λ x. Stage-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Stage} (Stage-of_nat (Stage-ctor_idx
+  x1)) x1} x (λ _. Stage-sworn-con) (λ _. Stage-undertaken-con) (λ _. Stage-paid-con)
+
+abbrev pub inst_decidable_eq_stage-proof_2 : (x : Stage) →
+    let s1 : ℕ = Stage-ctor_idx x in
+    (y : Stage) → (h : ◌≡◌ {0} {A = ℕ} s1 (Stage-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Stage} x
+    y → El Falseᵖ
+inst_decidable_eq_stage-proof_2 = λ x.
+  let s1 : ℕ = Stage-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Stage-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_stage : DecidableEq {0} Stage
+inst_decidable_eq_stage = λ x y.
+  let s1 : ℕ = Stage-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Stage x y in
+  let s3 : ℕ = Stage-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Stage = Stage-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Stage x (Stage-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Stage (Stage-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Stage (Stage-of_nat s1) s5 (λ i. Stage-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_stage-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Stage Stage-coded x y h1))))
+
+pub concurrence : (s : Stage) → (◌↔◌ {0, 0} (Receives rabbi_yonah rabbi_yochanan_b_napacha s) (Receives
+    rabbi_yonah rabbi_elazar_b_pedat s)) × ◌↔◌ {0, 0} (Receives rabbi_yonah rabbi_yochanan_b_napacha s) (Receives
+    rabbi_yonah rabbi_yose_b_chanina s)
+concurrence s =
+  let s2 : Ω = Eqᵖ {0} Person rabbi_yonah rabbi_yonah in
+  let s3 : Ω = AsPaidᵖ rabbi_elazar_b_pedat s in
+  let s4 = ◌≡◌ {0} {A = Person} rabbi_yonah rabbi_yonah in
+  let s5 = s4 × AsPaid rabbi_yochanan_b_napacha s in
+  let s6 = (◌↔◌ {0, 0} s5 (s4 × AsPaid rabbi_elazar_b_pedat s)) × ◌↔◌ {0, 0} s5 (s4 × AsPaid rabbi_yose_b_chanina
+  s) in
+  let s7 : Ω = AsPaidᵖ rabbi_elazar_b_pedat Stage-sworn-con in
+  let s8 : Ω = AsPaidᵖ rabbi_yochanan_b_napacha Stage-sworn-con in
+  let s9 : Ω = Andᵖ s2 s8 in
+  let s10 : Ω = Andᵖ s2 s7 in
+  let s11 : Ω = Iffᵖ s9 s10 in
+  let s12 : Ω = AsPaidᵖ rabbi_yose_b_chanina Stage-sworn-con in
+  let s13 : Ω = Andᵖ s2 s12 in
+  let s14 : Ω = Iffᵖ s9 s13 in
+  let s15 : Ω = Andᵖ s11 s14 in
+  let s16 : Decidable s2 = inst_decidable_eq_person rabbi_yonah rabbi_yonah in
+  let s17 : Ω = Eqᵖ {0} Stage Stage-sworn-con Stage-paid-con in
+  let s18 : Ω = Eqᵖ {0} Stage Stage-sworn-con Stage-undertaken-con in
+  let s19 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s20 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_elazar_b_pedat in
+  let s21 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yose_b_chanina in
+  let s22 : Ω = Orᵖ s20 s21 in
+  let s23 : Ω = Orᵖ s19 s22 in
+  let s24 : Decidable s17 = inst_decidable_eq_stage Stage-sworn-con Stage-paid-con in
+  let s25 : Decidable s18 = inst_decidable_eq_stage Stage-sworn-con Stage-undertaken-con in
+  let s26 : Decidable s19 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s27 : Decidable s20 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_elazar_b_pedat in
+  let s28 : Decidable s21 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_yose_b_chanina in
+  let s29 : Decidable s23 = inst_decidable_or {p = s19} {q = s22} ⦃dp = s26⦄ ⦃dq = inst_decidable_or {p = s20}
+  {q = s21} ⦃dp = s27⦄ ⦃dq = s28⦄⦄ in
+  let s30 : Decidable s9 = inst_decidable_and {p = s2} {q = s8} ⦃dp = s16⦄ ⦃dq = inst_decidable_or {p = s17}
+  {q = Andᵖ s18 s23} ⦃dp = s24⦄ ⦃dq = inst_decidable_and {p = s18} {q = s23} ⦃dp = s25⦄ ⦃dq = s29⦄⦄⦄ in
+  let s31 : Ω = Eqᵖ {0} Person rabbi_elazar_b_pedat rabbi_yochanan_b_napacha in
+  let s32 : Ω = Eqᵖ {0} Person rabbi_elazar_b_pedat rabbi_elazar_b_pedat in
+  let s33 : Ω = Eqᵖ {0} Person rabbi_elazar_b_pedat rabbi_yose_b_chanina in
+  let s34 : Ω = Orᵖ s32 s33 in
+  let s35 : Ω = Orᵖ s31 s34 in
+  let s36 : Decidable s31 = inst_decidable_eq_person rabbi_elazar_b_pedat rabbi_yochanan_b_napacha in
+  let s37 : Decidable s32 = inst_decidable_eq_person rabbi_elazar_b_pedat rabbi_elazar_b_pedat in
+  let s38 : Decidable s33 = inst_decidable_eq_person rabbi_elazar_b_pedat rabbi_yose_b_chanina in
+  let s39 : Decidable s35 = inst_decidable_or {p = s31} {q = s34} ⦃dp = s36⦄ ⦃dq = inst_decidable_or {p = s32}
+  {q = s33} ⦃dp = s37⦄ ⦃dq = s38⦄⦄ in
+  let s40 : Ω = Eqᵖ {0} Person rabbi_yose_b_chanina rabbi_yochanan_b_napacha in
+  let s41 : Ω = Eqᵖ {0} Person rabbi_yose_b_chanina rabbi_elazar_b_pedat in
+  let s42 : Ω = Eqᵖ {0} Person rabbi_yose_b_chanina rabbi_yose_b_chanina in
+  let s43 : Ω = Orᵖ s41 s42 in
+  let s44 : Ω = Orᵖ s40 s43 in
+  let s45 : Decidable s40 = inst_decidable_eq_person rabbi_yose_b_chanina rabbi_yochanan_b_napacha in
+  let s46 : Decidable s41 = inst_decidable_eq_person rabbi_yose_b_chanina rabbi_elazar_b_pedat in
+  let s47 : Decidable s42 = inst_decidable_eq_person rabbi_yose_b_chanina rabbi_yose_b_chanina in
+  let s48 : Decidable s44 = inst_decidable_or {p = s40} {q = s43} ⦃dp = s45⦄ ⦃dq = inst_decidable_or {p = s41}
+  {q = s42} ⦃dp = s46⦄ ⦃dq = s47⦄⦄ in
+  let s49 = Eq-refl {0} {α = Bool} in
+  let s50 : Bool = s16.decide in
+  let s51 : Bool = s24.decide in
+  let s52 : Bool = s25.decide in
+  let s53 : Bool = Bool-or s26.decide (Bool-or s27.decide s28.decide) in
+  let s54 : Bool = Bool-and s50 (Bool-or s51 (Bool-and s52 s53)) in
+  let s55 : Bool = Bool-or s36.decide (Bool-or s37.decide s38.decide) in
+  let s56 : Bool = Bool-or s45.decide (Bool-or s46.decide s47.decide) in
+  let s57 : El s15 = of_decide-eq_true s15 (inst_decidable_and {p = s11} {q = s14} ⦃dp = inst_decidable_iff {p = s9}
+  {q = s10} ⦃dp = s30⦄ ⦃dq = inst_decidable_and {p = s2} {q = s7} ⦃dp = s16⦄ ⦃dq = inst_decidable_or
+  {p = s17} {q = Andᵖ s18 s35} ⦃dp = s24⦄ ⦃dq = inst_decidable_and {p = s18} {q = s35} ⦃dp = s25⦄ ⦃dq = s39⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_iff {p = s9} {q = s13} ⦃dp = s30⦄ ⦃dq = inst_decidable_and {p = s2} {q = s12} ⦃dp = s16⦄
+  ⦃dq = inst_decidable_or {p = s17} {q = Andᵖ s18 s44} ⦃dp = s24⦄ ⦃dq = inst_decidable_and {p = s18} {q = s44}
+  ⦃dp = s25⦄ ⦃dq = s48⦄⦄⦄⦄⦄) (s49 (Bool-and (Bool-beq s54 (Bool-and s50 (Bool-or s51 (Bool-and s52
+  s55)))) (Bool-beq s54 (Bool-and s50 (Bool-or s51 (Bool-and s52 s56)))))) in
+  let s58 = ∧ᵖ_left s11 s14 s57 in
+  let s59 = ∧ᵖ_right s11 s14 s57 in
+  let s60 : Ω = AsPaidᵖ rabbi_elazar_b_pedat Stage-undertaken-con in
+  let s61 : Ω = AsPaidᵖ rabbi_yochanan_b_napacha Stage-undertaken-con in
+  let s62 : Ω = Andᵖ s2 s61 in
+  let s63 : Ω = Andᵖ s2 s60 in
+  let s64 : Ω = Iffᵖ s62 s63 in
+  let s65 : Ω = AsPaidᵖ rabbi_yose_b_chanina Stage-undertaken-con in
+  let s66 : Ω = Andᵖ s2 s65 in
+  let s67 : Ω = Iffᵖ s62 s66 in
+  let s68 : Ω = Andᵖ s64 s67 in
+  let s69 : Ω = Eqᵖ {0} Stage Stage-undertaken-con Stage-paid-con in
+  let s70 : Ω = Eqᵖ {0} Stage Stage-undertaken-con Stage-undertaken-con in
+  let s71 : Decidable s69 = inst_decidable_eq_stage Stage-undertaken-con Stage-paid-con in
+  let s72 : Decidable s70 = inst_decidable_eq_stage Stage-undertaken-con Stage-undertaken-con in
+  let s73 : Decidable s62 = inst_decidable_and {p = s2} {q = s61} ⦃dp = s16⦄ ⦃dq = inst_decidable_or {p = s69}
+  {q = Andᵖ s70 s23} ⦃dp = s71⦄ ⦃dq = inst_decidable_and {p = s70} {q = s23} ⦃dp = s72⦄ ⦃dq = s29⦄⦄⦄ in
+  let s74 : Bool = s71.decide in
+  let s75 : Bool = s72.decide in
+  let s76 : Bool = Bool-and s50 (Bool-or s74 (Bool-and s75 s53)) in
+  let s77 : El s68 = of_decide-eq_true s68 (inst_decidable_and {p = s64} {q = s67} ⦃dp = inst_decidable_iff {p = s62}
+  {q = s63} ⦃dp = s73⦄ ⦃dq = inst_decidable_and {p = s2} {q = s60} ⦃dp = s16⦄ ⦃dq = inst_decidable_or
+  {p = s69} {q = Andᵖ s70 s35} ⦃dp = s71⦄ ⦃dq = inst_decidable_and {p = s70} {q = s35} ⦃dp = s72⦄ ⦃dq = s39⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_iff {p = s62} {q = s66} ⦃dp = s73⦄ ⦃dq = inst_decidable_and {p = s2} {q = s65} ⦃dp = s16⦄
+  ⦃dq = inst_decidable_or {p = s69} {q = Andᵖ s70 s44} ⦃dp = s71⦄ ⦃dq = inst_decidable_and {p = s70} {q = s44}
+  ⦃dp = s72⦄ ⦃dq = s48⦄⦄⦄⦄⦄) (s49 (Bool-and (Bool-beq s76 (Bool-and s50 (Bool-or s74 (Bool-and s75
+  s55)))) (Bool-beq s76 (Bool-and s50 (Bool-or s74 (Bool-and s75 s56)))))) in
+  let s78 = ∧ᵖ_left s64 s67 s77 in
+  let s79 = ∧ᵖ_right s64 s67 s77 in
+  let s80 : Ω = AsPaidᵖ rabbi_elazar_b_pedat Stage-paid-con in
+  let s81 : Ω = AsPaidᵖ rabbi_yochanan_b_napacha Stage-paid-con in
+  let s82 : Ω = Andᵖ s2 s81 in
+  let s83 : Ω = Andᵖ s2 s80 in
+  let s84 : Ω = Iffᵖ s82 s83 in
+  let s85 : Ω = AsPaidᵖ rabbi_yose_b_chanina Stage-paid-con in
+  let s86 : Ω = Andᵖ s2 s85 in
+  let s87 : Ω = Iffᵖ s82 s86 in
+  let s88 : Ω = Andᵖ s84 s87 in
+  let s89 : Ω = Eqᵖ {0} Stage Stage-paid-con Stage-paid-con in
+  let s90 : Ω = Eqᵖ {0} Stage Stage-paid-con Stage-undertaken-con in
+  let s91 : Decidable s89 = inst_decidable_eq_stage Stage-paid-con Stage-paid-con in
+  let s92 : Decidable s90 = inst_decidable_eq_stage Stage-paid-con Stage-undertaken-con in
+  let s93 : Decidable s82 = inst_decidable_and {p = s2} {q = s81} ⦃dp = s16⦄ ⦃dq = inst_decidable_or {p = s89}
+  {q = Andᵖ s90 s23} ⦃dp = s91⦄ ⦃dq = inst_decidable_and {p = s90} {q = s23} ⦃dp = s92⦄ ⦃dq = s29⦄⦄⦄ in
+  let s94 : Bool = s91.decide in
+  let s95 : Bool = s92.decide in
+  let s96 : Bool = Bool-and s50 (Bool-or s94 (Bool-and s95 s53)) in
+  let s97 : El s88 = of_decide-eq_true s88 (inst_decidable_and {p = s84} {q = s87} ⦃dp = inst_decidable_iff {p = s82}
+  {q = s83} ⦃dp = s93⦄ ⦃dq = inst_decidable_and {p = s2} {q = s80} ⦃dp = s16⦄ ⦃dq = inst_decidable_or
+  {p = s89} {q = Andᵖ s90 s35} ⦃dp = s91⦄ ⦃dq = inst_decidable_and {p = s90} {q = s35} ⦃dp = s92⦄ ⦃dq = s39⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_iff {p = s82} {q = s86} ⦃dp = s93⦄ ⦃dq = inst_decidable_and {p = s2} {q = s85} ⦃dp = s16⦄
+  ⦃dq = inst_decidable_or {p = s89} {q = Andᵖ s90 s44} ⦃dp = s91⦄ ⦃dq = inst_decidable_and {p = s90} {q = s44}
+  ⦃dp = s92⦄ ⦃dq = s48⦄⦄⦄⦄⦄) (s49 (Bool-and (Bool-beq s96 (Bool-and s50 (Bool-or s94 (Bool-and s95
+  s55)))) (Bool-beq s96 (Bool-and s50 (Bool-or s94 (Bool-and s95 s56)))))) in
+  let s98 = ∧ᵖ_left s84 s87 s97 in
+  let s99 = ∧ᵖ_right s84 s87 s97 in
+  let s100 : s6 = Stage-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Stage} s t → s6} s (λ h. coe 1 0 (i.
+  let s101 = s4 × AsPaid rabbi_yochanan_b_napacha (h i) in
+  (◌↔◌ {0, 0} s101 (s4 × AsPaid rabbi_elazar_b_pedat (h i))) × ◌↔◌ {0, 0} s101 (s4 × AsPaid rabbi_yose_b_chanina
+  (h i))) ((λ x.
+  let s101 = ↔ᵖ_mp s9 s10 s58 (∧ᵖ_intro s2 s8 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0) x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s7 s101), record { out = ∧ᵖ_right
+  s2 s7 s101 }), λ x.
+  let s101 = ↔ᵖ_mpr s9 s10 s58 (∧ᵖ_intro s2 s7 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0) x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s8 s101), record { out = ∧ᵖ_right
+  s2 s8 s101 })), (λ x.
+  let s101 = ↔ᵖ_mp s9 s13 s59 (∧ᵖ_intro s2 s8 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0) x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s12 s101), record { out = ∧ᵖ_right
+  s2 s12 s101 }), λ x.
+  let s101 = ↔ᵖ_mpr s9 s13 s59 (∧ᵖ_intro s2 s12 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0) x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s8 s101), record { out = ∧ᵖ_right
+  s2 s8 s101 })))) (λ h. coe 1 0 (i.
+  let s101 = s4 × AsPaid rabbi_yochanan_b_napacha (h i) in
+  (◌↔◌ {0, 0} s101 (s4 × AsPaid rabbi_elazar_b_pedat (h i))) × ◌↔◌ {0, 0} s101 (s4 × AsPaid rabbi_yose_b_chanina
+  (h i))) ((λ x.
+  let s101 = ↔ᵖ_mp s62 s63 s78 (∧ᵖ_intro s2 s61 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0) x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s60 s101), record { out = ∧ᵖ_right
+  s2 s60 s101 }), λ x.
+  let s101 = ↔ᵖ_mpr s62 s63 s78 (∧ᵖ_intro s2 s60 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0) x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s61 s101), record { out = ∧ᵖ_right
+  s2 s61 s101 })), (λ x.
+  let s101 = ↔ᵖ_mp s62 s66 s79 (∧ᵖ_intro s2 s61 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0) x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s65 s101), record { out = ∧ᵖ_right
+  s2 s65 s101 }), λ x.
+  let s101 = ↔ᵖ_mpr s62 s66 s79 (∧ᵖ_intro s2 s65 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0) x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s61 s101), record { out = ∧ᵖ_right
+  s2 s61 s101 })))) (λ h. coe 1 0 (i.
+  let s101 = s4 × AsPaid rabbi_yochanan_b_napacha (h i) in
+  (◌↔◌ {0, 0} s101 (s4 × AsPaid rabbi_elazar_b_pedat (h i))) × ◌↔◌ {0, 0} s101 (s4 × AsPaid rabbi_yose_b_chanina
+  (h i))) ((λ x.
+  let s101 = ↔ᵖ_mp s82 s83 s98 (∧ᵖ_intro s2 s81 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0) x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s80 s101), record { out = ∧ᵖ_right
+  s2 s80 s101 }), λ x.
+  let s101 = ↔ᵖ_mpr s82 s83 s98 (∧ᵖ_intro s2 s80 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0) x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s81 s101), record { out = ∧ᵖ_right
+  s2 s81 s101 })), (λ x.
+  let s101 = ↔ᵖ_mp s82 s86 s99 (∧ᵖ_intro s2 s81 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0) x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s85 s101), record { out = ∧ᵖ_right
+  s2 s85 s101 }), λ x.
+  let s101 = ↔ᵖ_mpr s82 s86 s99 (∧ᵖ_intro s2 s85 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0) x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s81 s101), record { out = ∧ᵖ_right
+  s2 s81 s101 })))) (λ _. s) in
+  let s101 = s100.0 in
+  let s102 : Ω = AsPaidᵖ rabbi_yochanan_b_napacha s in
+  let s103 : Ω = AsPaidᵖ rabbi_yose_b_chanina s in
+  let s104 = s100.1 in
+  ((λ x.
+  let s105 = s101.0 (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s102 x.out), record {
+  out = ∧ᵖ_right s2 s102 x.out }) in
+  record { out = ∧ᵖ_intro s2 s3 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah s105.0) s105.1.out }, λ x.
+  let s105 = s101.1 (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s3 x.out), record {
+  out = ∧ᵖ_right s2 s3 x.out }) in
+  record { out = ∧ᵖ_intro s2 s102 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah s105.0) s105.1.out }), (λ x.
+  let s105 = s104.0 (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s102 x.out), record {
+  out = ∧ᵖ_right s2 s102 x.out }) in
+  record { out = ∧ᵖ_intro s2 s103 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah s105.0) s105.1.out }, λ x.
+  let s105 = s104.1 (≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s2 s103 x.out), record {
+  out = ∧ᵖ_right s2 s103 x.out }) in
+  record { out = ∧ᵖ_intro s2 s102 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah s105.0) s105.1.out }))
+
+pub additional : (s : Stage) → ◌↔◌ {0, 0} ((Receives rabbi_yonah rabbi_yochanan_b_napacha s) × (◌≡◌ {0}
+    {A = Stage} s Stage-paid-con → ⊥)) (◌≡◌ {0} {A = Stage} s Stage-undertaken-con)
+additional s =
+  let s2 = ◌≡◌ {0} {A = Person} rabbi_yonah rabbi_yonah in
+  let s3 = ◌↔◌ {0, 0} ((s2 × AsPaid rabbi_yochanan_b_napacha s) × (◌≡◌ {0} {A = Stage} s Stage-paid-con →
+  ⊥)) (◌≡◌ {0} {A = Stage} s Stage-undertaken-con) in
+  let s4 : Ω = Eqᵖ {0} Person rabbi_yonah rabbi_yonah in
+  let s5 : Ω = AsPaidᵖ rabbi_yochanan_b_napacha Stage-sworn-con in
+  let s6 : Ω = Andᵖ s4 s5 in
+  let s7 = ◌≢ᵖ◌ {0} {A = Stage} in
+  let s8 : Ω = s7 Stage-sworn-con Stage-paid-con in
+  let s9 : Ω = Andᵖ s6 s8 in
+  let s10 : Ω = Eqᵖ {0} Stage Stage-sworn-con Stage-undertaken-con in
+  let s11 : Ω = Iffᵖ s9 s10 in
+  let s12 : Decidable s4 = inst_decidable_eq_person rabbi_yonah rabbi_yonah in
+  let s13 : Ω = Eqᵖ {0} Stage Stage-sworn-con Stage-paid-con in
+  let s14 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s15 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_elazar_b_pedat in
+  let s16 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yose_b_chanina in
+  let s17 : Ω = Orᵖ s15 s16 in
+  let s18 : Ω = Orᵖ s14 s17 in
+  let s19 : Decidable s13 = inst_decidable_eq_stage Stage-sworn-con Stage-paid-con in
+  let s20 : Decidable s10 = inst_decidable_eq_stage Stage-sworn-con Stage-undertaken-con in
+  let s21 : Decidable s14 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s22 : Decidable s15 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_elazar_b_pedat in
+  let s23 : Decidable s16 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_yose_b_chanina in
+  let s24 : Decidable s18 = inst_decidable_or {p = s14} {q = s17} ⦃dp = s21⦄ ⦃dq = inst_decidable_or {p = s15}
+  {q = s16} ⦃dp = s22⦄ ⦃dq = s23⦄⦄ in
+  let s25 = Eq-refl {0} {α = Bool} in
+  let s26 : Bool = s12.decide in
+  let s27 : Bool = s19.decide in
+  let s28 : Bool = s20.decide in
+  let s29 : Bool = Bool-or s21.decide (Bool-or s22.decide s23.decide) in
+  let s30 : El s11 = of_decide-eq_true s11 (inst_decidable_iff {p = s9} {q = s10} ⦃dp = inst_decidable_and {p = s6}
+  {q = s8} ⦃dp = inst_decidable_and {p = s4} {q = s5} ⦃dp = s12⦄ ⦃dq = inst_decidable_or {p = s13} {q = Andᵖ
+  s10 s18} ⦃dp = s19⦄ ⦃dq = inst_decidable_and {p = s10} {q = s18} ⦃dp = s20⦄ ⦃dq = s24⦄⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s13} ⦃dp = s19⦄⦄⦄ ⦃dq = s20⦄) (s25 (Bool-beq (Bool-and (Bool-and s26
+  (Bool-or s27 (Bool-and s28 s29))) (Bool-not s27)) s28)) in
+  let s31 : Ω = AsPaidᵖ rabbi_yochanan_b_napacha Stage-undertaken-con in
+  let s32 : Ω = Andᵖ s4 s31 in
+  let s33 : Ω = s7 Stage-undertaken-con Stage-paid-con in
+  let s34 : Ω = Andᵖ s32 s33 in
+  let s35 : Ω = Eqᵖ {0} Stage Stage-undertaken-con Stage-undertaken-con in
+  let s36 : Ω = Iffᵖ s34 s35 in
+  let s37 : Ω = Eqᵖ {0} Stage Stage-undertaken-con Stage-paid-con in
+  let s38 : Decidable s37 = inst_decidable_eq_stage Stage-undertaken-con Stage-paid-con in
+  let s39 : Decidable s35 = inst_decidable_eq_stage Stage-undertaken-con Stage-undertaken-con in
+  let s40 : Bool = s38.decide in
+  let s41 : Bool = s39.decide in
+  let s42 : El s36 = of_decide-eq_true s36 (inst_decidable_iff {p = s34} {q = s35} ⦃dp = inst_decidable_and {p = s32}
+  {q = s33} ⦃dp = inst_decidable_and {p = s4} {q = s31} ⦃dp = s12⦄ ⦃dq = inst_decidable_or {p = s37} {q = Andᵖ
+  s35 s18} ⦃dp = s38⦄ ⦃dq = inst_decidable_and {p = s35} {q = s18} ⦃dp = s39⦄ ⦃dq = s24⦄⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s37} ⦃dp = s38⦄⦄⦄ ⦃dq = s39⦄) (s25 (Bool-beq (Bool-and (Bool-and s26
+  (Bool-or s40 (Bool-and s41 s29))) (Bool-not s40)) s41)) in
+  let s43 : Ω = AsPaidᵖ rabbi_yochanan_b_napacha Stage-paid-con in
+  let s44 : Ω = Andᵖ s4 s43 in
+  let s45 : Ω = s7 Stage-paid-con Stage-paid-con in
+  let s46 : Ω = Andᵖ s44 s45 in
+  let s47 : Ω = Eqᵖ {0} Stage Stage-paid-con Stage-undertaken-con in
+  let s48 : Ω = Iffᵖ s46 s47 in
+  let s49 : Ω = Eqᵖ {0} Stage Stage-paid-con Stage-paid-con in
+  let s50 : Decidable s49 = inst_decidable_eq_stage Stage-paid-con Stage-paid-con in
+  let s51 : Decidable s47 = inst_decidable_eq_stage Stage-paid-con Stage-undertaken-con in
+  let s52 : Bool = s50.decide in
+  let s53 : Bool = s51.decide in
+  let s54 : El s48 = of_decide-eq_true s48 (inst_decidable_iff {p = s46} {q = s47} ⦃dp = inst_decidable_and {p = s44}
+  {q = s45} ⦃dp = inst_decidable_and {p = s4} {q = s43} ⦃dp = s12⦄ ⦃dq = inst_decidable_or {p = s49} {q = Andᵖ
+  s47 s18} ⦃dp = s50⦄ ⦃dq = inst_decidable_and {p = s47} {q = s18} ⦃dp = s51⦄ ⦃dq = s24⦄⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s49} ⦃dp = s50⦄⦄⦄ ⦃dq = s51⦄) (s25 (Bool-beq (Bool-and (Bool-and s26
+  (Bool-or s52 (Bool-and s53 s29))) (Bool-not s52)) s53)) in
+  let s55 : s3 = Stage-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Stage} s t → s3} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((s2 × AsPaid rabbi_yochanan_b_napacha (h i)) × (◌≡◌ {0} {A = Stage} (h i) Stage-paid-con → ⊥)) (◌≡◌ {0}
+  {A = Stage} (h i) Stage-undertaken-con)) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-sworn-con Stage-undertaken-con
+  (↔ᵖ_mp s9 s10 s30 (∧ᵖ_intro s6 s8 (∧ᵖ_intro s4 s5 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah
+  x.0.0) x.0.1.out) (¬ᵖ_intro s13 (λ x1. x.1 (≡ᵖ_elim {0} Stage Stage-coded Stage-sworn-con Stage-paid-con
+  x1))))), λ x.
+  let s56 = ↔ᵖ_mpr s9 s10 s30 (≡ᵖ_intro {0} Stage Stage-sworn-con Stage-undertaken-con x) in
+  let s57 = ∧ᵖ_left s6 s8 s56 in
+  ((≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s4 s5 s57), record { out = ∧ᵖ_right
+  s4 s5 s57 }), λ x1. ¬ᵖ_elim s13 (∧ᵖ_right s6 s8 s56) (≡ᵖ_intro {0} Stage Stage-sworn-con Stage-paid-con
+  x1)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((s2 × AsPaid rabbi_yochanan_b_napacha (h i)) × (◌≡◌ {0} {A = Stage}
+  (h i) Stage-paid-con → ⊥)) (◌≡◌ {0} {A = Stage} (h i) Stage-undertaken-con)) (λ x. ≡ᵖ_elim {0}
+  Stage Stage-coded Stage-undertaken-con Stage-undertaken-con (↔ᵖ_mp s34 s35 s42 (∧ᵖ_intro s32 s33 (∧ᵖ_intro
+  s4 s31 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0.0) x.0.1.out) (¬ᵖ_intro s37 (λ x1. x.1 (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-undertaken-con Stage-paid-con x1))))), λ x.
+  let s56 = ↔ᵖ_mpr s34 s35 s42 (≡ᵖ_intro {0} Stage Stage-undertaken-con Stage-undertaken-con x) in
+  let s57 = ∧ᵖ_left s32 s33 s56 in
+  ((≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s4 s31 s57), record { out = ∧ᵖ_right
+  s4 s31 s57 }), λ x1. ¬ᵖ_elim s37 (∧ᵖ_right s32 s33 s56) (≡ᵖ_intro {0} Stage Stage-undertaken-con Stage-paid-con
+  x1)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((s2 × AsPaid rabbi_yochanan_b_napacha (h i)) × (◌≡◌ {0} {A = Stage}
+  (h i) Stage-paid-con → ⊥)) (◌≡◌ {0} {A = Stage} (h i) Stage-undertaken-con)) (λ x. ≡ᵖ_elim {0}
+  Stage Stage-coded Stage-paid-con Stage-undertaken-con (↔ᵖ_mp s46 s47 s54 (∧ᵖ_intro s44 s45 (∧ᵖ_intro
+  s4 s43 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah x.0.0) x.0.1.out) (¬ᵖ_intro s49 (λ x1. x.1 (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-paid-con Stage-paid-con x1))))), λ x.
+  let s56 = ↔ᵖ_mpr s46 s47 s54 (≡ᵖ_intro {0} Stage Stage-paid-con Stage-undertaken-con x) in
+  let s57 = ∧ᵖ_left s44 s45 s56 in
+  ((≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s4 s43 s57), record { out = ∧ᵖ_right
+  s4 s43 s57 }), λ x1. ¬ᵖ_elim s49 (∧ᵖ_right s44 s45 s56) (≡ᵖ_intro {0} Stage Stage-paid-con Stage-paid-con
+  x1)))) (λ _. s) in
+  let s56 : Ω = AsPaidᵖ rabbi_yochanan_b_napacha s in
+  (λ x. s55.0 ((≡ᵖ_elim {0} Person Person-coded rabbi_yonah rabbi_yonah (∧ᵖ_left s4 s56 x.0.out), record {
+  out = ∧ᵖ_right s4 s56 x.0.out }), x.1), λ x.
+  let s57 = s55.1 x in
+  let s58 = s57.0 in
+  (record { out = ∧ᵖ_intro s4 s56 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah s58.0) s58.1.out }, s57.1))
+
+pub follows : (p : Person) (h : ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} p rabbi_yochanan_b_napacha) (◌∨₁◌ {0, 0}
+    (◌≡◌ {0} {A = Person} p rabbi_elazar_b_pedat) (◌≡◌ {0} {A = Person} p rabbi_yose_b_chanina))) →
+    (Receives rabbi_yonah p Stage-undertaken-con) × (Receives rabbi_yonah p Stage-sworn-con → ⊥)
+follows p h =
+  let s1 = ◌≡◌ {0} {A = Person} p rabbi_elazar_b_pedat in
+  let s2 = ◌≡◌ {0} {A = Person} p rabbi_yose_b_chanina in
+  let s3 = (Receives rabbi_yonah p Stage-undertaken-con) × (Receives rabbi_yonah p Stage-sworn-con → ⊥) in
+  let s4 : Ω = Receivesᵖ rabbi_yonah p Stage-undertaken-con in
+  let s5 : Ω = Receivesᵖ rabbi_yonah p Stage-sworn-con in
+  let s6 : Ω = Notᵖ s5 in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_yonah rabbi_yonah in
+  let s8 : Ω = AsPaidᵖ rabbi_yochanan_b_napacha Stage-undertaken-con in
+  let s9 : Ω = Andᵖ s7 s8 in
+  let s10 : Ω = AsPaidᵖ rabbi_yochanan_b_napacha Stage-sworn-con in
+  let s11 : Ω = Andᵖ s7 s10 in
+  let s12 : Ω = Notᵖ s11 in
+  let s13 : Decidable s7 = inst_decidable_eq_person rabbi_yonah rabbi_yonah in
+  let s14 : Ω = Eqᵖ {0} Stage Stage-undertaken-con Stage-paid-con in
+  let s15 : Ω = Eqᵖ {0} Stage Stage-undertaken-con Stage-undertaken-con in
+  let s16 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s17 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_elazar_b_pedat in
+  let s18 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yose_b_chanina in
+  let s19 : Ω = Orᵖ s17 s18 in
+  let s20 : Ω = Orᵖ s16 s19 in
+  let s21 : Decidable s14 = inst_decidable_eq_stage Stage-undertaken-con Stage-paid-con in
+  let s22 : Decidable s15 = inst_decidable_eq_stage Stage-undertaken-con Stage-undertaken-con in
+  let s23 : Decidable s16 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s24 : Decidable s17 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_elazar_b_pedat in
+  let s25 : Decidable s18 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_yose_b_chanina in
+  let s26 : Decidable s20 = inst_decidable_or {p = s16} {q = s19} ⦃dp = s23⦄ ⦃dq = inst_decidable_or {p = s17}
+  {q = s18} ⦃dp = s24⦄ ⦃dq = s25⦄⦄ in
+  let s27 : Ω = Eqᵖ {0} Stage Stage-sworn-con Stage-paid-con in
+  let s28 : Ω = Eqᵖ {0} Stage Stage-sworn-con Stage-undertaken-con in
+  let s29 : Decidable s27 = inst_decidable_eq_stage Stage-sworn-con Stage-paid-con in
+  let s30 : Decidable s28 = inst_decidable_eq_stage Stage-sworn-con Stage-undertaken-con in
+  let s31 = Eq-refl {0} {α = Bool} in
+  let s32 : Bool = s13.decide in
+  let s33 : Bool = s21.decide in
+  let s34 : Bool = s22.decide in
+  let s35 : Bool = Bool-or s23.decide (Bool-or s24.decide s25.decide) in
+  let s36 : Bool = s29.decide in
+  let s37 : Bool = s30.decide in
+  let s38 : Ω = AsPaidᵖ rabbi_elazar_b_pedat Stage-undertaken-con in
+  let s39 : Ω = Andᵖ s7 s38 in
+  let s40 : Ω = AsPaidᵖ rabbi_elazar_b_pedat Stage-sworn-con in
+  let s41 : Ω = Andᵖ s7 s40 in
+  let s42 : Ω = Notᵖ s41 in
+  let s43 : Ω = Eqᵖ {0} Person rabbi_elazar_b_pedat rabbi_yochanan_b_napacha in
+  let s44 : Ω = Eqᵖ {0} Person rabbi_elazar_b_pedat rabbi_elazar_b_pedat in
+  let s45 : Ω = Eqᵖ {0} Person rabbi_elazar_b_pedat rabbi_yose_b_chanina in
+  let s46 : Ω = Orᵖ s44 s45 in
+  let s47 : Ω = Orᵖ s43 s46 in
+  let s48 : Decidable s43 = inst_decidable_eq_person rabbi_elazar_b_pedat rabbi_yochanan_b_napacha in
+  let s49 : Decidable s44 = inst_decidable_eq_person rabbi_elazar_b_pedat rabbi_elazar_b_pedat in
+  let s50 : Decidable s45 = inst_decidable_eq_person rabbi_elazar_b_pedat rabbi_yose_b_chanina in
+  let s51 : Decidable s47 = inst_decidable_or {p = s43} {q = s46} ⦃dp = s48⦄ ⦃dq = inst_decidable_or {p = s44}
+  {q = s45} ⦃dp = s49⦄ ⦃dq = s50⦄⦄ in
+  let s52 : Bool = Bool-or s48.decide (Bool-or s49.decide s50.decide) in
+  let s53 : Ω = AsPaidᵖ rabbi_yose_b_chanina Stage-undertaken-con in
+  let s54 : Ω = Andᵖ s7 s53 in
+  let s55 : Ω = AsPaidᵖ rabbi_yose_b_chanina Stage-sworn-con in
+  let s56 : Ω = Andᵖ s7 s55 in
+  let s57 : Ω = Notᵖ s56 in
+  let s58 : Ω = Eqᵖ {0} Person rabbi_yose_b_chanina rabbi_yochanan_b_napacha in
+  let s59 : Ω = Eqᵖ {0} Person rabbi_yose_b_chanina rabbi_elazar_b_pedat in
+  let s60 : Ω = Eqᵖ {0} Person rabbi_yose_b_chanina rabbi_yose_b_chanina in
+  let s61 : Ω = Orᵖ s59 s60 in
+  let s62 : Ω = Orᵖ s58 s61 in
+  let s63 : Decidable s58 = inst_decidable_eq_person rabbi_yose_b_chanina rabbi_yochanan_b_napacha in
+  let s64 : Decidable s59 = inst_decidable_eq_person rabbi_yose_b_chanina rabbi_elazar_b_pedat in
+  let s65 : Decidable s60 = inst_decidable_eq_person rabbi_yose_b_chanina rabbi_yose_b_chanina in
+  let s66 : Decidable s62 = inst_decidable_or {p = s58} {q = s61} ⦃dp = s63⦄ ⦃dq = inst_decidable_or {p = s59}
+  {q = s60} ⦃dp = s64⦄ ⦃dq = s65⦄⦄ in
+  let s67 : Bool = Bool-or s63.decide (Bool-or s64.decide s65.decide) in
+  or_rec {0, 0, 0} (◌≡◌ {0} {A = Person} p rabbi_yochanan_b_napacha) (◌∨₁◌ {0, 0} s1 s2) s3 (λ x _ _. x)
+  h (λ h1.
+  let s68 = coe 1 0 (i. El (Andᵖ (Andᵖ s7 (AsPaidᵖ (h1 i) Stage-undertaken-con)) (Notᵖ (Andᵖ s7 (AsPaidᵖ
+  (h1 i) Stage-sworn-con))))) (of_decide-eq_true (Andᵖ s9 s12) (inst_decidable_and {p = s9} {q = s12} ⦃dp = inst_decidable_and
+  {p = s7} {q = s8} ⦃dp = s13⦄ ⦃dq = inst_decidable_or {p = s14} {q = Andᵖ s15 s20} ⦃dp = s21⦄ ⦃dq = inst_decidable_and
+  {p = s15} {q = s20} ⦃dp = s22⦄ ⦃dq = s26⦄⦄⦄⦄ ⦃dq = inst_decidable_not {p = s11} ⦃dp = inst_decidable_and
+  {p = s7} {q = s10} ⦃dp = s13⦄ ⦃dq = inst_decidable_or {p = s27} {q = Andᵖ s28 s20} ⦃dp = s29⦄ ⦃dq = inst_decidable_and
+  {p = s28} {q = s20} ⦃dp = s30⦄ ⦃dq = s26⦄⦄⦄⦄⦄) (s31 (Bool-and (Bool-and s32 (Bool-or s33 (Bool-and
+  s34 s35))) (Bool-not (Bool-and s32 (Bool-or s36 (Bool-and s37 s35))))))) in
+  (record { out = ∧ᵖ_left s4 s6 s68 }, λ x. ¬ᵖ_elim s5 (∧ᵖ_right s4 s6 s68) x.out)) (λ h1. or_rec {0, 0, 0}
+  s1 s2 s3 (λ x _ _. x) h1 (λ h2.
+  let s68 = coe 1 0 (i. El (Andᵖ (Andᵖ s7 (AsPaidᵖ (h2 i) Stage-undertaken-con)) (Notᵖ (Andᵖ s7 (AsPaidᵖ
+  (h2 i) Stage-sworn-con))))) (of_decide-eq_true (Andᵖ s39 s42) (inst_decidable_and {p = s39} {q = s42} ⦃dp = inst_decidable_and
+  {p = s7} {q = s38} ⦃dp = s13⦄ ⦃dq = inst_decidable_or {p = s14} {q = Andᵖ s15 s47} ⦃dp = s21⦄ ⦃dq = inst_decidable_and
+  {p = s15} {q = s47} ⦃dp = s22⦄ ⦃dq = s51⦄⦄⦄⦄ ⦃dq = inst_decidable_not {p = s41} ⦃dp = inst_decidable_and
+  {p = s7} {q = s40} ⦃dp = s13⦄ ⦃dq = inst_decidable_or {p = s27} {q = Andᵖ s28 s47} ⦃dp = s29⦄ ⦃dq = inst_decidable_and
+  {p = s28} {q = s47} ⦃dp = s30⦄ ⦃dq = s51⦄⦄⦄⦄⦄) (s31 (Bool-and (Bool-and s32 (Bool-or s33 (Bool-and
+  s34 s52))) (Bool-not (Bool-and s32 (Bool-or s36 (Bool-and s37 s52))))))) in
+  (record { out = ∧ᵖ_left s4 s6 s68 }, λ x. ¬ᵖ_elim s5 (∧ᵖ_right s4 s6 s68) x.out)) (λ h2.
+  let s68 = coe 1 0 (i. El (Andᵖ (Andᵖ s7 (AsPaidᵖ (h2 i) Stage-undertaken-con)) (Notᵖ (Andᵖ s7 (AsPaidᵖ
+  (h2 i) Stage-sworn-con))))) (of_decide-eq_true (Andᵖ s54 s57) (inst_decidable_and {p = s54} {q = s57} ⦃dp = inst_decidable_and
+  {p = s7} {q = s53} ⦃dp = s13⦄ ⦃dq = inst_decidable_or {p = s14} {q = Andᵖ s15 s62} ⦃dp = s21⦄ ⦃dq = inst_decidable_and
+  {p = s15} {q = s62} ⦃dp = s22⦄ ⦃dq = s66⦄⦄⦄⦄ ⦃dq = inst_decidable_not {p = s56} ⦃dp = inst_decidable_and
+  {p = s7} {q = s55} ⦃dp = s13⦄ ⦃dq = inst_decidable_or {p = s27} {q = Andᵖ s28 s62} ⦃dp = s29⦄ ⦃dq = inst_decidable_and
+  {p = s28} {q = s62} ⦃dp = s30⦄ ⦃dq = s66⦄⦄⦄⦄⦄) (s31 (Bool-and (Bool-and s32 (Bool-or s33 (Bool-and
+  s34 s67))) (Bool-not (Bool-and s32 (Bool-or s36 (Bool-and s37 s67))))))) in
+  (record { out = ∧ᵖ_left s4 s6 s68 }, λ x. ¬ᵖ_elim s5 (∧ᵖ_right s4 s6 s68) x.out)))

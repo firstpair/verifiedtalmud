@@ -1,0 +1,986 @@
+from ml.Base.Cases use ex_recᵖ, or_rec, path-prop, void
+from ml.Base.Classes use Membership-mem
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use congr_arg, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Notation use Membership
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∃ᵖ_of
+from ml.Init.Core use mt
+from ml.Init.Data.Char.Basic use Char-inst_inhabited, Char-to_nat
+from ml.Init.Data.List.Basic use List-drop, List-inst_membership, List-take
+from ml.Init.Data.String.Basic use String-of_list_injective
+from ml.Init.GetElem use List-get!internal
+from ml.Init.Prelude use Bool-and, Bool-beq, Char, Char-coded, Char-of_nat, List, List-coded, List-cons-con, List-nil-con, Nat-ne_of_beq-eq_false, Option, Option-coded, Option-ctor_idx, Option-none-con, Option-some-con, String, String-coded, String-of_list, inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_string, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_and, iff_false, iff_self, iff_true, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true
+from ml.VerifiedTalmud.Catalog use rabbi_akiva, rabbi_eliezer_b_hyrcanus, rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person, Person-coded, Person-mk-inj_eq, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Claim : Type 0 where
+  Claim-money-con : Claim
+  Claim-land-con : Claim
+  Claim-fine-con : Claim
+
+abbrev pub Claim-vcode : Claim → V⁰ {0}
+Claim-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Claim-money-con ↦ ind_tag {0} 0 (ind_nil {0}) | Claim-land-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Claim-fine-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Claim-vinj : (x : Claim) → (x1 : Claim) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Claim-vcode x) (Claim-vcode
+    x1)) → Id {0} Claim x x1
+Claim-vinj = λ x. elim x as (λ x1. (x2 : Claim) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Claim-vcode x1) (Claim-vcode
+  x2)) → Id {0} Claim x1 x2) [ Claim-money-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Claim-vcode Claim-money-con) (Claim-vcode x2)) → Id {0} Claim Claim-money-con x2) [ Claim-money-con ↦ λ _. same_refl {0}
+  Claim Claim-money-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Claim-land-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Claim-vcode Claim-land-con) (Claim-vcode x2)) → Id {0} Claim Claim-land-con x2)
+  [ Claim-land-con ↦ λ _. same_refl {0} Claim Claim-land-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Claim-fine-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Claim-vcode Claim-fine-con) (Claim-vcode x2)) → Id {0} Claim
+  Claim-fine-con x2) [ Claim-fine-con ↦ λ _. same_refl {0} Claim Claim-fine-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] ]
+
+abbrev pub Claim-coded : Coded {0} Claim
+Claim-coded = record { code = Claim-vcode; inj = Claim-vinj }
+
+abbrev pub Answerᵖ : (reader : Option {0} Person) (sage : Person) (q : Claim) → Ω
+Answerᵖ reader sage q = Orᵖ (Eqᵖ {0} Claim q Claim-money-con) (Andᵖ (Eqᵖ {0} Person sage rabbi_eliezer_b_hyrcanus)
+  (Orᵖ (Eqᵖ {0} Claim q Claim-fine-con) (Andᵖ (Eqᵖ {0} Claim q Claim-land-con) (Eqᵖ {0} (Option {0} Person)
+  reader Option-none-con))))
+
+pub record Answer (reader : Option {0} Person) (sage : Person) (q : Claim) : Type 0 where
+  pub out : El (Answerᵖ reader sage q)
+
+abbrev pub Claim-cases_on {ℓu} : {motive : Claim → Type ℓu} (t : Claim) (money : motive Claim-money-con) (land : motive
+    Claim-land-con) (fine : motive Claim-fine-con) → motive t
+Claim-cases_on {motive} t money land fine = elim t as (λ t1. motive t1) [ Claim-money-con ↦ money | Claim-land-con ↦ land
+  | Claim-fine-con ↦ fine ]
+
+abbrev pub Claim-ctor_idx : (x : Claim) → ℕ
+Claim-ctor_idx x = elim x as (λ _. ℕ) [ Claim-money-con ↦ 0 | Claim-land-con ↦ 1 | Claim-fine-con ↦ 2 ]
+
+pub change : (q : Claim) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Answer Option-none-con rabbi_eliezer_b_hyrcanus
+    q) (Answer (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus q) → ⊥) (◌≡◌ {0} {A = Claim}
+    q Claim-land-con)
+change q =
+  let s1 = Option {0} Person in
+  let s2 : Ω = Answerᵖ Option-none-con rabbi_eliezer_b_hyrcanus Claim-money-con in
+  let s3 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus Claim-money-con in
+  let s4 : Ω = Iffᵖ s2 s3 in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Eqᵖ {0} Claim Claim-money-con Claim-land-con in
+  let s7 : Ω = Eqᵖ {0} Claim Claim-money-con Claim-money-con in
+  let s8 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_eliezer_b_hyrcanus in
+  let s9 : Ω = Eqᵖ {0} Claim Claim-money-con Claim-fine-con in
+  let s10 : Ω = Eqᵖ {0} s1 Option-none-con Option-none-con in
+  let s11 : Ω = Andᵖ s6 s10 in
+  let s12 : Ω = Orᵖ s9 s11 in
+  let s13 : Ω = Andᵖ s8 s12 in
+  let s14 = eq_self {0} {α = Person} in
+  let s15 = λ (p : Ω). eq_false {p = p} in
+  let s16 = λ (f : Claim → ℕ) (t : Claim) (b : Claim). no_confusion_of_nat {0} {α = Claim} f {a = t} {b = b} in
+  let s17 = eq_self {0} {α = s1} in
+  let s18 : Ω = Eqᵖ {0} s1 (Option-some-con rabbi_yochanan_b_napacha) Option-none-con in
+  let s19 : Ω = Andᵖ s6 s18 in
+  let s20 : Ω = Orᵖ s9 s19 in
+  let s21 : Ω = Andᵖ s8 s20 in
+  let s22 = no_confusion_of_nat {0} {α = s1} (Option-ctor_idx {0} {α = Person}) {a = Option-some-con rabbi_yochanan_b_napacha}
+  {b = Option-none-con} in
+  let s23 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s24 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s25 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (not_true_eq_false i1)) (λ i1. Notᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s4 (iff_self Trueᵖ i2)) (λ i2. Iffᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  (Orᵖ s7 s13) (or_false Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Claim} Claim-money-con i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s13 (and_false Trueᵖ i4)) (λ i4. Andᵖ (s14 rabbi_eliezer_b_hyrcanus i4) ((coe 0 1 (i5. ◌≡◌ {0}
+  {A = Ω} s12 (or_self Falseᵖ i5)) (λ i5. Orᵖ (s15 s9 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx Claim-money-con
+  Claim-fine-con (≡ᵖ_elim {0} Claim Claim-coded Claim-money-con Claim-fine-con h))) i5) ((coe 0 1 (i6. ◌≡◌ {0}
+  {A = Ω} s11 (and_true Falseᵖ i6)) (λ i6. Andᵖ (s15 s6 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx Claim-money-con
+  Claim-land-con (≡ᵖ_elim {0} Claim Claim-coded Claim-money-con Claim-land-con h))) i6) (s17 Option-none-con
+  i6))) i5))) i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s7 s21) (or_false Trueᵖ i3)) (λ i3. Orᵖ
+  (eq_self {0} {α = Claim} Claim-money-con i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s21 (and_false Trueᵖ i4))
+  (λ i4. Andᵖ (s14 rabbi_eliezer_b_hyrcanus i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s20 (or_self Falseᵖ i5))
+  (λ i5. Orᵖ (s15 s9 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx Claim-money-con Claim-fine-con (≡ᵖ_elim {0} Claim
+  Claim-coded Claim-money-con Claim-fine-con h))) i5) ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω} s19 (and_self Falseᵖ
+  i6)) (λ i6. Andᵖ (s15 s6 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx Claim-money-con Claim-land-con (≡ᵖ_elim {0}
+  Claim Claim-coded Claim-money-con Claim-land-con h))) i6) (s15 s18 (λ h. ⊥ᵖ_elim (s22 (≡ᵖ_elim {0} s1
+  s23 (Option-some-con rabbi_yochanan_b_napacha) Option-none-con h))) i6))) i5))) i4))) i3))) i2))) i1))) i) (s15
+  s6 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx Claim-money-con Claim-land-con (≡ᵖ_elim {0} Claim Claim-coded Claim-money-con
+  Claim-land-con h))) i))) s24 in
+  let s26 : Ω = Answerᵖ Option-none-con rabbi_eliezer_b_hyrcanus Claim-land-con in
+  let s27 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus Claim-land-con in
+  let s28 : Ω = Iffᵖ s26 s27 in
+  let s29 : Ω = Notᵖ s28 in
+  let s30 : Ω = Eqᵖ {0} Claim Claim-land-con Claim-land-con in
+  let s31 : Ω = Eqᵖ {0} Claim Claim-land-con Claim-money-con in
+  let s32 : Ω = Eqᵖ {0} Claim Claim-land-con Claim-fine-con in
+  let s33 : Ω = Andᵖ s30 s10 in
+  let s34 : Ω = Orᵖ s32 s33 in
+  let s35 : Ω = Andᵖ s8 s34 in
+  let s36 : Ω = Andᵖ s30 s18 in
+  let s37 : Ω = Orᵖ s32 s36 in
+  let s38 : Ω = Andᵖ s8 s37 in
+  let s39 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s29 (not_false_eq_true i1)) (λ i1. Notᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s28 (not_true_eq_false i2)) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s28 (iff_false
+  Trueᵖ i2)) (λ i2. Iffᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s31 s35) (or_true Falseᵖ i3)) (λ i3. Orᵖ
+  (s15 s31 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx Claim-land-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-land-con Claim-money-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s35 (and_self Trueᵖ i4)) (λ i4. Andᵖ
+  (s14 rabbi_eliezer_b_hyrcanus i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s34 (or_true Falseᵖ i5)) (λ i5. Orᵖ
+  (s15 s32 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx Claim-land-con Claim-fine-con (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-land-con Claim-fine-con h))) i5) ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω} s33 (and_self Trueᵖ i6)) (λ i6. Andᵖ
+  (eq_self {0} {α = Claim} Claim-land-con i6) (s17 Option-none-con i6))) i5))) i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s31 s38) (or_self Falseᵖ i3)) (λ i3. Orᵖ (s15 s31 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx
+  Claim-land-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-land-con Claim-money-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s38 (and_false Trueᵖ i4)) (λ i4. Andᵖ (s14 rabbi_eliezer_b_hyrcanus i4) ((coe 0 1 (i5. ◌≡◌ {0}
+  {A = Ω} s37 (or_self Falseᵖ i5)) (λ i5. Orᵖ (s15 s32 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx Claim-land-con
+  Claim-fine-con (≡ᵖ_elim {0} Claim Claim-coded Claim-land-con Claim-fine-con h))) i5) ((coe 0 1 (i6. ◌≡◌ {0}
+  {A = Ω} s36 (and_false Trueᵖ i6)) (λ i6. Andᵖ (eq_self {0} {α = Claim} Claim-land-con i6) (s15 s18 (λ h. ⊥ᵖ_elim
+  (s22 (≡ᵖ_elim {0} s1 s23 (Option-some-con rabbi_yochanan_b_napacha) Option-none-con h))) i6))) i5))) i4)))
+  i3))) i2)))) i1))) i) (eq_self {0} {α = Claim} Claim-land-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s40 : Ω = Answerᵖ Option-none-con rabbi_eliezer_b_hyrcanus Claim-fine-con in
+  let s41 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus Claim-fine-con in
+  let s42 : Ω = Iffᵖ s40 s41 in
+  let s43 : Ω = Notᵖ s42 in
+  let s44 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-land-con in
+  let s45 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-money-con in
+  let s46 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-fine-con in
+  let s47 : Ω = Andᵖ s44 s10 in
+  let s48 : Ω = Orᵖ s46 s47 in
+  let s49 : Ω = Andᵖ s8 s48 in
+  let s50 : Ω = Andᵖ s44 s18 in
+  let s51 : Ω = Orᵖ s46 s50 in
+  let s52 : Ω = Andᵖ s8 s51 in
+  let s53 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s43 (not_true_eq_false i1)) (λ i1. Notᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s42 (iff_self Trueᵖ i2)) (λ i2. Iffᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  (Orᵖ s45 s49) (or_true Falseᵖ i3)) (λ i3. Orᵖ (s15 s45 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx Claim-fine-con
+  Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s49 (and_self Trueᵖ i4)) (λ i4. Andᵖ (s14 rabbi_eliezer_b_hyrcanus i4) ((coe 0 1 (i5. ◌≡◌ {0}
+  {A = Ω} s48 (or_false Trueᵖ i5)) (λ i5. Orᵖ (eq_self {0} {α = Claim} Claim-fine-con i5) ((coe 0 1 (i6. ◌≡◌ {0}
+  {A = Ω} s47 (and_true Falseᵖ i6)) (λ i6. Andᵖ (s15 s44 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx Claim-fine-con
+  Claim-land-con (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-land-con h))) i6) (s17 Option-none-con
+  i6))) i5))) i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s45 s52) (or_true Falseᵖ i3)) (λ i3. Orᵖ
+  (s15 s45 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx Claim-fine-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-fine-con Claim-money-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s52 (and_self Trueᵖ i4)) (λ i4. Andᵖ
+  (s14 rabbi_eliezer_b_hyrcanus i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s51 (or_false Trueᵖ i5)) (λ i5. Orᵖ
+  (eq_self {0} {α = Claim} Claim-fine-con i5) ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω} s50 (and_self Falseᵖ i6))
+  (λ i6. Andᵖ (s15 s44 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx Claim-fine-con Claim-land-con (≡ᵖ_elim {0}
+  Claim Claim-coded Claim-fine-con Claim-land-con h))) i6) (s15 s18 (λ h. ⊥ᵖ_elim (s22 (≡ᵖ_elim {0} s1
+  s23 (Option-some-con rabbi_yochanan_b_napacha) Option-none-con h))) i6))) i5))) i4))) i3))) i2))) i1))) i) (s15
+  s44 (λ h. ⊥ᵖ_elim (s16 Claim-ctor_idx Claim-fine-con Claim-land-con (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con
+  Claim-land-con h))) i))) s24 in
+  Claim-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Claim} q t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Answer
+  Option-none-con rabbi_eliezer_b_hyrcanus q) (Answer (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus
+  q) → ⊥) (◌≡◌ {0} {A = Claim} q Claim-land-con)} q (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  (Answer Option-none-con rabbi_eliezer_b_hyrcanus (h i)) (Answer (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus
+  (h i)) → ⊥) (◌≡◌ {0} {A = Claim} (h i) Claim-land-con)) (λ x. ≡ᵖ_elim {0} Claim Claim-coded Claim-money-con
+  Claim-land-con (↔ᵖ_mp s5 s6 s25 (¬ᵖ_intro s4 (λ x1. x (λ x2. record { out = ↔ᵖ_mp s2 s3 x1 x2.out },
+  λ x2. record { out = ↔ᵖ_mpr s2 s3 x1 x2.out })))), λ x x1. ¬ᵖ_elim s4 (↔ᵖ_mpr s5 s6 s25 (≡ᵖ_intro {0}
+  Claim Claim-money-con Claim-land-con x)) (↔ᵖ_intro s2 s3 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1
+  (record { out = x2 })).out)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Answer Option-none-con rabbi_eliezer_b_hyrcanus
+  (h i)) (Answer (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus (h i)) → ⊥) (◌≡◌ {0}
+  {A = Claim} (h i) Claim-land-con)) (λ x. ≡ᵖ_elim {0} Claim Claim-coded Claim-land-con Claim-land-con (↔ᵖ_mp
+  s29 s30 s39 (¬ᵖ_intro s28 (λ x1. x (λ x2. record { out = ↔ᵖ_mp s26 s27 x1 x2.out }, λ x2. record { out = ↔ᵖ_mpr
+  s26 s27 x1 x2.out })))), λ x x1. ¬ᵖ_elim s28 (↔ᵖ_mpr s29 s30 s39 (≡ᵖ_intro {0} Claim Claim-land-con
+  Claim-land-con x)) (↔ᵖ_intro s26 s27 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Answer Option-none-con rabbi_eliezer_b_hyrcanus (h i))
+  (Answer (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus (h i)) → ⊥) (◌≡◌ {0} {A = Claim}
+  (h i) Claim-land-con)) (λ x. ≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-land-con (↔ᵖ_mp s43 s44
+  s53 (¬ᵖ_intro s42 (λ x1. x (λ x2. record { out = ↔ᵖ_mp s40 s41 x1 x2.out }, λ x2. record { out = ↔ᵖ_mpr
+  s40 s41 x1 x2.out })))), λ x x1. ¬ᵖ_elim s42 (↔ᵖ_mpr s43 s44 s53 (≡ᵖ_intro {0} Claim Claim-fine-con
+  Claim-land-con x)) (↔ᵖ_intro s40 s41 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))))
+  (λ _. q)
+
+abbrev pub cite0 : List {0} String
+cite0 =
+  let s1 : Char = Char-of_nat 1497 in
+  let s2 : List {0} Char = List-cons-con (Char-of_nat 1489) (List-cons-con s1 (List-cons-con (Char-of_nat 1503)
+  List-nil-con)) in
+  List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1488) (List-cons-con
+  s1 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con s1 (List-cons-con
+  (Char-of_nat 1504) (List-cons-con s1 (List-cons-con s1 (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat
+  1493) List-nil-con)))))))) (List-cons-con (String-of_list s2) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1512) (List-cons-con (Char-of_nat 34) (List-cons-con (Char-of_nat 1488) List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1493) s2)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con
+  (Char-of_nat 34) (List-cons-con (Char-of_nat 1506) List-nil-con)))) List-nil-con)))))
+
+abbrev pub Talmud-LandAndFines-participant : (p : Person) → Bool
+Talmud-LandAndFines-participant p =
+  let s1 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s2 : List {0} Char = List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+  1503) List-nil-con)) in
+  let s3 : String = String-of_list (List-cons-con (Char-of_nat 1493) s2) in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_eliezer_b_hyrcanus) ⦃h = inst_decidable_eq_person p rabbi_eliezer_b_hyrcanus⦄
+  (s1 (List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  2 cite0)) (List-cons-con (String-of_list s2) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512)
+  (List-cons-con (Char-of_nat 34) (List-cons-con (Char-of_nat 1488) List-nil-con)))) (List-cons-con s3 List-nil-con)))).decide
+  (ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_akiva) ⦃h = inst_decidable_eq_person p rabbi_akiva⦄ (s1 (List-take {0}
+  {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 4 cite0)) (List-cons-con
+  s3 (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 34) (List-cons-con
+  (Char-of_nat 1506) List-nil-con)))) List-nil-con))).decide false)
+
+abbrev pub Separatesᵖ : (tests : List {0} Claim) (p r : Option {0} Person) → Ω
+Separatesᵖ tests p r = Existsᵖ {0} Claim (λ q. Andᵖ ((List-inst_membership {0} {α = Claim}).mem tests q)
+  (Notᵖ (Iffᵖ (Answerᵖ p rabbi_eliezer_b_hyrcanus q) (Answerᵖ r rabbi_akiva q))))
+
+pub record Separates (tests : List {0} Claim) (p r : Option {0} Person) : Type 0 where
+  pub out : El (Separatesᵖ tests p r)
+
+pub reliable : (tests : List {0} Claim) → ((◌≡◌ {0} {A = Bool} (Talmud-LandAndFines-participant rabbi_eliezer_b_hyrcanus)
+    true) × ◌≡◌ {0} {A = Bool} (Talmud-LandAndFines-participant rabbi_akiva) true) × ◌↔◌ {0, 0} ((Separates
+    tests Option-none-con Option-none-con) × Separates tests (Option-some-con rabbi_yochanan_b_napacha) (Option-some-con
+    rabbi_yochanan_b_napacha)) (Membership-mem {0, 0} {α = Claim} {γ = List {0} Claim} ⦃i = List-inst_membership {0}
+    {α = Claim}⦄ tests Claim-fine-con)
+reliable tests =
+  let s1 : Bool = Talmud-LandAndFines-participant rabbi_eliezer_b_hyrcanus in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-LandAndFines-participant rabbi_akiva in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : El s5 = of_decide-eq_true s5 (inst_decidable_and {p = s2} {q = s4} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = inst_decidable_eq_bool s3 true⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) (Bool-beq
+  s3 true))) in
+  let s7 : Membership {0, 0} Claim (List {0} Claim) = List-inst_membership {0} {α = Claim} in
+  let s8 = Option {0} Person in
+  let s9 : Claim → Ω = λ q. Andᵖ (s7.mem tests q) (Notᵖ (Iffᵖ (Answerᵖ (Option-some-con rabbi_yochanan_b_napacha)
+  rabbi_eliezer_b_hyrcanus q) (Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_akiva q))) in
+  let s10 = Membership-mem {0, 0} {α = Claim} {γ = List {0} Claim} ⦃i = s7⦄ in
+  let s11 = s10 tests Claim-fine-con in
+  let s12 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus Claim-money-con in
+  let s13 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_akiva Claim-money-con in
+  let s14 : Ω = Eqᵖ {0} Claim Claim-money-con Claim-money-con in
+  let s15 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_eliezer_b_hyrcanus in
+  let s16 : Ω = Eqᵖ {0} Claim Claim-money-con Claim-fine-con in
+  let s17 : Ω = Eqᵖ {0} Claim Claim-money-con Claim-land-con in
+  let s18 : Ω = Eqᵖ {0} s8 (Option-some-con rabbi_yochanan_b_napacha) Option-none-con in
+  let s19 : Ω = Andᵖ s17 s18 in
+  let s20 : Ω = Orᵖ s16 s19 in
+  let s21 : Ω = Andᵖ s15 s20 in
+  let s22 = eq_self {0} {α = Person} in
+  let s23 = List {0} Char in
+  let s24 : Char = Char-of_nat 114 in
+  let s25 : Char = Char-of_nat 97 in
+  let s26 : Char = Char-of_nat 98 in
+  let s27 : Char = Char-of_nat 105 in
+  let s28 : Char = Char-of_nat 45 in
+  let s29 : Char = Char-of_nat 101 in
+  let s30 : s23 = List-cons-con s24 (List-cons-con s25 (List-cons-con s26 (List-cons-con s26 (List-cons-con s27
+  (List-cons-con s28 (List-cons-con s29 (List-cons-con (Char-of_nat 108) (List-cons-con s27 (List-cons-con s29 (List-cons-con
+  (Char-of_nat 122) (List-cons-con s29 (List-cons-con s24 (List-cons-con s28 (List-cons-con s26 (List-cons-con s28
+  (List-cons-con (Char-of_nat 104) (List-cons-con (Char-of_nat 121) (List-cons-con s24 (List-cons-con (Char-of_nat
+  99) (List-cons-con s25 (List-cons-con (Char-of_nat 110) (List-cons-con (Char-of_nat 117) (List-cons-con (Char-of_nat
+  115) List-nil-con))))))))))))))))))))))) in
+  let s31 : String = String-of_list s30 in
+  let s32 : Person = record { slug = s31 } in
+  let s33 = λ (p : Ω). eq_false {p = p} in
+  let s34 = λ (f : Claim → ℕ) (q : Claim) (q1 : Claim). no_confusion_of_nat {0} {α = Claim} f {a = q} {b = q1} in
+  let s35 = no_confusion_of_nat {0} {α = s8} (Option-ctor_idx {0} {α = Person}) {a = Option-some-con rabbi_yochanan_b_napacha}
+  {b = Option-none-con} in
+  let s36 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s37 : ◌≡◌ {0} {A = Ω} s20 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s20 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (s33 s16 (λ h. ⊥ᵖ_elim (s34 Claim-ctor_idx Claim-money-con Claim-fine-con (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-money-con Claim-fine-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s19 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  (s33 s17 (λ h. ⊥ᵖ_elim (s34 Claim-ctor_idx Claim-money-con Claim-land-con (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-money-con Claim-land-con h))) i1) (s33 s18 (λ h. ⊥ᵖ_elim (s35 (≡ᵖ_elim {0} s8 s36 (Option-some-con
+  rabbi_yochanan_b_napacha) Option-none-con h))) i1))) i)) in
+  let s38 : Ω = Eqᵖ {0} Person rabbi_akiva rabbi_eliezer_b_hyrcanus in
+  let s39 : Ω = Andᵖ s38 s20 in
+  let s40 : s23 = List-cons-con s24 (List-cons-con s25 (List-cons-con s26 (List-cons-con s26 (List-cons-con s27
+  (List-cons-con s28 (List-cons-con s25 (List-cons-con (Char-of_nat 107) (List-cons-con s27 (List-cons-con (Char-of_nat
+  118) (List-cons-con s25 List-nil-con)))))))))) in
+  let s41 : String = String-of_list s40 in
+  let s42 : Ω = Eqᵖ {0} Person (record { slug = s41 }) s32 in
+  let s43 : Ω = Eqᵖ {0} String s41 s31 in
+  let s44 : Ω = Eqᵖ {0} s23 s40 s30 in
+  let s45 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s46 : ℕ = Char-to_nat (s45 s40 6) in
+  let s47 : ℕ = Char-to_nat (s45 s30 6) in
+  let s48 : ◌≡◌ {0} {A = Ω} s42 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s42 (s33 s43 (mt s43 s44 (λ a. ≡ᵖ_intro {0}
+  s23 s40 s30 (String-of_list_injective s40 s30 (≡ᵖ_elim {0} String String-coded s41 s31 a))) (mt s44 (Eqᵖ {0}
+  ℕ s46 s47) (λ a. ≡ᵖ_intro {0} ℕ s46 s47 (congr_arg {0, 0} {α = s23} {β = ℕ} {a₁ = s40} {a₂ = s30}
+  (λ l. Char-to_nat (s45 l 6)) (≡ᵖ_elim {0} s23 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄) s40 s30
+  a))) (λ x. Nat-ne_of_beq-eq_false s46 s47 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s46 s47 x)))) i)) (Person-mk-inj_eq
+  s41 s31) in
+  let s49 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus Claim-land-con in
+  let s50 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_akiva Claim-land-con in
+  let s51 : Ω = Eqᵖ {0} Claim Claim-land-con Claim-money-con in
+  let s52 : Ω = Eqᵖ {0} Claim Claim-land-con Claim-fine-con in
+  let s53 : Ω = Andᵖ (Eqᵖ {0} Claim Claim-land-con Claim-land-con) s18 in
+  let s54 : Ω = Orᵖ s52 s53 in
+  let s55 : Ω = Andᵖ s15 s54 in
+  let s56 : ◌≡◌ {0} {A = Ω} s54 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s54 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (s33 s52 (λ h. ⊥ᵖ_elim (s34 Claim-ctor_idx Claim-land-con Claim-fine-con (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-land-con Claim-fine-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s53 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Claim} Claim-land-con i1) (s33 s18 (λ h. ⊥ᵖ_elim (s35 (≡ᵖ_elim {0} s8 s36 (Option-some-con
+  rabbi_yochanan_b_napacha) Option-none-con h))) i1))) i)) in
+  let s57 : Ω = Andᵖ s38 s54 in
+  let s58 : Ω = s7.mem tests Claim-fine-con in
+  let s59 : Ω = Iffᵖ (Answerᵖ Option-none-con rabbi_eliezer_b_hyrcanus Claim-fine-con) (Answerᵖ Option-none-con
+  rabbi_akiva Claim-fine-con) in
+  let s60 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-money-con in
+  let s61 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-fine-con in
+  let s62 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-land-con in
+  let s63 : Ω = Andᵖ s62 (Eqᵖ {0} s8 Option-none-con Option-none-con) in
+  let s64 : Ω = Orᵖ s61 s63 in
+  let s65 : Ω = Andᵖ s15 s64 in
+  let s66 : ◌≡◌ {0} {A = Ω} s64 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s64 (or_false Trueᵖ i)) (λ i. Orᵖ
+  (eq_self {0} {α = Claim} Claim-fine-con i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s63 (and_true Falseᵖ i1))
+  (λ i1. Andᵖ (s33 s62 (λ h. ⊥ᵖ_elim (s34 Claim-ctor_idx Claim-fine-con Claim-land-con (≡ᵖ_elim {0}
+  Claim Claim-coded Claim-fine-con Claim-land-con h))) i1) (eq_self {0} {α = s8} Option-none-con i1))) i)) in
+  let s67 : Ω = Andᵖ s38 s64 in
+  let s68 : Ω = Iffᵖ (Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus Claim-fine-con)
+  (Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_akiva Claim-fine-con) in
+  let s69 : Ω = Andᵖ s62 s18 in
+  let s70 : Ω = Orᵖ s61 s69 in
+  let s71 : Ω = Andᵖ s15 s70 in
+  let s72 : ◌≡◌ {0} {A = Ω} s70 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s70 (or_false Trueᵖ i)) (λ i. Orᵖ
+  (eq_self {0} {α = Claim} Claim-fine-con i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s69 (and_self Falseᵖ i1))
+  (λ i1. Andᵖ (s33 s62 (λ h. ⊥ᵖ_elim (s34 Claim-ctor_idx Claim-fine-con Claim-land-con (≡ᵖ_elim {0}
+  Claim Claim-coded Claim-fine-con Claim-land-con h))) i1) (s33 s18 (λ h. ⊥ᵖ_elim (s35 (≡ᵖ_elim {0} s8
+  s36 (Option-some-con rabbi_yochanan_b_napacha) Option-none-con h))) i1))) i)) in
+  let s73 : Ω = Andᵖ s38 s70 in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s4 s6), ≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_right
+  s2 s4 s6)), (λ a. ex_recᵖ {0, 0} Claim s9 s11 (λ x _ _. x) a.1.out (λ q h.
+  let s74 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus q in
+  let s75 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_akiva q in
+  let s76 : Ω = Iffᵖ s74 s75 in
+  let s77 : Ω = s7.mem tests q in
+  let s78 : Ω = Notᵖ s76 in
+  let s79 = ∧ᵖ_right s77 s78 h in
+  Claim-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Claim} q t → s11} q (λ h1. (coe 1 0 (i. (◌↔◌ {0, 0}
+  (Answer (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus (h1 i)) (Answer (Option-some-con rabbi_yochanan_b_napacha)
+  rabbi_akiva (h1 i)) → ⊥) → s11) (λ e. void {0} s11 (⊥ᵖ_elim (coe 0 1 (i. El (not_true_eq_false i))
+  (∀ᵖ_intro {0} (El Trueᵖ) (λ _. Falseᵖ) (λ x.
+  let s80 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s14 s21) (or_false Trueᵖ i1))
+  (λ i1. Orᵖ (eq_self {0} {α = Claim} Claim-money-con i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s21 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (s22 s32 i2) (s37 i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s14
+  s39) (or_false Trueᵖ i1)) (λ i1. Orᵖ (eq_self {0} {α = Claim} Claim-money-con i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s39 (and_self Falseᵖ i2)) (λ i2. Andᵖ (s48 i2) (s37 i2))) i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ
+  i)) x) in
+  ⊥ᵖ_intro (e (λ x1. record { out = ↔ᵖ_mp s12 s13 s80 x1.out }, λ x1. record { out = ↔ᵖ_mpr s12 s13
+  s80 x1.out })))))))) (λ x. ¬ᵖ_elim s76 s79 (↔ᵖ_intro s74 s75 (λ x1. (x.0 (record { out = x1 })).out)
+  (λ x1. (x.1 (record { out = x1 })).out)))) (λ h1. (coe 1 0 (i. (◌↔◌ {0, 0} (Answer (Option-some-con rabbi_yochanan_b_napacha)
+  rabbi_eliezer_b_hyrcanus (h1 i)) (Answer (Option-some-con rabbi_yochanan_b_napacha) rabbi_akiva (h1 i)) → ⊥) →
+  s11) (λ e. void {0} s11 (⊥ᵖ_elim (coe 0 1 (i. El (not_true_eq_false i)) (∀ᵖ_intro {0} (El Trueᵖ) (λ _. Falseᵖ)
+  (λ x.
+  let s80 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s51 s55) (or_self Falseᵖ i1))
+  (λ i1. Orᵖ (s33 s51 (λ h2. ⊥ᵖ_elim (s34 Claim-ctor_idx Claim-land-con Claim-money-con (≡ᵖ_elim {0}
+  Claim Claim-coded Claim-land-con Claim-money-con h2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s55 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (s22 s32 i2) (s56 i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s51
+  s57) (or_self Falseᵖ i1)) (λ i1. Orᵖ (s33 s51 (λ h2. ⊥ᵖ_elim (s34 Claim-ctor_idx Claim-land-con Claim-money-con
+  (≡ᵖ_elim {0} Claim Claim-coded Claim-land-con Claim-money-con h2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s57 (and_self Falseᵖ i2)) (λ i2. Andᵖ (s48 i2) (s56 i2))) i1))) i))) (coe 1 0 (i. El (iff_self Falseᵖ i))
+  x) in
+  ⊥ᵖ_intro (e (λ x1. record { out = ↔ᵖ_mp s49 s50 s80 x1.out }, λ x1. record { out = ↔ᵖ_mpr s49 s50
+  s80 x1.out })))))))) (λ x. ¬ᵖ_elim s76 s79 (↔ᵖ_intro s74 s75 (λ x1. (x.0 (record { out = x1 })).out)
+  (λ x1. (x.1 (record { out = x1 })).out)))) (λ h1. (coe 1 0 (i. s10 tests (h1 i) → s11) (λ x. x)) (record {
+  out = ∧ᵖ_left s77 s78 h })) (λ _. q)), λ x. (record { out = ∃ᵖ_of {0} Claim (λ q. Andᵖ (s7.mem tests
+  q) (Notᵖ (Iffᵖ (Answerᵖ Option-none-con rabbi_eliezer_b_hyrcanus q) (Answerᵖ Option-none-con rabbi_akiva
+  q)))) Claim-fine-con (∧ᵖ_intro s58 (Notᵖ s59) x.out (∀ᵖ_intro {0} (El s59) (λ _. Falseᵖ) (λ x1. coe 0 1 (i. El
+  (not_true_eq_false i)) (coe 0 1 (i. El (iff_false Trueᵖ i)) (coe 0 1 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s60 s65) (or_true Falseᵖ i1)) (λ i1. Orᵖ (s33 s60 (λ h. ⊥ᵖ_elim (s34 Claim-ctor_idx
+  Claim-fine-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s65 (and_self Trueᵖ i2)) (λ i2. Andᵖ (s22 s32 i2) (s66 i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s60 s67) (or_self Falseᵖ i1)) (λ i1. Orᵖ (s33 s60 (λ h. ⊥ᵖ_elim (s34 Claim-ctor_idx
+  Claim-fine-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s67 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s48 i2) (s66 i2))) i1))) i))) x1))))) }, record { out = ∃ᵖ_of {0}
+  Claim s9 Claim-fine-con (∧ᵖ_intro s58 (Notᵖ s68) x.out (∀ᵖ_intro {0} (El s68) (λ _. Falseᵖ) (λ x1. coe 0 1 (i. El
+  (not_true_eq_false i)) (coe 0 1 (i. El (iff_false Trueᵖ i)) (coe 0 1 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s60 s71) (or_true Falseᵖ i1)) (λ i1. Orᵖ (s33 s60 (λ h. ⊥ᵖ_elim (s34 Claim-ctor_idx
+  Claim-fine-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s71 (and_self Trueᵖ i2)) (λ i2. Andᵖ (s22 s32 i2) (s72 i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s60 s73) (or_self Falseᵖ i1)) (λ i1. Orᵖ (s33 s60 (λ h. ⊥ᵖ_elim (s34 Claim-ctor_idx
+  Claim-fine-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s73 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s48 i2) (s72 i2))) i1))) i))) x1))))) })))
+
+pub stable : (q : Claim) → ◌↔◌ {0, 0} (Answer Option-none-con rabbi_akiva q) (Answer (Option-some-con rabbi_yochanan_b_napacha)
+    rabbi_akiva q)
+stable q =
+  let s1 = Option {0} Person in
+  let s2 : Ω = Answerᵖ Option-none-con rabbi_akiva q in
+  let s3 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_akiva q in
+  let s4 : Ω = Eqᵖ {0} Claim q Claim-money-con in
+  let s5 : Ω = Eqᵖ {0} Person rabbi_akiva rabbi_eliezer_b_hyrcanus in
+  let s6 : Ω = Eqᵖ {0} Claim q Claim-fine-con in
+  let s7 : Ω = Eqᵖ {0} Claim q Claim-land-con in
+  let s8 : Ω = Andᵖ s7 (Eqᵖ {0} s1 Option-none-con Option-none-con) in
+  let s9 : Ω = Andᵖ s5 (Orᵖ s6 s8) in
+  let s10 = List {0} Char in
+  let s11 : Char = Char-of_nat 114 in
+  let s12 : Char = Char-of_nat 97 in
+  let s13 : Char = Char-of_nat 98 in
+  let s14 : Char = Char-of_nat 105 in
+  let s15 : Char = Char-of_nat 45 in
+  let s16 : s10 = List-cons-con s11 (List-cons-con s12 (List-cons-con s13 (List-cons-con s13 (List-cons-con s14
+  (List-cons-con s15 (List-cons-con s12 (List-cons-con (Char-of_nat 107) (List-cons-con s14 (List-cons-con (Char-of_nat
+  118) (List-cons-con s12 List-nil-con)))))))))) in
+  let s17 : String = String-of_list s16 in
+  let s18 : Char = Char-of_nat 101 in
+  let s19 : s10 = List-cons-con s11 (List-cons-con s12 (List-cons-con s13 (List-cons-con s13 (List-cons-con s14
+  (List-cons-con s15 (List-cons-con s18 (List-cons-con (Char-of_nat 108) (List-cons-con s14 (List-cons-con s18 (List-cons-con
+  (Char-of_nat 122) (List-cons-con s18 (List-cons-con s11 (List-cons-con s15 (List-cons-con s13 (List-cons-con s15
+  (List-cons-con (Char-of_nat 104) (List-cons-con (Char-of_nat 121) (List-cons-con s11 (List-cons-con (Char-of_nat
+  99) (List-cons-con s12 (List-cons-con (Char-of_nat 110) (List-cons-con (Char-of_nat 117) (List-cons-con (Char-of_nat
+  115) List-nil-con))))))))))))))))))))))) in
+  let s20 : String = String-of_list s19 in
+  let s21 : Ω = Eqᵖ {0} Person (record { slug = s17 }) (record { slug = s20 }) in
+  let s22 : Ω = Eqᵖ {0} String s17 s20 in
+  let s23 : Ω = Eqᵖ {0} s10 s16 s19 in
+  let s24 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s25 : ℕ = Char-to_nat (s24 s16 6) in
+  let s26 : ℕ = Char-to_nat (s24 s19 6) in
+  let s27 : ◌≡◌ {0} {A = Ω} s21 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s21 (eq_false {p = s22} (mt
+  s22 s23 (λ a. ≡ᵖ_intro {0} s10 s16 s19 (String-of_list_injective s16 s19 (≡ᵖ_elim {0} String String-coded
+  s17 s20 a))) (mt s23 (Eqᵖ {0} ℕ s25 s26) (λ a. ≡ᵖ_intro {0} ℕ s25 s26 (congr_arg {0, 0} {α = s10}
+  {β = ℕ} {a₁ = s16} {a₂ = s19} (λ l. Char-to_nat (s24 l 6)) (≡ᵖ_elim {0} s10 (List-coded {0} {α = Char}
+  ⦃cα = Char-coded⦄) s16 s19 a))) (λ x. Nat-ne_of_beq-eq_false s25 s26 (λ _. false) (≡ᵖ_elim {0} ℕ
+  ℕ_coded s25 s26 x)))) i)) (Person-mk-inj_eq s17 s20) in
+  let s28 : Ω = Eqᵖ {0} s1 (Option-some-con rabbi_yochanan_b_napacha) Option-none-con in
+  let s29 : Ω = Andᵖ s7 s28 in
+  let s30 : Ω = Orᵖ s6 s29 in
+  let s31 : Ω = Andᵖ s5 s30 in
+  let s32 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s4 s9) (or_false s4 i1)) (λ i1. Orᵖ
+  s4 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s9 (false_and (Orᵖ s6 s7) i2)) (λ i2. Andᵖ (s27 i2) (Orᵖ s6 ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s8 (and_true s7 i3)) (λ i3. Andᵖ s7 (eq_self {0} {α = s1} Option-none-con i3))) i2)))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s4 s31) (or_false s4 i1)) (λ i1. Orᵖ s4 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s31 (false_and
+  s6 i2)) (λ i2. Andᵖ (s27 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s30 (or_false s6 i3)) (λ i3. Orᵖ s6 ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s29 (and_false s7 i4)) (λ i4. Andᵖ s7 (eq_false {p = s28} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = s1} (Option-ctor_idx {0} {α = Person}) {a = Option-some-con rabbi_yochanan_b_napacha} {b = Option-none-con}
+  (≡ᵖ_elim {0} s1 (Option-coded {0} {α = Person} ⦃cα = Person-coded⦄) (Option-some-con rabbi_yochanan_b_napacha)
+  Option-none-con h))) i4))) i3))) i2))) i1))) i))) (coe 1 0 (i. El (iff_self s4 i)) ⊤ᵖ_intro) in
+  (λ x. record { out = ↔ᵖ_mp s2 s3 s32 x.out }, λ x. record { out = ↔ᵖ_mpr s2 s3 s32 x.out })
+
+pub Talmud-LandAndFines-second : (q : Claim) → ◌↔◌ {0, 0} ((Answer (Option-some-con rabbi_yochanan_b_napacha)
+    rabbi_eliezer_b_hyrcanus q) × (Answer (Option-some-con rabbi_yochanan_b_napacha) rabbi_akiva q → ⊥)) (◌≡◌ {0}
+    {A = Claim} q Claim-fine-con)
+Talmud-LandAndFines-second q =
+  let s1 = Option {0} Person in
+  let s2 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus Claim-money-con in
+  let s3 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_akiva Claim-money-con in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = Eqᵖ {0} Claim Claim-money-con Claim-fine-con in
+  let s7 : Ω = Eqᵖ {0} Claim Claim-money-con Claim-money-con in
+  let s8 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_eliezer_b_hyrcanus in
+  let s9 : Ω = Eqᵖ {0} Claim Claim-money-con Claim-land-con in
+  let s10 : Ω = Eqᵖ {0} s1 (Option-some-con rabbi_yochanan_b_napacha) Option-none-con in
+  let s11 : Ω = Andᵖ s9 s10 in
+  let s12 : Ω = Orᵖ s6 s11 in
+  let s13 : Ω = Andᵖ s8 s12 in
+  let s14 = eq_self {0} {α = Person} in
+  let s15 = List {0} Char in
+  let s16 : Char = Char-of_nat 114 in
+  let s17 : Char = Char-of_nat 97 in
+  let s18 : Char = Char-of_nat 98 in
+  let s19 : Char = Char-of_nat 105 in
+  let s20 : Char = Char-of_nat 45 in
+  let s21 : Char = Char-of_nat 101 in
+  let s22 : s15 = List-cons-con s16 (List-cons-con s17 (List-cons-con s18 (List-cons-con s18 (List-cons-con s19
+  (List-cons-con s20 (List-cons-con s21 (List-cons-con (Char-of_nat 108) (List-cons-con s19 (List-cons-con s21 (List-cons-con
+  (Char-of_nat 122) (List-cons-con s21 (List-cons-con s16 (List-cons-con s20 (List-cons-con s18 (List-cons-con s20
+  (List-cons-con (Char-of_nat 104) (List-cons-con (Char-of_nat 121) (List-cons-con s16 (List-cons-con (Char-of_nat
+  99) (List-cons-con s17 (List-cons-con (Char-of_nat 110) (List-cons-con (Char-of_nat 117) (List-cons-con (Char-of_nat
+  115) List-nil-con))))))))))))))))))))))) in
+  let s23 : String = String-of_list s22 in
+  let s24 : Person = record { slug = s23 } in
+  let s25 = λ (p : Ω). eq_false {p = p} in
+  let s26 = λ (f : Claim → ℕ) (t : Claim) (b : Claim). no_confusion_of_nat {0} {α = Claim} f {a = t} {b = b} in
+  let s27 = no_confusion_of_nat {0} {α = s1} (Option-ctor_idx {0} {α = Person}) {a = Option-some-con rabbi_yochanan_b_napacha}
+  {b = Option-none-con} in
+  let s28 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s29 : ◌≡◌ {0} {A = Ω} s12 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s12 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (s25 s6 (λ h. ⊥ᵖ_elim (s26 Claim-ctor_idx Claim-money-con Claim-fine-con (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-money-con Claim-fine-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s11 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  (s25 s9 (λ h. ⊥ᵖ_elim (s26 Claim-ctor_idx Claim-money-con Claim-land-con (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-money-con Claim-land-con h))) i1) (s25 s10 (λ h. ⊥ᵖ_elim (s27 (≡ᵖ_elim {0} s1 s28 (Option-some-con
+  rabbi_yochanan_b_napacha) Option-none-con h))) i1))) i)) in
+  let s30 : Ω = Eqᵖ {0} Person rabbi_akiva rabbi_eliezer_b_hyrcanus in
+  let s31 : Ω = Andᵖ s30 s12 in
+  let s32 : s15 = List-cons-con s16 (List-cons-con s17 (List-cons-con s18 (List-cons-con s18 (List-cons-con s19
+  (List-cons-con s20 (List-cons-con s17 (List-cons-con (Char-of_nat 107) (List-cons-con s19 (List-cons-con (Char-of_nat
+  118) (List-cons-con s17 List-nil-con)))))))))) in
+  let s33 : String = String-of_list s32 in
+  let s34 : Ω = Eqᵖ {0} Person (record { slug = s33 }) s24 in
+  let s35 : Ω = Eqᵖ {0} String s33 s23 in
+  let s36 : Ω = Eqᵖ {0} s15 s32 s22 in
+  let s37 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s38 : ℕ = Char-to_nat (s37 s32 6) in
+  let s39 : ℕ = Char-to_nat (s37 s22 6) in
+  let s40 : ◌≡◌ {0} {A = Ω} s34 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s34 (s25 s35 (mt s35 s36 (λ a. ≡ᵖ_intro {0}
+  s15 s32 s22 (String-of_list_injective s32 s22 (≡ᵖ_elim {0} String String-coded s33 s23 a))) (mt s36 (Eqᵖ {0}
+  ℕ s38 s39) (λ a. ≡ᵖ_intro {0} ℕ s38 s39 (congr_arg {0, 0} {α = s15} {β = ℕ} {a₁ = s32} {a₂ = s22}
+  (λ l. Char-to_nat (s37 l 6)) (≡ᵖ_elim {0} s15 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄) s32 s22
+  a))) (λ x. Nat-ne_of_beq-eq_false s38 s39 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s38 s39 x)))) i)) (Person-mk-inj_eq
+  s33 s23) in
+  let s41 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s42 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s7 s13) (or_false Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Claim}
+  Claim-money-con i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s13 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s14 s24
+  i3) (s29 i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s4 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s7 s31) (or_false Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Claim} Claim-money-con i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s31 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s40 i4) (s29 i4))) i3))) i2))) i1))) i) (s25 s6 (λ h. ⊥ᵖ_elim
+  (s26 Claim-ctor_idx Claim-money-con Claim-fine-con (≡ᵖ_elim {0} Claim Claim-coded Claim-money-con Claim-fine-con
+  h))) i))) s41 in
+  let s43 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus Claim-land-con in
+  let s44 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_akiva Claim-land-con in
+  let s45 : Ω = Notᵖ s44 in
+  let s46 : Ω = Andᵖ s43 s45 in
+  let s47 : Ω = Eqᵖ {0} Claim Claim-land-con Claim-fine-con in
+  let s48 : Ω = Eqᵖ {0} Claim Claim-land-con Claim-money-con in
+  let s49 : Ω = Andᵖ (Eqᵖ {0} Claim Claim-land-con Claim-land-con) s10 in
+  let s50 : Ω = Orᵖ s47 s49 in
+  let s51 : Ω = Andᵖ s8 s50 in
+  let s52 : ◌≡◌ {0} {A = Ω} s50 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s50 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (s25 s47 (λ h. ⊥ᵖ_elim (s26 Claim-ctor_idx Claim-land-con Claim-fine-con (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-land-con Claim-fine-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s49 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Claim} Claim-land-con i1) (s25 s10 (λ h. ⊥ᵖ_elim (s27 (≡ᵖ_elim {0} s1 s28 (Option-some-con
+  rabbi_yochanan_b_napacha) Option-none-con h))) i1))) i)) in
+  let s53 : Ω = Andᵖ s30 s50 in
+  let s54 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s46 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s48 s51) (or_self Falseᵖ i2)) (λ i2. Orᵖ (s25 s48 (λ h. ⊥ᵖ_elim
+  (s26 Claim-ctor_idx Claim-land-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-land-con Claim-money-con
+  h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s51 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s14 s24 i3) (s52 i3)))
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s45 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s48 s53) (or_self Falseᵖ i3)) (λ i3. Orᵖ (s25 s48 (λ h. ⊥ᵖ_elim (s26 Claim-ctor_idx
+  Claim-land-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-land-con Claim-money-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s53 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s40 i4) (s52 i4))) i3))) i2))) i1))) i) (s25 s47 (λ h. ⊥ᵖ_elim
+  (s26 Claim-ctor_idx Claim-land-con Claim-fine-con (≡ᵖ_elim {0} Claim Claim-coded Claim-land-con Claim-fine-con
+  h))) i))) s41 in
+  let s55 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus Claim-fine-con in
+  let s56 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_akiva Claim-fine-con in
+  let s57 : Ω = Notᵖ s56 in
+  let s58 : Ω = Andᵖ s55 s57 in
+  let s59 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-fine-con in
+  let s60 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-money-con in
+  let s61 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-land-con in
+  let s62 : Ω = Andᵖ s61 s10 in
+  let s63 : Ω = Orᵖ s59 s62 in
+  let s64 : Ω = Andᵖ s8 s63 in
+  let s65 : ◌≡◌ {0} {A = Ω} s63 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s63 (or_false Trueᵖ i)) (λ i. Orᵖ
+  (eq_self {0} {α = Claim} Claim-fine-con i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s62 (and_self Falseᵖ i1))
+  (λ i1. Andᵖ (s25 s61 (λ h. ⊥ᵖ_elim (s26 Claim-ctor_idx Claim-fine-con Claim-land-con (≡ᵖ_elim {0}
+  Claim Claim-coded Claim-fine-con Claim-land-con h))) i1) (s25 s10 (λ h. ⊥ᵖ_elim (s27 (≡ᵖ_elim {0} s1
+  s28 (Option-some-con rabbi_yochanan_b_napacha) Option-none-con h))) i1))) i)) in
+  let s66 : Ω = Andᵖ s30 s63 in
+  let s67 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s58 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s60 s64) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s25 s60 (λ h. ⊥ᵖ_elim
+  (s26 Claim-ctor_idx Claim-fine-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con
+  h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s64 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s14 s24 i3) (s65 i3)))
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s57 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s60 s66) (or_self Falseᵖ i3)) (λ i3. Orᵖ (s25 s60 (λ h. ⊥ᵖ_elim (s26 Claim-ctor_idx
+  Claim-fine-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s66 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s40 i4) (s65 i4))) i3))) i2))) i1))) i) (eq_self {0} {α = Claim}
+  Claim-fine-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Claim-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Claim} q t → ◌↔◌ {0, 0} ((Answer (Option-some-con
+  rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus q) × (Answer (Option-some-con rabbi_yochanan_b_napacha) rabbi_akiva
+  q → ⊥)) (◌≡◌ {0} {A = Claim} q Claim-fine-con)} q (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Answer (Option-some-con
+  rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus (h i)) × (Answer (Option-some-con rabbi_yochanan_b_napacha)
+  rabbi_akiva (h i) → ⊥)) (◌≡◌ {0} {A = Claim} (h i) Claim-fine-con)) (λ x. ≡ᵖ_elim {0} Claim Claim-coded
+  Claim-money-con Claim-fine-con (↔ᵖ_mp s5 s6 s42 (∧ᵖ_intro s2 s4 x.0.out (¬ᵖ_intro s3 (λ x1. x.1 (record {
+  out = x1 }))))), λ x.
+  let s68 = ↔ᵖ_mpr s5 s6 s42 (≡ᵖ_intro {0} Claim Claim-money-con Claim-fine-con x) in
+  (record { out = ∧ᵖ_left s2 s4 s68 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s68) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Answer (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus (h i)) × (Answer (Option-some-con
+  rabbi_yochanan_b_napacha) rabbi_akiva (h i) → ⊥)) (◌≡◌ {0} {A = Claim} (h i) Claim-fine-con)) (λ x. ≡ᵖ_elim {0}
+  Claim Claim-coded Claim-land-con Claim-fine-con (↔ᵖ_mp s46 s47 s54 (∧ᵖ_intro s43 s45 x.0.out (¬ᵖ_intro
+  s44 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s68 = ↔ᵖ_mpr s46 s47 s54 (≡ᵖ_intro {0} Claim Claim-land-con Claim-fine-con x) in
+  (record { out = ∧ᵖ_left s43 s45 s68 }, λ x1. ¬ᵖ_elim s44 (∧ᵖ_right s43 s45 s68) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Answer (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus (h i)) × (Answer (Option-some-con
+  rabbi_yochanan_b_napacha) rabbi_akiva (h i) → ⊥)) (◌≡◌ {0} {A = Claim} (h i) Claim-fine-con)) (λ x. ≡ᵖ_elim {0}
+  Claim Claim-coded Claim-fine-con Claim-fine-con (↔ᵖ_mp s58 s59 s67 (∧ᵖ_intro s55 s57 x.0.out (¬ᵖ_intro
+  s56 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s68 = ↔ᵖ_mpr s58 s59 s67 (≡ᵖ_intro {0} Claim Claim-fine-con Claim-fine-con x) in
+  (record { out = ∧ᵖ_left s55 s57 s68 }, λ x1. ¬ᵖ_elim s56 (∧ᵖ_right s55 s57 s68) x1.out))) (λ _. q)
+
+pub distinction : (x y : Option {0} Person) (p r : Person) (a : ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+    p rabbi_eliezer_b_hyrcanus) (◌≡◌ {0} {A = Person} p rabbi_akiva)) (b : ◌∨₁◌ {0, 0} (◌≡◌ {0}
+    {A = Person} r rabbi_eliezer_b_hyrcanus) (◌≡◌ {0} {A = Person} r rabbi_akiva)) → ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+    (Answer x p Claim-fine-con) (Answer y r Claim-fine-con)) (◌≡◌ {0} {A = Person} p r)
+distinction x y p r a b =
+  let s1 = Answer y r Claim-fine-con in
+  let s2 = ◌≡◌ {0} {A = Person} r rabbi_eliezer_b_hyrcanus in
+  let s3 = ◌≡◌ {0} {A = Person} r rabbi_akiva in
+  let s4 = Answer x rabbi_eliezer_b_hyrcanus Claim-fine-con in
+  let s5 : Ω = Answerᵖ x rabbi_eliezer_b_hyrcanus Claim-fine-con in
+  let s6 : Ω = Answerᵖ y rabbi_eliezer_b_hyrcanus Claim-fine-con in
+  let s7 : Ω = Iffᵖ s5 s6 in
+  let s8 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_eliezer_b_hyrcanus in
+  let s9 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-money-con in
+  let s10 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-fine-con in
+  let s11 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-land-con in
+  let s12 : Ω = Eqᵖ {0} (Option {0} Person) x Option-none-con in
+  let s13 : Ω = Andᵖ s11 s12 in
+  let s14 : Ω = Orᵖ s10 s13 in
+  let s15 : Ω = Andᵖ s8 s14 in
+  let s16 : Ω = Orᵖ s9 s15 in
+  let s17 = λ (p1 : Ω). eq_false {p = p1} in
+  let s18 = no_confusion_of_nat {0} {α = Claim} Claim-ctor_idx {a = Claim-fine-con} {b = Claim-money-con} in
+  let s19 = List {0} Char in
+  let s20 : Char = Char-of_nat 114 in
+  let s21 : Char = Char-of_nat 97 in
+  let s22 : Char = Char-of_nat 98 in
+  let s23 : Char = Char-of_nat 105 in
+  let s24 : Char = Char-of_nat 45 in
+  let s25 : Char = Char-of_nat 101 in
+  let s26 : s19 = List-cons-con s20 (List-cons-con s21 (List-cons-con s22 (List-cons-con s22 (List-cons-con s23
+  (List-cons-con s24 (List-cons-con s25 (List-cons-con (Char-of_nat 108) (List-cons-con s23 (List-cons-con s25 (List-cons-con
+  (Char-of_nat 122) (List-cons-con s25 (List-cons-con s20 (List-cons-con s24 (List-cons-con s22 (List-cons-con s24
+  (List-cons-con (Char-of_nat 104) (List-cons-con (Char-of_nat 121) (List-cons-con s20 (List-cons-con (Char-of_nat
+  99) (List-cons-con s21 (List-cons-con (Char-of_nat 110) (List-cons-con (Char-of_nat 117) (List-cons-con (Char-of_nat
+  115) List-nil-con))))))))))))))))))))))) in
+  let s27 : String = String-of_list s26 in
+  let s28 : Person = record { slug = s27 } in
+  let s29 = eq_self {0} {α = Claim} in
+  let s30 = no_confusion_of_nat {0} {α = Claim} Claim-ctor_idx {a = Claim-fine-con} {b = Claim-land-con} in
+  let s31 : ◌≡◌ {0} {A = Ω} s14 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s14 (or_false Trueᵖ i)) (λ i. Orᵖ
+  (s29 Claim-fine-con i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s13 (false_and s12 i1)) (λ i1. Andᵖ (s17 s11 (λ h. ⊥ᵖ_elim
+  (s30 (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-land-con h))) i1) s12)) i)) in
+  let s32 : ◌≡◌ {0} {A = Ω} s16 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s16 (or_true Falseᵖ i)) (λ i. Orᵖ
+  (s17 s9 (λ h. ⊥ᵖ_elim (s18 (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s15 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} s28 i1) (s31 i1))) i)) in
+  let s33 : Ω = Eqᵖ {0} (Option {0} Person) y Option-none-con in
+  let s34 : Ω = Andᵖ s11 s33 in
+  let s35 : Ω = Orᵖ s10 s34 in
+  let s36 : Ω = Andᵖ s8 s35 in
+  let s37 : Ω = Orᵖ s9 s36 in
+  let s38 : ◌≡◌ {0} {A = Ω} s35 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s35 (or_false Trueᵖ i)) (λ i. Orᵖ
+  (s29 Claim-fine-con i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s34 (false_and s33 i1)) (λ i1. Andᵖ (s17 s11 (λ h. ⊥ᵖ_elim
+  (s30 (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-land-con h))) i1) s33)) i)) in
+  let s39 : ◌≡◌ {0} {A = Ω} s37 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s37 (or_true Falseᵖ i)) (λ i. Orᵖ
+  (s17 s9 (λ h. ⊥ᵖ_elim (s18 (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s36 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} s28 i1) (s38 i1))) i)) in
+  let s40 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s41 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s7 (iff_self Trueᵖ i1)) (λ i1. Iffᵖ
+  (s32 i1) (s39 i1))) i) (eq_self {0} {α = Person} s28 i))) s40 in
+  let s42 : Ω = Answerᵖ y rabbi_akiva Claim-fine-con in
+  let s43 : Ω = Iffᵖ s5 s42 in
+  let s44 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_akiva in
+  let s45 : Ω = Eqᵖ {0} Person rabbi_akiva rabbi_eliezer_b_hyrcanus in
+  let s46 : Ω = Andᵖ s45 s35 in
+  let s47 : Ω = Orᵖ s9 s46 in
+  let s48 : s19 = List-cons-con s20 (List-cons-con s21 (List-cons-con s22 (List-cons-con s22 (List-cons-con s23
+  (List-cons-con s24 (List-cons-con s21 (List-cons-con (Char-of_nat 107) (List-cons-con s23 (List-cons-con (Char-of_nat
+  118) (List-cons-con s21 List-nil-con)))))))))) in
+  let s49 : String = String-of_list s48 in
+  let s50 : Person = record { slug = s49 } in
+  let s51 : Ω = Eqᵖ {0} Person s50 s28 in
+  let s52 : Ω = Eqᵖ {0} String s49 s27 in
+  let s53 = λ (p1 : Ω) (x1 : Ω). mt p1 x1 in
+  let s54 : Ω = Eqᵖ {0} s19 s48 s26 in
+  let s55 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s56 : ℕ = Char-to_nat (s55 s48 6) in
+  let s57 : ℕ = Char-to_nat (s55 s26 6) in
+  let s58 : s19 → ℕ = λ l. Char-to_nat (s55 l 6) in
+  let s59 : Coded {0} s19 = List-coded {0} {α = Char} ⦃cα = Char-coded⦄ in
+  let s60 : ◌≡◌ {0} {A = Ω} s51 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s51 (s17 s52 (s53 s52 s54 (λ a1. ≡ᵖ_intro {0}
+  s19 s48 s26 (String-of_list_injective s48 s26 (≡ᵖ_elim {0} String String-coded s49 s27 a1))) (s53 s54 (Eqᵖ {0}
+  ℕ s56 s57) (λ a1. ≡ᵖ_intro {0} ℕ s56 s57 (congr_arg {0, 0} {α = s19} {β = ℕ} {a₁ = s48} {a₂ = s26}
+  s58 (≡ᵖ_elim {0} s19 s59 s48 s26 a1))) (λ x1. Nat-ne_of_beq-eq_false s56 s57 (λ _. false) (≡ᵖ_elim {0}
+  ℕ ℕ_coded s56 s57 x1)))) i)) (Person-mk-inj_eq s49 s27) in
+  let s61 : ◌≡◌ {0} {A = Ω} s47 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s47 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (s17 s9 (λ h. ⊥ᵖ_elim (s18 (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s46 (and_true Falseᵖ i1)) (λ i1. Andᵖ (s60 i1) (s38 i1))) i)) in
+  let s62 : Ω = Eqᵖ {0} String s27 s49 in
+  let s63 : Ω = Eqᵖ {0} s19 s26 s48 in
+  let s64 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s65 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s43 (not_true_eq_false i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s43 (iff_false Trueᵖ i1)) (λ i1. Iffᵖ (s32 i1) (s61 i1)))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Eqᵖ {0} Person s28 s50) (s17 s62 (s53 s62 s63 (λ a1. ≡ᵖ_intro {0} s19 s26 s48 (String-of_list_injective
+  s26 s48 (≡ᵖ_elim {0} String String-coded s27 s49 a1))) (s53 s63 (Eqᵖ {0} ℕ s57 s56) (λ a1. ≡ᵖ_intro {0}
+  ℕ s57 s56 (congr_arg {0, 0} {α = s19} {β = ℕ} {a₁ = s26} {a₂ = s48} s58 (≡ᵖ_elim {0} s19 s59 s26
+  s48 a1))) (λ x1. Nat-ne_of_beq-eq_false s57 s56 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s57 s56 x1)))) i1))
+  (Person-mk-inj_eq s27 s49)) i))) s64 in
+  let s66 = Answer x rabbi_akiva Claim-fine-con in
+  let s67 : Ω = Answerᵖ x rabbi_akiva Claim-fine-con in
+  let s68 : Ω = Iffᵖ s67 s6 in
+  let s69 : Ω = Andᵖ s45 s14 in
+  let s70 : Ω = Orᵖ s9 s69 in
+  let s71 : ◌≡◌ {0} {A = Ω} s70 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s70 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (s17 s9 (λ h. ⊥ᵖ_elim (s18 (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s69 (and_true Falseᵖ i1)) (λ i1. Andᵖ (s60 i1) (s31 i1))) i)) in
+  let s72 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s68 (iff_true Falseᵖ i1)) (λ i1. Iffᵖ
+  (s71 i1) (s39 i1))) i) (s60 i))) s64 in
+  let s73 : Ω = Iffᵖ s67 s42 in
+  let s74 : Ω = Eqᵖ {0} Person rabbi_akiva rabbi_akiva in
+  let s75 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s73 (iff_self Falseᵖ i1)) (λ i1. Iffᵖ
+  (s71 i1) (s61 i1))) i) (eq_self {0} {α = Person} s50 i))) s40 in
+  or_rec {0, 0, 0} (◌≡◌ {0} {A = Person} p rabbi_eliezer_b_hyrcanus) (◌≡◌ {0} {A = Person} p rabbi_akiva)
+  (◌↔◌ {0, 0} (◌↔◌ {0, 0} (Answer x p Claim-fine-con) s1) (◌≡◌ {0} {A = Person} p r)) (λ u v i. (λ x1. path-prop {0}
+  Person Person-coded p r (u.0 x1) (v.0 x1) i, u.1)) a (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Answer
+  x (h i) Claim-fine-con) s1) (◌≡◌ {0} {A = Person} (h i) r)) (or_rec {0, 0, 0} s2 s3 (◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  s4 s1) (◌≡◌ {0} {A = Person} rabbi_eliezer_b_hyrcanus r)) (λ u v i. (λ x1. path-prop {0} Person Person-coded
+  rabbi_eliezer_b_hyrcanus r (u.0 x1) (v.0 x1) i, u.1)) b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  s4 (Answer y (h1 i) Claim-fine-con)) (◌≡◌ {0} {A = Person} rabbi_eliezer_b_hyrcanus (h1 i))) (λ x1. ≡ᵖ_elim {0}
+  Person Person-coded rabbi_eliezer_b_hyrcanus rabbi_eliezer_b_hyrcanus (↔ᵖ_mp s7 s8 s41 (↔ᵖ_intro s5 s6
+  (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s7 s8 s41 (≡ᵖ_intro {0} Person rabbi_eliezer_b_hyrcanus rabbi_eliezer_b_hyrcanus x1) in
+  (λ x2. record { out = ↔ᵖ_mp s5 s6 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s5 s6 s76 x2.out }))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s4 (Answer y (h1 i) Claim-fine-con)) (◌≡◌ {0} {A = Person} rabbi_eliezer_b_hyrcanus (h1
+  i))) (λ x1. ≡ᵖ_elim {0} Person Person-coded rabbi_eliezer_b_hyrcanus rabbi_akiva (↔ᵖ_mp s43 s44 s65 (↔ᵖ_intro
+  s5 s42 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s43 s44 s65 (≡ᵖ_intro {0} Person rabbi_eliezer_b_hyrcanus rabbi_akiva x1) in
+  (λ x2. record { out = ↔ᵖ_mp s5 s42 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s5 s42 s76 x2.out })))))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Answer x (h i) Claim-fine-con) s1) (◌≡◌ {0} {A = Person}
+  (h i) r)) (or_rec {0, 0, 0} s2 s3 (◌↔◌ {0, 0} (◌↔◌ {0, 0} s66 s1) (◌≡◌ {0} {A = Person} rabbi_akiva
+  r)) (λ u v i. (λ x1. path-prop {0} Person Person-coded rabbi_akiva r (u.0 x1) (v.0 x1) i, u.1)) b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s66 (Answer y (h1 i) Claim-fine-con)) (◌≡◌ {0} {A = Person} rabbi_akiva (h1 i))) (λ x1. ≡ᵖ_elim {0}
+  Person Person-coded rabbi_akiva rabbi_eliezer_b_hyrcanus (↔ᵖ_mp s68 s45 s72 (↔ᵖ_intro s67 s6 (λ x2. (x1.0
+  (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s68 s45 s72 (≡ᵖ_intro {0} Person rabbi_akiva rabbi_eliezer_b_hyrcanus x1) in
+  (λ x2. record { out = ↔ᵖ_mp s67 s6 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s67 s6 s76 x2.out })))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s66 (Answer y (h1 i) Claim-fine-con)) (◌≡◌ {0} {A = Person}
+  rabbi_akiva (h1 i))) (λ x1. ≡ᵖ_elim {0} Person Person-coded rabbi_akiva rabbi_akiva (↔ᵖ_mp s73 s74 s75
+  (↔ᵖ_intro s67 s42 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s73 s74 s75 (≡ᵖ_intro {0} Person rabbi_akiva rabbi_akiva x1) in
+  (λ x2. record { out = ↔ᵖ_mp s67 s42 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s67 s42 s76 x2.out })))))
+
+pub identify : (x y : Option {0} Person) (a : ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Option {0} Person} x Option-none-con)
+    (◌≡◌ {0} {A = Option {0} Person} x (Option-some-con rabbi_yochanan_b_napacha))) (b : ◌∨₁◌ {0, 0}
+    (◌≡◌ {0} {A = Option {0} Person} y Option-none-con) (◌≡◌ {0} {A = Option {0} Person} y (Option-some-con
+    rabbi_yochanan_b_napacha))) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Answer x rabbi_eliezer_b_hyrcanus Claim-land-con)
+    (Answer y rabbi_eliezer_b_hyrcanus Claim-land-con)) (◌≡◌ {0} {A = Option {0} Person} x y)
+identify x y a b =
+  let s1 = Option {0} Person in
+  let s2 = Answer y rabbi_eliezer_b_hyrcanus Claim-land-con in
+  let s3 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s4 = ◌≡◌ {0} {A = s1} y Option-none-con in
+  let s5 = ◌≡◌ {0} {A = s1} y (Option-some-con rabbi_yochanan_b_napacha) in
+  let s6 = Answer Option-none-con rabbi_eliezer_b_hyrcanus Claim-land-con in
+  let s7 : Ω = Answerᵖ Option-none-con rabbi_eliezer_b_hyrcanus Claim-land-con in
+  let s8 : Ω = Iffᵖ s7 s7 in
+  let s9 : Ω = Eqᵖ {0} s1 Option-none-con Option-none-con in
+  let s10 : Ω = Eqᵖ {0} Claim Claim-land-con Claim-money-con in
+  let s11 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_eliezer_b_hyrcanus in
+  let s12 : Ω = Eqᵖ {0} Claim Claim-land-con Claim-fine-con in
+  let s13 : Ω = Eqᵖ {0} Claim Claim-land-con Claim-land-con in
+  let s14 : Ω = Andᵖ s13 s9 in
+  let s15 : Ω = Orᵖ s12 s14 in
+  let s16 : Ω = Andᵖ s11 s15 in
+  let s17 : Ω = Orᵖ s10 s16 in
+  let s18 = λ (p : Ω). eq_false {p = p} in
+  let s19 = no_confusion_of_nat {0} {α = Claim} Claim-ctor_idx {a = Claim-land-con} {b = Claim-money-con} in
+  let s20 = eq_self {0} {α = Person} in
+  let s21 = no_confusion_of_nat {0} {α = Claim} Claim-ctor_idx {a = Claim-land-con} {b = Claim-fine-con} in
+  let s22 = eq_self {0} {α = Claim} in
+  let s23 : ◌≡◌ {0} {A = Ω} s17 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s17 (or_true Falseᵖ i)) (λ i. Orᵖ
+  (s18 s10 (λ h. ⊥ᵖ_elim (s19 (≡ᵖ_elim {0} Claim Claim-coded Claim-land-con Claim-money-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s16 (and_self Trueᵖ i1)) (λ i1. Andᵖ (s20 rabbi_eliezer_b_hyrcanus i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s15 (or_true Falseᵖ i2)) (λ i2. Orᵖ (s18 s12 (λ h. ⊥ᵖ_elim (s21 (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-land-con Claim-fine-con h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s14 (and_self Trueᵖ i3)) (λ i3. Andᵖ
+  (s22 Claim-land-con i3) (eq_self {0} {α = s1} Option-none-con i3))) i2))) i1))) i)) in
+  let s24 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s25 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (iff_self Trueᵖ i1)) (λ i1.
+  let s26 = s23 i1 in
+  Iffᵖ s26 s26)) i) (eq_self {0} {α = s1} Option-none-con i))) s24 in
+  let s26 : Ω = Answerᵖ (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus Claim-land-con in
+  let s27 : Ω = Iffᵖ s7 s26 in
+  let s28 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con rabbi_yochanan_b_napacha) in
+  let s29 : Ω = Eqᵖ {0} s1 (Option-some-con rabbi_yochanan_b_napacha) Option-none-con in
+  let s30 : Ω = Andᵖ s13 s29 in
+  let s31 : Ω = Orᵖ s12 s30 in
+  let s32 : Ω = Andᵖ s11 s31 in
+  let s33 : Ω = Orᵖ s10 s32 in
+  let s34 : s1 → ℕ = Option-ctor_idx {0} {α = Person} in
+  let s35 = no_confusion_of_nat {0} {α = s1} s34 {a = Option-some-con rabbi_yochanan_b_napacha} {b = Option-none-con} in
+  let s36 : ◌≡◌ {0} {A = Ω} s33 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s33 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (s18 s10 (λ h. ⊥ᵖ_elim (s19 (≡ᵖ_elim {0} Claim Claim-coded Claim-land-con Claim-money-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s32 (and_false Trueᵖ i1)) (λ i1. Andᵖ (s20 rabbi_eliezer_b_hyrcanus i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s31 (or_self Falseᵖ i2)) (λ i2. Orᵖ (s18 s12 (λ h. ⊥ᵖ_elim (s21 (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-land-con Claim-fine-con h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s30 (and_false Trueᵖ i3)) (λ i3. Andᵖ
+  (s22 Claim-land-con i3) (s18 s29 (λ h. ⊥ᵖ_elim (s35 (≡ᵖ_elim {0} s1 s3 (Option-some-con rabbi_yochanan_b_napacha)
+  Option-none-con h))) i3))) i2))) i1))) i)) in
+  let s37 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s38 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s27 (not_true_eq_false i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s27 (iff_false Trueᵖ i1)) (λ i1. Iffᵖ (s23 i1) (s36 i1)))) i) (s18 s28 (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = s1} s34 {a = Option-none-con} {b = Option-some-con rabbi_yochanan_b_napacha} (≡ᵖ_elim {0} s1 s3 Option-none-con
+  (Option-some-con rabbi_yochanan_b_napacha) h))) i))) s37 in
+  let s39 = Answer (Option-some-con rabbi_yochanan_b_napacha) rabbi_eliezer_b_hyrcanus Claim-land-con in
+  let s40 : Ω = Iffᵖ s26 s7 in
+  let s41 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s40 (iff_true Falseᵖ i1)) (λ i1. Iffᵖ
+  (s36 i1) (s23 i1))) i) (s18 s29 (λ h. ⊥ᵖ_elim (s35 (≡ᵖ_elim {0} s1 s3 (Option-some-con rabbi_yochanan_b_napacha)
+  Option-none-con h))) i))) s37 in
+  let s42 : Ω = Iffᵖ s26 s26 in
+  let s43 : Ω = Eqᵖ {0} s1 (Option-some-con rabbi_yochanan_b_napacha) (Option-some-con rabbi_yochanan_b_napacha) in
+  let s44 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s42 (iff_self Falseᵖ i1)) (λ i1.
+  let s45 = s36 i1 in
+  Iffᵖ s45 s45)) i) (eq_self {0} {α = s1} (Option-some-con rabbi_yochanan_b_napacha) i))) s24 in
+  or_rec {0, 0, 0} (◌≡◌ {0} {A = s1} x Option-none-con) (◌≡◌ {0} {A = s1} x (Option-some-con rabbi_yochanan_b_napacha))
+  (◌↔◌ {0, 0} (◌↔◌ {0, 0} (Answer x rabbi_eliezer_b_hyrcanus Claim-land-con) s2) (◌≡◌ {0} {A = s1}
+  x y)) (λ u v i. (λ x1. path-prop {0} s1 s3 x y (u.0 x1) (v.0 x1) i, u.1)) a (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (Answer (h i) rabbi_eliezer_b_hyrcanus Claim-land-con) s2) (◌≡◌ {0} {A = s1} (h i) y))
+  (or_rec {0, 0, 0} s4 s5 (◌↔◌ {0, 0} (◌↔◌ {0, 0} s6 s2) (◌≡◌ {0} {A = s1} Option-none-con y))
+  (λ u v i. (λ x1. path-prop {0} s1 s3 Option-none-con y (u.0 x1) (v.0 x1) i, u.1)) b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s6 (Answer (h1 i) rabbi_eliezer_b_hyrcanus Claim-land-con)) (◌≡◌ {0} {A = s1} Option-none-con
+  (h1 i))) (λ x1. ≡ᵖ_elim {0} s1 s3 Option-none-con Option-none-con (↔ᵖ_mp s8 s9 s25 (↔ᵖ_intro s7 s7
+  (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s45 = ↔ᵖ_mpr s8 s9 s25 (≡ᵖ_intro {0} s1 Option-none-con Option-none-con x1) in
+  (λ x2. record { out = ↔ᵖ_mp s7 s7 s45 x2.out }, λ x2. record { out = ↔ᵖ_mpr s7 s7 s45 x2.out }))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s6 (Answer (h1 i) rabbi_eliezer_b_hyrcanus Claim-land-con)) (◌≡◌ {0} {A = s1} Option-none-con
+  (h1 i))) (λ x1. ≡ᵖ_elim {0} s1 s3 Option-none-con (Option-some-con rabbi_yochanan_b_napacha) (↔ᵖ_mp s27
+  s28 s38 (↔ᵖ_intro s7 s26 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))),
+  λ x1.
+  let s45 = ↔ᵖ_mpr s27 s28 s38 (≡ᵖ_intro {0} s1 Option-none-con (Option-some-con rabbi_yochanan_b_napacha)
+  x1) in
+  (λ x2. record { out = ↔ᵖ_mp s7 s26 s45 x2.out }, λ x2. record { out = ↔ᵖ_mpr s7 s26 s45 x2.out })))))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Answer (h i) rabbi_eliezer_b_hyrcanus Claim-land-con) s2)
+  (◌≡◌ {0} {A = s1} (h i) y)) (or_rec {0, 0, 0} s4 s5 (◌↔◌ {0, 0} (◌↔◌ {0, 0} s39 s2) (◌≡◌ {0}
+  {A = s1} (Option-some-con rabbi_yochanan_b_napacha) y)) (λ u v i. (λ x1. path-prop {0} s1 s3 (Option-some-con
+  rabbi_yochanan_b_napacha) y (u.0 x1) (v.0 x1) i, u.1)) b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  s39 (Answer (h1 i) rabbi_eliezer_b_hyrcanus Claim-land-con)) (◌≡◌ {0} {A = s1} (Option-some-con rabbi_yochanan_b_napacha)
+  (h1 i))) (λ x1. ≡ᵖ_elim {0} s1 s3 (Option-some-con rabbi_yochanan_b_napacha) Option-none-con (↔ᵖ_mp s40
+  s29 s41 (↔ᵖ_intro s26 s7 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))),
+  λ x1.
+  let s45 = ↔ᵖ_mpr s40 s29 s41 (≡ᵖ_intro {0} s1 (Option-some-con rabbi_yochanan_b_napacha) Option-none-con
+  x1) in
+  (λ x2. record { out = ↔ᵖ_mp s26 s7 s45 x2.out }, λ x2. record { out = ↔ᵖ_mpr s26 s7 s45 x2.out })))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s39 (Answer (h1 i) rabbi_eliezer_b_hyrcanus Claim-land-con))
+  (◌≡◌ {0} {A = s1} (Option-some-con rabbi_yochanan_b_napacha) (h1 i))) (λ x1. ≡ᵖ_elim {0} s1 s3 (Option-some-con
+  rabbi_yochanan_b_napacha) (Option-some-con rabbi_yochanan_b_napacha) (↔ᵖ_mp s42 s43 s44 (↔ᵖ_intro s26
+  s26 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s45 = ↔ᵖ_mpr s42 s43 s44 (≡ᵖ_intro {0} s1 (Option-some-con rabbi_yochanan_b_napacha) (Option-some-con
+  rabbi_yochanan_b_napacha) x1) in
+  (λ x2. record { out = ↔ᵖ_mp s26 s26 s45 x2.out }, λ x2. record { out = ↔ᵖ_mpr s26 s26 s45 x2.out })))))
+
+pub Talmud-LandAndFines-first : (q : Claim) → ◌↔◌ {0, 0} ((Answer Option-none-con rabbi_eliezer_b_hyrcanus
+    q) × (Answer Option-none-con rabbi_akiva q → ⊥)) (◌≡◌ {0} {A = Claim} q Claim-money-con → ⊥)
+Talmud-LandAndFines-first q =
+  let s1 : Ω = Eqᵖ {0} Claim Claim-money-con Claim-money-con in
+  let s2 : Ω = Answerᵖ Option-none-con rabbi_eliezer_b_hyrcanus Claim-money-con in
+  let s3 : Ω = Answerᵖ Option-none-con rabbi_akiva Claim-money-con in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 = ◌≢ᵖ◌ {0} {A = Claim} in
+  let s7 : Ω = s6 Claim-money-con Claim-money-con in
+  let s8 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_eliezer_b_hyrcanus in
+  let s9 : Ω = Eqᵖ {0} Claim Claim-money-con Claim-fine-con in
+  let s10 : Ω = Eqᵖ {0} Claim Claim-money-con Claim-land-con in
+  let s11 : Ω = Eqᵖ {0} (Option {0} Person) Option-none-con Option-none-con in
+  let s12 : Ω = Andᵖ s10 s11 in
+  let s13 : Ω = Orᵖ s9 s12 in
+  let s14 : Ω = Andᵖ s8 s13 in
+  let s15 = eq_self {0} {α = Person} in
+  let s16 = List {0} Char in
+  let s17 : Char = Char-of_nat 114 in
+  let s18 : Char = Char-of_nat 97 in
+  let s19 : Char = Char-of_nat 98 in
+  let s20 : Char = Char-of_nat 105 in
+  let s21 : Char = Char-of_nat 45 in
+  let s22 : Char = Char-of_nat 101 in
+  let s23 : s16 = List-cons-con s17 (List-cons-con s18 (List-cons-con s19 (List-cons-con s19 (List-cons-con s20
+  (List-cons-con s21 (List-cons-con s22 (List-cons-con (Char-of_nat 108) (List-cons-con s20 (List-cons-con s22 (List-cons-con
+  (Char-of_nat 122) (List-cons-con s22 (List-cons-con s17 (List-cons-con s21 (List-cons-con s19 (List-cons-con s21
+  (List-cons-con (Char-of_nat 104) (List-cons-con (Char-of_nat 121) (List-cons-con s17 (List-cons-con (Char-of_nat
+  99) (List-cons-con s18 (List-cons-con (Char-of_nat 110) (List-cons-con (Char-of_nat 117) (List-cons-con (Char-of_nat
+  115) List-nil-con))))))))))))))))))))))) in
+  let s24 : String = String-of_list s23 in
+  let s25 : Person = record { slug = s24 } in
+  let s26 = λ (p : Ω). eq_false {p = p} in
+  let s27 = λ (f : Claim → ℕ) (t : Claim) (b : Claim). no_confusion_of_nat {0} {α = Claim} f {a = t} {b = b} in
+  let s28 = eq_self {0} {α = Option {0} Person} in
+  let s29 : ◌≡◌ {0} {A = Ω} s13 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s13 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (s26 s9 (λ h. ⊥ᵖ_elim (s27 Claim-ctor_idx Claim-money-con Claim-fine-con (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-money-con Claim-fine-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s12 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  (s26 s10 (λ h. ⊥ᵖ_elim (s27 Claim-ctor_idx Claim-money-con Claim-land-con (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-money-con Claim-land-con h))) i1) (s28 Option-none-con i1))) i)) in
+  let s30 : Ω = Eqᵖ {0} Person rabbi_akiva rabbi_eliezer_b_hyrcanus in
+  let s31 : Ω = Andᵖ s30 s13 in
+  let s32 : s16 = List-cons-con s17 (List-cons-con s18 (List-cons-con s19 (List-cons-con s19 (List-cons-con s20
+  (List-cons-con s21 (List-cons-con s18 (List-cons-con (Char-of_nat 107) (List-cons-con s20 (List-cons-con (Char-of_nat
+  118) (List-cons-con s18 List-nil-con)))))))))) in
+  let s33 : String = String-of_list s32 in
+  let s34 : Ω = Eqᵖ {0} Person (record { slug = s33 }) s25 in
+  let s35 : Ω = Eqᵖ {0} String s33 s24 in
+  let s36 : Ω = Eqᵖ {0} s16 s32 s23 in
+  let s37 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s38 : ℕ = Char-to_nat (s37 s32 6) in
+  let s39 : ℕ = Char-to_nat (s37 s23 6) in
+  let s40 : ◌≡◌ {0} {A = Ω} s34 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s34 (s26 s35 (mt s35 s36 (λ a. ≡ᵖ_intro {0}
+  s16 s32 s23 (String-of_list_injective s32 s23 (≡ᵖ_elim {0} String String-coded s33 s24 a))) (mt s36 (Eqᵖ {0}
+  ℕ s38 s39) (λ a. ≡ᵖ_intro {0} ℕ s38 s39 (congr_arg {0, 0} {α = s16} {β = ℕ} {a₁ = s32} {a₂ = s23}
+  (λ l. Char-to_nat (s37 l 6)) (≡ᵖ_elim {0} s16 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄) s32 s23
+  a))) (λ x. Nat-ne_of_beq-eq_false s38 s39 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s38 s39 x)))) i)) (Person-mk-inj_eq
+  s33 s24) in
+  let s41 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s1 s14) (or_false Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Claim}
+  Claim-money-con i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s14 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s15 s25
+  i3) (s29 i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s4 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s1 s31) (or_false Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Claim} Claim-money-con i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s31 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s40 i4) (s29 i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s1) (not_true_eq_false i1)) (λ i1. Notᵖ (eq_self {0} {α = Claim} Claim-money-con i1))) i)))
+  (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s42 : Ω = Eqᵖ {0} Claim Claim-land-con Claim-money-con in
+  let s43 : Ω = Answerᵖ Option-none-con rabbi_eliezer_b_hyrcanus Claim-land-con in
+  let s44 : Ω = Answerᵖ Option-none-con rabbi_akiva Claim-land-con in
+  let s45 : Ω = Notᵖ s44 in
+  let s46 : Ω = Andᵖ s43 s45 in
+  let s47 : Ω = s6 Claim-land-con Claim-money-con in
+  let s48 : Ω = Eqᵖ {0} Claim Claim-land-con Claim-fine-con in
+  let s49 : Ω = Andᵖ (Eqᵖ {0} Claim Claim-land-con Claim-land-con) s11 in
+  let s50 : Ω = Orᵖ s48 s49 in
+  let s51 : Ω = Andᵖ s8 s50 in
+  let s52 : ◌≡◌ {0} {A = Ω} s50 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s50 (or_true Falseᵖ i)) (λ i. Orᵖ
+  (s26 s48 (λ h. ⊥ᵖ_elim (s27 Claim-ctor_idx Claim-land-con Claim-fine-con (≡ᵖ_elim {0} Claim Claim-coded
+  Claim-land-con Claim-fine-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s49 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Claim} Claim-land-con i1) (s28 Option-none-con i1))) i)) in
+  let s53 : Ω = Andᵖ s30 s50 in
+  let s54 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s55 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s46 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s42 s51) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s26 s42 (λ h. ⊥ᵖ_elim
+  (s27 Claim-ctor_idx Claim-land-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-land-con Claim-money-con
+  h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s51 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s15 s25 i3) (s52 i3)))
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s45 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s42 s53) (or_self Falseᵖ i3)) (λ i3. Orᵖ (s26 s42 (λ h. ⊥ᵖ_elim (s27 Claim-ctor_idx
+  Claim-land-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-land-con Claim-money-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s53 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s40 i4) (s52 i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s42) (not_false_eq_true i1)) (λ i1. Notᵖ (s26 s42 (λ h. ⊥ᵖ_elim (s27 Claim-ctor_idx Claim-land-con
+  Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-land-con Claim-money-con h))) i1))) i))) s54 in
+  let s56 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-money-con in
+  let s57 : Ω = Answerᵖ Option-none-con rabbi_eliezer_b_hyrcanus Claim-fine-con in
+  let s58 : Ω = Answerᵖ Option-none-con rabbi_akiva Claim-fine-con in
+  let s59 : Ω = Notᵖ s58 in
+  let s60 : Ω = Andᵖ s57 s59 in
+  let s61 : Ω = s6 Claim-fine-con Claim-money-con in
+  let s62 : Ω = Eqᵖ {0} Claim Claim-fine-con Claim-land-con in
+  let s63 : Ω = Andᵖ s62 s11 in
+  let s64 : Ω = Orᵖ (Eqᵖ {0} Claim Claim-fine-con Claim-fine-con) s63 in
+  let s65 : Ω = Andᵖ s8 s64 in
+  let s66 : ◌≡◌ {0} {A = Ω} s64 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s64 (or_false Trueᵖ i)) (λ i. Orᵖ
+  (eq_self {0} {α = Claim} Claim-fine-con i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s63 (and_true Falseᵖ i1))
+  (λ i1. Andᵖ (s26 s62 (λ h. ⊥ᵖ_elim (s27 Claim-ctor_idx Claim-fine-con Claim-land-con (≡ᵖ_elim {0}
+  Claim Claim-coded Claim-fine-con Claim-land-con h))) i1) (s28 Option-none-con i1))) i)) in
+  let s67 : Ω = Andᵖ s30 s64 in
+  let s68 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s60 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s56 s65) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s26 s56 (λ h. ⊥ᵖ_elim
+  (s27 Claim-ctor_idx Claim-fine-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con
+  h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s65 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s15 s25 i3) (s66 i3)))
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s59 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s56 s67) (or_self Falseᵖ i3)) (λ i3. Orᵖ (s26 s56 (λ h. ⊥ᵖ_elim (s27 Claim-ctor_idx
+  Claim-fine-con Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s67 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s40 i4) (s66 i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s56) (not_false_eq_true i1)) (λ i1. Notᵖ (s26 s56 (λ h. ⊥ᵖ_elim (s27 Claim-ctor_idx Claim-fine-con
+  Claim-money-con (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con Claim-money-con h))) i1))) i))) s54 in
+  Claim-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Claim} q t → ◌↔◌ {0, 0} ((Answer Option-none-con
+  rabbi_eliezer_b_hyrcanus q) × (Answer Option-none-con rabbi_akiva q → ⊥)) (◌≡◌ {0} {A = Claim} q Claim-money-con →
+  ⊥)} q (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Answer Option-none-con rabbi_eliezer_b_hyrcanus (h i)) × (Answer
+  Option-none-con rabbi_akiva (h i) → ⊥)) (◌≡◌ {0} {A = Claim} (h i) Claim-money-con → ⊥)) (λ x x1. ¬ᵖ_elim
+  s1 (↔ᵖ_mp s5 s7 s41 (∧ᵖ_intro s2 s4 x.0.out (¬ᵖ_intro s3 (λ x2. x.1 (record { out = x2 }))))) (≡ᵖ_intro {0}
+  Claim Claim-money-con Claim-money-con x1), λ x.
+  let s69 = ↔ᵖ_mpr s5 s7 s41 (¬ᵖ_intro s1 (λ x1. x (≡ᵖ_elim {0} Claim Claim-coded Claim-money-con Claim-money-con
+  x1))) in
+  (record { out = ∧ᵖ_left s2 s4 s69 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s69) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Answer Option-none-con rabbi_eliezer_b_hyrcanus (h i)) × (Answer Option-none-con rabbi_akiva (h i) → ⊥))
+  (◌≡◌ {0} {A = Claim} (h i) Claim-money-con → ⊥)) (λ x x1. ¬ᵖ_elim s42 (↔ᵖ_mp s46 s47 s55 (∧ᵖ_intro
+  s43 s45 x.0.out (¬ᵖ_intro s44 (λ x2. x.1 (record { out = x2 }))))) (≡ᵖ_intro {0} Claim Claim-land-con
+  Claim-money-con x1), λ x.
+  let s69 = ↔ᵖ_mpr s46 s47 s55 (¬ᵖ_intro s42 (λ x1. x (≡ᵖ_elim {0} Claim Claim-coded Claim-land-con
+  Claim-money-con x1))) in
+  (record { out = ∧ᵖ_left s43 s45 s69 }, λ x1. ¬ᵖ_elim s44 (∧ᵖ_right s43 s45 s69) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Answer Option-none-con rabbi_eliezer_b_hyrcanus (h i)) × (Answer Option-none-con rabbi_akiva (h i) → ⊥))
+  (◌≡◌ {0} {A = Claim} (h i) Claim-money-con → ⊥)) (λ x x1. ¬ᵖ_elim s56 (↔ᵖ_mp s60 s61 s68 (∧ᵖ_intro
+  s57 s59 x.0.out (¬ᵖ_intro s58 (λ x2. x.1 (record { out = x2 }))))) (≡ᵖ_intro {0} Claim Claim-fine-con
+  Claim-money-con x1), λ x.
+  let s69 = ↔ᵖ_mpr s60 s61 s68 (¬ᵖ_intro s56 (λ x1. x (≡ᵖ_elim {0} Claim Claim-coded Claim-fine-con
+  Claim-money-con x1))) in
+  (record { out = ∧ᵖ_left s57 s59 s69 }, λ x1. ¬ᵖ_elim s58 (∧ᵖ_right s57 s59 s69) x1.out))) (λ _. q)

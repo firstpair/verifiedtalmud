@@ -1,0 +1,367 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Data.Option.Basic use Option-decidable_none_eq, Option-inst_decidable_eq
+from ml.Init.Prelude use Bool-and, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons-con, List-nil-con, Option, Option-coded, Option-none-con, Option-some-con, String, String-coded, String-of_list, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Evidence : Type 0 where
+  Evidence-delivery_first-con : Evidence
+  Evidence-death_first-con : Evidence
+  Evidence-unknown-con : Evidence
+
+abbrev pub Evidence-vcode : Evidence → V⁰ {0}
+Evidence-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Evidence-delivery_first-con ↦ ind_tag {0} 0 (ind_nil {0})
+  | Evidence-death_first-con ↦ ind_tag {0} 1 (ind_nil {0}) | Evidence-unknown-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Evidence-vinj : (x : Evidence) → (x1 : Evidence) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode
+    x) (Evidence-vcode x1)) → Id {0} Evidence x x1
+Evidence-vinj = λ x. elim x as (λ x1. (x2 : Evidence) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode
+  x1) (Evidence-vcode x2)) → Id {0} Evidence x1 x2) [ Evidence-delivery_first-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode Evidence-delivery_first-con) (Evidence-vcode x2)) → Id {0} Evidence
+  Evidence-delivery_first-con x2) [ Evidence-delivery_first-con ↦ λ _. same_refl {0} Evidence Evidence-delivery_first-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Evidence-death_first-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Evidence-vcode Evidence-death_first-con) (Evidence-vcode x2)) → Id {0} Evidence Evidence-death_first-con
+  x2) [ Evidence-death_first-con ↦ λ _. same_refl {0} Evidence Evidence-death_first-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Evidence-unknown-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode
+  Evidence-unknown-con) (Evidence-vcode x2)) → Id {0} Evidence Evidence-unknown-con x2) [ Evidence-unknown-con ↦ λ _. same_refl {0}
+  Evidence Evidence-unknown-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Evidence-coded : Coded {0} Evidence
+Evidence-coded = record { code = Evidence-vcode; inj = Evidence-vinj }
+
+abbrev pub Evidence-of_nat : (x : ℕ) → Evidence
+Evidence-of_nat x = elim (Nat-ble x 0) as (λ _. Evidence) [ false ↦ elim (Nat-ble x 1) as (λ _. Evidence) [
+  false ↦ Evidence-unknown-con | true ↦ Evidence-death_first-con ] | true ↦ Evidence-delivery_first-con ]
+
+abbrev pub Evidence-cases_on {ℓu} : {motive : Evidence → Type ℓu} (t : Evidence) (deliveryFirst : motive Evidence-delivery_first-con)
+    (deathFirst : motive Evidence-death_first-con) (unknown : motive Evidence-unknown-con) → motive t
+Evidence-cases_on {motive} t deliveryFirst deathFirst unknown = elim t as (λ t1. motive t1) [ Evidence-delivery_first-con ↦ deliveryFirst
+  | Evidence-death_first-con ↦ deathFirst | Evidence-unknown-con ↦ unknown ]
+
+abbrev pub Evidence-ctor_idx : (x : Evidence) → ℕ
+Evidence-ctor_idx x = elim x as (λ _. ℕ) [ Evidence-delivery_first-con ↦ 0 | Evidence-death_first-con ↦ 1
+  | Evidence-unknown-con ↦ 2 ]
+
+abbrev pub Evidence-of_nat_ctor_idx : (x : Evidence) → ◌≡◌ {0} {A = Evidence} (Evidence-of_nat (Evidence-ctor_idx
+    x)) x
+Evidence-of_nat_ctor_idx = λ x. Evidence-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Evidence} (Evidence-of_nat
+  (Evidence-ctor_idx x1)) x1} x (λ _. Evidence-delivery_first-con) (λ _. Evidence-death_first-con) (λ _. Evidence-unknown-con)
+
+abbrev pub inst_decidable_eq_evidence-proof_2 : (x : Evidence) →
+    let s1 : ℕ = Evidence-ctor_idx x in
+    (y : Evidence) → (h : ◌≡◌ {0} {A = ℕ} s1 (Evidence-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Evidence}
+    x y → El Falseᵖ
+inst_decidable_eq_evidence-proof_2 = λ x.
+  let s1 : ℕ = Evidence-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Evidence-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_evidence : DecidableEq {0} Evidence
+inst_decidable_eq_evidence = λ x y.
+  let s1 : ℕ = Evidence-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Evidence x y in
+  let s3 : ℕ = Evidence-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Evidence = Evidence-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Evidence x (Evidence-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Evidence (Evidence-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Evidence (Evidence-of_nat s1) s5 (λ i. Evidence-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_evidence-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Evidence Evidence-coded x y h1))))
+
+abbrev pub Talmud-OrderOfDeliveryAndDeathAfterTwelveMonths-words : List {0} String
+Talmud-OrderOfDeliveryAndDeathAfterTwelveMonths-words =
+  let s1 = List {0} Char in
+  let s2 : Char = Char-of_nat 1514 in
+  let s3 : Char = Char-of_nat 1493 in
+  let s4 : Char = Char-of_nat 1500 in
+  let s5 : Char = Char-of_nat 1488 in
+  let s6 : Char = Char-of_nat 1512 in
+  let s7 : String = String-of_list (List-cons-con s4 (List-cons-con s5 (List-cons-con (Char-of_nat 1495) (List-cons-con
+  s6 List-nil-con)))) in
+  let s8 : Char = Char-of_nat 1497 in
+  let s9 : String = String-of_list (List-cons-con s8 (List-cons-con (Char-of_nat 34) (List-cons-con (Char-of_nat
+  1489) List-nil-con))) in
+  let s10 : Char = Char-of_nat 1491 in
+  let s11 : Char = Char-of_nat 1513 in
+  let s12 : String = String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con s10 (List-cons-con s11 List-nil-con))) in
+  let s13 : Char = Char-of_nat 1504 in
+  let s14 : s1 = List-cons-con s13 (List-cons-con s3 List-nil-con) in
+  let s15 : Char = Char-of_nat 1502 in
+  let s16 : s1 = List-cons-con s5 (List-cons-con (Char-of_nat 1501) List-nil-con) in
+  let s17 : Char = Char-of_nat 1492 in
+  let s18 : Char = Char-of_nat 1490 in
+  let s19 : s1 = List-cons-con s18 (List-cons-con (Char-of_nat 1496) List-nil-con) in
+  let s20 : s1 = List-cons-con s15 (List-cons-con s8 (List-cons-con s2 (List-cons-con s17 List-nil-con))) in
+  let s21 : String = String-of_list s19 in
+  let s22 : String = String-of_list (List-cons-con s3 s16) in
+  List-cons-con (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con s2 (List-cons-con (Char-of_nat
+  1489) (List-cons-con s3 List-nil-con))))) (List-cons-con s7 (List-cons-con s9 (List-cons-con s12 (List-cons-con
+  (String-of_list (List-cons-con s3 (List-cons-con s13 (List-cons-con s2 s14)))) (List-cons-con s7 (List-cons-con
+  s9 (List-cons-con s12 (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s15 (List-cons-con s2 List-nil-con))))
+  (List-cons-con (String-of_list s16) (List-cons-con (String-of_list (List-cons-con s17 s19)) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1511) (List-cons-con s3 (List-cons-con s10 (List-cons-con (Char-of_nat 1501) List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s4 s20)) (List-cons-con (String-of_list (List-cons-con s17 (List-cons-con
+  (Char-of_nat 34) (List-cons-con (Char-of_nat 1494) List-nil-con)))) (List-cons-con s21 (List-cons-con s22 (List-cons-con
+  (String-of_list s20) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1511) (List-cons-con s10 (List-cons-con
+  s15 (List-cons-con s17 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s4 s19)) (List-cons-con
+  (String-of_list (List-cons-con s5 (List-cons-con s8 s14))) (List-cons-con s21 (List-cons-con s22 (List-cons-con
+  (String-of_list (List-cons-con s5 (List-cons-con s8 (List-cons-con (Char-of_nat 1503) List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s8 (List-cons-con s10 (List-cons-con s3 (List-cons-con (Char-of_nat 1506) List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1494) (List-cons-con s3 List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con s17 (List-cons-con s8 (List-cons-con s5 List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con s11 (List-cons-con s5 (List-cons-con s15 (List-cons-con s6 (List-cons-con s3 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s15 (List-cons-con s18 (List-cons-con s3 (List-cons-con s6 (List-cons-con
+  s11 (List-cons-con s2 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s5 (List-cons-con
+  s8 (List-cons-con s13 (List-cons-con s17 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s15
+  (List-cons-con s18 (List-cons-con s3 (List-cons-con s6 (List-cons-con s11 (List-cons-con s2 (List-cons-con (Char-of_nat
+  58) List-nil-con)))))))) List-nil-con)))))))))))))))))))))))))))))
+
+abbrev pub status : (e : Evidence) → Option {0} Bool
+status e = elim e as (λ _. Option {0} Bool) [ Evidence-delivery_first-con ↦ Option-some-con true | Evidence-death_first-con ↦ Option-some-con
+  false | Evidence-unknown-con ↦ Option-none-con ]
+
+pub Talmud-OrderOfDeliveryAndDeathAfterTwelveMonths-consequence : (e : Evidence) → (◌≡◌ {0} {A = List {0}
+    String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    21 Talmud-OrderOfDeliveryAndDeathAfterTwelveMonths-words)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1493) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1501) List-nil-con)))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1503) List-nil-con))))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1491) (List-cons-con
+    (Char-of_nat 1493) (List-cons-con (Char-of_nat 1506) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1494) (List-cons-con (Char-of_nat 1493) List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1492) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1488) List-nil-con)))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat
+    1502) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1493) List-nil-con)))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1490) (List-cons-con (Char-of_nat
+    1493) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1514)
+    List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat
+    1488) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1492)
+    List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat
+    1490) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1513)
+    (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat 58) List-nil-con)))))))) List-nil-con)))))))))) ×
+    ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Option {0} Bool} (status e) (Option-some-con true) → ⊥) × (◌≡◌ {0}
+    {A = Option {0} Bool} (status e) (Option-some-con false) → ⊥)) (◌≡◌ {0} {A = Evidence} e Evidence-unknown-con)
+Talmud-OrderOfDeliveryAndDeathAfterTwelveMonths-consequence e =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  21 Talmud-OrderOfDeliveryAndDeathAfterTwelveMonths-words) in
+  let s3 : Char = Char-of_nat 1493 in
+  let s4 : Char = Char-of_nat 1488 in
+  let s5 : Char = Char-of_nat 1497 in
+  let s6 : Char = Char-of_nat 1513 in
+  let s7 : Char = Char-of_nat 1502 in
+  let s8 : Char = Char-of_nat 1512 in
+  let s9 : s1 = List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s4 (List-cons-con (Char-of_nat 1501)
+  List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s5 (List-cons-con (Char-of_nat
+  1503) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con (Char-of_nat 1491) (List-cons-con
+  s3 (List-cons-con (Char-of_nat 1506) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1494) (List-cons-con s3 List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con
+  s5 (List-cons-con s4 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s4 (List-cons-con
+  s7 (List-cons-con s8 (List-cons-con s3 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con
+  (Char-of_nat 1490) (List-cons-con s3 (List-cons-con s8 (List-cons-con s6 (List-cons-con (Char-of_nat 1514) List-nil-con)))))))
+  (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s4 (List-cons-con s5 (List-cons-con (Char-of_nat
+  1504) (List-cons-con (Char-of_nat 1492) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con
+  (Char-of_nat 1490) (List-cons-con s3 (List-cons-con s8 (List-cons-con s6 (List-cons-con (Char-of_nat 1514) (List-cons-con
+  (Char-of_nat 58) List-nil-con)))))))) List-nil-con)))))))) in
+  let s10 : Ω = Eqᵖ {0} s1 s2 s9 in
+  let s11 : Decidable s10 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s9 in
+  let s12 = Option {0} Bool in
+  let s13 = ◌≢ᵖ◌ {0} {A = s12} in
+  let s14 : s12 = status Evidence-delivery_first-con in
+  let s15 : Ω = s13 s14 (Option-some-con true) in
+  let s16 : Ω = s13 s14 (Option-some-con false) in
+  let s17 : Ω = Andᵖ s15 s16 in
+  let s18 : Ω = Eqᵖ {0} Evidence Evidence-delivery_first-con Evidence-unknown-con in
+  let s19 : Ω = Iffᵖ s17 s18 in
+  let s20 : Ω = Eqᵖ {0} s12 s14 (Option-some-con true) in
+  let s21 = Option-inst_decidable_eq {0} {α = Bool} ⦃cα = Bool-coded⦄ ⦃i1 = inst_decidable_eq_bool⦄ in
+  let s22 : Ω = Eqᵖ {0} s12 s14 (Option-some-con false) in
+  let s23 : El s19 = of_decide-eq_true s19 (inst_decidable_iff {p = s17} {q = s18} ⦃dp = inst_decidable_and {p = s15}
+  {q = s16} ⦃dp = inst_decidable_not {p = s20} ⦃dp = s21 s14 (Option-some-con true)⦄⦄ ⦃dq = inst_decidable_not
+  {p = s22} ⦃dp = s21 s14 (Option-some-con false)⦄⦄⦄ ⦃dq = inst_decidable_eq_evidence Evidence-delivery_first-con
+  Evidence-unknown-con⦄) (λ _. true) in
+  let s24 : Coded {0} s12 = Option-coded {0} {α = Bool} ⦃cα = Bool-coded⦄ in
+  let s25 : s12 = status Evidence-death_first-con in
+  let s26 : Ω = s13 s25 (Option-some-con true) in
+  let s27 : Ω = s13 s25 (Option-some-con false) in
+  let s28 : Ω = Andᵖ s26 s27 in
+  let s29 : Ω = Eqᵖ {0} Evidence Evidence-death_first-con Evidence-unknown-con in
+  let s30 : Ω = Iffᵖ s28 s29 in
+  let s31 : Ω = Eqᵖ {0} s12 s25 (Option-some-con true) in
+  let s32 : Ω = Eqᵖ {0} s12 s25 (Option-some-con false) in
+  let s33 : El s30 = of_decide-eq_true s30 (inst_decidable_iff {p = s28} {q = s29} ⦃dp = inst_decidable_and {p = s26}
+  {q = s27} ⦃dp = inst_decidable_not {p = s31} ⦃dp = s21 s25 (Option-some-con true)⦄⦄ ⦃dq = inst_decidable_not
+  {p = s32} ⦃dp = s21 s25 (Option-some-con false)⦄⦄⦄ ⦃dq = inst_decidable_eq_evidence Evidence-death_first-con
+  Evidence-unknown-con⦄) (λ _. true) in
+  let s34 : s12 = status Evidence-unknown-con in
+  let s35 : Ω = s13 s34 (Option-some-con true) in
+  let s36 : Ω = s13 s34 (Option-some-con false) in
+  let s37 : Ω = Andᵖ s35 s36 in
+  let s38 : Ω = Eqᵖ {0} Evidence Evidence-unknown-con Evidence-unknown-con in
+  let s39 : Ω = Iffᵖ s37 s38 in
+  let s40 : Ω = Eqᵖ {0} s12 s34 (Option-some-con true) in
+  let s41 : Ω = Eqᵖ {0} s12 s34 (Option-some-con false) in
+  let s42 : El s39 = of_decide-eq_true s39 (inst_decidable_iff {p = s37} {q = s38} ⦃dp = inst_decidable_and {p = s35}
+  {q = s36} ⦃dp = inst_decidable_not {p = s40} ⦃dp = Option-decidable_none_eq {0} {α = Bool} ⦃cα = Bool-coded⦄
+  (Option-some-con true)⦄⦄ ⦃dq = inst_decidable_not {p = s41} ⦃dp = Option-decidable_none_eq {0} {α = Bool}
+  ⦃cα = Bool-coded⦄ (Option-some-con false)⦄⦄⦄ ⦃dq = inst_decidable_eq_evidence Evidence-unknown-con
+  Evidence-unknown-con⦄) (λ _. true) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s9 (of_decide-eq_true s10 s11 (Eq-refl {0}
+  {α = Bool} s11.decide)), Evidence-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Evidence} e t → ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = s12} (status e) (Option-some-con true) → ⊥) × (◌≡◌ {0} {A = s12} (status e) (Option-some-con
+  false) → ⊥)) (◌≡◌ {0} {A = Evidence} e Evidence-unknown-con)} e (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = s12} (status (h i)) (Option-some-con true) → ⊥) × (◌≡◌ {0} {A = s12} (status (h
+  i)) (Option-some-con false) → ⊥)) (◌≡◌ {0} {A = Evidence} (h i) Evidence-unknown-con)) (λ x. ≡ᵖ_elim {0}
+  Evidence Evidence-coded Evidence-delivery_first-con Evidence-unknown-con (↔ᵖ_mp s17 s18 s23 (∧ᵖ_intro
+  s15 s16 (¬ᵖ_intro s20 (λ x1. x.0 (≡ᵖ_elim {0} s12 s24 s14 (Option-some-con true) x1))) (¬ᵖ_intro s22
+  (λ x1. x.1 (≡ᵖ_elim {0} s12 s24 s14 (Option-some-con false) x1))))), λ x.
+  let s43 = ↔ᵖ_mpr s17 s18 s23 (≡ᵖ_intro {0} Evidence Evidence-delivery_first-con Evidence-unknown-con x) in
+  (λ x1. ¬ᵖ_elim s20 (∧ᵖ_left s15 s16 s43) (≡ᵖ_intro {0} s12 s14 (Option-some-con true) x1), λ x1. ¬ᵖ_elim
+  s22 (∧ᵖ_right s15 s16 s43) (≡ᵖ_intro {0} s12 s14 (Option-some-con false) x1)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = s12} (status (h i)) (Option-some-con true) → ⊥) × (◌≡◌ {0} {A = s12} (status (h
+  i)) (Option-some-con false) → ⊥)) (◌≡◌ {0} {A = Evidence} (h i) Evidence-unknown-con)) (λ x. ≡ᵖ_elim {0}
+  Evidence Evidence-coded Evidence-death_first-con Evidence-unknown-con (↔ᵖ_mp s28 s29 s33 (∧ᵖ_intro s26
+  s27 (¬ᵖ_intro s31 (λ x1. x.0 (≡ᵖ_elim {0} s12 s24 s25 (Option-some-con true) x1))) (¬ᵖ_intro s32 (λ x1. x.1
+  (≡ᵖ_elim {0} s12 s24 s25 (Option-some-con false) x1))))), λ x.
+  let s43 = ↔ᵖ_mpr s28 s29 s33 (≡ᵖ_intro {0} Evidence Evidence-death_first-con Evidence-unknown-con x) in
+  (λ x1. ¬ᵖ_elim s31 (∧ᵖ_left s26 s27 s43) (≡ᵖ_intro {0} s12 s25 (Option-some-con true) x1), λ x1. ¬ᵖ_elim
+  s32 (∧ᵖ_right s26 s27 s43) (≡ᵖ_intro {0} s12 s25 (Option-some-con false) x1)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = s12} (status (h i)) (Option-some-con true) → ⊥) × (◌≡◌ {0} {A = s12} (status (h
+  i)) (Option-some-con false) → ⊥)) (◌≡◌ {0} {A = Evidence} (h i) Evidence-unknown-con)) (λ x. ≡ᵖ_elim {0}
+  Evidence Evidence-coded Evidence-unknown-con Evidence-unknown-con (↔ᵖ_mp s37 s38 s42 (∧ᵖ_intro s35 s36
+  (¬ᵖ_intro s40 (λ x1. x.0 (≡ᵖ_elim {0} s12 s24 s34 (Option-some-con true) x1))) (¬ᵖ_intro s41 (λ x1. x.1
+  (≡ᵖ_elim {0} s12 s24 s34 (Option-some-con false) x1))))), λ x.
+  let s43 = ↔ᵖ_mpr s37 s38 s42 (≡ᵖ_intro {0} Evidence Evidence-unknown-con Evidence-unknown-con x) in
+  (λ x1. ¬ᵖ_elim s40 (∧ᵖ_left s35 s36 s43) (≡ᵖ_intro {0} s12 s34 (Option-some-con true) x1), λ x1. ¬ᵖ_elim
+  s41 (∧ᵖ_right s35 s36 s43) (≡ᵖ_intro {0} s12 s34 (Option-some-con false) x1)))) (λ _. e))
+
+pub Talmud-OrderOfDeliveryAndDeathAfterTwelveMonths-textual_case : (e : Evidence) →
+    let s1 = List {0} Char in
+    let s2 : Char = Char-of_nat 1514 in
+    let s3 : Char = Char-of_nat 1493 in
+    let s4 : Char = Char-of_nat 1500 in
+    let s5 : Char = Char-of_nat 1488 in
+    let s6 : String = String-of_list (List-cons-con s4 (List-cons-con s5 (List-cons-con (Char-of_nat 1495) (List-cons-con
+    (Char-of_nat 1512) List-nil-con)))) in
+    let s7 : Char = Char-of_nat 1497 in
+    let s8 : String = String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 34) (List-cons-con (Char-of_nat
+    1489) List-nil-con))) in
+    let s9 : Char = Char-of_nat 1491 in
+    let s10 : String = String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con s9 (List-cons-con (Char-of_nat
+    1513) List-nil-con))) in
+    let s11 : s1 = List-cons-con (Char-of_nat 1504) (List-cons-con s3 List-nil-con) in
+    let s12 : s1 = List-cons-con s5 (List-cons-con (Char-of_nat 1501) List-nil-con) in
+    let s13 : Char = Char-of_nat 1492 in
+    let s14 : s1 = List-cons-con (Char-of_nat 1490) (List-cons-con (Char-of_nat 1496) List-nil-con) in
+    let s15 : s1 = List-cons-con (Char-of_nat 1502) (List-cons-con s7 (List-cons-con s2 (List-cons-con s13 List-nil-con))) in
+    let s16 : String = String-of_list s14 in
+    ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 0 Talmud-OrderOfDeliveryAndDeathAfterTwelveMonths-words)) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con s2 (List-cons-con (Char-of_nat 1489) (List-cons-con
+    s3 List-nil-con))))) (List-cons-con s6 (List-cons-con s8 (List-cons-con s10 (List-cons-con (String-of_list (List-cons-con
+    s3 (List-cons-con (Char-of_nat 1504) (List-cons-con s2 s11)))) (List-cons-con s6 (List-cons-con s8 (List-cons-con
+    s10 List-nil-con))))))))) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    12 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 9 Talmud-OrderOfDeliveryAndDeathAfterTwelveMonths-words))
+    (List-cons-con (String-of_list s12) (List-cons-con (String-of_list (List-cons-con s13 s14)) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1511) (List-cons-con s3 (List-cons-con s9 (List-cons-con (Char-of_nat 1501) List-nil-con)))))
+    (List-cons-con (String-of_list (List-cons-con s4 s15)) (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con
+    (Char-of_nat 34) (List-cons-con (Char-of_nat 1494) List-nil-con)))) (List-cons-con s16 (List-cons-con (String-of_list
+    (List-cons-con s3 s12)) (List-cons-con (String-of_list s15) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1511) (List-cons-con s9 (List-cons-con (Char-of_nat 1502) (List-cons-con s13 List-nil-con))))) (List-cons-con
+    (String-of_list (List-cons-con s4 s14)) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s7 s11)))
+    (List-cons-con s16 List-nil-con))))))))))))) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Option {0} Bool} (status
+    e) (Option-some-con true)) (◌≡◌ {0} {A = Evidence} e Evidence-delivery_first-con)
+Talmud-OrderOfDeliveryAndDeathAfterTwelveMonths-textual_case e =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-OrderOfDeliveryAndDeathAfterTwelveMonths-words) in
+  let s4 = List {0} Char in
+  let s5 : Char = Char-of_nat 1514 in
+  let s6 : Char = Char-of_nat 1493 in
+  let s7 : Char = Char-of_nat 1500 in
+  let s8 : Char = Char-of_nat 1488 in
+  let s9 : String = String-of_list (List-cons-con s7 (List-cons-con s8 (List-cons-con (Char-of_nat 1495) (List-cons-con
+  (Char-of_nat 1512) List-nil-con)))) in
+  let s10 : Char = Char-of_nat 1497 in
+  let s11 : String = String-of_list (List-cons-con s10 (List-cons-con (Char-of_nat 34) (List-cons-con (Char-of_nat
+  1489) List-nil-con))) in
+  let s12 : Char = Char-of_nat 1491 in
+  let s13 : String = String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con s12 (List-cons-con (Char-of_nat
+  1513) List-nil-con))) in
+  let s14 : s4 = List-cons-con (Char-of_nat 1504) (List-cons-con s6 List-nil-con) in
+  let s15 : s1 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con s5 (List-cons-con
+  (Char-of_nat 1489) (List-cons-con s6 List-nil-con))))) (List-cons-con s9 (List-cons-con s11 (List-cons-con s13
+  (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con (Char-of_nat 1504) (List-cons-con s5 s14)))) (List-cons-con
+  s9 (List-cons-con s11 (List-cons-con s13 List-nil-con))))))) in
+  let s16 : Ω = Eqᵖ {0} s1 s3 s15 in
+  let s17 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 12 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  9 Talmud-OrderOfDeliveryAndDeathAfterTwelveMonths-words) in
+  let s18 : s4 = List-cons-con s8 (List-cons-con (Char-of_nat 1501) List-nil-con) in
+  let s19 : Char = Char-of_nat 1492 in
+  let s20 : s4 = List-cons-con (Char-of_nat 1490) (List-cons-con (Char-of_nat 1496) List-nil-con) in
+  let s21 : s4 = List-cons-con (Char-of_nat 1502) (List-cons-con s10 (List-cons-con s5 (List-cons-con s19 List-nil-con))) in
+  let s22 : String = String-of_list s20 in
+  let s23 : s1 = List-cons-con (String-of_list s18) (List-cons-con (String-of_list (List-cons-con s19 s20)) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1511) (List-cons-con s6 (List-cons-con s12 (List-cons-con (Char-of_nat
+  1501) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s7 s21)) (List-cons-con (String-of_list
+  (List-cons-con s19 (List-cons-con (Char-of_nat 34) (List-cons-con (Char-of_nat 1494) List-nil-con)))) (List-cons-con
+  s22 (List-cons-con (String-of_list (List-cons-con s6 s18)) (List-cons-con (String-of_list s21) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1511) (List-cons-con s12 (List-cons-con (Char-of_nat 1502) (List-cons-con
+  s19 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s7 s20)) (List-cons-con (String-of_list (List-cons-con
+  s8 (List-cons-con s10 s14))) (List-cons-con s22 List-nil-con))))))))))) in
+  let s24 : Ω = Eqᵖ {0} s1 s17 s23 in
+  let s25 : Ω = Andᵖ s16 s24 in
+  let s26 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s27 : Decidable s16 = s26 s3 s15 in
+  let s28 : Decidable s24 = s26 s17 s23 in
+  let s29 : El s25 = of_decide-eq_true s25 (inst_decidable_and {p = s16} {q = s24} ⦃dp = s27⦄ ⦃dq = s28⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s27.decide s28.decide)) in
+  let s30 = Option {0} Bool in
+  let s31 : s30 = status Evidence-delivery_first-con in
+  let s32 : Ω = Eqᵖ {0} s30 s31 (Option-some-con true) in
+  let s33 : Ω = Eqᵖ {0} Evidence Evidence-delivery_first-con Evidence-delivery_first-con in
+  let s34 : Ω = Iffᵖ s32 s33 in
+  let s35 = Option-inst_decidable_eq {0} {α = Bool} ⦃cα = Bool-coded⦄ ⦃i1 = inst_decidable_eq_bool⦄ in
+  let s36 : El s34 = of_decide-eq_true s34 (inst_decidable_iff {p = s32} {q = s33} ⦃dp = s35 s31 (Option-some-con
+  true)⦄ ⦃dq = inst_decidable_eq_evidence Evidence-delivery_first-con Evidence-delivery_first-con⦄) (λ _. true) in
+  let s37 : Coded {0} s30 = Option-coded {0} {α = Bool} ⦃cα = Bool-coded⦄ in
+  let s38 : s30 = status Evidence-death_first-con in
+  let s39 : Ω = Eqᵖ {0} s30 s38 (Option-some-con true) in
+  let s40 : Ω = Eqᵖ {0} Evidence Evidence-death_first-con Evidence-delivery_first-con in
+  let s41 : Ω = Iffᵖ s39 s40 in
+  let s42 : El s41 = of_decide-eq_true s41 (inst_decidable_iff {p = s39} {q = s40} ⦃dp = s35 s38 (Option-some-con
+  true)⦄ ⦃dq = inst_decidable_eq_evidence Evidence-death_first-con Evidence-delivery_first-con⦄) (λ _. true) in
+  let s43 : s30 = status Evidence-unknown-con in
+  let s44 : Ω = Eqᵖ {0} s30 s43 (Option-some-con true) in
+  let s45 : Ω = Eqᵖ {0} Evidence Evidence-unknown-con Evidence-delivery_first-con in
+  let s46 : Ω = Iffᵖ s44 s45 in
+  let s47 : El s46 = of_decide-eq_true s46 (inst_decidable_iff {p = s44} {q = s45} ⦃dp = Option-decidable_none_eq {0}
+  {α = Bool} ⦃cα = Bool-coded⦄ (Option-some-con true)⦄ ⦃dq = inst_decidable_eq_evidence Evidence-unknown-con
+  Evidence-delivery_first-con⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s3 s15 (∧ᵖ_left s16 s24 s29), ≡ᵖ_elim {0} s1 s2 s17 s23 (∧ᵖ_right s16 s24
+  s29)), Evidence-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Evidence} e t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = s30} (status e) (Option-some-con true)) (◌≡◌ {0} {A = Evidence} e Evidence-delivery_first-con)} e (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = s30} (status (h i)) (Option-some-con true)) (◌≡◌ {0} {A = Evidence} (h i) Evidence-delivery_first-con))
+  (λ x. ≡ᵖ_elim {0} Evidence Evidence-coded Evidence-delivery_first-con Evidence-delivery_first-con (↔ᵖ_mp
+  s32 s33 s36 (≡ᵖ_intro {0} s30 s31 (Option-some-con true) x)), λ x. ≡ᵖ_elim {0} s30 s37 s31 (Option-some-con
+  true) (↔ᵖ_mpr s32 s33 s36 (≡ᵖ_intro {0} Evidence Evidence-delivery_first-con Evidence-delivery_first-con
+  x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s30} (status (h i)) (Option-some-con true)) (◌≡◌ {0}
+  {A = Evidence} (h i) Evidence-delivery_first-con)) (λ x. ≡ᵖ_elim {0} Evidence Evidence-coded Evidence-death_first-con
+  Evidence-delivery_first-con (↔ᵖ_mp s39 s40 s42 (≡ᵖ_intro {0} s30 s38 (Option-some-con true) x)), λ x. ≡ᵖ_elim {0}
+  s30 s37 s38 (Option-some-con true) (↔ᵖ_mpr s39 s40 s42 (≡ᵖ_intro {0} Evidence Evidence-death_first-con
+  Evidence-delivery_first-con x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s30} (status (h i))
+  (Option-some-con true)) (◌≡◌ {0} {A = Evidence} (h i) Evidence-delivery_first-con)) (λ x. ≡ᵖ_elim {0}
+  Evidence Evidence-coded Evidence-unknown-con Evidence-delivery_first-con (↔ᵖ_mp s44 s45 s47 (≡ᵖ_intro {0}
+  s30 s43 (Option-some-con true) x)), λ x. ≡ᵖ_elim {0} s30 s37 s43 (Option-some-con true) (↔ᵖ_mpr s44 s45
+  s47 (≡ᵖ_intro {0} Evidence Evidence-unknown-con Evidence-delivery_first-con x)))) (λ _. e))

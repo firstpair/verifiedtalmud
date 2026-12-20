@@ -1,0 +1,116 @@
+from ml.Base.Explicit use Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_intro, ⊤ᵖ_intro
+from ml.Base.Lemmas use Iff-rfl, eq_true
+from ml.Base.Notation use ◌<◌, ◌≤◌
+from ml.Base.Primitives use propext
+from ml.Base.Prop use El, Ω
+from ml.Init.Core use Asymm, Asymm-mk, Irrefl, Irrefl-mk, Total, Total-mk, Trichotomous, Trichotomous-mk
+from ml.Init.Data.Char.Basic use Char-inst_le, Char-inst_lt
+from ml.Init.Data.UInt.Lemmas use UInt32-le_antisymm, UInt32-le_refl-simp_1, UInt32-le_total, UInt32-le_trans, UInt32-lt_asymm, UInt32-not_le, UInt32-not_lt
+from ml.Init.Prelude use Char, Char-ext, UInt32, inst_leu_int32
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+abbrev pub Char-le_antisymm : (a b : Char) (a' : ◌≤◌ {0} {α = Char} ⦃i = Char-inst_le⦄ a b) (a'' : ◌≤◌ {0}
+    {α = Char} ⦃i = Char-inst_le⦄ b a) → ◌≡◌ {0} {A = Char} a b
+Char-le_antisymm a b a' a'' = Char-ext a b (UInt32-le_antisymm a.val b.val (record { out = a'.out }) (record { out = a''.out }))
+
+abbrev pub Char-not_lt : (a : Char) → (b : Char) → ◌↔◌ {0, 0} (◌<◌ {0} {α = Char} ⦃i = Char-inst_lt⦄
+    a b → ⊥) (◌≤◌ {0} {α = Char} ⦃i = Char-inst_le⦄ b a)
+Char-not_lt = λ a. λ b. (λ x. record { out = ((UInt32-not_lt a.val b.val).0 (λ x1. x (record { out = x1.out }))).out },
+  λ x x1. (UInt32-not_lt a.val b.val).1 (record { out = x.out }) (record { out = x1.out }))
+
+abbrev pub Char-not_lt-simp_1 : (a : Char) → (b : Char) →
+    let s1 : Ω = (Char-inst_lt).lt a b in
+    let s2 : Ω = Notᵖ s1 in
+    let s3 : Ω = (Char-inst_le).le b a in
+    ◌≡◌ {0} {A = Ω} s2 s3
+Char-not_lt-simp_1 = λ a. λ b.
+  let s1 : Ω = (Char-inst_lt).lt a b in
+  let s2 : Ω = Notᵖ s1 in
+  let s3 : Ω = (Char-inst_le).le b a in
+  propext {a = s2} {b = s3} (λ x. ((Char-not_lt a b).0 (λ x1. ¬ᵖ_elim s1 x x1.out)).out, λ x. ¬ᵖ_intro
+  s1 (λ x1. (Char-not_lt a b).1 (record { out = x }) (record { out = x1 })))
+
+abbrev pub Char-lt_trichotomous :
+    let s1 : Char → Char → Ω = (Char-inst_lt).lt in
+    Trichotomous {0} {α = Char} s1
+Char-lt_trichotomous =
+  let s1 : Char → Char → Ω = (Char-inst_lt).lt in
+  Trichotomous-mk {0} {α = Char} {r = s1} (λ x x1 h₁ h₂. ≡ᵖ_intro {0} Char x x1 (Char-le_antisymm x x1
+  (record { out = coe 0 1 (i. El (Char-not_lt-simp_1 x1 x i)) (¬ᵖ_intro (s1 x1 x) h₂) }) (record { out = coe 0 1 (i. El
+  (Char-not_lt-simp_1 x x1 i)) (¬ᵖ_intro (s1 x x1) h₁) })))
+
+abbrev pub Char-le_total' :
+    let s1 = ◌≤◌ {0} {α = Char} ⦃i = Char-inst_le⦄ in
+    (a : Char) → (b : Char) →
+    let s2 = s1 a b in
+    let s3 = s1 b a in
+    ◌∨₁◌ {0, 0} s2 s3
+Char-le_total' =
+  let s1 = ◌≤◌ {0} {α = Char} ⦃i = Char-inst_le⦄ in
+  λ a. λ b.
+  let s2 = s1 a b in
+  let s3 = s1 b a in
+  let s4 = ◌≤◌ {0} {α = UInt32} ⦃i = inst_leu_int32⦄ in
+  ∨ᵖ_elim {0, 0} ((Char-inst_le).le a b) ((Char-inst_le).le b a) s2 s3 (λ x. record { out = x }) (λ x. record {
+  out = x }) (∨ᵖ_intro {0, 0} ((inst_leu_int32).le a.val b.val) ((inst_leu_int32).le b.val a.val) (s4 a.val
+  b.val) (s4 b.val a.val) (λ x. x.out) (λ x. x.out) (UInt32-le_total a.val b.val))
+
+abbrev pub Char-le_def : (a : Char) → (b : Char) → ◌↔◌ {0, 0} (◌≤◌ {0} {α = Char} ⦃i = Char-inst_le⦄
+    a b) (◌≤◌ {0} {α = UInt32} ⦃i = inst_leu_int32⦄ a.val b.val)
+Char-le_def = λ a. λ b.
+  let s1 : Ω = (Char-inst_le).le a b in
+  (λ x. record { out = (Iff-rfl {a = s1}).0 x.out }, λ x. record { out = (Iff-rfl {a = s1}).1 x.out })
+
+abbrev pub Char-le_refl-simp_1_1 : (a : Char) → (b : Char) →
+    let s1 : Ω = (Char-inst_le).le a b in
+    let s2 : Ω = (inst_leu_int32).le a.val b.val in
+    ◌≡◌ {0} {A = Ω} s1 s2
+Char-le_refl-simp_1_1 = λ a. λ b.
+  let s1 : Ω = (Char-inst_le).le a b in
+  let s2 : Ω = (inst_leu_int32).le a.val b.val in
+  propext {a = s1} {b = s2} (λ x. ((Char-le_def a b).0 (record { out = x })).out, λ x. ((Char-le_def a b).1 (record {
+  out = x })).out)
+
+abbrev pub Char-le_refl : (a : Char) → ◌≤◌ {0} {α = Char} ⦃i = Char-inst_le⦄ a a
+Char-le_refl a = record { out = coe 1 0 (i. El (Char-le_refl-simp_1_1 a a i)) (coe 1 0 (i. El (UInt32-le_refl-simp_1
+  a.val i)) ⊤ᵖ_intro) }
+
+abbrev pub Char-le_refl-simp_1 : (a : Char) → ◌≡◌ {0} {A = Ω} ((Char-inst_le).le a a) Trueᵖ
+Char-le_refl-simp_1 a = eq_true {p = (Char-inst_le).le a a} (Char-le_refl a).out
+
+abbrev pub Char-lt_irrefl' : (a : Char) → ◌<◌ {0} {α = Char} ⦃i = Char-inst_lt⦄ a a → ⊥
+Char-lt_irrefl' = λ a. λ x. ¬ᵖ_elim ((Char-inst_lt).lt a a) (coe 1 0 (i. El (Char-not_lt-simp_1 a a i)) (coe 1 0 (i. El
+  (Char-le_refl-simp_1 a i)) ⊤ᵖ_intro)) x.out
+
+abbrev pub Char-lt_asymm' : (a b : Char) (h : ◌<◌ {0} {α = Char} ⦃i = Char-inst_lt⦄ a b) → ◌<◌ {0}
+    {α = Char} ⦃i = Char-inst_lt⦄ b a → ⊥
+Char-lt_asymm' a b h = λ x. UInt32-lt_asymm a.val b.val (record { out = h.out }) (record { out = x.out })
+
+abbrev pub Char-lt_asymm : Asymm {0} {α = Char} (Char-inst_lt).lt
+Char-lt_asymm =
+  let s1 = ◌<◌ {0} {α = Char} ⦃i = Char-inst_lt⦄ in
+  Asymm-mk {0} {α = Char} {r = (Char-inst_lt).lt} (λ a b h x. (let a1 : (a2 : Char) → (b1 : Char) → s1 a2
+  b1 → s1 b1 a2 → ⊥ = λ a2 b1. Char-lt_asymm' a2 b1 in a1) a b (record { out = h }) (record { out = x }))
+
+abbrev pub Char-le_trans : (a b c : Char) (a' : ◌≤◌ {0} {α = Char} ⦃i = Char-inst_le⦄ a b) (a'' : ◌≤◌ {0}
+    {α = Char} ⦃i = Char-inst_le⦄ b c) → ◌≤◌ {0} {α = Char} ⦃i = Char-inst_le⦄ a c
+Char-le_trans a b c a' a'' = record { out = (UInt32-le_trans a.val b.val c.val (record { out = a'.out }) (record {
+  out = a''.out })).out }
+
+abbrev pub Char-le_total :
+    let s1 : Char → Char → Ω = (Char-inst_le).le in
+    Total {0} {α = Char} s1
+Char-le_total =
+  let s1 : Char → Char → Ω = (Char-inst_le).le in
+  let s2 = ◌≤◌ {0} {α = Char} ⦃i = Char-inst_le⦄ in
+  Total-mk {0} {α = Char} {r = s1} (λ a b. ∨ᵖ_intro {0, 0} (s1 a b) (s1 b a) (s2 a b) (s2 b a) (λ x. x.out)
+  (λ x. x.out) (Char-le_total' a b))
+
+abbrev pub Char-not_le : (a : Char) → (b : Char) → ◌↔◌ {0, 0} (◌≤◌ {0} {α = Char} ⦃i = Char-inst_le⦄
+    a b → ⊥) (◌<◌ {0} {α = Char} ⦃i = Char-inst_lt⦄ b a)
+Char-not_le = λ a. λ b. (λ x. record { out = ((UInt32-not_le a.val b.val).0 (λ x1. x (record { out = x1.out }))).out },
+  λ x x1. (UInt32-not_le a.val b.val).1 (record { out = x.out }) (record { out = x1.out }))
+
+abbrev pub Char-lt_irrefl : Irrefl {0} {α = Char} (Char-inst_lt).lt
+Char-lt_irrefl = Irrefl-mk {0} {α = Char} {r = (Char-inst_lt).lt} (λ a x. Char-lt_irrefl' a (record { out = x }))

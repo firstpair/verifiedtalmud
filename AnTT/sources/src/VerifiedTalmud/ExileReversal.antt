@@ -1,0 +1,371 @@
+from ml.Base.Cases use or_rec, path-prop
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.Option.Basic use Option-decidable_eq_none, Option-decidable_none_eq, Option-inst_decidable_eq
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Option, Option-coded, Option-none-con, Option-some-con, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rabi
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data CaseKind : Type 0 where
+  CaseKind-first-con : CaseKind
+  CaseKind-second-con : CaseKind
+
+abbrev pub CaseKind-vcode : CaseKind → V⁰ {0}
+CaseKind-vcode = λ x. elim x as (λ _. V⁰ {0}) [ CaseKind-first-con ↦ ind_tag {0} 0 (ind_nil {0}) | CaseKind-second-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub CaseKind-vinj : (x : CaseKind) → (x1 : CaseKind) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (CaseKind-vcode
+    x) (CaseKind-vcode x1)) → Id {0} CaseKind x x1
+CaseKind-vinj = λ x. elim x as (λ x1. (x2 : CaseKind) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (CaseKind-vcode
+  x1) (CaseKind-vcode x2)) → Id {0} CaseKind x1 x2) [ CaseKind-first-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (CaseKind-vcode CaseKind-first-con) (CaseKind-vcode x2)) → Id {0} CaseKind CaseKind-first-con
+  x2) [ CaseKind-first-con ↦ λ _. same_refl {0} CaseKind CaseKind-first-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | CaseKind-second-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (CaseKind-vcode
+  CaseKind-second-con) (CaseKind-vcode x2)) → Id {0} CaseKind CaseKind-second-con x2) [ CaseKind-second-con ↦ λ _. same_refl {0}
+  CaseKind CaseKind-second-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub CaseKind-coded : Coded {0} CaseKind
+CaseKind-coded = record { code = CaseKind-vcode; inj = CaseKind-vinj }
+
+abbrev pub CaseKind-cases_on {ℓu} : {motive : CaseKind → Type ℓu} (t : CaseKind) (first : motive CaseKind-first-con)
+    (second : motive CaseKind-second-con) → motive t
+CaseKind-cases_on {motive} t first second = elim t as (λ t1. motive t1) [ CaseKind-first-con ↦ first | CaseKind-second-con ↦ second ]
+
+abbrev pub CaseKind-ctor_idx : (x : CaseKind) → ℕ
+CaseKind-ctor_idx x = elim x as (λ _. ℕ) [ CaseKind-first-con ↦ 0 | CaseKind-second-con ↦ 1 ]
+
+abbrev pub CaseKind-of_nat : (x : ℕ) → CaseKind
+CaseKind-of_nat x = elim (Nat-ble x 0) as (λ _. CaseKind) [ false ↦ CaseKind-second-con | true ↦ CaseKind-first-con ]
+
+abbrev pub CaseKind-of_nat_ctor_idx : (x : CaseKind) → ◌≡◌ {0} {A = CaseKind} (CaseKind-of_nat (CaseKind-ctor_idx
+    x)) x
+CaseKind-of_nat_ctor_idx = λ x. CaseKind-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = CaseKind} (CaseKind-of_nat
+  (CaseKind-ctor_idx x1)) x1} x (λ _. CaseKind-first-con) (λ _. CaseKind-second-con)
+
+abbrev pub inst_decidable_eq_case_kind-proof_2 : (x : CaseKind) →
+    let s1 : ℕ = CaseKind-ctor_idx x in
+    (y : CaseKind) → (h : ◌≡◌ {0} {A = ℕ} s1 (CaseKind-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = CaseKind}
+    x y → El Falseᵖ
+inst_decidable_eq_case_kind-proof_2 = λ x.
+  let s1 : ℕ = CaseKind-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (CaseKind-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_case_kind : DecidableEq {0} CaseKind
+inst_decidable_eq_case_kind = λ x y.
+  let s1 : ℕ = CaseKind-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} CaseKind x y in
+  let s3 : ℕ = CaseKind-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : CaseKind = CaseKind-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} CaseKind x (CaseKind-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} CaseKind (CaseKind-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} CaseKind (CaseKind-of_nat s1) s5 (λ i. CaseKind-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_case_kind-proof_2 x
+  y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} CaseKind CaseKind-coded x y h1))))
+
+abbrev pub Exileᵖ : (p : Option {0} Person) (k : CaseKind) → Ω
+Exileᵖ p k = Orᵖ (Andᵖ (Eqᵖ {0} (Option {0} Person) p (Option-some-con Talmud-Catalog-rabi)) (Eqᵖ {0}
+  CaseKind k CaseKind-second-con)) (Andᵖ (Eqᵖ {0} (Option {0} Person) p Option-none-con) (Eqᵖ {0} CaseKind
+  k CaseKind-first-con))
+
+pub record Exile (p : Option {0} Person) (k : CaseKind) : Type 0 where
+  pub out : El (Exileᵖ p k)
+
+pub opposite : (k : CaseKind) → ◌↔◌ {0, 0} (Exile (Option-some-con Talmud-Catalog-rabi) k) (Exile Option-none-con
+    k → ⊥)
+opposite k =
+  let s1 = Option {0} Person in
+  let s2 : Ω = Exileᵖ Option-none-con CaseKind-first-con in
+  let s3 : Ω = Exileᵖ (Option-some-con Talmud-Catalog-rabi) CaseKind-first-con in
+  let s4 : Ω = Notᵖ s2 in
+  let s5 : Ω = Iffᵖ s3 s4 in
+  let s6 : Ω = Eqᵖ {0} s1 (Option-some-con Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) in
+  let s7 : Ω = Eqᵖ {0} CaseKind CaseKind-first-con CaseKind-second-con in
+  let s8 : Ω = Eqᵖ {0} s1 (Option-some-con Talmud-Catalog-rabi) Option-none-con in
+  let s9 : Ω = Eqᵖ {0} CaseKind CaseKind-first-con CaseKind-first-con in
+  let s10 : Decidable s6 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄
+  (Option-some-con Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) in
+  let s11 : Decidable s7 = inst_decidable_eq_case_kind CaseKind-first-con CaseKind-second-con in
+  let s12 : Decidable s8 = Option-decidable_eq_none {0} {α = Person} ⦃cα = Person-coded⦄ (Option-some-con
+  Talmud-Catalog-rabi) in
+  let s13 : Decidable s9 = inst_decidable_eq_case_kind CaseKind-first-con CaseKind-first-con in
+  let s14 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con Talmud-Catalog-rabi) in
+  let s15 : Ω = Eqᵖ {0} s1 Option-none-con Option-none-con in
+  let s16 : Decidable s14 = Option-decidable_none_eq {0} {α = Person} ⦃cα = Person-coded⦄ (Option-some-con
+  Talmud-Catalog-rabi) in
+  let s17 : Decidable s15 = Option-decidable_none_eq {0} {α = Person} ⦃cα = Person-coded⦄ Option-none-con in
+  let s18 = Eq-refl {0} {α = Bool} in
+  let s19 : Bool = s10.decide in
+  let s20 : Bool = s11.decide in
+  let s21 : Bool = s12.decide in
+  let s22 : Bool = s13.decide in
+  let s23 : Bool = s16.decide in
+  let s24 : Bool = s17.decide in
+  let s25 : El s5 = of_decide-eq_true s5 (inst_decidable_iff {p = s3} {q = s4} ⦃dp = inst_decidable_or {p = Andᵖ
+  s6 s7} {q = Andᵖ s8 s9} ⦃dp = inst_decidable_and {p = s6} {q = s7} ⦃dp = s10⦄ ⦃dq = s11⦄⦄ ⦃dq = inst_decidable_and
+  {p = s8} {q = s9} ⦃dp = s12⦄ ⦃dq = s13⦄⦄⦄ ⦃dq = inst_decidable_not {p = s2} ⦃dp = inst_decidable_or
+  {p = Andᵖ s14 s7} {q = Andᵖ s15 s9} ⦃dp = inst_decidable_and {p = s14} {q = s7} ⦃dp = s16⦄ ⦃dq = s11⦄⦄
+  ⦃dq = inst_decidable_and {p = s15} {q = s9} ⦃dp = s17⦄ ⦃dq = s13⦄⦄⦄⦄) (s18 (Bool-beq (Bool-or
+  (Bool-and s19 s20) (Bool-and s21 s22)) (Bool-not (Bool-or (Bool-and s23 s20) (Bool-and s24 s22))))) in
+  let s26 : Ω = Exileᵖ Option-none-con CaseKind-second-con in
+  let s27 : Ω = Exileᵖ (Option-some-con Talmud-Catalog-rabi) CaseKind-second-con in
+  let s28 : Ω = Notᵖ s26 in
+  let s29 : Ω = Iffᵖ s27 s28 in
+  let s30 : Ω = Eqᵖ {0} CaseKind CaseKind-second-con CaseKind-second-con in
+  let s31 : Ω = Eqᵖ {0} CaseKind CaseKind-second-con CaseKind-first-con in
+  let s32 : Decidable s30 = inst_decidable_eq_case_kind CaseKind-second-con CaseKind-second-con in
+  let s33 : Decidable s31 = inst_decidable_eq_case_kind CaseKind-second-con CaseKind-first-con in
+  let s34 : Bool = s32.decide in
+  let s35 : Bool = s33.decide in
+  let s36 : El s29 = of_decide-eq_true s29 (inst_decidable_iff {p = s27} {q = s28} ⦃dp = inst_decidable_or {p = Andᵖ
+  s6 s30} {q = Andᵖ s8 s31} ⦃dp = inst_decidable_and {p = s6} {q = s30} ⦃dp = s10⦄ ⦃dq = s32⦄⦄ ⦃dq = inst_decidable_and
+  {p = s8} {q = s31} ⦃dp = s12⦄ ⦃dq = s33⦄⦄⦄ ⦃dq = inst_decidable_not {p = s26} ⦃dp = inst_decidable_or
+  {p = Andᵖ s14 s30} {q = Andᵖ s15 s31} ⦃dp = inst_decidable_and {p = s14} {q = s30} ⦃dp = s16⦄ ⦃dq = s32⦄⦄
+  ⦃dq = inst_decidable_and {p = s15} {q = s31} ⦃dp = s17⦄ ⦃dq = s33⦄⦄⦄⦄) (s18 (Bool-beq (Bool-or
+  (Bool-and s19 s34) (Bool-and s21 s35)) (Bool-not (Bool-or (Bool-and s23 s34) (Bool-and s24 s35))))) in
+  CaseKind-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = CaseKind} k t → ◌↔◌ {0, 0} (Exile (Option-some-con
+  Talmud-Catalog-rabi) k) (Exile Option-none-con k → ⊥)} k (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Exile (Option-some-con
+  Talmud-Catalog-rabi) (h i)) (Exile Option-none-con (h i) → ⊥)) (λ x x1. ¬ᵖ_elim s2 (↔ᵖ_mp s3 s4 s25
+  x.out) x1.out, λ x. record { out = ↔ᵖ_mpr s3 s4 s25 (¬ᵖ_intro s2 (λ x1. x (record { out = x1 }))) }))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Exile (Option-some-con Talmud-Catalog-rabi) (h i)) (Exile Option-none-con
+  (h i) → ⊥)) (λ x x1. ¬ᵖ_elim s26 (↔ᵖ_mp s27 s28 s36 x.out) x1.out, λ x. record { out = ↔ᵖ_mpr
+  s27 s28 s36 (¬ᵖ_intro s26 (λ x1. x (record { out = x1 }))) })) (λ _. k)
+
+pub reversed : (a b : CaseKind) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Exile (Option-some-con Talmud-Catalog-rabi)
+    a) (Exile Option-none-con b)) (◌≡◌ {0} {A = CaseKind} a b → ⊥)
+reversed a b =
+  let s1 = Option {0} Person in
+  let s2 = Exile Option-none-con b in
+  let s3 = Exile (Option-some-con Talmud-Catalog-rabi) CaseKind-first-con in
+  let s4 : Ω = Eqᵖ {0} CaseKind CaseKind-first-con CaseKind-first-con in
+  let s5 : Ω = Exileᵖ (Option-some-con Talmud-Catalog-rabi) CaseKind-first-con in
+  let s6 : Ω = Exileᵖ Option-none-con CaseKind-first-con in
+  let s7 : Ω = Iffᵖ s5 s6 in
+  let s8 = ◌≢ᵖ◌ {0} {A = CaseKind} in
+  let s9 : Ω = s8 CaseKind-first-con CaseKind-first-con in
+  let s10 : Ω = Iffᵖ s7 s9 in
+  let s11 : Ω = Eqᵖ {0} s1 (Option-some-con Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) in
+  let s12 : Ω = Eqᵖ {0} CaseKind CaseKind-first-con CaseKind-second-con in
+  let s13 : Ω = Eqᵖ {0} s1 (Option-some-con Talmud-Catalog-rabi) Option-none-con in
+  let s14 : Decidable s11 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄
+  (Option-some-con Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) in
+  let s15 : Decidable s12 = inst_decidable_eq_case_kind CaseKind-first-con CaseKind-second-con in
+  let s16 : Decidable s13 = Option-decidable_eq_none {0} {α = Person} ⦃cα = Person-coded⦄ (Option-some-con
+  Talmud-Catalog-rabi) in
+  let s17 : Decidable s4 = inst_decidable_eq_case_kind CaseKind-first-con CaseKind-first-con in
+  let s18 : Decidable s5 = inst_decidable_or {p = Andᵖ s11 s12} {q = Andᵖ s13 s4} ⦃dp = inst_decidable_and
+  {p = s11} {q = s12} ⦃dp = s14⦄ ⦃dq = s15⦄⦄ ⦃dq = inst_decidable_and {p = s13} {q = s4} ⦃dp = s16⦄
+  ⦃dq = s17⦄⦄ in
+  let s19 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con Talmud-Catalog-rabi) in
+  let s20 : Ω = Eqᵖ {0} s1 Option-none-con Option-none-con in
+  let s21 : Decidable s19 = Option-decidable_none_eq {0} {α = Person} ⦃cα = Person-coded⦄ (Option-some-con
+  Talmud-Catalog-rabi) in
+  let s22 : Decidable s20 = Option-decidable_none_eq {0} {α = Person} ⦃cα = Person-coded⦄ Option-none-con in
+  let s23 : Decidable s6 = inst_decidable_or {p = Andᵖ s19 s12} {q = Andᵖ s20 s4} ⦃dp = inst_decidable_and
+  {p = s19} {q = s12} ⦃dp = s21⦄ ⦃dq = s15⦄⦄ ⦃dq = inst_decidable_and {p = s20} {q = s4} ⦃dp = s22⦄
+  ⦃dq = s17⦄⦄ in
+  let s24 = Eq-refl {0} {α = Bool} in
+  let s25 : Bool = s14.decide in
+  let s26 : Bool = s15.decide in
+  let s27 : Bool = s16.decide in
+  let s28 : Bool = s17.decide in
+  let s29 : Bool = Bool-or (Bool-and s25 s26) (Bool-and s27 s28) in
+  let s30 : Bool = s21.decide in
+  let s31 : Bool = s22.decide in
+  let s32 : Bool = Bool-or (Bool-and s30 s26) (Bool-and s31 s28) in
+  let s33 : El s10 = of_decide-eq_true s10 (inst_decidable_iff {p = s7} {q = s9} ⦃dp = inst_decidable_iff {p = s5}
+  {q = s6} ⦃dp = s18⦄ ⦃dq = s23⦄⦄ ⦃dq = inst_decidable_not {p = s4} ⦃dp = s17⦄⦄) (s24 (Bool-beq
+  (Bool-beq s29 s32) (Bool-not s28))) in
+  let s34 : Ω = Exileᵖ Option-none-con CaseKind-second-con in
+  let s35 : Ω = Iffᵖ s5 s34 in
+  let s36 : Ω = s8 CaseKind-first-con CaseKind-second-con in
+  let s37 : Ω = Iffᵖ s35 s36 in
+  let s38 : Ω = Eqᵖ {0} CaseKind CaseKind-second-con CaseKind-second-con in
+  let s39 : Ω = Eqᵖ {0} CaseKind CaseKind-second-con CaseKind-first-con in
+  let s40 : Decidable s38 = inst_decidable_eq_case_kind CaseKind-second-con CaseKind-second-con in
+  let s41 : Decidable s39 = inst_decidable_eq_case_kind CaseKind-second-con CaseKind-first-con in
+  let s42 : Decidable s34 = inst_decidable_or {p = Andᵖ s19 s38} {q = Andᵖ s20 s39} ⦃dp = inst_decidable_and
+  {p = s19} {q = s38} ⦃dp = s21⦄ ⦃dq = s40⦄⦄ ⦃dq = inst_decidable_and {p = s20} {q = s39} ⦃dp = s22⦄
+  ⦃dq = s41⦄⦄ in
+  let s43 : Bool = s40.decide in
+  let s44 : Bool = s41.decide in
+  let s45 : Bool = Bool-or (Bool-and s30 s43) (Bool-and s31 s44) in
+  let s46 : El s37 = of_decide-eq_true s37 (inst_decidable_iff {p = s35} {q = s36} ⦃dp = inst_decidable_iff {p = s5}
+  {q = s34} ⦃dp = s18⦄ ⦃dq = s42⦄⦄ ⦃dq = inst_decidable_not {p = s12} ⦃dp = s15⦄⦄) (s24 (Bool-beq
+  (Bool-beq s29 s45) (Bool-not s26))) in
+  let s47 = Exile (Option-some-con Talmud-Catalog-rabi) CaseKind-second-con in
+  let s48 : Ω = Exileᵖ (Option-some-con Talmud-Catalog-rabi) CaseKind-second-con in
+  let s49 : Ω = Iffᵖ s48 s6 in
+  let s50 : Ω = s8 CaseKind-second-con CaseKind-first-con in
+  let s51 : Ω = Iffᵖ s49 s50 in
+  let s52 : Decidable s48 = inst_decidable_or {p = Andᵖ s11 s38} {q = Andᵖ s13 s39} ⦃dp = inst_decidable_and
+  {p = s11} {q = s38} ⦃dp = s14⦄ ⦃dq = s40⦄⦄ ⦃dq = inst_decidable_and {p = s13} {q = s39} ⦃dp = s16⦄
+  ⦃dq = s41⦄⦄ in
+  let s53 : Bool = Bool-or (Bool-and s25 s43) (Bool-and s27 s44) in
+  let s54 : El s51 = of_decide-eq_true s51 (inst_decidable_iff {p = s49} {q = s50} ⦃dp = inst_decidable_iff {p = s48}
+  {q = s6} ⦃dp = s52⦄ ⦃dq = s23⦄⦄ ⦃dq = inst_decidable_not {p = s39} ⦃dp = s41⦄⦄) (s24 (Bool-beq
+  (Bool-beq s53 s32) (Bool-not s44))) in
+  let s55 : Ω = Iffᵖ s48 s34 in
+  let s56 : Ω = s8 CaseKind-second-con CaseKind-second-con in
+  let s57 : Ω = Iffᵖ s55 s56 in
+  let s58 : El s57 = of_decide-eq_true s57 (inst_decidable_iff {p = s55} {q = s56} ⦃dp = inst_decidable_iff {p = s48}
+  {q = s34} ⦃dp = s52⦄ ⦃dq = s42⦄⦄ ⦃dq = inst_decidable_not {p = s38} ⦃dp = s40⦄⦄) (s24 (Bool-beq
+  (Bool-beq s53 s45) (Bool-not s43))) in
+  CaseKind-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = CaseKind} a t → ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  (Exile (Option-some-con Talmud-Catalog-rabi) a) s2) (◌≡◌ {0} {A = CaseKind} a b → ⊥)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (Exile (Option-some-con Talmud-Catalog-rabi) (h i)) s2) (◌≡◌ {0} {A = CaseKind} (h i)
+  b → ⊥)) (CaseKind-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = CaseKind} b t → ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  s3 s2) (◌≡◌ {0} {A = CaseKind} CaseKind-first-con b → ⊥)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  s3 (Exile Option-none-con (h1 i))) (◌≡◌ {0} {A = CaseKind} CaseKind-first-con (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim
+  s4 (↔ᵖ_mp s7 s9 s33 (↔ᵖ_intro s5 s6 (λ x2. (x.0 (record { out = x2 })).out) (λ x2. (x.1 (record { out = x2 })).out)))
+  (≡ᵖ_intro {0} CaseKind CaseKind-first-con CaseKind-first-con x1), λ x.
+  let s59 = ↔ᵖ_mpr s7 s9 s33 (¬ᵖ_intro s4 (λ x1. x (≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-first-con
+  CaseKind-first-con x1))) in
+  (λ x1. record { out = ↔ᵖ_mp s5 s6 s59 x1.out }, λ x1. record { out = ↔ᵖ_mpr s5 s6 s59 x1.out }))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s3 (Exile Option-none-con (h1 i))) (◌≡◌ {0} {A = CaseKind} CaseKind-first-con (h1 i) →
+  ⊥)) (λ x x1. ¬ᵖ_elim s12 (↔ᵖ_mp s35 s36 s46 (↔ᵖ_intro s5 s34 (λ x2. (x.0 (record { out = x2 })).out)
+  (λ x2. (x.1 (record { out = x2 })).out))) (≡ᵖ_intro {0} CaseKind CaseKind-first-con CaseKind-second-con x1),
+  λ x.
+  let s59 = ↔ᵖ_mpr s35 s36 s46 (¬ᵖ_intro s12 (λ x1. x (≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-first-con
+  CaseKind-second-con x1))) in
+  (λ x1. record { out = ↔ᵖ_mp s5 s34 s59 x1.out }, λ x1. record { out = ↔ᵖ_mpr s5 s34 s59 x1.out })))
+  (λ _. b))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Exile (Option-some-con Talmud-Catalog-rabi)
+  (h i)) s2) (◌≡◌ {0} {A = CaseKind} (h i) b → ⊥)) (CaseKind-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = CaseKind} b t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} s47 s2) (◌≡◌ {0} {A = CaseKind} CaseKind-second-con
+  b → ⊥)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s47 (Exile Option-none-con (h1 i))) (◌≡◌ {0}
+  {A = CaseKind} CaseKind-second-con (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s39 (↔ᵖ_mp s49 s50 s54 (↔ᵖ_intro
+  s48 s6 (λ x2. (x.0 (record { out = x2 })).out) (λ x2. (x.1 (record { out = x2 })).out))) (≡ᵖ_intro {0} CaseKind
+  CaseKind-second-con CaseKind-first-con x1), λ x.
+  let s59 = ↔ᵖ_mpr s49 s50 s54 (¬ᵖ_intro s39 (λ x1. x (≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-second-con
+  CaseKind-first-con x1))) in
+  (λ x1. record { out = ↔ᵖ_mp s48 s6 s59 x1.out }, λ x1. record { out = ↔ᵖ_mpr s48 s6 s59 x1.out })))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s47 (Exile Option-none-con (h1 i))) (◌≡◌ {0} {A = CaseKind}
+  CaseKind-second-con (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s38 (↔ᵖ_mp s55 s56 s58 (↔ᵖ_intro s48 s34 (λ x2. (x.0
+  (record { out = x2 })).out) (λ x2. (x.1 (record { out = x2 })).out))) (≡ᵖ_intro {0} CaseKind CaseKind-second-con
+  CaseKind-second-con x1), λ x.
+  let s59 = ↔ᵖ_mpr s55 s56 s58 (¬ᵖ_intro s38 (λ x1. x (≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-second-con
+  CaseKind-second-con x1))) in
+  (λ x1. record { out = ↔ᵖ_mp s48 s34 s59 x1.out }, λ x1. record { out = ↔ᵖ_mpr s48 s34 s59 x1.out })))
+  (λ _. b))) (λ _. a)
+
+pub recover : (p : Option {0} Person) (h : ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Option {0} Person} p (Option-some-con
+    Talmud-Catalog-rabi)) (◌≡◌ {0} {A = Option {0} Person} p Option-none-con)) (k : CaseKind) → ◌↔◌ {0, 0}
+    (Exile p k) (◌↔◌ {0, 0} (◌≡◌ {0} {A = Option {0} Person} p (Option-some-con Talmud-Catalog-rabi))
+    (◌≡◌ {0} {A = CaseKind} k CaseKind-second-con))
+recover p h k =
+  let s1 = Option {0} Person in
+  let s2 = ◌≡◌ {0} {A = s1} p (Option-some-con Talmud-Catalog-rabi) in
+  let s3 = ◌≡◌ {0} {A = CaseKind} k CaseKind-second-con in
+  let s4 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s5 = ◌≡◌ {0} {A = s1} (Option-some-con Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) in
+  let s6 : Ω = Eqᵖ {0} s1 (Option-some-con Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) in
+  let s7 : Ω = Eqᵖ {0} CaseKind CaseKind-first-con CaseKind-second-con in
+  let s8 : Ω = Exileᵖ (Option-some-con Talmud-Catalog-rabi) CaseKind-first-con in
+  let s9 : Ω = Iffᵖ s6 s7 in
+  let s10 : Ω = Iffᵖ s8 s9 in
+  let s11 : Ω = Eqᵖ {0} s1 (Option-some-con Talmud-Catalog-rabi) Option-none-con in
+  let s12 : Ω = Eqᵖ {0} CaseKind CaseKind-first-con CaseKind-first-con in
+  let s13 : Decidable s6 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄
+  (Option-some-con Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) in
+  let s14 : Decidable s7 = inst_decidable_eq_case_kind CaseKind-first-con CaseKind-second-con in
+  let s15 : Decidable s11 = Option-decidable_eq_none {0} {α = Person} ⦃cα = Person-coded⦄ (Option-some-con
+  Talmud-Catalog-rabi) in
+  let s16 : Decidable s12 = inst_decidable_eq_case_kind CaseKind-first-con CaseKind-first-con in
+  let s17 = Eq-refl {0} {α = Bool} in
+  let s18 : Bool = s13.decide in
+  let s19 : Bool = s14.decide in
+  let s20 : Bool = s15.decide in
+  let s21 : El s10 = of_decide-eq_true s10 (inst_decidable_iff {p = s8} {q = s9} ⦃dp = inst_decidable_or {p = Andᵖ
+  s6 s7} {q = Andᵖ s11 s12} ⦃dp = inst_decidable_and {p = s6} {q = s7} ⦃dp = s13⦄ ⦃dq = s14⦄⦄ ⦃dq = inst_decidable_and
+  {p = s11} {q = s12} ⦃dp = s15⦄ ⦃dq = s16⦄⦄⦄ ⦃dq = inst_decidable_iff {p = s6} {q = s7} ⦃dp = s13⦄
+  ⦃dq = s14⦄⦄) (s17 (Bool-beq (Bool-or (Bool-and s18 s19) (Bool-and s20 s16.decide)) (Bool-beq s18 s19))) in
+  let s22 : Ω = Eqᵖ {0} CaseKind CaseKind-second-con CaseKind-second-con in
+  let s23 : Ω = Exileᵖ (Option-some-con Talmud-Catalog-rabi) CaseKind-second-con in
+  let s24 : Ω = Iffᵖ s6 s22 in
+  let s25 : Ω = Iffᵖ s23 s24 in
+  let s26 : Ω = Eqᵖ {0} CaseKind CaseKind-second-con CaseKind-first-con in
+  let s27 : Decidable s22 = inst_decidable_eq_case_kind CaseKind-second-con CaseKind-second-con in
+  let s28 : Decidable s26 = inst_decidable_eq_case_kind CaseKind-second-con CaseKind-first-con in
+  let s29 : Bool = s27.decide in
+  let s30 : El s25 = of_decide-eq_true s25 (inst_decidable_iff {p = s23} {q = s24} ⦃dp = inst_decidable_or {p = Andᵖ
+  s6 s22} {q = Andᵖ s11 s26} ⦃dp = inst_decidable_and {p = s6} {q = s22} ⦃dp = s13⦄ ⦃dq = s27⦄⦄ ⦃dq = inst_decidable_and
+  {p = s11} {q = s26} ⦃dp = s15⦄ ⦃dq = s28⦄⦄⦄ ⦃dq = inst_decidable_iff {p = s6} {q = s22} ⦃dp = s13⦄
+  ⦃dq = s27⦄⦄) (s17 (Bool-beq (Bool-or (Bool-and s18 s29) (Bool-and s20 s28.decide)) (Bool-beq s18 s29))) in
+  let s31 = ◌≡◌ {0} {A = s1} Option-none-con (Option-some-con Talmud-Catalog-rabi) in
+  let s32 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con Talmud-Catalog-rabi) in
+  let s33 : Ω = Exileᵖ Option-none-con CaseKind-first-con in
+  let s34 : Ω = Iffᵖ s32 s7 in
+  let s35 : Ω = Iffᵖ s33 s34 in
+  let s36 : Ω = Eqᵖ {0} s1 Option-none-con Option-none-con in
+  let s37 : Decidable s32 = Option-decidable_none_eq {0} {α = Person} ⦃cα = Person-coded⦄ (Option-some-con
+  Talmud-Catalog-rabi) in
+  let s38 : Decidable s36 = Option-decidable_none_eq {0} {α = Person} ⦃cα = Person-coded⦄ Option-none-con in
+  let s39 : El s35 = of_decide-eq_true s35 (inst_decidable_iff {p = s33} {q = s34} ⦃dp = inst_decidable_or {p = Andᵖ
+  s32 s7} {q = Andᵖ s36 s12} ⦃dp = inst_decidable_and {p = s32} {q = s7} ⦃dp = s37⦄ ⦃dq = s14⦄⦄ ⦃dq = inst_decidable_and
+  {p = s36} {q = s12} ⦃dp = s38⦄ ⦃dq = s16⦄⦄⦄ ⦃dq = inst_decidable_iff {p = s32} {q = s7} ⦃dp = s37⦄
+  ⦃dq = s14⦄⦄) (λ _. true) in
+  let s40 : Ω = Exileᵖ Option-none-con CaseKind-second-con in
+  let s41 : Ω = Iffᵖ s32 s22 in
+  let s42 : Ω = Iffᵖ s40 s41 in
+  let s43 : El s42 = of_decide-eq_true s42 (inst_decidable_iff {p = s40} {q = s41} ⦃dp = inst_decidable_or {p = Andᵖ
+  s32 s22} {q = Andᵖ s36 s26} ⦃dp = inst_decidable_and {p = s32} {q = s22} ⦃dp = s37⦄ ⦃dq = s27⦄⦄
+  ⦃dq = inst_decidable_and {p = s36} {q = s26} ⦃dp = s38⦄ ⦃dq = s28⦄⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s32} {q = s22} ⦃dp = s37⦄ ⦃dq = s27⦄⦄) (λ _. true) in
+  or_rec {0, 0, 0} s2 (◌≡◌ {0} {A = s1} p Option-none-con) (◌↔◌ {0, 0} (Exile p k) (◌↔◌ {0, 0}
+  s2 s3)) (λ u v i. (λ x. (λ x1. path-prop {0} CaseKind CaseKind-coded k CaseKind-second-con ((u.0 x).0 x1) ((v.0
+  x).0 x1) i, λ x1. path-prop {0} s1 s4 p (Option-some-con Talmud-Catalog-rabi) ((u.0 x).1 x1) ((v.0 x).1 x1) i),
+  u.1)) h (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Exile (h1 i) k) (◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (h1 i)
+  (Option-some-con Talmud-Catalog-rabi)) s3)) (CaseKind-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = CaseKind}
+  k t → ◌↔◌ {0, 0} (Exile (Option-some-con Talmud-Catalog-rabi) k) (◌↔◌ {0, 0} s5 s3)} k (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Exile (Option-some-con Talmud-Catalog-rabi) (h2 i)) (◌↔◌ {0, 0} s5 (◌≡◌ {0} {A = CaseKind} (h2 i)
+  CaseKind-second-con))) (λ x.
+  let s44 = ↔ᵖ_mp s8 s9 s21 x.out in
+  (λ x1. ≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-first-con CaseKind-second-con (↔ᵖ_mp s6 s7 s44 (≡ᵖ_intro {0}
+  s1 (Option-some-con Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) x1)), λ x1. ≡ᵖ_elim {0} s1
+  s4 (Option-some-con Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) (↔ᵖ_mpr s6 s7 s44 (≡ᵖ_intro {0}
+  CaseKind CaseKind-first-con CaseKind-second-con x1))), λ x. record { out = ↔ᵖ_mpr s8 s9 s21 (↔ᵖ_intro
+  s6 s7 (λ x1. ≡ᵖ_intro {0} CaseKind CaseKind-first-con CaseKind-second-con (x.0 (≡ᵖ_elim {0} s1 s4 (Option-some-con
+  Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) x1))) (λ x1. ≡ᵖ_intro {0} s1 (Option-some-con
+  Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) (x.1 (≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-first-con
+  CaseKind-second-con x1)))) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Exile (Option-some-con Talmud-Catalog-rabi)
+  (h2 i)) (◌↔◌ {0, 0} s5 (◌≡◌ {0} {A = CaseKind} (h2 i) CaseKind-second-con))) (λ x.
+  let s44 = ↔ᵖ_mp s23 s24 s30 x.out in
+  (λ x1. ≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-second-con CaseKind-second-con (↔ᵖ_mp s6 s22 s44
+  (≡ᵖ_intro {0} s1 (Option-some-con Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) x1)), λ x1. ≡ᵖ_elim {0}
+  s1 s4 (Option-some-con Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) (↔ᵖ_mpr s6 s22 s44 (≡ᵖ_intro {0}
+  CaseKind CaseKind-second-con CaseKind-second-con x1))), λ x. record { out = ↔ᵖ_mpr s23 s24 s30 (↔ᵖ_intro
+  s6 s22 (λ x1. ≡ᵖ_intro {0} CaseKind CaseKind-second-con CaseKind-second-con (x.0 (≡ᵖ_elim {0} s1 s4 (Option-some-con
+  Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) x1))) (λ x1. ≡ᵖ_intro {0} s1 (Option-some-con
+  Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) (x.1 (≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-second-con
+  CaseKind-second-con x1)))) })) (λ _. k))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Exile (h1 i) k) (◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = s1} (h1 i) (Option-some-con Talmud-Catalog-rabi)) s3)) (CaseKind-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = CaseKind} k t → ◌↔◌ {0, 0} (Exile Option-none-con k) (◌↔◌ {0, 0} s31 s3)} k (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Exile Option-none-con (h2 i)) (◌↔◌ {0, 0} s31 (◌≡◌ {0} {A = CaseKind} (h2 i) CaseKind-second-con)))
+  (λ x.
+  let s44 = ↔ᵖ_mp s33 s34 s39 x.out in
+  (λ x1. ≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-first-con CaseKind-second-con (↔ᵖ_mp s32 s7 s44 (≡ᵖ_intro {0}
+  s1 Option-none-con (Option-some-con Talmud-Catalog-rabi) x1)), λ x1. ≡ᵖ_elim {0} s1 s4 Option-none-con (Option-some-con
+  Talmud-Catalog-rabi) (↔ᵖ_mpr s32 s7 s44 (≡ᵖ_intro {0} CaseKind CaseKind-first-con CaseKind-second-con
+  x1))), λ x. record { out = ↔ᵖ_mpr s33 s34 s39 (↔ᵖ_intro s32 s7 (λ x1. ≡ᵖ_intro {0} CaseKind CaseKind-first-con
+  CaseKind-second-con (x.0 (≡ᵖ_elim {0} s1 s4 Option-none-con (Option-some-con Talmud-Catalog-rabi) x1))) (λ x1. ≡ᵖ_intro {0}
+  s1 Option-none-con (Option-some-con Talmud-Catalog-rabi) (x.1 (≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-first-con
+  CaseKind-second-con x1)))) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Exile Option-none-con (h2 i)) (◌↔◌ {0, 0}
+  s31 (◌≡◌ {0} {A = CaseKind} (h2 i) CaseKind-second-con))) (λ x.
+  let s44 = ↔ᵖ_mp s40 s41 s43 x.out in
+  (λ x1. ≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-second-con CaseKind-second-con (↔ᵖ_mp s32 s22 s44
+  (≡ᵖ_intro {0} s1 Option-none-con (Option-some-con Talmud-Catalog-rabi) x1)), λ x1. ≡ᵖ_elim {0} s1 s4
+  Option-none-con (Option-some-con Talmud-Catalog-rabi) (↔ᵖ_mpr s32 s22 s44 (≡ᵖ_intro {0} CaseKind CaseKind-second-con
+  CaseKind-second-con x1))), λ x. record { out = ↔ᵖ_mpr s40 s41 s43 (↔ᵖ_intro s32 s22 (λ x1. ≡ᵖ_intro {0}
+  CaseKind CaseKind-second-con CaseKind-second-con (x.0 (≡ᵖ_elim {0} s1 s4 Option-none-con (Option-some-con
+  Talmud-Catalog-rabi) x1))) (λ x1. ≡ᵖ_intro {0} s1 Option-none-con (Option-some-con Talmud-Catalog-rabi) (x.1
+  (≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-second-con CaseKind-second-con x1)))) })) (λ _. k)))

@@ -1,0 +1,378 @@
+from ml.Base.Data use Bool, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Bool-not, Decidable, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true
+from ml.VerifiedTalmud.Catalog use rabbi_akiva, rabbi_eliezer_b_hyrcanus
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Knowledge : Type 0 where
+  Knowledge-none-con : Knowledge
+  Knowledge-general-con : Knowledge
+  Knowledge-creeping-con : Knowledge
+  Knowledge-carcass-con : Knowledge
+
+abbrev pub Knowledge-vcode : Knowledge → V⁰ {0}
+Knowledge-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Knowledge-none-con ↦ ind_tag {0} 0 (ind_nil {0}) | Knowledge-general-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Knowledge-creeping-con ↦ ind_tag {0} 2 (ind_nil {0}) | Knowledge-carcass-con ↦ ind_tag {0}
+  3 (ind_nil {0}) ]
+
+abbrev pub Knowledge-vinj : (x : Knowledge) → (x1 : Knowledge) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Knowledge-vcode
+    x) (Knowledge-vcode x1)) → Id {0} Knowledge x x1
+Knowledge-vinj = λ x. elim x as (λ x1. (x2 : Knowledge) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Knowledge-vcode
+  x1) (Knowledge-vcode x2)) → Id {0} Knowledge x1 x2) [ Knowledge-none-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Knowledge-vcode Knowledge-none-con) (Knowledge-vcode x2)) → Id {0} Knowledge
+  Knowledge-none-con x2) [ Knowledge-none-con ↦ λ _. same_refl {0} Knowledge Knowledge-none-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Knowledge-general-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Knowledge-vcode
+  Knowledge-general-con) (Knowledge-vcode x2)) → Id {0} Knowledge Knowledge-general-con x2) [ Knowledge-general-con ↦ λ _. same_refl {0}
+  Knowledge Knowledge-general-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Knowledge-creeping-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Knowledge-vcode Knowledge-creeping-con) (Knowledge-vcode x2)) →
+  Id {0} Knowledge Knowledge-creeping-con x2) [ Knowledge-creeping-con ↦ λ _. same_refl {0} Knowledge Knowledge-creeping-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Knowledge-carcass-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Knowledge-vcode Knowledge-carcass-con) (Knowledge-vcode x2)) → Id {0} Knowledge Knowledge-carcass-con
+  x2) [ Knowledge-carcass-con ↦ λ _. same_refl {0} Knowledge Knowledge-carcass-con | _ ↦ λ p. same_apart _
+  _ _ _ _ p tt ] ]
+
+abbrev pub Knowledge-coded : Coded {0} Knowledge
+Knowledge-coded = record { code = Knowledge-vcode; inj = Knowledge-vinj }
+
+abbrev pub Knowledge-cases_on {ℓu} : {motive : Knowledge → Type ℓu} (t : Knowledge) (none' : motive Knowledge-none-con)
+    (general : motive Knowledge-general-con) (creeping : motive Knowledge-creeping-con) (carcass : motive Knowledge-carcass-con) →
+    motive t
+Knowledge-cases_on {motive} t none' general creeping carcass = elim t as (λ t1. motive t1) [ Knowledge-none-con ↦ none'
+  | Knowledge-general-con ↦ general | Knowledge-creeping-con ↦ creeping | Knowledge-carcass-con ↦ carcass ]
+
+abbrev pub Knowledge-ctor_idx : (x : Knowledge) → ℕ
+Knowledge-ctor_idx x = elim x as (λ _. ℕ) [ Knowledge-none-con ↦ 0 | Knowledge-general-con ↦ 1 | Knowledge-creeping-con ↦ 2
+  | Knowledge-carcass-con ↦ 3 ]
+
+abbrev pub Enoughᵖ : (p : Person) (k : Knowledge) → Ω
+Enoughᵖ p k = Andᵖ (◌≢ᵖ◌ {0} {A = Knowledge} k Knowledge-none-con) (Orᵖ (◌≢ᵖ◌ {0} {A = Knowledge}
+  k Knowledge-general-con) (Eqᵖ {0} Person p rabbi_akiva))
+
+pub record Enough (p : Person) (k : Knowledge) : Type 0 where
+  pub out : El (Enoughᵖ p k)
+
+pub difference : (k : Knowledge) → ◌↔◌ {0, 0} ((Enough rabbi_akiva k) × (Enough rabbi_eliezer_b_hyrcanus
+    k → ⊥)) (◌≡◌ {0} {A = Knowledge} k Knowledge-general-con)
+difference k =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_akiva in
+  let s2 : Decidable s1 = inst_decidable_eq_person rabbi_eliezer_b_hyrcanus rabbi_akiva in
+  let s3 : Ω = Enoughᵖ rabbi_akiva Knowledge-none-con in
+  let s4 : Ω = Enoughᵖ rabbi_eliezer_b_hyrcanus Knowledge-none-con in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = Eqᵖ {0} Knowledge Knowledge-none-con Knowledge-general-con in
+  let s8 = ◌≢ᵖ◌ {0} {A = Knowledge} in
+  let s9 : Ω = s8 Knowledge-none-con Knowledge-none-con in
+  let s10 : Ω = s8 Knowledge-none-con Knowledge-general-con in
+  let s11 : Ω = Eqᵖ {0} Person rabbi_akiva rabbi_akiva in
+  let s12 : Ω = Orᵖ s10 s11 in
+  let s13 : Ω = Notᵖ (Eqᵖ {0} Knowledge Knowledge-none-con Knowledge-none-con) in
+  let s14 : ◌≡◌ {0} {A = Ω} s13 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s13 (not_true_eq_false i))
+  (λ i. Notᵖ (eq_self {0} {α = Knowledge} Knowledge-none-con i)) in
+  let s15 : Ω = Notᵖ s7 in
+  let s16 = λ (p : Ω). eq_false {p = p} in
+  let s17 = λ (f : Knowledge → ℕ) (t : Knowledge) (b : Knowledge). no_confusion_of_nat {0} {α = Knowledge}
+  f {a = t} {b = b} in
+  let s18 : ◌≡◌ {0} {A = Ω} s15 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s15 (not_false_eq_true i)) (λ i. Notᵖ
+  (s16 s7 (λ h. ⊥ᵖ_elim (s17 Knowledge-ctor_idx Knowledge-none-con Knowledge-general-con (≡ᵖ_elim {0} Knowledge
+  Knowledge-coded Knowledge-none-con Knowledge-general-con h))) i)) in
+  let s19 = eq_self {0} {α = Person} in
+  let s20 : Ω = Orᵖ s10 s1 in
+  let s21 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s22 : Ω = Enoughᵖ rabbi_akiva Knowledge-general-con in
+  let s23 : Ω = Enoughᵖ rabbi_eliezer_b_hyrcanus Knowledge-general-con in
+  let s24 : Ω = Notᵖ s23 in
+  let s25 : Ω = Andᵖ s22 s24 in
+  let s26 : Ω = Eqᵖ {0} Knowledge Knowledge-general-con Knowledge-general-con in
+  let s27 : Ω = s8 Knowledge-general-con Knowledge-none-con in
+  let s28 : Ω = s8 Knowledge-general-con Knowledge-general-con in
+  let s29 : Ω = Orᵖ s28 s11 in
+  let s30 : Ω = Eqᵖ {0} Knowledge Knowledge-general-con Knowledge-none-con in
+  let s31 : Ω = Notᵖ s30 in
+  let s32 : ◌≡◌ {0} {A = Ω} s31 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s31 (not_false_eq_true i)) (λ i. Notᵖ
+  (s16 s30 (λ h. ⊥ᵖ_elim (s17 Knowledge-ctor_idx Knowledge-general-con Knowledge-none-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-general-con Knowledge-none-con h))) i)) in
+  let s33 : Ω = Notᵖ s26 in
+  let s34 : ◌≡◌ {0} {A = Ω} s33 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s33 (not_true_eq_false i))
+  (λ i. Notᵖ (eq_self {0} {α = Knowledge} Knowledge-general-con i)) in
+  let s35 : Ω = Orᵖ s28 s1 in
+  let s36 : Ω = Enoughᵖ rabbi_akiva Knowledge-creeping-con in
+  let s37 : Ω = Enoughᵖ rabbi_eliezer_b_hyrcanus Knowledge-creeping-con in
+  let s38 : Ω = Notᵖ s37 in
+  let s39 : Ω = Andᵖ s36 s38 in
+  let s40 : Ω = Eqᵖ {0} Knowledge Knowledge-creeping-con Knowledge-general-con in
+  let s41 : Ω = s8 Knowledge-creeping-con Knowledge-none-con in
+  let s42 : Ω = s8 Knowledge-creeping-con Knowledge-general-con in
+  let s43 : Ω = Orᵖ s42 s11 in
+  let s44 : Ω = Eqᵖ {0} Knowledge Knowledge-creeping-con Knowledge-none-con in
+  let s45 : Ω = Notᵖ s44 in
+  let s46 : ◌≡◌ {0} {A = Ω} s45 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s45 (not_false_eq_true i)) (λ i. Notᵖ
+  (s16 s44 (λ h. ⊥ᵖ_elim (s17 Knowledge-ctor_idx Knowledge-creeping-con Knowledge-none-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-creeping-con Knowledge-none-con h))) i)) in
+  let s47 : Ω = Notᵖ s40 in
+  let s48 : ◌≡◌ {0} {A = Ω} s47 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s47 (not_false_eq_true i)) (λ i. Notᵖ
+  (s16 s40 (λ h. ⊥ᵖ_elim (s17 Knowledge-ctor_idx Knowledge-creeping-con Knowledge-general-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-creeping-con Knowledge-general-con h))) i)) in
+  let s49 : Ω = Orᵖ s42 s1 in
+  let s50 : Ω = Enoughᵖ rabbi_akiva Knowledge-carcass-con in
+  let s51 : Ω = Enoughᵖ rabbi_eliezer_b_hyrcanus Knowledge-carcass-con in
+  let s52 : Ω = Notᵖ s51 in
+  let s53 : Ω = Andᵖ s50 s52 in
+  let s54 : Ω = Eqᵖ {0} Knowledge Knowledge-carcass-con Knowledge-general-con in
+  let s55 : Ω = s8 Knowledge-carcass-con Knowledge-none-con in
+  let s56 : Ω = s8 Knowledge-carcass-con Knowledge-general-con in
+  let s57 : Ω = Orᵖ s56 s11 in
+  let s58 : Ω = Eqᵖ {0} Knowledge Knowledge-carcass-con Knowledge-none-con in
+  let s59 : Ω = Notᵖ s58 in
+  let s60 : ◌≡◌ {0} {A = Ω} s59 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s59 (not_false_eq_true i)) (λ i. Notᵖ
+  (s16 s58 (λ h. ⊥ᵖ_elim (s17 Knowledge-ctor_idx Knowledge-carcass-con Knowledge-none-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-carcass-con Knowledge-none-con h))) i)) in
+  let s61 : Ω = Notᵖ s54 in
+  let s62 : ◌≡◌ {0} {A = Ω} s61 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s61 (not_false_eq_true i)) (λ i. Notᵖ
+  (s16 s54 (λ h. ⊥ᵖ_elim (s17 Knowledge-ctor_idx Knowledge-carcass-con Knowledge-general-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-carcass-con Knowledge-general-con h))) i)) in
+  let s63 : Ω = Orᵖ s56 s1 in
+  let h : ◌≡◌ {0} {A = Person} rabbi_eliezer_b_hyrcanus rabbi_akiva → ⊥ = λ x. ¬ᵖ_elim s1 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rabbi_eliezer_b_hyrcanus rabbi_akiva) (inst_decidable_not {p = s1} ⦃dp = s2⦄)
+  (Eq-refl {0} {α = Bool} (Bool-not s2.decide))) (≡ᵖ_intro {0} Person rabbi_eliezer_b_hyrcanus rabbi_akiva
+  x) in
+  let s64 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s9 s12) (and_true Falseᵖ i2)) (λ i2. Andᵖ (s14 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s12 (or_self Trueᵖ i3)) (λ i3. Orᵖ (s18 i3) (s19 rabbi_akiva i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s5 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s9 s20) (and_true
+  Falseᵖ i3)) (λ i3. Andᵖ (s14 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s20 (or_false Trueᵖ i4)) (λ i4. Orᵖ
+  (s18 i4) (s16 s1 (λ x. h (≡ᵖ_elim {0} Person Person-coded rabbi_eliezer_b_hyrcanus rabbi_akiva x)) i4)))
+  i3))) i2))) i1))) i) (s16 s7 (λ h1. ⊥ᵖ_elim (s17 Knowledge-ctor_idx Knowledge-none-con Knowledge-general-con
+  (≡ᵖ_elim {0} Knowledge Knowledge-coded Knowledge-none-con Knowledge-general-con h1))) i))) s21 in
+  let s65 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s25 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s27 s29) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s32 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s29 (or_true Falseᵖ i3)) (λ i3. Orᵖ (s34 i3) (s19 rabbi_akiva i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s24 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s27 s35) (and_false
+  Trueᵖ i3)) (λ i3. Andᵖ (s32 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s35 (or_self Falseᵖ i4)) (λ i4. Orᵖ
+  (s34 i4) (s16 s1 (λ x. h (≡ᵖ_elim {0} Person Person-coded rabbi_eliezer_b_hyrcanus rabbi_akiva x)) i4)))
+  i3))) i2))) i1))) i) (eq_self {0} {α = Knowledge} Knowledge-general-con i))) (coe 1 0 (i. El (iff_self Trueᵖ
+  i)) ⊤ᵖ_intro) in
+  let s66 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s39 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s41 s43) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s46 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s43 (or_self Trueᵖ i3)) (λ i3. Orᵖ (s48 i3) (s19 rabbi_akiva i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s38 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s41 s49) (and_self
+  Trueᵖ i3)) (λ i3. Andᵖ (s46 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s49 (or_false Trueᵖ i4)) (λ i4. Orᵖ
+  (s48 i4) (s16 s1 (λ x. h (≡ᵖ_elim {0} Person Person-coded rabbi_eliezer_b_hyrcanus rabbi_akiva x)) i4)))
+  i3))) i2))) i1))) i) (s16 s40 (λ h1. ⊥ᵖ_elim (s17 Knowledge-ctor_idx Knowledge-creeping-con Knowledge-general-con
+  (≡ᵖ_elim {0} Knowledge Knowledge-coded Knowledge-creeping-con Knowledge-general-con h1))) i))) s21 in
+  let s67 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s53 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s55 s57) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s60 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s57 (or_self Trueᵖ i3)) (λ i3. Orᵖ (s62 i3) (s19 rabbi_akiva i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s52 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s55 s63) (and_self
+  Trueᵖ i3)) (λ i3. Andᵖ (s60 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s63 (or_false Trueᵖ i4)) (λ i4. Orᵖ
+  (s62 i4) (s16 s1 (λ x. h (≡ᵖ_elim {0} Person Person-coded rabbi_eliezer_b_hyrcanus rabbi_akiva x)) i4)))
+  i3))) i2))) i1))) i) (s16 s54 (λ h1. ⊥ᵖ_elim (s17 Knowledge-ctor_idx Knowledge-carcass-con Knowledge-general-con
+  (≡ᵖ_elim {0} Knowledge Knowledge-coded Knowledge-carcass-con Knowledge-general-con h1))) i))) s21 in
+  Knowledge-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Knowledge} k t → ◌↔◌ {0, 0} ((Enough rabbi_akiva
+  k) × (Enough rabbi_eliezer_b_hyrcanus k → ⊥)) (◌≡◌ {0} {A = Knowledge} k Knowledge-general-con)} k
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Enough rabbi_akiva (h1 i)) × (Enough rabbi_eliezer_b_hyrcanus (h1 i) →
+  ⊥)) (◌≡◌ {0} {A = Knowledge} (h1 i) Knowledge-general-con)) (λ x. ≡ᵖ_elim {0} Knowledge Knowledge-coded
+  Knowledge-none-con Knowledge-general-con (↔ᵖ_mp s6 s7 s64 (∧ᵖ_intro s3 s5 x.0.out (¬ᵖ_intro s4 (λ x1. x.1
+  (record { out = x1 }))))), λ x.
+  let s68 = ↔ᵖ_mpr s6 s7 s64 (≡ᵖ_intro {0} Knowledge Knowledge-none-con Knowledge-general-con x) in
+  (record { out = ∧ᵖ_left s3 s5 s68 }, λ x1. ¬ᵖ_elim s4 (∧ᵖ_right s3 s5 s68) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Enough rabbi_akiva (h1 i)) × (Enough rabbi_eliezer_b_hyrcanus (h1 i) → ⊥)) (◌≡◌ {0} {A = Knowledge}
+  (h1 i) Knowledge-general-con)) (λ x. ≡ᵖ_elim {0} Knowledge Knowledge-coded Knowledge-general-con Knowledge-general-con
+  (↔ᵖ_mp s25 s26 s65 (∧ᵖ_intro s22 s24 x.0.out (¬ᵖ_intro s23 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s68 = ↔ᵖ_mpr s25 s26 s65 (≡ᵖ_intro {0} Knowledge Knowledge-general-con Knowledge-general-con x) in
+  (record { out = ∧ᵖ_left s22 s24 s68 }, λ x1. ¬ᵖ_elim s23 (∧ᵖ_right s22 s24 s68) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Enough rabbi_akiva (h1 i)) × (Enough rabbi_eliezer_b_hyrcanus (h1 i) → ⊥)) (◌≡◌ {0} {A = Knowledge}
+  (h1 i) Knowledge-general-con)) (λ x. ≡ᵖ_elim {0} Knowledge Knowledge-coded Knowledge-creeping-con Knowledge-general-con
+  (↔ᵖ_mp s39 s40 s66 (∧ᵖ_intro s36 s38 x.0.out (¬ᵖ_intro s37 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s68 = ↔ᵖ_mpr s39 s40 s66 (≡ᵖ_intro {0} Knowledge Knowledge-creeping-con Knowledge-general-con x) in
+  (record { out = ∧ᵖ_left s36 s38 s68 }, λ x1. ¬ᵖ_elim s37 (∧ᵖ_right s36 s38 s68) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Enough rabbi_akiva (h1 i)) × (Enough rabbi_eliezer_b_hyrcanus (h1 i) → ⊥)) (◌≡◌ {0} {A = Knowledge}
+  (h1 i) Knowledge-general-con)) (λ x. ≡ᵖ_elim {0} Knowledge Knowledge-coded Knowledge-carcass-con Knowledge-general-con
+  (↔ᵖ_mp s53 s54 s67 (∧ᵖ_intro s50 s52 x.0.out (¬ᵖ_intro s51 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s68 = ↔ᵖ_mpr s53 s54 s67 (≡ᵖ_intro {0} Knowledge Knowledge-carcass-con Knowledge-general-con x) in
+  (record { out = ∧ᵖ_left s50 s52 s68 }, λ x1. ¬ᵖ_elim s51 (∧ᵖ_right s50 s52 s68) x1.out))) (λ _. k)
+
+pub common : (k : Knowledge) → ◌↔◌ {0, 0} ((Enough rabbi_akiva k) × Enough rabbi_eliezer_b_hyrcanus k)
+    (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Knowledge} k Knowledge-creeping-con) (◌≡◌ {0} {A = Knowledge}
+    k Knowledge-carcass-con))
+common k =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_akiva in
+  let s2 : Decidable s1 = inst_decidable_eq_person rabbi_eliezer_b_hyrcanus rabbi_akiva in
+  let s3 : Ω = Eqᵖ {0} Knowledge Knowledge-none-con Knowledge-creeping-con in
+  let s4 : Ω = Eqᵖ {0} Knowledge Knowledge-none-con Knowledge-carcass-con in
+  let s5 = ◌≡◌ {0} {A = Knowledge} Knowledge-none-con Knowledge-creeping-con in
+  let s6 = ◌≡◌ {0} {A = Knowledge} Knowledge-none-con Knowledge-carcass-con in
+  let s7 : Ω = Enoughᵖ rabbi_akiva Knowledge-none-con in
+  let s8 : Ω = Enoughᵖ rabbi_eliezer_b_hyrcanus Knowledge-none-con in
+  let s9 : Ω = Andᵖ s7 s8 in
+  let s10 : Ω = Orᵖ s3 s4 in
+  let s11 = ◌≢ᵖ◌ {0} {A = Knowledge} in
+  let s12 : Ω = s11 Knowledge-none-con Knowledge-none-con in
+  let s13 : Ω = s11 Knowledge-none-con Knowledge-general-con in
+  let s14 : Ω = Eqᵖ {0} Person rabbi_akiva rabbi_akiva in
+  let s15 : Ω = Orᵖ s13 s14 in
+  let s16 : Ω = Notᵖ (Eqᵖ {0} Knowledge Knowledge-none-con Knowledge-none-con) in
+  let s17 = eq_self {0} {α = Knowledge} in
+  let s18 : ◌≡◌ {0} {A = Ω} s16 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s16 (not_true_eq_false i))
+  (λ i. Notᵖ (s17 Knowledge-none-con i)) in
+  let s19 : Ω = Eqᵖ {0} Knowledge Knowledge-none-con Knowledge-general-con in
+  let s20 : Ω = Notᵖ s19 in
+  let s21 = λ (p : Ω). eq_false {p = p} in
+  let s22 = λ (f : Knowledge → ℕ) (t : Knowledge) (b : Knowledge). no_confusion_of_nat {0} {α = Knowledge}
+  f {a = t} {b = b} in
+  let s23 : ◌≡◌ {0} {A = Ω} s20 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s20 (not_false_eq_true i)) (λ i. Notᵖ
+  (s21 s19 (λ h. ⊥ᵖ_elim (s22 Knowledge-ctor_idx Knowledge-none-con Knowledge-general-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-none-con Knowledge-general-con h))) i)) in
+  let s24 = eq_self {0} {α = Person} in
+  let s25 : Ω = Orᵖ s13 s1 in
+  let s26 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s27 : Ω = Eqᵖ {0} Knowledge Knowledge-general-con Knowledge-creeping-con in
+  let s28 : Ω = Eqᵖ {0} Knowledge Knowledge-general-con Knowledge-carcass-con in
+  let s29 = ◌≡◌ {0} {A = Knowledge} Knowledge-general-con Knowledge-creeping-con in
+  let s30 = ◌≡◌ {0} {A = Knowledge} Knowledge-general-con Knowledge-carcass-con in
+  let s31 : Ω = Enoughᵖ rabbi_akiva Knowledge-general-con in
+  let s32 : Ω = Enoughᵖ rabbi_eliezer_b_hyrcanus Knowledge-general-con in
+  let s33 : Ω = Andᵖ s31 s32 in
+  let s34 : Ω = Orᵖ s27 s28 in
+  let s35 : Ω = s11 Knowledge-general-con Knowledge-none-con in
+  let s36 : Ω = s11 Knowledge-general-con Knowledge-general-con in
+  let s37 : Ω = Orᵖ s36 s14 in
+  let s38 : Ω = Eqᵖ {0} Knowledge Knowledge-general-con Knowledge-none-con in
+  let s39 : Ω = Notᵖ s38 in
+  let s40 : ◌≡◌ {0} {A = Ω} s39 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s39 (not_false_eq_true i)) (λ i. Notᵖ
+  (s21 s38 (λ h. ⊥ᵖ_elim (s22 Knowledge-ctor_idx Knowledge-general-con Knowledge-none-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-general-con Knowledge-none-con h))) i)) in
+  let s41 : Ω = Notᵖ (Eqᵖ {0} Knowledge Knowledge-general-con Knowledge-general-con) in
+  let s42 : ◌≡◌ {0} {A = Ω} s41 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s41 (not_true_eq_false i))
+  (λ i. Notᵖ (s17 Knowledge-general-con i)) in
+  let s43 : Ω = Orᵖ s36 s1 in
+  let s44 : Ω = Eqᵖ {0} Knowledge Knowledge-creeping-con Knowledge-creeping-con in
+  let s45 : Ω = Eqᵖ {0} Knowledge Knowledge-creeping-con Knowledge-carcass-con in
+  let s46 = ◌≡◌ {0} {A = Knowledge} Knowledge-creeping-con Knowledge-creeping-con in
+  let s47 = ◌≡◌ {0} {A = Knowledge} Knowledge-creeping-con Knowledge-carcass-con in
+  let s48 : Ω = Enoughᵖ rabbi_akiva Knowledge-creeping-con in
+  let s49 : Ω = Enoughᵖ rabbi_eliezer_b_hyrcanus Knowledge-creeping-con in
+  let s50 : Ω = Andᵖ s48 s49 in
+  let s51 : Ω = Orᵖ s44 s45 in
+  let s52 : Ω = s11 Knowledge-creeping-con Knowledge-none-con in
+  let s53 : Ω = s11 Knowledge-creeping-con Knowledge-general-con in
+  let s54 : Ω = Orᵖ s53 s14 in
+  let s55 : Ω = Eqᵖ {0} Knowledge Knowledge-creeping-con Knowledge-none-con in
+  let s56 : Ω = Notᵖ s55 in
+  let s57 : ◌≡◌ {0} {A = Ω} s56 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s56 (not_false_eq_true i)) (λ i. Notᵖ
+  (s21 s55 (λ h. ⊥ᵖ_elim (s22 Knowledge-ctor_idx Knowledge-creeping-con Knowledge-none-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-creeping-con Knowledge-none-con h))) i)) in
+  let s58 : Ω = Eqᵖ {0} Knowledge Knowledge-creeping-con Knowledge-general-con in
+  let s59 : Ω = Notᵖ s58 in
+  let s60 : ◌≡◌ {0} {A = Ω} s59 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s59 (not_false_eq_true i)) (λ i. Notᵖ
+  (s21 s58 (λ h. ⊥ᵖ_elim (s22 Knowledge-ctor_idx Knowledge-creeping-con Knowledge-general-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-creeping-con Knowledge-general-con h))) i)) in
+  let s61 : Ω = Orᵖ s53 s1 in
+  let s62 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s63 : Ω = Eqᵖ {0} Knowledge Knowledge-carcass-con Knowledge-creeping-con in
+  let s64 : Ω = Eqᵖ {0} Knowledge Knowledge-carcass-con Knowledge-carcass-con in
+  let s65 = ◌≡◌ {0} {A = Knowledge} Knowledge-carcass-con Knowledge-creeping-con in
+  let s66 = ◌≡◌ {0} {A = Knowledge} Knowledge-carcass-con Knowledge-carcass-con in
+  let s67 : Ω = Enoughᵖ rabbi_akiva Knowledge-carcass-con in
+  let s68 : Ω = Enoughᵖ rabbi_eliezer_b_hyrcanus Knowledge-carcass-con in
+  let s69 : Ω = Andᵖ s67 s68 in
+  let s70 : Ω = Orᵖ s63 s64 in
+  let s71 : Ω = s11 Knowledge-carcass-con Knowledge-none-con in
+  let s72 : Ω = s11 Knowledge-carcass-con Knowledge-general-con in
+  let s73 : Ω = Orᵖ s72 s14 in
+  let s74 : Ω = Eqᵖ {0} Knowledge Knowledge-carcass-con Knowledge-none-con in
+  let s75 : Ω = Notᵖ s74 in
+  let s76 : ◌≡◌ {0} {A = Ω} s75 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s75 (not_false_eq_true i)) (λ i. Notᵖ
+  (s21 s74 (λ h. ⊥ᵖ_elim (s22 Knowledge-ctor_idx Knowledge-carcass-con Knowledge-none-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-carcass-con Knowledge-none-con h))) i)) in
+  let s77 : Ω = Eqᵖ {0} Knowledge Knowledge-carcass-con Knowledge-general-con in
+  let s78 : Ω = Notᵖ s77 in
+  let s79 : ◌≡◌ {0} {A = Ω} s78 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s78 (not_false_eq_true i)) (λ i. Notᵖ
+  (s21 s77 (λ h. ⊥ᵖ_elim (s22 Knowledge-ctor_idx Knowledge-carcass-con Knowledge-general-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-carcass-con Knowledge-general-con h))) i)) in
+  let s80 : Ω = Orᵖ s72 s1 in
+  let h : ◌≡◌ {0} {A = Person} rabbi_eliezer_b_hyrcanus rabbi_akiva → ⊥ = λ x. ¬ᵖ_elim s1 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rabbi_eliezer_b_hyrcanus rabbi_akiva) (inst_decidable_not {p = s1} ⦃dp = s2⦄)
+  (Eq-refl {0} {α = Bool} (Bool-not s2.decide))) (≡ᵖ_intro {0} Person rabbi_eliezer_b_hyrcanus rabbi_akiva
+  x) in
+  let s81 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s12 s15) (and_true Falseᵖ i2)) (λ i2. Andᵖ (s18 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s15 (or_self Trueᵖ i3)) (λ i3. Orᵖ (s23 i3) (s24 rabbi_akiva i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s12 s25) (and_true Falseᵖ i2)) (λ i2. Andᵖ (s18 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s25 (or_false Trueᵖ i3)) (λ i3. Orᵖ (s23 i3) (s21 s1 (λ x. h (≡ᵖ_elim {0} Person Person-coded rabbi_eliezer_b_hyrcanus
+  rabbi_akiva x)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s10 (or_self Falseᵖ i1)) (λ i1. Orᵖ
+  (s21 s3 (λ h1. ⊥ᵖ_elim (s22 Knowledge-ctor_idx Knowledge-none-con Knowledge-creeping-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-none-con Knowledge-creeping-con h1))) i1) (s21 s4 (λ h1. ⊥ᵖ_elim (s22
+  Knowledge-ctor_idx Knowledge-none-con Knowledge-carcass-con (≡ᵖ_elim {0} Knowledge Knowledge-coded Knowledge-none-con
+  Knowledge-carcass-con h1))) i1))) i))) s26 in
+  let s82 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s33 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s35 s37) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s40 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s37 (or_true Falseᵖ i3)) (λ i3. Orᵖ (s42 i3) (s24 rabbi_akiva i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s35 s43) (and_false Trueᵖ i2)) (λ i2. Andᵖ (s40 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s43 (or_self Falseᵖ i3)) (λ i3. Orᵖ (s42 i3) (s21 s1 (λ x. h (≡ᵖ_elim {0} Person Person-coded rabbi_eliezer_b_hyrcanus
+  rabbi_akiva x)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s34 (or_self Falseᵖ i1)) (λ i1. Orᵖ
+  (s21 s27 (λ h1. ⊥ᵖ_elim (s22 Knowledge-ctor_idx Knowledge-general-con Knowledge-creeping-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-general-con Knowledge-creeping-con h1))) i1) (s21 s28 (λ h1. ⊥ᵖ_elim
+  (s22 Knowledge-ctor_idx Knowledge-general-con Knowledge-carcass-con (≡ᵖ_elim {0} Knowledge Knowledge-coded
+  Knowledge-general-con Knowledge-carcass-con h1))) i1))) i))) s26 in
+  let s83 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s50 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s52 s54) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s57 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s54 (or_self Trueᵖ i3)) (λ i3. Orᵖ (s60 i3) (s24 rabbi_akiva i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s52 s61) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s57 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s61 (or_false Trueᵖ i3)) (λ i3. Orᵖ (s60 i3) (s21 s1 (λ x. h (≡ᵖ_elim {0} Person Person-coded rabbi_eliezer_b_hyrcanus
+  rabbi_akiva x)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s51 (or_false Trueᵖ i1)) (λ i1. Orᵖ
+  (s17 Knowledge-creeping-con i1) (s21 s45 (λ h1. ⊥ᵖ_elim (s22 Knowledge-ctor_idx Knowledge-creeping-con Knowledge-carcass-con
+  (≡ᵖ_elim {0} Knowledge Knowledge-coded Knowledge-creeping-con Knowledge-carcass-con h1))) i1))) i))) s62 in
+  let s84 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s69 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s71 s73) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s76 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s73 (or_self Trueᵖ i3)) (λ i3. Orᵖ (s79 i3) (s24 rabbi_akiva i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s71 s80) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s76 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s80 (or_false Trueᵖ i3)) (λ i3. Orᵖ (s79 i3) (s21 s1 (λ x. h (≡ᵖ_elim {0} Person Person-coded rabbi_eliezer_b_hyrcanus
+  rabbi_akiva x)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s70 (or_true Falseᵖ i1)) (λ i1. Orᵖ
+  (s21 s63 (λ h1. ⊥ᵖ_elim (s22 Knowledge-ctor_idx Knowledge-carcass-con Knowledge-creeping-con (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-carcass-con Knowledge-creeping-con h1))) i1) (s17 Knowledge-carcass-con i1)))
+  i))) s62 in
+  Knowledge-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Knowledge} k t → ◌↔◌ {0, 0} ((Enough rabbi_akiva
+  k) × Enough rabbi_eliezer_b_hyrcanus k) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Knowledge} k Knowledge-creeping-con)
+  (◌≡◌ {0} {A = Knowledge} k Knowledge-carcass-con))} k (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Enough rabbi_akiva
+  (h1 i)) × Enough rabbi_eliezer_b_hyrcanus (h1 i)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Knowledge} (h1 i)
+  Knowledge-creeping-con) (◌≡◌ {0} {A = Knowledge} (h1 i) Knowledge-carcass-con))) (λ x. ∨ᵖ_elim {0, 0}
+  s3 s4 s5 s6 (≡ᵖ_elim {0} Knowledge Knowledge-coded Knowledge-none-con Knowledge-creeping-con) (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-none-con Knowledge-carcass-con) (↔ᵖ_mp s9 s10 s81 (∧ᵖ_intro s7 s8
+  x.0.out x.1.out)), λ x.
+  let s85 = ↔ᵖ_mpr s9 s10 s81 (∨ᵖ_intro {0, 0} s3 s4 s5 s6 (≡ᵖ_intro {0} Knowledge Knowledge-none-con
+  Knowledge-creeping-con) (≡ᵖ_intro {0} Knowledge Knowledge-none-con Knowledge-carcass-con) x) in
+  (record { out = ∧ᵖ_left s7 s8 s85 }, record { out = ∧ᵖ_right s7 s8 s85 }))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Enough rabbi_akiva (h1 i)) × Enough rabbi_eliezer_b_hyrcanus (h1 i)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Knowledge}
+  (h1 i) Knowledge-creeping-con) (◌≡◌ {0} {A = Knowledge} (h1 i) Knowledge-carcass-con))) (λ x. ∨ᵖ_elim {0, 0}
+  s27 s28 s29 s30 (≡ᵖ_elim {0} Knowledge Knowledge-coded Knowledge-general-con Knowledge-creeping-con) (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-general-con Knowledge-carcass-con) (↔ᵖ_mp s33 s34 s82 (∧ᵖ_intro s31
+  s32 x.0.out x.1.out)), λ x.
+  let s85 = ↔ᵖ_mpr s33 s34 s82 (∨ᵖ_intro {0, 0} s27 s28 s29 s30 (≡ᵖ_intro {0} Knowledge Knowledge-general-con
+  Knowledge-creeping-con) (≡ᵖ_intro {0} Knowledge Knowledge-general-con Knowledge-carcass-con) x) in
+  (record { out = ∧ᵖ_left s31 s32 s85 }, record { out = ∧ᵖ_right s31 s32 s85 }))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Enough rabbi_akiva (h1 i)) × Enough rabbi_eliezer_b_hyrcanus (h1 i)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Knowledge}
+  (h1 i) Knowledge-creeping-con) (◌≡◌ {0} {A = Knowledge} (h1 i) Knowledge-carcass-con))) (λ x. ∨ᵖ_elim {0, 0}
+  s44 s45 s46 s47 (≡ᵖ_elim {0} Knowledge Knowledge-coded Knowledge-creeping-con Knowledge-creeping-con) (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-creeping-con Knowledge-carcass-con) (↔ᵖ_mp s50 s51 s83 (∧ᵖ_intro s48
+  s49 x.0.out x.1.out)), λ x.
+  let s85 = ↔ᵖ_mpr s50 s51 s83 (∨ᵖ_intro {0, 0} s44 s45 s46 s47 (≡ᵖ_intro {0} Knowledge Knowledge-creeping-con
+  Knowledge-creeping-con) (≡ᵖ_intro {0} Knowledge Knowledge-creeping-con Knowledge-carcass-con) x) in
+  (record { out = ∧ᵖ_left s48 s49 s85 }, record { out = ∧ᵖ_right s48 s49 s85 }))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Enough rabbi_akiva (h1 i)) × Enough rabbi_eliezer_b_hyrcanus (h1 i)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Knowledge}
+  (h1 i) Knowledge-creeping-con) (◌≡◌ {0} {A = Knowledge} (h1 i) Knowledge-carcass-con))) (λ x. ∨ᵖ_elim {0, 0}
+  s63 s64 s65 s66 (≡ᵖ_elim {0} Knowledge Knowledge-coded Knowledge-carcass-con Knowledge-creeping-con) (≡ᵖ_elim {0}
+  Knowledge Knowledge-coded Knowledge-carcass-con Knowledge-carcass-con) (↔ᵖ_mp s69 s70 s84 (∧ᵖ_intro s67
+  s68 x.0.out x.1.out)), λ x.
+  let s85 = ↔ᵖ_mpr s69 s70 s84 (∨ᵖ_intro {0, 0} s63 s64 s65 s66 (≡ᵖ_intro {0} Knowledge Knowledge-carcass-con
+  Knowledge-creeping-con) (≡ᵖ_intro {0} Knowledge Knowledge-carcass-con Knowledge-carcass-con) x) in
+  (record { out = ∧ᵖ_left s67 s68 s85 }, record { out = ∧ᵖ_right s67 s68 s85 }))) (λ _. k)

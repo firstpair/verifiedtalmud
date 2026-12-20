@@ -1,0 +1,254 @@
+from ml.Base.Cases use ex_rec
+from ml.Base.Data use Bool, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Bool-not, Decidable, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_and, false_or, iff_false, iff_self, iff_true, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and, true_or
+from ml.VerifiedTalmud.Catalog use rabbi_ammi, rabbi_meir, rabbi_yehudah_b_ilai
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Evidence : Type 0 where
+  Evidence-one-con : Evidence
+  Evidence-two-con : Evidence
+
+abbrev pub Evidence-vcode : Evidence → V⁰ {0}
+Evidence-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Evidence-one-con ↦ ind_tag {0} 0 (ind_nil {0}) | Evidence-two-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Evidence-vinj : (x : Evidence) → (x1 : Evidence) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode
+    x) (Evidence-vcode x1)) → Id {0} Evidence x x1
+Evidence-vinj = λ x. elim x as (λ x1. (x2 : Evidence) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode
+  x1) (Evidence-vcode x2)) → Id {0} Evidence x1 x2) [ Evidence-one-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Evidence-vcode Evidence-one-con) (Evidence-vcode x2)) → Id {0} Evidence Evidence-one-con x2)
+  [ Evidence-one-con ↦ λ _. same_refl {0} Evidence Evidence-one-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Evidence-two-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode Evidence-two-con)
+  (Evidence-vcode x2)) → Id {0} Evidence Evidence-two-con x2) [ Evidence-two-con ↦ λ _. same_refl {0} Evidence
+  Evidence-two-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Evidence-coded : Coded {0} Evidence
+Evidence-coded = record { code = Evidence-vcode; inj = Evidence-vinj }
+
+abbrev pub Evidence-cases_on {ℓu} : {motive : Evidence → Type ℓu} (t : Evidence) (one : motive Evidence-one-con)
+    (two : motive Evidence-two-con) → motive t
+Evidence-cases_on {motive} t one two = elim t as (λ t1. motive t1) [ Evidence-one-con ↦ one | Evidence-two-con ↦ two ]
+
+abbrev pub Evidence-ctor_idx : (x : Evidence) → ℕ
+Evidence-ctor_idx x = elim x as (λ _. ℕ) [ Evidence-one-con ↦ 0 | Evidence-two-con ↦ 1 ]
+
+abbrev pub Exemptsᵖ : (speaker : Person) (ev : Evidence) (priorDay : Ω) → Ω
+Exemptsᵖ speaker ev priorDay = Orᵖ (Eqᵖ {0} Evidence ev Evidence-one-con) (Orᵖ (Eqᵖ {0} Person speaker
+  rabbi_yehudah_b_ilai) (Andᵖ (Eqᵖ {0} Person speaker rabbi_ammi) priorDay))
+
+pub record Exempts (speaker : Person) (ev : Evidence) (priorDay : Ω) : Type 0 where
+  pub out : El (Exemptsᵖ speaker ev priorDay)
+
+pub counts_insufficient : ∥◌∥₁ {0} ((test : Evidence → Ω) × ((ev : Evidence) → (old : Ω) → ◌↔◌ {0, 0}
+    (El (test ev)) (Exempts rabbi_ammi ev old))) → ⊥
+counts_insufficient =
+  let s1 : Ω = Eqᵖ {0} Evidence Evidence-two-con Evidence-one-con in
+  let s2 : Ω = Eqᵖ {0} Person rabbi_ammi rabbi_yehudah_b_ilai in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_ammi rabbi_ammi in
+  let s4 : Ω = Andᵖ s3 Falseᵖ in
+  let s5 : Ω = Orᵖ s2 s4 in
+  let s6 = eq_false {p = s1} in
+  let s7 = no_confusion_of_nat {0} {α = Evidence} Evidence-ctor_idx {a = Evidence-two-con} {b = Evidence-one-con} in
+  let s8 = eq_false {p = s2} in
+  let s9 : Decidable s2 = inst_decidable_eq_person rabbi_ammi rabbi_yehudah_b_ilai in
+  let s10 = ¬ᵖ_elim s2 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} rabbi_ammi rabbi_yehudah_b_ilai) (inst_decidable_not
+  {p = s2} ⦃dp = s9⦄) (Eq-refl {0} {α = Bool} (Bool-not s9.decide))) in
+  let s11 = eq_self {0} {α = Person} in
+  let s12 : Ω = Andᵖ s3 Trueᵖ in
+  let s13 : Ω = Orᵖ s2 s12 in
+  λ a. ex_rec {0, 0, 0} (Evidence → Ω) (λ test. (ev : Evidence) → (old : Ω) → ◌↔◌ {0, 0} (El (test
+  ev)) (Exempts rabbi_ammi ev old)) ⊥ (λ x _ _. x) a (λ test h.
+  let s14 : Ω = test Evidence-two-con in
+  ⊥ᵖ_elim (∀ᵖ_elim {0} (El s14) (λ _. Falseᵖ) (coe 0 1 (i. El (iff_false s14 i)) (coe 0 1 (i. El (Iffᵖ
+  s14 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s1 s5) (or_self Falseᵖ i1)) (λ i1. Orᵖ (s6 (λ h1. ⊥ᵖ_elim
+  (s7 (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-two-con Evidence-one-con h1))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s5 (or_self Falseᵖ i2)) (λ i2. Orᵖ (s8 s10 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s4 (and_false
+  Trueᵖ i3)) (λ i3. Andᵖ (s11 rabbi_ammi i3) Falseᵖ)) i2))) i1))) i))) (↔ᵖ_intro s14 (Exemptsᵖ rabbi_ammi
+  Evidence-two-con Falseᵖ) (λ x. ((h Evidence-two-con Falseᵖ).0 x).out) (λ x. (h Evidence-two-con Falseᵖ).1
+  (record { out = x }))))) (coe 0 1 (i. El (iff_true s14 i)) (coe 0 1 (i. El (Iffᵖ s14 ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s1 s13) (or_true Falseᵖ i1)) (λ i1. Orᵖ (s6 (λ h1. ⊥ᵖ_elim (s7 (≡ᵖ_elim {0} Evidence
+  Evidence-coded Evidence-two-con Evidence-one-con h1))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s13 (or_true
+  Falseᵖ i2)) (λ i2. Orᵖ (s8 s10 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s12 (and_self Trueᵖ i3)) (λ i3. Andᵖ
+  (s11 rabbi_ammi i3) Trueᵖ)) i2))) i1))) i))) (↔ᵖ_intro s14 (Exemptsᵖ rabbi_ammi Evidence-two-con Trueᵖ)
+  (λ x. ((h Evidence-two-con Trueᵖ).0 x).out) (λ x. (h Evidence-two-con Trueᵖ).1 (record { out = x })))))))
+
+pub ammi_yehuda : (ev : Evidence) (old : Ω) → ◌↔◌ {0, 0} ((Exempts rabbi_yehudah_b_ilai ev old) × (Exempts
+    rabbi_ammi ev old → ⊥)) ((◌≡◌ {0} {A = Evidence} ev Evidence-two-con) × (El old → ⊥))
+ammi_yehuda ev old =
+  let s1 = El old → ⊥ in
+  let s2 : Ω = Eqᵖ {0} Evidence Evidence-one-con Evidence-two-con in
+  let s3 : Ω = Exemptsᵖ rabbi_yehudah_b_ilai Evidence-one-con old in
+  let s4 : Ω = Exemptsᵖ rabbi_ammi Evidence-one-con old in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = Andᵖ s2 (Notᵖ old) in
+  let s8 : Ω = Eqᵖ {0} Evidence Evidence-one-con Evidence-one-con in
+  let s9 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_ammi) old in
+  let s10 : Ω = Orᵖ (Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai) s9 in
+  let s11 : ◌≡◌ {0} {A = Ω} s10 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s10 (true_or s9 i)) (λ i. Orᵖ
+  (eq_self {0} {α = Person} rabbi_yehudah_b_ilai i) s9) in
+  let s12 : Ω = Eqᵖ {0} Person rabbi_ammi rabbi_yehudah_b_ilai in
+  let s13 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_ammi rabbi_ammi) old in
+  let s14 : Ω = Orᵖ s12 s13 in
+  let s15 = λ (p : Ω). eq_false {p = p} in
+  let s16 : Decidable s12 = inst_decidable_eq_person rabbi_ammi rabbi_yehudah_b_ilai in
+  let s17 : ◌≡◌ {0} {A = Ω} s14 old = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s14 (false_or old i)) (λ i. Orᵖ
+  (s15 s12 (¬ᵖ_elim s12 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} rabbi_ammi rabbi_yehudah_b_ilai) (inst_decidable_not
+  {p = s12} ⦃dp = s16⦄) (Eq-refl {0} {α = Bool} (Bool-not s16.decide)))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s13 (true_and old i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_ammi i1) old)) i)) in
+  let s18 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s8 s10) (or_self Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Evidence}
+  Evidence-one-con i2) (s11 i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s5 (not_true_eq_false i2)) (λ i2. Notᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s8 s14) (true_or old i3)) (λ i3. Orᵖ (eq_self {0} {α = Evidence}
+  Evidence-one-con i3) (s17 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s7 (false_and (Notᵖ old)
+  i1)) (λ i1. Andᵖ (s15 s2 (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Evidence} Evidence-ctor_idx {a = Evidence-one-con}
+  {b = Evidence-two-con} (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-one-con Evidence-two-con h))) i1) (Notᵖ
+  old))) i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s19 : Ω = Eqᵖ {0} Evidence Evidence-two-con Evidence-two-con in
+  let s20 : Ω = Exemptsᵖ rabbi_yehudah_b_ilai Evidence-two-con old in
+  let s21 : Ω = Exemptsᵖ rabbi_ammi Evidence-two-con old in
+  let s22 : Ω = Notᵖ s21 in
+  let s23 : Ω = Andᵖ s20 s22 in
+  let s24 : Ω = Andᵖ s19 (Notᵖ old) in
+  let s25 : Ω = Eqᵖ {0} Evidence Evidence-two-con Evidence-one-con in
+  let s26 = no_confusion_of_nat {0} {α = Evidence} Evidence-ctor_idx {a = Evidence-two-con} {b = Evidence-one-con} in
+  let s27 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s23 (true_and (Notᵖ old) i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s25 s10) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s15 s25 (λ h. ⊥ᵖ_elim
+  (s26 (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-two-con Evidence-one-con h))) i2) (s11 i2))) i1) (Notᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s25 s14) (false_or old i2)) (λ i2. Orᵖ (s15 s25 (λ h. ⊥ᵖ_elim
+  (s26 (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-two-con Evidence-one-con h))) i2) (s17 i2))) i1)))) i)
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s24 (true_and (Notᵖ old) i1)) (λ i1. Andᵖ (eq_self {0} {α = Evidence}
+  Evidence-two-con i1) (Notᵖ old))) i))) (coe 1 0 (i. El (iff_self (Notᵖ old) i)) ⊤ᵖ_intro) in
+  Evidence-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Evidence} ev t → ◌↔◌ {0, 0} ((Exempts rabbi_yehudah_b_ilai
+  ev old) × (Exempts rabbi_ammi ev old → ⊥)) ((◌≡◌ {0} {A = Evidence} ev Evidence-two-con) × s1)} ev
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Exempts rabbi_yehudah_b_ilai (h i) old) × (Exempts rabbi_ammi (h i) old →
+  ⊥)) ((◌≡◌ {0} {A = Evidence} (h i) Evidence-two-con) × s1)) (λ x.
+  let s28 = ↔ᵖ_mp s6 s7 s18 (∧ᵖ_intro s3 s5 x.0.out (¬ᵖ_intro s4 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-one-con Evidence-two-con (∧ᵖ_left s2 (Notᵖ old) s28),
+  ¬ᵖ_elim old (∧ᵖ_right s2 (Notᵖ old) s28)), λ x.
+  let s28 = ↔ᵖ_mpr s6 s7 s18 (∧ᵖ_intro s2 (Notᵖ old) (≡ᵖ_intro {0} Evidence Evidence-one-con Evidence-two-con
+  x.0) (¬ᵖ_intro old x.1)) in
+  (record { out = ∧ᵖ_left s3 s5 s28 }, λ x1. ¬ᵖ_elim s4 (∧ᵖ_right s3 s5 s28) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Exempts rabbi_yehudah_b_ilai (h i) old) × (Exempts rabbi_ammi (h i) old → ⊥)) ((◌≡◌ {0} {A = Evidence}
+  (h i) Evidence-two-con) × s1)) (λ x.
+  let s28 = ↔ᵖ_mp s23 s24 s27 (∧ᵖ_intro s20 s22 x.0.out (¬ᵖ_intro s21 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-two-con Evidence-two-con (∧ᵖ_left s19 (Notᵖ old) s28),
+  ¬ᵖ_elim old (∧ᵖ_right s19 (Notᵖ old) s28)), λ x.
+  let s28 = ↔ᵖ_mpr s23 s24 s27 (∧ᵖ_intro s19 (Notᵖ old) (≡ᵖ_intro {0} Evidence Evidence-two-con Evidence-two-con
+  x.0) (¬ᵖ_intro old x.1)) in
+  (record { out = ∧ᵖ_left s20 s22 s28 }, λ x1. ¬ᵖ_elim s21 (∧ᵖ_right s20 s22 s28) x1.out))) (λ _. ev)
+
+pub ammi_meir : (ev : Evidence) (old : Ω) → ◌↔◌ {0, 0} ((Exempts rabbi_ammi ev old) × (Exempts rabbi_meir
+    ev old → ⊥)) ((◌≡◌ {0} {A = Evidence} ev Evidence-two-con) × El old)
+ammi_meir ev old =
+  let s1 : Ω = Eqᵖ {0} Evidence Evidence-one-con Evidence-two-con in
+  let s2 : Ω = Exemptsᵖ rabbi_ammi Evidence-one-con old in
+  let s3 : Ω = Exemptsᵖ rabbi_meir Evidence-one-con old in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = Andᵖ s1 old in
+  let s7 : Ω = Eqᵖ {0} Evidence Evidence-one-con Evidence-one-con in
+  let s8 : Ω = Eqᵖ {0} Person rabbi_ammi rabbi_yehudah_b_ilai in
+  let s9 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_ammi rabbi_ammi) old in
+  let s10 : Ω = Orᵖ s8 s9 in
+  let s11 = λ (p : Ω). eq_false {p = p} in
+  let s12 = ◌≢ᵖ◌ {0} {A = Person} in
+  let s13 : Decidable s8 = inst_decidable_eq_person rabbi_ammi rabbi_yehudah_b_ilai in
+  let s14 = Eq-refl {0} {α = Bool} in
+  let s15 : ◌≡◌ {0} {A = Ω} s10 old = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s10 (false_or old i)) (λ i. Orᵖ
+  (s11 s8 (¬ᵖ_elim s8 (of_decide-eq_true (s12 rabbi_ammi rabbi_yehudah_b_ilai) (inst_decidable_not {p = s8} ⦃dp = s13⦄)
+  (s14 (Bool-not s13.decide)))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (true_and old i1)) (λ i1. Andᵖ (eq_self {0}
+  {α = Person} rabbi_ammi i1) old)) i)) in
+  let s16 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_yehudah_b_ilai in
+  let s17 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_ammi in
+  let s18 : Ω = Andᵖ s17 old in
+  let s19 : Ω = Orᵖ s16 s18 in
+  let s20 : Decidable s16 = inst_decidable_eq_person rabbi_meir rabbi_yehudah_b_ilai in
+  let s21 : Decidable s17 = inst_decidable_eq_person rabbi_meir rabbi_ammi in
+  let s22 : ◌≡◌ {0} {A = Ω} s19 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s19 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (s11 s16 (¬ᵖ_elim s16 (of_decide-eq_true (s12 rabbi_meir rabbi_yehudah_b_ilai) (inst_decidable_not {p = s16}
+  ⦃dp = s20⦄) (s14 (Bool-not s20.decide)))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s18 (false_and old i1))
+  (λ i1. Andᵖ (s11 s17 (¬ᵖ_elim s17 (of_decide-eq_true (s12 rabbi_meir rabbi_ammi) (inst_decidable_not {p = s17}
+  ⦃dp = s21⦄) (s14 (Bool-not s21.decide)))) i1) old)) i)) in
+  let s23 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s7 s10) (true_or old i2)) (λ i2. Orᵖ (eq_self {0} {α = Evidence}
+  Evidence-one-con i2) (s15 i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s4 (not_true_eq_false i2)) (λ i2. Notᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s7 s19) (or_false Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Evidence}
+  Evidence-one-con i3) (s22 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (false_and old i1)) (λ i1. Andᵖ
+  (s11 s1 (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Evidence} Evidence-ctor_idx {a = Evidence-one-con} {b = Evidence-two-con}
+  (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-one-con Evidence-two-con h))) i1) old)) i))) (coe 1 0 (i. El
+  (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s24 : Ω = Eqᵖ {0} Evidence Evidence-two-con Evidence-two-con in
+  let s25 : Ω = Exemptsᵖ rabbi_ammi Evidence-two-con old in
+  let s26 : Ω = Exemptsᵖ rabbi_meir Evidence-two-con old in
+  let s27 : Ω = Notᵖ s26 in
+  let s28 : Ω = Andᵖ s25 s27 in
+  let s29 : Ω = Andᵖ s24 old in
+  let s30 : Ω = Eqᵖ {0} Evidence Evidence-two-con Evidence-one-con in
+  let s31 = no_confusion_of_nat {0} {α = Evidence} Evidence-ctor_idx {a = Evidence-two-con} {b = Evidence-one-con} in
+  let s32 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s28 (and_true old i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s30 s10) (false_or old i2)) (λ i2. Orᵖ (s11 s30 (λ h. ⊥ᵖ_elim (s31 (≡ᵖ_elim {0} Evidence
+  Evidence-coded Evidence-two-con Evidence-one-con h))) i2) (s15 i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s27 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s30 s19) (or_self Falseᵖ
+  i3)) (λ i3. Orᵖ (s11 s30 (λ h. ⊥ᵖ_elim (s31 (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-two-con
+  Evidence-one-con h))) i3) (s22 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s29 (true_and old i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Evidence} Evidence-two-con i1) old)) i))) (coe 1 0 (i. El (iff_self old i))
+  ⊤ᵖ_intro) in
+  Evidence-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Evidence} ev t → ◌↔◌ {0, 0} ((Exempts rabbi_ammi
+  ev old) × (Exempts rabbi_meir ev old → ⊥)) ((◌≡◌ {0} {A = Evidence} ev Evidence-two-con) × El old)}
+  ev (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Exempts rabbi_ammi (h i) old) × (Exempts rabbi_meir (h i) old → ⊥))
+  ((◌≡◌ {0} {A = Evidence} (h i) Evidence-two-con) × El old)) (λ x.
+  let s33 = ↔ᵖ_mp s5 s6 s23 (∧ᵖ_intro s2 s4 x.0.out (¬ᵖ_intro s3 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-one-con Evidence-two-con (∧ᵖ_left s1 old s33), ∧ᵖ_right
+  s1 old s33), λ x.
+  let s33 = ↔ᵖ_mpr s5 s6 s23 (∧ᵖ_intro s1 old (≡ᵖ_intro {0} Evidence Evidence-one-con Evidence-two-con
+  x.0) x.1) in
+  (record { out = ∧ᵖ_left s2 s4 s33 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s33) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Exempts rabbi_ammi (h i) old) × (Exempts rabbi_meir (h i) old → ⊥)) ((◌≡◌ {0} {A = Evidence} (h i)
+  Evidence-two-con) × El old)) (λ x.
+  let s33 = ↔ᵖ_mp s28 s29 s32 (∧ᵖ_intro s25 s27 x.0.out (¬ᵖ_intro s26 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-two-con Evidence-two-con (∧ᵖ_left s24 old s33), ∧ᵖ_right
+  s24 old s33), λ x.
+  let s33 = ↔ᵖ_mpr s28 s29 s32 (∧ᵖ_intro s24 old (≡ᵖ_intro {0} Evidence Evidence-two-con Evidence-two-con
+  x.0) x.1) in
+  (record { out = ∧ᵖ_left s25 s27 s33 }, λ x1. ¬ᵖ_elim s26 (∧ᵖ_right s25 s27 s33) x1.out))) (λ _. ev)
+
+pub sharp_divide : (ev : Evidence) (old : Ω) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Exempts rabbi_meir ev old)
+    (Exempts rabbi_yehudah_b_ilai ev old)) (◌≡◌ {0} {A = Evidence} ev Evidence-one-con)
+sharp_divide ev old =
+  let s1 : Ω = Exemptsᵖ rabbi_meir ev old in
+  let s2 : Ω = Exemptsᵖ rabbi_yehudah_b_ilai ev old in
+  let s3 : Ω = Iffᵖ s1 s2 in
+  let s4 : Ω = Eqᵖ {0} Evidence ev Evidence-one-con in
+  let s5 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_yehudah_b_ilai in
+  let s6 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_ammi in
+  let s7 : Ω = Andᵖ s6 old in
+  let s8 : Ω = Orᵖ s5 s7 in
+  let s9 : Decidable s5 = inst_decidable_eq_person rabbi_meir rabbi_yehudah_b_ilai in
+  let s10 = Eq-refl {0} {α = Bool} in
+  let s11 : Decidable s6 = inst_decidable_eq_person rabbi_meir rabbi_ammi in
+  let s12 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_ammi) old in
+  let s13 : Ω = Orᵖ (Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai) s12 in
+  let s14 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s3 (iff_true s4 i1)) (λ i1. Iffᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s4 s8) (or_false s4 i2)) (λ i2. Orᵖ s4 ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s8 (or_self Falseᵖ
+  i3)) (λ i3. Orᵖ (eq_false {p = s5} (¬ᵖ_elim s5 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} rabbi_meir
+  rabbi_yehudah_b_ilai) (inst_decidable_not {p = s5} ⦃dp = s9⦄) (s10 (Bool-not s9.decide)))) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s7 (false_and old i4)) (λ i4. Andᵖ (eq_false {p = s6} (¬ᵖ_elim s6 (of_decide-eq_true (◌≢ᵖ◌ {0}
+  {A = Person} rabbi_meir rabbi_ammi) (inst_decidable_not {p = s6} ⦃dp = s11⦄) (s10 (Bool-not s11.decide))))
+  i4) old)) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s4 s13) (or_true s4 i2)) (λ i2. Orᵖ
+  s4 ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s13 (true_or s12 i3)) (λ i3. Orᵖ (eq_self {0} {α = Person} rabbi_yehudah_b_ilai
+  i3) s12)) i2))) i1))) i) s4)) (coe 1 0 (i. El (iff_self s4 i)) ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} Evidence Evidence-coded ev Evidence-one-con (↔ᵖ_mp s3 s4 s14 (↔ᵖ_intro s1 s2 (λ x1. (x.0
+  (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))), λ x.
+  let s15 = ↔ᵖ_mpr s3 s4 s14 (≡ᵖ_intro {0} Evidence ev Evidence-one-con x) in
+  (λ x1. record { out = ↔ᵖ_mp s1 s2 s15 x1.out }, λ x1. record { out = ↔ᵖ_mpr s1 s2 s15 x1.out }))

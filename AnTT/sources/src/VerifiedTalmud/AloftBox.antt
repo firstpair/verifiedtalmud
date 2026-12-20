@@ -1,0 +1,153 @@
+from ml.Base.Data use false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-add, Nat-ble
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Nat.Basic use Nat-zero-add
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons-con, List-ctor_idx, List-length, List-nil-con, dite', inst_decidable_and, inst_decidable_eq_nat, ite
+from ml.Init.SimpLemmas use and_false, and_self, iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, not_false_eq_true, not_true_eq_false
+from ml.VerifiedTalmud.Catalog use rabbi_yose_b_yehudah
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data State : Type 0 where
+  State-thrown-con : State
+  State-placed-con : State
+
+abbrev pub State-vcode : State → V⁰ {0}
+State-vcode = λ x. elim x as (λ _. V⁰ {0}) [ State-thrown-con ↦ ind_tag {0} 0 (ind_nil {0}) | State-placed-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub State-vinj : (x : State) → (x1 : State) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode x) (State-vcode
+    x1)) → Id {0} State x x1
+State-vinj = λ x. elim x as (λ x1. (x2 : State) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode x1) (State-vcode
+  x2)) → Id {0} State x1 x2) [ State-thrown-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (State-vcode State-thrown-con) (State-vcode x2)) → Id {0} State State-thrown-con x2) [ State-thrown-con ↦ λ _. same_refl {0}
+  State State-thrown-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | State-placed-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (State-vcode State-placed-con) (State-vcode x2)) → Id {0} State State-placed-con
+  x2) [ State-placed-con ↦ λ _. same_refl {0} State State-placed-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub State-coded : Coded {0} State
+State-coded = record { code = State-vcode; inj = State-vinj }
+
+abbrev pub State-cases_on {ℓu} : {motive : State → Type ℓu} (t : State) (thrown : motive State-thrown-con)
+    (placed : motive State-placed-con) → motive t
+State-cases_on {motive} t thrown placed = elim t as (λ t1. motive t1) [ State-thrown-con ↦ thrown | State-placed-con ↦ placed ]
+
+abbrev pub State-ctor_idx : (x : State) → ℕ
+State-ctor_idx x = elim x as (λ _. ℕ) [ State-thrown-con ↦ 0 | State-placed-con ↦ 1 ]
+
+abbrev pub State-of_nat : (x : ℕ) → State
+State-of_nat x = elim (Nat-ble x 0) as (λ _. State) [ false ↦ State-placed-con | true ↦ State-thrown-con ]
+
+abbrev pub State-of_nat_ctor_idx : (x : State) → ◌≡◌ {0} {A = State} (State-of_nat (State-ctor_idx x)) x
+State-of_nat_ctor_idx = λ x. State-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = State} (State-of_nat (State-ctor_idx
+  x1)) x1} x (λ _. State-thrown-con) (λ _. State-placed-con)
+
+abbrev pub inst_decidable_eq_state-proof_2 : (x : State) →
+    let s1 : ℕ = State-ctor_idx x in
+    (y : State) → (h : ◌≡◌ {0} {A = ℕ} s1 (State-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = State} x
+    y → El Falseᵖ
+inst_decidable_eq_state-proof_2 = λ x.
+  let s1 : ℕ = State-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (State-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_state : DecidableEq {0} State
+inst_decidable_eq_state = λ x y.
+  let s1 : ℕ = State-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} State x y in
+  let s3 : ℕ = State-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : State = State-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} State x (State-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} State (State-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} State (State-of_nat s1) s5 (λ i. State-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_state-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} State State-coded x y h1))))
+
+abbrev pub protected_by : (p : Person) (s : State) (items : List {0} ℕ) → List {0} ℕ
+protected_by p s items =
+  let s2 : Ω = Eqᵖ {0} Person p rabbi_yose_b_yehudah in
+  let s3 : Ω = Eqᵖ {0} State s State-placed-con in
+  ite {0} {α = List {0} ℕ} (Andᵖ s2 s3) ⦃h = inst_decidable_and {p = s2} {q = s3} ⦃dp = inst_decidable_eq_person
+  p rabbi_yose_b_yehudah⦄ ⦃dq = inst_decidable_eq_state s State-placed-con⦄⦄ items List-nil-con
+
+pub detect : (x : ℕ) (xs : List {0} ℕ) (s : State) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = List {0} ℕ} (protected_by
+    rabbi_yose_b_yehudah s (List-cons-con x xs)) List-nil-con → ⊥) (◌≡◌ {0} {A = State} s State-placed-con)
+detect x xs s =
+  let s2 = List {0} ℕ in
+  let s3 = ◌≢ᵖ◌ {0} {A = s2} in
+  let s4 : s2 = protected_by rabbi_yose_b_yehudah State-thrown-con (List-cons-con x xs) in
+  let s5 : Ω = s3 s4 List-nil-con in
+  let s6 : Ω = Eqᵖ {0} State State-thrown-con State-placed-con in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_yose_b_yehudah rabbi_yose_b_yehudah in
+  let s8 : Ω = Andᵖ s7 s6 in
+  let s9 : Decidable s7 = inst_decidable_eq_person rabbi_yose_b_yehudah rabbi_yose_b_yehudah in
+  let s10 : Coded {0} s2 = List-coded {0} {α = ℕ} ⦃cα = ℕ_coded⦄ in
+  let s11 = eq_self {0} {α = Person} in
+  let s12 = eq_false {p = s6} in
+  let s13 = no_confusion_of_nat {0} {α = State} State-ctor_idx {a = State-thrown-con} {b = State-placed-con} in
+  let s14 = coe 1 0 (i. El (Iffᵖ ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} (s3 (ite-eq_right_of_eq_false {0} s2 s10
+  s8 (inst_decidable_and {p = s7} {q = s6} ⦃dp = s9⦄ ⦃dq = inst_decidable_eq_state State-thrown-con State-placed-con⦄)
+  (List-cons-con x xs) List-nil-con (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s8 (and_false Trueᵖ i2)) (λ i2. Andᵖ
+  (s11 rabbi_yose_b_yehudah i2) (s12 (λ h. ⊥ᵖ_elim (s13 (≡ᵖ_elim {0} State State-coded State-thrown-con
+  State-placed-con h))) i2))) i1) List-nil-con) Falseᵖ) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0}
+  s2 List-nil-con List-nil-con)) (not_true_eq_false i1)) (λ i1. Notᵖ (eq_self {0} {α = s2} List-nil-con i1))))
+  i) (s12 (λ h. ⊥ᵖ_elim (s13 (≡ᵖ_elim {0} State State-coded State-thrown-con State-placed-con h))) i)))
+  (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s15 : Ω = Eqᵖ {0} s2 s4 List-nil-con in
+  let s16 : s2 = protected_by rabbi_yose_b_yehudah State-placed-con (List-cons-con x xs) in
+  let s17 : Ω = s3 s16 List-nil-con in
+  let s18 : Ω = Eqᵖ {0} State State-placed-con State-placed-con in
+  let s19 : Ω = Andᵖ s7 s18 in
+  let s20 = eq_self {0} {α = State} in
+  let s21 : Ω = Eqᵖ {0} s2 (List-cons-con x xs) List-nil-con in
+  let s22 = coe 1 0 (i. El (Iffᵖ ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} (s3 (ite-eq_left_of_eq_true {0} s2 s10
+  s19 (inst_decidable_and {p = s7} {q = s18} ⦃dp = s9⦄ ⦃dq = inst_decidable_eq_state State-placed-con State-placed-con⦄)
+  (List-cons-con x xs) List-nil-con (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s19 (and_self Trueᵖ i2)) (λ i2. Andᵖ
+  (s11 rabbi_yose_b_yehudah i2) (s20 State-placed-con i2))) i1) List-nil-con) Trueᵖ) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s21) (not_false_eq_true i1)) (λ i1. Notᵖ (eq_false {p = s21} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = s2} (List-ctor_idx {0} {α = ℕ}) {a = List-cons-con x xs} {b = List-nil-con} (≡ᵖ_elim {0} s2 s10 (List-cons-con
+  x xs) List-nil-con h))) i1)))) i) (s20 State-placed-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s23 : Ω = Eqᵖ {0} s2 s16 List-nil-con in
+  State-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = State} s t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = s2}
+  (protected_by rabbi_yose_b_yehudah s (List-cons-con x xs)) List-nil-con → ⊥) (◌≡◌ {0} {A = State} s
+  State-placed-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s2} (protected_by rabbi_yose_b_yehudah
+  (h i) (List-cons-con x xs)) List-nil-con → ⊥) (◌≡◌ {0} {A = State} (h i) State-placed-con)) (λ x1. ≡ᵖ_elim {0}
+  State State-coded State-thrown-con State-placed-con (↔ᵖ_mp s5 s6 s14 (¬ᵖ_intro s15 (λ x2. x1 (≡ᵖ_elim {0}
+  s2 s10 s4 List-nil-con x2)))), λ x1 x2. ¬ᵖ_elim s15 (↔ᵖ_mpr s5 s6 s14 (≡ᵖ_intro {0} State State-thrown-con
+  State-placed-con x1)) (≡ᵖ_intro {0} s2 s4 List-nil-con x2))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = s2} (protected_by rabbi_yose_b_yehudah (h i) (List-cons-con x xs)) List-nil-con → ⊥) (◌≡◌ {0} {A = State}
+  (h i) State-placed-con)) (λ x1. ≡ᵖ_elim {0} State State-coded State-placed-con State-placed-con (↔ᵖ_mp
+  s17 s18 s22 (¬ᵖ_intro s23 (λ x2. x1 (≡ᵖ_elim {0} s2 s10 s16 List-nil-con x2)))), λ x1 x2. ¬ᵖ_elim
+  s23 (↔ᵖ_mpr s17 s18 s22 (≡ᵖ_intro {0} State State-placed-con State-placed-con x1)) (≡ᵖ_intro {0} s2
+  s16 List-nil-con x2))) (λ _. s)
+
+pub all_or_none : (xs : List {0} ℕ) → ◌≡◌ {0} {A = ℕ} (List-length {0} {α = ℕ} (protected_by rabbi_yose_b_yehudah
+    State-placed-con xs)) (Nat-add (List-length {0} {α = ℕ} (protected_by rabbi_yose_b_yehudah State-thrown-con
+    xs)) (List-length {0} {α = ℕ} xs))
+all_or_none xs =
+  let s1 = List-length {0} {α = ℕ} in
+  let s2 : Coded {0} (List {0} ℕ) = List-coded {0} {α = ℕ} ⦃cα = ℕ_coded⦄ in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_yose_b_yehudah rabbi_yose_b_yehudah in
+  let s4 : Ω = Eqᵖ {0} State State-placed-con State-placed-con in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 : Decidable s3 = inst_decidable_eq_person rabbi_yose_b_yehudah rabbi_yose_b_yehudah in
+  let s7 = eq_self {0} {α = Person} in
+  let s8 : ℕ = s1 xs in
+  let s9 : Ω = Eqᵖ {0} State State-thrown-con State-placed-con in
+  let s10 : Ω = Andᵖ s3 s9 in
+  coe 1 0 (i. ◌≡◌ {0} {A = ℕ} (s1 (ite-eq_left_of_eq_true {0} (List {0} ℕ) s2 s5 (inst_decidable_and {p = s3}
+  {q = s4} ⦃dp = s6⦄ ⦃dq = inst_decidable_eq_state State-placed-con State-placed-con⦄) xs List-nil-con (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s5 (and_self Trueᵖ i1)) (λ i1. Andᵖ (s7 rabbi_yose_b_yehudah i1) (eq_self {0} {α = State} State-placed-con
+  i1))) i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = ℕ} (Nat-add (s1 (protected_by rabbi_yose_b_yehudah State-thrown-con
+  xs)) s8) (Nat-zero-add s8 i1)) (λ i1. Nat-add (s1 (ite-eq_right_of_eq_false {0} (List {0} ℕ) s2 s10 (inst_decidable_and
+  {p = s3} {q = s9} ⦃dp = s6⦄ ⦃dq = inst_decidable_eq_state State-thrown-con State-placed-con⦄) xs List-nil-con
+  (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10 (and_false Trueᵖ i2)) (λ i2. Andᵖ (s7 rabbi_yose_b_yehudah i2) (eq_false
+  {p = s9} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = State} State-ctor_idx {a = State-thrown-con} {b = State-placed-con}
+  (≡ᵖ_elim {0} State State-coded State-thrown-con State-placed-con h))) i2))) i1)) s8)) i)) (λ _. s8)

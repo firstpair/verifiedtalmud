@@ -1,0 +1,423 @@
+from ml.Base.Cases use or_recᵖ, void
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, Π_coded', ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Ne-symm, eq_comm, eq_false, eq_self, rfl
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Notation use ◌≤◌
+from ml.Base.Primitives use Eq-refl, Or-inl, Or-inr, funext, propext
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use decide_false, decide_true, imp_false-simp_1, imp_self-simp_1, inst_decidable_false, inst_decidable_iff, inst_decidable_true
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-inst_decidable_le, Bool-inst_le, Bool-true_eq_false
+from ml.Init.Prelude use Bool-cases_on, Bool-not, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use Bool-not_false, Bool-not_true, Decidable-decide-congr_simp, iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, not_true_eq_false, true_and
+from ml.VerifiedTalmud.Catalog use rabbi_yaakov_b_zavdi, rav_huna, rav_yehudah_b_yechezkel
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Talmud-Invitation-Reading : Type 0 where
+  Reading-proposal-con : Person → Talmud-Invitation-Reading
+  Reading-reply-con : Talmud-Invitation-Reading
+
+pub data Group : Type 0 where
+  Group-three-con : Group
+  Group-ten-con : Group
+
+abbrev pub Group-vcode : Group → V⁰ {0}
+Group-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Group-three-con ↦ ind_tag {0} 0 (ind_nil {0}) | Group-ten-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Group-vinj : (x : Group) → (x1 : Group) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Group-vcode x) (Group-vcode
+    x1)) → Id {0} Group x x1
+Group-vinj = λ x. elim x as (λ x1. (x2 : Group) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Group-vcode x1) (Group-vcode
+  x2)) → Id {0} Group x1 x2) [ Group-three-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Group-vcode Group-three-con) (Group-vcode x2)) → Id {0} Group Group-three-con x2) [ Group-three-con ↦ λ _. same_refl {0}
+  Group Group-three-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Group-ten-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Group-vcode Group-ten-con) (Group-vcode x2)) → Id {0} Group Group-ten-con x2)
+  [ Group-ten-con ↦ λ _. same_refl {0} Group Group-ten-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Group-coded : Coded {0} Group
+Group-coded = record { code = Group-vcode; inj = Group-vinj }
+
+abbrev pub Talmud-Invitation-Rule : Type 0
+Talmud-Invitation-Rule = Group → Bool
+
+abbrev pub Talmud-Invitation-Rule-coded : Coded {0} Talmud-Invitation-Rule
+Talmud-Invitation-Rule-coded = Π_coded' {0, 0} Group (λ _. Bool) Group-coded (λ _. Bool-coded)
+
+abbrev pub Group-cases_on {ℓu} : {motive : Group → Type ℓu} (t : Group) (three : motive Group-three-con) (ten : motive
+    Group-ten-con) → motive t
+Group-cases_on {motive} t three ten = elim t as (λ t1. motive t1) [ Group-three-con ↦ three | Group-ten-con ↦ ten ]
+
+abbrev pub invokes : (a : Group) → Bool
+invokes a = elim a as (λ _. Bool) [ Group-three-con ↦ false | Group-ten-con ↦ true ]
+
+abbrev pub Transferᵖ : (r : Talmud-Invitation-Rule) → Ω
+Transferᵖ r = Allᵖ {0} Group (λ a. Allᵖ {0} Group (λ b. Allᵖ {0} (El ((Bool-inst_le).le (invokes b) (invokes
+  a))) (λ _. Allᵖ {0} (El (Eqᵖ {0} Bool (r a) true)) (λ _. Eqᵖ {0} Bool (r b) true))))
+
+pub record Transfer (r : Talmud-Invitation-Rule) : Type 0 where
+  pub out : El (Transferᵖ r)
+
+pub transfer_criterion : (r : Talmud-Invitation-Rule) → ◌↔◌ {0, 0} (Transfer r) (◌≡◌ {0} {A = Bool}
+    (r Group-ten-con) true → ◌≡◌ {0} {A = Bool} (r Group-three-con) true)
+transfer_criterion r =
+  let s1 : Bool = r Group-ten-con in
+  let s2 = El (Eqᵖ {0} Bool s1 true) in
+  let s3 : Ω = Eqᵖ {0} Bool (r Group-three-con) true in
+  let s4 : Bool → Bool → Ω = (Bool-inst_le).le in
+  let s5 : Bool = invokes Group-three-con in
+  let s6 : Bool = invokes Group-ten-con in
+  let s7 : Ω = s4 s5 s6 in
+  let s8 = ◌≤◌ {0} {α = Bool} ⦃i = Bool-inst_le⦄ in
+  let s9 : Ω = s4 true false in
+  (λ h a. ≡ᵖ_elim {0} Bool Bool-coded (r Group-three-con) true (∀ᵖ_elim {0} s2 (λ _. s3) (∀ᵖ_elim {0}
+  (El s7) (λ _. Allᵖ {0} s2 (λ _. s3)) (∀ᵖ_elim {0} Group (λ a1. Allᵖ {0} (El (s4 (invokes a1) s6)) (λ _. Allᵖ {0}
+  s2 (λ _. Eqᵖ {0} Bool (r a1) true))) (∀ᵖ_elim {0} Group (λ a1. Allᵖ {0} Group (λ b. Allᵖ {0} (El
+  (s4 (invokes b) (invokes a1))) (λ _. Allᵖ {0} (El (Eqᵖ {0} Bool (r a1) true)) (λ _. Eqᵖ {0} Bool (r b)
+  true)))) h.out Group-ten-con) Group-three-con) (of_decide-eq_true s7 (Bool-inst_decidable_le s5 s6) (λ _. true)))
+  (≡ᵖ_intro {0} Bool s1 true a)), λ h. record { out = ∀ᵖ_intro {0} Group (λ a. Allᵖ {0} Group (λ b. Allᵖ {0}
+  (El (s4 (invokes b) (invokes a))) (λ _. Allᵖ {0} (El (Eqᵖ {0} Bool (r a) true)) (λ _. Eqᵖ {0} Bool (r
+  b) true)))) (λ b.
+  let s10 = El (Eqᵖ {0} Bool (r b) true) in
+  ∀ᵖ_intro {0} Group (λ b1. Allᵖ {0} (El (s4 (invokes b1) (invokes b))) (λ _. Allᵖ {0} s10 (λ _. Eqᵖ {0}
+  Bool (r b1) true))) (λ b1.
+  let s11 : Ω = Eqᵖ {0} Bool (r b1) true in
+  let s12 = ◌≡◌ {0} {A = Bool} (r b1) true in
+  ∀ᵖ_intro {0} (El (s4 (invokes b1) (invokes b))) (λ _. Allᵖ {0} s10 (λ _. s11)) (λ le. ∀ᵖ_intro {0}
+  s10 (λ _. s11) (λ allowed.
+  let s13 : ◌≡◌ {0} {A = Bool} (r b) true = ≡ᵖ_elim {0} Bool Bool-coded (r b) true allowed in
+  ≡ᵖ_intro {0} Bool (r b1) true (Group-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Group} b t → s12} b
+  (λ h1. (coe 1 0 (i. s8 (invokes b1) (invokes (h1 i)) → ◌≡◌ {0} {A = Bool} (r (h1 i)) true → s12) (λ le1 allowed1. Group-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Group} b1 t → s12} b1 (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (r (h2
+  i)) true) allowed1) (λ h2. (coe 1 0 (i. s8 (invokes (h2 i)) s5 → ◌≡◌ {0} {A = Bool} (r (h2 i)) true)
+  (λ le2. void {0} (◌≡◌ {0} {A = Bool} s1 true) (⊥ᵖ_elim (∀ᵖ_elim {0} (El s9) (λ _. Falseᵖ) (of_decide-eq_true
+  (Notᵖ s9) (inst_decidable_not {p = s9} ⦃dp = Bool-inst_decidable_le true false⦄) (λ _. true)) le2.out))))
+  le1) (λ _. b1))) (record { out = le }) s13) (λ h1. (coe 1 0 (i. s8 (invokes b1) (invokes (h1 i)) → ◌≡◌ {0}
+  {A = Bool} (r (h1 i)) true → s12) (λ _ allowed1. Group-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Group}
+  b1 t → s12} b1 (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (r (h2 i)) true) (h allowed1)) (λ h2. coe 1 0 (i. ◌≡◌ {0}
+  {A = Bool} (r (h2 i)) true) allowed1) (λ _. b1))) (record { out = le }) s13) (λ _. b)))))) })
+
+pub record Child : Type 0 where
+  pub understands : Bool
+  pub knows_whom : Bool
+
+abbrev pub accepts : (reporter : Person) (firstMeaning : Bool) (c : Child) → Bool
+accepts reporter firstMeaning c = ite {0} {α = Bool} (Eqᵖ {0} Bool (inst_decidable_eq_person reporter rav_huna).decide
+  firstMeaning) ⦃h = inst_decidable_eq_bool (inst_decidable_eq_person reporter rav_huna).decide firstMeaning⦄
+  c.understands c.knows_whom
+
+abbrev pub Positionᵖ : (a : Talmud-Invitation-Reading) (a' : Talmud-Invitation-Rule) → Ω
+Positionᵖ a a' = elim a as (λ _. Ω) [ Reading-proposal-con speaker ↦ Andᵖ (Eqᵖ {0} Person speaker rabbi_yaakov_b_zavdi)
+  (Andᵖ (Eqᵖ {0} Bool (a' Group-ten-con) true) (Transferᵖ a')) | Reading-reply-con ↦ Eqᵖ {0} Talmud-Invitation-Rule
+  a' invokes ]
+
+pub record Position (a : Talmud-Invitation-Reading) (a' : Talmud-Invitation-Rule) : Type 0 where
+  pub out : El (Positionᵖ a a')
+
+abbrev pub Talmud-Invitation-objection-simp_1_1 : (r : Talmud-Invitation-Rule) →
+    let s1 : Bool = r Group-ten-con in
+    let s2 = El (Eqᵖ {0} Bool s1 true) in
+    let s3 : Bool = r Group-three-con in
+    let s4 : Ω = Eqᵖ {0} Bool s3 true in
+    let s5 : Ω = Allᵖ {0} s2 (λ _. s4) in
+    ◌≡◌ {0} {A = Ω} (Transferᵖ r) s5
+Talmud-Invitation-objection-simp_1_1 = λ r.
+  let s1 : Bool = r Group-ten-con in
+  let s2 = El (Eqᵖ {0} Bool s1 true) in
+  let s3 : Bool = r Group-three-con in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 : Ω = Allᵖ {0} s2 (λ _. s4) in
+  propext {a = Transferᵖ r} {b = s5} (λ x. ∀ᵖ_intro {0} s2 (λ _. s4) (λ a. ≡ᵖ_intro {0} Bool s3 true
+  ((transfer_criterion r).0 (record { out = x }) (≡ᵖ_elim {0} Bool Bool-coded s1 true a))), λ x. ((transfer_criterion
+  r).1 (λ a. ≡ᵖ_elim {0} Bool Bool-coded s3 true (∀ᵖ_elim {0} s2 (λ _. s4) x (≡ᵖ_intro {0} Bool s1
+  true a)))).out)
+
+pub Talmud-Invitation-objection : ∥◌∥₁ {0} ((r : Talmud-Invitation-Rule) × ((Position Reading-reply-con
+    r) × ((◌≡◌ {0} {A = Bool} (r Group-ten-con) true) × (Transfer r → ⊥))))
+Talmud-Invitation-objection = ∣◌∣₁ (invokes, (record { out = ≡ᵖ_intro {0} Talmud-Invitation-Rule invokes
+  invokes (rfl {0} {α = Talmud-Invitation-Rule} {a = invokes}) }, (λ _. invokes Group-ten-con, λ x. ⊥ᵖ_elim
+  (coe 0 1 (i. El (not_true_eq_false i)) (coe 0 1 (i. El (imp_false-simp_1 Trueᵖ i)) (∀ᵖ_intro {0} (El Trueᵖ)
+  (λ _. Falseᵖ) (λ x1. coe 0 1 (i. El (Bool-false_eq_true i)) (∀ᵖ_elim {0} (El (Eqᵖ {0} Bool (invokes
+  Group-ten-con) true)) (λ _. Eqᵖ {0} Bool (invokes Group-three-con) true) (coe 0 1 (i. El (Talmud-Invitation-objection-simp_1_1
+  invokes i)) x.out) (coe 1 0 (i. El (eq_self {0} {α = Bool} true i)) x1)))))))))
+
+pub cannot_assign : (c : Child) (h : ◌≡◌ {0} {A = Bool} c.understands c.knows_whom → ⊥) (a : Bool) →
+    (◌≡◌ {0} {A = Bool} (accepts rav_huna a c) (accepts rav_huna (Bool-not a) c) → ⊥) × ◌≡◌ {0}
+    {A = Bool} (accepts rav_huna a c) (accepts rav_yehudah_b_yechezkel (Bool-not a) c)
+cannot_assign c h a =
+  let s1 : Bool = accepts rav_huna a c in
+  let s2 = λ (c1 : Ω) (x : Decidable c1). ite-eq_right_of_eq_false {0} Bool Bool-coded c1 x in
+  let s3 : Ω = Eqᵖ {0} Person rav_huna rav_huna in
+  let s4 : Decidable s3 = inst_decidable_eq_person rav_huna rav_huna in
+  let s5 : Bool = s4.decide in
+  let s6 : Ω = Eqᵖ {0} Bool s5 false in
+  let s7 : Decidable s6 = inst_decidable_eq_bool s5 false in
+  let s8 : Bool = c.understands in
+  let s9 : Bool = c.knows_whom in
+  let s10 : ◌≡◌ {0} {A = Bool} s5 true = coe 0 1 (i. ◌≡◌ {0} {A = Bool} s5 (decide_true inst_decidable_true
+  i)) (Decidable-decide-congr_simp s3 Trueᵖ (eq_self {0} {α = Person} rav_huna) s4 inst_decidable_true) in
+  let s11 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s6 (Bool-true_eq_false i)) (λ i. Eqᵖ {0} Bool (s10 i) false) in
+  let s12 = λ (c1 : Ω) (x : Decidable c1). ite-eq_left_of_eq_true {0} Bool Bool-coded c1 x in
+  let s13 : Bool = Bool-not false in
+  let s14 : Ω = Eqᵖ {0} Bool s5 s13 in
+  let s15 : Ω = Eqᵖ {0} Person rav_yehudah_b_yechezkel rav_huna in
+  let s16 : Decidable s15 = inst_decidable_eq_person rav_yehudah_b_yechezkel rav_huna in
+  let s17 : Bool = s16.decide in
+  let s18 : Ω = Eqᵖ {0} Bool s17 s13 in
+  let s19 : ◌≡◌ {0} {A = Bool} s17 false = coe 0 1 (i. ◌≡◌ {0} {A = Bool} s17 (decide_false inst_decidable_false
+  i)) (Decidable-decide-congr_simp s15 Falseᵖ (eq_false {p = s15} (¬ᵖ_elim s15 (of_decide-eq_true (◌≢ᵖ◌ {0}
+  {A = Person} rav_yehudah_b_yechezkel rav_huna) (inst_decidable_not {p = s15} ⦃dp = s16⦄) (Eq-refl {0} {α = Bool}
+  (Bool-not s17))))) s16 inst_decidable_false) in
+  let s20 : Ω = Eqᵖ {0} Bool s5 true in
+  let s21 : Decidable s20 = inst_decidable_eq_bool s5 true in
+  let s22 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s20 (eq_self {0} {α = Bool} true i)) (λ i. Eqᵖ {0} Bool (s10
+  i) true) in
+  let s23 : Bool = Bool-not true in
+  let s24 : Ω = Eqᵖ {0} Bool s5 s23 in
+  let s25 : Ω = Eqᵖ {0} Bool s17 s23 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} a t → (◌≡◌ {0} {A = Bool} s1 (accepts rav_huna
+  (Bool-not a) c) → ⊥) × ◌≡◌ {0} {A = Bool} s1 (accepts rav_yehudah_b_yechezkel (Bool-not a) c)} a (λ h1. coe 1 0 (i.
+  let s26 = accepts rav_huna (h1 i) c in
+  (◌≡◌ {0} {A = Bool} s26 (accepts rav_huna (Bool-not (h1 i)) c) → ⊥) × ◌≡◌ {0} {A = Bool} s26
+  (accepts rav_yehudah_b_yechezkel (Bool-not (h1 i)) c)) (coe 1 0 (i. ◌≡◌ {0} {A = Bool} (s2 s6 s7 s8 s9 s11
+  i) (s12 s14 (inst_decidable_eq_bool s5 s13) s8 s9 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s14 (eq_self {0} {α = Bool}
+  true i1)) (λ i1. Eqᵖ {0} Bool (s10 i1) (Bool-not_false i1))) i) → ⊥) (Ne-symm {0} {α = Bool} {a = s8}
+  {b = s9} h), coe 1 0 (i. ◌≡◌ {0} {A = Bool} (s2 s6 s7 s8 s9 s11 i) (s2 s18 (inst_decidable_eq_bool s17 s13)
+  s8 s9 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s18 (Bool-false_eq_true i1)) (λ i1. Eqᵖ {0} Bool (s19 i1) (Bool-not_false
+  i1))) i)) (λ _. s9))) (λ h1. coe 1 0 (i.
+  let s26 = accepts rav_huna (h1 i) c in
+  (◌≡◌ {0} {A = Bool} s26 (accepts rav_huna (Bool-not (h1 i)) c) → ⊥) × ◌≡◌ {0} {A = Bool} s26
+  (accepts rav_yehudah_b_yechezkel (Bool-not (h1 i)) c)) (coe 1 0 (i. ◌≡◌ {0} {A = Bool} (s12 s20 s21 s8 s9
+  s22 i) (s2 s24 (inst_decidable_eq_bool s5 s23) s8 s9 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s24 (Bool-true_eq_false
+  i1)) (λ i1. Eqᵖ {0} Bool (s10 i1) (Bool-not_true i1))) i) → ⊥) h, coe 1 0 (i. ◌≡◌ {0} {A = Bool}
+  (s12 s20 s21 s8 s9 s22 i) (s12 s25 (inst_decidable_eq_bool s17 s23) s8 s9 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s25 (eq_self {0} {α = Bool} false i1)) (λ i1. Eqᵖ {0} Bool (s19 i1) (Bool-not_true i1))) i)) (λ _. s8)))
+  (λ _. a)
+
+abbrev pub criterion_independent-simp_1_2 {ℓu_1} : (α : Type ℓu_1) → (cα : Coded {ℓu_1} α) → (a : α) →
+    (b : α) →
+    let s1 : Ω = Eqᵖ {ℓu_1} α a b in
+    let s2 : Ω = Eqᵖ {ℓu_1} α b a in
+    ◌≡◌ {0} {A = Ω} s1 s2
+criterion_independent-simp_1_2 = λ α. λ cα. λ a. λ b.
+  let s1 : Ω = Eqᵖ {ℓu_1} α a b in
+  let s2 : Ω = Eqᵖ {ℓu_1} α b a in
+  propext {a = s1} {b = s2} (λ x. ≡ᵖ_intro {ℓu_1} α b a ((eq_comm {ℓu_1} {α = α} {a = a} {b = b}).0
+  (≡ᵖ_elim {ℓu_1} α cα a b x)), λ x. ≡ᵖ_intro {ℓu_1} α a b ((eq_comm {ℓu_1} {α = α} {a = a}
+  {b = b}).1 (≡ᵖ_elim {ℓu_1} α cα b a x)))
+
+abbrev pub proposed-simp_1_4 : (r : Talmud-Invitation-Rule) →
+    let s1 : Bool = r Group-ten-con in
+    let s2 = El (Eqᵖ {0} Bool s1 true) in
+    let s3 : Bool = r Group-three-con in
+    let s4 : Ω = Eqᵖ {0} Bool s3 true in
+    let s5 : Ω = Allᵖ {0} s2 (λ _. s4) in
+    ◌≡◌ {0} {A = Ω} (Transferᵖ r) s5
+proposed-simp_1_4 = λ r.
+  let s1 : Bool = r Group-ten-con in
+  let s2 = El (Eqᵖ {0} Bool s1 true) in
+  let s3 : Bool = r Group-three-con in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 : Ω = Allᵖ {0} s2 (λ _. s4) in
+  propext {a = Transferᵖ r} {b = s5} (λ x. ∀ᵖ_intro {0} s2 (λ _. s4) (λ a. ≡ᵖ_intro {0} Bool s3 true
+  ((transfer_criterion r).0 (record { out = x }) (≡ᵖ_elim {0} Bool Bool-coded s1 true a))), λ x. ((transfer_criterion
+  r).1 (λ a. ≡ᵖ_elim {0} Bool Bool-coded s3 true (∀ᵖ_elim {0} s2 (λ _. s4) x (≡ᵖ_intro {0} Bool s1
+  true a)))).out)
+
+pub proposed : (r : Talmud-Invitation-Rule) → ◌↔◌ {0, 0} (Position (Reading-proposal-con rabbi_yaakov_b_zavdi)
+    r) (◌≡◌ {0} {A = Talmud-Invitation-Rule} r (λ _. true))
+proposed r =
+  let s1 : Ω = Positionᵖ (Reading-proposal-con rabbi_yaakov_b_zavdi) r in
+  let s2 : Ω = Eqᵖ {0} Talmud-Invitation-Rule r (λ _. true) in
+  let s3 : Bool = r Group-ten-con in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 = El s4 in
+  let s6 : Ω = Eqᵖ {0} Bool (r Group-three-con) true in
+  let s7 : Ω = Allᵖ {0} s5 (λ _. s6) in
+  let s8 : Ω = Andᵖ s4 s7 in
+  let s9 : Ω = Eqᵖ {0} Bool true true in
+  let s10 = El s9 in
+  let s11 : s10 = ≡ᵖ_intro {0} Bool true true (λ _. true) in
+  let s12 = eq_self {0} {α = Bool} in
+  let s13 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} Person rabbi_yaakov_b_zavdi
+  rabbi_yaakov_b_zavdi) (Andᵖ s4 (Transferᵖ r))) (true_and s8 i1)) (λ i1. Andᵖ (eq_self {0} {α = Person}
+  rabbi_yaakov_b_zavdi i1) (Andᵖ s4 (proposed-simp_1_4 r i1)))) i) s2)) (↔ᵖ_intro s8 s2 (λ a.
+  let s14 : s5 = ∧ᵖ_left s4 s7 a in
+  ≡ᵖ_intro {0} Talmud-Invitation-Rule r (λ _. true) (λ i a1. Group-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Group} a1 t → ◌≡◌ {0} {A = Bool} (r a1) true} a1 (λ h. coe 1 0 (i1. ◌≡◌ {0} {A = Bool} (r
+  (h i1)) true) (coe 1 0 (i1. ◌≡◌ {0} {A = Bool} (≡ᵖ_elim {0} Bool Bool-coded (r Group-three-con) true
+  (∀ᵖ_elim {0} s5 (λ _. s6) (∧ᵖ_right s4 s7 a) (coe 1 0 (i2. El (Eqᵖ {0} Bool (≡ᵖ_elim {0} Bool Bool-coded
+  s3 true s14 i2) true)) s11)) i1) true) (λ _. true))) (λ h. coe 1 0 (i1. ◌≡◌ {0} {A = Bool} (r (h i1))
+  true) (coe 1 0 (i1. ◌≡◌ {0} {A = Bool} (≡ᵖ_elim {0} Bool Bool-coded s3 true s14 i1) true) (λ _. true)))
+  (λ _. a1) i)) (λ a. coe 1 0 (i.
+  let s14 = Eqᵖ {0} Bool (≡ᵖ_elim {0} Talmud-Invitation-Rule Talmud-Invitation-Rule-coded r (λ _. true) a
+  i Group-ten-con) true in
+  El (Andᵖ s14 (Allᵖ {0} (El s14) (λ _. Eqᵖ {0} Bool (≡ᵖ_elim {0} Talmud-Invitation-Rule Talmud-Invitation-Rule-coded
+  r (λ _. true) a i Group-three-con) true)))) (∧ᵖ_intro s9 (Allᵖ {0} s10 (λ _. s9)) s11 (∀ᵖ_intro {0}
+  s10 (λ _. s9) (λ a1. coe 1 0 (i. El (s12 true i)) (∀ᵖ_elim {0} (El Trueᵖ) (λ _. Trueᵖ) (coe 1 0 (i. El
+  (imp_self-simp_1 Trueᵖ i)) ⊤ᵖ_intro) (coe 0 1 (i. El (s12 true i)) a1))))))) in
+  (λ x. ≡ᵖ_elim {0} Talmud-Invitation-Rule Talmud-Invitation-Rule-coded r (λ _. true) (↔ᵖ_mp s1 s2 s13
+  x.out), λ x. record { out = ↔ᵖ_mpr s1 s2 s13 (≡ᵖ_intro {0} Talmud-Invitation-Rule r (λ _. true) x) })
+
+pub complete_alternatives : (r : Talmud-Invitation-Rule) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (r Group-ten-con)
+    true) (◌∨₁◌ {0, 0} (Position (Reading-proposal-con rabbi_yaakov_b_zavdi) r) (Position Reading-reply-con
+    r))
+complete_alternatives r =
+  let s1 : Ω = Positionᵖ (Reading-proposal-con rabbi_yaakov_b_zavdi) r in
+  let s2 : Ω = Positionᵖ Reading-reply-con r in
+  let s3 = Position (Reading-proposal-con rabbi_yaakov_b_zavdi) r in
+  let s4 = Position Reading-reply-con r in
+  let s5 : Bool = r Group-ten-con in
+  let s6 : Ω = Eqᵖ {0} Bool s5 true in
+  let s7 : Ω = Orᵖ s1 s2 in
+  let s8 : Ω = Eqᵖ {0} Talmud-Invitation-Rule r (λ _. true) in
+  let s9 = ◌≡◌ {0} {A = Talmud-Invitation-Rule} r (λ _. true) in
+  let s10 : Bool = r Group-three-con in
+  let s11 = ◌∨₁◌ {0, 0} s9 s4 in
+  let s12 = ≡ᵖ_elim {0} Talmud-Invitation-Rule Talmud-Invitation-Rule-coded r (λ _. true) in
+  let s13 = El s8 in
+  let s14 = El s2 in
+  let s15 = coe 1 0 (i. El (Iffᵖ s6 (Orᵖ (propext {a = s1} {b = s8} (λ x. ≡ᵖ_intro {0} Talmud-Invitation-Rule
+  r (λ _. true) ((proposed r).0 (record { out = x })), λ x. ((proposed r).1 (≡ᵖ_elim {0} Talmud-Invitation-Rule
+  Talmud-Invitation-Rule-coded r (λ _. true) x)).out) i) s2))) (↔ᵖ_intro s6 (Orᵖ s8 s2) (λ h. ∨ᵖ_intro {0, 0}
+  s8 s2 s9 s4 (≡ᵖ_intro {0} Talmud-Invitation-Rule r (λ _. true)) (λ x. x.out) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} s10 t → s11} s10 (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Bool} s10 (h1 i) → s11) (λ h2. ∨ᵖ_elim {0, 0}
+  s8 s2 s9 s4 s12 (λ x. record { out = x }) (∨ᵖ_intro {0, 0} s8 s2 s13 s14 (λ x. x) (λ x. x) (Or-inr {a = s8}
+  {b = s2} (≡ᵖ_intro {0} (Group → Bool) r invokes (funext {0, 0} {α = Group} {β = λ _. Bool} {f = r} {g = invokes}
+  (λ g. Group-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Group} g t → ◌≡◌ {0} {A = Bool} (r g) (invokes
+  g)} g (λ h3. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (r (h3 i)) (invokes (h3 i))) (coe 1 0 (i. ◌≡◌ {0} {A = Bool}
+  (h2 i) false) (λ _. false))) (λ h3. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (r (h3 i)) (invokes (h3 i))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Bool} (≡ᵖ_elim {0} Bool Bool-coded s5 true h i) true) (λ _. true))) (λ _. g)))))))) (λ _. s10)) (λ h1. (coe 1 0 (i. ◌≡◌ {0}
+  {A = Bool} s10 (h1 i) → s11) (λ h2. ∨ᵖ_elim {0, 0} s8 s2 s9 s4 s12 (λ x. record { out = x }) (∨ᵖ_intro {0, 0}
+  s8 s2 s13 s14 (λ x. x) (λ x. x) (Or-inl {a = s8} {b = s2} (≡ᵖ_intro {0} Talmud-Invitation-Rule r (λ _. true)
+  (λ i t. Group-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Group} t t1 → ◌≡◌ {0} {A = Bool} (r t)
+  true} t (λ h3. coe 1 0 (i1. ◌≡◌ {0} {A = Bool} (r (h3 i1)) true) h2) (λ h3. coe 1 0 (i1. ◌≡◌ {0}
+  {A = Bool} (r (h3 i1)) true) (≡ᵖ_elim {0} Bool Bool-coded s5 true h)) (λ _. t) i)))))) (λ _. s10)) (λ _. s10)))
+  (λ a. or_recᵖ {0} s8 s2 (El s6) (λ x _ _. x) a (λ h. ≡ᵖ_intro {0} Bool s5 true (λ i. ≡ᵖ_elim {0}
+  Talmud-Invitation-Rule Talmud-Invitation-Rule-coded r (λ _. true) h i Group-ten-con)) (λ x. ≡ᵖ_intro {0}
+  Bool s5 true ((let a1 : s4 → ◌≡◌ {0} {A = Bool} s5 true = λ x1 i. ≡ᵖ_elim {0} Talmud-Invitation-Rule
+  Talmud-Invitation-Rule-coded r invokes x1.out i Group-ten-con in a1) (record { out = x }))))) in
+  (λ x. ∨ᵖ_elim {0, 0} s1 s2 s3 s4 (λ x1. record { out = x1 }) (λ x1. record { out = x1 }) (↔ᵖ_mp s6
+  s7 s15 (≡ᵖ_intro {0} Bool s5 true x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s5 true (↔ᵖ_mpr s6 s7 s15
+  (∨ᵖ_intro {0, 0} s1 s2 s3 s4 (λ x1. x1.out) (λ x1. x1.out) x)))
+
+abbrev pub Group-ctor_idx : (x : Group) → ℕ
+Group-ctor_idx x = elim x as (λ _. ℕ) [ Group-three-con ↦ 0 | Group-ten-con ↦ 1 ]
+
+abbrev pub Group-of_nat : (x : ℕ) → Group
+Group-of_nat x = elim (Nat-ble x 0) as (λ _. Group) [ false ↦ Group-ten-con | true ↦ Group-three-con ]
+
+abbrev pub Group-of_nat_ctor_idx : (x : Group) → ◌≡◌ {0} {A = Group} (Group-of_nat (Group-ctor_idx x)) x
+Group-of_nat_ctor_idx x = Group-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Group} (Group-of_nat (Group-ctor_idx
+  x1)) x1} x (λ _. Group-three-con) (λ _. Group-ten-con)
+
+pub criterion_independent : (c : Child) (assignment : Bool) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (accepts
+    rav_huna assignment c) (accepts rav_yehudah_b_yechezkel assignment c)) (◌≡◌ {0} {A = Bool} c.understands
+    c.knows_whom)
+criterion_independent c assignment =
+  let s1 : Bool = c.understands in
+  let s2 : Bool = c.knows_whom in
+  let s3 = ◌≡◌ {0} {A = Bool} s1 s2 in
+  let s4 : Bool = accepts rav_huna false c in
+  let s5 : Bool = accepts rav_yehudah_b_yechezkel false c in
+  let s6 : Ω = Eqᵖ {0} Bool s4 s5 in
+  let s7 : Ω = Eqᵖ {0} Bool s1 s2 in
+  let s8 : Ω = Eqᵖ {0} Person rav_huna rav_huna in
+  let s9 : Decidable s8 = inst_decidable_eq_person rav_huna rav_huna in
+  let s10 : Bool = s9.decide in
+  let s11 : Ω = Eqᵖ {0} Bool s10 false in
+  let s12 : ◌≡◌ {0} {A = Bool} s10 true = coe 0 1 (i. ◌≡◌ {0} {A = Bool} s10 (decide_true inst_decidable_true
+  i)) (Decidable-decide-congr_simp s8 Trueᵖ (eq_self {0} {α = Person} rav_huna) s9 inst_decidable_true) in
+  let s13 : Ω = Eqᵖ {0} Person rav_yehudah_b_yechezkel rav_huna in
+  let s14 : Decidable s13 = inst_decidable_eq_person rav_yehudah_b_yechezkel rav_huna in
+  let s15 : Bool = s14.decide in
+  let s16 : Ω = Eqᵖ {0} Bool s15 false in
+  let s17 : ◌≡◌ {0} {A = Bool} s15 false = coe 0 1 (i. ◌≡◌ {0} {A = Bool} s15 (decide_false inst_decidable_false
+  i)) (Decidable-decide-congr_simp s13 Falseᵖ (eq_false {p = s13} (¬ᵖ_elim s13 (of_decide-eq_true (◌≢ᵖ◌ {0}
+  {A = Person} rav_yehudah_b_yechezkel rav_huna) (inst_decidable_not {p = s13} ⦃dp = s14⦄) (Eq-refl {0} {α = Bool}
+  (Bool-not s15))))) s14 inst_decidable_false) in
+  let s18 : El (Iffᵖ s7 s7) = coe 1 0 (i. El (iff_self s7 i)) ⊤ᵖ_intro in
+  let s19 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (criterion_independent-simp_1_2 {0}
+  Bool Bool-coded s2 s1 i1)) (λ i1. Eqᵖ {0} Bool (ite-eq_right_of_eq_false {0} Bool Bool-coded s11 (inst_decidable_eq_bool
+  s10 false) s1 s2 (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s11 (Bool-false_eq_true i2)) (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s11 (criterion_independent-simp_1_2 {0} Bool Bool-coded true false i2)) (λ i2. Eqᵖ {0} Bool (s12 i2)
+  false))) i1) (ite-eq_left_of_eq_true {0} Bool Bool-coded s16 (inst_decidable_eq_bool s15 false) s1 s2 (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s16 (eq_self {0} {α = Bool} false i2)) (λ i2. Eqᵖ {0} Bool (s17 i2) false)) i1))) i) s7)) s18 in
+  let s20 : Ω = Eqᵖ {0} Bool s10 true in
+  let s21 : Ω = Eqᵖ {0} Bool s15 true in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} assignment t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (accepts rav_huna assignment c) (accepts rav_yehudah_b_yechezkel assignment c)) s3} assignment (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (accepts rav_huna (h i) c) (accepts rav_yehudah_b_yechezkel (h i) c)) s3) (λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded s1 s2 (↔ᵖ_mp s6 s7 s19 (≡ᵖ_intro {0} Bool s4 s5 x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded
+  s4 s5 (↔ᵖ_mpr s6 s7 s19 (≡ᵖ_intro {0} Bool s1 s2 x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (accepts rav_huna (h i) c) (accepts rav_yehudah_b_yechezkel (h i) c)) s3) (coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (ite-eq_left_of_eq_true {0} Bool Bool-coded s20 (inst_decidable_eq_bool s10 true) s1
+  s2 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s20 (eq_self {0} {α = Bool} true i1)) (λ i1. Eqᵖ {0} Bool (s12 i1)
+  true)) i) (ite-eq_right_of_eq_false {0} Bool Bool-coded s21 (inst_decidable_eq_bool s15 true) s1 s2 (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s21 (Bool-false_eq_true i1)) (λ i1. Eqᵖ {0} Bool (s17 i1) true)) i)) s3) (λ x. ≡ᵖ_elim {0} Bool
+  Bool-coded s1 s2 (↔ᵖ_mp s7 s7 s18 (≡ᵖ_intro {0} Bool s1 s2 x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded
+  s1 s2 (↔ᵖ_mpr s7 s7 s18 (≡ᵖ_intro {0} Bool s1 s2 x))))) (λ _. assignment)
+
+abbrev pub inst_decidable_eq_group-proof_2 : (x : Group) →
+    let s1 : ℕ = Group-ctor_idx x in
+    (y : Group) → (h : ◌≡◌ {0} {A = ℕ} s1 (Group-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Group} x
+    y → El Falseᵖ
+inst_decidable_eq_group-proof_2 = λ x.
+  let s1 : ℕ = Group-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Group-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_group : DecidableEq {0} Group
+inst_decidable_eq_group = λ x y.
+  let s1 : ℕ = Group-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Group x y in
+  let s3 : ℕ = Group-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Group = Group-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Group x (Group-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Group (Group-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Group (Group-of_nat s1) s5 (λ i. Group-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_group-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Group Group-coded x y h1))))
+
+pub disagreement : (r s : Talmud-Invitation-Rule) (hr : Position (Reading-proposal-con rabbi_yaakov_b_zavdi) r)
+    (hs : Position Reading-reply-con s) (g : Group) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (r g) (s g) →
+    ⊥) (◌≡◌ {0} {A = Group} g Group-three-con)
+disagreement r s hr hs g =
+  let s2 = ◌≡◌ {0} {A = Group} g Group-three-con in
+  let s3 : Bool = invokes Group-three-con in
+  let s4 : Ω = ◌≢ᵖ◌ {0} {A = Bool} true s3 in
+  let s5 : Ω = Eqᵖ {0} Group Group-three-con Group-three-con in
+  let s6 : Ω = Iffᵖ s4 s5 in
+  let s7 : Ω = Eqᵖ {0} Bool true s3 in
+  let s8 : El s6 = of_decide-eq_true s6 (inst_decidable_iff {p = s4} {q = s5} ⦃dp = inst_decidable_not {p = s7}
+  ⦃dp = inst_decidable_eq_bool true s3⦄⦄ ⦃dq = inst_decidable_eq_group Group-three-con Group-three-con⦄)
+  (λ _. true) in
+  let s9 : Bool = invokes Group-ten-con in
+  let s10 : Ω = ◌≢ᵖ◌ {0} {A = Bool} true s9 in
+  let s11 : Ω = Eqᵖ {0} Group Group-ten-con Group-three-con in
+  let s12 : Ω = Iffᵖ s10 s11 in
+  let s13 : Ω = Eqᵖ {0} Bool true s9 in
+  let s14 : El s12 = of_decide-eq_true s12 (inst_decidable_iff {p = s10} {q = s11} ⦃dp = inst_decidable_not {p = s13}
+  ⦃dp = inst_decidable_eq_bool true s9⦄⦄ ⦃dq = inst_decidable_eq_group Group-ten-con Group-three-con⦄)
+  (λ _. true) in
+  (let a : Position Reading-reply-con s → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (r g) (s g) → ⊥) s2 = λ hs1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (≡ᵖ_elim {0} Talmud-Invitation-Rule Talmud-Invitation-Rule-coded r (λ _. true)
+  (coe 0 1 (i1. El (propext {a = Positionᵖ (Reading-proposal-con rabbi_yaakov_b_zavdi) r} {b = Eqᵖ {0} Talmud-Invitation-Rule
+  r (λ _. true)} (λ x. ≡ᵖ_intro {0} Talmud-Invitation-Rule r (λ _. true) ((proposed r).0 (record { out = x })),
+  λ x. ((proposed r).1 (≡ᵖ_elim {0} Talmud-Invitation-Rule Talmud-Invitation-Rule-coded r (λ _. true) x)).out)
+  i1)) hr.out) i g) (s g) → ⊥) s2) (coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} true (≡ᵖ_elim {0}
+  Talmud-Invitation-Rule Talmud-Invitation-Rule-coded s invokes hs1.out i g) → ⊥) s2) (Group-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Group} g t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} true (invokes g) → ⊥) s2} g (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} true (invokes (h i)) → ⊥) (◌≡◌ {0} {A = Group} (h i) Group-three-con)) (λ x. ≡ᵖ_elim {0}
+  Group Group-coded Group-three-con Group-three-con (↔ᵖ_mp s4 s5 s8 (¬ᵖ_intro s7 (λ x1. x (≡ᵖ_elim {0}
+  Bool Bool-coded true s3 x1)))), λ x x1. ¬ᵖ_elim s7 (↔ᵖ_mpr s4 s5 s8 (≡ᵖ_intro {0} Group Group-three-con
+  Group-three-con x)) (≡ᵖ_intro {0} Bool true s3 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  true (invokes (h i)) → ⊥) (◌≡◌ {0} {A = Group} (h i) Group-three-con)) (λ x. ≡ᵖ_elim {0} Group
+  Group-coded Group-ten-con Group-three-con (↔ᵖ_mp s10 s11 s14 (¬ᵖ_intro s13 (λ x1. x (≡ᵖ_elim {0} Bool
+  Bool-coded true s9 x1)))), λ x x1. ¬ᵖ_elim s13 (↔ᵖ_mpr s10 s11 s14 (≡ᵖ_intro {0} Group Group-ten-con
+  Group-three-con x)) (≡ᵖ_intro {0} Bool true s9 x1))) (λ _. g))) in a) hs

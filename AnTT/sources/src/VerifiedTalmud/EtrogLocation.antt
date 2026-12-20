@@ -1,0 +1,245 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Prelude use Bool-cases_on, Bool-not, Decidable, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_not_self-simp_1, and_self, and_true, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_or
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rava, rav_chisda
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Pattern : Type 0 where
+  Pattern-one-con : Pattern
+  Pattern-two-con : Pattern
+  Pattern-three-con : Pattern
+
+abbrev pub Pattern-vcode : Pattern → V⁰ {0}
+Pattern-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Pattern-one-con ↦ ind_tag {0} 0 (ind_nil {0}) | Pattern-two-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Pattern-three-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Pattern-vinj : (x : Pattern) → (x1 : Pattern) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Pattern-vcode
+    x) (Pattern-vcode x1)) → Id {0} Pattern x x1
+Pattern-vinj = λ x. elim x as (λ x1. (x2 : Pattern) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Pattern-vcode x1)
+  (Pattern-vcode x2)) → Id {0} Pattern x1 x2) [ Pattern-one-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Pattern-vcode Pattern-one-con) (Pattern-vcode x2)) → Id {0} Pattern Pattern-one-con x2) [ Pattern-one-con ↦ λ _. same_refl {0}
+  Pattern Pattern-one-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Pattern-two-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Pattern-vcode Pattern-two-con) (Pattern-vcode x2)) → Id {0} Pattern Pattern-two-con
+  x2) [ Pattern-two-con ↦ λ _. same_refl {0} Pattern Pattern-two-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Pattern-three-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Pattern-vcode Pattern-three-con)
+  (Pattern-vcode x2)) → Id {0} Pattern Pattern-three-con x2) [ Pattern-three-con ↦ λ _. same_refl {0} Pattern
+  Pattern-three-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Pattern-coded : Coded {0} Pattern
+Pattern-coded = record { code = Pattern-vcode; inj = Pattern-vinj }
+
+abbrev pub Talmud-EtrogLocation-Fitᵖ : (p : Person) (k : Pattern) (tip : Bool) → Ω
+Talmud-EtrogLocation-Fitᵖ p k tip = Andᵖ (Eqᵖ {0} Pattern k Pattern-one-con) (Orᵖ (Eqᵖ {0} Person p rav_chisda)
+  (Andᵖ (Eqᵖ {0} Person p Talmud-Catalog-rava) (Eqᵖ {0} Bool tip false)))
+
+pub record Talmud-EtrogLocation-Fit (p : Person) (k : Pattern) (tip : Bool) : Type 0 where
+  pub out : El (Talmud-EtrogLocation-Fitᵖ p k tip)
+
+abbrev pub Pattern-cases_on {ℓu} : {motive : Pattern → Type ℓu} (t : Pattern) (one : motive Pattern-one-con)
+    (two : motive Pattern-two-con) (three : motive Pattern-three-con) → motive t
+Pattern-cases_on {motive} t one two three = elim t as (λ t1. motive t1) [ Pattern-one-con ↦ one | Pattern-two-con ↦ two
+  | Pattern-three-con ↦ three ]
+
+abbrev pub Pattern-ctor_idx : (x : Pattern) → ℕ
+Pattern-ctor_idx x = elim x as (λ _. ℕ) [ Pattern-one-con ↦ 0 | Pattern-two-con ↦ 1 | Pattern-three-con ↦ 2 ]
+
+pub scattered : (k : Pattern) → ◌↔◌ {0, 0} ((Talmud-EtrogLocation-Fit rav_chisda k false → ⊥) × (Talmud-EtrogLocation-Fit
+    Talmud-Catalog-rava k false → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Pattern} k Pattern-two-con) (◌≡◌ {0}
+    {A = Pattern} k Pattern-three-con))
+scattered k =
+  let s1 : Ω = Eqᵖ {0} Pattern Pattern-one-con Pattern-two-con in
+  let s2 : Ω = Eqᵖ {0} Pattern Pattern-one-con Pattern-three-con in
+  let s3 = ◌≡◌ {0} {A = Pattern} Pattern-one-con Pattern-two-con in
+  let s4 = ◌≡◌ {0} {A = Pattern} Pattern-one-con Pattern-three-con in
+  let s5 : Ω = Talmud-EtrogLocation-Fitᵖ rav_chisda Pattern-one-con false in
+  let s6 : Ω = Notᵖ s5 in
+  let s7 : Ω = Talmud-EtrogLocation-Fitᵖ Talmud-Catalog-rava Pattern-one-con false in
+  let s8 : Ω = Notᵖ s7 in
+  let s9 : Ω = Andᵖ s6 s8 in
+  let s10 : Ω = Orᵖ s1 s2 in
+  let s11 : Ω = Eqᵖ {0} Pattern Pattern-one-con Pattern-one-con in
+  let s12 : Ω = Eqᵖ {0} Person rav_chisda Talmud-Catalog-rava in
+  let s13 : Ω = Eqᵖ {0} Bool false false in
+  let s14 : Ω = Andᵖ s12 s13 in
+  let s15 : Ω = Orᵖ (Eqᵖ {0} Person rav_chisda rav_chisda) s14 in
+  let s16 = eq_self {0} {α = Bool} in
+  let s17 : ◌≡◌ {0} {A = Ω} s15 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s15 (true_or s12 i)) (λ i. Orᵖ
+  (eq_self {0} {α = Person} rav_chisda i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s14 (and_true s12 i1)) (λ i1. Andᵖ
+  s12 (s16 false i1))) i)) in
+  let s18 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava rav_chisda in
+  let s19 : Ω = Andᵖ (Eqᵖ {0} Person Talmud-Catalog-rava Talmud-Catalog-rava) s13 in
+  let s20 : Ω = Orᵖ s18 s19 in
+  let s21 : ◌≡◌ {0} {A = Ω} s20 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s20 (or_true s18 i)) (λ i. Orᵖ
+  s18 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s19 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Person}
+  Talmud-Catalog-rava i1) (s16 false i1))) i)) in
+  let s22 = λ (p : Ω). eq_false {p = p} in
+  let s23 = λ (f : Pattern → ℕ) (t : Pattern) (b : Pattern). no_confusion_of_nat {0} {α = Pattern} f {a = t}
+  {b = b} in
+  let s24 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s6 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  (Andᵖ s11 s15) (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Pattern} Pattern-one-con i3) (s17 i3)))
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s8 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s11 s20) (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Pattern} Pattern-one-con i3)
+  (s21 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s10 (or_self Falseᵖ i1)) (λ i1. Orᵖ (s22
+  s1 (λ h. ⊥ᵖ_elim (s23 Pattern-ctor_idx Pattern-one-con Pattern-two-con (≡ᵖ_elim {0} Pattern Pattern-coded
+  Pattern-one-con Pattern-two-con h))) i1) (s22 s2 (λ h. ⊥ᵖ_elim (s23 Pattern-ctor_idx Pattern-one-con Pattern-three-con
+  (≡ᵖ_elim {0} Pattern Pattern-coded Pattern-one-con Pattern-three-con h))) i1))) i))) (coe 1 0 (i. El (iff_self
+  Falseᵖ i)) ⊤ᵖ_intro) in
+  let s25 : Ω = Eqᵖ {0} Pattern Pattern-two-con Pattern-two-con in
+  let s26 : Ω = Eqᵖ {0} Pattern Pattern-two-con Pattern-three-con in
+  let s27 = ◌≡◌ {0} {A = Pattern} Pattern-two-con Pattern-two-con in
+  let s28 = ◌≡◌ {0} {A = Pattern} Pattern-two-con Pattern-three-con in
+  let s29 : Ω = Talmud-EtrogLocation-Fitᵖ rav_chisda Pattern-two-con false in
+  let s30 : Ω = Notᵖ s29 in
+  let s31 : Ω = Talmud-EtrogLocation-Fitᵖ Talmud-Catalog-rava Pattern-two-con false in
+  let s32 : Ω = Notᵖ s31 in
+  let s33 : Ω = Andᵖ s30 s32 in
+  let s34 : Ω = Orᵖ s25 s26 in
+  let s35 : Ω = Eqᵖ {0} Pattern Pattern-two-con Pattern-one-con in
+  let s36 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s37 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s33 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s30 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s35 s15) (and_true Falseᵖ i3)) (λ i3. Andᵖ (s22 s35 (λ h. ⊥ᵖ_elim (s23 Pattern-ctor_idx
+  Pattern-two-con Pattern-one-con (≡ᵖ_elim {0} Pattern Pattern-coded Pattern-two-con Pattern-one-con h))) i3)
+  (s17 i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s32 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s35 s20) (and_true Falseᵖ i3)) (λ i3. Andᵖ (s22 s35 (λ h. ⊥ᵖ_elim (s23 Pattern-ctor_idx
+  Pattern-two-con Pattern-one-con (≡ᵖ_elim {0} Pattern Pattern-coded Pattern-two-con Pattern-one-con h))) i3)
+  (s21 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s34 (or_false Trueᵖ i1)) (λ i1. Orᵖ (eq_self {0}
+  {α = Pattern} Pattern-two-con i1) (s22 s26 (λ h. ⊥ᵖ_elim (s23 Pattern-ctor_idx Pattern-two-con Pattern-three-con
+  (≡ᵖ_elim {0} Pattern Pattern-coded Pattern-two-con Pattern-three-con h))) i1))) i))) s36 in
+  let s38 : Ω = Eqᵖ {0} Pattern Pattern-three-con Pattern-two-con in
+  let s39 : Ω = Eqᵖ {0} Pattern Pattern-three-con Pattern-three-con in
+  let s40 = ◌≡◌ {0} {A = Pattern} Pattern-three-con Pattern-two-con in
+  let s41 = ◌≡◌ {0} {A = Pattern} Pattern-three-con Pattern-three-con in
+  let s42 : Ω = Talmud-EtrogLocation-Fitᵖ rav_chisda Pattern-three-con false in
+  let s43 : Ω = Notᵖ s42 in
+  let s44 : Ω = Talmud-EtrogLocation-Fitᵖ Talmud-Catalog-rava Pattern-three-con false in
+  let s45 : Ω = Notᵖ s44 in
+  let s46 : Ω = Andᵖ s43 s45 in
+  let s47 : Ω = Orᵖ s38 s39 in
+  let s48 : Ω = Eqᵖ {0} Pattern Pattern-three-con Pattern-one-con in
+  let s49 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s46 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s43 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s48 s15) (and_true Falseᵖ i3)) (λ i3. Andᵖ (s22 s48 (λ h. ⊥ᵖ_elim (s23 Pattern-ctor_idx
+  Pattern-three-con Pattern-one-con (≡ᵖ_elim {0} Pattern Pattern-coded Pattern-three-con Pattern-one-con h)))
+  i3) (s17 i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s45 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s48 s20) (and_true Falseᵖ i3)) (λ i3. Andᵖ (s22 s48 (λ h. ⊥ᵖ_elim (s23 Pattern-ctor_idx
+  Pattern-three-con Pattern-one-con (≡ᵖ_elim {0} Pattern Pattern-coded Pattern-three-con Pattern-one-con h)))
+  i3) (s21 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s47 (or_true Falseᵖ i1)) (λ i1. Orᵖ (s22
+  s38 (λ h. ⊥ᵖ_elim (s23 Pattern-ctor_idx Pattern-three-con Pattern-two-con (≡ᵖ_elim {0} Pattern Pattern-coded
+  Pattern-three-con Pattern-two-con h))) i1) (eq_self {0} {α = Pattern} Pattern-three-con i1))) i))) s36 in
+  Pattern-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Pattern} k t → ◌↔◌ {0, 0} ((Talmud-EtrogLocation-Fit
+  rav_chisda k false → ⊥) × (Talmud-EtrogLocation-Fit Talmud-Catalog-rava k false → ⊥)) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Pattern} k Pattern-two-con) (◌≡◌ {0} {A = Pattern} k Pattern-three-con))} k (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-EtrogLocation-Fit rav_chisda (h i) false → ⊥) × (Talmud-EtrogLocation-Fit Talmud-Catalog-rava (h
+  i) false → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Pattern} (h i) Pattern-two-con) (◌≡◌ {0} {A = Pattern}
+  (h i) Pattern-three-con))) (λ x. ∨ᵖ_elim {0, 0} s1 s2 s3 s4 (≡ᵖ_elim {0} Pattern Pattern-coded Pattern-one-con
+  Pattern-two-con) (≡ᵖ_elim {0} Pattern Pattern-coded Pattern-one-con Pattern-three-con) (↔ᵖ_mp s9 s10 s24
+  (∧ᵖ_intro s6 s8 (¬ᵖ_intro s5 (λ x1. x.0 (record { out = x1 }))) (¬ᵖ_intro s7 (λ x1. x.1 (record {
+  out = x1 }))))), λ x.
+  let s50 = ↔ᵖ_mpr s9 s10 s24 (∨ᵖ_intro {0, 0} s1 s2 s3 s4 (≡ᵖ_intro {0} Pattern Pattern-one-con Pattern-two-con)
+  (≡ᵖ_intro {0} Pattern Pattern-one-con Pattern-three-con) x) in
+  (λ x1. ¬ᵖ_elim s5 (∧ᵖ_left s6 s8 s50) x1.out, λ x1. ¬ᵖ_elim s7 (∧ᵖ_right s6 s8 s50) x1.out)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-EtrogLocation-Fit rav_chisda (h i) false → ⊥) × (Talmud-EtrogLocation-Fit
+  Talmud-Catalog-rava (h i) false → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Pattern} (h i) Pattern-two-con)
+  (◌≡◌ {0} {A = Pattern} (h i) Pattern-three-con))) (λ x. ∨ᵖ_elim {0, 0} s25 s26 s27 s28 (≡ᵖ_elim {0}
+  Pattern Pattern-coded Pattern-two-con Pattern-two-con) (≡ᵖ_elim {0} Pattern Pattern-coded Pattern-two-con
+  Pattern-three-con) (↔ᵖ_mp s33 s34 s37 (∧ᵖ_intro s30 s32 (¬ᵖ_intro s29 (λ x1. x.0 (record { out = x1 })))
+  (¬ᵖ_intro s31 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s50 = ↔ᵖ_mpr s33 s34 s37 (∨ᵖ_intro {0, 0} s25 s26 s27 s28 (≡ᵖ_intro {0} Pattern Pattern-two-con
+  Pattern-two-con) (≡ᵖ_intro {0} Pattern Pattern-two-con Pattern-three-con) x) in
+  (λ x1. ¬ᵖ_elim s29 (∧ᵖ_left s30 s32 s50) x1.out, λ x1. ¬ᵖ_elim s31 (∧ᵖ_right s30 s32 s50) x1.out)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-EtrogLocation-Fit rav_chisda (h i) false → ⊥) × (Talmud-EtrogLocation-Fit
+  Talmud-Catalog-rava (h i) false → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Pattern} (h i) Pattern-two-con)
+  (◌≡◌ {0} {A = Pattern} (h i) Pattern-three-con))) (λ x. ∨ᵖ_elim {0, 0} s38 s39 s40 s41 (≡ᵖ_elim {0}
+  Pattern Pattern-coded Pattern-three-con Pattern-two-con) (≡ᵖ_elim {0} Pattern Pattern-coded Pattern-three-con
+  Pattern-three-con) (↔ᵖ_mp s46 s47 s49 (∧ᵖ_intro s43 s45 (¬ᵖ_intro s42 (λ x1. x.0 (record { out = x1 })))
+  (¬ᵖ_intro s44 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s50 = ↔ᵖ_mpr s46 s47 s49 (∨ᵖ_intro {0, 0} s38 s39 s40 s41 (≡ᵖ_intro {0} Pattern Pattern-three-con
+  Pattern-two-con) (≡ᵖ_intro {0} Pattern Pattern-three-con Pattern-three-con) x) in
+  (λ x1. ¬ᵖ_elim s42 (∧ᵖ_left s43 s45 s50) x1.out, λ x1. ¬ᵖ_elim s44 (∧ᵖ_right s43 s45 s50) x1.out)))
+  (λ _. k)
+
+pub exception : (k : Pattern) (t : Bool) → ◌↔◌ {0, 0} ((Talmud-EtrogLocation-Fit rav_chisda k t) × (Talmud-EtrogLocation-Fit
+    Talmud-Catalog-rava k t → ⊥)) ((◌≡◌ {0} {A = Pattern} k Pattern-one-con) × ◌≡◌ {0} {A = Bool}
+    t true)
+exception k t =
+  let s1 = ◌≡◌ {0} {A = Pattern} k Pattern-one-con in
+  let s2 : Ω = Eqᵖ {0} Pattern k Pattern-one-con in
+  let s3 : Ω = Eqᵖ {0} Bool false true in
+  let s4 : Ω = Talmud-EtrogLocation-Fitᵖ rav_chisda k false in
+  let s5 : Ω = Talmud-EtrogLocation-Fitᵖ Talmud-Catalog-rava k false in
+  let s6 : Ω = Notᵖ s5 in
+  let s7 : Ω = Andᵖ s4 s6 in
+  let s8 : Ω = Andᵖ s2 s3 in
+  let s9 : Ω = Eqᵖ {0} Person rav_chisda rav_chisda in
+  let s10 : Ω = Eqᵖ {0} Person rav_chisda Talmud-Catalog-rava in
+  let s11 : Ω = Eqᵖ {0} Bool false false in
+  let s12 : Ω = Andᵖ s10 s11 in
+  let s13 : Ω = Orᵖ s9 s12 in
+  let s14 = eq_self {0} {α = Person} in
+  let s15 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava rav_chisda in
+  let s16 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava Talmud-Catalog-rava in
+  let s17 : Ω = Andᵖ s16 s11 in
+  let s18 : Ω = Orᵖ s15 s17 in
+  let s19 = eq_false {p = s15} in
+  let s20 : Decidable s15 = inst_decidable_eq_person Talmud-Catalog-rava rav_chisda in
+  let s21 = ¬ᵖ_elim s15 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} Talmud-Catalog-rava rav_chisda) (inst_decidable_not
+  {p = s15} ⦃dp = s20⦄) (Eq-refl {0} {α = Bool} (Bool-not s20.decide))) in
+  let s22 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s7 (and_not_self-simp_1 s2 i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s2 s13) (and_true s2 i2)) (λ i2. Andᵖ s2 ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s13 (true_or s10 i3)) (λ i3. Orᵖ (s14 rav_chisda i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s12 (and_true
+  s10 i4)) (λ i4. Andᵖ s10 (eq_self {0} {α = Bool} false i4))) i3))) i2))) i1) (Notᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s2 s18) (and_true s2 i2)) (λ i2. Andᵖ s2 ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s18 (or_true
+  Falseᵖ i3)) (λ i3. Orᵖ (s19 s21 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s17 (and_self Trueᵖ i4)) (λ i4. Andᵖ
+  (s14 Talmud-Catalog-rava i4) (eq_self {0} {α = Bool} false i4))) i3))) i2))) i1)))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s8 (and_false s2 i1)) (λ i1. Andᵖ s2 (Bool-false_eq_true i1))) i))) (coe 1 0 (i. El (iff_self Falseᵖ
+  i)) ⊤ᵖ_intro) in
+  let s23 : Ω = Eqᵖ {0} Bool true true in
+  let s24 : Ω = Talmud-EtrogLocation-Fitᵖ rav_chisda k true in
+  let s25 : Ω = Talmud-EtrogLocation-Fitᵖ Talmud-Catalog-rava k true in
+  let s26 : Ω = Notᵖ s25 in
+  let s27 : Ω = Andᵖ s24 s26 in
+  let s28 : Ω = Andᵖ s2 s23 in
+  let s29 : Ω = Eqᵖ {0} Bool true false in
+  let s30 : Ω = Andᵖ s10 s29 in
+  let s31 : Ω = Orᵖ s9 s30 in
+  let s32 : Ω = Andᵖ s16 s29 in
+  let s33 : Ω = Orᵖ s15 s32 in
+  let s34 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s27 (and_true s2 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s2 s31) (and_true s2 i2)) (λ i2. Andᵖ s2 ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s31 (or_false
+  Trueᵖ i3)) (λ i3. Orᵖ (s14 rav_chisda i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s30 (and_false s10 i4)) (λ i4. Andᵖ
+  s10 (Bool-true_eq_false i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s26 (not_false_eq_true i2))
+  (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s2 s33) (and_false s2 i3)) (λ i3. Andᵖ s2 ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s33 (or_self Falseᵖ i4)) (λ i4. Orᵖ (s19 s21 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s32 (and_false
+  Trueᵖ i5)) (λ i5. Andᵖ (s14 Talmud-Catalog-rava i5) (Bool-true_eq_false i5))) i4))) i3))) i2))) i1))) i)
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s28 (and_true s2 i1)) (λ i1. Andᵖ s2 (eq_self {0} {α = Bool} true i1)))
+  i))) (coe 1 0 (i. El (iff_self s2 i)) ⊤ᵖ_intro) in
+  Bool-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Bool} t t1 → ◌↔◌ {0, 0} ((Talmud-EtrogLocation-Fit
+  rav_chisda k t) × (Talmud-EtrogLocation-Fit Talmud-Catalog-rava k t → ⊥)) (s1 × ◌≡◌ {0} {A = Bool}
+  t true)} t (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-EtrogLocation-Fit rav_chisda k (h i)) × (Talmud-EtrogLocation-Fit
+  Talmud-Catalog-rava k (h i) → ⊥)) (s1 × ◌≡◌ {0} {A = Bool} (h i) true)) (λ x.
+  let s35 = ↔ᵖ_mp s7 s8 s22 (∧ᵖ_intro s4 s6 x.0.out (¬ᵖ_intro s5 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Pattern Pattern-coded k Pattern-one-con (∧ᵖ_left s2 s3 s35), ≡ᵖ_elim {0} Bool Bool-coded
+  false true (∧ᵖ_right s2 s3 s35)), λ x.
+  let s35 = ↔ᵖ_mpr s7 s8 s22 (∧ᵖ_intro s2 s3 (≡ᵖ_intro {0} Pattern k Pattern-one-con x.0) (≡ᵖ_intro {0}
+  Bool false true x.1)) in
+  (record { out = ∧ᵖ_left s4 s6 s35 }, λ x1. ¬ᵖ_elim s5 (∧ᵖ_right s4 s6 s35) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-EtrogLocation-Fit rav_chisda k (h i)) × (Talmud-EtrogLocation-Fit Talmud-Catalog-rava k (h i) → ⊥))
+  (s1 × ◌≡◌ {0} {A = Bool} (h i) true)) (λ x.
+  let s35 = ↔ᵖ_mp s27 s28 s34 (∧ᵖ_intro s24 s26 x.0.out (¬ᵖ_intro s25 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Pattern Pattern-coded k Pattern-one-con (∧ᵖ_left s2 s23 s35), ≡ᵖ_elim {0} Bool Bool-coded
+  true true (∧ᵖ_right s2 s23 s35)), λ x.
+  let s35 = ↔ᵖ_mpr s27 s28 s34 (∧ᵖ_intro s2 s23 (≡ᵖ_intro {0} Pattern k Pattern-one-con x.0) (≡ᵖ_intro {0}
+  Bool true true x.1)) in
+  (record { out = ∧ᵖ_left s24 s26 s35 }, λ x1. ¬ᵖ_elim s25 (∧ᵖ_right s24 s26 s35) x1.out))) (λ _. t)

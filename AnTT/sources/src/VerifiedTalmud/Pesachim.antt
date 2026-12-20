@@ -1,0 +1,908 @@
+from ml.Base.Cases use by_cases, by_contra, or_rec, path-prop, void
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Int use ℤ, ℤ_coded
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_false, eq_self, eq_true, le_of_le_of_eq, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble, Nat-mul
+from ml.Base.Notation use ◌<◌, ◌>◌, ◌≤◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use iff_of_false, inst_decidable_iff, ite-eq_left, ite-eq_right
+from ml.Init.Data.Cast use Nat-cast
+from ml.Init.Data.Int.Basic use Int-add, Int-inst_decidable_eq, Int-inst_le_int, Int-mul, Int-neg, Int-sub, closed-38a1e5978333, closed-d03791024182, inst_nat_cast_int
+from ml.Init.Data.Int.Lemmas use Int-nat_cast-mul, Int-sub-eq-zero_of_eq
+from ml.Init.Data.Int.Order use Int-add-one-le_of_lt, Int-nat_cast_nonneg, Int-sub_nonneg_of_le
+from ml.Init.Data.List.Basic use List-decidable_b_all
+from ml.Init.Data.Nat.Basic use Nat-le_of_not_lt, Nat-lt-add-one-simp_1, Nat-lt_irrefl-simp_1, Nat-lt_or_gt_of_ne, Nat-not_le-simp_1, Nat-not_lt-simp_1
+from ml.Init.Data.Nat.Gcd use Nat-gcd
+from ml.Init.Data.Nat.Mod use Nat-mul-lt-mul_right-simp_1
+from ml.Init.Omega.Coeffs use Coeffs-IsZero, Coeffs-IsZeroᵖ, Coeffs-of_list
+from ml.Init.Omega.Constraint use Constraint, Constraint-add_equality_sat, Constraint-add_inequality_sat, Constraint-combine-sat', Constraint-is_impossible, Constraint-not_sat'_of_is_impossible, Constraint-sat', combo-sat', tidy-sat
+from ml.Init.Omega.Int use Int-of_nat-le_of_le, Int-of_nat-lt_of_lt
+from ml.Init.Omega.LinearCombo use LinearCombo, LinearCombo-add-eval, LinearCombo-coordinate, LinearCombo-coordinate-eval_0, LinearCombo-coordinate-eval_1, LinearCombo-eval, LinearCombo-mul, LinearCombo-mul-eval, LinearCombo-sub, LinearCombo-sub-eval
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-cons-con, List-nil-con, Nat-dec_lt, Nat-le_refl, Nat-lt_of_not_le, Option-none-con, Option-some-con, dite', inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_or, inst_le_nat, inst_lt_nat, ite, of_decide-eq_false, of_decide-eq_true
+from ml.Init.SimpLemmas use and_self, and_true, eq_false_of_decide, false_iff, iff_self, not_and-simp_1, not_false_eq_true, not_true_eq_false, true_iff
+from ml.VerifiedTalmud.Person use Person, Person-coded, Person-gamliel, Person-meir, Person-yehuda, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub record Moment : Type 0 where
+  pub hour : ℕ
+  pub elapsed : ℕ
+  pub positive : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ 0 hour
+  pub in_range : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ elapsed (Nat-mul 5 hour)
+
+pub data Action : Type 0 where
+  Action-may_eat-con : Action
+  Action-wait-con : Action
+  Action-begin_burning-con : Action
+
+abbrev pub Action-vcode : Action → V⁰ {0}
+Action-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Action-may_eat-con ↦ ind_tag {0} 0 (ind_nil {0}) | Action-wait-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Action-begin_burning-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Action-vinj : (x : Action) → (x1 : Action) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Action-vcode
+    x) (Action-vcode x1)) → Id {0} Action x x1
+Action-vinj = λ x. elim x as (λ x1. (x2 : Action) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Action-vcode x1)
+  (Action-vcode x2)) → Id {0} Action x1 x2) [ Action-may_eat-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Action-vcode Action-may_eat-con) (Action-vcode x2)) → Id {0} Action Action-may_eat-con x2) [
+  Action-may_eat-con ↦ λ _. same_refl {0} Action Action-may_eat-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Action-wait-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Action-vcode Action-wait-con)
+  (Action-vcode x2)) → Id {0} Action Action-wait-con x2) [ Action-wait-con ↦ λ _. same_refl {0} Action Action-wait-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Action-begin_burning-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Action-vcode Action-begin_burning-con) (Action-vcode x2)) → Id {0} Action Action-begin_burning-con
+  x2) [ Action-begin_burning-con ↦ λ _. same_refl {0} Action Action-begin_burning-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Action-coded : Coded {0} Action
+Action-coded = record { code = Action-vcode; inj = Action-vinj }
+
+pub signal_matches_yehuda-proof_1_7 : (m : Moment) (h : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ (Nat-mul
+    4 m.hour) m.elapsed) (h' : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ m.elapsed (Nat-mul 4 m.hour)) → El
+    Falseᵖ
+unfolding Nat-gcd
+signal_matches_yehuda-proof_1_7 m h h' =
+  let s1 = ℤ.of_nat 0 in
+  let s2 = ℤ.of_nat 1 in
+  let s3 : ℤ = Int-neg s2 in
+  let s4 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s3 } in
+  let s5 : Bool = Constraint-is_impossible s4 in
+  let s6 = List {0} ℤ in
+  let s7 = ℤ.of_nat 4 in
+  let s8 : s6 = List-cons-con s2 (List-cons-con (Int-neg s7) List-nil-con) in
+  let s9 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s10 : ℤ = s9 m.elapsed in
+  let s11 : ℤ = s9 m.hour in
+  let s12 : s6 = List-cons-con s11 List-nil-con in
+  let s13 : s6 = Coeffs-of_list (List-cons-con s10 s12) in
+  let s14 : s6 = List-cons-con s3 (List-cons-con s7 List-nil-con) in
+  let s15 : ℕ = Nat-mul 4 m.hour in
+  let s16 : ℤ = s9 s15 in
+  let s17 : ℤ = Int-add s10 s2 in
+  let s18 : ℤ = Int-sub s16 s17 in
+  let s19 : LinearCombo = record { const = s1; coeffs = List-cons-con s1 (List-cons-con s7 List-nil-con) } in
+  let s20 : LinearCombo = record { const = s2; coeffs = List-cons-con s2 List-nil-con } in
+  let s21 : s6 = List-cons-con s1 (List-cons-con s2 List-nil-con) in
+  let s22 : LinearCombo = record { const = s1; coeffs = s21 } in
+  let s23 : ℤ = LinearCombo-eval (LinearCombo-mul (record { const = s7; coeffs = List-nil-con }) s22) s13 in
+  let s24 : Ω = Coeffs-IsZeroᵖ List-nil-con in
+  let s25 : Ω = Coeffs-IsZeroᵖ s21 in
+  let s26 : ◌≡◌ {0} {A = ℤ} s16 s23 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-mul 4 m.hour i)
+  s23) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-mul closed-d03791024182 s11) (LinearCombo-mul-eval (record { const = s7;
+  coeffs = List-nil-con }) s22 s13 (∨ᵖ_elim {0, 0} s24 s25 (Coeffs-IsZero List-nil-con) (Coeffs-IsZero s21)
+  (λ x. record { out = x }) (λ x. record { out = x }) (of_decide-eq_true (Orᵖ s24 s25) (inst_decidable_or {p = s24}
+  {q = s25} ⦃dp = List-decidable_b_all {0} {α = ℤ} ⦃cα = ℤ_coded⦄ (λ x. Eqᵖ {0} ℤ x s1) ⦃i1 = λ x. Int-inst_decidable_eq
+  x s1⦄ List-nil-con⦄ ⦃dq = List-decidable_b_all {0} {α = ℤ} ⦃cα = ℤ_coded⦄ (λ x. Eqᵖ {0} ℤ
+  x s1) ⦃i1 = λ x. Int-inst_decidable_eq x s1⦄ s21⦄) (λ _. true))) i)) (λ i. Int-mul closed-d03791024182
+  (Eq-symm {0} {α = ℤ} {a = LinearCombo-eval (LinearCombo-coordinate 1) s13} {b = s11} (LinearCombo-coordinate-eval_1
+  s10 s11 List-nil-con) i))) in
+  let s27 : LinearCombo = record { const = s1; coeffs = List-cons-con s2 List-nil-con } in
+  let s28 = Eq-symm {0} {α = ℤ} {a = LinearCombo-eval (LinearCombo-coordinate 0) s13} {b = s10} in
+  let s29 = LinearCombo-coordinate-eval_0 s10 s12 in
+  let s30 : ℤ = Int-sub s10 s16 in
+  ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s4 (≡ᵖ_elim {0} Bool Bool-coded s5 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s5 true) (inst_decidable_eq_bool s5 true) (λ _. true))) s8 s13 (Constraint-combine-sat' (record {
+  lower_bound = Option-none-con; upper_bound = Option-some-con s3 }) (record { lower_bound = Option-some-con s1;
+  upper_bound = Option-none-con }) s8 s13 (tidy-sat (record { lower_bound = Option-some-con s2; upper_bound = Option-none-con })
+  s14 s13 (Constraint-add_inequality_sat s3 s14 s13 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s1} {b = s18}
+  {c = LinearCombo-eval (LinearCombo-sub s19 s20) s13} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le s16 s17 (Int-add-one-le_of_lt
+  s10 s16 (Int-of_nat-lt_of_lt m.elapsed s15 h'))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s18 (LinearCombo-sub-eval
+  s19 s20 s13 i)) (λ i. Int-sub (s26 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s17 (LinearCombo-add-eval s27 (record {
+  const = s2; coeffs = List-nil-con }) s13 i1)) (λ i1. Int-add (s28 s29 i1) s2)) i)))).out }))) (Constraint-add_inequality_sat
+  s1 s8 s13 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s1} {b = s30} {c = LinearCombo-eval (LinearCombo-sub
+  s27 s19) s13} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le s10 s16 (Int-of_nat-le_of_le s15 m.elapsed h)) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s30 (LinearCombo-sub-eval s27 s19 s13 i)) (λ i. Int-sub (s28 s29 i) (s26 i)))).out }))))
+
+pub data Loaves : Type 0 where
+  Loaves-two-con : Loaves
+  Loaves-one-con : Loaves
+  Loaves-none-con : Loaves
+
+abbrev pub Loaves-vcode : Loaves → V⁰ {0}
+Loaves-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Loaves-two-con ↦ ind_tag {0} 0 (ind_nil {0}) | Loaves-one-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Loaves-none-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Loaves-vinj : (x : Loaves) → (x1 : Loaves) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Loaves-vcode
+    x) (Loaves-vcode x1)) → Id {0} Loaves x x1
+Loaves-vinj = λ x. elim x as (λ x1. (x2 : Loaves) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Loaves-vcode x1)
+  (Loaves-vcode x2)) → Id {0} Loaves x1 x2) [ Loaves-two-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Loaves-vcode Loaves-two-con) (Loaves-vcode x2)) → Id {0} Loaves Loaves-two-con x2) [ Loaves-two-con ↦ λ _. same_refl {0}
+  Loaves Loaves-two-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Loaves-one-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Loaves-vcode Loaves-one-con) (Loaves-vcode x2)) → Id {0} Loaves Loaves-one-con
+  x2) [ Loaves-one-con ↦ λ _. same_refl {0} Loaves Loaves-one-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Loaves-none-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Loaves-vcode Loaves-none-con) (Loaves-vcode x2)) → Id {0} Loaves
+  Loaves-none-con x2) [ Loaves-none-con ↦ λ _. same_refl {0} Loaves Loaves-none-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Loaves-coded : Coded {0} Loaves
+Loaves-coded = record { code = Loaves-vcode; inj = Loaves-vinj }
+
+pub data Talmud-Pesachim-Food : Type 0 where
+  Food-ordinary-con : Talmud-Pesachim-Food
+  Food-terumah-con : Talmud-Pesachim-Food
+
+abbrev pub Loaves-cases_on {ℓu} : {motive : Loaves → Type ℓu} (t : Loaves) (two : motive Loaves-two-con) (one : motive
+    Loaves-one-con) (none' : motive Loaves-none-con) → motive t
+Loaves-cases_on {motive} t two one none' = elim t as (λ t1. motive t1) [ Loaves-two-con ↦ two | Loaves-one-con ↦ one
+  | Loaves-none-con ↦ none' ]
+
+abbrev pub read_signal : (a : Loaves) → Action
+read_signal a = elim a as (λ _. Action) [ Loaves-two-con ↦ Action-may_eat-con | Loaves-one-con ↦ Action-wait-con
+  | Loaves-none-con ↦ Action-begin_burning-con ]
+
+pub data Talmud-Pesachim-Rule : Type 0 where
+  Rule-four-con : Talmud-Pesachim-Rule
+  Rule-five-con : Talmud-Pesachim-Rule
+  Rule-split_by_food-con : Talmud-Pesachim-Rule
+
+abbrev pub Talmud-Pesachim-Rule-cases_on {ℓu} : {motive : Talmud-Pesachim-Rule → Type ℓu} (t : Talmud-Pesachim-Rule)
+    (four : motive Rule-four-con) (five : motive Rule-five-con) (splitByFood : motive Rule-split_by_food-con) →
+    motive t
+Talmud-Pesachim-Rule-cases_on {motive} t four five splitByFood = elim t as (λ t1. motive t1) [ Rule-four-con ↦ four
+  | Rule-five-con ↦ five | Rule-split_by_food-con ↦ splitByFood ]
+
+abbrev pub hours : (a : Talmud-Pesachim-Rule) (a' : Talmud-Pesachim-Food) → ℕ
+hours a a' = elim a as (λ _. ℕ) [ Rule-four-con ↦ 4 | Rule-five-con ↦ 5 | Rule-split_by_food-con ↦ elim a' as
+  (λ _. ℕ) [ Food-ordinary-con ↦ 4 | Food-terumah-con ↦ 5 ] ]
+
+abbrev pub action : (r : Talmud-Pesachim-Rule) (f : Talmud-Pesachim-Food) (m : Moment) → Action
+action r f m =
+  let s1 : ℕ = Nat-mul (hours r f) m.hour in
+  ite {0} {α = Action} ((inst_lt_nat).lt m.elapsed (Nat-mul 5 m.hour)) ⦃h = Nat-dec_lt m.elapsed (Nat-mul 5 m.hour)⦄
+  (ite {0} {α = Action} ((inst_lt_nat).lt m.elapsed s1) ⦃h = Nat-dec_lt m.elapsed s1⦄ Action-may_eat-con Action-wait-con)
+  Action-begin_burning-con
+
+abbrev pub display : (m : Moment) → Loaves
+display m = ite {0} {α = Loaves} ((inst_lt_nat).lt m.elapsed (Nat-mul 4 m.hour)) ⦃h = Nat-dec_lt m.elapsed (Nat-mul
+  4 m.hour)⦄ Loaves-two-con (ite {0} {α = Loaves} ((inst_lt_nat).lt m.elapsed (Nat-mul 5 m.hour)) ⦃h = Nat-dec_lt
+  m.elapsed (Nat-mul 5 m.hour)⦄ Loaves-one-con Loaves-none-con)
+
+abbrev pub Action-cases_on {ℓu} : {motive : Action → Type ℓu} (t : Action) (mayEat : motive Action-may_eat-con)
+    (wait : motive Action-wait-con) (beginBurning : motive Action-begin_burning-con) → motive t
+Action-cases_on {motive} t mayEat wait beginBurning = elim t as (λ t1. motive t1) [ Action-may_eat-con ↦ mayEat
+  | Action-wait-con ↦ wait | Action-begin_burning-con ↦ beginBurning ]
+
+abbrev pub Action-ctor_idx : (x : Action) → ℕ
+Action-ctor_idx x = elim x as (λ _. ℕ) [ Action-may_eat-con ↦ 0 | Action-wait-con ↦ 1 | Action-begin_burning-con ↦ 2 ]
+
+abbrev pub Action-of_nat : (x : ℕ) → Action
+Action-of_nat x = elim (Nat-ble x 0) as (λ _. Action) [ false ↦ elim (Nat-ble x 1) as (λ _. Action) [ false ↦ Action-begin_burning-con
+  | true ↦ Action-wait-con ] | true ↦ Action-may_eat-con ]
+
+abbrev pub Action-of_nat_ctor_idx : (x : Action) → ◌≡◌ {0} {A = Action} (Action-of_nat (Action-ctor_idx
+    x)) x
+Action-of_nat_ctor_idx = λ x. Action-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Action} (Action-of_nat (Action-ctor_idx
+  x1)) x1} x (λ _. Action-may_eat-con) (λ _. Action-wait-con) (λ _. Action-begin_burning-con)
+
+abbrev pub inst_decidable_eq_action-proof_2 : (x : Action) →
+    let s1 : ℕ = Action-ctor_idx x in
+    (y : Action) → (h : ◌≡◌ {0} {A = ℕ} s1 (Action-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Action}
+    x y → El Falseᵖ
+inst_decidable_eq_action-proof_2 = λ x.
+  let s1 : ℕ = Action-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Action-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_action : DecidableEq {0} Action
+inst_decidable_eq_action = λ x y.
+  let s1 : ℕ = Action-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Action x y in
+  let s3 : ℕ = Action-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Action = Action-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Action x (Action-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Action (Action-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Action (Action-of_nat s1) s5 (λ i. Action-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_action-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Action Action-coded x y h1))))
+
+pub signal_matches_yehuda-proof_1_6 : (m : Moment) (h : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ m.elapsed (Nat-mul
+    4 m.hour)) (h' : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ (Nat-mul 5 m.hour) m.elapsed) → El Falseᵖ
+unfolding Nat-gcd
+signal_matches_yehuda-proof_1_6 m h h' =
+  let s1 = ℤ.of_nat 1 in
+  let s2 : ℤ = Int-neg s1 in
+  let s3 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s2 } in
+  let s4 : Bool = Constraint-is_impossible s3 in
+  let s5 = List {0} ℤ in
+  let s6 = ℤ.of_nat 0 in
+  let s7 : s5 = List-cons-con s1 (List-cons-con s6 List-nil-con) in
+  let s8 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s9 : ℤ = s8 m.hour in
+  let s10 : ℤ = s8 m.elapsed in
+  let s11 : s5 = List-cons-con s10 List-nil-con in
+  let s12 : s5 = Coeffs-of_list (List-cons-con s9 s11) in
+  let s13 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s2 } in
+  let s14 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-none-con } in
+  let s15 = λ (s : Constraint) (x : s5) (y : s5). tidy-sat s x y in
+  let s16 = ℤ.of_nat 5 in
+  let s17 = ℤ.of_nat 4 in
+  let s18 : s5 = List-cons-con s17 (List-cons-con s2 List-nil-con) in
+  let s19 : Constraint = record { lower_bound = Option-some-con s6; upper_bound = Option-none-con } in
+  let s20 : s5 = List-cons-con (Int-neg s16) (List-cons-con s1 List-nil-con) in
+  let s21 = λ (x : ℤ) (x1 : s5) (y : s5). Constraint-add_inequality_sat x x1 y in
+  let s22 : ℤ = s8 (Nat-mul 5 m.hour) in
+  let s23 : ℤ = Int-sub s10 s22 in
+  let s24 : s5 = List-cons-con s6 (List-cons-con s1 List-nil-con) in
+  let s25 : LinearCombo = record { const = s6; coeffs = s24 } in
+  let s26 : LinearCombo = record { const = s6; coeffs = List-cons-con s16 List-nil-con } in
+  let s27 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s12 in
+  let s28 = Eq-symm {0} {α = ℤ} {a = s27} {b = s10} in
+  let s29 = LinearCombo-coordinate-eval_1 s9 s10 List-nil-con in
+  let s30 : LinearCombo = record { const = s6; coeffs = List-cons-con s1 List-nil-con } in
+  let s31 : ℤ = s8 5 in
+  let s32 = Coeffs-IsZero List-nil-con in
+  let s33 = Coeffs-IsZero (List-cons-con s1 List-nil-con) in
+  let s34 : Ω = Coeffs-IsZeroᵖ List-nil-con in
+  let s35 : Ω = Coeffs-IsZeroᵖ (List-cons-con s1 List-nil-con) in
+  let s36 : ◌∨₁◌ {0, 0} s32 s33 = ∨ᵖ_elim {0, 0} s34 s35 s32 s33 (λ x. record { out = x }) (λ x. record {
+  out = x }) (of_decide-eq_true (Orᵖ s34 s35) (inst_decidable_or {p = s34} {q = s35} ⦃dp = List-decidable_b_all {0}
+  {α = ℤ} ⦃cα = ℤ_coded⦄ (λ x. Eqᵖ {0} ℤ x s6) ⦃i1 = λ x. Int-inst_decidable_eq x s6⦄ List-nil-con⦄
+  ⦃dq = List-decidable_b_all {0} {α = ℤ} ⦃cα = ℤ_coded⦄ (λ x. Eqᵖ {0} ℤ x s6) ⦃i1 = λ x. Int-inst_decidable_eq
+  x s6⦄ (List-cons-con s1 List-nil-con)⦄) (λ _. true)) in
+  let s37 = Eq-symm {0} {α = ℤ} {a = LinearCombo-eval (LinearCombo-coordinate 0) s12} {b = s9} in
+  let s38 = LinearCombo-coordinate-eval_0 s9 s11 in
+  let s39 : ℤ = s8 (Nat-mul 4 m.hour) in
+  let s40 : ℤ = Int-add s10 s1 in
+  let s41 : ℤ = Int-sub s39 s40 in
+  let s42 : LinearCombo = record { const = s6; coeffs = List-cons-con s17 List-nil-con } in
+  let s43 : LinearCombo = record { const = s1; coeffs = s24 } in
+  let s44 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s14 s18 s12) true = s21 s2 s18 s12 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s6} {b = s41} {c = LinearCombo-eval (LinearCombo-sub s42 s43) s12} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le
+  s39 s40 (Int-add-one-le_of_lt s10 s39 (Int-of_nat-lt_of_lt m.elapsed (Nat-mul 4 m.hour) h))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s41 (LinearCombo-sub-eval s42 s43 s12 i)) (λ i. Int-sub ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-mul
+  4 m.hour i1) (LinearCombo-eval (LinearCombo-mul (record { const = s17; coeffs = List-nil-con }) s30) s12)) (coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℤ} (Int-mul closed-d03791024182 s9) (LinearCombo-mul-eval (record { const = s17; coeffs = List-nil-con })
+  s30 s12 s36 i1)) (λ i1. Int-mul closed-d03791024182 (s37 s38 i1)))) i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ}
+  s40 (LinearCombo-add-eval s25 (record { const = s1; coeffs = List-nil-con }) s12 i1)) (λ i1. Int-add (s28 s29
+  i1) s1)) i)))).out }) in
+  ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s3 (≡ᵖ_elim {0} Bool Bool-coded s4 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s4 true) (inst_decidable_eq_bool s4 true) (λ _. true))) s7 s12 (Constraint-combine-sat' s13 s14
+  s7 s12 (s15 s14 (List-cons-con s2 (List-cons-con s6 List-nil-con)) s12 (combo-sat' (record { lower_bound = Option-none-con;
+  upper_bound = Option-some-con s6 }) s14 s2 (List-cons-con s16 (List-cons-con s2 List-nil-con)) s1 s18 s12 (s15
+  s19 s20 s12 (s21 s6 s20 s12 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s6} {b = s23} {c = LinearCombo-eval
+  (LinearCombo-sub s25 s26) s12} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le s10 s22 (Int-of_nat-le_of_le (Nat-mul
+  5 m.hour) m.elapsed h')) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s23 (LinearCombo-sub-eval s25 s26 s12 i)) (λ i. Int-sub
+  (s28 s29 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-mul 5 m.hour i1) (LinearCombo-eval (LinearCombo-mul
+  (record { const = s16; coeffs = List-nil-con }) s30) s12)) (coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-mul s31
+  s9) (LinearCombo-mul-eval (record { const = s16; coeffs = List-nil-con }) s30 s12 s36 i1)) (λ i1. Int-mul s31
+  (s37 s38 i1)))) i)))).out }))) s44)) (s15 s13 (List-cons-con (Int-neg s17) (List-cons-con s6 List-nil-con)) s12
+  (combo-sat' s19 s14 s2 s24 s2 s18 s12 (s21 s6 s24 s12 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s6}
+  {b = s10} {c = s27} ⦃i = Int-inst_le_int⦄ (Int-nat_cast_nonneg m.elapsed) (s28 s29)).out })) s44))))
+
+pub signal_matches_yehuda : (f : Talmud-Pesachim-Food) (m : Moment) → ◌≡◌ {0} {A = Action} (read_signal
+    (display m)) (action Rule-four-con f m)
+signal_matches_yehuda f m =
+  let s1 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s2 : ℕ = Nat-mul 4 m.hour in
+  let s3 : ℕ → ℕ → Ω = (inst_lt_nat).lt in
+  let s4 : Ω = s3 m.elapsed s2 in
+  let s5 : Decidable s4 = Nat-dec_lt m.elapsed s2 in
+  let s6 : ℕ = Nat-mul 5 m.hour in
+  let s7 : Ω = s3 m.elapsed s6 in
+  let s8 : Decidable s7 = Nat-dec_lt m.elapsed s6 in
+  let s9 : Loaves = ite {0} {α = Loaves} s7 ⦃h = s8⦄ Loaves-one-con Loaves-none-con in
+  let s10 : ℕ = Nat-mul (hours Rule-four-con f) m.hour in
+  let s11 : Ω = s3 m.elapsed s10 in
+  let s12 : Decidable s11 = Nat-dec_lt m.elapsed s10 in
+  let s13 : Action = ite {0} {α = Action} s11 ⦃h = s12⦄ Action-may_eat-con Action-wait-con in
+  let s14 : Action = ite {0} {α = Action} s7 ⦃h = s8⦄ s13 Action-begin_burning-con in
+  let s15 = s1 m.elapsed s6 in
+  let s16 : Action = read_signal Loaves-two-con in
+  let s17 = s1 m.elapsed s10 in
+  let s18 : Action = read_signal Loaves-one-con in
+  by_cases {0, 0} (s1 m.elapsed s2) (λ x _ _. x) (◌≡◌ {0} {A = Action} (read_signal (ite {0} {α = Loaves}
+  s4 ⦃h = s5⦄ Loaves-two-con s9)) (action Rule-four-con f m)) (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Action}
+  (read_signal (ite-eq_left {0} s4 s5 h.out Loaves Loaves-coded Loaves-two-con s9 i)) s14) (by_cases {0, 0} s15
+  (λ x _ _. x) (◌≡◌ {0} {A = Action} s16 s14) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Action} s16 (ite-eq_left {0}
+  s7 s8 h1.out Action Action-coded s13 Action-begin_burning-con i)) (by_cases {0, 0} s17 (λ x _ _. x) (◌≡◌ {0}
+  {A = Action} s16 s13) (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = Action} s16 (ite-eq_left {0} s11 s12 h2.out Action
+  Action-coded Action-may_eat-con Action-wait-con i)) (λ _. s16)) (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = Action}
+  s16 (ite-eq_right {0} s11 s12 (λ x. h2 (record { out = x })) Action Action-coded Action-may_eat-con Action-wait-con
+  i)) (void {0} (◌≡◌ {0} {A = Action} s16 Action-wait-con) (⊥ᵖ_elim (coe 0 1 (i. El (not_true_eq_false
+  i)) (∀ᵖ_intro {0} (El Trueᵖ) (λ _. Falseᵖ) (λ x. ⊥ᵖ_intro (h2 (record { out = coe 1 0 (i. El (eq_true
+  {p = s4} h.out i)) x })))))))))) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Action} s16 (ite-eq_right {0} s7 s8 (λ x. h1
+  (record { out = x })) Action Action-coded s13 Action-begin_burning-con i)) (by_contra {0} (◌≡◌ {0} {A = Action}
+  s16 Action-begin_burning-con) (path-prop {0} Action Action-coded s16 Action-begin_burning-con) (λ _. ⊥ᵖ_elim
+  (signal_matches_yehuda-proof_1_6 m h (record { out = coe 0 1 (i. El (Nat-not_lt-simp_1 m.elapsed s6 i)) (¬ᵖ_intro
+  s7 (λ x. h1 (record { out = x }))) }))))))) (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Action} (read_signal (ite-eq_right {0}
+  s4 s5 (λ x. h (record { out = x })) Loaves Loaves-coded Loaves-two-con s9 i)) s14) (by_cases {0, 0} s15 (λ x _ _. x)
+  (◌≡◌ {0} {A = Action} (read_signal s9) s14) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Action} (read_signal
+  (ite-eq_left {0} s7 s8 h1.out Loaves Loaves-coded Loaves-one-con Loaves-none-con i)) (ite-eq_left {0} s7 s8 h1.out
+  Action Action-coded s13 Action-begin_burning-con i)) (by_cases {0, 0} s17 (λ x _ _. x) (◌≡◌ {0} {A = Action}
+  s18 s13) (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = Action} s18 (ite-eq_left {0} s11 s12 h2.out Action Action-coded
+  Action-may_eat-con Action-wait-con i)) (by_contra {0} (◌≡◌ {0} {A = Action} s18 Action-may_eat-con) (path-prop {0}
+  Action Action-coded s18 Action-may_eat-con) (λ _. ⊥ᵖ_elim (signal_matches_yehuda-proof_1_7 m (record { out = coe 0 1 (i. El
+  (Nat-not_lt-simp_1 m.elapsed s2 i)) (¬ᵖ_intro s4 (λ x. h (record { out = x }))) }) h2)))) (λ h2. coe 1 0 (i. ◌≡◌ {0}
+  {A = Action} s18 (ite-eq_right {0} s11 s12 (λ x. h2 (record { out = x })) Action Action-coded Action-may_eat-con
+  Action-wait-con i)) (λ _. s18)))) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Action} (read_signal (ite-eq_right {0}
+  s7 s8 (λ x. h1 (record { out = x })) Loaves Loaves-coded Loaves-one-con Loaves-none-con i)) (ite-eq_right {0}
+  s7 s8 (λ x. h1 (record { out = x })) Action Action-coded s13 Action-begin_burning-con i)) (λ _. read_signal
+  Loaves-none-con))))
+
+abbrev pub Loaves-ctor_idx : (x : Loaves) → ℕ
+Loaves-ctor_idx x = elim x as (λ _. ℕ) [ Loaves-two-con ↦ 0 | Loaves-one-con ↦ 1 | Loaves-none-con ↦ 2 ]
+
+abbrev pub Loaves-of_nat : (x : ℕ) → Loaves
+Loaves-of_nat x = elim (Nat-ble x 0) as (λ _. Loaves) [ false ↦ elim (Nat-ble x 1) as (λ _. Loaves) [ false ↦ Loaves-none-con
+  | true ↦ Loaves-one-con ] | true ↦ Loaves-two-con ]
+
+abbrev pub Loaves-of_nat_ctor_idx : (x : Loaves) → ◌≡◌ {0} {A = Loaves} (Loaves-of_nat (Loaves-ctor_idx
+    x)) x
+Loaves-of_nat_ctor_idx = λ x. Loaves-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Loaves} (Loaves-of_nat (Loaves-ctor_idx
+  x1)) x1} x (λ _. Loaves-two-con) (λ _. Loaves-one-con) (λ _. Loaves-none-con)
+
+abbrev pub inst_decidable_eq_loaves-proof_2 : (x : Loaves) →
+    let s1 : ℕ = Loaves-ctor_idx x in
+    (y : Loaves) → (h : ◌≡◌ {0} {A = ℕ} s1 (Loaves-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Loaves}
+    x y → El Falseᵖ
+inst_decidable_eq_loaves-proof_2 = λ x.
+  let s1 : ℕ = Loaves-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Loaves-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_loaves : DecidableEq {0} Loaves
+inst_decidable_eq_loaves = λ x y.
+  let s1 : ℕ = Loaves-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Loaves x y in
+  let s3 : ℕ = Loaves-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Loaves = Loaves-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Loaves x (Loaves-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Loaves (Loaves-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Loaves (Loaves-of_nat s1) s5 (λ i. Loaves-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_loaves-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Loaves Loaves-coded x y h1))))
+
+pub signal_unique : (l : Loaves) (f : Talmud-Pesachim-Food) (m : Moment) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action}
+    (read_signal l) (action Rule-four-con f m)) (◌≡◌ {0} {A = Loaves} l (display m))
+signal_unique l f m =
+  let s1 = ◌≡◌ {0} {A = Loaves} l (display m) in
+  let s2 : Action = read_signal (display m) in
+  let s3 : Action = read_signal Loaves-two-con in
+  let s4 : Ω = Eqᵖ {0} Action s3 s3 in
+  let s5 : Ω = Eqᵖ {0} Loaves Loaves-two-con Loaves-two-con in
+  let s6 : Ω = Iffᵖ s4 s5 in
+  let s7 : El s6 = of_decide-eq_true s6 (inst_decidable_iff {p = s4} {q = s5} ⦃dp = inst_decidable_eq_action s3
+  s3⦄ ⦃dq = inst_decidable_eq_loaves Loaves-two-con Loaves-two-con⦄) (λ _. true) in
+  let s8 : Action = read_signal Loaves-one-con in
+  let s9 : Ω = Eqᵖ {0} Action s3 s8 in
+  let s10 : Ω = Eqᵖ {0} Loaves Loaves-two-con Loaves-one-con in
+  let s11 : Ω = Iffᵖ s9 s10 in
+  let s12 : El s11 = of_decide-eq_true s11 (inst_decidable_iff {p = s9} {q = s10} ⦃dp = inst_decidable_eq_action
+  s3 s8⦄ ⦃dq = inst_decidable_eq_loaves Loaves-two-con Loaves-one-con⦄) (λ _. true) in
+  let s13 : Action = read_signal Loaves-none-con in
+  let s14 : Ω = Eqᵖ {0} Action s3 s13 in
+  let s15 : Ω = Eqᵖ {0} Loaves Loaves-two-con Loaves-none-con in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s14} {q = s15} ⦃dp = inst_decidable_eq_action
+  s3 s13⦄ ⦃dq = inst_decidable_eq_loaves Loaves-two-con Loaves-none-con⦄) (λ _. true) in
+  let s18 : Ω = Eqᵖ {0} Action s8 s3 in
+  let s19 : Ω = Eqᵖ {0} Loaves Loaves-one-con Loaves-two-con in
+  let s20 : Ω = Iffᵖ s18 s19 in
+  let s21 : El s20 = of_decide-eq_true s20 (inst_decidable_iff {p = s18} {q = s19} ⦃dp = inst_decidable_eq_action
+  s8 s3⦄ ⦃dq = inst_decidable_eq_loaves Loaves-one-con Loaves-two-con⦄) (λ _. true) in
+  let s22 : Ω = Eqᵖ {0} Action s8 s8 in
+  let s23 : Ω = Eqᵖ {0} Loaves Loaves-one-con Loaves-one-con in
+  let s24 : Ω = Iffᵖ s22 s23 in
+  let s25 : El s24 = of_decide-eq_true s24 (inst_decidable_iff {p = s22} {q = s23} ⦃dp = inst_decidable_eq_action
+  s8 s8⦄ ⦃dq = inst_decidable_eq_loaves Loaves-one-con Loaves-one-con⦄) (λ _. true) in
+  let s26 : Ω = Eqᵖ {0} Action s8 s13 in
+  let s27 : Ω = Eqᵖ {0} Loaves Loaves-one-con Loaves-none-con in
+  let s28 : Ω = Iffᵖ s26 s27 in
+  let s29 : El s28 = of_decide-eq_true s28 (inst_decidable_iff {p = s26} {q = s27} ⦃dp = inst_decidable_eq_action
+  s8 s13⦄ ⦃dq = inst_decidable_eq_loaves Loaves-one-con Loaves-none-con⦄) (λ _. true) in
+  let s30 : Ω = Eqᵖ {0} Action s13 s3 in
+  let s31 : Ω = Eqᵖ {0} Loaves Loaves-none-con Loaves-two-con in
+  let s32 : Ω = Iffᵖ s30 s31 in
+  let s33 : El s32 = of_decide-eq_true s32 (inst_decidable_iff {p = s30} {q = s31} ⦃dp = inst_decidable_eq_action
+  s13 s3⦄ ⦃dq = inst_decidable_eq_loaves Loaves-none-con Loaves-two-con⦄) (λ _. true) in
+  let s34 : Ω = Eqᵖ {0} Action s13 s8 in
+  let s35 : Ω = Eqᵖ {0} Loaves Loaves-none-con Loaves-one-con in
+  let s36 : Ω = Iffᵖ s34 s35 in
+  let s37 : El s36 = of_decide-eq_true s36 (inst_decidable_iff {p = s34} {q = s35} ⦃dp = inst_decidable_eq_action
+  s13 s8⦄ ⦃dq = inst_decidable_eq_loaves Loaves-none-con Loaves-one-con⦄) (λ _. true) in
+  let s38 : Ω = Eqᵖ {0} Action s13 s13 in
+  let s39 : Ω = Eqᵖ {0} Loaves Loaves-none-con Loaves-none-con in
+  let s40 : Ω = Iffᵖ s38 s39 in
+  let s41 : El s40 = of_decide-eq_true s40 (inst_decidable_iff {p = s38} {q = s39} ⦃dp = inst_decidable_eq_action
+  s13 s13⦄ ⦃dq = inst_decidable_eq_loaves Loaves-none-con Loaves-none-con⦄) (λ _. true) in
+  coe 0 1 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} (read_signal l) (signal_matches_yehuda f m i)) s1) (Loaves-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Loaves} l t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} (read_signal l)
+  s2) s1} l (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} (read_signal (h i)) s2) (◌≡◌ {0}
+  {A = Loaves} (h i) (display m))) (Loaves-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Loaves} (display m) t →
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} s3 s2) (◌≡◌ {0} {A = Loaves} Loaves-two-con (display m))} (display
+  m) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} s3 (read_signal (h1 i))) (◌≡◌ {0} {A = Loaves}
+  Loaves-two-con (h1 i))) (λ x. ≡ᵖ_elim {0} Loaves Loaves-coded Loaves-two-con Loaves-two-con (↔ᵖ_mp s4
+  s5 s7 (≡ᵖ_intro {0} Action s3 s3 x)), λ x. ≡ᵖ_elim {0} Action Action-coded s3 s3 (↔ᵖ_mpr s4 s5 s7
+  (≡ᵖ_intro {0} Loaves Loaves-two-con Loaves-two-con x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Action} s3 (read_signal (h1 i))) (◌≡◌ {0} {A = Loaves} Loaves-two-con (h1 i))) (λ x. ≡ᵖ_elim {0}
+  Loaves Loaves-coded Loaves-two-con Loaves-one-con (↔ᵖ_mp s9 s10 s12 (≡ᵖ_intro {0} Action s3 s8 x)), λ x. ≡ᵖ_elim {0}
+  Action Action-coded s3 s8 (↔ᵖ_mpr s9 s10 s12 (≡ᵖ_intro {0} Loaves Loaves-two-con Loaves-one-con x))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} s3 (read_signal (h1 i))) (◌≡◌ {0} {A = Loaves}
+  Loaves-two-con (h1 i))) (λ x. ≡ᵖ_elim {0} Loaves Loaves-coded Loaves-two-con Loaves-none-con (↔ᵖ_mp s14
+  s15 s17 (≡ᵖ_intro {0} Action s3 s13 x)), λ x. ≡ᵖ_elim {0} Action Action-coded s3 s13 (↔ᵖ_mpr s14
+  s15 s17 (≡ᵖ_intro {0} Loaves Loaves-two-con Loaves-none-con x)))) (λ _. display m))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Action} (read_signal (h i)) s2) (◌≡◌ {0} {A = Loaves} (h i) (display m))) (Loaves-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Loaves} (display m) t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} s8 s2)
+  (◌≡◌ {0} {A = Loaves} Loaves-one-con (display m))} (display m) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Action} s8 (read_signal (h1 i))) (◌≡◌ {0} {A = Loaves} Loaves-one-con (h1 i))) (λ x. ≡ᵖ_elim {0}
+  Loaves Loaves-coded Loaves-one-con Loaves-two-con (↔ᵖ_mp s18 s19 s21 (≡ᵖ_intro {0} Action s8 s3 x)), λ x. ≡ᵖ_elim {0}
+  Action Action-coded s8 s3 (↔ᵖ_mpr s18 s19 s21 (≡ᵖ_intro {0} Loaves Loaves-one-con Loaves-two-con x))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} s8 (read_signal (h1 i))) (◌≡◌ {0} {A = Loaves}
+  Loaves-one-con (h1 i))) (λ x. ≡ᵖ_elim {0} Loaves Loaves-coded Loaves-one-con Loaves-one-con (↔ᵖ_mp s22
+  s23 s25 (≡ᵖ_intro {0} Action s8 s8 x)), λ x. ≡ᵖ_elim {0} Action Action-coded s8 s8 (↔ᵖ_mpr s22 s23
+  s25 (≡ᵖ_intro {0} Loaves Loaves-one-con Loaves-one-con x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Action} s8 (read_signal (h1 i))) (◌≡◌ {0} {A = Loaves} Loaves-one-con (h1 i))) (λ x. ≡ᵖ_elim {0}
+  Loaves Loaves-coded Loaves-one-con Loaves-none-con (↔ᵖ_mp s26 s27 s29 (≡ᵖ_intro {0} Action s8 s13 x)),
+  λ x. ≡ᵖ_elim {0} Action Action-coded s8 s13 (↔ᵖ_mpr s26 s27 s29 (≡ᵖ_intro {0} Loaves Loaves-one-con
+  Loaves-none-con x)))) (λ _. display m))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} (read_signal
+  (h i)) s2) (◌≡◌ {0} {A = Loaves} (h i) (display m))) (Loaves-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Loaves} (display m) t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} s13 s2) (◌≡◌ {0} {A = Loaves}
+  Loaves-none-con (display m))} (display m) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} s13
+  (read_signal (h1 i))) (◌≡◌ {0} {A = Loaves} Loaves-none-con (h1 i))) (λ x. ≡ᵖ_elim {0} Loaves Loaves-coded
+  Loaves-none-con Loaves-two-con (↔ᵖ_mp s30 s31 s33 (≡ᵖ_intro {0} Action s13 s3 x)), λ x. ≡ᵖ_elim {0}
+  Action Action-coded s13 s3 (↔ᵖ_mpr s30 s31 s33 (≡ᵖ_intro {0} Loaves Loaves-none-con Loaves-two-con x))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} s13 (read_signal (h1 i))) (◌≡◌ {0} {A = Loaves}
+  Loaves-none-con (h1 i))) (λ x. ≡ᵖ_elim {0} Loaves Loaves-coded Loaves-none-con Loaves-one-con (↔ᵖ_mp
+  s34 s35 s37 (≡ᵖ_intro {0} Action s13 s8 x)), λ x. ≡ᵖ_elim {0} Action Action-coded s13 s8 (↔ᵖ_mpr
+  s34 s35 s37 (≡ᵖ_intro {0} Loaves Loaves-none-con Loaves-one-con x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Action} s13 (read_signal (h1 i))) (◌≡◌ {0} {A = Loaves} Loaves-none-con (h1 i))) (λ x. ≡ᵖ_elim {0}
+  Loaves Loaves-coded Loaves-none-con Loaves-none-con (↔ᵖ_mp s38 s39 s41 (≡ᵖ_intro {0} Action s13 s13 x)),
+  λ x. ≡ᵖ_elim {0} Action Action-coded s13 s13 (↔ᵖ_mpr s38 s39 s41 (≡ᵖ_intro {0} Loaves Loaves-none-con
+  Loaves-none-con x)))) (λ _. display m))) (λ _. l))
+
+abbrev pub speaker : (a : Talmud-Pesachim-Rule) → Person
+speaker a = elim a as (λ _. Person) [ Rule-four-con ↦ Person-yehuda | Rule-five-con ↦ Person-meir | Rule-split_by_food-con ↦ Person-gamliel ]
+
+abbrev pub Fifthᵖ : (m : Moment) → Ω
+Fifthᵖ m = Andᵖ ((inst_le_nat).le (Nat-mul 4 m.hour) m.elapsed) ((inst_lt_nat).lt m.elapsed (Nat-mul 5 m.hour))
+
+pub record Fifth (m : Moment) : Type 0 where
+  pub out : El (Fifthᵖ m)
+
+pub disagreement_iff : (f : Talmud-Pesachim-Food) (m : Moment) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action}
+    (action Rule-four-con f m) (action Rule-five-con f m) → ⊥) (Fifth m)
+disagreement_iff f m =
+  let s1 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s2 : ℕ = Nat-mul 5 m.hour in
+  let s3 : ℕ → ℕ → Ω = (inst_lt_nat).lt in
+  let s4 : Ω = s3 m.elapsed s2 in
+  let s5 : Decidable s4 = Nat-dec_lt m.elapsed s2 in
+  let s6 = ite {0} {α = Action} s4 ⦃h = s5⦄ in
+  let s7 : ℕ = Nat-mul (hours Rule-four-con f) m.hour in
+  let s8 : Ω = s3 m.elapsed s7 in
+  let s9 : Decidable s8 = Nat-dec_lt m.elapsed s7 in
+  let s10 : Action = ite {0} {α = Action} s8 ⦃h = s9⦄ Action-may_eat-con Action-wait-con in
+  let s11 : Action = s6 s10 Action-begin_burning-con in
+  let s12 : ℕ = Nat-mul (hours Rule-five-con f) m.hour in
+  let s13 : Ω = s3 m.elapsed s12 in
+  let s14 : Decidable s13 = Nat-dec_lt m.elapsed s12 in
+  let s15 : Action = ite {0} {α = Action} s13 ⦃h = s14⦄ Action-may_eat-con Action-wait-con in
+  let s16 : Action = s6 s15 Action-begin_burning-con in
+  let s17 = ◌≢ᵖ◌ {0} {A = Action} in
+  let s18 : Ω = s17 s11 s16 in
+  let s19 : Ω = Fifthᵖ m in
+  let s20 : ℕ = Nat-mul 4 m.hour in
+  let s21 : Ω = (inst_le_nat).le s20 m.elapsed in
+  let s22 : Ω = Andᵖ s21 s4 in
+  let s23 = s1 m.elapsed s12 in
+  let s24 = λ (p : Ω). eq_true {p = p} in
+  let s25 : Ω = Eqᵖ {0} Action Action-wait-con Action-may_eat-con in
+  let s26 : Ω = Eqᵖ {0} Action s11 s16 in
+  let s27 = El s21 in
+  by_cases {0, 0} (s1 m.elapsed s2) (λ x _ _. x) (◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} s11 s16 → ⊥)
+  (Fifth m)) (λ h.
+  let s28 = coe 1 0 (i. El (Iffᵖ (s17 (ite-eq_left {0} s4 s5 h.out Action Action-coded s10 Action-begin_burning-con
+  i) (ite-eq_left {0} s4 s5 h.out Action Action-coded s15 Action-begin_burning-con i)) s22)) (by_cases {0, 0} (s1
+  m.elapsed s7) (λ x _ _. x) (El (Iffᵖ (s17 s10 s15) s22)) (λ h1. coe 1 0 (i. El (Iffᵖ (s17 (ite-eq_left {0}
+  s8 s9 h1.out Action Action-coded Action-may_eat-con Action-wait-con i) s15) s22)) (by_cases {0, 0} s23 (λ x _ _. x)
+  (El (Iffᵖ (s17 Action-may_eat-con s15) s22)) (λ h2. coe 1 0 (i. El (Iffᵖ (s17 Action-may_eat-con (ite-eq_left {0}
+  s13 s14 h2.out Action Action-coded Action-may_eat-con Action-wait-con i)) s22)) (coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ (Eqᵖ {0} Action Action-may_eat-con Action-may_eat-con)) (not_true_eq_false i1)) (λ i1. Notᵖ
+  (eq_self {0} {α = Action} Action-may_eat-con i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s22 (and_true s21
+  i1)) (λ i1. Andᵖ s21 (s24 s4 h.out i1))) i))) (coe 1 0 (i. El (false_iff s21 i)) (coe 1 0 (i. El (Nat-not_le-simp_1
+  s20 m.elapsed i)) h1.out)))) (λ h2. coe 1 0 (i. El (Iffᵖ (s17 Action-may_eat-con (ite-eq_right {0} s13 s14
+  (λ x. h2 (record { out = x })) Action Action-coded Action-may_eat-con Action-wait-con i)) s22)) (void {0} (El
+  (Iffᵖ (s17 Action-may_eat-con Action-wait-con) s22)) (⊥ᵖ_elim (coe 0 1 (i. El (not_true_eq_false i)) (∀ᵖ_intro {0}
+  (El Trueᵖ) (λ _. Falseᵖ) (λ x. ⊥ᵖ_intro (h2 (record { out = coe 1 0 (i. El (s24 s4 h.out i)) x }))))))))))
+  (λ h1. coe 1 0 (i. El (Iffᵖ (s17 (ite-eq_right {0} s8 s9 (λ x. h1 (record { out = x })) Action Action-coded
+  Action-may_eat-con Action-wait-con i) s15) s22)) (by_cases {0, 0} s23 (λ x _ _. x) (El (Iffᵖ (s17 Action-wait-con
+  s15) s22)) (λ h2. coe 1 0 (i. El (Iffᵖ (s17 Action-wait-con (ite-eq_left {0} s13 s14 h2.out Action Action-coded
+  Action-may_eat-con Action-wait-con i)) s22)) (coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ
+  s25) (not_false_eq_true i1)) (λ i1. Notᵖ (eq_false {p = s25} (λ h3. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Action}
+  Action-ctor_idx {a = Action-wait-con} {b = Action-may_eat-con} (≡ᵖ_elim {0} Action Action-coded Action-wait-con
+  Action-may_eat-con h3))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s22 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  (s24 s21 (coe 0 1 (i2. El (Nat-not_lt-simp_1 m.elapsed s20 i2)) (¬ᵖ_intro s8 (λ x. h1 (record { out = x }))))
+  i1) (s24 s4 h.out i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro))) (λ h2. coe 1 0 (i. El (Iffᵖ
+  (s17 Action-wait-con (ite-eq_right {0} s13 s14 (λ x. h2 (record { out = x })) Action Action-coded Action-may_eat-con
+  Action-wait-con i)) s22)) (void {0} (El (Iffᵖ (s17 Action-wait-con Action-wait-con) s22)) (⊥ᵖ_elim (coe 0 1 (i. El
+  (not_true_eq_false i)) (∀ᵖ_intro {0} (El Trueᵖ) (λ _. Falseᵖ) (λ x. ⊥ᵖ_intro (h2 (record { out = coe 1 0 (i. El
+  (s24 s4 h.out i)) x }))))))))))) in
+  (λ x. record { out = ↔ᵖ_mp s18 s19 s28 (¬ᵖ_intro s26 (λ x1. x (≡ᵖ_elim {0} Action Action-coded s11
+  s16 x1))) }, λ x x1. ¬ᵖ_elim s26 (↔ᵖ_mpr s18 s19 s28 x.out) (≡ᵖ_intro {0} Action s11 s16 x1))) (λ h.
+  let s28 = coe 1 0 (i. El (Iffᵖ (s17 (ite-eq_right {0} s4 s5 (λ x. h (record { out = x })) Action Action-coded
+  s10 Action-begin_burning-con i) (ite-eq_right {0} s4 s5 (λ x. h (record { out = x })) Action Action-coded s15
+  Action-begin_burning-con i)) s22)) (coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0}
+  Action Action-begin_burning-con Action-begin_burning-con)) (not_true_eq_false i1)) (λ i1. Notᵖ (eq_self {0}
+  {α = Action} Action-begin_burning-con i1))) i) s22)) (coe 1 0 (i. El (false_iff s22 i)) (coe 1 0 (i. El (not_and-simp_1
+  s21 s4 i)) (coe 1 0 (i. El (Allᵖ {0} s27 (λ _. (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s4) (s24 ((inst_le_nat).le
+  s2 m.elapsed) (coe 0 1 (i2. El (Nat-not_lt-simp_1 m.elapsed s2 i2)) (¬ᵖ_intro s4 (λ x. h (record { out = x }))))
+  i1)) (Nat-not_lt-simp_1 m.elapsed s2)) i))) (∀ᵖ_intro {0} s27 (λ _. Trueᵖ) (λ _. ⊤ᵖ_intro)))))) in
+  (λ x. record { out = ↔ᵖ_mp s18 s19 s28 (¬ᵖ_intro s26 (λ x1. x (≡ᵖ_elim {0} Action Action-coded s11
+  s16 x1))) }, λ x x1. ¬ᵖ_elim s26 (↔ᵖ_mpr s18 s19 s28 x.out) (≡ᵖ_intro {0} Action s11 s16 x1)))
+
+pub food_matters_iff : (r : Talmud-Pesachim-Rule) (m : Moment) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action}
+    (action r Food-ordinary-con m) (action r Food-terumah-con m) → ⊥) ((◌≡◌ {0} {A = Person} (speaker
+    r) Person-gamliel) × Fifth m)
+food_matters_iff r m =
+  let s1 : Person = speaker Rule-four-con in
+  let s2 : Ω = Eqᵖ {0} Person s1 Person-gamliel in
+  let s3 : Ω = Fifthᵖ m in
+  let s4 : Action = action Rule-four-con Food-ordinary-con m in
+  let s5 : Action = action Rule-four-con Food-terumah-con m in
+  let s6 : Ω = ◌≢ᵖ◌ {0} {A = Action} s4 s5 in
+  let s7 : Ω = Andᵖ s2 s3 in
+  let s8 : Ω = Eqᵖ {0} Action s4 s5 in
+  let s9 : Decidable s2 = inst_decidable_eq_person s1 Person-gamliel in
+  let s10 = Eq-refl {0} {α = Bool} in
+  let s11 : ◌↔◌ {0, 0} (El s6) (El s7) = iff_of_false s6 s7 (λ h. ⊥ᵖ_elim (∀ᵖ_elim {0} (El s8) (λ _. Falseᵖ)
+  h (≡ᵖ_intro {0} Action s4 s5 (λ _. s4)))) (λ h. of_decide-eq_false s2 s9 (s10 s9.decide) (∧ᵖ_left s2
+  s3 h)) in
+  let s12 : Person = speaker Rule-five-con in
+  let s13 : Ω = Eqᵖ {0} Person s12 Person-gamliel in
+  let s14 : Action = action Rule-five-con Food-ordinary-con m in
+  let s15 : Action = action Rule-five-con Food-terumah-con m in
+  let s16 : Ω = ◌≢ᵖ◌ {0} {A = Action} s14 s15 in
+  let s17 : Ω = Andᵖ s13 s3 in
+  let s18 : Ω = Eqᵖ {0} Action s14 s15 in
+  let s19 : Decidable s13 = inst_decidable_eq_person s12 Person-gamliel in
+  let s20 : ◌↔◌ {0, 0} (El s16) (El s17) = iff_of_false s16 s17 (λ h. ⊥ᵖ_elim (∀ᵖ_elim {0} (El s18)
+  (λ _. Falseᵖ) h (≡ᵖ_intro {0} Action s14 s15 (λ _. s14)))) (λ h. of_decide-eq_false s13 s19 (s10 s19.decide)
+  (∧ᵖ_left s13 s3 h)) in
+  let s21 : ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} s4 s14 → ⊥) (Fifth m) = disagreement_iff Food-ordinary-con
+  m in
+  Talmud-Pesachim-Rule-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-Pesachim-Rule} r t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Action} (action r Food-ordinary-con m) (action r Food-terumah-con m) → ⊥) ((◌≡◌ {0}
+  {A = Person} (speaker r) Person-gamliel) × Fifth m)} r (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action}
+  (action (h i) Food-ordinary-con m) (action (h i) Food-terumah-con m) → ⊥) ((◌≡◌ {0} {A = Person} (speaker
+  (h i)) Person-gamliel) × Fifth m)) (λ x.
+  let s22 = s11.0 (¬ᵖ_intro s8 (λ x1. x (≡ᵖ_elim {0} Action Action-coded s4 s5 x1))) in
+  (≡ᵖ_elim {0} Person Person-coded s1 Person-gamliel (∧ᵖ_left s2 s3 s22), record { out = ∧ᵖ_right s2
+  s3 s22 }), λ x x1. ¬ᵖ_elim s8 (s11.1 (∧ᵖ_intro s2 s3 (≡ᵖ_intro {0} Person s1 Person-gamliel x.0) x.1.out))
+  (≡ᵖ_intro {0} Action s4 s5 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} (action (h
+  i) Food-ordinary-con m) (action (h i) Food-terumah-con m) → ⊥) ((◌≡◌ {0} {A = Person} (speaker (h i))
+  Person-gamliel) × Fifth m)) (λ x.
+  let s22 = s20.0 (¬ᵖ_intro s18 (λ x1. x (≡ᵖ_elim {0} Action Action-coded s14 s15 x1))) in
+  (≡ᵖ_elim {0} Person Person-coded s12 Person-gamliel (∧ᵖ_left s13 s3 s22), record { out = ∧ᵖ_right
+  s13 s3 s22 }), λ x x1. ¬ᵖ_elim s18 (s20.1 (∧ᵖ_intro s13 s3 (≡ᵖ_intro {0} Person s12 Person-gamliel
+  x.0) x.1.out)) (≡ᵖ_intro {0} Action s14 s15 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action}
+  (action (h i) Food-ordinary-con m) (action (h i) Food-terumah-con m) → ⊥) ((◌≡◌ {0} {A = Person} (speaker
+  (h i)) Person-gamliel) × Fifth m)) (λ h1. (λ _. speaker Rule-split_by_food-con, s21.0 h1), λ h1. s21.1 h1.1))
+  (λ _. r)
+
+pub burning_iff-proof_1_1 : (r : Talmud-Pesachim-Rule) (f : Talmud-Pesachim-Food) (m : Moment) (h : ◌<◌ {0}
+    {α = ℕ} ⦃i = inst_lt_nat⦄ m.elapsed (Nat-mul 5 m.hour)) → ◌≡◌ {0} {A = ℕ} m.elapsed (Nat-mul
+    5 m.hour) → El Falseᵖ
+unfolding Nat-gcd
+burning_iff-proof_1_1 r f m h =
+  let s1 = ℤ.of_nat 1 in
+  let s2 = ℤ.of_nat 0 in
+  let s3 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s2 } in
+  let s4 : Bool = Constraint-is_impossible s3 in
+  let s5 = List {0} ℤ in
+  let s6 = ℤ.of_nat 5 in
+  let s7 : ℤ = Int-neg s1 in
+  let s8 : s5 = List-cons-con s6 (List-cons-con s7 List-nil-con) in
+  let s9 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s10 : ℤ = s9 m.hour in
+  let s11 : ℤ = s9 m.elapsed in
+  let s12 : s5 = List-cons-con (Int-mul (s9 (hours r f)) s10) List-nil-con in
+  let s13 : s5 = List-cons-con s11 s12 in
+  let s14 : s5 = Coeffs-of_list (List-cons-con s10 s13) in
+  let s15 : Constraint = record { lower_bound = Option-some-con s2; upper_bound = Option-some-con s2 } in
+  let s16 : s5 = List-cons-con (Int-neg s6) (List-cons-con s1 List-nil-con) in
+  let s17 : s5 = List-cons-con s2 (List-cons-con s1 List-nil-con) in
+  let s18 : LinearCombo = record { const = s2; coeffs = s17 } in
+  let s19 : LinearCombo = record { const = s2; coeffs = List-cons-con s6 List-nil-con } in
+  let s20 : ℤ = LinearCombo-eval (LinearCombo-sub s18 s19) s14 in
+  let s21 : ℤ = s9 (Nat-mul 5 m.hour) in
+  let s22 = λ (x : ℤ) (b : ℤ). Eq-symm {0} {α = ℤ} {a = x} {b = b} in
+  let s23 : ℤ = Int-sub s11 s21 in
+  let s24 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s14 in
+  let s25 = LinearCombo-coordinate-eval_1 s10 s11 s12 in
+  let s26 : LinearCombo = record { const = s2; coeffs = List-cons-con s1 List-nil-con } in
+  let s27 : ℤ = LinearCombo-eval (LinearCombo-mul (record { const = s6; coeffs = List-nil-con }) s26) s14 in
+  let s28 : ℤ = s9 5 in
+  let s29 : Ω = Coeffs-IsZeroᵖ List-nil-con in
+  let s30 : Ω = Coeffs-IsZeroᵖ (List-cons-con s1 List-nil-con) in
+  let s31 : ◌≡◌ {0} {A = ℤ} s21 s27 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-mul 5 m.hour i)
+  s27) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-mul s28 s10) (LinearCombo-mul-eval (record { const = s6; coeffs = List-nil-con })
+  s26 s14 (∨ᵖ_elim {0, 0} s29 s30 (Coeffs-IsZero List-nil-con) (Coeffs-IsZero (List-cons-con s1 List-nil-con))
+  (λ x. record { out = x }) (λ x. record { out = x }) (of_decide-eq_true (Orᵖ s29 s30) (inst_decidable_or {p = s29}
+  {q = s30} ⦃dp = List-decidable_b_all {0} {α = ℤ} ⦃cα = ℤ_coded⦄ (λ x. Eqᵖ {0} ℤ x s2) ⦃i1 = λ x. Int-inst_decidable_eq
+  x s2⦄ List-nil-con⦄ ⦃dq = List-decidable_b_all {0} {α = ℤ} ⦃cα = ℤ_coded⦄ (λ x. Eqᵖ {0} ℤ
+  x s2) ⦃i1 = λ x. Int-inst_decidable_eq x s2⦄ (List-cons-con s1 List-nil-con)⦄) (λ _. true))) i)) (λ i. Int-mul
+  s28 (s22 (LinearCombo-eval (LinearCombo-coordinate 0) s14) s10 (LinearCombo-coordinate-eval_0 s10 s13) i))) in
+  let s32 : ℤ = Int-add s11 s1 in
+  let s33 : ℤ = Int-sub s21 s32 in
+  let s34 : LinearCombo = record { const = s1; coeffs = s17 } in
+  λ a. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s3 (≡ᵖ_elim {0} Bool Bool-coded s4 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s4 true) (inst_decidable_eq_bool s4 true) (λ _. true))) s8 s14 (Constraint-combine-sat' s15 (record {
+  lower_bound = Option-some-con s1; upper_bound = Option-none-con }) s8 s14 (tidy-sat s15 s16 s14 (Constraint-add_equality_sat
+  s2 s16 s14 (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s20 (Int-sub-eq-zero_of_eq s11 s21 (λ i1. s9 (a i1)) i)) (s22
+  s23 s20 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s23 (LinearCombo-sub-eval s18 s19 s14 i)) (λ i. Int-sub (s22 s24
+  s11 s25 i) (s31 i))))))) (Constraint-add_inequality_sat s7 s8 s14 (record { out = (le_of_le_of_eq {0} {α = ℤ}
+  {a = s2} {b = s33} {c = LinearCombo-eval (LinearCombo-sub s19 s34) s14} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le
+  s21 s32 (Int-add-one-le_of_lt s11 s21 (Int-of_nat-lt_of_lt m.elapsed (Nat-mul 5 m.hour) h))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s33 (LinearCombo-sub-eval s19 s34 s14 i)) (λ i. Int-sub (s31 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ}
+  s32 (LinearCombo-add-eval s18 (record { const = s1; coeffs = List-nil-con }) s14 i1)) (λ i1. Int-add (s22 s24
+  s11 s25 i1) s1)) i)))).out }))))
+
+pub split_agreements : (m : Moment) → (◌≡◌ {0} {A = Action} (action Rule-split_by_food-con Food-ordinary-con
+    m) (action Rule-four-con Food-ordinary-con m)) × ◌≡◌ {0} {A = Action} (action Rule-split_by_food-con
+    Food-terumah-con m) (action Rule-five-con Food-terumah-con m)
+split_agreements m = (λ _. action Rule-split_by_food-con Food-ordinary-con m, λ _. action Rule-split_by_food-con
+  Food-terumah-con m)
+
+abbrev pub second_removal : (u : ℕ) (h : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ 0 u) → Moment
+second_removal u h = record { hour = u; elapsed = Nat-mul 5 u; positive = h; in_range = Nat-le_refl (Nat-mul 5 u) }
+
+pub burning_iff-proof_1_2 : (m : Moment) (this : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ m.elapsed (Nat-mul
+    5 m.hour)) (h : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ m.elapsed (Nat-mul 5 m.hour) → ⊥) → (◌≡◌ {0}
+    {A = ℕ} m.elapsed (Nat-mul 5 m.hour) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+burning_iff-proof_1_2 m this h =
+  let s1 : ℕ = Nat-mul 5 m.hour in
+  let s2 = ℤ.of_nat 1 in
+  let s3 = ℤ.of_nat 0 in
+  let s4 : Constraint = record { lower_bound = Option-some-con s2; upper_bound = Option-some-con s3 } in
+  let s5 : Bool = Constraint-is_impossible s4 in
+  let s6 = List {0} ℤ in
+  let s7 : s6 = List-cons-con s3 (List-cons-con s3 List-nil-con) in
+  let s8 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s9 : ℤ = s8 m.hour in
+  let s10 : ℤ = s8 m.elapsed in
+  let s11 : s6 = List-cons-con s10 List-nil-con in
+  let s12 : s6 = Coeffs-of_list (List-cons-con s9 s11) in
+  let s13 = Constraint-not_sat'_of_is_impossible s4 (≡ᵖ_elim {0} Bool Bool-coded s5 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s5 true) (inst_decidable_eq_bool s5 true) (λ _. true))) s7 s12 in
+  let s14 : Constraint = record { lower_bound = Option-some-con s2; upper_bound = Option-none-con } in
+  let s15 = tidy-sat s14 s7 s12 in
+  let s16 : Constraint = record { lower_bound = Option-some-con s3; upper_bound = Option-some-con s3 } in
+  let s17 : ℤ = Int-neg s2 in
+  let s18 = ℤ.of_nat 5 in
+  let s19 : s6 = List-cons-con s18 (List-cons-con s17 List-nil-con) in
+  let s20 : Constraint = record { lower_bound = Option-some-con s3; upper_bound = Option-none-con } in
+  let s21 : s6 = List-cons-con (Int-neg s18) (List-cons-con s2 List-nil-con) in
+  let s22 = λ (x : ℤ) (x1 : s6) (y : s6). Constraint-add_inequality_sat x x1 y in
+  let s23 : ℤ = s8 s1 in
+  let s24 : ℤ = Int-sub s10 s23 in
+  let s25 : s6 = List-cons-con s3 (List-cons-con s2 List-nil-con) in
+  let s26 : LinearCombo = record { const = s3; coeffs = s25 } in
+  let s27 : LinearCombo = record { const = s3; coeffs = List-cons-con s18 List-nil-con } in
+  let s28 = λ (x : ℤ) (b : ℤ). Int-sub_nonneg_of_le x b in
+  let s29 = Eq-symm {0} {α = ℤ} {a = LinearCombo-eval (LinearCombo-coordinate 1) s12} {b = s10} in
+  let s30 = LinearCombo-coordinate-eval_1 s9 s10 List-nil-con in
+  let s31 : LinearCombo = record { const = s3; coeffs = List-cons-con s2 List-nil-con } in
+  let s32 : ℤ = LinearCombo-eval (LinearCombo-mul (record { const = s18; coeffs = List-nil-con }) s31) s12 in
+  let s33 : ℤ = s8 5 in
+  let s34 : Ω = Coeffs-IsZeroᵖ List-nil-con in
+  let s35 : Ω = Coeffs-IsZeroᵖ (List-cons-con s2 List-nil-con) in
+  let s36 : ◌≡◌ {0} {A = ℤ} s23 s32 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-mul 5 m.hour i)
+  s32) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-mul s33 s9) (LinearCombo-mul-eval (record { const = s18; coeffs = List-nil-con })
+  s31 s12 (∨ᵖ_elim {0, 0} s34 s35 (Coeffs-IsZero List-nil-con) (Coeffs-IsZero (List-cons-con s2 List-nil-con))
+  (λ x. record { out = x }) (λ x. record { out = x }) (of_decide-eq_true (Orᵖ s34 s35) (inst_decidable_or {p = s34}
+  {q = s35} ⦃dp = List-decidable_b_all {0} {α = ℤ} ⦃cα = ℤ_coded⦄ (λ x. Eqᵖ {0} ℤ x s3) ⦃i1 = λ x. Int-inst_decidable_eq
+  x s3⦄ List-nil-con⦄ ⦃dq = List-decidable_b_all {0} {α = ℤ} ⦃cα = ℤ_coded⦄ (λ x. Eqᵖ {0} ℤ
+  x s3) ⦃i1 = λ x. Int-inst_decidable_eq x s3⦄ (List-cons-con s2 List-nil-con)⦄) (λ _. true))) i)) (λ i. Int-mul
+  s33 (Eq-symm {0} {α = ℤ} {a = LinearCombo-eval (LinearCombo-coordinate 0) s12} {b = s9} (LinearCombo-coordinate-eval_0
+  s9 s11) i))) in
+  let s37 : ℤ = Int-sub s23 s10 in
+  let s38 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s16 s19 s12) true = Constraint-combine-sat' (record { lower_bound = Option-none-con;
+  upper_bound = Option-some-con s3 }) s20 s19 s12 (tidy-sat s20 s21 s12 (s22 s3 s21 s12 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s3} {b = s24} {c = LinearCombo-eval (LinearCombo-sub s26 s27) s12} ⦃i = Int-inst_le_int⦄ (s28
+  s10 s23 (Int-of_nat-le_of_le s1 m.elapsed (Nat-le_of_not_lt m.elapsed s1 h))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ}
+  s24 (LinearCombo-sub-eval s26 s27 s12 i)) (λ i. Int-sub (s29 s30 i) (s36 i)))).out }))) (s22 s3 s19 s12 (record {
+  out = (le_of_le_of_eq {0} {α = ℤ} {a = s3} {b = s37} {c = LinearCombo-eval (LinearCombo-sub s27 s26) s12} ⦃i = Int-inst_le_int⦄
+  (s28 s23 s10 (Int-of_nat-le_of_le m.elapsed s1 this)) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s37 (LinearCombo-sub-eval
+  s27 s26 s12 i)) (λ i. Int-sub (s36 i) (s29 s30 i)))).out })) in
+  let s39 : ℤ = Int-add s10 s2 in
+  let s40 : ℤ = Int-sub s23 s39 in
+  let s41 : LinearCombo = record { const = s2; coeffs = s25 } in
+  let s42 : ℤ = Int-add s23 s2 in
+  let s43 : ℤ = Int-sub s10 s42 in
+  let s44 : LinearCombo = record { const = s2; coeffs = List-cons-con s18 List-nil-con } in
+  λ a. or_rec {0, 0, 0} (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ m.elapsed s1) (◌>◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+  m.elapsed s1) (El Falseᵖ) (λ x _ _. x) (Nat-lt_or_gt_of_ne m.elapsed s1 a) (λ h₁. ⊥ᵖ_intro (s13 (s15
+  (combo-sat' s16 s14 s17 s19 s2 s19 s12 s38 (s22 s17 s19 s12 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s3}
+  {b = s40} {c = LinearCombo-eval (LinearCombo-sub s27 s41) s12} ⦃i = Int-inst_le_int⦄ (s28 s23 s39 (Int-add-one-le_of_lt
+  s10 s23 (Int-of_nat-lt_of_lt m.elapsed s1 h₁))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s40 (LinearCombo-sub-eval
+  s27 s41 s12 i)) (λ i. Int-sub (s36 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s39 (LinearCombo-add-eval s26 (record {
+  const = s2; coeffs = List-nil-con }) s12 i1)) (λ i1. Int-add (s29 s30 i1) s2)) i)))).out })))))) (λ h₂. ⊥ᵖ_intro
+  (s13 (s15 (combo-sat' s16 s14 s2 s19 s2 s21 s12 s38 (s22 s17 s21 s12 (record { out = (le_of_le_of_eq {0} {α = ℤ}
+  {a = s3} {b = s43} {c = LinearCombo-eval (LinearCombo-sub s26 s44) s12} ⦃i = Int-inst_le_int⦄ (s28 s10 s42
+  (Int-add-one-le_of_lt s23 s10 (Int-of_nat-lt_of_lt s1 m.elapsed (record { out = h₂.out })))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s43 (LinearCombo-sub-eval s26 s44 s12 i)) (λ i. Int-sub (s29 s30 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ}
+  s42 (LinearCombo-add-eval s27 (record { const = s2; coeffs = List-nil-con }) s12 i1)) (λ i1. Int-add (s36 i1)
+  s2)) i)))).out }))))))
+
+pub burning_iff : (r : Talmud-Pesachim-Rule) (f : Talmud-Pesachim-Food) (m : Moment) → ◌↔◌ {0, 0} (◌≡◌ {0}
+    {A = Action} (action r f m) Action-begin_burning-con) (◌≡◌ {0} {A = ℕ} m.elapsed (Nat-mul 5 m.hour))
+burning_iff r f m =
+  let s1 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s2 : ℕ = Nat-mul 5 m.hour in
+  let s3 = ◌≡◌ {0} {A = ℕ} m.elapsed s2 in
+  let s4 : Ω = (inst_lt_nat).lt m.elapsed s2 in
+  let s5 : Decidable s4 = Nat-dec_lt m.elapsed s2 in
+  let s6 : ℕ = Nat-mul (hours r f) m.hour in
+  let s7 : Ω = (inst_lt_nat).lt m.elapsed s6 in
+  let s8 : Decidable s7 = Nat-dec_lt m.elapsed s6 in
+  let s9 : Action = ite {0} {α = Action} s7 ⦃h = s8⦄ Action-may_eat-con Action-wait-con in
+  let s10 : Ω = Eqᵖ {0} Action Action-may_eat-con Action-begin_burning-con in
+  let s11 : Ω = Eqᵖ {0} ℕ m.elapsed s2 in
+  let s12 : Ω = Eqᵖ {0} Action Action-wait-con Action-begin_burning-con in
+  let s13 : Ω = Eqᵖ {0} Action Action-begin_burning-con Action-begin_burning-con in
+  by_cases {0, 0} (s1 m.elapsed s2) (λ x _ _. x) (◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} (action r f m) Action-begin_burning-con)
+  s3) (λ h.
+  let s14 : El (Iffᵖ Falseᵖ s11) = coe 1 0 (i. El (false_iff s11 i)) (∀ᵖ_intro {0} (El s11) (λ _. Falseᵖ)
+  (λ a. burning_iff-proof_1_1 r f m h (≡ᵖ_elim {0} ℕ ℕ_coded m.elapsed s2 a))) in
+  let s15 = coe 1 0 (i. El (Iffᵖ (eq_false {p = s10} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Action}
+  Action-ctor_idx {a = Action-may_eat-con} {b = Action-begin_burning-con} (≡ᵖ_elim {0} Action Action-coded Action-may_eat-con
+  Action-begin_burning-con h1))) i) s11)) s14 in
+  let s16 = coe 1 0 (i. El (Iffᵖ (eq_false {p = s12} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Action}
+  Action-ctor_idx {a = Action-wait-con} {b = Action-begin_burning-con} (≡ᵖ_elim {0} Action Action-coded Action-wait-con
+  Action-begin_burning-con h1))) i) s11)) s14 in
+  coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} (ite-eq_left {0} s4 s5 h.out Action Action-coded s9 Action-begin_burning-con
+  i) Action-begin_burning-con) s3) (by_cases {0, 0} (s1 m.elapsed s6) (λ x _ _. x) (◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Action} s9 Action-begin_burning-con) s3) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action}
+  (ite-eq_left {0} s7 s8 h1.out Action Action-coded Action-may_eat-con Action-wait-con i) Action-begin_burning-con)
+  s3) (λ x. ≡ᵖ_elim {0} ℕ ℕ_coded m.elapsed s2 (↔ᵖ_mp s10 s11 s15 (≡ᵖ_intro {0} Action Action-may_eat-con
+  Action-begin_burning-con x)), λ x. ≡ᵖ_elim {0} Action Action-coded Action-may_eat-con Action-begin_burning-con
+  (↔ᵖ_mpr s10 s11 s15 (≡ᵖ_intro {0} ℕ m.elapsed s2 x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Action} (ite-eq_right {0} s7 s8 (λ x. h1 (record { out = x })) Action Action-coded Action-may_eat-con Action-wait-con
+  i) Action-begin_burning-con) s3) (λ x. ≡ᵖ_elim {0} ℕ ℕ_coded m.elapsed s2 (↔ᵖ_mp s12 s11 s16 (≡ᵖ_intro {0}
+  Action Action-wait-con Action-begin_burning-con x)), λ x. ≡ᵖ_elim {0} Action Action-coded Action-wait-con
+  Action-begin_burning-con (↔ᵖ_mpr s12 s11 s16 (≡ᵖ_intro {0} ℕ m.elapsed s2 x)))))) (λ h.
+  let s14 = coe 1 0 (i. El (Iffᵖ (eq_self {0} {α = Action} Action-begin_burning-con i) s11)) (coe 1 0 (i. El
+  (true_iff s11 i)) (≡ᵖ_intro {0} ℕ m.elapsed s2 (by_contra {0} s3 (path-prop {0} ℕ ℕ_coded m.elapsed
+  s2) (λ a. ⊥ᵖ_elim (burning_iff-proof_1_2 m m.in_range h a))))) in
+  coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Action} (ite-eq_right {0} s4 s5 (λ x. h (record { out = x }))
+  Action Action-coded s9 Action-begin_burning-con i) Action-begin_burning-con) s3) (λ x. ≡ᵖ_elim {0} ℕ ℕ_coded
+  m.elapsed s2 (↔ᵖ_mp s13 s11 s14 (≡ᵖ_intro {0} Action Action-begin_burning-con Action-begin_burning-con
+  x)), λ x. ≡ᵖ_elim {0} Action Action-coded Action-begin_burning-con Action-begin_burning-con (↔ᵖ_mpr s13
+  s11 s14 (≡ᵖ_intro {0} ℕ m.elapsed s2 x))))
+
+pub first_removal-proof_1 : (u : ℕ) (h : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ 0 u) (a : ◌≤◌ {0}
+    {α = ℕ} ⦃i = inst_le_nat⦄ (Nat-mul 4 u) (Nat-mul 5 u) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+first_removal-proof_1 u h a =
+  let s1 = ℤ.of_nat 1 in
+  let s2 : ℤ = Int-neg s1 in
+  let s3 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s2 } in
+  let s4 : Bool = Constraint-is_impossible s3 in
+  let s5 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s6 : ℤ = s5 u in
+  let s7 : List {0} ℤ = Coeffs-of_list (List-cons-con s6 List-nil-con) in
+  let s8 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-none-con } in
+  let s9 = ℤ.of_nat 0 in
+  let s10 : ℕ = Nat-mul 4 u in
+  let s11 : ℤ = s5 s10 in
+  let s12 : ℕ = Nat-mul 5 u in
+  let s13 : ℤ = s5 s12 in
+  let s14 : ℤ = Int-add s13 s1 in
+  let s15 : ℤ = Int-sub s11 s14 in
+  let s16 = ℤ.of_nat 4 in
+  let s17 : LinearCombo = record { const = s9; coeffs = List-cons-con s16 List-nil-con } in
+  let s18 = ℤ.of_nat 5 in
+  let s19 : LinearCombo = record { const = s1; coeffs = List-cons-con s18 List-nil-con } in
+  let s20 : LinearCombo = record { const = s9; coeffs = List-cons-con s1 List-nil-con } in
+  let s21 = Coeffs-IsZero List-nil-con in
+  let s22 = Coeffs-IsZero (List-cons-con s1 List-nil-con) in
+  let s23 : Ω = Coeffs-IsZeroᵖ List-nil-con in
+  let s24 : Ω = Coeffs-IsZeroᵖ (List-cons-con s1 List-nil-con) in
+  let s25 : ◌∨₁◌ {0, 0} s21 s22 = ∨ᵖ_elim {0, 0} s23 s24 s21 s22 (λ x. record { out = x }) (λ x. record {
+  out = x }) (of_decide-eq_true (Orᵖ s23 s24) (inst_decidable_or {p = s23} {q = s24} ⦃dp = List-decidable_b_all {0}
+  {α = ℤ} ⦃cα = ℤ_coded⦄ (λ x. Eqᵖ {0} ℤ x s9) ⦃i1 = λ x. Int-inst_decidable_eq x s9⦄ List-nil-con⦄
+  ⦃dq = List-decidable_b_all {0} {α = ℤ} ⦃cα = ℤ_coded⦄ (λ x. Eqᵖ {0} ℤ x s9) ⦃i1 = λ x. Int-inst_decidable_eq
+  x s9⦄ (List-cons-con s1 List-nil-con)⦄) (λ _. true)) in
+  let s26 = Eq-symm {0} {α = ℤ} {a = LinearCombo-eval (LinearCombo-coordinate 0) s7} {b = s6} in
+  let s27 = LinearCombo-coordinate-eval_0 s6 List-nil-con in
+  let s28 : ℤ = s5 5 in
+  let s29 : ℤ = Int-add closed-38a1e5978333 s1 in
+  let s30 : ℤ = Int-sub s6 s29 in
+  ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s3 (≡ᵖ_elim {0} Bool Bool-coded s4 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s4 true) (inst_decidable_eq_bool s4 true) (λ _. true))) (List-cons-con s1 List-nil-con) s7 (Constraint-combine-sat'
+  (record { lower_bound = Option-none-con; upper_bound = Option-some-con s2 }) s8 (List-cons-con s1 List-nil-con)
+  s7 (tidy-sat s8 (List-cons-con s2 List-nil-con) s7 (Constraint-add_inequality_sat s2 (List-cons-con s2 List-nil-con)
+  s7 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s9} {b = s15} {c = LinearCombo-eval (LinearCombo-sub s17
+  s19) s7} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le s11 s14 (Int-add-one-le_of_lt s13 s11 (Int-of_nat-lt_of_lt
+  s12 s10 (Nat-lt_of_not_le s10 s12 a)))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s15 (LinearCombo-sub-eval s17 s19
+  s7 i)) (λ i. Int-sub ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-mul 4 u i1) (LinearCombo-eval (LinearCombo-mul
+  (record { const = s16; coeffs = List-nil-con }) s20) s7)) (coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-mul closed-d03791024182
+  s6) (LinearCombo-mul-eval (record { const = s16; coeffs = List-nil-con }) s20 s7 s25 i1)) (λ i1. Int-mul closed-d03791024182
+  (s26 s27 i1)))) i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s14 (LinearCombo-add-eval (record { const = s9; coeffs = List-cons-con
+  s18 List-nil-con }) (record { const = s1; coeffs = List-nil-con }) s7 i1)) (λ i1. Int-add ((coe 1 0 (i2. ◌≡◌ {0}
+  {A = ℤ} (Int-nat_cast-mul 5 u i2) (LinearCombo-eval (LinearCombo-mul (record { const = s18; coeffs = List-nil-con })
+  s20) s7)) (coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-mul s28 s6) (LinearCombo-mul-eval (record { const = s18;
+  coeffs = List-nil-con }) s20 s7 s25 i2)) (λ i2. Int-mul s28 (s26 s27 i2)))) i1) s1)) i)))).out }))) (Constraint-add_inequality_sat
+  s2 (List-cons-con s1 List-nil-con) s7 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s9} {b = s30} {c = LinearCombo-eval
+  (LinearCombo-sub s20 (record { const = s1; coeffs = List-nil-con })) s7} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le
+  s6 s29 (Int-add-one-le_of_lt closed-38a1e5978333 s6 (Int-of_nat-lt_of_lt 0 u h))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ}
+  s30 (LinearCombo-sub-eval s20 (record { const = s1; coeffs = List-nil-con }) s7 i)) (λ i. Int-sub (s26 s27 i)
+  s29))).out }))))
+
+abbrev pub first_removal : (u : ℕ) (h : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ 0 u) → Moment
+first_removal u h = record { hour = u; elapsed = Nat-mul 4 u; positive = h; in_range = by_contra {0} (◌≤◌ {0}
+  {α = ℕ} ⦃i = inst_le_nat⦄ (Nat-mul 4 u) (Nat-mul 5 u)) (λ x _ _. x) (λ a. ⊥ᵖ_elim (first_removal-proof_1
+  u h a)) }
+
+pub removal_boundaries : (u : ℕ) (h : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ 0 u) → (◌≡◌ {0} {A = Loaves}
+    (display (first_removal u h)) Loaves-one-con) × ◌≡◌ {0} {A = Loaves} (display (second_removal u h)) Loaves-none-con
+removal_boundaries u h =
+  let s1 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s2 : Moment = first_removal u h in
+  let s3 : ℕ = s2.elapsed in
+  let s4 : ℕ = s2.hour in
+  let s5 : ℕ = Nat-mul 4 s4 in
+  let s6 : ℕ → ℕ → Ω = (inst_lt_nat).lt in
+  let s7 : Ω = s6 s3 s5 in
+  let s8 : Decidable s7 = Nat-dec_lt s3 s5 in
+  let s9 : ℕ = Nat-mul 5 s4 in
+  let s10 : Ω = s6 s3 s9 in
+  let s11 : Decidable s10 = Nat-dec_lt s3 s9 in
+  let s12 : Loaves = ite {0} {α = Loaves} s10 ⦃h = s11⦄ Loaves-one-con Loaves-none-con in
+  let s13 : Moment = second_removal u h in
+  let s14 : ℕ = s13.elapsed in
+  let s15 : ℕ = s13.hour in
+  let s16 : ℕ = Nat-mul 4 s15 in
+  let s17 : Ω = s6 s14 s16 in
+  let s18 : Decidable s17 = Nat-dec_lt s14 s16 in
+  let s19 : ℕ = Nat-mul 5 s15 in
+  let s20 : Ω = s6 s14 s19 in
+  let s21 : Decidable s20 = Nat-dec_lt s14 s19 in
+  let s22 : Loaves = ite {0} {α = Loaves} s20 ⦃h = s21⦄ Loaves-one-con Loaves-none-con in
+  (by_cases {0, 0} (s1 s3 s5) (λ x _ _. x) (◌≡◌ {0} {A = Loaves} (display s2) Loaves-one-con) (λ h1. coe 1 0 (i. ◌≡◌ {0}
+  {A = Loaves} (ite-eq_left {0} s7 s8 h1.out Loaves Loaves-coded Loaves-two-con s12 i) Loaves-one-con) (void {0}
+  (◌≡◌ {0} {A = Loaves} Loaves-two-con Loaves-one-con) (⊥ᵖ_elim (coe 0 1 (i. El (Nat-lt_irrefl-simp_1
+  (Nat-mul 4 u) i)) h1.out)))) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Loaves} (ite-eq_right {0} s7 s8 (λ x. h1
+  (record { out = x })) Loaves Loaves-coded Loaves-two-con s12 i) Loaves-one-con) (by_cases {0, 0} (s1 s3 s9) (λ x _ _. x)
+  (◌≡◌ {0} {A = Loaves} s12 Loaves-one-con) (λ h2. ite-eq_left {0} s10 s11 h2.out Loaves Loaves-coded Loaves-one-con
+  Loaves-none-con) (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = Loaves} (ite-eq_right {0} s10 s11 (λ x. h2 (record {
+  out = x })) Loaves Loaves-coded Loaves-one-con Loaves-none-con i) Loaves-one-con) (void {0} (◌≡◌ {0} {A = Loaves}
+  Loaves-none-con Loaves-one-con) (⊥ᵖ_elim (coe 0 1 (i. El (not_true_eq_false i)) (∀ᵖ_intro {0} (El Trueᵖ)
+  (λ _. Falseᵖ) (λ x. ⊥ᵖ_intro (h2 (record { out = coe 1 0 (i. El (Nat-mul-lt-mul_right-simp_1 u 4 5 h i))
+  (coe 1 0 (i. El (Nat-lt-add-one-simp_1 4 i)) x) })))))))))), by_cases {0, 0} (s1 s14 s16) (λ x _ _. x) (◌≡◌ {0}
+  {A = Loaves} (display s13) Loaves-none-con) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Loaves} (ite-eq_left {0} s17
+  s18 h1.out Loaves Loaves-coded Loaves-two-con s22 i) Loaves-none-con) (void {0} (◌≡◌ {0} {A = Loaves} Loaves-two-con
+  Loaves-none-con) (⊥ᵖ_elim (coe 0 1 (i. El (eq_false_of_decide (s6 5 4) (Nat-dec_lt 5 4) (λ _. false) i))
+  (coe 0 1 (i. El (Nat-mul-lt-mul_right-simp_1 u 5 4 h i)) h1.out))))) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Loaves}
+  (ite-eq_right {0} s17 s18 (λ x. h1 (record { out = x })) Loaves Loaves-coded Loaves-two-con s22 i) Loaves-none-con)
+  (by_cases {0, 0} (s1 s14 s19) (λ x _ _. x) (◌≡◌ {0} {A = Loaves} s22 Loaves-none-con) (λ h2. coe 1 0 (i. ◌≡◌ {0}
+  {A = Loaves} (ite-eq_left {0} s20 s21 h2.out Loaves Loaves-coded Loaves-one-con Loaves-none-con i) Loaves-none-con)
+  (void {0} (◌≡◌ {0} {A = Loaves} Loaves-one-con Loaves-none-con) (⊥ᵖ_elim (coe 0 1 (i. El (Nat-lt_irrefl-simp_1
+  (Nat-mul 5 u) i)) h2.out)))) (λ h2 i. ite-eq_right {0} s20 s21 (λ x. h2 (record { out = x })) Loaves Loaves-coded
+  Loaves-one-con Loaves-none-con i))))

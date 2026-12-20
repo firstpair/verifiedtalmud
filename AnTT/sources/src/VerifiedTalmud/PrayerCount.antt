@@ -1,0 +1,354 @@
+from ml.Base.Cases use ex_rec
+from ml.Base.Data use Bool, false, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl, propext
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∨ᵖ_right
+from ml.Init.Data.Nat.Basic use Nat-succ-ne_self-simp_1
+from ml.Init.Prelude use Bool-and, Bool-not, Decidable, inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, eq_false_of_decide, false_and, false_iff, false_or, iff_self, not_and_self-simp_1, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and
+from ml.VerifiedTalmud.Catalog use rabbi_hillel_b_rabbi_shmuel_b_nahmani, rabbi_yehoshua_b_levi, rav_yosef_b_chiyya
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Scheme : Type 0 where
+  Scheme-psalm-con : Scheme
+  Scheme-shema-con : Scheme
+  Scheme-spine-con : Scheme
+
+pub data Addition : Type 0 where
+  Addition-glory-con : Addition
+  Addition-one-con : Addition
+  Addition-small-con : Addition
+
+abbrev pub Addition-vcode : Addition → V⁰ {0}
+Addition-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Addition-glory-con ↦ ind_tag {0} 0 (ind_nil {0}) | Addition-one-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Addition-small-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Addition-vinj : (x : Addition) → (x1 : Addition) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Addition-vcode
+    x) (Addition-vcode x1)) → Id {0} Addition x x1
+Addition-vinj = λ x. elim x as (λ x1. (x2 : Addition) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Addition-vcode
+  x1) (Addition-vcode x2)) → Id {0} Addition x1 x2) [ Addition-glory-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Addition-vcode Addition-glory-con) (Addition-vcode x2)) → Id {0} Addition Addition-glory-con
+  x2) [ Addition-glory-con ↦ λ _. same_refl {0} Addition Addition-glory-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | Addition-one-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Addition-vcode
+  Addition-one-con) (Addition-vcode x2)) → Id {0} Addition Addition-one-con x2) [ Addition-one-con ↦ λ _. same_refl {0}
+  Addition Addition-one-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Addition-small-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Addition-vcode Addition-small-con) (Addition-vcode x2)) → Id {0}
+  Addition Addition-small-con x2) [ Addition-small-con ↦ λ _. same_refl {0} Addition Addition-small-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Addition-coded : Coded {0} Addition
+Addition-coded = record { code = Addition-vcode; inj = Addition-vinj }
+
+abbrev pub Scheme-cases_on {ℓu} : {motive : Scheme → Type ℓu} (t : Scheme) (psalm : motive Scheme-psalm-con)
+    (shema : motive Scheme-shema-con) (spine : motive Scheme-spine-con) → motive t
+Scheme-cases_on {motive} t psalm shema spine = elim t as (λ t1. motive t1) [ Scheme-psalm-con ↦ psalm | Scheme-shema-con ↦ shema
+  | Scheme-spine-con ↦ spine ]
+
+abbrev pub extra : (a : Scheme) → Addition
+extra a = elim a as (λ _. Addition) [ Scheme-psalm-con ↦ Addition-glory-con | Scheme-shema-con ↦ Addition-one-con
+  | Scheme-spine-con ↦ Addition-small-con ]
+
+abbrev pub Coveredᵖ : (s : Scheme) (counted : Addition → Ω) (n : ℕ) → Ω
+Coveredᵖ s counted n = Orᵖ (Andᵖ (Eqᵖ {0} ℕ n 18) (Notᵖ (counted (extra s)))) (Andᵖ (Eqᵖ {0} ℕ
+  n 19) (counted (extra s)))
+
+pub record Covered (s : Scheme) (counted : Addition → Ω) (n : ℕ) : Type 0 where
+  pub out : El (Coveredᵖ s counted n)
+
+pub uniquely_needed : (s : Scheme) (c : Addition → Ω) → ◌↔◌ {0, 0} (Covered s c 19) (El (c (extra s)))
+uniquely_needed s c =
+  let s2 : Ω = c (extra s) in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ (Eqᵖ {0} ℕ 19 18) s3 in
+  let s5 : Ω = Andᵖ (Eqᵖ {0} ℕ 19 19) s2 in
+  let s6 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s4 s5) (false_or s2 i1)) (λ i1. Orᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s4 (false_and s3 i2)) (λ i2. Andᵖ (Nat-succ-ne_self-simp_1 18 i2) s3))
+  i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s5 (true_and s2 i2)) (λ i2. Andᵖ (eq_self {0} {α = ℕ} 19 i2) s2))
+  i1))) i) s2)) (coe 1 0 (i. El (iff_self s2 i)) ⊤ᵖ_intro) in
+  (λ x. ↔ᵖ_mp (Coveredᵖ s c 19) s2 s6 x.out, λ x. record { out = ↔ᵖ_mpr (Coveredᵖ s c 19) s2 s6 x })
+
+abbrev pub all_extensions-simp_1_1 : (s : Scheme) → (c : Addition → Ω) → ◌≡◌ {0} {A = Ω} (Coveredᵖ
+    s c 19) (c (extra s))
+all_extensions-simp_1_1 = λ s. λ c. propext {a = Coveredᵖ s c 19} {b = c (extra s)} (λ x. (uniquely_needed
+  s c).0 (record { out = x }), λ x. ((uniquely_needed s c).1 x).out)
+
+abbrev pub author : (a : Scheme) → Person
+author a = elim a as (λ _. Person) [ Scheme-psalm-con ↦ rabbi_hillel_b_rabbi_shmuel_b_nahmani | Scheme-shema-con ↦ rav_yosef_b_chiyya
+  | Scheme-spine-con ↦ rabbi_yehoshua_b_levi ]
+
+pub count_not_enough : ∥◌∥₁ {0} ((f : ℕ → Person) × ((s : Scheme) → (c : Addition → Ω) → (n : ℕ) →
+    Covered s c n → ◌≡◌ {0} {A = Person} (f n) (author s))) → ⊥
+count_not_enough =
+  let s1 : Person = author Scheme-psalm-con in
+  let s2 : Person = author Scheme-shema-con in
+  let s3 : Ω = Eqᵖ {0} Person s1 s2 in
+  let s4 : Decidable s3 = inst_decidable_eq_person s1 s2 in
+  let s5 = ∨ᵖ_right (Andᵖ (Eqᵖ {0} ℕ 19 18) (Notᵖ Trueᵖ)) (Andᵖ (Eqᵖ {0} ℕ 19 19) Trueᵖ) (∧ᵖ_intro
+  (Eqᵖ {0} ℕ 19 19) Trueᵖ (≡ᵖ_intro {0} ℕ 19 19 (λ _. 19)) ⊤ᵖ_intro) in
+  λ a. ex_rec {0, 0, 0} (ℕ → Person) (λ f. (s : Scheme) → (c : Addition → Ω) → (n : ℕ) → Covered
+  s c n → ◌≡◌ {0} {A = Person} (f n) (author s)) ⊥ (λ x _ _. x) a (λ f h. ⊥ᵖ_elim (∀ᵖ_elim {0}
+  (El s3) (λ _. Falseᵖ) (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} s1 s2) (inst_decidable_not {p = s3}
+  ⦃dp = s4⦄) (Eq-refl {0} {α = Bool} (Bool-not s4.decide))) (coe 0 1 (i. El (Eqᵖ {0} Person s1 (h Scheme-shema-con
+  (λ _. Trueᵖ) 19 (record { out = s5 }) i))) (≡ᵖ_intro {0} Person s1 (f 19) (Eq-symm {0} {α = Person} {a = f
+  19} {b = s1} (h Scheme-psalm-con (λ _. Trueᵖ) 19 (record { out = s5 })))))))
+
+abbrev pub Addition-cases_on {ℓu} : {motive : Addition → Type ℓu} (t : Addition) (glory : motive Addition-glory-con)
+    (one : motive Addition-one-con) (small : motive Addition-small-con) → motive t
+Addition-cases_on {motive} t glory one small = elim t as (λ t1. motive t1) [ Addition-glory-con ↦ glory | Addition-one-con ↦ one
+  | Addition-small-con ↦ small ]
+
+pub all_extensions : (c : Addition → Ω) → ◌↔◌ {0, 0} ((s : Scheme) → Covered s c 19) ((a : Addition) →
+    El (c a))
+all_extensions c =
+  let s1 : Ω = Allᵖ {0} Scheme (λ s. Coveredᵖ s c 19) in
+  let s2 : Ω = Allᵖ {0} Addition c in
+  let s3 = coe 1 0 (i. El (Iffᵖ (Allᵖ {0} Scheme (λ s. all_extensions-simp_1_1 s c i)) s2)) (↔ᵖ_intro (Allᵖ {0}
+  Scheme (λ s. c (extra s))) s2 (λ h. ∀ᵖ_intro {0} Addition c (λ a. Addition-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Addition} a t → El (c a)} a (λ h1. coe 1 0 (i. El (c (h1 i))) (∀ᵖ_elim {0} Scheme (λ s. c (extra
+  s)) h Scheme-psalm-con)) (λ h1. coe 1 0 (i. El (c (h1 i))) (∀ᵖ_elim {0} Scheme (λ s. c (extra s)) h Scheme-shema-con))
+  (λ h1. coe 1 0 (i. El (c (h1 i))) (∀ᵖ_elim {0} Scheme (λ s. c (extra s)) h Scheme-spine-con)) (λ _. a)))
+  (λ h. ∀ᵖ_intro {0} Scheme (λ s. c (extra s)) (λ s. ∀ᵖ_elim {0} Addition c h (extra s)))) in
+  (λ x. ∀ᵖ_elim {0} Addition c (↔ᵖ_mp s1 s2 s3 (∀ᵖ_intro {0} Scheme (λ s. Coveredᵖ s c 19) (λ s. (x
+  s).out))), λ x s. record { out = ∀ᵖ_elim {0} Scheme (λ s4. Coveredᵖ s4 c 19) (↔ᵖ_mpr s1 s2 s3 (∀ᵖ_intro {0}
+  Addition c x)) s })
+
+abbrev pub Addition-ctor_idx : (x : Addition) → ℕ
+Addition-ctor_idx x = elim x as (λ _. ℕ) [ Addition-glory-con ↦ 0 | Addition-one-con ↦ 1 | Addition-small-con ↦ 2 ]
+
+pub unmodified : (c : Addition → Ω) (s : Scheme) → ((Covered s c 18) × Covered s c 19) → ⊥
+unmodified c s =
+  let s2 : Ω = c (extra s) in
+  let s3 : Ω = Notᵖ s2 in
+  λ x. ⊥ᵖ_elim (coe 0 1 (i. El (not_and_self-simp_1 s2 i)) (∧ᵖ_intro s3 s2 (coe 0 1 (i. El (or_false s3
+  i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} ℕ 18 18) s3) (true_and s3
+  i1)) (λ i1. Andᵖ (eq_self {0} {α = ℕ} 18 i1) s3)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0}
+  ℕ 18 19) s2) (false_and s2 i1)) (λ i1. Andᵖ (eq_false_of_decide (Eqᵖ {0} ℕ 18 19) (inst_decidable_eq_nat
+  18 19) (λ _. false) i1) s2)) i))) x.0.out)) (coe 0 1 (i. El (false_or s2 i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ (Eqᵖ {0} ℕ 19 18) s3) (false_and s3 i1)) (λ i1. Andᵖ (Nat-succ-ne_self-simp_1 18 i1) s3))
+  i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} ℕ 19 19) s2) (true_and s2 i1)) (λ i1. Andᵖ (eq_self {0}
+  {α = ℕ} 19 i1) s2)) i))) x.1.out))))
+
+pub clues : (s : Scheme) → (◌↔◌ {0, 0} (Covered s (λ x. Eqᵖ {0} Addition x Addition-glory-con) 19) (◌≡◌ {0}
+    {A = Person} (author s) rabbi_hillel_b_rabbi_shmuel_b_nahmani)) × ((◌↔◌ {0, 0} (Covered s (λ x. Eqᵖ {0}
+    Addition x Addition-one-con) 19) (◌≡◌ {0} {A = Person} (author s) rav_yosef_b_chiyya)) × ◌↔◌ {0, 0}
+    (Covered s (λ x. Eqᵖ {0} Addition x Addition-small-con) 19) (◌≡◌ {0} {A = Person} (author s) rabbi_yehoshua_b_levi))
+clues s =
+  let s2 : Person = author Scheme-psalm-con in
+  let s3 : Ω = Coveredᵖ Scheme-psalm-con (λ x. Eqᵖ {0} Addition x Addition-glory-con) 19 in
+  let s4 : Ω = Eqᵖ {0} Person s2 rabbi_hillel_b_rabbi_shmuel_b_nahmani in
+  let s5 : Ω = Eqᵖ {0} ℕ 19 18 in
+  let s6 : Addition = extra Scheme-psalm-con in
+  let s7 : Ω = Eqᵖ {0} Addition s6 Addition-glory-con in
+  let s8 : Ω = Notᵖ s7 in
+  let s9 : Ω = Andᵖ s5 s8 in
+  let s10 : Ω = Eqᵖ {0} ℕ 19 19 in
+  let s11 : Ω = Andᵖ s10 s7 in
+  let s12 = eq_self {0} {α = Addition} in
+  let s13 = eq_self {0} {α = ℕ} in
+  let s14 = eq_self {0} {α = Person} in
+  let s15 : Ω = Eqᵖ {0} Person rabbi_hillel_b_rabbi_shmuel_b_nahmani rav_yosef_b_chiyya in
+  let s16 : Ω = Notᵖ s15 in
+  let s17 : Ω = Eqᵖ {0} Person rabbi_hillel_b_rabbi_shmuel_b_nahmani rabbi_yehoshua_b_levi in
+  let s18 : Ω = Notᵖ s17 in
+  let s19 : Ω = Andᵖ s16 s18 in
+  let s20 : Decidable s15 = inst_decidable_eq_person rabbi_hillel_b_rabbi_shmuel_b_nahmani rav_yosef_b_chiyya in
+  let s21 : Decidable s17 = inst_decidable_eq_person rabbi_hillel_b_rabbi_shmuel_b_nahmani rabbi_yehoshua_b_levi in
+  let s22 = Eq-refl {0} {α = Bool} in
+  let s23 : El (Andᵖ Trueᵖ s19) = coe 1 0 (i. El (true_and s19 i)) (of_decide-eq_true s19 (inst_decidable_and
+  {p = s16} {q = s18} ⦃dp = inst_decidable_not {p = s15} ⦃dp = s20⦄⦄ ⦃dq = inst_decidable_not {p = s17}
+  ⦃dp = s21⦄⦄) (s22 (Bool-and (Bool-not s20.decide) (Bool-not s21.decide)))) in
+  let s24 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s9 s11) (or_true Falseᵖ i1)) (λ i1. Orᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s9 (and_self Falseᵖ i2)) (λ i2. Andᵖ (Nat-succ-ne_self-simp_1 18 i2)
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s8 (not_true_eq_false i3)) (λ i3. Notᵖ (s12 Addition-glory-con i3)))
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s11 (and_self Trueᵖ i2)) (λ i2. Andᵖ (s13 19 i2) (s12 Addition-glory-con
+  i2))) i1))) i) (s14 rabbi_hillel_b_rabbi_shmuel_b_nahmani i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) (∧ᵖ_left
+  Trueᵖ s19 s23)) in
+  let s25 : Ω = Coveredᵖ Scheme-psalm-con (λ x. Eqᵖ {0} Addition x Addition-one-con) 19 in
+  let s26 : Ω = Eqᵖ {0} Person s2 rav_yosef_b_chiyya in
+  let s27 : Ω = Eqᵖ {0} Addition s6 Addition-one-con in
+  let s28 : Ω = Notᵖ s27 in
+  let s29 : Ω = Andᵖ s5 s28 in
+  let s30 : Ω = Andᵖ s10 s27 in
+  let s31 = λ (p : Ω). eq_false {p = p} in
+  let s32 : Ω = Eqᵖ {0} Addition Addition-glory-con Addition-one-con in
+  let s33 = λ (f : Addition → ℕ) (a : Addition) (b : Addition). no_confusion_of_nat {0} {α = Addition} f {a = a}
+  {b = b} in
+  let s34 : El s19 = ∧ᵖ_right Trueᵖ s19 s23 in
+  let s35 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s29 s30) (or_self Falseᵖ i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s29 (and_true Falseᵖ i2)) (λ i2. Andᵖ (Nat-succ-ne_self-simp_1
+  18 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s28 (not_false_eq_true i3)) (λ i3. Notᵖ (s31 s32 (λ h. ⊥ᵖ_elim
+  (s33 Addition-ctor_idx Addition-glory-con Addition-one-con (≡ᵖ_elim {0} Addition Addition-coded Addition-glory-con
+  Addition-one-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s30 (and_false Trueᵖ i2)) (λ i2. Andᵖ
+  (s13 19 i2) (s31 s32 (λ h. ⊥ᵖ_elim (s33 Addition-ctor_idx Addition-glory-con Addition-one-con (≡ᵖ_elim {0}
+  Addition Addition-coded Addition-glory-con Addition-one-con h))) i2))) i1))) i) s15)) (coe 1 0 (i. El (false_iff
+  s15 i)) (∧ᵖ_left s16 s18 s34)) in
+  let s36 : Ω = Coveredᵖ Scheme-psalm-con (λ x. Eqᵖ {0} Addition x Addition-small-con) 19 in
+  let s37 : Ω = Eqᵖ {0} Person s2 rabbi_yehoshua_b_levi in
+  let s38 : Ω = Eqᵖ {0} Addition s6 Addition-small-con in
+  let s39 : Ω = Notᵖ s38 in
+  let s40 : Ω = Andᵖ s5 s39 in
+  let s41 : Ω = Andᵖ s10 s38 in
+  let s42 : Ω = Eqᵖ {0} Addition Addition-glory-con Addition-small-con in
+  let s43 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s40 s41) (or_self Falseᵖ i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s40 (and_true Falseᵖ i2)) (λ i2. Andᵖ (Nat-succ-ne_self-simp_1
+  18 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s39 (not_false_eq_true i3)) (λ i3. Notᵖ (s31 s42 (λ h. ⊥ᵖ_elim
+  (s33 Addition-ctor_idx Addition-glory-con Addition-small-con (≡ᵖ_elim {0} Addition Addition-coded Addition-glory-con
+  Addition-small-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s41 (and_false Trueᵖ i2)) (λ i2. Andᵖ
+  (s13 19 i2) (s31 s42 (λ h. ⊥ᵖ_elim (s33 Addition-ctor_idx Addition-glory-con Addition-small-con (≡ᵖ_elim {0}
+  Addition Addition-coded Addition-glory-con Addition-small-con h))) i2))) i1))) i) s17)) (coe 1 0 (i. El (false_iff
+  s17 i)) (∧ᵖ_right s16 s18 s34)) in
+  let s44 : Person = author Scheme-shema-con in
+  let s45 : Ω = Coveredᵖ Scheme-shema-con (λ x. Eqᵖ {0} Addition x Addition-glory-con) 19 in
+  let s46 : Ω = Eqᵖ {0} Person s44 rabbi_hillel_b_rabbi_shmuel_b_nahmani in
+  let s47 : Addition = extra Scheme-shema-con in
+  let s48 : Ω = Eqᵖ {0} Addition s47 Addition-glory-con in
+  let s49 : Ω = Notᵖ s48 in
+  let s50 : Ω = Andᵖ s5 s49 in
+  let s51 : Ω = Andᵖ s10 s48 in
+  let s52 : Ω = Eqᵖ {0} Addition Addition-one-con Addition-glory-con in
+  let s53 : Ω = Eqᵖ {0} Person rav_yosef_b_chiyya rabbi_hillel_b_rabbi_shmuel_b_nahmani in
+  let s54 : Ω = Notᵖ s53 in
+  let s55 : Ω = Eqᵖ {0} Person rav_yosef_b_chiyya rabbi_yehoshua_b_levi in
+  let s56 : Ω = Notᵖ s55 in
+  let s57 : Ω = Andᵖ s54 s56 in
+  let s58 : Decidable s53 = inst_decidable_eq_person rav_yosef_b_chiyya rabbi_hillel_b_rabbi_shmuel_b_nahmani in
+  let s59 : Decidable s55 = inst_decidable_eq_person rav_yosef_b_chiyya rabbi_yehoshua_b_levi in
+  let s60 : El s57 = of_decide-eq_true s57 (inst_decidable_and {p = s54} {q = s56} ⦃dp = inst_decidable_not {p = s53}
+  ⦃dp = s58⦄⦄ ⦃dq = inst_decidable_not {p = s55} ⦃dp = s59⦄⦄) (s22 (Bool-and (Bool-not s58.decide)
+  (Bool-not s59.decide))) in
+  let s61 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s50 s51) (or_self Falseᵖ i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s50 (and_true Falseᵖ i2)) (λ i2. Andᵖ (Nat-succ-ne_self-simp_1
+  18 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s49 (not_false_eq_true i3)) (λ i3. Notᵖ (s31 s52 (λ h. ⊥ᵖ_elim
+  (s33 Addition-ctor_idx Addition-one-con Addition-glory-con (≡ᵖ_elim {0} Addition Addition-coded Addition-one-con
+  Addition-glory-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s51 (and_false Trueᵖ i2)) (λ i2. Andᵖ
+  (s13 19 i2) (s31 s52 (λ h. ⊥ᵖ_elim (s33 Addition-ctor_idx Addition-one-con Addition-glory-con (≡ᵖ_elim {0}
+  Addition Addition-coded Addition-one-con Addition-glory-con h))) i2))) i1))) i) s53)) (coe 1 0 (i. El (false_iff
+  s53 i)) (∧ᵖ_left s54 s56 s60)) in
+  let s62 : Ω = Coveredᵖ Scheme-shema-con (λ x. Eqᵖ {0} Addition x Addition-one-con) 19 in
+  let s63 : Ω = Eqᵖ {0} Person s44 rav_yosef_b_chiyya in
+  let s64 : Ω = Eqᵖ {0} Addition s47 Addition-one-con in
+  let s65 : Ω = Notᵖ s64 in
+  let s66 : Ω = Andᵖ s5 s65 in
+  let s67 : Ω = Andᵖ s10 s64 in
+  let s68 : El (Andᵖ Trueᵖ s56) = coe 1 0 (i. El (true_and s56 i)) (∧ᵖ_right s54 s56 s60) in
+  let s69 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s66 s67) (or_true Falseᵖ i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s66 (and_self Falseᵖ i2)) (λ i2. Andᵖ (Nat-succ-ne_self-simp_1
+  18 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s65 (not_true_eq_false i3)) (λ i3. Notᵖ (s12 Addition-one-con
+  i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s67 (and_self Trueᵖ i2)) (λ i2. Andᵖ (s13 19 i2) (s12
+  Addition-one-con i2))) i1))) i) (s14 rav_yosef_b_chiyya i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) (∧ᵖ_left
+  Trueᵖ s56 s68)) in
+  let s70 : Ω = Coveredᵖ Scheme-shema-con (λ x. Eqᵖ {0} Addition x Addition-small-con) 19 in
+  let s71 : Ω = Eqᵖ {0} Person s44 rabbi_yehoshua_b_levi in
+  let s72 : Ω = Eqᵖ {0} Addition s47 Addition-small-con in
+  let s73 : Ω = Notᵖ s72 in
+  let s74 : Ω = Andᵖ s5 s73 in
+  let s75 : Ω = Andᵖ s10 s72 in
+  let s76 : Ω = Eqᵖ {0} Addition Addition-one-con Addition-small-con in
+  let s77 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s74 s75) (or_self Falseᵖ i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s74 (and_true Falseᵖ i2)) (λ i2. Andᵖ (Nat-succ-ne_self-simp_1
+  18 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s73 (not_false_eq_true i3)) (λ i3. Notᵖ (s31 s76 (λ h. ⊥ᵖ_elim
+  (s33 Addition-ctor_idx Addition-one-con Addition-small-con (≡ᵖ_elim {0} Addition Addition-coded Addition-one-con
+  Addition-small-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s75 (and_false Trueᵖ i2)) (λ i2. Andᵖ
+  (s13 19 i2) (s31 s76 (λ h. ⊥ᵖ_elim (s33 Addition-ctor_idx Addition-one-con Addition-small-con (≡ᵖ_elim {0}
+  Addition Addition-coded Addition-one-con Addition-small-con h))) i2))) i1))) i) s55)) (coe 1 0 (i. El (false_iff
+  s55 i)) (∧ᵖ_right Trueᵖ s56 s68)) in
+  let s78 : Person = author Scheme-spine-con in
+  let s79 : Ω = Coveredᵖ Scheme-spine-con (λ x. Eqᵖ {0} Addition x Addition-glory-con) 19 in
+  let s80 : Ω = Eqᵖ {0} Person s78 rabbi_hillel_b_rabbi_shmuel_b_nahmani in
+  let s81 : Addition = extra Scheme-spine-con in
+  let s82 : Ω = Eqᵖ {0} Addition s81 Addition-glory-con in
+  let s83 : Ω = Notᵖ s82 in
+  let s84 : Ω = Andᵖ s5 s83 in
+  let s85 : Ω = Andᵖ s10 s82 in
+  let s86 : Ω = Eqᵖ {0} Addition Addition-small-con Addition-glory-con in
+  let s87 : Ω = Eqᵖ {0} Person rabbi_yehoshua_b_levi rabbi_hillel_b_rabbi_shmuel_b_nahmani in
+  let s88 : Ω = Notᵖ s87 in
+  let s89 : Ω = Eqᵖ {0} Person rabbi_yehoshua_b_levi rav_yosef_b_chiyya in
+  let s90 : Ω = Notᵖ s89 in
+  let s91 : Ω = Andᵖ s88 s90 in
+  let s92 : Decidable s87 = inst_decidable_eq_person rabbi_yehoshua_b_levi rabbi_hillel_b_rabbi_shmuel_b_nahmani in
+  let s93 : Decidable s89 = inst_decidable_eq_person rabbi_yehoshua_b_levi rav_yosef_b_chiyya in
+  let s94 : El s91 = of_decide-eq_true s91 (inst_decidable_and {p = s88} {q = s90} ⦃dp = inst_decidable_not {p = s87}
+  ⦃dp = s92⦄⦄ ⦃dq = inst_decidable_not {p = s89} ⦃dp = s93⦄⦄) (s22 (Bool-and (Bool-not s92.decide)
+  (Bool-not s93.decide))) in
+  let s95 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s84 s85) (or_self Falseᵖ i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s84 (and_true Falseᵖ i2)) (λ i2. Andᵖ (Nat-succ-ne_self-simp_1
+  18 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s83 (not_false_eq_true i3)) (λ i3. Notᵖ (s31 s86 (λ h. ⊥ᵖ_elim
+  (s33 Addition-ctor_idx Addition-small-con Addition-glory-con (≡ᵖ_elim {0} Addition Addition-coded Addition-small-con
+  Addition-glory-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s85 (and_false Trueᵖ i2)) (λ i2. Andᵖ
+  (s13 19 i2) (s31 s86 (λ h. ⊥ᵖ_elim (s33 Addition-ctor_idx Addition-small-con Addition-glory-con (≡ᵖ_elim {0}
+  Addition Addition-coded Addition-small-con Addition-glory-con h))) i2))) i1))) i) s87)) (coe 1 0 (i. El (false_iff
+  s87 i)) (∧ᵖ_left s88 s90 s94)) in
+  let s96 : Ω = Coveredᵖ Scheme-spine-con (λ x. Eqᵖ {0} Addition x Addition-one-con) 19 in
+  let s97 : Ω = Eqᵖ {0} Person s78 rav_yosef_b_chiyya in
+  let s98 : Ω = Eqᵖ {0} Addition s81 Addition-one-con in
+  let s99 : Ω = Notᵖ s98 in
+  let s100 : Ω = Andᵖ s5 s99 in
+  let s101 : Ω = Andᵖ s10 s98 in
+  let s102 : Ω = Eqᵖ {0} Addition Addition-small-con Addition-one-con in
+  let s103 : El (Andᵖ s90 Trueᵖ) = coe 1 0 (i. El (and_true s90 i)) (∧ᵖ_right s88 s90 s94) in
+  let s104 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s100 s101) (or_self Falseᵖ i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s100 (and_true Falseᵖ i2)) (λ i2. Andᵖ (Nat-succ-ne_self-simp_1
+  18 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s99 (not_false_eq_true i3)) (λ i3. Notᵖ (s31 s102 (λ h. ⊥ᵖ_elim
+  (s33 Addition-ctor_idx Addition-small-con Addition-one-con (≡ᵖ_elim {0} Addition Addition-coded Addition-small-con
+  Addition-one-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s101 (and_false Trueᵖ i2)) (λ i2. Andᵖ
+  (s13 19 i2) (s31 s102 (λ h. ⊥ᵖ_elim (s33 Addition-ctor_idx Addition-small-con Addition-one-con (≡ᵖ_elim {0}
+  Addition Addition-coded Addition-small-con Addition-one-con h))) i2))) i1))) i) s89)) (coe 1 0 (i. El (false_iff
+  s89 i)) (∧ᵖ_left s90 Trueᵖ s103)) in
+  let s105 : Ω = Coveredᵖ Scheme-spine-con (λ x. Eqᵖ {0} Addition x Addition-small-con) 19 in
+  let s106 : Ω = Eqᵖ {0} Person s78 rabbi_yehoshua_b_levi in
+  let s107 : Ω = Eqᵖ {0} Addition s81 Addition-small-con in
+  let s108 : Ω = Notᵖ s107 in
+  let s109 : Ω = Andᵖ s5 s108 in
+  let s110 : Ω = Andᵖ s10 s107 in
+  let s111 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s109 s110) (or_true Falseᵖ i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s109 (and_self Falseᵖ i2)) (λ i2. Andᵖ (Nat-succ-ne_self-simp_1
+  18 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s108 (not_true_eq_false i3)) (λ i3. Notᵖ (s12 Addition-small-con
+  i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s110 (and_self Trueᵖ i2)) (λ i2. Andᵖ (s13 19 i2) (s12
+  Addition-small-con i2))) i1))) i) (s14 rabbi_yehoshua_b_levi i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) (∧ᵖ_right
+  s90 Trueᵖ s103)) in
+  Scheme-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Scheme} s t → (◌↔◌ {0, 0} (Covered s (λ x. Eqᵖ {0}
+  Addition x Addition-glory-con) 19) (◌≡◌ {0} {A = Person} (author s) rabbi_hillel_b_rabbi_shmuel_b_nahmani)) ×
+  ((◌↔◌ {0, 0} (Covered s (λ x. Eqᵖ {0} Addition x Addition-one-con) 19) (◌≡◌ {0} {A = Person} (author
+  s) rav_yosef_b_chiyya)) × ◌↔◌ {0, 0} (Covered s (λ x. Eqᵖ {0} Addition x Addition-small-con) 19) (◌≡◌ {0}
+  {A = Person} (author s) rabbi_yehoshua_b_levi))} s (λ h. coe 1 0 (i.
+  let s112 = author (h i) in
+  (◌↔◌ {0, 0} (Covered (h i) (λ x. Eqᵖ {0} Addition x Addition-glory-con) 19) (◌≡◌ {0} {A = Person}
+  s112 rabbi_hillel_b_rabbi_shmuel_b_nahmani)) × ((◌↔◌ {0, 0} (Covered (h i) (λ x. Eqᵖ {0} Addition x
+  Addition-one-con) 19) (◌≡◌ {0} {A = Person} s112 rav_yosef_b_chiyya)) × ◌↔◌ {0, 0} (Covered (h i)
+  (λ x. Eqᵖ {0} Addition x Addition-small-con) 19) (◌≡◌ {0} {A = Person} s112 rabbi_yehoshua_b_levi)))
+  ((λ x. ≡ᵖ_elim {0} Person Person-coded s2 rabbi_hillel_b_rabbi_shmuel_b_nahmani (↔ᵖ_mp s3 s4 s24 x.out),
+  λ x. record { out = ↔ᵖ_mpr s3 s4 s24 (≡ᵖ_intro {0} Person s2 rabbi_hillel_b_rabbi_shmuel_b_nahmani x) }),
+  ((λ x. ≡ᵖ_elim {0} Person Person-coded s2 rav_yosef_b_chiyya (↔ᵖ_mp s25 s26 s35 x.out), λ x. record {
+  out = ↔ᵖ_mpr s25 s26 s35 (≡ᵖ_intro {0} Person s2 rav_yosef_b_chiyya x) }), (λ x. ≡ᵖ_elim {0} Person
+  Person-coded s2 rabbi_yehoshua_b_levi (↔ᵖ_mp s36 s37 s43 x.out), λ x. record { out = ↔ᵖ_mpr s36 s37 s43
+  (≡ᵖ_intro {0} Person s2 rabbi_yehoshua_b_levi x) })))) (λ h. coe 1 0 (i.
+  let s112 = author (h i) in
+  (◌↔◌ {0, 0} (Covered (h i) (λ x. Eqᵖ {0} Addition x Addition-glory-con) 19) (◌≡◌ {0} {A = Person}
+  s112 rabbi_hillel_b_rabbi_shmuel_b_nahmani)) × ((◌↔◌ {0, 0} (Covered (h i) (λ x. Eqᵖ {0} Addition x
+  Addition-one-con) 19) (◌≡◌ {0} {A = Person} s112 rav_yosef_b_chiyya)) × ◌↔◌ {0, 0} (Covered (h i)
+  (λ x. Eqᵖ {0} Addition x Addition-small-con) 19) (◌≡◌ {0} {A = Person} s112 rabbi_yehoshua_b_levi)))
+  ((λ x. ≡ᵖ_elim {0} Person Person-coded s44 rabbi_hillel_b_rabbi_shmuel_b_nahmani (↔ᵖ_mp s45 s46 s61 x.out),
+  λ x. record { out = ↔ᵖ_mpr s45 s46 s61 (≡ᵖ_intro {0} Person s44 rabbi_hillel_b_rabbi_shmuel_b_nahmani
+  x) }), ((λ x. ≡ᵖ_elim {0} Person Person-coded s44 rav_yosef_b_chiyya (↔ᵖ_mp s62 s63 s69 x.out), λ x. record {
+  out = ↔ᵖ_mpr s62 s63 s69 (≡ᵖ_intro {0} Person s44 rav_yosef_b_chiyya x) }), (λ x. ≡ᵖ_elim {0} Person
+  Person-coded s44 rabbi_yehoshua_b_levi (↔ᵖ_mp s70 s71 s77 x.out), λ x. record { out = ↔ᵖ_mpr s70 s71
+  s77 (≡ᵖ_intro {0} Person s44 rabbi_yehoshua_b_levi x) })))) (λ h. coe 1 0 (i.
+  let s112 = author (h i) in
+  (◌↔◌ {0, 0} (Covered (h i) (λ x. Eqᵖ {0} Addition x Addition-glory-con) 19) (◌≡◌ {0} {A = Person}
+  s112 rabbi_hillel_b_rabbi_shmuel_b_nahmani)) × ((◌↔◌ {0, 0} (Covered (h i) (λ x. Eqᵖ {0} Addition x
+  Addition-one-con) 19) (◌≡◌ {0} {A = Person} s112 rav_yosef_b_chiyya)) × ◌↔◌ {0, 0} (Covered (h i)
+  (λ x. Eqᵖ {0} Addition x Addition-small-con) 19) (◌≡◌ {0} {A = Person} s112 rabbi_yehoshua_b_levi)))
+  ((λ x. ≡ᵖ_elim {0} Person Person-coded s78 rabbi_hillel_b_rabbi_shmuel_b_nahmani (↔ᵖ_mp s79 s80 s95 x.out),
+  λ x. record { out = ↔ᵖ_mpr s79 s80 s95 (≡ᵖ_intro {0} Person s78 rabbi_hillel_b_rabbi_shmuel_b_nahmani
+  x) }), ((λ x. ≡ᵖ_elim {0} Person Person-coded s78 rav_yosef_b_chiyya (↔ᵖ_mp s96 s97 s104 x.out), λ x. record {
+  out = ↔ᵖ_mpr s96 s97 s104 (≡ᵖ_intro {0} Person s78 rav_yosef_b_chiyya x) }), (λ x. ≡ᵖ_elim {0} Person
+  Person-coded s78 rabbi_yehoshua_b_levi (↔ᵖ_mp s105 s106 s111 x.out), λ x. record { out = ↔ᵖ_mpr s105
+  s106 s111 (≡ᵖ_intro {0} Person s78 rabbi_yehoshua_b_levi x) })))) (λ _. s)

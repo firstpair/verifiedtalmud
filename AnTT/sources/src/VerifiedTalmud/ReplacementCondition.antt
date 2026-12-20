@@ -1,0 +1,131 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Prelude use Bool-beq, Bool-cases_on, Bool-not, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rava
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Formula : Type 0 where
+  Formula-vow-con : Formula
+  Formula-gift-con : Formula
+  Formula-qualified-con : Formula
+
+abbrev pub Formula-vcode : Formula → V⁰ {0}
+Formula-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Formula-vow-con ↦ ind_tag {0} 0 (ind_nil {0}) | Formula-gift-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Formula-qualified-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Formula-vinj : (x : Formula) → (x1 : Formula) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Formula-vcode
+    x) (Formula-vcode x1)) → Id {0} Formula x x1
+Formula-vinj = λ x. elim x as (λ x1. (x2 : Formula) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Formula-vcode x1)
+  (Formula-vcode x2)) → Id {0} Formula x1 x2) [ Formula-vow-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Formula-vcode Formula-vow-con) (Formula-vcode x2)) → Id {0} Formula Formula-vow-con x2) [ Formula-vow-con ↦ λ _. same_refl {0}
+  Formula Formula-vow-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Formula-gift-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Formula-vcode Formula-gift-con) (Formula-vcode x2)) → Id {0} Formula Formula-gift-con
+  x2) [ Formula-gift-con ↦ λ _. same_refl {0} Formula Formula-gift-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Formula-qualified-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Formula-vcode Formula-qualified-con)
+  (Formula-vcode x2)) → Id {0} Formula Formula-qualified-con x2) [ Formula-qualified-con ↦ λ _. same_refl {0}
+  Formula Formula-qualified-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Formula-coded : Coded {0} Formula
+Formula-coded = record { code = Formula-vcode; inj = Formula-vinj }
+
+abbrev pub Formula-cases_on {ℓu} : {motive : Formula → Type ℓu} (t : Formula) (vow : motive Formula-vow-con)
+    (gift : motive Formula-gift-con) (qualified : motive Formula-qualified-con) → motive t
+Formula-cases_on {motive} t vow gift qualified = elim t as (λ t1. motive t1) [ Formula-vow-con ↦ vow | Formula-gift-con ↦ gift
+  | Formula-qualified-con ↦ qualified ]
+
+abbrev pub Formula-ctor_idx : (x : Formula) → ℕ
+Formula-ctor_idx x = elim x as (λ _. ℕ) [ Formula-vow-con ↦ 0 | Formula-gift-con ↦ 1 | Formula-qualified-con ↦ 2 ]
+
+abbrev pub Formula-of_nat : (x : ℕ) → Formula
+Formula-of_nat x = elim (Nat-ble x 0) as (λ _. Formula) [ false ↦ elim (Nat-ble x 1) as (λ _. Formula) [ false ↦ Formula-qualified-con
+  | true ↦ Formula-gift-con ] | true ↦ Formula-vow-con ]
+
+abbrev pub Formula-of_nat_ctor_idx : (x : Formula) → ◌≡◌ {0} {A = Formula} (Formula-of_nat (Formula-ctor_idx
+    x)) x
+Formula-of_nat_ctor_idx = λ x. Formula-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Formula} (Formula-of_nat
+  (Formula-ctor_idx x1)) x1} x (λ _. Formula-vow-con) (λ _. Formula-gift-con) (λ _. Formula-qualified-con)
+
+abbrev pub inst_decidable_eq_formula-proof_2 : (x : Formula) →
+    let s1 : ℕ = Formula-ctor_idx x in
+    (y : Formula) → (h : ◌≡◌ {0} {A = ℕ} s1 (Formula-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Formula}
+    x y → El Falseᵖ
+inst_decidable_eq_formula-proof_2 = λ x.
+  let s1 : ℕ = Formula-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Formula-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_formula : DecidableEq {0} Formula
+inst_decidable_eq_formula = λ x y.
+  let s1 : ℕ = Formula-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Formula x y in
+  let s3 : ℕ = Formula-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Formula = Formula-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Formula x (Formula-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Formula (Formula-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Formula (Formula-of_nat s1) s5 (λ i. Formula-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_formula-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Formula Formula-coded x y h1))))
+
+abbrev pub replaces : (p : Person) (f : Formula) (loss : Bool) → Bool
+replaces p f loss = elim (elim (inst_decidable_eq_person p Talmud-Catalog-rava).decide as (λ _. Bool) [ false ↦ false
+  | true ↦ (inst_decidable_eq_formula f Formula-vow-con).decide ]) as (λ _. Bool) [ false ↦ false | true ↦ loss ]
+
+pub gift_like : (lost : Bool) → ◌≡◌ {0} {A = Bool} (replaces Talmud-Catalog-rava Formula-qualified-con lost)
+    (replaces Talmud-Catalog-rava Formula-gift-con lost)
+gift_like lost =
+  let s1 : Bool = replaces Talmud-Catalog-rava Formula-qualified-con false in
+  let s2 : Bool = replaces Talmud-Catalog-rava Formula-gift-con false in
+  let s3 = Eq-refl {0} {α = Bool} in
+  let s4 : Bool = replaces Talmud-Catalog-rava Formula-qualified-con true in
+  let s5 : Bool = replaces Talmud-Catalog-rava Formula-gift-con true in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} lost t → ◌≡◌ {0} {A = Bool} (replaces Talmud-Catalog-rava
+  Formula-qualified-con lost) (replaces Talmud-Catalog-rava Formula-gift-con lost)} lost (λ h. coe 1 0 (i. ◌≡◌ {0}
+  {A = Bool} (replaces Talmud-Catalog-rava Formula-qualified-con (h i)) (replaces Talmud-Catalog-rava Formula-gift-con
+  (h i))) (≡ᵖ_elim {0} Bool Bool-coded s1 s2 (of_decide-eq_true (Eqᵖ {0} Bool s1 s2) (inst_decidable_eq_bool
+  s1 s2) (s3 (Bool-beq s1 s2))))) (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (replaces Talmud-Catalog-rava Formula-qualified-con
+  (h i)) (replaces Talmud-Catalog-rava Formula-gift-con (h i))) (≡ᵖ_elim {0} Bool Bool-coded s4 s5 (of_decide-eq_true
+  (Eqᵖ {0} Bool s4 s5) (inst_decidable_eq_bool s4 s5) (s3 (Bool-beq s4 s5))))) (λ _. lost)
+
+pub difference : (lost : Bool) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (replaces Talmud-Catalog-rava Formula-qualified-con
+    lost) (replaces Talmud-Catalog-rava Formula-vow-con lost) → ⊥) (◌≡◌ {0} {A = Bool} lost true)
+difference lost =
+  let s1 : Bool = replaces Talmud-Catalog-rava Formula-qualified-con false in
+  let s2 : Bool = replaces Talmud-Catalog-rava Formula-vow-con false in
+  let s3 : Ω = ◌≢ᵖ◌ {0} {A = Bool} s1 s2 in
+  let s4 : Ω = Eqᵖ {0} Bool false true in
+  let s5 : Ω = Iffᵖ s3 s4 in
+  let s6 : Ω = Eqᵖ {0} Bool s1 s2 in
+  let s7 = Eq-refl {0} {α = Bool} in
+  let s8 : El s5 = of_decide-eq_true s5 (inst_decidable_iff {p = s3} {q = s4} ⦃dp = inst_decidable_not {p = s6}
+  ⦃dp = inst_decidable_eq_bool s1 s2⦄⦄ ⦃dq = inst_decidable_eq_bool false true⦄) (s7 (Bool-beq (Bool-not
+  (Bool-beq s1 s2)) (Bool-beq false true))) in
+  let s9 : Bool = replaces Talmud-Catalog-rava Formula-qualified-con true in
+  let s10 : Bool = replaces Talmud-Catalog-rava Formula-vow-con true in
+  let s11 : Ω = ◌≢ᵖ◌ {0} {A = Bool} s9 s10 in
+  let s12 : Ω = Eqᵖ {0} Bool true true in
+  let s13 : Ω = Iffᵖ s11 s12 in
+  let s14 : Ω = Eqᵖ {0} Bool s9 s10 in
+  let s15 : El s13 = of_decide-eq_true s13 (inst_decidable_iff {p = s11} {q = s12} ⦃dp = inst_decidable_not {p = s14}
+  ⦃dp = inst_decidable_eq_bool s9 s10⦄⦄ ⦃dq = inst_decidable_eq_bool true true⦄) (s7 (Bool-beq (Bool-not
+  (Bool-beq s9 s10)) (Bool-beq true true))) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} lost t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (replaces Talmud-Catalog-rava Formula-qualified-con lost) (replaces Talmud-Catalog-rava Formula-vow-con lost) →
+  ⊥) (◌≡◌ {0} {A = Bool} lost true)} lost (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (replaces Talmud-Catalog-rava Formula-qualified-con (h i)) (replaces Talmud-Catalog-rava Formula-vow-con (h i)) →
+  ⊥) (◌≡◌ {0} {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mp s3 s4
+  s8 (¬ᵖ_intro s6 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s1 s2 x1)))), λ x x1. ¬ᵖ_elim s6 (↔ᵖ_mpr
+  s3 s4 s8 (≡ᵖ_intro {0} Bool false true x)) (≡ᵖ_intro {0} Bool s1 s2 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (replaces Talmud-Catalog-rava Formula-qualified-con (h i)) (replaces Talmud-Catalog-rava
+  Formula-vow-con (h i)) → ⊥) (◌≡◌ {0} {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded
+  true true (↔ᵖ_mp s11 s12 s15 (¬ᵖ_intro s14 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s9 s10 x1)))), λ x x1. ¬ᵖ_elim
+  s14 (↔ᵖ_mpr s11 s12 s15 (≡ᵖ_intro {0} Bool true true x)) (≡ᵖ_intro {0} Bool s9 s10 x1))) (λ _. lost)

@@ -1,0 +1,122 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, Trueᵖ, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Bool use Bool-false_eq_true
+from ml.Init.Prelude use Bool-cases_on
+from ml.Init.SimpLemmas use and_false, and_self, iff_false, iff_self, not_true_eq_false, or_false, or_self, or_true
+from ml.VerifiedTalmud.Catalog use abaye
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Formula : Type 0 where
+  Formula-utterance-con : Formula
+  Formula-association-con : Formula
+
+abbrev pub Formula-vcode : Formula → V⁰ {0}
+Formula-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Formula-utterance-con ↦ ind_tag {0} 0 (ind_nil {0}) | Formula-association-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Formula-vinj : (x : Formula) → (x1 : Formula) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Formula-vcode
+    x) (Formula-vcode x1)) → Id {0} Formula x x1
+Formula-vinj = λ x. elim x as (λ x1. (x2 : Formula) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Formula-vcode x1)
+  (Formula-vcode x2)) → Id {0} Formula x1 x2) [ Formula-utterance-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Formula-vcode Formula-utterance-con) (Formula-vcode x2)) → Id {0} Formula Formula-utterance-con
+  x2) [ Formula-utterance-con ↦ λ _. same_refl {0} Formula Formula-utterance-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] | Formula-association-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Formula-vcode
+  Formula-association-con) (Formula-vcode x2)) → Id {0} Formula Formula-association-con x2) [ Formula-association-con ↦ λ _. same_refl {0}
+  Formula Formula-association-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Formula-coded : Coded {0} Formula
+Formula-coded = record { code = Formula-vcode; inj = Formula-vinj }
+
+abbrev pub Formula-ctor_idx : (x : Formula) → ℕ
+Formula-ctor_idx x = elim x as (λ _. ℕ) [ Formula-utterance-con ↦ 0 | Formula-association-con ↦ 1 ]
+
+abbrev pub Bindsᵖ : (p : Person) (equivalent : Bool) (f : Formula) → Ω
+Bindsᵖ p equivalent f = Andᵖ (Eqᵖ {0} Person p abaye) (Orᵖ (Eqᵖ {0} Formula f Formula-utterance-con) (Eqᵖ {0}
+  Bool equivalent true))
+
+pub record Binds (p : Person) (equivalent : Bool) (f : Formula) : Type 0 where
+  pub out : El (Bindsᵖ p equivalent f)
+
+pub Talmud-AssociationPremise-test : (b : Bool) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Binds abaye b Formula-utterance-con)
+    (Binds abaye b Formula-association-con)) (◌≡◌ {0} {A = Bool} b true)
+Talmud-AssociationPremise-test b =
+  let s1 : Ω = Bindsᵖ abaye false Formula-utterance-con in
+  let s2 : Ω = Bindsᵖ abaye false Formula-association-con in
+  let s3 : Ω = Iffᵖ s1 s2 in
+  let s4 : Ω = Eqᵖ {0} Bool false true in
+  let s5 : Ω = Eqᵖ {0} Person abaye abaye in
+  let s6 : Ω = Eqᵖ {0} Formula Formula-utterance-con Formula-utterance-con in
+  let s7 : Ω = Orᵖ s6 s4 in
+  let s8 = eq_self {0} {α = Person} in
+  let s9 = eq_self {0} {α = Formula} in
+  let s10 : Ω = Eqᵖ {0} Formula Formula-association-con Formula-utterance-con in
+  let s11 : Ω = Orᵖ s10 s4 in
+  let s12 = eq_false {p = s10} in
+  let s13 = no_confusion_of_nat {0} {α = Formula} Formula-ctor_idx {a = Formula-association-con} {b = Formula-utterance-con} in
+  let s14 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s3 (not_true_eq_false i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s3 (iff_false Trueᵖ i1)) (λ i1. Iffᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s5 s7) (and_self
+  Trueᵖ i2)) (λ i2. Andᵖ (s8 abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s7 (or_false Trueᵖ i3)) (λ i3. Orᵖ
+  (s9 Formula-utterance-con i3) (Bool-false_eq_true i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ
+  s5 s11) (and_false Trueᵖ i2)) (λ i2. Andᵖ (s8 abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s11 (or_self
+  Falseᵖ i3)) (λ i3. Orᵖ (s12 (λ h. ⊥ᵖ_elim (s13 (≡ᵖ_elim {0} Formula Formula-coded Formula-association-con
+  Formula-utterance-con h))) i3) (Bool-false_eq_true i3))) i2))) i1)))) i) (Bool-false_eq_true i))) (coe 1 0 (i. El
+  (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s15 : Ω = Bindsᵖ abaye true Formula-utterance-con in
+  let s16 : Ω = Bindsᵖ abaye true Formula-association-con in
+  let s17 : Ω = Iffᵖ s15 s16 in
+  let s18 : Ω = Eqᵖ {0} Bool true true in
+  let s19 : Ω = Orᵖ s6 s18 in
+  let s20 = eq_self {0} {α = Bool} in
+  let s21 : Ω = Orᵖ s10 s18 in
+  let s22 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s17 (iff_self Trueᵖ i1)) (λ i1. Iffᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s5 s19) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s8 abaye i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s19 (or_self Trueᵖ i3)) (λ i3. Orᵖ (s9 Formula-utterance-con i3) (s20 true i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s5 s21) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s8 abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s21 (or_true Falseᵖ i3)) (λ i3. Orᵖ (s12 (λ h. ⊥ᵖ_elim (s13 (≡ᵖ_elim {0} Formula Formula-coded Formula-association-con
+  Formula-utterance-con h))) i3) (s20 true i3))) i2))) i1))) i) (s20 true i))) (coe 1 0 (i. El (iff_self Trueᵖ
+  i)) ⊤ᵖ_intro) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Binds abaye
+  b Formula-utterance-con) (Binds abaye b Formula-association-con)) (◌≡◌ {0} {A = Bool} b true)} b (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (Binds abaye (h i) Formula-utterance-con) (Binds abaye (h i) Formula-association-con)) (◌≡◌ {0}
+  {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mp s3 s4 s14 (↔ᵖ_intro s1
+  s2 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))), λ x.
+  let s23 = ↔ᵖ_mpr s3 s4 s14 (≡ᵖ_intro {0} Bool false true x) in
+  (λ x1. record { out = ↔ᵖ_mp s1 s2 s23 x1.out }, λ x1. record { out = ↔ᵖ_mpr s1 s2 s23 x1.out }))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (Binds abaye (h i) Formula-utterance-con) (Binds abaye (h i) Formula-association-con)) (◌≡◌ {0}
+  {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mp s17 s18 s22 (↔ᵖ_intro
+  s15 s16 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))), λ x.
+  let s23 = ↔ᵖ_mpr s17 s18 s22 (≡ᵖ_intro {0} Bool true true x) in
+  (λ x1. record { out = ↔ᵖ_mp s15 s16 s23 x1.out }, λ x1. record { out = ↔ᵖ_mpr s15 s16 s23 x1.out })))
+  (λ _. b)
+
+pub underdetermined : ∥◌∥₁ {0} ((a : Bool) × ∥◌∥₁ {0} ((b : Bool) × ((Binds abaye a Formula-utterance-con) ×
+    ((Binds abaye b Formula-utterance-con) × ((Binds abaye a Formula-association-con) × (Binds abaye b Formula-association-con →
+    ⊥))))))
+underdetermined =
+  let s1 : Ω = Eqᵖ {0} Person abaye abaye in
+  let s2 : Ω = Eqᵖ {0} Formula Formula-utterance-con Formula-utterance-con in
+  let s3 : Ω = Eqᵖ {0} Bool true true in
+  let s4 : El s1 = ≡ᵖ_intro {0} Person abaye abaye (λ _. abaye) in
+  let s5 = eq_self {0} {α = Formula} in
+  let s6 = eq_self {0} {α = Bool} in
+  let s7 : Ω = Eqᵖ {0} Bool false true in
+  let s8 : Ω = Eqᵖ {0} Formula Formula-association-con Formula-utterance-con in
+  let s9 = eq_false {p = s8} in
+  let s10 = no_confusion_of_nat {0} {α = Formula} Formula-ctor_idx {a = Formula-association-con} {b = Formula-utterance-con} in
+  let s11 : Ω = Orᵖ s8 s7 in
+  ∣◌∣₁ (true, ∣◌∣₁ (false, (record { out = ∧ᵖ_intro s1 (Orᵖ s2 s3) s4 (coe 1 0 (i. El (Orᵖ
+  (s5 Formula-utterance-con i) (s6 true i))) (coe 1 0 (i. El (or_self Trueᵖ i)) ⊤ᵖ_intro)) }, (record { out = ∧ᵖ_intro
+  s1 (Orᵖ s2 s7) s4 (coe 1 0 (i. El (Orᵖ (s5 Formula-utterance-con i) (Bool-false_eq_true i))) (coe 1 0 (i. El
+  (or_false Trueᵖ i)) ⊤ᵖ_intro)) }, (record { out = ∧ᵖ_intro s1 (Orᵖ s8 s3) s4 (coe 1 0 (i. El (Orᵖ
+  (s9 (λ h. ⊥ᵖ_elim (s10 (≡ᵖ_elim {0} Formula Formula-coded Formula-association-con Formula-utterance-con
+  h))) i) (s6 true i))) (coe 1 0 (i. El (or_true Falseᵖ i)) ⊤ᵖ_intro)) }, λ x. ⊥ᵖ_elim (coe 0 1 (i. El
+  (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (eq_self {0} {α = Person} abaye i)) (∧ᵖ_left
+  s1 s11 x.out)) (coe 0 1 (i. El (or_self Falseᵖ i)) (coe 0 1 (i. El (Orᵖ (s9 (λ h. ⊥ᵖ_elim (s10 (≡ᵖ_elim {0}
+  Formula Formula-coded Formula-association-con Formula-utterance-con h))) i) (Bool-false_eq_true i))) (∧ᵖ_right
+  s1 s11 x.out))))))))))

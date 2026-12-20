@@ -1,0 +1,39 @@
+from ml.Base.Cases use void
+from ml.Base.Data use Bool, false, true
+from ml.Base.Explicit use Eqᵖ, ≡ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Lemmas use no_confusion_of_nat
+from ml.Base.Prop use El
+from ml.Init.Data.Bool use Bool-false_eq_true
+from ml.Init.Prelude use Bool-ctor_idx, PUnit, Unit-unit
+from std.Path use ◌≡◌
+
+pub data Altar : Type 0 where
+  Altar-outer-con : Altar
+  Altar-inner-con : Altar
+
+abbrev pub Altar-cases_on {ℓu} : {motive : Altar → Type ℓu} (t : Altar) (outer : motive Altar-outer-con) (inner : motive
+    Altar-inner-con) → motive t
+Altar-cases_on {motive} t outer inner = elim t as (λ t1. motive t1) [ Altar-outer-con ↦ outer | Altar-inner-con ↦ inner ]
+
+abbrev pub has_base-match_1 {ℓu_1} : (motive : Altar → Type ℓu_1) (x : Altar) (h_1 : PUnit {0} → motive
+    Altar-outer-con) (h_2 : PUnit {0} → motive Altar-inner-con) → motive x
+has_base-match_1 motive x h_1 h_2 = Altar-cases_on {ℓu_1} {motive = motive} x (h_1 Unit-unit) (h_2 Unit-unit)
+
+abbrev pub has_base : (a : Altar) → Bool
+has_base a = elim a as (λ _. Bool) [ Altar-outer-con ↦ true | Altar-inner-con ↦ false ]
+
+abbrev pub reversed : (a : Altar) → Altar
+reversed a = elim a as (λ _. Altar) [ Altar-outer-con ↦ Altar-inner-con | Altar-inner-con ↦ Altar-outer-con ]
+
+pub fails : ((a : Altar) → ◌≡◌ {0} {A = Bool} (has_base (reversed a)) true) → ⊥
+fails = λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Bool} Bool-ctor_idx {a = has_base (reversed Altar-outer-con)}
+  {b = true} (h Altar-outer-con))
+
+pub forced : (f : Altar → Altar) (h : (a : Altar) → ◌≡◌ {0} {A = Bool} (has_base (f a)) true) (a : Altar) →
+    ◌≡◌ {0} {A = Altar} (f a) Altar-outer-con
+forced f h a = Altar-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Altar} (f a) t → ◌≡◌ {0} {A = Altar}
+  (f a) Altar-outer-con} (f a) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Altar} (h1 i) Altar-outer-con) (λ _. Altar-outer-con))
+  (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Altar} (f a) (h1 i) → ◌≡◌ {0} {A = Altar} (h1 i) Altar-outer-con)
+  (λ h2. void {0} (◌≡◌ {0} {A = Altar} Altar-inner-con Altar-outer-con) (⊥ᵖ_elim (coe 0 1 (i. El (Bool-false_eq_true
+  i)) (coe 0 1 (i. El (Eqᵖ {0} Bool (has_base-match_1 {0} (λ _. Bool) (h2 i) (λ _. true) (λ _. false)) true))
+  (≡ᵖ_intro {0} Bool (has_base (f a)) true (h a))))))) (λ _. f a)) (λ _. f a)

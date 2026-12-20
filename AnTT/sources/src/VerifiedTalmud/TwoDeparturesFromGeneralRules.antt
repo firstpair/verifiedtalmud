@@ -1,0 +1,57 @@
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, ∧ᵖ_intro, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, no_confusion_of_nat
+from ml.Base.Prop use El, Prf, Ω
+from ml.VerifiedTalmud.Catalog use shimon_bar_yochai
+from ml.VerifiedTalmud.Person use Person
+from std.Path use ◌≡◌
+
+pub data Change : Type 0 where
+  Change-stricter-con : Change
+  Change-lighter-con : Change
+
+abbrev pub Change-vcode : Change → V⁰ {0}
+Change-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Change-stricter-con ↦ ind_tag {0} 0 (ind_nil {0}) | Change-lighter-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Change-vinj : (x : Change) → (x1 : Change) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Change-vcode
+    x) (Change-vcode x1)) → Id {0} Change x x1
+Change-vinj = λ x. elim x as (λ x1. (x2 : Change) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Change-vcode x1)
+  (Change-vcode x2)) → Id {0} Change x1 x2) [ Change-stricter-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Change-vcode Change-stricter-con) (Change-vcode x2)) → Id {0} Change Change-stricter-con x2)
+  [ Change-stricter-con ↦ λ _. same_refl {0} Change Change-stricter-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] | Change-lighter-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Change-vcode Change-lighter-con)
+  (Change-vcode x2)) → Id {0} Change Change-lighter-con x2) [ Change-lighter-con ↦ λ _. same_refl {0} Change
+  Change-lighter-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Change-coded : Coded {0} Change
+Change-coded = record { code = Change-vcode; inj = Change-vinj }
+
+abbrev pub ParallelChangesᵖ : (p : Person) (married betrothed : Change) → Ω
+ParallelChangesᵖ p married betrothed = Andᵖ (Eqᵖ {0} Person p shimon_bar_yochai) (Eqᵖ {0} Change married
+  betrothed)
+
+pub record ParallelChanges (p : Person) (married betrothed : Change) : Type 0 where
+  pub out : El (ParallelChangesᵖ p married betrothed)
+
+abbrev pub Change-ctor_idx : (x : Change) → ℕ
+Change-ctor_idx x = elim x as (λ _. ℕ) [ Change-stricter-con ↦ 0 | Change-lighter-con ↦ 1 ]
+
+pub direction : (ParallelChanges shimon_bar_yochai Change-lighter-con Change-lighter-con) × (ParallelChanges shimon_bar_yochai
+    Change-stricter-con Change-lighter-con → ⊥)
+direction =
+  let s1 : Ω = Eqᵖ {0} Person shimon_bar_yochai shimon_bar_yochai in
+  (record { out = ∧ᵖ_intro s1 (Eqᵖ {0} Change Change-lighter-con Change-lighter-con) (≡ᵖ_intro {0} Person
+  shimon_bar_yochai shimon_bar_yochai (λ _. shimon_bar_yochai)) (≡ᵖ_intro {0} Change Change-lighter-con Change-lighter-con
+  (λ _. Change-lighter-con)) }, λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Change} Change-ctor_idx {a = Change-lighter-con}
+  {b = Change-stricter-con} (Eq-symm {0} {α = Change} {a = Change-stricter-con} {b = Change-lighter-con} (≡ᵖ_elim {0}
+  Change Change-coded Change-stricter-con Change-lighter-con (∧ᵖ_right s1 (Eqᵖ {0} Change Change-stricter-con
+  Change-lighter-con) h.out)))))
+
+pub conclusion : (c : Change) (h : ParallelChanges shimon_bar_yochai Change-stricter-con c) → ◌≡◌ {0} {A = Change}
+    c Change-stricter-con
+conclusion c h = Eq-symm {0} {α = Change} {a = Change-stricter-con} {b = c} (≡ᵖ_elim {0} Change Change-coded
+  Change-stricter-con c (∧ᵖ_right (Eqᵖ {0} Person shimon_bar_yochai shimon_bar_yochai) (Eqᵖ {0} Change Change-stricter-con
+  c) h.out))

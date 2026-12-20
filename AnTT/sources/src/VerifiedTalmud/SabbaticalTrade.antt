@@ -1,0 +1,249 @@
+from ml.Base.Cases use void
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, eq_true, no_confusion_of_nat, rfl
+from ml.Base.Logic use Allᵖ
+from ml.Base.Primitives use propext
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Prelude use Bool-cases_on
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_and, iff_self, implies_true, not_false_eq_true, not_true_eq_false, true_and
+from ml.VerifiedTalmud.Catalog use menahem_b_maximus_the_brother_of_jonathan_caiphas, rabbi_abahu, rabbi_ammi, zeugos_relative_of_abba_bar_zavda
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Seller : Type 0 where
+  Seller-unknown-con : Seller
+  Seller-suspect-con : Seller
+
+abbrev pub Seller-vcode : Seller → V⁰ {0}
+Seller-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Seller-unknown-con ↦ ind_tag {0} 0 (ind_nil {0}) | Seller-suspect-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Seller-vinj : (x : Seller) → (x1 : Seller) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Seller-vcode
+    x) (Seller-vcode x1)) → Id {0} Seller x x1
+Seller-vinj = λ x. elim x as (λ x1. (x2 : Seller) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Seller-vcode x1)
+  (Seller-vcode x2)) → Id {0} Seller x1 x2) [ Seller-unknown-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Seller-vcode Seller-unknown-con) (Seller-vcode x2)) → Id {0} Seller Seller-unknown-con x2) [
+  Seller-unknown-con ↦ λ _. same_refl {0} Seller Seller-unknown-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Seller-suspect-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Seller-vcode Seller-suspect-con)
+  (Seller-vcode x2)) → Id {0} Seller Seller-suspect-con x2) [ Seller-suspect-con ↦ λ _. same_refl {0} Seller
+  Seller-suspect-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Seller-coded : Coded {0} Seller
+Seller-coded = record { code = Seller-vcode; inj = Seller-vinj }
+
+abbrev pub Policy : Type 0
+Policy = Seller → Ω
+
+abbrev pub Vetchᵖ : (via teacher : Person) (qualified : Bool) (f : Policy) → Ω
+Vetchᵖ via teacher qualified f = Andᵖ (Eqᵖ {0} Person via zeugos_relative_of_abba_bar_zavda) (Andᵖ (Eqᵖ {0}
+  Person teacher rabbi_abahu) (Andᵖ (f Seller-unknown-con) (Iffᵖ (f Seller-suspect-con) (Eqᵖ {0} Bool qualified
+  false))))
+
+pub record Vetch (via teacher : Person) (qualified : Bool) (f : Policy) : Type 0 where
+  pub out : El (Vetchᵖ via teacher qualified f)
+
+abbrev pub SeedContrastᵖ : (seeds crop : Policy) → Ω
+SeedContrastᵖ seeds crop = Andᵖ (Allᵖ {0} Seller (λ s. seeds s)) (Notᵖ (Allᵖ {0} Seller (λ s. crop s)))
+
+pub record SeedContrast (seeds crop : Policy) : Type 0 where
+  pub out : El (SeedContrastᵖ seeds crop)
+
+abbrev pub Seller-cases_on {ℓu} : {motive : Seller → Type ℓu} (t : Seller) (unknown : motive Seller-unknown-con)
+    (suspect : motive Seller-suspect-con) → motive t
+Seller-cases_on {motive} t unknown suspect = elim t as (λ t1. motive t1) [ Seller-unknown-con ↦ unknown | Seller-suspect-con ↦ suspect ]
+
+pub seed_test : (q : Bool) (g seeds : Policy) (a : Vetch zeugos_relative_of_abba_bar_zavda rabbi_abahu q g) (listed : (s : Seller) →
+    El (seeds s)) → (◌↔◌ {0, 0} (SeedContrast seeds g) (◌≡◌ {0} {A = Bool} q true)) × (((s : Seller) →
+    El (g s) → ⊥) → ⊥)
+seed_test q g seeds a listed =
+  let s1 : Ω = g Seller-suspect-con in
+  let s2 = El s1 in
+  let s3 : Ω = g Seller-unknown-con in
+  let s4 : Ω = Eqᵖ {0} Bool q false in
+  let s5 : Ω = Iffᵖ s1 s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_abahu rabbi_abahu in
+  let s8 : El s6 = ∧ᵖ_right s7 s6 (∧ᵖ_right (Eqᵖ {0} Person zeugos_relative_of_abba_bar_zavda zeugos_relative_of_abba_bar_zavda)
+  (Andᵖ s7 s6) a.out) in
+  let s9 : El s3 = ∧ᵖ_left s3 s5 s8 in
+  let s10 : El s5 = ∧ᵖ_right s3 s5 s8 in
+  let s11 = SeedContrast seeds g in
+  let s12 : Ω = SeedContrastᵖ seeds g in
+  let s13 : Ω = Eqᵖ {0} Bool false true in
+  let s14 : Ω = Allᵖ {0} Seller seeds in
+  let s15 : Ω = Allᵖ {0} Seller g in
+  let s16 : Ω = Notᵖ s15 in
+  let s17 : Ω = Andᵖ s14 s16 in
+  let s18 : ◌≡◌ {0} {A = Ω} s14 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s14 (implies_true {0} Seller
+  i)) (λ i. Allᵖ {0} Seller (λ t. eq_true {p = seeds t} (listed t) i)) in
+  let s19 = λ (a1 : Ω) (x : Ω). propext {a = a1} {b = x} in
+  let s20 : Ω = Eqᵖ {0} Bool true true in
+  let h : ◌↔◌ {0, 0} ((s : Seller) → El (g s)) s2 = (λ f. f Seller-suspect-con, λ hs s. Seller-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Seller} s t → El (g s)} s (λ h1. coe 1 0 (i. El (g (h1 i))) s9) (λ h1. coe 1 0 (i. El
+  (g (h1 i))) hs) (λ _. s)) in (let gs : ◌↔◌ {0, 0} s2 (◌≡◌ {0} {A = Bool} q false) = (λ hs. ≡ᵖ_elim {0}
+  Bool Bool-coded q false (↔ᵖ_mp s1 s4 s10 hs), λ x. ↔ᵖ_mpr s1 s4 s10 (≡ᵖ_intro {0} Bool q false x)) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} q t → ◌↔◌ {0, 0} s11 (◌≡◌ {0} {A = Bool}
+  q true)} q (λ h1. (coe 1 0 (i. ◌↔◌ {0, 0} s2 (◌≡◌ {0} {A = Bool} (h1 i) false) → ◌↔◌ {0, 0}
+  s11 (◌≡◌ {0} {A = Bool} (h1 i) true)) (λ gs1.
+  let s21 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s17 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (s18 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s16 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 1 0 (i3. ◌≡◌ {0}
+  {A = Ω} (s19 s15 s1 (λ x. h.0 (∀ᵖ_elim {0} Seller g x), λ x. ∀ᵖ_intro {0} Seller g (h.1 x)) i3) Trueᵖ)
+  (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s1 (eq_self {0} {α = Bool} false i3)) (s19 s1 (Eqᵖ {0} Bool false false)
+  (λ x. ≡ᵖ_intro {0} Bool false false (gs1.0 x), λ x. gs1.1 (≡ᵖ_elim {0} Bool Bool-coded false false x)))))
+  i2))) i1))) i) (Bool-false_eq_true i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mp s12 s13 s21 x.out), λ x. record { out = ↔ᵖ_mpr
+  s12 s13 s21 (≡ᵖ_intro {0} Bool false true x) }))) gs) (λ h1. (coe 1 0 (i. ◌↔◌ {0, 0} s2 (◌≡◌ {0}
+  {A = Bool} (h1 i) false) → ◌↔◌ {0, 0} s11 (◌≡◌ {0} {A = Bool} (h1 i) true)) (λ gs1.
+  let s21 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s17 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  (s18 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s16 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 1 0 (i3. ◌≡◌ {0}
+  {A = Ω} (s19 s15 s1 (λ x. h.0 (∀ᵖ_elim {0} Seller g x), λ x. ∀ᵖ_intro {0} Seller g (h.1 x)) i3) Falseᵖ)
+  (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s1 (Bool-true_eq_false i3)) (s19 s1 (Eqᵖ {0} Bool true false) (λ x. ≡ᵖ_intro {0}
+  Bool true false (gs1.0 x), λ x. gs1.1 (≡ᵖ_elim {0} Bool Bool-coded true false x))))) i2))) i1))) i) (eq_self {0}
+  {α = Bool} true i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mp s12 s20 s21 x.out), λ x. record { out = ↔ᵖ_mpr
+  s12 s20 s21 (≡ᵖ_intro {0} Bool true true x) }))) gs) (λ _. q), λ k. k Seller-unknown-con s9)
+
+abbrev pub Seller-ctor_idx : (x : Seller) → ℕ
+Seller-ctor_idx x = elim x as (λ _. ℕ) [ Seller-unknown-con ↦ 0 | Seller-suspect-con ↦ 1 ]
+
+pub unconditional_core : (s : Seller) → ◌↔◌ {0, 0} ((q : Bool) → (g : Policy) → Vetch zeugos_relative_of_abba_bar_zavda
+    rabbi_abahu q g → El (g s)) (◌≡◌ {0} {A = Seller} s Seller-unknown-con)
+unconditional_core s =
+  let s2 : Ω = Eqᵖ {0} Person zeugos_relative_of_abba_bar_zavda zeugos_relative_of_abba_bar_zavda in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_abahu rabbi_abahu in
+  let s4 : Ω = Eqᵖ {0} Seller Seller-unknown-con Seller-unknown-con in
+  let s5 : Ω = Eqᵖ {0} Seller Seller-suspect-con Seller-unknown-con in
+  let s6 : Ω = Iffᵖ s5 (Eqᵖ {0} Bool true false) in
+  let s7 : Ω = Andᵖ s4 s6 in
+  (λ h. ≡ᵖ_elim {0} Seller Seller-coded s Seller-unknown-con (h true (λ s8. Eqᵖ {0} Seller s8 Seller-unknown-con)
+  (record { out = ∧ᵖ_intro s2 (Andᵖ s3 s7) (≡ᵖ_intro {0} Person zeugos_relative_of_abba_bar_zavda zeugos_relative_of_abba_bar_zavda
+  (λ _. zeugos_relative_of_abba_bar_zavda)) (∧ᵖ_intro s3 s7 (≡ᵖ_intro {0} Person rabbi_abahu rabbi_abahu
+  (λ _. rabbi_abahu)) (∧ᵖ_intro s4 s6 (≡ᵖ_intro {0} Seller Seller-unknown-con Seller-unknown-con (rfl {0}
+  {α = Seller} {a = Seller-unknown-con})) (coe 1 0 (i. El (Iffᵖ (eq_false {p = s5} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Seller} Seller-ctor_idx {a = Seller-suspect-con} {b = Seller-unknown-con} (≡ᵖ_elim {0} Seller Seller-coded
+  Seller-suspect-con Seller-unknown-con h1))) i) (Bool-true_eq_false i))) (coe 1 0 (i. El (iff_self Falseᵖ i))
+  ⊤ᵖ_intro)))) })), λ a. coe 1 0 (i. (q : Bool) → (g : Policy) → Vetch zeugos_relative_of_abba_bar_zavda
+  rabbi_abahu q g → El (g (a i))) (λ q g h.
+  let s8 : Ω = Iffᵖ (g Seller-suspect-con) (Eqᵖ {0} Bool q false) in
+  let s9 : Ω = Andᵖ (g Seller-unknown-con) s8 in
+  ∧ᵖ_left (g Seller-unknown-con) s8 (∧ᵖ_right s3 s9 (∧ᵖ_right s2 (Andᵖ s3 s9) h.out))))
+
+abbrev pub Talmud-SabbaticalTrade-Flaxᵖ : (via teacher : Person) (f : Policy) → Ω
+Talmud-SabbaticalTrade-Flaxᵖ via teacher f = Andᵖ (Eqᵖ {0} Person via menahem_b_maximus_the_brother_of_jonathan_caiphas)
+  (Andᵖ (Eqᵖ {0} Person teacher rabbi_ammi) (Andᵖ (f Seller-unknown-con) (Notᵖ (f Seller-suspect-con))))
+
+pub record Talmud-SabbaticalTrade-Flax (via teacher : Person) (f : Policy) : Type 0 where
+  pub out : El (Talmud-SabbaticalTrade-Flaxᵖ via teacher f)
+
+pub exact_parallel : (f g : Policy) (q : Bool) (a : Talmud-SabbaticalTrade-Flax menahem_b_maximus_the_brother_of_jonathan_caiphas
+    rabbi_ammi f) (b : Vetch zeugos_relative_of_abba_bar_zavda rabbi_abahu q g) → ◌↔◌ {0, 0} ((s : Seller) →
+    ◌↔◌ {0, 0} (El (f s)) (El (g s))) (◌≡◌ {0} {A = Bool} q true)
+exact_parallel f g q a b =
+  let s1 : Ω = f Seller-suspect-con in
+  let s2 : Ω = Notᵖ s1 in
+  let s3 : Ω = f Seller-unknown-con in
+  let s4 : Ω = Andᵖ s3 s2 in
+  let s5 : Ω = Eqᵖ {0} Person rabbi_ammi rabbi_ammi in
+  let s6 : El s4 = ∧ᵖ_right s5 s4 (∧ᵖ_right (Eqᵖ {0} Person menahem_b_maximus_the_brother_of_jonathan_caiphas
+  menahem_b_maximus_the_brother_of_jonathan_caiphas) (Andᵖ s5 s4) a.out) in
+  let s7 : El s2 = ∧ᵖ_right s3 s2 s6 in
+  let s8 : Ω = g Seller-suspect-con in
+  let s9 : Ω = Eqᵖ {0} Bool false false in
+  let s10 : Ω = g Seller-unknown-con in
+  let s11 : Ω = Iffᵖ s8 s9 in
+  let s12 : Ω = Eqᵖ {0} Person rabbi_abahu rabbi_abahu in
+  let s13 : Ω = Andᵖ s10 s11 in
+  let s14 : Ω = Eqᵖ {0} Person zeugos_relative_of_abba_bar_zavda zeugos_relative_of_abba_bar_zavda in
+  let s15 : Ω = Eqᵖ {0} Bool true false in
+  let s16 : Ω = Iffᵖ s8 s15 in
+  let s17 : Ω = Andᵖ s10 s16 in
+  let s18 = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s19 = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  (λ same. Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} q t → ◌≡◌ {0} {A = Bool} q true}
+  q (λ h. (coe 1 0 (i. Vetch zeugos_relative_of_abba_bar_zavda rabbi_abahu (h i) g → ◌≡◌ {0} {A = Bool}
+  (h i) true) (λ b1. void {0} (◌≡◌ {0} {A = Bool} false true) (⊥ᵖ_elim (∀ᵖ_elim {0} (El s1) (λ _. Falseᵖ)
+  s7 ((same Seller-suspect-con).1 (↔ᵖ_mpr s8 s9 (∧ᵖ_right s10 s11 (∧ᵖ_right s12 s13 (∧ᵖ_right s14
+  (Andᵖ s12 s13) b1.out))) (≡ᵖ_intro {0} Bool false false (λ _. false)))))))) b) (λ h. h) (λ _. q), λ h. (coe 1 0 (i. Vetch
+  zeugos_relative_of_abba_bar_zavda rabbi_abahu (h i) g → (s : Seller) → ◌↔◌ {0, 0} (El (f s)) (El (g
+  s))) (λ b1 s.
+  let s21 : El s17 = ∧ᵖ_right s12 s17 (∧ᵖ_right s14 (Andᵖ s12 s17) b1.out) in
+  let s22 : El s16 = ∧ᵖ_right s10 s16 s21 in
+  Seller-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Seller} s t → ◌↔◌ {0, 0} (El (f s)) (El (g s))}
+  s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (El (f (h1 i))) (El (g (h1 i)))) (coe 1 0 (i. ◌↔◌ {0, 0} (El (eq_true
+  {p = s3} (∧ᵖ_left s3 s2 s6) i)) (El (eq_true {p = s10} (∧ᵖ_left s10 s16 s21) i))) (↔ᵖ_mp Trueᵖ Trueᵖ
+  s18, ↔ᵖ_mpr Trueᵖ Trueᵖ s18))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (El (f (h1 i))) (El (g (h1 i)))) (coe 1 0 (i. ◌↔◌ {0, 0}
+  (El (eq_false {p = s1} (¬ᵖ_elim s1 s7) i)) (El ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (Bool-true_eq_false
+  i1)) (propext {a = s8} {b = s15} (↔ᵖ_mp s8 s15 s22, ↔ᵖ_mpr s8 s15 s22))) i))) (↔ᵖ_mp Falseᵖ Falseᵖ
+  s19, ↔ᵖ_mpr Falseᵖ Falseᵖ s19))) (λ _. s))) b)
+
+pub no_literal_flax : (f : Policy) (h : Talmud-SabbaticalTrade-Flax menahem_b_maximus_the_brother_of_jonathan_caiphas
+    rabbi_ammi f) → (((s : Seller) → El (f s)) → ⊥) × (((s : Seller) → El (f s) → ⊥) → ⊥)
+no_literal_flax f h =
+  let s1 : Ω = f Seller-unknown-con in
+  let s2 : Ω = Notᵖ (f Seller-suspect-con) in
+  let s3 : Ω = Andᵖ s1 s2 in
+  let s4 : Ω = Eqᵖ {0} Person rabbi_ammi rabbi_ammi in
+  let s5 : El s3 = ∧ᵖ_right s4 s3 (∧ᵖ_right (Eqᵖ {0} Person menahem_b_maximus_the_brother_of_jonathan_caiphas
+  menahem_b_maximus_the_brother_of_jonathan_caiphas) (Andᵖ s4 s3) h.out) in
+  (λ a. ⊥ᵖ_elim (∀ᵖ_elim {0} (El (f Seller-suspect-con)) (λ _. Falseᵖ) (∧ᵖ_right s1 s2 s5) (a Seller-suspect-con)),
+  λ a. a Seller-unknown-con (∧ᵖ_left s1 s2 s5))
+
+pub difference : (f g : Policy) (q : Bool) (s : Seller) (a : Talmud-SabbaticalTrade-Flax menahem_b_maximus_the_brother_of_jonathan_caiphas
+    rabbi_ammi f) (b : Vetch zeugos_relative_of_abba_bar_zavda rabbi_abahu q g) → ◌↔◌ {0, 0} ((El (g s)) ×
+    (El (f s) → ⊥)) ((◌≡◌ {0} {A = Seller} s Seller-suspect-con) × ◌≡◌ {0} {A = Bool} q false)
+difference f g q s a b =
+  let s2 = ◌≡◌ {0} {A = Bool} q false in
+  let s3 : Ω = Eqᵖ {0} Seller Seller-unknown-con Seller-suspect-con in
+  let s4 : Ω = Eqᵖ {0} Bool q false in
+  let s5 : Ω = g Seller-unknown-con in
+  let s6 : Ω = f Seller-unknown-con in
+  let s7 : Ω = Notᵖ s6 in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 : Ω = Andᵖ s3 s4 in
+  let s10 : Ω = f Seller-suspect-con in
+  let s11 : Ω = Notᵖ s10 in
+  let s12 : Ω = Andᵖ s6 s11 in
+  let s13 : Ω = Eqᵖ {0} Person rabbi_ammi rabbi_ammi in
+  let s14 : El s12 = ∧ᵖ_right s13 s12 (∧ᵖ_right (Eqᵖ {0} Person menahem_b_maximus_the_brother_of_jonathan_caiphas
+  menahem_b_maximus_the_brother_of_jonathan_caiphas) (Andᵖ s13 s12) a.out) in
+  let s15 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (and_false s5 i1)) (λ i1. Andᵖ s5
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s7 (not_true_eq_false i2)) (λ i2. Notᵖ (eq_true {p = s6} (∧ᵖ_left
+  s6 s11 s14) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (false_and s4 i1)) (λ i1. Andᵖ (eq_false
+  {p = s3} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Seller} Seller-ctor_idx {a = Seller-unknown-con} {b = Seller-suspect-con}
+  (≡ᵖ_elim {0} Seller Seller-coded Seller-unknown-con Seller-suspect-con h))) i1) s4)) i))) (coe 1 0 (i. El
+  (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s16 : Ω = Eqᵖ {0} Seller Seller-suspect-con Seller-suspect-con in
+  let s17 : Ω = g Seller-suspect-con in
+  let s18 : Ω = Andᵖ s17 s11 in
+  let s19 : Ω = Andᵖ s16 s4 in
+  let s20 : Ω = Iffᵖ s17 s4 in
+  let s21 : Ω = Eqᵖ {0} Person rabbi_abahu rabbi_abahu in
+  let s22 : Ω = Andᵖ s5 s20 in
+  let s23 : El s20 = ∧ᵖ_right s5 s20 (∧ᵖ_right s21 s22 (∧ᵖ_right (Eqᵖ {0} Person zeugos_relative_of_abba_bar_zavda
+  zeugos_relative_of_abba_bar_zavda) (Andᵖ s21 s22) b.out)) in
+  let s24 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s18 (and_true s4 i1)) (λ i1. Andᵖ (propext
+  {a = s17} {b = s4} (↔ᵖ_mp s17 s4 s23, ↔ᵖ_mpr s17 s4 s23) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s11
+  (not_false_eq_true i2)) (λ i2. Notᵖ (eq_false {p = s10} (¬ᵖ_elim s10 (∧ᵖ_right s6 s11 s14)) i2))) i1)))
+  i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s19 (true_and s4 i1)) (λ i1. Andᵖ (eq_self {0} {α = Seller} Seller-suspect-con
+  i1) s4)) i))) (coe 1 0 (i. El (iff_self s4 i)) ⊤ᵖ_intro) in
+  Seller-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Seller} s t → ◌↔◌ {0, 0} ((El (g s)) × (El (f
+  s) → ⊥)) ((◌≡◌ {0} {A = Seller} s Seller-suspect-con) × s2)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((El (g (h i))) × (El (f (h i)) → ⊥)) ((◌≡◌ {0} {A = Seller} (h i) Seller-suspect-con) × s2)) (λ x.
+  let s25 = ↔ᵖ_mp s8 s9 s15 (∧ᵖ_intro s5 s7 x.0 (¬ᵖ_intro s6 x.1)) in
+  (≡ᵖ_elim {0} Seller Seller-coded Seller-unknown-con Seller-suspect-con (∧ᵖ_left s3 s4 s25), ≡ᵖ_elim {0}
+  Bool Bool-coded q false (∧ᵖ_right s3 s4 s25)), λ x.
+  let s25 = ↔ᵖ_mpr s8 s9 s15 (∧ᵖ_intro s3 s4 (≡ᵖ_intro {0} Seller Seller-unknown-con Seller-suspect-con
+  x.0) (≡ᵖ_intro {0} Bool q false x.1)) in
+  (∧ᵖ_left s5 s7 s25, ¬ᵖ_elim s6 (∧ᵖ_right s5 s7 s25)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((El (g
+  (h i))) × (El (f (h i)) → ⊥)) ((◌≡◌ {0} {A = Seller} (h i) Seller-suspect-con) × s2)) (λ x.
+  let s25 = ↔ᵖ_mp s18 s19 s24 (∧ᵖ_intro s17 s11 x.0 (¬ᵖ_intro s10 x.1)) in
+  (≡ᵖ_elim {0} Seller Seller-coded Seller-suspect-con Seller-suspect-con (∧ᵖ_left s16 s4 s25), ≡ᵖ_elim {0}
+  Bool Bool-coded q false (∧ᵖ_right s16 s4 s25)), λ x.
+  let s25 = ↔ᵖ_mpr s18 s19 s24 (∧ᵖ_intro s16 s4 (≡ᵖ_intro {0} Seller Seller-suspect-con Seller-suspect-con
+  x.0) (≡ᵖ_intro {0} Bool q false x.1)) in
+  (∧ᵖ_left s17 s11 s25, ¬ᵖ_elim s10 (∧ᵖ_right s17 s11 s25)))) (λ _. s)

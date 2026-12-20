@@ -1,0 +1,356 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-cases_on, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons, List-cons-con, List-nil-con, String, String-coded, String-of_list, dite', inst_decidable_and, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Firstborn : Type 0 where
+  Firstborn-human-con : Firstborn
+  Firstborn-donkey-con : Firstborn
+
+abbrev pub Firstborn-vcode : Firstborn → V⁰ {0}
+Firstborn-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Firstborn-human-con ↦ ind_tag {0} 0 (ind_nil {0}) | Firstborn-donkey-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Firstborn-vinj : (x : Firstborn) → (x1 : Firstborn) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Firstborn-vcode
+    x) (Firstborn-vcode x1)) → Id {0} Firstborn x x1
+Firstborn-vinj = λ x. elim x as (λ x1. (x2 : Firstborn) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Firstborn-vcode
+  x1) (Firstborn-vcode x2)) → Id {0} Firstborn x1 x2) [ Firstborn-human-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Firstborn-vcode Firstborn-human-con) (Firstborn-vcode x2)) → Id {0} Firstborn
+  Firstborn-human-con x2) [ Firstborn-human-con ↦ λ _. same_refl {0} Firstborn Firstborn-human-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Firstborn-donkey-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Firstborn-vcode
+  Firstborn-donkey-con) (Firstborn-vcode x2)) → Id {0} Firstborn Firstborn-donkey-con x2) [ Firstborn-donkey-con ↦ λ _. same_refl {0}
+  Firstborn Firstborn-donkey-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Firstborn-coded : Coded {0} Firstborn
+Firstborn-coded = record { code = Firstborn-vcode; inj = Firstborn-vinj }
+
+abbrev pub Firstborn-cases_on {ℓu} : {motive : Firstborn → Type ℓu} (t : Firstborn) (human : motive Firstborn-human-con)
+    (donkey : motive Firstborn-donkey-con) → motive t
+Firstborn-cases_on {motive} t human donkey = elim t as (λ t1. motive t1) [ Firstborn-human-con ↦ human | Firstborn-donkey-con ↦ donkey ]
+
+abbrev pub Firstborn-ctor_idx : (x : Firstborn) → ℕ
+Firstborn-ctor_idx x = elim x as (λ _. ℕ) [ Firstborn-human-con ↦ 0 | Firstborn-donkey-con ↦ 1 ]
+
+abbrev pub Firstborn-of_nat : (x : ℕ) → Firstborn
+Firstborn-of_nat x = elim (Nat-ble x 0) as (λ _. Firstborn) [ false ↦ Firstborn-donkey-con | true ↦ Firstborn-human-con ]
+
+abbrev pub Firstborn-of_nat_ctor_idx : (x : Firstborn) → ◌≡◌ {0} {A = Firstborn} (Firstborn-of_nat (Firstborn-ctor_idx
+    x)) x
+Firstborn-of_nat_ctor_idx = λ x. Firstborn-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Firstborn} (Firstborn-of_nat
+  (Firstborn-ctor_idx x1)) x1} x (λ _. Firstborn-human-con) (λ _. Firstborn-donkey-con)
+
+abbrev pub inst_decidable_eq_firstborn-proof_2 : (x : Firstborn) →
+    let s1 : ℕ = Firstborn-ctor_idx x in
+    (y : Firstborn) → (h : ◌≡◌ {0} {A = ℕ} s1 (Firstborn-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Firstborn}
+    x y → El Falseᵖ
+inst_decidable_eq_firstborn-proof_2 = λ x.
+  let s1 : ℕ = Firstborn-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Firstborn-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_firstborn : DecidableEq {0} Firstborn
+inst_decidable_eq_firstborn = λ x y.
+  let s1 : ℕ = Firstborn-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Firstborn x y in
+  let s3 : ℕ = Firstborn-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Firstborn = Firstborn-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Firstborn x (Firstborn-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Firstborn (Firstborn-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Firstborn (Firstborn-of_nat s1) s5 (λ i. Firstborn-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_firstborn-proof_2 x
+  y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Firstborn Firstborn-coded x y h1))))
+
+pub data Payment : Type 0 where
+  Payment-silver-con : Payment
+  Payment-sheep-con : Payment
+
+abbrev pub Payment-vcode : Payment → V⁰ {0}
+Payment-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Payment-silver-con ↦ ind_tag {0} 0 (ind_nil {0}) | Payment-sheep-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Payment-vinj : (x : Payment) → (x1 : Payment) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Payment-vcode
+    x) (Payment-vcode x1)) → Id {0} Payment x x1
+Payment-vinj = λ x. elim x as (λ x1. (x2 : Payment) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Payment-vcode x1)
+  (Payment-vcode x2)) → Id {0} Payment x1 x2) [ Payment-silver-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Payment-vcode Payment-silver-con) (Payment-vcode x2)) → Id {0} Payment Payment-silver-con x2)
+  [ Payment-silver-con ↦ λ _. same_refl {0} Payment Payment-silver-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Payment-sheep-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Payment-vcode Payment-sheep-con)
+  (Payment-vcode x2)) → Id {0} Payment Payment-sheep-con x2) [ Payment-sheep-con ↦ λ _. same_refl {0} Payment
+  Payment-sheep-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Payment-coded : Coded {0} Payment
+Payment-coded = record { code = Payment-vcode; inj = Payment-vinj }
+
+abbrev pub Payment-cases_on {ℓu} : {motive : Payment → Type ℓu} (t : Payment) (silver : motive Payment-silver-con)
+    (sheep : motive Payment-sheep-con) → motive t
+Payment-cases_on {motive} t silver sheep = elim t as (λ t1. motive t1) [ Payment-silver-con ↦ silver | Payment-sheep-con ↦ sheep ]
+
+abbrev pub Payment-ctor_idx : (x : Payment) → ℕ
+Payment-ctor_idx x = elim x as (λ _. ℕ) [ Payment-silver-con ↦ 0 | Payment-sheep-con ↦ 1 ]
+
+abbrev pub inst_decidable_eq_payment-proof_2 : (x : Payment) →
+    let s1 : ℕ = Payment-ctor_idx x in
+    (y : Payment) → (h : ◌≡◌ {0} {A = ℕ} s1 (Payment-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Payment}
+    x y → El Falseᵖ
+inst_decidable_eq_payment-proof_2 = λ x.
+  let s1 : ℕ = Payment-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Payment-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Payment-of_nat : (x : ℕ) → Payment
+Payment-of_nat x = elim (Nat-ble x 0) as (λ _. Payment) [ false ↦ Payment-sheep-con | true ↦ Payment-silver-con ]
+
+abbrev pub Payment-of_nat_ctor_idx : (x : Payment) → ◌≡◌ {0} {A = Payment} (Payment-of_nat (Payment-ctor_idx
+    x)) x
+Payment-of_nat_ctor_idx = λ x. Payment-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Payment} (Payment-of_nat
+  (Payment-ctor_idx x1)) x1} x (λ _. Payment-silver-con) (λ _. Payment-sheep-con)
+
+abbrev pub inst_decidable_eq_payment : DecidableEq {0} Payment
+inst_decidable_eq_payment = λ x y.
+  let s1 : ℕ = Payment-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Payment x y in
+  let s3 : ℕ = Payment-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Payment = Payment-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Payment x (Payment-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Payment (Payment-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Payment (Payment-of_nat s1) s5 (λ i. Payment-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_payment-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Payment Payment-coded x y h1))))
+
+abbrev pub Talmud-RedemptionAcrossGenerations-words : List {0} String
+Talmud-RedemptionAcrossGenerations-words =
+  let s1 = List-cons {0} {α = String} in
+  let s2 = List {0} Char in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : Char = Char-of_nat 1500 in
+  let s5 : s2 = List-cons-con s4 (List-cons-con s3 List-nil-con) in
+  let s6 : Char = Char-of_nat 1502 in
+  let s7 : Char = Char-of_nat 1512 in
+  let s8 : Char = Char-of_nat 1511 in
+  let s9 : Char = Char-of_nat 1489 in
+  let s10 : Char = Char-of_nat 1491 in
+  let s11 : Char = Char-of_nat 1495 in
+  let s12 : Char = Char-of_nat 1493 in
+  let s13 : Char = Char-of_nat 1492 in
+  let s14 : s2 = List-cons-con (Char-of_nat 1508) (List-cons-con s10 (List-cons-con s13 List-nil-con)) in
+  let s15 : Char = Char-of_nat 1514 in
+  let s16 : String = String-of_list (List-cons-con s15 s14) in
+  let s17 : s2 = List-cons-con s3 (List-cons-con s15 List-nil-con) in
+  let s18 : String = String-of_list (List-cons-con s9 (List-cons-con (Char-of_nat 1499) (List-cons-con s12 (List-cons-con
+  s7 List-nil-con)))) in
+  let s19 : s2 = List-cons-con s3 (List-cons-con s10 (List-cons-con (Char-of_nat 1501) List-nil-con)) in
+  let s20 : s2 = List-cons-con s6 (List-cons-con s13 List-nil-con) in
+  let s21 : s2 = List-cons-con s9 (List-cons-con s13 s20) in
+  let s22 : s2 = List-cons-con (Char-of_nat 1496) (List-cons-con s6 (List-cons-con s3 (List-cons-con s13 List-nil-con))) in
+  let s23 : String = String-of_list s5 in
+  let s24 : String = String-of_list (List-cons-con s9 (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+  1503) List-nil-con))) in
+  let s25 : String = String-of_list (List-cons-con s4 (List-cons-con s10 (List-cons-con s12 (List-cons-con s7 (List-cons-con
+  s12 (List-cons-con s15 List-nil-con)))))) in
+  let s26 : String = String-of_list (List-cons-con s4 (List-cons-con s3 (List-cons-con s12 (List-cons-con s15 (List-cons-con
+  s13 List-nil-con))))) in
+  let s27 : String = String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1506) (List-cons-con
+  s13 List-nil-con))) in
+  s1 (String-of_list (List-cons-con s3 s5)) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s6 (List-cons-con
+  s7 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con s7 (List-cons-con s3 List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 40) (List-cons-con s9 (List-cons-con s6 (List-cons-con
+  s10 (List-cons-con s9 (List-cons-con s7 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1497) (List-cons-con s11 (List-cons-con (Char-of_nat 44) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1496) (List-cons-con s12 (List-cons-con (Char-of_nat 41) List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con s3 (List-cons-con (Char-of_nat 1498) List-nil-con))) (List-cons-con (String-of_list s14) (List-cons-con
+  s16 (List-cons-con (String-of_list s17) (s1 s18 (List-cons-con (String-of_list (List-cons-con s13 s19)) (List-cons-con
+  (String-of_list (List-cons-con s12 s17)) (List-cons-con s18 (List-cons-con (String-of_list (List-cons-con s13
+  s21)) (List-cons-con (String-of_list (List-cons-con s13 s22)) (List-cons-con s16 (List-cons-con (String-of_list
+  s20) (List-cons-con s18 (List-cons-con (String-of_list s19) (s1 s23 (List-cons-con (String-of_list (List-cons-con
+  s11 (List-cons-con s4 (List-cons-con s8 (List-cons-con s15 List-nil-con))))) (List-cons-con s24 (List-cons-con
+  s25 (List-cons-con s24 (List-cons-con s26 (List-cons-con s27 (List-cons-con (String-of_list (List-cons-con s9
+  (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1505) (List-cons-con (Char-of_nat 1507) List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con (Char-of_nat 1507) List-nil-con))) (List-cons-con
+  (String-of_list s21) (s1 (String-of_list s22) (List-cons-con s23 (List-cons-con (String-of_list (List-cons-con
+  s15 (List-cons-con s11 (List-cons-con s4 (List-cons-con s12 (List-cons-con s8 List-nil-con)))))) (List-cons-con
+  (String-of_list (List-cons-con s9 (List-cons-con s12 List-nil-con))) (List-cons-con s24 (List-cons-con s25 (List-cons-con
+  s24 (List-cons-con s26 (List-cons-con s27 (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con (Char-of_nat
+  1513) (List-cons-con s13 List-nil-con)))) List-nil-con)))))))))))))))))))))))))))))))))))))))
+
+abbrev pub redemption : (a : Firstborn) (a' : Bool) → Payment
+redemption a a' = elim a as (λ _. Payment) [ Firstborn-human-con ↦ Payment-silver-con | Firstborn-donkey-con ↦ Payment-sheep-con ]
+
+pub Talmud-RedemptionAcrossGenerations-textual_case : (thenEra : Bool) → (◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 11 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    17 Talmud-RedemptionAcrossGenerations-words)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502)
+    (List-cons-con (Char-of_nat 1492) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1489) (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1512)
+    List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat
+    1491) (List-cons-con (Char-of_nat 1501) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1500) (List-cons-con (Char-of_nat 1488) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1495) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1514)
+    List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat
+    1497) (List-cons-con (Char-of_nat 1503) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1500) (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1512)
+    (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1514) List-nil-con))))))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1503) List-nil-con))))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1488) (List-cons-con
+    (Char-of_nat 1493) (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat 1492) List-nil-con)))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat
+    1492) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat
+    1499) (List-cons-con (Char-of_nat 1505) (List-cons-con (Char-of_nat 1507) List-nil-con))))) List-nil-con)))))))))))) ×
+    ◌≡◌ {0} {A = Payment} (redemption Firstborn-human-con thenEra) Payment-silver-con
+Talmud-RedemptionAcrossGenerations-textual_case thenEra =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 11 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  17 Talmud-RedemptionAcrossGenerations-words) in
+  let s3 : Char = Char-of_nat 1492 in
+  let s4 : Char = Char-of_nat 1489 in
+  let s5 : Char = Char-of_nat 1493 in
+  let s6 : Char = Char-of_nat 1488 in
+  let s7 : Char = Char-of_nat 1500 in
+  let s8 : Char = Char-of_nat 1514 in
+  let s9 : String = String-of_list (List-cons-con s4 (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+  1503) List-nil-con))) in
+  let s10 : s1 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con s3 List-nil-con)))
+  (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con (Char-of_nat 1499) (List-cons-con s5 (List-cons-con
+  (Char-of_nat 1512) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con (Char-of_nat
+  1491) (List-cons-con (Char-of_nat 1501) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con
+  s6 List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con s7 (List-cons-con
+  (Char-of_nat 1511) (List-cons-con s8 List-nil-con))))) (List-cons-con s9 (List-cons-con (String-of_list (List-cons-con
+  s7 (List-cons-con (Char-of_nat 1491) (List-cons-con s5 (List-cons-con (Char-of_nat 1512) (List-cons-con s5 (List-cons-con
+  s8 List-nil-con))))))) (List-cons-con s9 (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s6 (List-cons-con
+  s5 (List-cons-con s8 (List-cons-con s3 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1513) (List-cons-con (Char-of_nat 1506) (List-cons-con s3 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con
+  s4 (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1505) (List-cons-con (Char-of_nat 1507) List-nil-con)))))
+  List-nil-con)))))))))) in
+  let s11 : Ω = Eqᵖ {0} s1 s2 s10 in
+  let s12 : Decidable s11 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s10 in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s10 (of_decide-eq_true s11 s12
+  (Eq-refl {0} {α = Bool} s12.decide)), λ _. redemption Firstborn-human-con thenEra)
+
+pub Talmud-RedemptionAcrossGenerations-consequence : (x : Firstborn) (era : Bool) → (◌≡◌ {0} {A = List {0}
+    String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 12 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    28 Talmud-RedemptionAcrossGenerations-words)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488)
+    (List-cons-con (Char-of_nat 1507) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1489) (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1492)
+    List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1496) (List-cons-con (Char-of_nat
+    1502) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1492) List-nil-con))))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1488) List-nil-con))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1500) (List-cons-con
+    (Char-of_nat 1493) (List-cons-con (Char-of_nat 1511) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1489) (List-cons-con (Char-of_nat 1493) List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1489) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1503) List-nil-con)))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat
+    1493) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1514)
+    List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat
+    1497) (List-cons-con (Char-of_nat 1503) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1500) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1514)
+    (List-cons-con (Char-of_nat 1492) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1513) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1492) List-nil-con)))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1492) List-nil-con))))
+    List-nil-con))))))))))))) × ((◌≡◌ {0} {A = Payment} (redemption x true) (redemption x false)) × ◌↔◌ {0, 0}
+    (◌≡◌ {0} {A = Payment} (redemption x era) Payment-sheep-con) (◌≡◌ {0} {A = Firstborn} x Firstborn-donkey-con))
+Talmud-RedemptionAcrossGenerations-consequence x era =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 12 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  28 Talmud-RedemptionAcrossGenerations-words) in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : Char = Char-of_nat 1489 in
+  let s5 : Char = Char-of_nat 1492 in
+  let s6 : Char = Char-of_nat 1500 in
+  let s7 : Char = Char-of_nat 1514 in
+  let s8 : Char = Char-of_nat 1493 in
+  let s9 : String = String-of_list (List-cons-con s4 (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+  1503) List-nil-con))) in
+  let s10 : s1 = List-cons-con (String-of_list (List-cons-con s3 (List-cons-con (Char-of_nat 1507) List-nil-con)))
+  (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s5 (List-cons-con (Char-of_nat 1502) (List-cons-con
+  s5 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1496) (List-cons-con (Char-of_nat
+  1502) (List-cons-con s3 (List-cons-con s5 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con
+  s3 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1495) (List-cons-con
+  s6 (List-cons-con s8 (List-cons-con (Char-of_nat 1511) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  s4 (List-cons-con s8 List-nil-con))) (List-cons-con s9 (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con
+  (Char-of_nat 1491) (List-cons-con s8 (List-cons-con (Char-of_nat 1512) (List-cons-con s8 (List-cons-con s7 List-nil-con)))))))
+  (List-cons-con s9 (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s3 (List-cons-con s8 (List-cons-con
+  s7 (List-cons-con s5 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con
+  (Char-of_nat 1506) (List-cons-con s5 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con
+  (Char-of_nat 1513) (List-cons-con s5 List-nil-con)))) List-nil-con))))))))))) in
+  let s11 : Ω = Eqᵖ {0} s1 s2 s10 in
+  let s12 : Decidable s11 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s10 in
+  let s13 : Payment = redemption Firstborn-human-con true in
+  let s14 : Payment = redemption Firstborn-human-con false in
+  let s15 = ◌≡◌ {0} {A = Payment} s13 s14 in
+  let s16 = ◌≡◌ {0} {A = Firstborn} Firstborn-human-con Firstborn-donkey-con in
+  let s17 : Ω = Eqᵖ {0} Payment s13 s14 in
+  let s18 : Ω = Eqᵖ {0} Payment s14 Payment-sheep-con in
+  let s19 : Ω = Eqᵖ {0} Firstborn Firstborn-human-con Firstborn-donkey-con in
+  let s20 : Ω = Iffᵖ s18 s19 in
+  let s21 : Ω = Andᵖ s17 s20 in
+  let s22 : Decidable s17 = inst_decidable_eq_payment s13 s14 in
+  let s23 : Decidable s19 = inst_decidable_eq_firstborn Firstborn-human-con Firstborn-donkey-con in
+  let s24 : El s21 = of_decide-eq_true s21 (inst_decidable_and {p = s17} {q = s20} ⦃dp = s22⦄ ⦃dq = inst_decidable_iff
+  {p = s18} {q = s19} ⦃dp = inst_decidable_eq_payment s14 Payment-sheep-con⦄ ⦃dq = s23⦄⦄) (λ _. true) in
+  let s25 = ∧ᵖ_right s17 s20 s24 in
+  let s26 : Ω = Eqᵖ {0} Payment s13 Payment-sheep-con in
+  let s27 : Ω = Iffᵖ s26 s19 in
+  let s28 : Ω = Andᵖ s17 s27 in
+  let s29 : El s28 = of_decide-eq_true s28 (inst_decidable_and {p = s17} {q = s27} ⦃dp = s22⦄ ⦃dq = inst_decidable_iff
+  {p = s26} {q = s19} ⦃dp = inst_decidable_eq_payment s13 Payment-sheep-con⦄ ⦃dq = s23⦄⦄) (λ _. true) in
+  let s30 = ∧ᵖ_right s17 s27 s29 in
+  let s31 : Payment = redemption Firstborn-donkey-con true in
+  let s32 : Payment = redemption Firstborn-donkey-con false in
+  let s33 = ◌≡◌ {0} {A = Payment} s31 s32 in
+  let s34 = ◌≡◌ {0} {A = Firstborn} Firstborn-donkey-con Firstborn-donkey-con in
+  let s35 : Ω = Eqᵖ {0} Payment s31 s32 in
+  let s36 : Ω = Eqᵖ {0} Payment s32 Payment-sheep-con in
+  let s37 : Ω = Eqᵖ {0} Firstborn Firstborn-donkey-con Firstborn-donkey-con in
+  let s38 : Ω = Iffᵖ s36 s37 in
+  let s39 : Ω = Andᵖ s35 s38 in
+  let s40 : Decidable s35 = inst_decidable_eq_payment s31 s32 in
+  let s41 : Decidable s37 = inst_decidable_eq_firstborn Firstborn-donkey-con Firstborn-donkey-con in
+  let s42 : El s39 = of_decide-eq_true s39 (inst_decidable_and {p = s35} {q = s38} ⦃dp = s40⦄ ⦃dq = inst_decidable_iff
+  {p = s36} {q = s37} ⦃dp = inst_decidable_eq_payment s32 Payment-sheep-con⦄ ⦃dq = s41⦄⦄) (λ _. true) in
+  let s43 = ∧ᵖ_right s35 s38 s42 in
+  let s44 : Ω = Eqᵖ {0} Payment s31 Payment-sheep-con in
+  let s45 : Ω = Iffᵖ s44 s37 in
+  let s46 : Ω = Andᵖ s35 s45 in
+  let s47 : El s46 = of_decide-eq_true s46 (inst_decidable_and {p = s35} {q = s45} ⦃dp = s40⦄ ⦃dq = inst_decidable_iff
+  {p = s44} {q = s37} ⦃dp = inst_decidable_eq_payment s31 Payment-sheep-con⦄ ⦃dq = s41⦄⦄) (λ _. true) in
+  let s48 = ∧ᵖ_right s35 s45 s47 in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s10 (of_decide-eq_true s11 s12
+  (Eq-refl {0} {α = Bool} s12.decide)), Firstborn-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Firstborn} x
+  t → (◌≡◌ {0} {A = Payment} (redemption x true) (redemption x false)) × ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Payment} (redemption x era) Payment-sheep-con) (◌≡◌ {0} {A = Firstborn} x Firstborn-donkey-con)} x
+  (λ h. coe 1 0 (i. (◌≡◌ {0} {A = Payment} (redemption (h i) true) (redemption (h i) false)) × ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Payment} (redemption (h i) era) Payment-sheep-con) (◌≡◌ {0} {A = Firstborn} (h i) Firstborn-donkey-con))
+  (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} era t → s15 × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Payment}
+  (redemption Firstborn-human-con era) Payment-sheep-con) s16} era (λ h1. coe 1 0 (i. s15 × ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Payment} (redemption Firstborn-human-con (h1 i)) Payment-sheep-con) s16) (≡ᵖ_elim {0} Payment Payment-coded
+  s13 s14 (∧ᵖ_left s17 s20 s24), (λ x1. ≡ᵖ_elim {0} Firstborn Firstborn-coded Firstborn-human-con Firstborn-donkey-con
+  (↔ᵖ_mp s18 s19 s25 (≡ᵖ_intro {0} Payment s14 Payment-sheep-con x1)), λ x1. ≡ᵖ_elim {0} Payment Payment-coded
+  s14 Payment-sheep-con (↔ᵖ_mpr s18 s19 s25 (≡ᵖ_intro {0} Firstborn Firstborn-human-con Firstborn-donkey-con
+  x1))))) (λ h1. coe 1 0 (i. s15 × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Payment} (redemption Firstborn-human-con
+  (h1 i)) Payment-sheep-con) s16) (≡ᵖ_elim {0} Payment Payment-coded s13 s14 (∧ᵖ_left s17 s27 s29), (λ x1. ≡ᵖ_elim {0}
+  Firstborn Firstborn-coded Firstborn-human-con Firstborn-donkey-con (↔ᵖ_mp s26 s19 s30 (≡ᵖ_intro {0} Payment
+  s13 Payment-sheep-con x1)), λ x1. ≡ᵖ_elim {0} Payment Payment-coded s13 Payment-sheep-con (↔ᵖ_mpr s26
+  s19 s30 (≡ᵖ_intro {0} Firstborn Firstborn-human-con Firstborn-donkey-con x1))))) (λ _. era))) (λ h. coe 1 0 (i. (◌≡◌ {0}
+  {A = Payment} (redemption (h i) true) (redemption (h i) false)) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Payment}
+  (redemption (h i) era) Payment-sheep-con) (◌≡◌ {0} {A = Firstborn} (h i) Firstborn-donkey-con)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} era t → s33 × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Payment} (redemption
+  Firstborn-donkey-con era) Payment-sheep-con) s34} era (λ h1. coe 1 0 (i. s33 × ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Payment} (redemption Firstborn-donkey-con (h1 i)) Payment-sheep-con) s34) (≡ᵖ_elim {0} Payment Payment-coded
+  s31 s32 (∧ᵖ_left s35 s38 s42), (λ x1. ≡ᵖ_elim {0} Firstborn Firstborn-coded Firstborn-donkey-con Firstborn-donkey-con
+  (↔ᵖ_mp s36 s37 s43 (≡ᵖ_intro {0} Payment s32 Payment-sheep-con x1)), λ x1. ≡ᵖ_elim {0} Payment Payment-coded
+  s32 Payment-sheep-con (↔ᵖ_mpr s36 s37 s43 (≡ᵖ_intro {0} Firstborn Firstborn-donkey-con Firstborn-donkey-con
+  x1))))) (λ h1. coe 1 0 (i. s33 × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Payment} (redemption Firstborn-donkey-con
+  (h1 i)) Payment-sheep-con) s34) (≡ᵖ_elim {0} Payment Payment-coded s31 s32 (∧ᵖ_left s35 s45 s47), (λ x1. ≡ᵖ_elim {0}
+  Firstborn Firstborn-coded Firstborn-donkey-con Firstborn-donkey-con (↔ᵖ_mp s44 s37 s48 (≡ᵖ_intro {0} Payment
+  s31 Payment-sheep-con x1)), λ x1. ≡ᵖ_elim {0} Payment Payment-coded s31 Payment-sheep-con (↔ᵖ_mpr s44
+  s37 s48 (≡ᵖ_intro {0} Firstborn Firstborn-donkey-con Firstborn-donkey-con x1))))) (λ _. era))) (λ _. x))

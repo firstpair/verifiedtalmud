@@ -1,0 +1,315 @@
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_and, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and
+from ml.VerifiedTalmud.Catalog use elijah, rabbi_yehudah_b_ilai
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Status : Type 0 where
+  Status-pure-con : Status
+  Status-impure-con : Status
+  Status-held-con : Status
+
+abbrev pub Status-vcode : Status → V⁰ {0}
+Status-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Status-pure-con ↦ ind_tag {0} 0 (ind_nil {0}) | Status-impure-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Status-held-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Status-vinj : (x : Status) → (x1 : Status) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode
+    x) (Status-vcode x1)) → Id {0} Status x x1
+Status-vinj = λ x. elim x as (λ x1. (x2 : Status) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode x1)
+  (Status-vcode x2)) → Id {0} Status x1 x2) [ Status-pure-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Status-vcode Status-pure-con) (Status-vcode x2)) → Id {0} Status Status-pure-con x2) [ Status-pure-con ↦ λ _. same_refl {0}
+  Status Status-pure-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Status-impure-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode Status-impure-con) (Status-vcode x2)) → Id {0} Status Status-impure-con
+  x2) [ Status-impure-con ↦ λ _. same_refl {0} Status Status-impure-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] | Status-held-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode Status-held-con)
+  (Status-vcode x2)) → Id {0} Status Status-held-con x2) [ Status-held-con ↦ λ _. same_refl {0} Status Status-held-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Status-coded : Coded {0} Status
+Status-coded = record { code = Status-vcode; inj = Status-vinj }
+
+abbrev pub Talmud-SuspendedLeaven-Burnᵖ : (reporter : Person) (hillelSchool : Ω) (s : Status) → Ω
+Talmud-SuspendedLeaven-Burnᵖ reporter hillelSchool s = Andᵖ (Eqᵖ {0} Person reporter rabbi_yehudah_b_ilai)
+  (Orᵖ (Eqᵖ {0} Status s Status-impure-con) (Andᵖ (Eqᵖ {0} Status s Status-held-con) hillelSchool))
+
+pub record Talmud-SuspendedLeaven-Burn (reporter : Person) (hillelSchool : Ω) (s : Status) : Type 0 where
+  pub out : El (Talmud-SuspendedLeaven-Burnᵖ reporter hillelSchool s)
+
+abbrev pub Status-cases_on {ℓu} : {motive : Status → Type ℓu} (t : Status) (pure : motive Status-pure-con)
+    (impure : motive Status-impure-con) (held : motive Status-held-con) → motive t
+Status-cases_on {motive} t pure impure held = elim t as (λ t1. motive t1) [ Status-pure-con ↦ pure | Status-impure-con ↦ impure
+  | Status-held-con ↦ held ]
+
+abbrev pub Status-ctor_idx : (x : Status) → ℕ
+Status-ctor_idx x = elim x as (λ _. ℕ) [ Status-pure-con ↦ 0 | Status-impure-con ↦ 1 | Status-held-con ↦ 2 ]
+
+pub split : (s : Status) → ◌↔◌ {0, 0} ((Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai Trueᵖ s) × (Talmud-SuspendedLeaven-Burn
+    rabbi_yehudah_b_ilai Falseᵖ s → ⊥)) (◌≡◌ {0} {A = Status} s Status-held-con)
+split s =
+  let s2 : Ω = Talmud-SuspendedLeaven-Burnᵖ rabbi_yehudah_b_ilai Trueᵖ Status-pure-con in
+  let s3 : Ω = Talmud-SuspendedLeaven-Burnᵖ rabbi_yehudah_b_ilai Falseᵖ Status-pure-con in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = Eqᵖ {0} Status Status-pure-con Status-held-con in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai in
+  let s8 : Ω = Eqᵖ {0} Status Status-pure-con Status-impure-con in
+  let s9 : Ω = Andᵖ s6 Trueᵖ in
+  let s10 : Ω = Orᵖ s8 s9 in
+  let s11 = eq_self {0} {α = Person} in
+  let s12 = λ (p : Ω). eq_false {p = p} in
+  let s13 = λ (f : Status → ℕ) (t : Status) (b : Status). no_confusion_of_nat {0} {α = Status} f {a = t} {b = b} in
+  let s14 : Ω = Andᵖ s6 Falseᵖ in
+  let s15 : Ω = Orᵖ s8 s14 in
+  let s16 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s17 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s10) (and_false Trueᵖ i2)) (λ i2. Andᵖ (s11 rabbi_yehudah_b_ilai
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s10 (or_self Falseᵖ i3)) (λ i3. Orᵖ (s12 s8 (λ h. ⊥ᵖ_elim
+  (s13 Status-ctor_idx Status-pure-con Status-impure-con (≡ᵖ_elim {0} Status Status-coded Status-pure-con Status-impure-con
+  h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s9 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s12 s6 (λ h. ⊥ᵖ_elim
+  (s13 Status-ctor_idx Status-pure-con Status-held-con (≡ᵖ_elim {0} Status Status-coded Status-pure-con Status-held-con
+  h))) i4) Trueᵖ)) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s4 (not_false_eq_true i2)) (λ i2. Notᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s15) (and_false Trueᵖ i3)) (λ i3. Andᵖ (s11 rabbi_yehudah_b_ilai
+  i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s15 (or_self Falseᵖ i4)) (λ i4. Orᵖ (s12 s8 (λ h. ⊥ᵖ_elim
+  (s13 Status-ctor_idx Status-pure-con Status-impure-con (≡ᵖ_elim {0} Status Status-coded Status-pure-con Status-impure-con
+  h))) i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s14 (and_self Falseᵖ i5)) (λ i5. Andᵖ (s12 s6 (λ h. ⊥ᵖ_elim
+  (s13 Status-ctor_idx Status-pure-con Status-held-con (≡ᵖ_elim {0} Status Status-coded Status-pure-con Status-held-con
+  h))) i5) Falseᵖ)) i4))) i3))) i2))) i1))) i) (s12 s6 (λ h. ⊥ᵖ_elim (s13 Status-ctor_idx Status-pure-con
+  Status-held-con (≡ᵖ_elim {0} Status Status-coded Status-pure-con Status-held-con h))) i))) s16 in
+  let s18 : Ω = Talmud-SuspendedLeaven-Burnᵖ rabbi_yehudah_b_ilai Trueᵖ Status-impure-con in
+  let s19 : Ω = Talmud-SuspendedLeaven-Burnᵖ rabbi_yehudah_b_ilai Falseᵖ Status-impure-con in
+  let s20 : Ω = Notᵖ s19 in
+  let s21 : Ω = Andᵖ s18 s20 in
+  let s22 : Ω = Eqᵖ {0} Status Status-impure-con Status-held-con in
+  let s23 : Ω = Eqᵖ {0} Status Status-impure-con Status-impure-con in
+  let s24 : Ω = Andᵖ s22 Trueᵖ in
+  let s25 : Ω = Orᵖ s23 s24 in
+  let s26 : Ω = Andᵖ s22 Falseᵖ in
+  let s27 : Ω = Orᵖ s23 s26 in
+  let s28 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s21 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s25) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s11 rabbi_yehudah_b_ilai
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s25 (or_false Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Status}
+  Status-impure-con i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s24 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s12 s22
+  (λ h. ⊥ᵖ_elim (s13 Status-ctor_idx Status-impure-con Status-held-con (≡ᵖ_elim {0} Status Status-coded
+  Status-impure-con Status-held-con h))) i4) Trueᵖ)) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s20
+  (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s27) (and_self Trueᵖ
+  i3)) (λ i3. Andᵖ (s11 rabbi_yehudah_b_ilai i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s27 (or_false Trueᵖ
+  i4)) (λ i4. Orᵖ (eq_self {0} {α = Status} Status-impure-con i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s26
+  (and_self Falseᵖ i5)) (λ i5. Andᵖ (s12 s22 (λ h. ⊥ᵖ_elim (s13 Status-ctor_idx Status-impure-con Status-held-con
+  (≡ᵖ_elim {0} Status Status-coded Status-impure-con Status-held-con h))) i5) Falseᵖ)) i4))) i3))) i2))) i1)))
+  i) (s12 s22 (λ h. ⊥ᵖ_elim (s13 Status-ctor_idx Status-impure-con Status-held-con (≡ᵖ_elim {0} Status
+  Status-coded Status-impure-con Status-held-con h))) i))) s16 in
+  let s29 : Ω = Talmud-SuspendedLeaven-Burnᵖ rabbi_yehudah_b_ilai Trueᵖ Status-held-con in
+  let s30 : Ω = Talmud-SuspendedLeaven-Burnᵖ rabbi_yehudah_b_ilai Falseᵖ Status-held-con in
+  let s31 : Ω = Notᵖ s30 in
+  let s32 : Ω = Andᵖ s29 s31 in
+  let s33 : Ω = Eqᵖ {0} Status Status-held-con Status-held-con in
+  let s34 : Ω = Eqᵖ {0} Status Status-held-con Status-impure-con in
+  let s35 : Ω = Andᵖ s33 Trueᵖ in
+  let s36 : Ω = Orᵖ s34 s35 in
+  let s37 : Ω = Andᵖ s33 Falseᵖ in
+  let s38 : Ω = Orᵖ s34 s37 in
+  let s39 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s32 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s36) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s11 rabbi_yehudah_b_ilai
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s36 (or_true Falseᵖ i3)) (λ i3. Orᵖ (s12 s34 (λ h. ⊥ᵖ_elim
+  (s13 Status-ctor_idx Status-held-con Status-impure-con (≡ᵖ_elim {0} Status Status-coded Status-held-con Status-impure-con
+  h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s35 (and_self Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Status}
+  Status-held-con i4) Trueᵖ)) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s31 (not_false_eq_true i2))
+  (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s38) (and_false Trueᵖ i3)) (λ i3. Andᵖ (s11
+  rabbi_yehudah_b_ilai i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s38 (or_self Falseᵖ i4)) (λ i4. Orᵖ (s12 s34
+  (λ h. ⊥ᵖ_elim (s13 Status-ctor_idx Status-held-con Status-impure-con (≡ᵖ_elim {0} Status Status-coded
+  Status-held-con Status-impure-con h))) i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s37 (and_false Trueᵖ i5)) (λ i5. Andᵖ
+  (eq_self {0} {α = Status} Status-held-con i5) Falseᵖ)) i4))) i3))) i2))) i1))) i) (eq_self {0} {α = Status}
+  Status-held-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Status-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Status} s t → ◌↔◌ {0, 0} ((Talmud-SuspendedLeaven-Burn
+  rabbi_yehudah_b_ilai Trueᵖ s) × (Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai Falseᵖ s → ⊥)) (◌≡◌ {0}
+  {A = Status} s Status-held-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai
+  Trueᵖ (h i)) × (Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai Falseᵖ (h i) → ⊥)) (◌≡◌ {0} {A = Status}
+  (h i) Status-held-con)) (λ x. ≡ᵖ_elim {0} Status Status-coded Status-pure-con Status-held-con (↔ᵖ_mp
+  s5 s6 s17 (∧ᵖ_intro s2 s4 x.0.out (¬ᵖ_intro s3 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s40 = ↔ᵖ_mpr s5 s6 s17 (≡ᵖ_intro {0} Status Status-pure-con Status-held-con x) in
+  (record { out = ∧ᵖ_left s2 s4 s40 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s40) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai Trueᵖ (h i)) × (Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai
+  Falseᵖ (h i) → ⊥)) (◌≡◌ {0} {A = Status} (h i) Status-held-con)) (λ x. ≡ᵖ_elim {0} Status Status-coded
+  Status-impure-con Status-held-con (↔ᵖ_mp s21 s22 s28 (∧ᵖ_intro s18 s20 x.0.out (¬ᵖ_intro s19 (λ x1. x.1
+  (record { out = x1 }))))), λ x.
+  let s40 = ↔ᵖ_mpr s21 s22 s28 (≡ᵖ_intro {0} Status Status-impure-con Status-held-con x) in
+  (record { out = ∧ᵖ_left s18 s20 s40 }, λ x1. ¬ᵖ_elim s19 (∧ᵖ_right s18 s20 s40) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai Trueᵖ (h i)) × (Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai
+  Falseᵖ (h i) → ⊥)) (◌≡◌ {0} {A = Status} (h i) Status-held-con)) (λ x. ≡ᵖ_elim {0} Status Status-coded
+  Status-held-con Status-held-con (↔ᵖ_mp s32 s33 s39 (∧ᵖ_intro s29 s31 x.0.out (¬ᵖ_intro s30 (λ x1. x.1
+  (record { out = x1 }))))), λ x.
+  let s40 = ↔ᵖ_mpr s32 s33 s39 (≡ᵖ_intro {0} Status Status-held-con Status-held-con x) in
+  (record { out = ∧ᵖ_left s29 s31 s40 }, λ x1. ¬ᵖ_elim s30 (∧ᵖ_right s29 s31 s40) x1.out))) (λ _. s)
+
+abbrev pub WaitForᵖ : (witness : Person) (possible : Ω) (s : Status) → Ω
+WaitForᵖ witness possible s = Andᵖ (Eqᵖ {0} Person witness elijah) (Andᵖ (Eqᵖ {0} Status s Status-held-con)
+  possible)
+
+pub record WaitFor (witness : Person) (possible : Ω) (s : Status) : Type 0 where
+  pub out : El (WaitForᵖ witness possible s)
+
+pub explanation : (s : Status) (p : Ω) → ◌↔◌ {0, 0} ((WaitFor elijah p s) × Talmud-SuspendedLeaven-Burn
+    rabbi_yehudah_b_ilai Trueᵖ s) ((El p) × ((Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai Trueᵖ s) ×
+    (Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai Falseᵖ s → ⊥)))
+explanation s p =
+  let s2 = Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai Trueᵖ s in
+  let s3 : Ω = Talmud-SuspendedLeaven-Burnᵖ rabbi_yehudah_b_ilai Trueᵖ Status-pure-con in
+  let s4 : Ω = Talmud-SuspendedLeaven-Burnᵖ rabbi_yehudah_b_ilai Falseᵖ Status-pure-con in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = WaitForᵖ elijah p Status-pure-con in
+  let s8 : Ω = Andᵖ s7 s3 in
+  let s9 : Ω = Andᵖ p s6 in
+  let s10 : Ω = Eqᵖ {0} Person elijah elijah in
+  let s11 : Ω = Eqᵖ {0} Status Status-pure-con Status-held-con in
+  let s12 : Ω = Andᵖ s11 p in
+  let s13 = λ (p1 : Ω). eq_false {p = p1} in
+  let s14 = λ (f : Status → ℕ) (a : Status) (t : Status). no_confusion_of_nat {0} {α = Status} f {a = a} {b = t} in
+  let s15 : Ω = Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai in
+  let s16 : Ω = Eqᵖ {0} Status Status-pure-con Status-impure-con in
+  let s17 : Ω = Andᵖ s11 Trueᵖ in
+  let s18 : Ω = Orᵖ s16 s17 in
+  let s19 : Ω = Andᵖ s15 s18 in
+  let s20 : ◌≡◌ {0} {A = Ω} s19 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s19 (and_false Trueᵖ i))
+  (λ i. Andᵖ (eq_self {0} {α = Person} rabbi_yehudah_b_ilai i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s18 (or_self
+  Falseᵖ i1)) (λ i1. Orᵖ (s13 s16 (λ h. ⊥ᵖ_elim (s14 Status-ctor_idx Status-pure-con Status-impure-con
+  (≡ᵖ_elim {0} Status Status-coded Status-pure-con Status-impure-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s17 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s13 s11 (λ h. ⊥ᵖ_elim (s14 Status-ctor_idx Status-pure-con Status-held-con
+  (≡ᵖ_elim {0} Status Status-coded Status-pure-con Status-held-con h))) i2) Trueᵖ)) i1))) i)) in
+  let s21 : Ω = Andᵖ s11 Falseᵖ in
+  let s22 : Ω = Orᵖ s16 s21 in
+  let s23 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s24 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s12) (and_false Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person}
+  elijah i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s12 (false_and p i3)) (λ i3. Andᵖ (s13 s11 (λ h. ⊥ᵖ_elim
+  (s14 Status-ctor_idx Status-pure-con Status-held-con (≡ᵖ_elim {0} Status Status-coded Status-pure-con Status-held-con
+  h))) i3) p)) i2))) i1) (s20 i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (and_false p i1)) (λ i1. Andᵖ
+  p ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s6 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s20 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s5 (not_false_eq_true i3)) (λ i3. Notᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Andᵖ s15 s22) (and_false
+  Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Person} rabbi_yehudah_b_ilai i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω}
+  s22 (or_self Falseᵖ i5)) (λ i5. Orᵖ (s13 s16 (λ h. ⊥ᵖ_elim (s14 Status-ctor_idx Status-pure-con Status-impure-con
+  (≡ᵖ_elim {0} Status Status-coded Status-pure-con Status-impure-con h))) i5) ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω}
+  s21 (and_self Falseᵖ i6)) (λ i6. Andᵖ (s13 s11 (λ h. ⊥ᵖ_elim (s14 Status-ctor_idx Status-pure-con Status-held-con
+  (≡ᵖ_elim {0} Status Status-coded Status-pure-con Status-held-con h))) i6) Falseᵖ)) i5))) i4))) i3))) i2)))
+  i1))) i))) s23 in
+  let s25 : Ω = Talmud-SuspendedLeaven-Burnᵖ rabbi_yehudah_b_ilai Trueᵖ Status-impure-con in
+  let s26 : Ω = Talmud-SuspendedLeaven-Burnᵖ rabbi_yehudah_b_ilai Falseᵖ Status-impure-con in
+  let s27 : Ω = Notᵖ s26 in
+  let s28 : Ω = Andᵖ s25 s27 in
+  let s29 : Ω = WaitForᵖ elijah p Status-impure-con in
+  let s30 : Ω = Andᵖ s29 s25 in
+  let s31 : Ω = Andᵖ p s28 in
+  let s32 : Ω = Eqᵖ {0} Status Status-impure-con Status-held-con in
+  let s33 : Ω = Andᵖ s32 p in
+  let s34 : Ω = Eqᵖ {0} Status Status-impure-con Status-impure-con in
+  let s35 : Ω = Andᵖ s32 Trueᵖ in
+  let s36 : Ω = Orᵖ s34 s35 in
+  let s37 : Ω = Andᵖ s15 s36 in
+  let s38 : ◌≡◌ {0} {A = Ω} s37 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s37 (and_self Trueᵖ i)) (λ i. Andᵖ
+  (eq_self {0} {α = Person} rabbi_yehudah_b_ilai i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s36 (or_false Trueᵖ
+  i1)) (λ i1. Orᵖ (eq_self {0} {α = Status} Status-impure-con i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s35
+  (and_true Falseᵖ i2)) (λ i2. Andᵖ (s13 s32 (λ h. ⊥ᵖ_elim (s14 Status-ctor_idx Status-impure-con Status-held-con
+  (≡ᵖ_elim {0} Status Status-coded Status-impure-con Status-held-con h))) i2) Trueᵖ)) i1))) i)) in
+  let s39 : Ω = Andᵖ s32 Falseᵖ in
+  let s40 : Ω = Orᵖ s34 s39 in
+  let s41 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s30 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s33) (and_false Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person}
+  elijah i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s33 (false_and p i3)) (λ i3. Andᵖ (s13 s32 (λ h. ⊥ᵖ_elim
+  (s14 Status-ctor_idx Status-impure-con Status-held-con (≡ᵖ_elim {0} Status Status-coded Status-impure-con
+  Status-held-con h))) i3) p)) i2))) i1) (s38 i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s31 (and_false p i1))
+  (λ i1. Andᵖ p ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s28 (and_false Trueᵖ i2)) (λ i2. Andᵖ (s38 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s27 (not_true_eq_false i3)) (λ i3. Notᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Andᵖ s15 s40) (and_self
+  Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Person} rabbi_yehudah_b_ilai i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω}
+  s40 (or_false Trueᵖ i5)) (λ i5. Orᵖ (eq_self {0} {α = Status} Status-impure-con i5) ((coe 0 1 (i6. ◌≡◌ {0}
+  {A = Ω} s39 (and_self Falseᵖ i6)) (λ i6. Andᵖ (s13 s32 (λ h. ⊥ᵖ_elim (s14 Status-ctor_idx Status-impure-con
+  Status-held-con (≡ᵖ_elim {0} Status Status-coded Status-impure-con Status-held-con h))) i6) Falseᵖ)) i5)))
+  i4))) i3))) i2))) i1))) i))) s23 in
+  let s42 : Ω = Talmud-SuspendedLeaven-Burnᵖ rabbi_yehudah_b_ilai Trueᵖ Status-held-con in
+  let s43 : Ω = Talmud-SuspendedLeaven-Burnᵖ rabbi_yehudah_b_ilai Falseᵖ Status-held-con in
+  let s44 : Ω = Notᵖ s43 in
+  let s45 : Ω = Andᵖ s42 s44 in
+  let s46 : Ω = WaitForᵖ elijah p Status-held-con in
+  let s47 : Ω = Andᵖ s46 s42 in
+  let s48 : Ω = Andᵖ p s45 in
+  let s49 : Ω = Eqᵖ {0} Status Status-held-con Status-held-con in
+  let s50 : Ω = Andᵖ s49 p in
+  let s51 : Ω = Eqᵖ {0} Status Status-held-con Status-impure-con in
+  let s52 : Ω = Andᵖ s49 Trueᵖ in
+  let s53 : Ω = Orᵖ s51 s52 in
+  let s54 : Ω = Andᵖ s15 s53 in
+  let s55 : ◌≡◌ {0} {A = Ω} s54 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s54 (and_self Trueᵖ i)) (λ i. Andᵖ
+  (eq_self {0} {α = Person} rabbi_yehudah_b_ilai i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s53 (or_true Falseᵖ
+  i1)) (λ i1. Orᵖ (s13 s51 (λ h. ⊥ᵖ_elim (s14 Status-ctor_idx Status-held-con Status-impure-con (≡ᵖ_elim {0}
+  Status Status-coded Status-held-con Status-impure-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s52 (and_self
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Status} Status-held-con i2) Trueᵖ)) i1))) i)) in
+  let s56 : Ω = Andᵖ s49 Falseᵖ in
+  let s57 : Ω = Orᵖ s51 s56 in
+  let s58 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s47 (and_true p i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s10 s50) (true_and p i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} elijah i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s50 (true_and p i3)) (λ i3. Andᵖ (eq_self {0} {α = Status} Status-held-con i3) p)) i2))) i1) (s55
+  i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s48 (and_true p i1)) (λ i1. Andᵖ p ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s45 (and_self Trueᵖ i2)) (λ i2. Andᵖ (s55 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s44 (not_false_eq_true
+  i3)) (λ i3. Notᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Andᵖ s15 s57) (and_false Trueᵖ i4)) (λ i4. Andᵖ
+  (eq_self {0} {α = Person} rabbi_yehudah_b_ilai i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s57 (or_self Falseᵖ
+  i5)) (λ i5. Orᵖ (s13 s51 (λ h. ⊥ᵖ_elim (s14 Status-ctor_idx Status-held-con Status-impure-con (≡ᵖ_elim {0}
+  Status Status-coded Status-held-con Status-impure-con h))) i5) ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω} s56 (and_false
+  Trueᵖ i6)) (λ i6. Andᵖ (eq_self {0} {α = Status} Status-held-con i6) Falseᵖ)) i5))) i4))) i3))) i2)))
+  i1))) i))) (coe 1 0 (i. El (iff_self p i)) ⊤ᵖ_intro) in
+  Status-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Status} s t → ◌↔◌ {0, 0} ((WaitFor elijah p s) ×
+  s2) ((El p) × (s2 × (Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai Falseᵖ s → ⊥)))} s (λ h. coe 1 0 (i.
+  let s59 = Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai Trueᵖ (h i) in
+  ◌↔◌ {0, 0} ((WaitFor elijah p (h i)) × s59) ((El p) × (s59 × (Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai
+  Falseᵖ (h i) → ⊥)))) (λ x.
+  let s59 = ↔ᵖ_mp s8 s9 s24 (∧ᵖ_intro s7 s3 x.0.out x.1.out) in
+  let s60 = ∧ᵖ_right p s6 s59 in
+  (∧ᵖ_left p s6 s59, (record { out = ∧ᵖ_left s3 s5 s60 }, λ x1. ¬ᵖ_elim s4 (∧ᵖ_right s3 s5 s60)
+  x1.out)), λ x.
+  let s59 = ↔ᵖ_mpr s8 s9 s24 (∧ᵖ_intro p s6 x.0 (∧ᵖ_intro s3 s5 x.1.0.out (¬ᵖ_intro s4 (λ x1. x.1.1
+  (record { out = x1 }))))) in
+  (record { out = ∧ᵖ_left s7 s3 s59 }, record { out = ∧ᵖ_right s7 s3 s59 }))) (λ h. coe 1 0 (i.
+  let s59 = Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai Trueᵖ (h i) in
+  ◌↔◌ {0, 0} ((WaitFor elijah p (h i)) × s59) ((El p) × (s59 × (Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai
+  Falseᵖ (h i) → ⊥)))) (λ x.
+  let s59 = ↔ᵖ_mp s30 s31 s41 (∧ᵖ_intro s29 s25 x.0.out x.1.out) in
+  let s60 = ∧ᵖ_right p s28 s59 in
+  (∧ᵖ_left p s28 s59, (record { out = ∧ᵖ_left s25 s27 s60 }, λ x1. ¬ᵖ_elim s26 (∧ᵖ_right s25 s27
+  s60) x1.out)), λ x.
+  let s59 = ↔ᵖ_mpr s30 s31 s41 (∧ᵖ_intro p s28 x.0 (∧ᵖ_intro s25 s27 x.1.0.out (¬ᵖ_intro s26 (λ x1. x.1.1
+  (record { out = x1 }))))) in
+  (record { out = ∧ᵖ_left s29 s25 s59 }, record { out = ∧ᵖ_right s29 s25 s59 }))) (λ h. coe 1 0 (i.
+  let s59 = Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai Trueᵖ (h i) in
+  ◌↔◌ {0, 0} ((WaitFor elijah p (h i)) × s59) ((El p) × (s59 × (Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai
+  Falseᵖ (h i) → ⊥)))) (λ x.
+  let s59 = ↔ᵖ_mp s47 s48 s58 (∧ᵖ_intro s46 s42 x.0.out x.1.out) in
+  let s60 = ∧ᵖ_right p s45 s59 in
+  (∧ᵖ_left p s45 s59, (record { out = ∧ᵖ_left s42 s44 s60 }, λ x1. ¬ᵖ_elim s43 (∧ᵖ_right s42 s44
+  s60) x1.out)), λ x.
+  let s59 = ↔ᵖ_mpr s47 s48 s58 (∧ᵖ_intro p s45 x.0 (∧ᵖ_intro s42 s44 x.1.0.out (¬ᵖ_intro s43 (λ x1. x.1.1
+  (record { out = x1 }))))) in
+  (record { out = ∧ᵖ_left s46 s42 s59 }, record { out = ∧ᵖ_right s46 s42 s59 }))) (λ _. s)
+
+pub robust : (s : Status) → ◌↔◌ {0, 0} ((b : Ω) → Talmud-SuspendedLeaven-Burn rabbi_yehudah_b_ilai b
+    s) (◌≡◌ {0} {A = Status} s Status-impure-con)
+robust s =
+  let s2 : Ω = Eqᵖ {0} Status s Status-impure-con in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai in
+  let s4 : Ω = Eqᵖ {0} Status s Status-held-con in
+  let s5 : Ω = Orᵖ s2 (Andᵖ s4 Falseᵖ) in
+  (λ h. ≡ᵖ_elim {0} Status Status-coded s Status-impure-con (coe 0 1 (i. El (true_and s2 i)) (∧ᵖ_intro
+  Trueᵖ s2 (coe 0 1 (i. El (eq_self {0} {α = Person} rabbi_yehudah_b_ilai i)) (∧ᵖ_left s3 s5 (h Falseᵖ).out))
+  (coe 0 1 (i. El (or_false s2 i)) (coe 0 1 (i. El (Orᵖ s2 (and_false s4 i))) (∧ᵖ_right s3 s5 (h Falseᵖ).out))))),
+  λ h b.
+  let s6 : Ω = Andᵖ s4 b in
+  record { out = ∧ᵖ_intro s3 (Orᵖ s2 s6) (≡ᵖ_intro {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai
+  (λ _. rabbi_yehudah_b_ilai)) (coe 1 0 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s2 (eq_self {0} {α = Status}
+  Status-impure-con i1)) (λ i1. Eqᵖ {0} Status (h i1) Status-impure-con)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s6 (false_and b i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s4 (eq_false {p = Eqᵖ {0} Status Status-impure-con
+  Status-held-con} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Status} Status-ctor_idx {a = Status-impure-con}
+  {b = Status-held-con} (≡ᵖ_elim {0} Status Status-coded Status-impure-con Status-held-con h1))) i2)) (λ i2. Eqᵖ {0}
+  Status (h i2) Status-held-con)) i1) b)) i))) (coe 1 0 (i. El (or_false Trueᵖ i)) ⊤ᵖ_intro)) })

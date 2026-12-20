@@ -1,0 +1,260 @@
+from ml.Base.Classes use Membership-mem
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Notation use Membership
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff, inst_lawful_b_eq
+from ml.Init.Data.List.Basic use List-drop, List-erase, List-inst_decidable_mem_of_lawful_b_eq, List-inst_membership, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-append, List-coded, List-cons-con, List-nil-con, String, String-coded, String-of_list, dite', inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Service : Type 0 where
+  Service-water-con : Service
+  Service-wine-con : Service
+  Service-bird-con : Service
+
+abbrev pub Service-vcode : Service → V⁰ {0}
+Service-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Service-water-con ↦ ind_tag {0} 0 (ind_nil {0}) | Service-wine-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Service-bird-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Service-vinj : (x : Service) → (x1 : Service) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Service-vcode
+    x) (Service-vcode x1)) → Id {0} Service x x1
+Service-vinj = λ x. elim x as (λ x1. (x2 : Service) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Service-vcode x1)
+  (Service-vcode x2)) → Id {0} Service x1 x2) [ Service-water-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Service-vcode Service-water-con) (Service-vcode x2)) → Id {0} Service Service-water-con x2)
+  [ Service-water-con ↦ λ _. same_refl {0} Service Service-water-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Service-wine-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Service-vcode Service-wine-con)
+  (Service-vcode x2)) → Id {0} Service Service-wine-con x2) [ Service-wine-con ↦ λ _. same_refl {0} Service
+  Service-wine-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Service-bird-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Service-vcode Service-bird-con) (Service-vcode x2)) → Id {0} Service Service-bird-con
+  x2) [ Service-bird-con ↦ λ _. same_refl {0} Service Service-bird-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Service-coded : Coded {0} Service
+Service-coded = record { code = Service-vcode; inj = Service-vinj }
+
+abbrev pub southwest : (crowded : Bool) → List {0} Service
+southwest crowded = List-append {0} {α = Service} ⦃cα = Service-coded⦄ (List-cons-con Service-water-con (List-cons-con
+  Service-wine-con List-nil-con)) (ite {0} {α = List {0} Service} (Eqᵖ {0} Bool crowded true) ⦃h = inst_decidable_eq_bool
+  crowded true⦄ (List-cons-con Service-bird-con List-nil-con) List-nil-con)
+
+abbrev pub Service-cases_on {ℓu} : {motive : Service → Type ℓu} (t : Service) (water : motive Service-water-con)
+    (wine : motive Service-wine-con) (bird : motive Service-bird-con) → motive t
+Service-cases_on {motive} t water wine bird = elim t as (λ t1. motive t1) [ Service-water-con ↦ water | Service-wine-con ↦ wine
+  | Service-bird-con ↦ bird ]
+
+abbrev pub Service-of_nat : (x : ℕ) → Service
+Service-of_nat x = elim (Nat-ble x 0) as (λ _. Service) [ false ↦ elim (Nat-ble x 1) as (λ _. Service) [ false ↦ Service-bird-con
+  | true ↦ Service-wine-con ] | true ↦ Service-water-con ]
+
+abbrev pub Service-ctor_idx : (x : Service) → ℕ
+Service-ctor_idx x = elim x as (λ _. ℕ) [ Service-water-con ↦ 0 | Service-wine-con ↦ 1 | Service-bird-con ↦ 2 ]
+
+abbrev pub inst_decidable_eq_service-proof_2 : (x : Service) →
+    let s1 : ℕ = Service-ctor_idx x in
+    (y : Service) → (h : ◌≡◌ {0} {A = ℕ} s1 (Service-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Service}
+    x y → El Falseᵖ
+inst_decidable_eq_service-proof_2 = λ x.
+  let s1 : ℕ = Service-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Service-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Service-of_nat_ctor_idx : (x : Service) → ◌≡◌ {0} {A = Service} (Service-of_nat (Service-ctor_idx
+    x)) x
+Service-of_nat_ctor_idx = λ x. Service-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Service} (Service-of_nat
+  (Service-ctor_idx x1)) x1} x (λ _. Service-water-con) (λ _. Service-wine-con) (λ _. Service-bird-con)
+
+abbrev pub inst_decidable_eq_service : DecidableEq {0} Service
+inst_decidable_eq_service = λ x y.
+  let s1 : ℕ = Service-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Service x y in
+  let s3 : ℕ = Service-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Service = Service-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Service x (Service-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Service (Service-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Service (Service-of_nat s1) s5 (λ i. Service-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_service-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Service Service-coded x y h1))))
+
+abbrev pub Talmud-TheSouthwestCornerInOverflow-words : List {0} String
+Talmud-TheSouthwestCornerInOverflow-words =
+  let s1 : Char = Char-of_nat 1502 in
+  let s2 : Char = Char-of_nat 1500 in
+  let s3 : Char = Char-of_nat 1506 in
+  let s4 : Char = Char-of_nat 1492 in
+  let s5 : Char = Char-of_nat 1504 in
+  let s6 : Char = Char-of_nat 1497 in
+  let s7 : Char = Char-of_nat 1493 in
+  let s8 : Char = Char-of_nat 1503 in
+  let s9 : Char = Char-of_nat 1513 in
+  let s10 : Char = Char-of_nat 1512 in
+  let s11 : Char = Char-of_nat 1489 in
+  let s12 : List {0} Char = List-cons-con s11 (List-cons-con s4 List-nil-con) in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con s2 (List-cons-con s1 (List-cons-con s3 (List-cons-con
+  s2 (List-cons-con s4 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s6 (List-cons-con
+  (Char-of_nat 1505) (List-cons-con s7 (List-cons-con (Char-of_nat 1498) List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con s4 (List-cons-con s1 (List-cons-con s6 (List-cons-con (Char-of_nat 1501) List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s7 (List-cons-con s4 (List-cons-con s6 (List-cons-con s6 (List-cons-con s8 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s3 (List-cons-con s7 (List-cons-con s2 (List-cons-con
+  (Char-of_nat 1514) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s3 (List-cons-con
+  s7 (List-cons-con (Char-of_nat 1507) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1499) (List-cons-con s9 (List-cons-con s4 (List-cons-con s6 (List-cons-con (Char-of_nat 1488) List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s10 s12)) (List-cons-con (String-of_list (List-cons-con s11 (List-cons-con
+  s1 (List-cons-con (Char-of_nat 1494) (List-cons-con s10 (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat
+  58) List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 34) (List-cons-con
+  (Char-of_nat 1496) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s11 (List-cons-con
+  s6 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s7 (List-cons-con (Char-of_nat
+  1495) (List-cons-con s5 (List-cons-con s8 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1488) (List-cons-con s1 (List-cons-con s10 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con
+  (Char-of_nat 1508) (List-cons-con s5 (List-cons-con s6 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+  s9 (List-cons-con (Char-of_nat 1511) (List-cons-con s10 (List-cons-con s7 s12))))) (List-cons-con (String-of_list
+  (List-cons-con s1 (List-cons-con s11 (List-cons-con s6 (List-cons-con (Char-of_nat 1514) List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s4 (List-cons-con (Char-of_nat 1491) (List-cons-con s9 (List-cons-con s8 List-nil-con)))))
+  List-nil-con))))))))))))))))
+
+abbrev pub Talmud-TheSouthwestCornerInOverflow-in_passage : (p : Person) → Bool
+Talmud-TheSouthwestCornerInOverflow-in_passage p = ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_yochanan_b_napacha)
+  ⦃h = inst_decidable_eq_person p rabbi_yochanan_b_napacha⦄ (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄
+  ⦃i1 = inst_decidable_eq_string⦄ (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String}
+  ⦃cα = String-coded⦄ 10 Talmud-TheSouthwestCornerInOverflow-words)) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1512) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1497) List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat
+  1495) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1503) List-nil-con)))))) List-nil-con))).decide
+  false
+
+pub Talmud-TheSouthwestCornerInOverflow-textual_case : (c : Bool) → ((◌≡◌ {0} {A = Bool} (Talmud-TheSouthwestCornerInOverflow-in_passage
+    rabbi_yochanan_b_napacha) true) × ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    3 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 1 Talmud-TheSouthwestCornerInOverflow-words)) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+    1505) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1498) List-nil-con)))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat
+    1497) (List-cons-con (Char-of_nat 1501) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1493) (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1497)
+    (List-cons-con (Char-of_nat 1503) List-nil-con)))))) List-nil-con)))) × ◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    4 Talmud-TheSouthwestCornerInOverflow-words)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1493)
+    (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1500) (List-cons-con
+    (Char-of_nat 1514) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con
+    (Char-of_nat 1506) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1507) List-nil-con))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat
+    1492) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1488) List-nil-con)))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat
+    1492) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat
+    1502) (List-cons-con (Char-of_nat 1494) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1495)
+    (List-cons-con (Char-of_nat 58) List-nil-con))))))) List-nil-con))))))) × ◌↔◌ {0, 0} (Membership-mem {0, 0}
+    {α = Service} {γ = List {0} Service} ⦃i = List-inst_membership {0} {α = Service}⦄ (southwest c) Service-bird-con)
+    (◌≡◌ {0} {A = Bool} c true)
+Talmud-TheSouthwestCornerInOverflow-textual_case c =
+  let s1 : Bool = Talmud-TheSouthwestCornerInOverflow-in_passage rabbi_yochanan_b_napacha in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  1 Talmud-TheSouthwestCornerInOverflow-words) in
+  let s5 : Char = Char-of_nat 1497 in
+  let s6 : Char = Char-of_nat 1493 in
+  let s7 : Char = Char-of_nat 1492 in
+  let s8 : s3 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1504) (List-cons-con s5 (List-cons-con
+  (Char-of_nat 1505) (List-cons-con s6 (List-cons-con (Char-of_nat 1498) List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con s7 (List-cons-con (Char-of_nat 1502) (List-cons-con s5 (List-cons-con (Char-of_nat 1501) List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s7 (List-cons-con s5 (List-cons-con s5 (List-cons-con
+  (Char-of_nat 1503) List-nil-con)))))) List-nil-con)) in
+  let s9 : Ω = Eqᵖ {0} s3 s4 s8 in
+  let s10 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  4 Talmud-TheSouthwestCornerInOverflow-words) in
+  let s11 : s3 = List-cons-con (String-of_list (List-cons-con s6 (List-cons-con (Char-of_nat 1506) (List-cons-con
+  s6 (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1514) List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con s7 (List-cons-con (Char-of_nat 1506) (List-cons-con s6 (List-cons-con (Char-of_nat 1507) List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1513) (List-cons-con
+  s7 (List-cons-con s5 (List-cons-con (Char-of_nat 1488) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1512) (List-cons-con (Char-of_nat 1489) (List-cons-con s7 List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1494) (List-cons-con
+  (Char-of_nat 1512) (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 58) List-nil-con))))))) List-nil-con)))) in
+  let s12 : Ω = Eqᵖ {0} s3 s10 s11 in
+  let s13 : Ω = Andᵖ s9 s12 in
+  let s14 : Ω = Andᵖ s2 s13 in
+  let s15 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s16 : Decidable s9 = s15 s4 s8 in
+  let s17 : Decidable s12 = s15 s10 s11 in
+  let s18 : El s14 = of_decide-eq_true s14 (inst_decidable_and {p = s2} {q = s13} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s9} {q = s12} ⦃dp = s16⦄ ⦃dq = s17⦄⦄) (Eq-refl {0} {α = Bool}
+  (Bool-and (Bool-beq s1 true) (Bool-and s16.decide s17.decide))) in
+  let s19 : Coded {0} s3 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s20 = ∧ᵖ_right s2 s13 s18 in
+  let s21 : Membership {0, 0} Service (List {0} Service) = List-inst_membership {0} {α = Service} in
+  let s22 = Membership-mem {0, 0} {α = Service} {γ = List {0} Service} ⦃i = s21⦄ in
+  let s23 : Ω = s21.mem (southwest false) Service-bird-con in
+  let s24 : Ω = Eqᵖ {0} Bool false true in
+  let s25 : Ω = Iffᵖ s23 s24 in
+  let s26 = List-inst_decidable_mem_of_lawful_b_eq {0} {α = Service} ⦃cα = Service-coded⦄ ⦃i1 = inst_b_eq_of_decidable_eq {0}
+  {α = Service} ⦃i1 = inst_decidable_eq_service⦄⦄ ⦃i2 = inst_lawful_b_eq {0} Service Service-coded inst_decidable_eq_service⦄ in
+  let s27 : El s25 = of_decide-eq_true s25 (inst_decidable_iff {p = s23} {q = s24} ⦃dp = s26 Service-bird-con
+  (southwest false)⦄ ⦃dq = inst_decidable_eq_bool false true⦄) (λ _. true) in
+  let s28 : Ω = s21.mem (southwest true) Service-bird-con in
+  let s29 : Ω = Eqᵖ {0} Bool true true in
+  let s30 : Ω = Iffᵖ s28 s29 in
+  let s31 : El s30 = of_decide-eq_true s30 (inst_decidable_iff {p = s28} {q = s29} ⦃dp = s26 Service-bird-con
+  (southwest true)⦄ ⦃dq = inst_decidable_eq_bool true true⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s13 s18), (≡ᵖ_elim {0} s3 s19 s4 s8 (∧ᵖ_left
+  s9 s12 s20), ≡ᵖ_elim {0} s3 s19 s10 s11 (∧ᵖ_right s9 s12 s20))), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} c t → ◌↔◌ {0, 0} (s22 (southwest c) Service-bird-con) (◌≡◌ {0} {A = Bool} c true)} c
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s22 (southwest (h i)) Service-bird-con) (◌≡◌ {0} {A = Bool} (h i) true))
+  (λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mp s23 s24 s27 x.out), λ x. record { out = ↔ᵖ_mpr
+  s23 s24 s27 (≡ᵖ_intro {0} Bool false true x) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s22 (southwest (h i))
+  Service-bird-con) (◌≡◌ {0} {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mp
+  s28 s29 s31 x.out), λ x. record { out = ↔ᵖ_mpr s28 s29 s31 (≡ᵖ_intro {0} Bool true true x) })) (λ _. c))
+
+pub Talmud-TheSouthwestCornerInOverflow-consequence : (c : Bool) → ((◌≡◌ {0} {A = Bool} (Talmud-TheSouthwestCornerInOverflow-in_passage
+    rabbi_yochanan_b_napacha) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 13 Talmud-TheSouthwestCornerInOverflow-words)) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat
+    1504) (List-cons-con (Char-of_nat 1497) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1513) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1493)
+    (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1492) List-nil-con))))))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1497) (List-cons-con
+    (Char-of_nat 1514) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con
+    (Char-of_nat 1491) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1503) List-nil-con))))) List-nil-con))))) ×
+    ◌≡◌ {0} {A = List {0} Service} (List-erase {0} {α = Service} ⦃cα = Service-coded⦄ ⦃i1 = inst_b_eq_of_decidable_eq {0}
+    {α = Service} ⦃i1 = inst_decidable_eq_service⦄⦄ (southwest c) Service-bird-con) (List-cons-con Service-water-con
+    (List-cons-con Service-wine-con List-nil-con))
+Talmud-TheSouthwestCornerInOverflow-consequence c =
+  let s1 : Bool = Talmud-TheSouthwestCornerInOverflow-in_passage rabbi_yochanan_b_napacha in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  13 Talmud-TheSouthwestCornerInOverflow-words) in
+  let s5 : s3 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1508)
+  (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1497) List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1512) (List-cons-con
+  (Char-of_nat 1493) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1492) List-nil-con))))))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat
+  1497) (List-cons-con (Char-of_nat 1514) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1492) (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1503) List-nil-con)))))
+  List-nil-con))) in
+  let s6 : Ω = Eqᵖ {0} s3 s4 s5 in
+  let s7 : Ω = Andᵖ s2 s6 in
+  let s8 : Decidable s6 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s5 in
+  let s9 : El s7 = of_decide-eq_true s7 (inst_decidable_and {p = s2} {q = s6} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = s8⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s8.decide)) in
+  let s10 = List {0} Service in
+  let s11 = List-erase {0} {α = Service} ⦃cα = Service-coded⦄ ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = Service}
+  ⦃i1 = inst_decidable_eq_service⦄⦄ in
+  let s12 : s10 = List-cons-con Service-water-con (List-cons-con Service-wine-con List-nil-con) in
+  let s13 : Coded {0} s10 = List-coded {0} {α = Service} ⦃cα = Service-coded⦄ in
+  let s14 : s10 = s11 (southwest false) Service-bird-con in
+  let s15 = inst_decidable_eq_list {0} {α = Service} ⦃cα = Service-coded⦄ ⦃i1 = inst_decidable_eq_service⦄ in
+  let s16 : s10 = s11 (southwest true) Service-bird-con in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s6 s9), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s5 (∧ᵖ_right s2 s6 s9)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  c t → ◌≡◌ {0} {A = s10} (s11 (southwest c) Service-bird-con) s12} c (λ h. coe 1 0 (i. ◌≡◌ {0} {A = s10}
+  (s11 (southwest (h i)) Service-bird-con) s12) (≡ᵖ_elim {0} s10 s13 s14 s12 (of_decide-eq_true (Eqᵖ {0} s10
+  s14 s12) (s15 s14 s12) (λ _. true)))) (λ h. coe 1 0 (i. ◌≡◌ {0} {A = s10} (s11 (southwest (h i)) Service-bird-con)
+  s12) (≡ᵖ_elim {0} s10 s13 s16 s12 (of_decide-eq_true (Eqᵖ {0} s10 s16 s12) (s15 s16 s12) (λ _. true))))
+  (λ _. c))

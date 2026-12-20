@@ -1,0 +1,220 @@
+from ml.Base.Data use ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, ≡ᵖ_elim, ≡ᵖ_intro
+from ml.Base.Lemmas use congr_arg
+from ml.Base.Nat use Nat-pow, Nat-shift_left, Nat-shift_right
+from ml.Base.NatLaws use Nat-pow-nat, Nat-pow-nat_eq
+from ml.Base.Notation use ◌<◌, ◌≤◌
+from ml.Base.Paths use El-cast, P-sym, P-trans
+from ml.Base.Primitives use propext
+from ml.Base.Prop use El, Ω
+from ml.Init.Data.BitVec.Basic use BitVec-and, BitVec-or, BitVec-shift_left, BitVec-umod, BitVec-ushift_right
+from ml.Init.Data.BitVec.Bootstrap use BitVec-to_nat-of_nat
+from ml.Init.Data.BitVec.Lemmas use BitVec-and_assoc, BitVec-to_nat-shift_left, BitVec-to_nat-ushift_right
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-land, Nat-lor
+from ml.Init.Data.Nat.Bitwise.Lemmas use Nat-and_le_right
+from ml.Init.Data.UInt.Basic use UInt32-land, UInt32-lor, UInt32-shift_left, UInt32-shift_right, UInt8-add, UInt8-land, UInt8-lor, UInt8-neg
+from ml.Init.Data.UInt.BasicAux use UInt8-to_nat, UInt8-to_u_int32
+from ml.Init.Data.UInt.Lemmas use UInt8-le_iff_to_nat-le, UInt8-lt-add-one, UInt8-lt_of_le_of_lt, UInt8-to_bit_vec_inj
+from ml.Init.Prelude use BitVec, BitVec-coded, BitVec-of_nat, BitVec-to_nat, Nat-mod, Nat-mod-nat, Nat-mod-nat_eq, UInt32, UInt32-to_nat, UInt32-to_nat-nat, UInt32-to_nat-nat_eq, UInt8, UInt8-of_nat, inst_le_nat, inst_leu_int8, inst_ltu_int8
+from std.Path use ◌≡◌
+
+abbrev pub UInt32-to_bit_vec_or : (a b : UInt32) → ◌≡◌ {0} {A = BitVec 32} (UInt32-lor a b).to_bit_vec (BitVec-or
+    {n = 32} a.to_bit_vec b.to_bit_vec)
+UInt32-to_bit_vec_or a b = λ _. (UInt32-lor a b).to_bit_vec
+
+abbrev pub UInt8-and_le_right-simp_1_1 : (a : UInt8) → (b : UInt8) →
+    let s1 : Ω = (inst_leu_int8).le a b in
+    let s2 : Ω = (inst_le_nat).le (UInt8-to_nat a) (UInt8-to_nat b) in
+    ◌≡◌ {0} {A = Ω} s1 s2
+UInt8-and_le_right-simp_1_1 = λ a. λ b.
+  let s1 : Ω = (inst_leu_int8).le a b in
+  let s2 : Ω = (inst_le_nat).le (UInt8-to_nat a) (UInt8-to_nat b) in
+  propext {a = s1} {b = s2} (λ x. ((UInt8-le_iff_to_nat-le a b).0 (record { out = x })).out, λ x. ((UInt8-le_iff_to_nat-le
+  a b).1 (record { out = x })).out)
+
+abbrev pub UInt8-to_bit_vec_and : (a b : UInt8) → ◌≡◌ {0} {A = BitVec 8} (UInt8-land a b).to_bit_vec (BitVec-and
+    {n = 8} a.to_bit_vec b.to_bit_vec)
+UInt8-to_bit_vec_and a b = λ _. (UInt8-land a b).to_bit_vec
+
+abbrev pub UInt8-to_nat_and : (a : UInt8) → (b : UInt8) → ◌≡◌ {0} {A = ℕ} (UInt8-to_nat (UInt8-land
+    a b)) (Nat-land (UInt8-to_nat a) (UInt8-to_nat b))
+UInt8-to_nat_and = λ a. λ b.
+  let s1 = BitVec-to_nat {w = 8} in
+  let s2 : ℕ = Nat-land (s1 a.to_bit_vec) (s1 b.to_bit_vec) in
+  coe 1 0 (i. ◌≡◌ {0} {A = ℕ} (s1 (UInt8-to_bit_vec_and a b i)) s2) (λ _. s2)
+
+abbrev pub UInt8-and_le_right : (a : UInt8) → (b : UInt8) → ◌≤◌ {0} {α = UInt8} ⦃i = inst_leu_int8⦄
+    (UInt8-land a b) b
+UInt8-and_le_right = λ a. λ b. record { out = coe 1 0 (i. El (UInt8-and_le_right-simp_1_1 (UInt8-land a b) b i))
+  (coe 1 0 (i. El ((inst_le_nat).le (UInt8-to_nat_and a b i) (UInt8-to_nat b))) (Nat-and_le_right (UInt8-to_nat
+  a) (UInt8-to_nat b)).out) }
+
+abbrev pub UInt32-to_bit_vec-shift_left : (a b : UInt32) → ◌≡◌ {0} {A = BitVec 32} (UInt32-shift_left a
+    b).to_bit_vec (BitVec-shift_left {n = 32} a.to_bit_vec (BitVec-to_nat {w = 32} (BitVec-umod {n = 32} b.to_bit_vec
+    (BitVec-of_nat 32 32))))
+UInt32-to_bit_vec-shift_left a b = λ _. (UInt32-shift_left a b).to_bit_vec
+
+abbrev pub UInt8-and_assoc : (a : UInt8) → (b : UInt8) → (c : UInt8) →
+    let s1 : UInt8 = UInt8-land (UInt8-land a b) c in
+    let s2 : UInt8 = UInt8-land a (UInt8-land b c) in
+    ◌≡◌ {0} {A = UInt8} s1 s2
+UInt8-and_assoc = λ a. λ b. λ c.
+  let s1 : UInt8 = UInt8-land (UInt8-land a b) c in
+  let s2 : UInt8 = UInt8-land a (UInt8-land b c) in
+  (UInt8-to_bit_vec_inj s1 s2).0 (BitVec-and_assoc 8 a.to_bit_vec b.to_bit_vec c.to_bit_vec)
+
+abbrev pub UInt32-to_nat_or : (a : UInt32) → (b : UInt32) → ◌≡◌ {0} {A = ℕ} (UInt32-to_nat (UInt32-lor
+    a b)) (Nat-lor (UInt32-to_nat a) (UInt32-to_nat b))
+UInt32-to_nat_or = λ a. λ b.
+  let s1 = BitVec-to_nat {w = 32} in
+  let s2 : ℕ = Nat-lor (s1 a.to_bit_vec) (s1 b.to_bit_vec) in
+  coe 1 0 (i. ◌≡◌ {0} {A = ℕ} (s1 (UInt32-to_bit_vec_or a b i)) s2) (λ _. s2)
+
+abbrev pub UInt32-to_bit_vec_and : (a b : UInt32) → ◌≡◌ {0} {A = BitVec 32} (UInt32-land a b).to_bit_vec
+    (BitVec-and {n = 32} a.to_bit_vec b.to_bit_vec)
+UInt32-to_bit_vec_and a b = λ _. (UInt32-land a b).to_bit_vec
+
+abbrev pub UInt32-to_bit_vec-shift_right : (a b : UInt32) → ◌≡◌ {0} {A = BitVec 32} (UInt32-shift_right
+    a b).to_bit_vec (BitVec-ushift_right {n = 32} a.to_bit_vec (BitVec-to_nat {w = 32} (BitVec-umod {n = 32} b.to_bit_vec
+    (BitVec-of_nat 32 32))))
+UInt32-to_bit_vec-shift_right a b = λ _. (UInt32-shift_right a b).to_bit_vec
+
+abbrev pub UInt8-to_bit_vec_or : (a b : UInt8) → ◌≡◌ {0} {A = BitVec 8} (UInt8-lor a b).to_bit_vec (BitVec-or
+    {n = 8} a.to_bit_vec b.to_bit_vec)
+UInt8-to_bit_vec_or a b = λ _. (UInt8-lor a b).to_bit_vec
+
+abbrev pub UInt8-to_nat_or : (a : UInt8) → (b : UInt8) → ◌≡◌ {0} {A = ℕ} (UInt8-to_nat (UInt8-lor a
+    b)) (Nat-lor (UInt8-to_nat a) (UInt8-to_nat b))
+UInt8-to_nat_or = λ a. λ b.
+  let s1 = BitVec-to_nat {w = 8} in
+  let s2 : ℕ = Nat-lor (s1 a.to_bit_vec) (s1 b.to_bit_vec) in
+  coe 1 0 (i. ◌≡◌ {0} {A = ℕ} (s1 (UInt8-to_bit_vec_or a b i)) s2) (λ _. s2)
+
+abbrev pub UInt8-and_lt-add-one : (b : UInt8) → (c : UInt8) →
+    let s1 : UInt8 = UInt8-add c (UInt8-of_nat 1) in
+    (h : ◌≡◌ {0} {A = UInt8} c (UInt8-neg (UInt8-of_nat 1)) → ⊥) → ◌<◌ {0} {α = UInt8} ⦃i = inst_ltu_int8⦄
+    (UInt8-land b c) s1
+UInt8-and_lt-add-one = λ b. λ c.
+  let s1 : UInt8 = UInt8-add c (UInt8-of_nat 1) in
+  λ h. UInt8-lt_of_le_of_lt (UInt8-land b c) c s1 (UInt8-and_le_right b c) (UInt8-lt-add-one c h)
+
+abbrev pub UInt32-to_nat-shift_right : (a : UInt32) → (b : UInt32) →
+    let s1 = UInt32-shift_right a b in
+    ◌≡◌ {0} {A = ℕ} (UInt32-to_nat s1) (Nat-shift_right (UInt32-to_nat a) (Nat-mod (UInt32-to_nat b) 32))
+UInt32-to_nat-shift_right = λ a. λ b.
+  let s1 = UInt32-shift_right a b in
+  let s2 : BitVec 32 → ℕ = BitVec-to_nat {w = 32} in
+  let s3 = BitVec-ushift_right {n = 32} in
+  let s4 : ℕ = Nat-mod 32 (Nat-pow 2 32) in
+  let s5 : ℕ = Nat-mod-nat 32 (Nat-pow-nat 2 32) in
+  let s6 = ℕ → ℕ → ℕ in
+  let s7 : BitVec 32 = a.to_bit_vec in
+  let s8 : BitVec 32 = s1.to_bit_vec in
+  let s9 : ℕ = s2 b.to_bit_vec in
+  let s10 : ℕ = Nat-mod s9 32 in
+  let s11 : BitVec 32 = s3 s7 s10 in
+  let s12 : ℕ = Nat-mod s9 s4 in
+  let s13 : BitVec 32 = s3 s7 s12 in
+  let s14 : Ω = Eqᵖ {0} (BitVec 32) s8 s13 in
+  let s15 : Ω = Eqᵖ {0} (BitVec 32) s8 s11 in
+  let s16 : ℕ = Nat-mod-nat s9 s5 in
+  let s17 : BitVec 32 = s3 s7 s16 in
+  let s18 : ℕ = Nat-mod-nat s9 32 in
+  let s19 : BitVec 32 = s3 s7 s18 in
+  let s20 : ℕ = Nat-shift_right (s2 s7) s10 in
+  coe 1 0 (i. ◌≡◌ {0} {A = ℕ} ((coe 0 1 (i1. ◌≡◌ {0} {A = ℕ} (s2 s8) (BitVec-to_nat-ushift_right
+  32 s7 s10 i1)) (congr_arg {0, 0} {α = BitVec 32} {β = ℕ} {a₁ = s8} {a₂ = s11} s2 (≡ᵖ_elim {0} (BitVec
+  32) (BitVec-coded {w = 32}) s8 s11 (El-cast s14 s15 (let a1 : ◌≡◌ {0} {A = Ω} s14 s15 = λ i1.
+  let x : BitVec 32 = P-trans {0} (BitVec 32) s13 s17 s11 (let a2 : ◌≡◌ {0} {A = BitVec 32} s13 s17 = λ i2.
+  let x1 : ℕ = (let a3 : ◌≡◌ {0} {A = ℕ} s12 s16 = λ i3.
+  let x2 : s6 = Nat-mod-nat_eq i3 in
+  let x3 : ℕ = (let a4 : ◌≡◌ {0} {A = ℕ} s4 s5 = λ i4.
+  let x4 : s6 = Nat-mod-nat_eq i4 in
+  let x5 : ℕ = (let a5 : ◌≡◌ {0} {A = ℕ} (Nat-pow 2 32) (Nat-pow-nat 2 32) = λ i5.
+  let x6 : s6 = Nat-pow-nat_eq i5 in x6 2 32 in a5) i4 in x4 32 x5 in a4) i3 in x2 s9 x3 in a3) i2 in s3 s7 x1 in a2)
+  (P-sym {0} (BitVec 32) s11 s19 (let a2 : ◌≡◌ {0} {A = BitVec 32} s11 s19 = λ i2.
+  let x1 : ℕ = (let a3 : ◌≡◌ {0} {A = ℕ} s10 s18 = λ i3.
+  let x2 : s6 = Nat-mod-nat_eq i3 in x2 s9 32 in a3) i2 in s3 s7 x1 in a2)) i1 in Eqᵖ {0} (BitVec 32) s8 x in a1)
+  (coe 0 1 (i1. El (Eqᵖ {0} (BitVec 32) s8 (s3 s7 (Nat-mod s9 (BitVec-to_nat-of_nat 32 32 i1))))) (≡ᵖ_intro {0}
+  (BitVec 32) s8 (s3 s7 (s2 (BitVec-umod {n = 32} b.to_bit_vec (BitVec-of_nat 32 32)))) (UInt32-to_bit_vec-shift_right
+  a b))))))) i) s20) (λ _. s20)
+
+abbrev pub UInt8-to_u_int32_and : (a b : UInt8) → ◌≡◌ {0} {A = UInt32} (UInt8-to_u_int32 (UInt8-land a b))
+    (UInt32-land (UInt8-to_u_int32 a) (UInt8-to_u_int32 b))
+UInt8-to_u_int32_and a b = λ _. UInt8-to_u_int32 (UInt8-land a b)
+
+abbrev pub UInt32-to_nat-shift_left :
+    let s1 = Nat-pow 2 32 in
+    (a : UInt32) →
+    let s2 = UInt32-to_nat a in
+    (b : UInt32) →
+    let s3 = UInt32-shift_left a b in
+    let s4 = UInt32-to_nat b in
+    ◌≡◌ {0} {A = ℕ} (UInt32-to_nat s3) (Nat-mod (Nat-shift_left s2 (Nat-mod s4 32)) s1)
+UInt32-to_nat-shift_left =
+  let s1 = Nat-pow 2 32 in
+  λ a.
+  let s2 = UInt32-to_nat a in
+  λ b.
+  let s3 = UInt32-shift_left a b in
+  let s4 = UInt32-to_nat b in
+  let s5 : BitVec 32 → ℕ = BitVec-to_nat {w = 32} in
+  let s6 : ℕ = Nat-pow-nat 2 32 in
+  let s7 = ℕ → ℕ → ℕ in
+  let s8 : ◌≡◌ {0} {A = ℕ} s1 s6 = λ i.
+  let x : s7 = Nat-pow-nat_eq i in x 2 32 in
+  let s9 = BitVec-shift_left {n = 32} in
+  let s10 : ℕ = Nat-mod 32 s1 in
+  let s11 : ℕ = Nat-mod-nat 32 s6 in
+  let s12 : BitVec 32 = a.to_bit_vec in
+  let s13 : ℕ = UInt32-to_nat s3 in
+  let s14 : ℕ = Nat-mod s4 32 in
+  let s15 : ℕ = Nat-shift_left s2 s14 in
+  let s16 : ℕ = Nat-mod s15 s1 in
+  let s17 : BitVec 32 = s3.to_bit_vec in
+  let s18 : ℕ = s5 s17 in
+  let s19 : ℕ = s5 b.to_bit_vec in
+  let s20 : ℕ = Nat-mod s19 32 in
+  let s21 : ℕ = Nat-shift_left (s5 s12) s20 in
+  let s22 : ℕ = Nat-mod s21 4294967296 in
+  let s23 : Ω = Eqᵖ {0} ℕ s18 s22 in
+  let s24 : ℕ = Nat-mod (UInt32-to_nat-nat b) 32 in
+  let s25 : ℕ = Nat-shift_left (UInt32-to_nat-nat a) s24 in
+  let s26 : ℕ = Nat-mod s25 s6 in
+  let s27 : BitVec 32 = s9 s12 s20 in
+  let s28 : ℕ = Nat-mod s19 s10 in
+  let s29 : BitVec 32 = s9 s12 s28 in
+  let s30 : Ω = Eqᵖ {0} (BitVec 32) s17 s29 in
+  let s31 : Ω = Eqᵖ {0} (BitVec 32) s17 s27 in
+  let s32 : ℕ = Nat-mod-nat s19 s11 in
+  let s33 : BitVec 32 = s9 s12 s32 in
+  let s34 : ℕ = Nat-mod-nat s19 32 in
+  let s35 : BitVec 32 = s9 s12 s34 in
+  let s36 : ℕ = Nat-mod s21 s1 in
+  ≡ᵖ_elim {0} ℕ ℕ_coded s13 s16 (El-cast s23 (Eqᵖ {0} ℕ s13 s16) (let a1 : ◌≡◌ {0} {A = Ω} s23
+  (Eqᵖ {0} ℕ s18 s16) = λ i.
+  let x : ℕ = P-sym {0} ℕ s16 s26 (let a2 : ◌≡◌ {0} {A = ℕ} s16 s26 = λ i1.
+  let x1 : ℕ = (let a3 : ◌≡◌ {0} {A = ℕ} s15 s25 = λ i2.
+  let x2 : ℕ = (let a4 : ◌≡◌ {0} {A = ℕ} s2 (UInt32-to_nat-nat a) = λ i3.
+  let x3 : UInt32 → ℕ = UInt32-to_nat-nat_eq i3 in x3 a in a4) i2 in
+  let x3 : ℕ = (let a4 : ◌≡◌ {0} {A = ℕ} s14 s24 = λ i3.
+  let x4 : ℕ = (let a5 : ◌≡◌ {0} {A = ℕ} s4 (UInt32-to_nat-nat b) = λ i4.
+  let x5 : UInt32 → ℕ = UInt32-to_nat-nat_eq i4 in x5 b in a5) i3 in Nat-mod x4 32 in a4) i2 in Nat-shift_left
+  x2 x3 in a3) i1 in
+  let x2 : ℕ = s8 i1 in Nat-mod x1 x2 in a2) i in Eqᵖ {0} ℕ s18 x in a1) (coe 1 0 (i. El (Eqᵖ {0} ℕ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = ℕ} s18 (BitVec-to_nat-shift_left 32 s20 s12 i1)) (congr_arg {0, 0} {α = BitVec 32} {β = ℕ} {a₁ = s17}
+  {a₂ = s27} s5 (≡ᵖ_elim {0} (BitVec 32) (BitVec-coded {w = 32}) s17 s27 (El-cast s30 s31 (let a1 : ◌≡◌ {0}
+  {A = Ω} s30 s31 = λ i1.
+  let x : BitVec 32 = P-trans {0} (BitVec 32) s29 s33 s27 (let a2 : ◌≡◌ {0} {A = BitVec 32} s29 s33 = λ i2.
+  let x1 : ℕ = (let a3 : ◌≡◌ {0} {A = ℕ} s28 s32 = λ i3.
+  let x2 : s7 = Nat-mod-nat_eq i3 in
+  let x3 : ℕ = (let a4 : ◌≡◌ {0} {A = ℕ} s10 s11 = λ i4.
+  let x4 : s7 = Nat-mod-nat_eq i4 in
+  let x5 : ℕ = s8 i4 in x4 32 x5 in a4) i3 in x2 s19 x3 in a3) i2 in s9 s12 x1 in a2) (P-sym {0} (BitVec 32) s27
+  s35 (let a2 : ◌≡◌ {0} {A = BitVec 32} s27 s35 = λ i2.
+  let x1 : ℕ = (let a3 : ◌≡◌ {0} {A = ℕ} s20 s34 = λ i3.
+  let x2 : s7 = Nat-mod-nat_eq i3 in x2 s19 32 in a3) i2 in s9 s12 x1 in a2)) i1 in Eqᵖ {0} (BitVec 32) s17 x in a1)
+  (coe 0 1 (i1. El (Eqᵖ {0} (BitVec 32) s17 (s9 s12 (Nat-mod s19 (BitVec-to_nat-of_nat 32 32 i1))))) (≡ᵖ_intro {0}
+  (BitVec 32) s17 (s9 s12 (s5 (BitVec-umod {n = 32} b.to_bit_vec (BitVec-of_nat 32 32)))) (UInt32-to_bit_vec-shift_left
+  a b))))))) i) s22)) (≡ᵖ_intro {0} ℕ s36 s22 (let a1 : ◌≡◌ {0} {A = ℕ} s36 (Nat-mod s21 s6) = λ i.
+  let x : ℕ = s8 i in Nat-mod s21 x in a1))))

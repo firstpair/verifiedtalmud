@@ -1,0 +1,244 @@
+from ml.Base.Cases use void
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Iff-symm, Iff-trans, eq_false, eq_self, eq_true, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use Option-some-inj_eq
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Prelude use Bool-cases_on, Option, Option-coded, Option-ctor_idx, Option-none-con, Option-some-con
+from ml.Init.SimpLemmas use and_false, and_self, and_true, iff_self, not_false_eq_true, not_true_eq_false
+from ml.VerifiedTalmud.Catalog use rabbi_yose_b_chalafta
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Evidence : Type 0 where
+  Evidence-follows-con : Evidence
+  Evidence-leaves-con : Evidence
+  Evidence-unknown-con : Evidence
+
+abbrev pub Evidence-vcode : Evidence → V⁰ {0}
+Evidence-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Evidence-follows-con ↦ ind_tag {0} 0 (ind_nil {0}) | Evidence-leaves-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Evidence-unknown-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Evidence-vinj : (x : Evidence) → (x1 : Evidence) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode
+    x) (Evidence-vcode x1)) → Id {0} Evidence x x1
+Evidence-vinj = λ x. elim x as (λ x1. (x2 : Evidence) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode
+  x1) (Evidence-vcode x2)) → Id {0} Evidence x1 x2) [ Evidence-follows-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode Evidence-follows-con) (Evidence-vcode x2)) → Id {0} Evidence Evidence-follows-con
+  x2) [ Evidence-follows-con ↦ λ _. same_refl {0} Evidence Evidence-follows-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] | Evidence-leaves-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode
+  Evidence-leaves-con) (Evidence-vcode x2)) → Id {0} Evidence Evidence-leaves-con x2) [ Evidence-leaves-con ↦ λ _. same_refl {0}
+  Evidence Evidence-leaves-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Evidence-unknown-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode Evidence-unknown-con) (Evidence-vcode x2)) → Id {0}
+  Evidence Evidence-unknown-con x2) [ Evidence-unknown-con ↦ λ _. same_refl {0} Evidence Evidence-unknown-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Evidence-coded : Coded {0} Evidence
+Evidence-coded = record { code = Evidence-vcode; inj = Evidence-vinj }
+
+abbrev pub Evidence-cases_on {ℓu} : {motive : Evidence → Type ℓu} (t : Evidence) (follows : motive Evidence-follows-con)
+    (leaves : motive Evidence-leaves-con) (unknown : motive Evidence-unknown-con) → motive t
+Evidence-cases_on {motive} t follows leaves unknown = elim t as (λ t1. motive t1) [ Evidence-follows-con ↦ follows
+  | Evidence-leaves-con ↦ leaves | Evidence-unknown-con ↦ unknown ]
+
+abbrev pub stated : (a : Evidence) → Option {0} Bool
+stated a = elim a as (λ _. Option {0} Bool) [ Evidence-follows-con ↦ Option-some-con false | Evidence-leaves-con ↦ Option-some-con
+  true | Evidence-unknown-con ↦ Option-none-con ]
+
+abbrev pub Treatedᵖ : (p : Person) (e : Evidence) → Ω
+Treatedᵖ p e = Andᵖ (Eqᵖ {0} Person p rabbi_yose_b_chalafta) (◌≢ᵖ◌ {0} {A = Evidence} e Evidence-follows-con)
+
+pub record Treated (p : Person) (e : Evidence) : Type 0 where
+  pub out : El (Treatedᵖ p e)
+
+abbrev pub Evidence-ctor_idx : (x : Evidence) → ℕ
+Evidence-ctor_idx x = elim x as (λ _. ℕ) [ Evidence-follows-con ↦ 0 | Evidence-leaves-con ↦ 1 | Evidence-unknown-con ↦ 2 ]
+
+pub agrees : (e : Evidence) (b : Bool) (h : ◌≡◌ {0} {A = Option {0} Bool} (stated e) (Option-some-con b)) →
+    ◌↔◌ {0, 0} (Treated rabbi_yose_b_chalafta e) (◌≡◌ {0} {A = Bool} b true)
+agrees e b h =
+  let s1 = ◌≡◌ {0} {A = Bool} b true in
+  let s2 = Option {0} Bool in
+  let s3 = Treated rabbi_yose_b_chalafta Evidence-follows-con in
+  let s4 : Ω = Treatedᵖ rabbi_yose_b_chalafta Evidence-follows-con in
+  let s5 : Ω = Eqᵖ {0} Bool false true in
+  let s6 : Ω = Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yose_b_chalafta in
+  let s7 = eq_self {0} {α = Person} in
+  let s8 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s6 (◌≢ᵖ◌ {0} {A = Evidence}
+  Evidence-follows-con Evidence-follows-con)) (and_false Trueᵖ i1)) (λ i1. Andᵖ (s7 rabbi_yose_b_chalafta i1)
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} Evidence Evidence-follows-con Evidence-follows-con))
+  (not_true_eq_false i2)) (λ i2. Notᵖ (eq_self {0} {α = Evidence} Evidence-follows-con i2))) i1))) i) (Bool-false_eq_true
+  i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s9 : s2 = stated Evidence-follows-con in
+  let s10 = ◌≡◌ {0} {A = Bool} true true in
+  let s11 = Treated rabbi_yose_b_chalafta Evidence-leaves-con in
+  let s12 : s2 = stated Evidence-leaves-con in
+  let s13 = ◌≡◌ {0} {A = Bool} false true in
+  let s14 : Ω = Treatedᵖ rabbi_yose_b_chalafta Evidence-leaves-con in
+  let s15 : Ω = Eqᵖ {0} Bool true true in
+  let s16 : Ω = Eqᵖ {0} Evidence Evidence-leaves-con Evidence-follows-con in
+  let s17 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s6 (◌≢ᵖ◌ {0} {A = Evidence}
+  Evidence-leaves-con Evidence-follows-con)) (and_self Trueᵖ i1)) (λ i1. Andᵖ (s7 rabbi_yose_b_chalafta i1)
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s16) (not_false_eq_true i2)) (λ i2. Notᵖ (eq_false {p = s16}
+  (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Evidence} Evidence-ctor_idx {a = Evidence-leaves-con} {b = Evidence-follows-con}
+  (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-leaves-con Evidence-follows-con h1))) i2))) i1))) i) (eq_self {0}
+  {α = Bool} true i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s18 = Treated rabbi_yose_b_chalafta Evidence-unknown-con in
+  let s19 : s2 = stated Evidence-unknown-con in
+  let s20 : s2 → ℕ = Option-ctor_idx {0} {α = Bool} in
+  Evidence-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Evidence} e t → ◌↔◌ {0, 0} (Treated rabbi_yose_b_chalafta
+  e) s1} e (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = s2} (stated (h1 i)) (Option-some-con b) → ◌↔◌ {0, 0}
+  (Treated rabbi_yose_b_chalafta (h1 i)) s1) (λ h2. Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  b t → ◌↔◌ {0, 0} s3 s1} b (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} s3 (◌≡◌ {0} {A = Bool} (h3 i) true))
+  (λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mp s4 s5 s8 x.out), λ x. record { out = ↔ᵖ_mpr
+  s4 s5 s8 (≡ᵖ_intro {0} Bool false true x) })) (λ h3. (coe 1 0 (i. ◌≡◌ {0} {A = s2} s9 (Option-some-con
+  (h3 i)) → ◌↔◌ {0, 0} s3 (◌≡◌ {0} {A = Bool} (h3 i) true)) (λ h4. void {0} (◌↔◌ {0, 0} s3
+  s10) (⊥ᵖ_elim (coe 0 1 (i. El (Bool-false_eq_true i)) (coe 0 1 (i. El (Option-some-inj_eq {0} Bool Bool-coded
+  false true i)) (≡ᵖ_intro {0} s2 s9 (Option-some-con true) h4)))))) h2) (λ _. b))) h) (λ h1. (coe 1 0 (i. ◌≡◌ {0}
+  {A = s2} (stated (h1 i)) (Option-some-con b) → ◌↔◌ {0, 0} (Treated rabbi_yose_b_chalafta (h1 i)) s1) (λ h2. Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} b t → ◌↔◌ {0, 0} s11 s1} b (λ h3. (coe 1 0 (i. ◌≡◌ {0}
+  {A = s2} s12 (Option-some-con (h3 i)) → ◌↔◌ {0, 0} s11 (◌≡◌ {0} {A = Bool} (h3 i) true)) (λ h4. void {0}
+  (◌↔◌ {0, 0} s11 s13) (⊥ᵖ_elim (coe 0 1 (i. El (Bool-true_eq_false i)) (coe 0 1 (i. El (Option-some-inj_eq {0}
+  Bool Bool-coded true false i)) (≡ᵖ_intro {0} s2 s12 (Option-some-con false) h4)))))) h2) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0}
+  s11 (◌≡◌ {0} {A = Bool} (h3 i) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mp s14 s15
+  s17 x.out), λ x. record { out = ↔ᵖ_mpr s14 s15 s17 (≡ᵖ_intro {0} Bool true true x) })) (λ _. b))) h)
+  (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = s2} (stated (h1 i)) (Option-some-con b) → ◌↔◌ {0, 0} (Treated
+  rabbi_yose_b_chalafta (h1 i)) s1) (λ h2. Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → ◌↔◌ {0, 0}
+  s18 s1} b (λ h3. (coe 1 0 (i. ◌≡◌ {0} {A = s2} s19 (Option-some-con (h3 i)) → ◌↔◌ {0, 0} s18 (◌≡◌ {0}
+  {A = Bool} (h3 i) true)) (λ h4. void {0} (◌↔◌ {0, 0} s18 s13) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = s2}
+  s20 {a = Option-none-con} {b = Option-some-con false} h4)))) h2) (λ h3. (coe 1 0 (i. ◌≡◌ {0} {A = s2} s19
+  (Option-some-con (h3 i)) → ◌↔◌ {0, 0} s18 (◌≡◌ {0} {A = Bool} (h3 i) true)) (λ h4. void {0} (◌↔◌ {0, 0}
+  s18 s10) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = s2} s20 {a = Option-none-con} {b = Option-some-con true}
+  h4)))) h2) (λ _. b))) h) (λ _. e)
+
+pub Talmud-PracticeDefault-extension : (f : Evidence → Ω) (known : (e : Evidence) → (b : Bool) → ◌≡◌ {0}
+    {A = Option {0} Bool} (stated e) (Option-some-con b) → ◌↔◌ {0, 0} (El (f e)) (◌≡◌ {0} {A = Bool}
+    b true)) (d : El (f Evidence-unknown-con)) (e : Evidence) → ◌↔◌ {0, 0} (El (f e)) (Treated rabbi_yose_b_chalafta
+    e)
+Talmud-PracticeDefault-extension f known d e =
+  let s1 : Ω = f Evidence-follows-con in
+  let s2 : Ω = Treatedᵖ rabbi_yose_b_chalafta Evidence-follows-con in
+  let s3 : Ω = Eqᵖ {0} Bool false true in
+  let s4 : Option {0} Bool = stated Evidence-follows-con in
+  let s5 : ◌↔◌ {0, 0} (Treated rabbi_yose_b_chalafta Evidence-follows-con) (◌≡◌ {0} {A = Bool} false
+  true) = agrees Evidence-follows-con false (λ _. s4) in
+  let s6 : ◌↔◌ {0, 0} (El s1) (El s2) = Iff-trans {a = s1} {b = s3} {c = s2} (λ x. ≡ᵖ_intro {0} Bool
+  false true ((known Evidence-follows-con false (λ _. s4)).0 x), λ x. (known Evidence-follows-con false (λ _. s4)).1
+  (≡ᵖ_elim {0} Bool Bool-coded false true x)) (Iff-symm {a = s2} {b = s3} (λ x. ≡ᵖ_intro {0} Bool false
+  true (s5.0 (record { out = x })), λ x. (s5.1 (≡ᵖ_elim {0} Bool Bool-coded false true x)).out)) in
+  let s7 : Ω = f Evidence-leaves-con in
+  let s8 : Ω = Treatedᵖ rabbi_yose_b_chalafta Evidence-leaves-con in
+  let s9 : Ω = Eqᵖ {0} Bool true true in
+  let s10 : Option {0} Bool = stated Evidence-leaves-con in
+  let s11 : ◌↔◌ {0, 0} (Treated rabbi_yose_b_chalafta Evidence-leaves-con) (◌≡◌ {0} {A = Bool} true
+  true) = agrees Evidence-leaves-con true (λ _. s10) in
+  let s12 : ◌↔◌ {0, 0} (El s7) (El s8) = Iff-trans {a = s7} {b = s9} {c = s8} (λ x. ≡ᵖ_intro {0} Bool
+  true true ((known Evidence-leaves-con true (λ _. s10)).0 x), λ x. (known Evidence-leaves-con true (λ _. s10)).1
+  (≡ᵖ_elim {0} Bool Bool-coded true true x)) (Iff-symm {a = s8} {b = s9} (λ x. ≡ᵖ_intro {0} Bool true true
+  (s11.0 (record { out = x })), λ x. (s11.1 (≡ᵖ_elim {0} Bool Bool-coded true true x)).out)) in
+  let s13 : Ω = f Evidence-unknown-con in
+  let s14 : Ω = Treatedᵖ rabbi_yose_b_chalafta Evidence-unknown-con in
+  let s15 : Ω = Eqᵖ {0} Evidence Evidence-unknown-con Evidence-follows-con in
+  let s16 = coe 1 0 (i. El (Iffᵖ (eq_true {p = s13} d i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0}
+  Person rabbi_yose_b_chalafta rabbi_yose_b_chalafta) (◌≢ᵖ◌ {0} {A = Evidence} Evidence-unknown-con Evidence-follows-con))
+  (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_yose_b_chalafta i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s15) (not_false_eq_true i2)) (λ i2. Notᵖ (eq_false {p = s15} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Evidence} Evidence-ctor_idx {a = Evidence-unknown-con} {b = Evidence-follows-con} (≡ᵖ_elim {0} Evidence
+  Evidence-coded Evidence-unknown-con Evidence-follows-con h))) i2))) i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ
+  i)) ⊤ᵖ_intro) in
+  Evidence-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Evidence} e t → ◌↔◌ {0, 0} (El (f e)) (Treated
+  rabbi_yose_b_chalafta e)} e (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (El (f (h i))) (Treated rabbi_yose_b_chalafta
+  (h i))) (λ x. record { out = s6.0 x }, λ x. s6.1 x.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (El (f (h i)))
+  (Treated rabbi_yose_b_chalafta (h i))) (λ x. record { out = s12.0 x }, λ x. s12.1 x.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (El (f (h i))) (Treated rabbi_yose_b_chalafta (h i))) (λ x. record { out = ↔ᵖ_mp s13 s14 s16 x }, λ x. ↔ᵖ_mpr
+  s13 s14 s16 x.out)) (λ _. e)
+
+pub Talmud-PracticeDefault-gap : (e : Evidence) → ◌↔◌ {0, 0} ((Treated rabbi_yose_b_chalafta e) × (◌≡◌ {0}
+    {A = Option {0} Bool} (stated e) (Option-some-con true) → ⊥)) (◌≡◌ {0} {A = Evidence} e Evidence-unknown-con)
+Talmud-PracticeDefault-gap e =
+  let s1 = Option {0} Bool in
+  let s2 : Ω = Treatedᵖ rabbi_yose_b_chalafta Evidence-follows-con in
+  let s3 = ◌≢ᵖ◌ {0} {A = s1} in
+  let s4 : s1 = stated Evidence-follows-con in
+  let s5 : Ω = s3 s4 (Option-some-con true) in
+  let s6 : Ω = Andᵖ s2 s5 in
+  let s7 : Ω = Eqᵖ {0} Evidence Evidence-follows-con Evidence-unknown-con in
+  let s8 : Ω = Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yose_b_chalafta in
+  let s9 = ◌≢ᵖ◌ {0} {A = Evidence} in
+  let s10 = eq_self {0} {α = Person} in
+  let s11 : Ω = Eqᵖ {0} s1 (Option-some-con false) (Option-some-con true) in
+  let s12 = λ (p : Ω). eq_false {p = p} in
+  let s13 = λ (f : Evidence → ℕ) (t : Evidence) (b : Evidence). no_confusion_of_nat {0} {α = Evidence} f {a = t}
+  {b = b} in
+  let s14 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s15 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s8 (s9 Evidence-follows-con Evidence-follows-con)) (and_false Trueᵖ
+  i2)) (λ i2. Andᵖ (s10 rabbi_yose_b_chalafta i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} Evidence
+  Evidence-follows-con Evidence-follows-con)) (not_true_eq_false i3)) (λ i3. Notᵖ (eq_self {0} {α = Evidence}
+  Evidence-follows-con i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s11) (not_false_eq_true i2))
+  (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s11 (Bool-false_eq_true i3)) (Option-some-inj_eq {0} Bool
+  Bool-coded false true)) i2))) i1))) i) (s12 s7 (λ h. ⊥ᵖ_elim (s13 Evidence-ctor_idx Evidence-follows-con
+  Evidence-unknown-con (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-follows-con Evidence-unknown-con h))) i)))
+  s14 in
+  let s16 : Ω = Eqᵖ {0} s1 s4 (Option-some-con true) in
+  let s17 : Coded {0} s1 = Option-coded {0} {α = Bool} ⦃cα = Bool-coded⦄ in
+  let s18 : Ω = Treatedᵖ rabbi_yose_b_chalafta Evidence-leaves-con in
+  let s19 : s1 = stated Evidence-leaves-con in
+  let s20 : Ω = s3 s19 (Option-some-con true) in
+  let s21 : Ω = Andᵖ s18 s20 in
+  let s22 : Ω = Eqᵖ {0} Evidence Evidence-leaves-con Evidence-unknown-con in
+  let s23 : Ω = Eqᵖ {0} Evidence Evidence-leaves-con Evidence-follows-con in
+  let s24 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s21 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s8 (s9 Evidence-leaves-con Evidence-follows-con)) (and_self Trueᵖ
+  i2)) (λ i2. Andᵖ (s10 rabbi_yose_b_chalafta i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ s23) (not_false_eq_true
+  i3)) (λ i3. Notᵖ (s12 s23 (λ h. ⊥ᵖ_elim (s13 Evidence-ctor_idx Evidence-leaves-con Evidence-follows-con
+  (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-leaves-con Evidence-follows-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Notᵖ (Eqᵖ {0} s1 (Option-some-con true) (Option-some-con true))) (not_true_eq_false i2)) (λ i2. Notᵖ
+  (eq_self {0} {α = s1} (Option-some-con true) i2))) i1))) i) (s12 s22 (λ h. ⊥ᵖ_elim (s13 Evidence-ctor_idx
+  Evidence-leaves-con Evidence-unknown-con (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-leaves-con Evidence-unknown-con
+  h))) i))) s14 in
+  let s25 : Ω = Eqᵖ {0} s1 s19 (Option-some-con true) in
+  let s26 : Ω = Treatedᵖ rabbi_yose_b_chalafta Evidence-unknown-con in
+  let s27 : s1 = stated Evidence-unknown-con in
+  let s28 : Ω = s3 s27 (Option-some-con true) in
+  let s29 : Ω = Andᵖ s26 s28 in
+  let s30 : Ω = Eqᵖ {0} Evidence Evidence-unknown-con Evidence-unknown-con in
+  let s31 : Ω = Eqᵖ {0} Evidence Evidence-unknown-con Evidence-follows-con in
+  let s32 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con true) in
+  let s33 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s29 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s8 (s9 Evidence-unknown-con Evidence-follows-con)) (and_self Trueᵖ
+  i2)) (λ i2. Andᵖ (s10 rabbi_yose_b_chalafta i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ s31) (not_false_eq_true
+  i3)) (λ i3. Notᵖ (s12 s31 (λ h. ⊥ᵖ_elim (s13 Evidence-ctor_idx Evidence-unknown-con Evidence-follows-con
+  (≡ᵖ_elim {0} Evidence Evidence-coded Evidence-unknown-con Evidence-follows-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s32) (not_false_eq_true i2)) (λ i2. Notᵖ (s12 s32 (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = s1} (Option-ctor_idx {0} {α = Bool}) {a = Option-none-con} {b = Option-some-con true} (≡ᵖ_elim {0}
+  s1 s17 Option-none-con (Option-some-con true) h))) i2))) i1))) i) (eq_self {0} {α = Evidence} Evidence-unknown-con
+  i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s34 : Ω = Eqᵖ {0} s1 s27 (Option-some-con true) in
+  Evidence-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Evidence} e t → ◌↔◌ {0, 0} ((Treated rabbi_yose_b_chalafta
+  e) × (◌≡◌ {0} {A = s1} (stated e) (Option-some-con true) → ⊥)) (◌≡◌ {0} {A = Evidence} e Evidence-unknown-con)}
+  e (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Treated rabbi_yose_b_chalafta (h i)) × (◌≡◌ {0} {A = s1} (stated
+  (h i)) (Option-some-con true) → ⊥)) (◌≡◌ {0} {A = Evidence} (h i) Evidence-unknown-con)) (λ x. ≡ᵖ_elim {0}
+  Evidence Evidence-coded Evidence-follows-con Evidence-unknown-con (↔ᵖ_mp s6 s7 s15 (∧ᵖ_intro s2 s5 x.0.out
+  (¬ᵖ_intro s16 (λ x1. x.1 (≡ᵖ_elim {0} s1 s17 s4 (Option-some-con true) x1))))), λ x.
+  let s35 = ↔ᵖ_mpr s6 s7 s15 (≡ᵖ_intro {0} Evidence Evidence-follows-con Evidence-unknown-con x) in
+  (record { out = ∧ᵖ_left s2 s5 s35 }, λ x1. ¬ᵖ_elim s16 (∧ᵖ_right s2 s5 s35) (≡ᵖ_intro {0} s1 s4
+  (Option-some-con true) x1)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Treated rabbi_yose_b_chalafta (h i)) × (◌≡◌ {0}
+  {A = s1} (stated (h i)) (Option-some-con true) → ⊥)) (◌≡◌ {0} {A = Evidence} (h i) Evidence-unknown-con))
+  (λ x. ≡ᵖ_elim {0} Evidence Evidence-coded Evidence-leaves-con Evidence-unknown-con (↔ᵖ_mp s21 s22 s24
+  (∧ᵖ_intro s18 s20 x.0.out (¬ᵖ_intro s25 (λ x1. x.1 (≡ᵖ_elim {0} s1 s17 s19 (Option-some-con true)
+  x1))))), λ x.
+  let s35 = ↔ᵖ_mpr s21 s22 s24 (≡ᵖ_intro {0} Evidence Evidence-leaves-con Evidence-unknown-con x) in
+  (record { out = ∧ᵖ_left s18 s20 s35 }, λ x1. ¬ᵖ_elim s25 (∧ᵖ_right s18 s20 s35) (≡ᵖ_intro {0}
+  s1 s19 (Option-some-con true) x1)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Treated rabbi_yose_b_chalafta (h i)) ×
+  (◌≡◌ {0} {A = s1} (stated (h i)) (Option-some-con true) → ⊥)) (◌≡◌ {0} {A = Evidence} (h i) Evidence-unknown-con))
+  (λ x. ≡ᵖ_elim {0} Evidence Evidence-coded Evidence-unknown-con Evidence-unknown-con (↔ᵖ_mp s29 s30 s33
+  (∧ᵖ_intro s26 s28 x.0.out (¬ᵖ_intro s34 (λ x1. x.1 (≡ᵖ_elim {0} s1 s17 s27 (Option-some-con true)
+  x1))))), λ x.
+  let s35 = ↔ᵖ_mpr s29 s30 s33 (≡ᵖ_intro {0} Evidence Evidence-unknown-con Evidence-unknown-con x) in
+  (record { out = ∧ᵖ_left s26 s28 s35 }, λ x1. ¬ᵖ_elim s34 (∧ᵖ_right s26 s28 s35) (≡ᵖ_intro {0}
+  s1 s27 (Option-some-con true) x1)))) (λ _. e)

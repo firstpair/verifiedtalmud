@@ -1,0 +1,212 @@
+from ml.Base.Cases use by_contra, ex_rec, ex_recᵖ, trunc-prop
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Int use ℤ
+from ml.Base.Lemmas use Eq-symm, eq_self, le_of_le_of_eq
+from ml.Base.Nat use Nat-add
+from ml.Base.Notation use ◌<◌, ◌≤◌
+from ml.Base.Prop use El, Ω
+from ml.Base.Short use ∃ᵖ_of
+from ml.Init.Data.Bool use Bool-false_eq_true
+from ml.Init.Data.Cast use Nat-cast
+from ml.Init.Data.Int.Basic use Int-add, Int-inst_le_int, Int-neg, Int-sub, inst_nat_cast_int
+from ml.Init.Data.Int.Order use Int-add-one-le_of_lt, Int-sub_nonneg_of_le
+from ml.Init.Data.Nat.Basic use Nat-le_of_not_lt, Nat-lt-add-one-simp_1, Nat-not_le-simp_1
+from ml.Init.Data.Nat.Gcd use Nat-gcd
+from ml.Init.Data.Order.Lemmas use inst_refl_le_of_is_preorder, le_refl-simp_1
+from ml.Init.GrindInstances.Ring.Nat use inst_is_preorder_nat
+from ml.Init.Omega.Coeffs use Coeffs-of_list
+from ml.Init.Omega.Constraint use Constraint, Constraint-add_inequality_sat, Constraint-combine-sat', Constraint-is_impossible, Constraint-not_sat'_of_is_impossible, combo-sat', tidy-sat
+from ml.Init.Omega.Int use Int-of_nat-le_of_le, Int-of_nat-lt_of_lt
+from ml.Init.Omega.LinearCombo use LinearCombo, LinearCombo-add-eval, LinearCombo-coordinate, LinearCombo-coordinate-eval_0, LinearCombo-coordinate-eval_1, LinearCombo-coordinate-eval_2, LinearCombo-eval, LinearCombo-sub, LinearCombo-sub-eval
+from ml.Init.Prelude use Decidable, List, List-cons-con, List-nil-con, Nat-le_refl, Nat-le_trans, Option-none-con, Option-some-con, inst_decidable_eq_bool, inst_le_nat, inst_lt_nat, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, ite_congr, true_and
+from ml.VerifiedTalmud.Catalog use peleimu
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub record Talmud-BasketTiming-Case : Type 0 where
+  pub adheres : Bool
+  pub new_basket : Bool
+  pub hot : Bool
+  pub wheat : Bool
+  pub soft : Bool
+
+abbrev pub Case-mk : (adheres newBasket hot wheat soft : Bool) → Talmud-BasketTiming-Case
+Case-mk adheres newBasket hot wheat soft = record { adheres = adheres; new_basket = newBasket; hot = hot; wheat = wheat;
+  soft = soft }
+
+abbrev pub Meetsᵖ : (who : Person) (duration : Talmud-BasketTiming-Case → ℕ) (c : Talmud-BasketTiming-Case)
+    (elapsed : ℕ) → Ω
+Meetsᵖ who duration c elapsed = Andᵖ (Eqᵖ {0} Person who peleimu) ((inst_le_nat).le (duration c) elapsed)
+
+pub record Meets (who : Person) (duration : Talmud-BasketTiming-Case → ℕ) (c : Talmud-BasketTiming-Case) (elapsed : ℕ) : Type 0 where
+  pub out : El (Meetsᵖ who duration c elapsed)
+
+abbrev pub Uncertainᵖ : (d : Talmud-BasketTiming-Case → ℕ) (elapsed : ℕ) → Ω
+Uncertainᵖ d elapsed = Existsᵖ {0} Talmud-BasketTiming-Case (λ a. Existsᵖ {0} Talmud-BasketTiming-Case (λ b. Andᵖ
+  (Meetsᵖ peleimu d a elapsed) (Notᵖ (Meetsᵖ peleimu d b elapsed))))
+
+pub record Uncertain (d : Talmud-BasketTiming-Case → ℕ) (elapsed : ℕ) : Type 0 where
+  pub out : El (Uncertainᵖ d elapsed)
+
+pub no_resolution : (n : ℕ) → ∥◌∥₁ {0} ((d : Talmud-BasketTiming-Case → ℕ) × ((Uncertain d n) ×
+    ((a : Talmud-BasketTiming-Case) → (b : Talmud-BasketTiming-Case) → ◌≡◌ {0} {A = Bool} a.adheres b.adheres →
+    ◌≡◌ {0} {A = ℕ} (d a) (d b))))
+no_resolution n =
+  let s1 : ℕ = Nat-add n 1 in
+  let s2 : Talmud-BasketTiming-Case → ℕ = λ a. ite {0} {α = ℕ} (Eqᵖ {0} Bool a.adheres true) ⦃h = inst_decidable_eq_bool
+  a.adheres true⦄ s1 n in
+  let s3 : Talmud-BasketTiming-Case = record { adheres = false; new_basket = false; hot = false; wheat = false;
+  soft = false } in
+  let s4 : Ω = Meetsᵖ peleimu s2 s3 n in
+  let s5 : Talmud-BasketTiming-Case = record { adheres = true; new_basket = false; hot = false; wheat = false; soft = false } in
+  let s6 : Ω = Meetsᵖ peleimu s2 s5 n in
+  let s7 : Ω = Eqᵖ {0} Person peleimu peleimu in
+  let s8 : ℕ → ℕ → Ω = (inst_le_nat).le in
+  let s9 : Ω = Eqᵖ {0} Bool false true in
+  let s10 : Decidable s9 = inst_decidable_eq_bool false true in
+  let s11 : Ω = s8 s1 n in
+  let s12 : Bool = (Case-mk true false false false false).adheres in
+  let s13 : Ω = s8 (ite {0} {α = ℕ} (Eqᵖ {0} Bool s12 true) ⦃h = inst_decidable_eq_bool s12 true⦄ s1 n)
+  n in
+  ∣◌∣₁ (s2, (record { out = ∃ᵖ_of {0} Talmud-BasketTiming-Case (λ a. Existsᵖ {0} Talmud-BasketTiming-Case
+  (λ a1. Andᵖ (Meetsᵖ peleimu s2 a n) (Notᵖ (Meetsᵖ peleimu s2 a1 n)))) s3 (∃ᵖ_of {0} Talmud-BasketTiming-Case
+  (λ a. Andᵖ s4 (Notᵖ (Meetsᵖ peleimu s2 a n))) s5 (∧ᵖ_intro s4 (Notᵖ s6) (∧ᵖ_intro s7 (s8 (ite {0}
+  {α = ℕ} s9 ⦃h = s10⦄ s1 n) n) (≡ᵖ_intro {0} Person peleimu peleimu (λ _. peleimu)) (coe 1 0 (i. El
+  (s8 (ite-eq_right_of_eq_false {0} ℕ ℕ_coded s9 s10 s1 n Bool-false_eq_true i) n)) (coe 1 0 (i. El (le_refl-simp_1 {0}
+  ℕ inst_le_nat (inst_refl_le_of_is_preorder {0} ℕ inst_le_nat inst_is_preorder_nat) n i)) ⊤ᵖ_intro))) (∀ᵖ_intro {0}
+  (El s6) (λ _. Falseᵖ) (λ x. ∀ᵖ_elim {0} (El s11) (λ _. Falseᵖ) (coe 1 0 (i. El (Nat-not_le-simp_1 s1
+  n i)) (coe 1 0 (i. El (Nat-lt-add-one-simp_1 n i)) ⊤ᵖ_intro)) (coe 0 1 (i. El (true_and s11 i)) (∧ᵖ_intro
+  Trueᵖ s11 (coe 0 1 (i. El (eq_self {0} {α = Person} peleimu i)) (∧ᵖ_left s7 s13 x)) (coe 0 1 (i. El (s8
+  (ite-eq_left_of_eq_true {0} ℕ ℕ_coded (Eqᵖ {0} Bool true true) (inst_decidable_eq_bool true true) s1 n (eq_self {0}
+  {α = Bool} true) i) n)) (∧ᵖ_right s7 s13 x)))))))) }, λ a a1 a2.
+  let s14 : Ω = Eqᵖ {0} Bool a1.adheres true in
+  let s15 : Decidable s14 = inst_decidable_eq_bool a1.adheres true in
+  let s16 : ℕ = ite {0} {α = ℕ} s14 ⦃h = s15⦄ s1 n in
+  coe 1 0 (i. ◌≡◌ {0} {A = ℕ} (ite_congr {0} ℕ ℕ_coded (Eqᵖ {0} Bool a.adheres true) s14 s1 n s1 n
+  (inst_decidable_eq_bool a.adheres true) s15 (λ i1. Eqᵖ {0} Bool (a2 i1) true) (λ _ _. s1) (λ _ _. n) i) s16)
+  (λ _. s16)))
+
+pub robust_after : (d : Talmud-BasketTiming-Case → ℕ) (n m : ℕ) (h : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    n m) (k : (c : Talmud-BasketTiming-Case) → Meets peleimu d c n) (c : Talmud-BasketTiming-Case) → Meets peleimu
+    d c m
+robust_after d n m h k c =
+  let s1 : Ω = Eqᵖ {0} Person peleimu peleimu in
+  record { out = ∧ᵖ_intro s1 ((inst_le_nat).le (d c) m) (≡ᵖ_intro {0} Person peleimu peleimu (λ _. peleimu))
+  (Nat-le_trans (d c) n m (record { out = ∧ᵖ_right s1 ((inst_le_nat).le (d c) n) (k c).out }) h).out }
+
+pub interval : (d : Talmud-BasketTiming-Case → ℕ) (a b : Talmud-BasketTiming-Case) (n : ℕ) → ◌↔◌ {0, 0}
+    ((Meets peleimu d a n) × (Meets peleimu d b n → ⊥)) ((◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ (d
+    a) n) × ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ n (d b))
+interval d a b n =
+  let s1 : Ω = (inst_le_nat).le (d a) n in
+  let s2 : Ω = (inst_lt_nat).lt n (d b) in
+  let s3 : Ω = Meetsᵖ peleimu d a n in
+  let s4 : Ω = Meetsᵖ peleimu d b n in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = Andᵖ s1 s2 in
+  let s8 : Ω = Eqᵖ {0} Person peleimu peleimu in
+  let s9 = eq_self {0} {α = Person} in
+  let s10 : Ω = (inst_le_nat).le (d b) n in
+  let s11 = coe 1 0 (i. El (Iffᵖ (Andᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s8 s1) (true_and s1 i1))
+  (λ i1. Andᵖ (s9 peleimu i1) s1)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (Nat-not_le-simp_1 (d b) n i1))
+  (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s8 s10) (true_and s10 i2)) (λ i2. Andᵖ (s9 peleimu
+  i2) s10)) i1))) i)) s7)) (coe 1 0 (i. El (iff_self s7 i)) ⊤ᵖ_intro) in
+  (λ x.
+  let s12 = ↔ᵖ_mp s6 s7 s11 (∧ᵖ_intro s3 s5 x.0.out (¬ᵖ_intro s4 (λ x1. x.1 (record { out = x1 })))) in
+  (record { out = ∧ᵖ_left s1 s2 s12 }, record { out = ∧ᵖ_right s1 s2 s12 }), λ x.
+  let s12 = ↔ᵖ_mpr s6 s7 s11 (∧ᵖ_intro s1 s2 x.0.out x.1.out) in
+  (record { out = ∧ᵖ_left s3 s5 s12 }, λ x1. ¬ᵖ_elim s4 (∧ᵖ_right s3 s5 s12) x1.out))
+
+pub ambiguity_possible-proof_1_1 : (d : Talmud-BasketTiming-Case → ℕ) (n : ℕ) (a b : Talmud-BasketTiming-Case)
+    (k : (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ (d a) n) × ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+    n (d b)) → (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (d a) (d b) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+ambiguity_possible-proof_1_1 d n a b k =
+  let s1 = ℤ.of_nat 0 in
+  let s2 = ℤ.of_nat 1 in
+  let s3 : ℤ = Int-neg s2 in
+  let s4 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s3 } in
+  let s5 : Bool = Constraint-is_impossible s4 in
+  let s6 = List {0} ℤ in
+  let s7 : s6 = List-cons-con s2 (List-cons-con s3 List-nil-con) in
+  let s8 : s6 = List-cons-con s1 s7 in
+  let s9 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s10 : ℤ = s9 n in
+  let s11 : ℤ = s9 (d a) in
+  let s12 : ℤ = s9 (d b) in
+  let s13 : s6 = List-cons-con s12 List-nil-con in
+  let s14 : s6 = List-cons-con s11 s13 in
+  let s15 : s6 = Coeffs-of_list (List-cons-con s10 s14) in
+  let s16 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s3 } in
+  let s17 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-none-con } in
+  let s18 : Constraint = record { lower_bound = Option-some-con s2; upper_bound = Option-none-con } in
+  let s19 = λ (a1 : ℤ) (x : s6) (y : s6). Constraint-add_inequality_sat a1 x y in
+  let s20 : ℤ = Int-sub s10 s11 in
+  let s21 : LinearCombo = record { const = s1; coeffs = List-cons-con s2 List-nil-con } in
+  let s22 : s6 = List-cons-con s1 (List-cons-con s2 List-nil-con) in
+  let s23 : LinearCombo = record { const = s1; coeffs = s22 } in
+  let s24 = λ (a1 : ℤ) (b1 : ℤ). Int-sub_nonneg_of_le a1 b1 in
+  let s25 = λ (a1 : ℤ) (b1 : ℤ). Eq-symm {0} {α = ℤ} {a = a1} {b = b1} in
+  let s26 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s15 in
+  let s27 = LinearCombo-coordinate-eval_0 s10 s14 in
+  let s28 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s15 in
+  let s29 = LinearCombo-coordinate-eval_1 s10 s11 s13 in
+  let s30 : s6 = List-cons-con s3 s22 in
+  let s31 : ℤ = Int-add s10 s2 in
+  let s32 : ℤ = Int-sub s12 s31 in
+  let s33 : LinearCombo = record { const = s1; coeffs = List-cons-con s1 s22 } in
+  let s34 : LinearCombo = record { const = s2; coeffs = List-cons-con s2 List-nil-con } in
+  let s35 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s15 in
+  let s36 = LinearCombo-coordinate-eval_2 s10 s11 s12 List-nil-con in
+  let s37 : ℤ = Int-sub s11 s12 in
+  λ a1. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s4 (≡ᵖ_elim {0} Bool Bool-coded s5 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s5 true) (inst_decidable_eq_bool s5 true) (λ _. true))) s8 s15 (Constraint-combine-sat' s16 s17
+  s8 s15 (tidy-sat s18 (List-cons-con s1 (List-cons-con s3 (List-cons-con s2 List-nil-con))) s15 (combo-sat' s17
+  s16 s2 s7 s3 (List-cons-con s2 (List-cons-con s1 (List-cons-con s3 List-nil-con))) s15 (s19 s1 s7 s15 (record {
+  out = (le_of_le_of_eq {0} {α = ℤ} {a = s1} {b = s20} {c = LinearCombo-eval (LinearCombo-sub s21 s23) s15} ⦃i = Int-inst_le_int⦄
+  (s24 s10 s11 (Int-of_nat-le_of_le (d a) n k.0)) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s20 (LinearCombo-sub-eval
+  s21 s23 s15 i)) (λ i. Int-sub (s25 s26 s10 s27 i) (s25 s28 s11 s29 i)))).out })) (tidy-sat s18 s30 s15 (s19 s3
+  s30 s15 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s1} {b = s32} {c = LinearCombo-eval (LinearCombo-sub
+  s33 s34) s15} ⦃i = Int-inst_le_int⦄ (s24 s12 s31 (Int-add-one-le_of_lt s10 s12 (Int-of_nat-lt_of_lt n (d b)
+  k.1))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s32 (LinearCombo-sub-eval s33 s34 s15 i)) (λ i. Int-sub (s25 s35
+  s12 s36 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s31 (LinearCombo-add-eval s21 (record { const = s2; coeffs = List-nil-con })
+  s15 i1)) (λ i1. Int-add (s25 s26 s10 s27 i1) s2)) i)))).out }))))) (s19 s1 s8 s15 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s1} {b = s37} {c = LinearCombo-eval (LinearCombo-sub s23 s33) s15} ⦃i = Int-inst_le_int⦄ (s24
+  s11 s12 (Int-of_nat-le_of_le (d b) (d a) (Nat-le_of_not_lt (d a) (d b) a1))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ}
+  s37 (LinearCombo-sub-eval s23 s33 s15 i)) (λ i. Int-sub (s25 s28 s11 s29 i) (s25 s35 s12 s36 i)))).out }))))
+
+pub ambiguity_possible : (d : Talmud-BasketTiming-Case → ℕ) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((n : ℕ) ×
+    Uncertain d n)) (∥◌∥₁ {0} ((a : Talmud-BasketTiming-Case) × ∥◌∥₁ {0} ((b : Talmud-BasketTiming-Case) ×
+    ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (d a) (d b))))
+ambiguity_possible d =
+  let s1 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s2 = (a : Talmud-BasketTiming-Case) × ∥◌∥₁ {0} ((b : Talmud-BasketTiming-Case) × s1 (d a) (d b)) in
+  let s3 = ∥◌∥₁ {0} s2 in
+  let s4 = trunc-prop {0} s2 in
+  let s5 = (n : ℕ) × Uncertain d n in
+  let s6 = ∥◌∥₁ {0} s5 in
+  let s7 = trunc-prop {0} s5 in
+  (λ a. ex_rec {0, 0, 0} ℕ (λ n. Uncertain d n) s3 s4 a (λ n h. ex_recᵖ {0, 0} Talmud-BasketTiming-Case (λ a1. Existsᵖ {0}
+  Talmud-BasketTiming-Case (λ a2. Andᵖ (Meetsᵖ peleimu d a1 n) (Notᵖ (Meetsᵖ peleimu d a2 n)))) s3 s4 h.out
+  (λ a1 h1.
+  let s8 : Ω = Meetsᵖ peleimu d a1 n in
+  ex_recᵖ {0, 0} Talmud-BasketTiming-Case (λ b. Andᵖ s8 (Notᵖ (Meetsᵖ peleimu d b n))) s3 s4 h1 (λ b h2.
+  let s9 : Ω = Meetsᵖ peleimu d b n in
+  let s10 : Ω = Notᵖ s9 in
+  ∣◌∣₁ (a1, ∣◌∣₁ (b, by_contra {0} (s1 (d a1) (d b)) (λ x _ _. x) (λ a2. ⊥ᵖ_elim (ambiguity_possible-proof_1_1
+  d n a1 b ((interval d a1 b n).0 (record { out = ∧ᵖ_left s8 s10 h2 }, λ x. ¬ᵖ_elim s9 (∧ᵖ_right s8
+  s10 h2) x.out)) a2))))))), λ a. ex_rec {0, 0, 0} Talmud-BasketTiming-Case (λ a1. ∥◌∥₁ {0} ((b : Talmud-BasketTiming-Case) ×
+  s1 (d a1) (d b))) s6 s7 a (λ b h.
+  let s8 : Ω = Meetsᵖ peleimu d b (d b) in
+  ex_rec {0, 0, 0} Talmud-BasketTiming-Case (λ a1. s1 (d b) (d a1)) s6 s7 h (λ a1 h1.
+  let s9 : Ω = Meetsᵖ peleimu d a1 (d b) in
+  let s10 : (Meets peleimu d b (d b)) × (Meets peleimu d a1 (d b) → ⊥) = (interval d b a1 (d b)).1 (Nat-le_refl
+  (d b), h1) in
+  ∣◌∣₁ (d b, record { out = ∃ᵖ_of {0} Talmud-BasketTiming-Case (λ a2. Existsᵖ {0} Talmud-BasketTiming-Case
+  (λ a3. Andᵖ (Meetsᵖ peleimu d a2 (d b)) (Notᵖ (Meetsᵖ peleimu d a3 (d b))))) b (∃ᵖ_of {0} Talmud-BasketTiming-Case
+  (λ a2. Andᵖ s8 (Notᵖ (Meetsᵖ peleimu d a2 (d b)))) a1 (∧ᵖ_intro s8 (Notᵖ s9) s10.0.out (¬ᵖ_intro
+  s9 (λ x. s10.1 (record { out = x }))))) }))))

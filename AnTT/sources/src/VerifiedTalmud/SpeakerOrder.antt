@@ -1,0 +1,151 @@
+from ml.Base.Data use ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.SimpLemmas use iff_self, not_false_eq_true, not_true_eq_false
+from ml.VerifiedTalmud.Catalog use rav_hoshaya, rebbi_thema_b_pappaias
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Topic : Type 0 where
+  Topic-money-con : Topic
+  Topic-purity-con : Topic
+  Topic-family-con : Topic
+
+abbrev pub Topic-vcode : Topic → V⁰ {0}
+Topic-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Topic-money-con ↦ ind_tag {0} 0 (ind_nil {0}) | Topic-purity-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Topic-family-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Topic-vinj : (x : Topic) → (x1 : Topic) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Topic-vcode x) (Topic-vcode
+    x1)) → Id {0} Topic x x1
+Topic-vinj = λ x. elim x as (λ x1. (x2 : Topic) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Topic-vcode x1) (Topic-vcode
+  x2)) → Id {0} Topic x1 x2) [ Topic-money-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Topic-vcode Topic-money-con) (Topic-vcode x2)) → Id {0} Topic Topic-money-con x2) [ Topic-money-con ↦ λ _. same_refl {0}
+  Topic Topic-money-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Topic-purity-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Topic-vcode Topic-purity-con) (Topic-vcode x2)) → Id {0} Topic Topic-purity-con
+  x2) [ Topic-purity-con ↦ λ _. same_refl {0} Topic Topic-purity-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Topic-family-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Topic-vcode Topic-family-con)
+  (Topic-vcode x2)) → Id {0} Topic Topic-family-con x2) [ Topic-family-con ↦ λ _. same_refl {0} Topic Topic-family-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Topic-coded : Coded {0} Topic
+Topic-coded = record { code = Topic-vcode; inj = Topic-vinj }
+
+abbrev pub Topic-cases_on {ℓu} : {motive : Topic → Type ℓu} (t : Topic) (money : motive Topic-money-con) (purity : motive
+    Topic-purity-con) (family : motive Topic-family-con) → motive t
+Topic-cases_on {motive} t money purity family = elim t as (λ t1. motive t1) [ Topic-money-con ↦ money | Topic-purity-con ↦ purity
+  | Topic-family-con ↦ family ]
+
+abbrev pub Topic-ctor_idx : (x : Topic) → ℕ
+Topic-ctor_idx x = elim x as (λ _. ℕ) [ Topic-money-con ↦ 0 | Topic-purity-con ↦ 1 | Topic-family-con ↦ 2 ]
+
+abbrev pub Reportᵖ : (speaker source : Person) (side chief : ℕ) (f : Topic → ℕ) → Ω
+Reportᵖ speaker source side chief f = Andᵖ (Eqᵖ {0} Person speaker rebbi_thema_b_pappaias) (Andᵖ (Eqᵖ {0}
+  Person source rav_hoshaya) (Andᵖ (Eqᵖ {0} ℕ (f Topic-money-con) chief) (Andᵖ (Eqᵖ {0} ℕ (f Topic-purity-con)
+  chief) (Eqᵖ {0} ℕ (f Topic-family-con) side))))
+
+pub record Report (speaker source : Person) (side chief : ℕ) (f : Topic → ℕ) : Type 0 where
+  pub out : El (Reportᵖ speaker source side chief f)
+
+abbrev pub Talmud-SpeakerOrder-first : (side chief : ℕ) (a : Topic) → ℕ
+Talmud-SpeakerOrder-first side chief a = elim a as (λ _. ℕ) [ Topic-money-con ↦ chief | Topic-purity-con ↦ chief
+  | Topic-family-con ↦ side ]
+
+pub reconstruct : {s c : ℕ} {f : Topic → ℕ} (h : Report rebbi_thema_b_pappaias rav_hoshaya s c f) → ◌≡◌ {0}
+    {A = Topic → ℕ} f (Talmud-SpeakerOrder-first s c)
+reconstruct {s} {c} {f} h =
+  let s2 : Ω = Eqᵖ {0} ℕ (f Topic-money-con) c in
+  let s3 : Ω = Eqᵖ {0} ℕ (f Topic-purity-con) c in
+  let s4 : Ω = Eqᵖ {0} ℕ (f Topic-family-con) s in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 : Ω = Andᵖ s2 s5 in
+  let s7 : Ω = Eqᵖ {0} Person rav_hoshaya rav_hoshaya in
+  let s8 : El s6 = ∧ᵖ_right s7 s6 (∧ᵖ_right (Eqᵖ {0} Person rebbi_thema_b_pappaias rebbi_thema_b_pappaias)
+  (Andᵖ s7 s6) h.out) in
+  let s9 : El s5 = ∧ᵖ_right s2 s5 s8 in
+  λ i x. Topic-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Topic} x t → ◌≡◌ {0} {A = ℕ} (f x) (Talmud-SpeakerOrder-first
+  s c x)} x (λ h1. coe 1 0 (i1. ◌≡◌ {0} {A = ℕ} (f (h1 i1)) (Talmud-SpeakerOrder-first s c (h1 i1))) (coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℕ} (≡ᵖ_elim {0} ℕ ℕ_coded (f Topic-money-con) c (∧ᵖ_left s2 s5 s8) i1) c) (λ _. c))) (λ h1. coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℕ} (f (h1 i1)) (Talmud-SpeakerOrder-first s c (h1 i1))) (coe 1 0 (i1. ◌≡◌ {0} {A = ℕ} (≡ᵖ_elim {0}
+  ℕ ℕ_coded (f Topic-purity-con) c (∧ᵖ_left s3 s4 s9) i1) c) (λ _. c))) (λ h1. coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℕ} (f (h1 i1)) (Talmud-SpeakerOrder-first s c (h1 i1))) (coe 1 0 (i1. ◌≡◌ {0} {A = ℕ} (≡ᵖ_elim {0}
+  ℕ ℕ_coded (f Topic-family-con) s (∧ᵖ_right s3 s4 s9) i1) s) (λ _. s))) (λ _. x) i
+
+pub separates : {s c : ℕ} {f : Topic → ℕ} (h : Report rebbi_thema_b_pappaias rav_hoshaya s c f) (ne : ◌≡◌ {0}
+    {A = ℕ} s c → ⊥) (x : Topic) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (f x) (f Topic-money-con) →
+    ⊥) (◌≡◌ {0} {A = Topic} x Topic-family-con)
+separates {s} {c} {f} h ne x =
+  let s2 = reconstruct {s = s} {c = c} {f = f} in
+  let s3 = ◌≡◌ {0} {A = Topic} x Topic-family-con in
+  let s4 : ℕ = Talmud-SpeakerOrder-first s c Topic-money-con in
+  let s5 = ◌≢ᵖ◌ {0} {A = ℕ} in
+  let s6 : Ω = s5 s4 s4 in
+  let s7 : Ω = Eqᵖ {0} Topic Topic-money-con Topic-family-con in
+  let s8 : Ω = Notᵖ (Eqᵖ {0} ℕ c c) in
+  let s9 : ◌≡◌ {0} {A = Ω} s8 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (not_true_eq_false i)) (λ i. Notᵖ
+  (eq_self {0} {α = ℕ} c i)) in
+  let s10 = λ (p : Ω). eq_false {p = p} in
+  let s11 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s12 = coe 1 0 (i. El (Iffᵖ (s9 i) (s10 s7 (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Topic} Topic-ctor_idx
+  {a = Topic-money-con} {b = Topic-family-con} (≡ᵖ_elim {0} Topic Topic-coded Topic-money-con Topic-family-con
+  h1))) i))) s11 in
+  let s13 : Ω = Eqᵖ {0} ℕ s4 s4 in
+  let s14 : ℕ = Talmud-SpeakerOrder-first s c Topic-purity-con in
+  let s15 : Ω = s5 s14 s4 in
+  let s16 : Ω = Eqᵖ {0} Topic Topic-purity-con Topic-family-con in
+  let s17 = coe 1 0 (i. El (Iffᵖ (s9 i) (s10 s16 (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Topic} Topic-ctor_idx
+  {a = Topic-purity-con} {b = Topic-family-con} (≡ᵖ_elim {0} Topic Topic-coded Topic-purity-con Topic-family-con
+  h1))) i))) s11 in
+  let s18 : Ω = Eqᵖ {0} ℕ s14 s4 in
+  let s19 : ℕ = Talmud-SpeakerOrder-first s c Topic-family-con in
+  let s20 : Ω = s5 s19 s4 in
+  let s21 : Ω = Eqᵖ {0} Topic Topic-family-con Topic-family-con in
+  let s22 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} ℕ s c)) (not_false_eq_true
+  i1)) (λ i1. Notᵖ (s10 (Eqᵖ {0} ℕ s c) (λ x1. ne (≡ᵖ_elim {0} ℕ ℕ_coded s c x1)) i1))) i) (eq_self {0}
+  {α = Topic} Topic-family-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s23 : Ω = Eqᵖ {0} ℕ s19 s4 in
+  coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (s2 h i x) (s2 h i Topic-money-con) → ⊥) s3) (Topic-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Topic} x t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-SpeakerOrder-first
+  s c x) s4 → ⊥) s3} x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-SpeakerOrder-first
+  s c (h1 i)) s4 → ⊥) (◌≡◌ {0} {A = Topic} (h1 i) Topic-family-con)) (λ x1. ≡ᵖ_elim {0} Topic Topic-coded
+  Topic-money-con Topic-family-con (↔ᵖ_mp s6 s7 s12 (¬ᵖ_intro s13 (λ x2. x1 (≡ᵖ_elim {0} ℕ ℕ_coded
+  s4 s4 x2)))), λ x1 x2. ¬ᵖ_elim s13 (↔ᵖ_mpr s6 s7 s12 (≡ᵖ_intro {0} Topic Topic-money-con Topic-family-con
+  x1)) (≡ᵖ_intro {0} ℕ s4 s4 x2))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-SpeakerOrder-first
+  s c (h1 i)) s4 → ⊥) (◌≡◌ {0} {A = Topic} (h1 i) Topic-family-con)) (λ x1. ≡ᵖ_elim {0} Topic Topic-coded
+  Topic-purity-con Topic-family-con (↔ᵖ_mp s15 s16 s17 (¬ᵖ_intro s18 (λ x2. x1 (≡ᵖ_elim {0} ℕ ℕ_coded
+  s14 s4 x2)))), λ x1 x2. ¬ᵖ_elim s18 (↔ᵖ_mpr s15 s16 s17 (≡ᵖ_intro {0} Topic Topic-purity-con Topic-family-con
+  x1)) (≡ᵖ_intro {0} ℕ s14 s4 x2))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-SpeakerOrder-first
+  s c (h1 i)) s4 → ⊥) (◌≡◌ {0} {A = Topic} (h1 i) Topic-family-con)) (λ x1. ≡ᵖ_elim {0} Topic Topic-coded
+  Topic-family-con Topic-family-con (↔ᵖ_mp s20 s21 s22 (¬ᵖ_intro s23 (λ x2. x1 (≡ᵖ_elim {0} ℕ ℕ_coded
+  s19 s4 x2)))), λ x1 x2. ¬ᵖ_elim s23 (↔ᵖ_mpr s20 s21 s22 (≡ᵖ_intro {0} Topic Topic-family-con Topic-family-con
+  x1)) (≡ᵖ_intro {0} ℕ s19 s4 x2))) (λ _. x))
+
+pub collapsed : {s c : ℕ} {f : Topic → ℕ} (h : Report rebbi_thema_b_pappaias rav_hoshaya s c f) → ◌↔◌ {0, 0}
+    ((x : Topic) → (y : Topic) → ◌≡◌ {0} {A = ℕ} (f x) (f y)) (◌≡◌ {0} {A = ℕ} s c)
+collapsed {s} {c} {f} h =
+  let s2 = reconstruct {s = s} {c = c} {f = f} in
+  let s3 : ℕ = Talmud-SpeakerOrder-first s s Topic-money-con in
+  let s4 : ℕ = Talmud-SpeakerOrder-first s s Topic-purity-con in
+  let s5 : ℕ = Talmud-SpeakerOrder-first s s Topic-family-con in
+  coe 1 0 (i. ◌↔◌ {0, 0} ((x : Topic) → (y : Topic) → ◌≡◌ {0} {A = ℕ} (s2 h i x) (s2 h i y)) (◌≡◌ {0}
+  {A = ℕ} s c)) (λ e. e Topic-family-con Topic-money-con, λ a. coe 0 1 (i. (y : Topic) → (y1 : Topic) →
+  ◌≡◌ {0} {A = ℕ} (Talmud-SpeakerOrder-first s (a i) y) (Talmud-SpeakerOrder-first s (a i) y1)) (λ x y.
+  let s6 : ℕ = Talmud-SpeakerOrder-first s s y in
+  Topic-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Topic} x x1 → ◌≡◌ {0} {A = ℕ} (Talmud-SpeakerOrder-first
+  s s x) s6} x (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} (Talmud-SpeakerOrder-first s s (h1 i)) s6) (Topic-cases_on {0}
+  {motive = λ x1. ◌≡◌ {0} {A = Topic} y x1 → ◌≡◌ {0} {A = ℕ} s3 s6} y (λ h2. coe 1 0 (i. ◌≡◌ {0}
+  {A = ℕ} s3 (Talmud-SpeakerOrder-first s s (h2 i))) (λ _. s3)) (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} s3
+  (Talmud-SpeakerOrder-first s s (h2 i))) (λ _. s3)) (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} s3 (Talmud-SpeakerOrder-first
+  s s (h2 i))) (λ _. s3)) (λ _. y))) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} (Talmud-SpeakerOrder-first s
+  s (h1 i)) s6) (Topic-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Topic} y x1 → ◌≡◌ {0} {A = ℕ}
+  s4 s6} y (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} s4 (Talmud-SpeakerOrder-first s s (h2 i))) (λ _. s4)) (λ h2. coe 1 0 (i. ◌≡◌ {0}
+  {A = ℕ} s4 (Talmud-SpeakerOrder-first s s (h2 i))) (λ _. s4)) (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} s4
+  (Talmud-SpeakerOrder-first s s (h2 i))) (λ _. s4)) (λ _. y))) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} (Talmud-SpeakerOrder-first
+  s s (h1 i)) s6) (Topic-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Topic} y x1 → ◌≡◌ {0} {A = ℕ}
+  s5 s6} y (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} s5 (Talmud-SpeakerOrder-first s s (h2 i))) (λ _. s5)) (λ h2. coe 1 0 (i. ◌≡◌ {0}
+  {A = ℕ} s5 (Talmud-SpeakerOrder-first s s (h2 i))) (λ _. s5)) (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} s5
+  (Talmud-SpeakerOrder-first s s (h2 i))) (λ _. s5)) (λ _. y))) (λ _. x)))

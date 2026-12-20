@@ -1,0 +1,76 @@
+from ml.Base.Cases use ex_rec, path-prop
+from ml.Base.Data use Bool, Bool-coded, false, true
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Iter use Coded
+from ml.Base.Logic use Allᵖ
+from ml.Base.Prop use El, Ω
+from ml.Init.Prelude use Bool-no_confusion-⁰, Function-comp, PUnit, PUnit-coded, Unit-unit, id
+from ml.VerifiedTalmud.Catalog use rabbi_dostai_b_r_yannai
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+abbrev pub LocalRuleᵖ : {Town District Tribe : Type 0} (p : Person) (zone : Town → District) (people : Town →
+    Tribe) (court : District → Tribe) → Ω
+LocalRuleᵖ {Town} {District} {Tribe} p zone people court = Andᵖ (Eqᵖ {0} Person p rabbi_dostai_b_r_yannai)
+  (Allᵖ {0} Town (λ t. Eqᵖ {0} Tribe (court (zone t)) (people t)))
+
+pub record LocalRule {Town District Tribe : Type 0} (p : Person) (zone : Town → District) (people : Town → Tribe)
+    (court : District → Tribe) : Type 0 where
+  pub out : El (LocalRuleᵖ {Town = Town} {District = District} {Tribe = Tribe} p zone people court)
+
+pub same_district : {Town : Type 0} ⦃cTown : Coded {0} Town⦄ {District : Type 0} ⦃cDistrict : Coded {0} District⦄
+    {Tribe : Type 0} ⦃cTribe : Coded {0} Tribe⦄ (z : Town → District) (p : Town → Tribe) (c : District →
+    Tribe) (h : LocalRule {Town = Town} {District = District} {Tribe = Tribe} rabbi_dostai_b_r_yannai z p c) (a b : Town)
+    (e : ◌≡◌ {0} {A = District} (z a) (z b)) → ◌≡◌ {0} {A = Tribe} (p a) (p b)
+same_district {Town} ⦃cTown⦄ {District} ⦃cDistrict⦄ {Tribe} ⦃cTribe⦄ z p c h a b e =
+  let s1 : Ω = Allᵖ {0} Town (λ t. Eqᵖ {0} Tribe (c (z t)) (p t)) in
+  let s2 : El s1 = ∧ᵖ_right (Eqᵖ {0} Person rabbi_dostai_b_r_yannai rabbi_dostai_b_r_yannai) s1 h.out in
+  coe 0 1 (i. ◌≡◌ {0} {A = Tribe} (≡ᵖ_elim {0} Tribe cTribe (c (z a)) (p a) (∀ᵖ_elim {0} Town (λ t. Eqᵖ {0}
+  Tribe (c (z t)) (p t)) s2 a) i) (p b)) (coe 0 1 (i. ◌≡◌ {0} {A = Tribe} (c (z a)) (≡ᵖ_elim {0} Tribe
+  cTribe (c (z b)) (p b) (∀ᵖ_elim {0} Town (λ t. Eqᵖ {0} Tribe (c (z t)) (p t)) s2 b) i)) (λ i. c (e i)))
+
+pub converse_fails : (LocalRule {Town = Bool} {District = Bool} {Tribe = Bool} rabbi_dostai_b_r_yannai (id {0} {α = Bool})
+    (id {0} {α = Bool}) (id {0} {α = Bool})) × (∥◌∥₁ {0} ((c : PUnit {0} → Bool) × LocalRule {Town = Bool}
+    {District = PUnit {0}} {Tribe = Bool} rabbi_dostai_b_r_yannai (λ _. Unit-unit) (id {0} {α = Bool}) c) →
+    ⊥)
+converse_fails =
+  let s1 : Bool → Bool = id {0} {α = Bool} in
+  (record { out = ∧ᵖ_intro (Eqᵖ {0} Person rabbi_dostai_b_r_yannai rabbi_dostai_b_r_yannai) (Allᵖ {0} Bool
+  (λ x. Eqᵖ {0} Bool (s1 (s1 x)) (s1 x))) (≡ᵖ_intro {0} Person rabbi_dostai_b_r_yannai rabbi_dostai_b_r_yannai
+  (λ _. rabbi_dostai_b_r_yannai)) (∀ᵖ_intro {0} Bool (λ x. Eqᵖ {0} Bool (s1 (s1 x)) (s1 x)) (λ x.
+  let s2 : Bool = s1 (s1 x) in
+  ≡ᵖ_intro {0} Bool s2 (s1 x) (λ _. s2))) }, λ a. ex_rec {0, 0, 0} (PUnit {0} → Bool) (λ c. LocalRule {Town = Bool}
+  {District = PUnit {0}} {Tribe = Bool} rabbi_dostai_b_r_yannai (λ _. Unit-unit) s1 c) ⊥ (λ x _ _. x) a (λ c h. ⊥ᵖ_elim
+  (Bool-no_confusion-⁰ Falseᵖ (s1 true) (s1 false) (same_district {Town = Bool} ⦃cTown = Bool-coded⦄ {District = PUnit {0}}
+  ⦃cDistrict = PUnit-coded {0}⦄ {Tribe = Bool} ⦃cTribe = Bool-coded⦄ (λ _. Unit-unit) s1 c h true false
+  (λ _. Unit-unit))).out))
+
+pub refinement : {Town : Type 0} ⦃cTown : Coded {0} Town⦄ {District : Type 0} ⦃cDistrict : Coded {0} District⦄
+    {Tribe : Type 0} ⦃cTribe : Coded {0} Tribe⦄ {Smaller : Type 0} ⦃cSmaller : Coded {0} Smaller⦄ (z : Town →
+    Smaller) (merge : Smaller → District) (p : Town → Tribe) (c : District → Tribe) (h : LocalRule {Town = Town}
+    {District = District} {Tribe = Tribe} rabbi_dostai_b_r_yannai (Function-comp {0, 0, 0} {α = Town} {β = Smaller}
+    {δ = District} merge z) p c) → LocalRule {Town = Town} {District = Smaller} {Tribe = Tribe} rabbi_dostai_b_r_yannai
+    z p (Function-comp {0, 0, 0} {α = Smaller} {β = District} {δ = Tribe} c merge)
+refinement {Town} ⦃cTown⦄ {District} ⦃cDistrict⦄ {Tribe} ⦃cTribe⦄ {Smaller} ⦃cSmaller⦄ z merge p c h =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_dostai_b_r_yannai rabbi_dostai_b_r_yannai in
+  record { out = ∧ᵖ_intro s1 (Allᵖ {0} Town (λ t. Eqᵖ {0} Tribe (Function-comp {0, 0, 0} {α = Smaller}
+  {β = District} {δ = Tribe} c merge (z t)) (p t))) (≡ᵖ_intro {0} Person rabbi_dostai_b_r_yannai rabbi_dostai_b_r_yannai
+  (λ _. rabbi_dostai_b_r_yannai)) (∧ᵖ_right s1 (Allᵖ {0} Town (λ t. Eqᵖ {0} Tribe (c (Function-comp {0, 0, 0}
+  {α = Town} {β = Smaller} {δ = District} merge z t)) (p t))) h.out) }
+
+pub exact_condition : {Town : Type 0} ⦃cTown : Coded {0} Town⦄ {District : Type 0} ⦃cDistrict : Coded {0}
+    District⦄ {Tribe : Type 0} ⦃cTribe : Coded {0} Tribe⦄ (z : Town → District) (p : Town → Tribe) (rep : District →
+    Town) (inside : (d : District) → ◌≡◌ {0} {A = District} (z (rep d)) d) → ◌↔◌ {0, 0} (∥◌∥₁ {0}
+    ((c : District → Tribe) × LocalRule {Town = Town} {District = District} {Tribe = Tribe} rabbi_dostai_b_r_yannai
+    z p c)) ((a : Town) → (b : Town) → ◌≡◌ {0} {A = District} (z a) (z b) → ◌≡◌ {0} {A = Tribe}
+    (p a) (p b))
+exact_condition {Town} ⦃cTown⦄ {District} ⦃cDistrict⦄ {Tribe} ⦃cTribe⦄ z p rep inside = (λ a. ex_rec {0, 0, 0}
+  (District → Tribe) (λ c. LocalRule {Town = Town} {District = District} {Tribe = Tribe} rabbi_dostai_b_r_yannai
+  z p c) ((a1 : Town) → (b : Town) → ◌≡◌ {0} {A = District} (z a1) (z b) → ◌≡◌ {0} {A = Tribe}
+  (p a1) (p b)) (λ u v i a1 b e. path-prop {0} Tribe cTribe (p a1) (p b) (u a1 b e) (v a1 b e) i) a (same_district
+  {Town = Town} ⦃cTown = cTown⦄ {District = District} ⦃cDistrict = cDistrict⦄ {Tribe = Tribe} ⦃cTribe = cTribe⦄
+  z p), λ h. ∣◌∣₁ (λ d. p (rep d), record { out = ∧ᵖ_intro (Eqᵖ {0} Person rabbi_dostai_b_r_yannai
+  rabbi_dostai_b_r_yannai) (Allᵖ {0} Town (λ b. Eqᵖ {0} Tribe (p (rep (z b))) (p b))) (≡ᵖ_intro {0} Person
+  rabbi_dostai_b_r_yannai rabbi_dostai_b_r_yannai (λ _. rabbi_dostai_b_r_yannai)) (∀ᵖ_intro {0} Town (λ b. Eqᵖ {0}
+  Tribe (p (rep (z b))) (p b)) (λ a. ≡ᵖ_intro {0} Tribe (p (rep (z a))) (p a) (h (rep (z a)) a (inside (z a))))) }))

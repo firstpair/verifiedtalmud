@@ -1,0 +1,91 @@
+from ml.Base.Data use ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_field, ind_nil, ind_tag, same_apart, same_field, same_refl, same_untag
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, eq_true, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.SimpLemmas use iff_self
+from ml.VerifiedTalmud.Catalog use rebbi_reuben
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Member : Type 0 where
+  Member-wife-con : Member
+  Member-dependent-con : ℕ → Member
+
+abbrev pub Member-vcode : Member → V⁰ {0}
+Member-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Member-wife-con ↦ ind_tag {0} 0 (ind_nil {0}) | Member-dependent-con i ↦ ind_tag {0}
+  1 (ind_field {0, 0} ℕ ℕ_coded i) ]
+
+abbrev pub Member-vinj : (x : Member) → (x1 : Member) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Member-vcode
+    x) (Member-vcode x1)) → Id {0} Member x x1
+Member-vinj = λ x. elim x as (λ x1. (x2 : Member) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Member-vcode x1)
+  (Member-vcode x2)) → Id {0} Member x1 x2) [ Member-wife-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Member-vcode Member-wife-con) (Member-vcode x2)) → Id {0} Member Member-wife-con x2) [ Member-wife-con ↦ λ _. same_refl {0}
+  Member Member-wife-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Member-dependent-con i ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Member-vcode (Member-dependent-con i)) (Member-vcode x2)) → Id {0}
+  Member (Member-dependent-con i) x2) [ Member-dependent-con i1 ↦ λ p. J {0, 0} ℕ i (λ w _. Id {0} Member
+  (Member-dependent-con i) (Member-dependent-con w)) (same_refl {0} Member (Member-dependent-con i)) i1 (same_field {0, 0}
+  ℕ ℕ_coded i i1 (same_untag {0} _ _ _ p)) | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Member-coded : Coded {0} Member
+Member-coded = record { code = Member-vcode; inj = Member-vinj }
+
+abbrev pub Member-cases_on {ℓu} : {motive : Member → Type ℓu} (t : Member) (wife : motive Member-wife-con)
+    (dependent : (i : ℕ) → motive (Member-dependent-con i)) → motive t
+Member-cases_on {motive} t wife dependent = elim t as (λ t1. motive t1) [ Member-wife-con ↦ wife | Member-dependent-con i ↦ dependent
+  i ]
+
+abbrev pub Answerᵖ : (questioner : Person) (eligible : Member → Ω) → Ω
+Answerᵖ questioner eligible = Andᵖ (Eqᵖ {0} Person questioner rebbi_reuben) (Andᵖ (eligible Member-wife-con)
+  (Allᵖ {0} ℕ (λ i. Notᵖ (eligible (Member-dependent-con i)))))
+
+pub record Answer (questioner : Person) (eligible : Member → Ω) : Type 0 where
+  pub out : El (Answerᵖ questioner eligible)
+
+pub reverse_insufficient : ∥◌∥₁ {0} ((e : Member → Ω) × ((El (e Member-wife-con)) × (((i : ℕ) →
+    El (e (Member-dependent-con i)) → El (e Member-wife-con)) × (Answer rebbi_reuben e → ⊥))))
+reverse_insufficient =
+  let s1 : Ω = Allᵖ {0} ℕ (λ _. Notᵖ Trueᵖ) in
+  ∣◌∣₁ (λ _. Trueᵖ, (⊤ᵖ_intro, (λ _ _. ⊤ᵖ_intro, λ h. ⊥ᵖ_elim (∀ᵖ_elim {0} (El Trueᵖ)
+  (λ _. Falseᵖ) (∀ᵖ_elim {0} ℕ (λ _. Notᵖ Trueᵖ) (∧ᵖ_right Trueᵖ s1 (∧ᵖ_right (Eqᵖ {0}
+  Person rebbi_reuben rebbi_reuben) (Andᵖ Trueᵖ s1) h.out)) 0) ⊤ᵖ_intro))))
+
+abbrev pub Member-ctor_idx : (x : Member) → ℕ
+Member-ctor_idx x = elim x as (λ _. ℕ) [ Member-wife-con ↦ 0 | Member-dependent-con _ ↦ 1 ]
+
+pub only_wife : (e : Member → Ω) (h : Answer rebbi_reuben e) (m : Member) → ◌↔◌ {0, 0} (El (e m)) (◌≡◌ {0}
+    {A = Member} m Member-wife-con)
+only_wife e h m =
+  let s1 : Ω = e Member-wife-con in
+  let s2 : Ω = Eqᵖ {0} Member Member-wife-con Member-wife-con in
+  let s3 : Ω = Allᵖ {0} ℕ (λ i. Notᵖ (e (Member-dependent-con i))) in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : El s4 = ∧ᵖ_right (Eqᵖ {0} Person rebbi_reuben rebbi_reuben) s4 h.out in
+  let s6 = coe 1 0 (i. El (Iffᵖ (eq_true {p = s1} (∧ᵖ_left s1 s3 s5) i) (eq_self {0} {α = Member} Member-wife-con
+  i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Member-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Member} m t → ◌↔◌ {0, 0} (El (e m)) (◌≡◌ {0}
+  {A = Member} m Member-wife-con)} m (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (El (e (h1 i))) (◌≡◌ {0} {A = Member}
+  (h1 i) Member-wife-con)) (λ x. ≡ᵖ_elim {0} Member Member-coded Member-wife-con Member-wife-con (↔ᵖ_mp
+  s1 s2 s6 x), λ x. ↔ᵖ_mpr s1 s2 s6 (≡ᵖ_intro {0} Member Member-wife-con Member-wife-con x))) (λ i h1.
+  let s7 : Ω = e (Member-dependent-con i) in
+  let s8 : Ω = Eqᵖ {0} Member (Member-dependent-con i) Member-wife-con in
+  let s9 = coe 1 0 (i1. El (Iffᵖ (eq_false {p = s7} (¬ᵖ_elim s7 (∀ᵖ_elim {0} ℕ (λ i2. Notᵖ (e (Member-dependent-con
+  i2))) (∧ᵖ_right s1 s3 s5) i)) i1) (eq_false {p = s8} (λ h2. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Member}
+  Member-ctor_idx {a = Member-dependent-con i} {b = Member-wife-con} (≡ᵖ_elim {0} Member Member-coded (Member-dependent-con
+  i) Member-wife-con h2))) i1))) (coe 1 0 (i1. El (iff_self Falseᵖ i1)) ⊤ᵖ_intro) in
+  coe 1 0 (i1. ◌↔◌ {0, 0} (El (e (h1 i1))) (◌≡◌ {0} {A = Member} (h1 i1) Member-wife-con)) (λ x. ≡ᵖ_elim {0}
+  Member Member-coded (Member-dependent-con i) Member-wife-con (↔ᵖ_mp s7 s8 s9 x), λ x. ↔ᵖ_mpr s7 s8 s9
+  (≡ᵖ_intro {0} Member (Member-dependent-con i) Member-wife-con x))) (λ _. m)
+
+pub inheritance_fails : (e : Member → Ω) (h : Answer rebbi_reuben e) → ((i : ℕ) → El (e Member-wife-con) →
+    El (e (Member-dependent-con i))) → ⊥
+inheritance_fails e h =
+  let s1 : Ω = e Member-wife-con in
+  let s2 : Ω = Allᵖ {0} ℕ (λ i. Notᵖ (e (Member-dependent-con i))) in
+  let s3 : Ω = Andᵖ s1 s2 in
+  let s4 : El s3 = ∧ᵖ_right (Eqᵖ {0} Person rebbi_reuben rebbi_reuben) s3 h.out in
+  λ f. ⊥ᵖ_elim (∀ᵖ_elim {0} (El (e (Member-dependent-con 0))) (λ _. Falseᵖ) (∀ᵖ_elim {0} ℕ (λ i. Notᵖ
+  (e (Member-dependent-con i))) (∧ᵖ_right s1 s2 s4) 0) (f 0 (∧ᵖ_left s1 s2 s4)))

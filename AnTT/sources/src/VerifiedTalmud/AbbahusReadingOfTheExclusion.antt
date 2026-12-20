@@ -1,0 +1,256 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons-con, List-nil-con, String, String-coded, String-of_list, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, inst_decidable_or, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_abahu
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data CaseKind : Type 0 where
+  CaseKind-leaven-con : CaseKind
+  CaseKind-ox-con : CaseKind
+  CaseKind-courtyard-con : CaseKind
+
+abbrev pub CaseKind-vcode : CaseKind → V⁰ {0}
+CaseKind-vcode = λ x. elim x as (λ _. V⁰ {0}) [ CaseKind-leaven-con ↦ ind_tag {0} 0 (ind_nil {0}) | CaseKind-ox-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | CaseKind-courtyard-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub CaseKind-vinj : (x : CaseKind) → (x1 : CaseKind) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (CaseKind-vcode
+    x) (CaseKind-vcode x1)) → Id {0} CaseKind x x1
+CaseKind-vinj = λ x. elim x as (λ x1. (x2 : CaseKind) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (CaseKind-vcode
+  x1) (CaseKind-vcode x2)) → Id {0} CaseKind x1 x2) [ CaseKind-leaven-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (CaseKind-vcode CaseKind-leaven-con) (CaseKind-vcode x2)) → Id {0} CaseKind CaseKind-leaven-con
+  x2) [ CaseKind-leaven-con ↦ λ _. same_refl {0} CaseKind CaseKind-leaven-con | _ ↦ λ p. same_apart _ _ _
+  _ _ p tt ] | CaseKind-ox-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (CaseKind-vcode
+  CaseKind-ox-con) (CaseKind-vcode x2)) → Id {0} CaseKind CaseKind-ox-con x2) [ CaseKind-ox-con ↦ λ _. same_refl {0}
+  CaseKind CaseKind-ox-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | CaseKind-courtyard-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (CaseKind-vcode CaseKind-courtyard-con) (CaseKind-vcode x2)) →
+  Id {0} CaseKind CaseKind-courtyard-con x2) [ CaseKind-courtyard-con ↦ λ _. same_refl {0} CaseKind CaseKind-courtyard-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub CaseKind-coded : Coded {0} CaseKind
+CaseKind-coded = record { code = CaseKind-vcode; inj = CaseKind-vinj }
+
+abbrev pub CaseKind-cases_on {ℓu} : {motive : CaseKind → Type ℓu} (t : CaseKind) (leaven : motive CaseKind-leaven-con)
+    (ox : motive CaseKind-ox-con) (courtyard : motive CaseKind-courtyard-con) → motive t
+CaseKind-cases_on {motive} t leaven ox courtyard = elim t as (λ t1. motive t1) [ CaseKind-leaven-con ↦ leaven
+  | CaseKind-ox-con ↦ ox | CaseKind-courtyard-con ↦ courtyard ]
+
+abbrev pub CaseKind-ctor_idx : (x : CaseKind) → ℕ
+CaseKind-ctor_idx x = elim x as (λ _. ℕ) [ CaseKind-leaven-con ↦ 0 | CaseKind-ox-con ↦ 1 | CaseKind-courtyard-con ↦ 2 ]
+
+abbrev pub CaseKind-of_nat : (x : ℕ) → CaseKind
+CaseKind-of_nat x = elim (Nat-ble x 0) as (λ _. CaseKind) [ false ↦ elim (Nat-ble x 1) as (λ _. CaseKind) [
+  false ↦ CaseKind-courtyard-con | true ↦ CaseKind-ox-con ] | true ↦ CaseKind-leaven-con ]
+
+abbrev pub CaseKind-of_nat_ctor_idx : (x : CaseKind) → ◌≡◌ {0} {A = CaseKind} (CaseKind-of_nat (CaseKind-ctor_idx
+    x)) x
+CaseKind-of_nat_ctor_idx = λ x. CaseKind-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = CaseKind} (CaseKind-of_nat
+  (CaseKind-ctor_idx x1)) x1} x (λ _. CaseKind-leaven-con) (λ _. CaseKind-ox-con) (λ _. CaseKind-courtyard-con)
+
+abbrev pub inst_decidable_eq_case_kind-proof_2 : (x : CaseKind) →
+    let s1 : ℕ = CaseKind-ctor_idx x in
+    (y : CaseKind) → (h : ◌≡◌ {0} {A = ℕ} s1 (CaseKind-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = CaseKind}
+    x y → El Falseᵖ
+inst_decidable_eq_case_kind-proof_2 = λ x.
+  let s1 : ℕ = CaseKind-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (CaseKind-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_case_kind : DecidableEq {0} CaseKind
+inst_decidable_eq_case_kind = λ x y.
+  let s1 : ℕ = CaseKind-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} CaseKind x y in
+  let s3 : ℕ = CaseKind-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : CaseKind = CaseKind-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} CaseKind x (CaseKind-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} CaseKind (CaseKind-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} CaseKind (CaseKind-of_nat s1) s5 (λ i. CaseKind-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_case_kind-proof_2 x
+  y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} CaseKind CaseKind-coded x y h1))))
+
+abbrev pub Talmud-AbbahusReadingOfTheExclusion-words : List {0} String
+Talmud-AbbahusReadingOfTheExclusion-words =
+  let s1 : Char = Char-of_nat 1512 in
+  let s2 : Char = Char-of_nat 1489 in
+  let s3 : Char = Char-of_nat 1497 in
+  let s4 : Char = Char-of_nat 1488 in
+  let s5 : Char = Char-of_nat 1492 in
+  let s6 : Char = Char-of_nat 1493 in
+  let s7 : List {0} Char = List-cons-con s5 (List-cons-con s6 List-nil-con) in
+  let s8 : Char = Char-of_nat 1500 in
+  let s9 : Char = Char-of_nat 1504 in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con s2 (List-cons-con s3 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s4 (List-cons-con s2 s7))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1505) (List-cons-con s2 (List-cons-con s1 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con
+  s6 (List-cons-con (Char-of_nat 1514) (List-cons-con s6 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+  s8 (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1506) (List-cons-con s6 (List-cons-con (Char-of_nat
+  1496) (List-cons-con s3 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s9
+  (List-cons-con s3 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con
+  s6 (List-cons-con s8 (List-cons-con s3 (List-cons-con (Char-of_nat 1503) List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1513) (List-cons-con s9 (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat
+  1495) (List-cons-con (Char-of_nat 1496) (List-cons-con s6 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con
+  s2 (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1494) (List-cons-con s1 (List-cons-con s5 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con s4 (List-cons-con s6 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1491) (List-cons-con s4 (List-cons-con s6 (List-cons-con s1 (List-cons-con
+  s3 (List-cons-con s3 (List-cons-con (Char-of_nat 1514) (List-cons-con s4 List-nil-con))))))))) (List-cons-con
+  (String-of_list (List-cons-con s9 (List-cons-con s3 (List-cons-con s9 s7)))) List-nil-con)))))))))))
+
+abbrev pub Talmud-AbbahusReadingOfTheExclusion-in_passage : (p : Person) → Bool
+Talmud-AbbahusReadingOfTheExclusion-in_passage p = ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_abahu) ⦃h = inst_decidable_eq_person
+  p rabbi_abahu⦄ (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-AbbahusReadingOfTheExclusion-words)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512)
+  (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1497) List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1492) (List-cons-con
+  (Char-of_nat 1493) List-nil-con))))) List-nil-con))).decide false
+
+abbrev pub Excludedᵖ : (k : CaseKind) → Ω
+Excludedᵖ k = Orᵖ (Eqᵖ {0} CaseKind k CaseKind-leaven-con) (Eqᵖ {0} CaseKind k CaseKind-ox-con)
+
+pub record Excluded (k : CaseKind) : Type 0 where
+  pub out : El (Excludedᵖ k)
+
+pub Talmud-AbbahusReadingOfTheExclusion-textual_case : ((◌≡◌ {0} {A = Bool} (Talmud-AbbahusReadingOfTheExclusion-in_passage
+    rabbi_abahu) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    6 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 0 Talmud-AbbahusReadingOfTheExclusion-words)) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat
+    1497) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat
+    1489) (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1493) List-nil-con))))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1505) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1512) List-nil-con))))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1493) (List-cons-con
+    (Char-of_nat 1514) (List-cons-con (Char-of_nat 1493) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1500) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat
+    1493) (List-cons-con (Char-of_nat 1496) (List-cons-con (Char-of_nat 1497) List-nil-con))))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat
+    1497) List-nil-con)))) List-nil-con))))))) × ((Excluded CaseKind-leaven-con) × Excluded CaseKind-ox-con)
+Talmud-AbbahusReadingOfTheExclusion-textual_case =
+  let s1 : Bool = Talmud-AbbahusReadingOfTheExclusion-in_passage rabbi_abahu in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-AbbahusReadingOfTheExclusion-words) in
+  let s5 : Char = Char-of_nat 1489 in
+  let s6 : Char = Char-of_nat 1497 in
+  let s7 : Char = Char-of_nat 1493 in
+  let s8 : s3 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con s5 (List-cons-con
+  s6 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con s5 (List-cons-con
+  (Char-of_nat 1492) (List-cons-con s7 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1505) (List-cons-con s5 (List-cons-con (Char-of_nat 1512) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1488) (List-cons-con s7 (List-cons-con (Char-of_nat 1514) (List-cons-con s7 List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat
+  1506) (List-cons-con s7 (List-cons-con (Char-of_nat 1496) (List-cons-con s6 List-nil-con))))))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1504) (List-cons-con s6 List-nil-con))))
+  List-nil-con))))) in
+  let s9 : Ω = Eqᵖ {0} s3 s4 s8 in
+  let s10 : Ω = Andᵖ s2 s9 in
+  let s11 : Decidable s9 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s8 in
+  let s12 : El s10 = of_decide-eq_true s10 (inst_decidable_and {p = s2} {q = s9} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = s11⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s11.decide)) in
+  let s13 : Ω = Excludedᵖ CaseKind-leaven-con in
+  let s14 : Ω = Excludedᵖ CaseKind-ox-con in
+  let s15 : Ω = Andᵖ s13 s14 in
+  let s16 : El s15 = of_decide-eq_true s15 (inst_decidable_and {p = s13} {q = s14} ⦃dp = inst_decidable_or {p = Eqᵖ {0}
+  CaseKind CaseKind-leaven-con CaseKind-leaven-con} {q = Eqᵖ {0} CaseKind CaseKind-leaven-con CaseKind-ox-con}
+  ⦃dp = inst_decidable_eq_case_kind CaseKind-leaven-con CaseKind-leaven-con⦄ ⦃dq = inst_decidable_eq_case_kind
+  CaseKind-leaven-con CaseKind-ox-con⦄⦄ ⦃dq = inst_decidable_or {p = Eqᵖ {0} CaseKind CaseKind-ox-con CaseKind-leaven-con}
+  {q = Eqᵖ {0} CaseKind CaseKind-ox-con CaseKind-ox-con} ⦃dp = inst_decidable_eq_case_kind CaseKind-ox-con CaseKind-leaven-con⦄
+  ⦃dq = inst_decidable_eq_case_kind CaseKind-ox-con CaseKind-ox-con⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s9 s12), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s8 (∧ᵖ_right s2 s9 s12)), (record { out = ∧ᵖ_left s13 s14 s16 }, record {
+  out = ∧ᵖ_right s13 s14 s16 }))
+
+pub Talmud-AbbahusReadingOfTheExclusion-consequence : (k : CaseKind) → ((◌≡◌ {0} {A = Bool} (Talmud-AbbahusReadingOfTheExclusion-in_passage
+    rabbi_abahu) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    6 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 6 Talmud-AbbahusReadingOfTheExclusion-words)) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat
+    1500) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1503) List-nil-con)))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat
+    1513) (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1496) (List-cons-con (Char-of_nat 1493)
+    List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat
+    1506) (List-cons-con (Char-of_nat 1494) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1492)
+    List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat
+    1488) (List-cons-con (Char-of_nat 1493) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1491) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1512)
+    (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1514) (List-cons-con
+    (Char-of_nat 1488) List-nil-con))))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1504) (List-cons-con
+    (Char-of_nat 1497) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat
+    1493) List-nil-con)))))) List-nil-con))))))) × ◌↔◌ {0, 0} (Excluded k → ⊥) (◌≡◌ {0} {A = CaseKind}
+    k CaseKind-courtyard-con)
+Talmud-AbbahusReadingOfTheExclusion-consequence k =
+  let s1 : Bool = Talmud-AbbahusReadingOfTheExclusion-in_passage rabbi_abahu in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  6 Talmud-AbbahusReadingOfTheExclusion-words) in
+  let s5 : Char = Char-of_nat 1493 in
+  let s6 : Char = Char-of_nat 1497 in
+  let s7 : Char = Char-of_nat 1504 in
+  let s8 : Char = Char-of_nat 1488 in
+  let s9 : s3 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con s5 (List-cons-con
+  (Char-of_nat 1500) (List-cons-con s6 (List-cons-con (Char-of_nat 1503) List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1513) (List-cons-con s7 (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat
+  1495) (List-cons-con (Char-of_nat 1496) (List-cons-con s5 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1489) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1494) (List-cons-con (Char-of_nat
+  1512) (List-cons-con (Char-of_nat 1492) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1500) (List-cons-con s8 (List-cons-con s5 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1491) (List-cons-con s8 (List-cons-con s5 (List-cons-con (Char-of_nat 1512) (List-cons-con s6 (List-cons-con s6
+  (List-cons-con (Char-of_nat 1514) (List-cons-con s8 List-nil-con))))))))) (List-cons-con (String-of_list (List-cons-con
+  s7 (List-cons-con s6 (List-cons-con s7 (List-cons-con (Char-of_nat 1492) (List-cons-con s5 List-nil-con))))))
+  List-nil-con))))) in
+  let s10 : Ω = Eqᵖ {0} s3 s4 s9 in
+  let s11 : Ω = Andᵖ s2 s10 in
+  let s12 : Decidable s10 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s9 in
+  let s13 : El s11 = of_decide-eq_true s11 (inst_decidable_and {p = s2} {q = s10} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = s12⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s12.decide)) in
+  let s14 : Ω = Excludedᵖ CaseKind-leaven-con in
+  let s15 : Ω = Notᵖ s14 in
+  let s16 : Ω = Eqᵖ {0} CaseKind CaseKind-leaven-con CaseKind-courtyard-con in
+  let s17 : Ω = Iffᵖ s15 s16 in
+  let s18 : El s17 = of_decide-eq_true s17 (inst_decidable_iff {p = s15} {q = s16} ⦃dp = inst_decidable_not {p = s14}
+  ⦃dp = inst_decidable_or {p = Eqᵖ {0} CaseKind CaseKind-leaven-con CaseKind-leaven-con} {q = Eqᵖ {0} CaseKind
+  CaseKind-leaven-con CaseKind-ox-con} ⦃dp = inst_decidable_eq_case_kind CaseKind-leaven-con CaseKind-leaven-con⦄
+  ⦃dq = inst_decidable_eq_case_kind CaseKind-leaven-con CaseKind-ox-con⦄⦄⦄ ⦃dq = inst_decidable_eq_case_kind
+  CaseKind-leaven-con CaseKind-courtyard-con⦄) (λ _. true) in
+  let s19 : Ω = Excludedᵖ CaseKind-ox-con in
+  let s20 : Ω = Notᵖ s19 in
+  let s21 : Ω = Eqᵖ {0} CaseKind CaseKind-ox-con CaseKind-courtyard-con in
+  let s22 : Ω = Iffᵖ s20 s21 in
+  let s23 : El s22 = of_decide-eq_true s22 (inst_decidable_iff {p = s20} {q = s21} ⦃dp = inst_decidable_not {p = s19}
+  ⦃dp = inst_decidable_or {p = Eqᵖ {0} CaseKind CaseKind-ox-con CaseKind-leaven-con} {q = Eqᵖ {0} CaseKind
+  CaseKind-ox-con CaseKind-ox-con} ⦃dp = inst_decidable_eq_case_kind CaseKind-ox-con CaseKind-leaven-con⦄ ⦃dq = inst_decidable_eq_case_kind
+  CaseKind-ox-con CaseKind-ox-con⦄⦄⦄ ⦃dq = inst_decidable_eq_case_kind CaseKind-ox-con CaseKind-courtyard-con⦄)
+  (λ _. true) in
+  let s24 : Ω = Excludedᵖ CaseKind-courtyard-con in
+  let s25 : Ω = Notᵖ s24 in
+  let s26 : Ω = Eqᵖ {0} CaseKind CaseKind-courtyard-con CaseKind-courtyard-con in
+  let s27 : Ω = Iffᵖ s25 s26 in
+  let s28 : El s27 = of_decide-eq_true s27 (inst_decidable_iff {p = s25} {q = s26} ⦃dp = inst_decidable_not {p = s24}
+  ⦃dp = inst_decidable_or {p = Eqᵖ {0} CaseKind CaseKind-courtyard-con CaseKind-leaven-con} {q = Eqᵖ {0} CaseKind
+  CaseKind-courtyard-con CaseKind-ox-con} ⦃dp = inst_decidable_eq_case_kind CaseKind-courtyard-con CaseKind-leaven-con⦄
+  ⦃dq = inst_decidable_eq_case_kind CaseKind-courtyard-con CaseKind-ox-con⦄⦄⦄ ⦃dq = inst_decidable_eq_case_kind
+  CaseKind-courtyard-con CaseKind-courtyard-con⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s10 s13), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s9 (∧ᵖ_right s2 s10 s13)), CaseKind-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = CaseKind} k t → ◌↔◌ {0, 0} (Excluded k → ⊥) (◌≡◌ {0} {A = CaseKind} k CaseKind-courtyard-con)}
+  k (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Excluded (h i) → ⊥) (◌≡◌ {0} {A = CaseKind} (h i) CaseKind-courtyard-con))
+  (λ x. ≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-leaven-con CaseKind-courtyard-con (↔ᵖ_mp s15 s16 s18
+  (¬ᵖ_intro s14 (λ x1. x (record { out = x1 })))), λ x x1. ¬ᵖ_elim s14 (↔ᵖ_mpr s15 s16 s18 (≡ᵖ_intro {0}
+  CaseKind CaseKind-leaven-con CaseKind-courtyard-con x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Excluded
+  (h i) → ⊥) (◌≡◌ {0} {A = CaseKind} (h i) CaseKind-courtyard-con)) (λ x. ≡ᵖ_elim {0} CaseKind CaseKind-coded
+  CaseKind-ox-con CaseKind-courtyard-con (↔ᵖ_mp s20 s21 s23 (¬ᵖ_intro s19 (λ x1. x (record { out = x1 })))),
+  λ x x1. ¬ᵖ_elim s19 (↔ᵖ_mpr s20 s21 s23 (≡ᵖ_intro {0} CaseKind CaseKind-ox-con CaseKind-courtyard-con
+  x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Excluded (h i) → ⊥) (◌≡◌ {0} {A = CaseKind} (h i)
+  CaseKind-courtyard-con)) (λ x. ≡ᵖ_elim {0} CaseKind CaseKind-coded CaseKind-courtyard-con CaseKind-courtyard-con
+  (↔ᵖ_mp s25 s26 s28 (¬ᵖ_intro s24 (λ x1. x (record { out = x1 })))), λ x x1. ¬ᵖ_elim s24 (↔ᵖ_mpr
+  s25 s26 s28 (≡ᵖ_intro {0} CaseKind CaseKind-courtyard-con CaseKind-courtyard-con x)) x1.out)) (λ _. k))

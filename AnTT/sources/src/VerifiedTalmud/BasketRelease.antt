@@ -1,0 +1,194 @@
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Option, Option-coded, Option-ctor_idx, Option-none-con, Option-some-con
+from ml.Init.SimpLemmas use and_false, and_self, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true
+from ml.VerifiedTalmud.Catalog use rabbi_akiva
+from ml.VerifiedTalmud.Person use Person, Person-coded
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Fruit : Type 0 where
+  Fruit-white-con : Fruit
+  Fruit-black-con : Fruit
+  Fruit-benot_shuach-con : Fruit
+
+abbrev pub Fruit-vcode : Fruit → V⁰ {0}
+Fruit-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Fruit-white-con ↦ ind_tag {0} 0 (ind_nil {0}) | Fruit-black-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Fruit-benot_shuach-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Fruit-vinj : (x : Fruit) → (x1 : Fruit) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Fruit-vcode x) (Fruit-vcode
+    x1)) → Id {0} Fruit x x1
+Fruit-vinj = λ x. elim x as (λ x1. (x2 : Fruit) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Fruit-vcode x1) (Fruit-vcode
+  x2)) → Id {0} Fruit x1 x2) [ Fruit-white-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Fruit-vcode Fruit-white-con) (Fruit-vcode x2)) → Id {0} Fruit Fruit-white-con x2) [ Fruit-white-con ↦ λ _. same_refl {0}
+  Fruit Fruit-white-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Fruit-black-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Fruit-vcode Fruit-black-con) (Fruit-vcode x2)) → Id {0} Fruit Fruit-black-con
+  x2) [ Fruit-black-con ↦ λ _. same_refl {0} Fruit Fruit-black-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Fruit-benot_shuach-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Fruit-vcode Fruit-benot_shuach-con)
+  (Fruit-vcode x2)) → Id {0} Fruit Fruit-benot_shuach-con x2) [ Fruit-benot_shuach-con ↦ λ _. same_refl {0}
+  Fruit Fruit-benot_shuach-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Fruit-coded : Coded {0} Fruit
+Fruit-coded = record { code = Fruit-vcode; inj = Fruit-vinj }
+
+abbrev pub Fruit-cases_on {ℓu} : {motive : Fruit → Type ℓu} (t : Fruit) (white : motive Fruit-white-con) (black : motive
+    Fruit-black-con) (benotShuach : motive Fruit-benot_shuach-con) → motive t
+Fruit-cases_on {motive} t white black benotShuach = elim t as (λ t1. motive t1) [ Fruit-white-con ↦ white | Fruit-black-con ↦ black
+  | Fruit-benot_shuach-con ↦ benotShuach ]
+
+abbrev pub Fruit-ctor_idx : (x : Fruit) → ℕ
+Fruit-ctor_idx x = elim x as (λ _. ℕ) [ Fruit-white-con ↦ 0 | Fruit-black-con ↦ 1 | Fruit-benot_shuach-con ↦ 2 ]
+
+abbrev pub Releasedᵖ : (p : Option {0} Person) (x : Fruit) → Ω
+Releasedᵖ p x = Orᵖ (Eqᵖ {0} Fruit x Fruit-benot_shuach-con) (Eqᵖ {0} (Option {0} Person) p (Option-some-con
+  rabbi_akiva))
+
+pub record Released (p : Option {0} Person) (x : Fruit) : Type 0 where
+  pub out : El (Releasedᵖ p x)
+
+pub added : (x : Fruit) → ◌↔◌ {0, 0} ((Released (Option-some-con rabbi_akiva) x) × (Released Option-none-con
+    x → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Fruit} x Fruit-white-con) (◌≡◌ {0} {A = Fruit} x
+    Fruit-black-con))
+added x =
+  let s1 = Option {0} Person in
+  let s2 : Ω = Eqᵖ {0} Fruit Fruit-white-con Fruit-white-con in
+  let s3 : Ω = Eqᵖ {0} Fruit Fruit-white-con Fruit-black-con in
+  let s4 = ◌≡◌ {0} {A = Fruit} Fruit-white-con Fruit-white-con in
+  let s5 = ◌≡◌ {0} {A = Fruit} Fruit-white-con Fruit-black-con in
+  let s6 : Ω = Releasedᵖ (Option-some-con rabbi_akiva) Fruit-white-con in
+  let s7 : Ω = Releasedᵖ Option-none-con Fruit-white-con in
+  let s8 : Ω = Notᵖ s7 in
+  let s9 : Ω = Andᵖ s6 s8 in
+  let s10 : Ω = Orᵖ s2 s3 in
+  let s11 : Ω = Eqᵖ {0} Fruit Fruit-white-con Fruit-benot_shuach-con in
+  let s12 : Ω = Eqᵖ {0} s1 (Option-some-con rabbi_akiva) (Option-some-con rabbi_akiva) in
+  let s13 = λ (p : Ω). eq_false {p = p} in
+  let s14 = λ (f : Fruit → ℕ) (t : Fruit) (b : Fruit). no_confusion_of_nat {0} {α = Fruit} f {a = t} {b = b} in
+  let s15 = eq_self {0} {α = s1} in
+  let s16 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con rabbi_akiva) in
+  let s17 = no_confusion_of_nat {0} {α = s1} (Option-ctor_idx {0} {α = Person}) {a = Option-none-con} {b = Option-some-con
+  rabbi_akiva} in
+  let s18 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s19 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s20 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s11 s12) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s13 s11 (λ h. ⊥ᵖ_elim
+  (s14 Fruit-ctor_idx Fruit-white-con Fruit-benot_shuach-con (≡ᵖ_elim {0} Fruit Fruit-coded Fruit-white-con
+  Fruit-benot_shuach-con h))) i2) (s15 (Option-some-con rabbi_akiva) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s8 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s11 s16) (or_self Falseᵖ
+  i3)) (λ i3. Orᵖ (s13 s11 (λ h. ⊥ᵖ_elim (s14 Fruit-ctor_idx Fruit-white-con Fruit-benot_shuach-con (≡ᵖ_elim {0}
+  Fruit Fruit-coded Fruit-white-con Fruit-benot_shuach-con h))) i3) (s13 s16 (λ h. ⊥ᵖ_elim (s17 (≡ᵖ_elim {0}
+  s1 s18 Option-none-con (Option-some-con rabbi_akiva) h))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s10 (or_false Trueᵖ i1)) (λ i1. Orᵖ (eq_self {0} {α = Fruit} Fruit-white-con i1) (s13 s3 (λ h. ⊥ᵖ_elim
+  (s14 Fruit-ctor_idx Fruit-white-con Fruit-black-con (≡ᵖ_elim {0} Fruit Fruit-coded Fruit-white-con Fruit-black-con
+  h))) i1))) i))) s19 in
+  let s21 : Ω = Eqᵖ {0} Fruit Fruit-black-con Fruit-white-con in
+  let s22 : Ω = Eqᵖ {0} Fruit Fruit-black-con Fruit-black-con in
+  let s23 = ◌≡◌ {0} {A = Fruit} Fruit-black-con Fruit-white-con in
+  let s24 = ◌≡◌ {0} {A = Fruit} Fruit-black-con Fruit-black-con in
+  let s25 : Ω = Releasedᵖ (Option-some-con rabbi_akiva) Fruit-black-con in
+  let s26 : Ω = Releasedᵖ Option-none-con Fruit-black-con in
+  let s27 : Ω = Notᵖ s26 in
+  let s28 : Ω = Andᵖ s25 s27 in
+  let s29 : Ω = Orᵖ s21 s22 in
+  let s30 : Ω = Eqᵖ {0} Fruit Fruit-black-con Fruit-benot_shuach-con in
+  let s31 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s28 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s30 s12) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s13 s30 (λ h. ⊥ᵖ_elim
+  (s14 Fruit-ctor_idx Fruit-black-con Fruit-benot_shuach-con (≡ᵖ_elim {0} Fruit Fruit-coded Fruit-black-con
+  Fruit-benot_shuach-con h))) i2) (s15 (Option-some-con rabbi_akiva) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s27 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s30 s16) (or_self Falseᵖ
+  i3)) (λ i3. Orᵖ (s13 s30 (λ h. ⊥ᵖ_elim (s14 Fruit-ctor_idx Fruit-black-con Fruit-benot_shuach-con (≡ᵖ_elim {0}
+  Fruit Fruit-coded Fruit-black-con Fruit-benot_shuach-con h))) i3) (s13 s16 (λ h. ⊥ᵖ_elim (s17 (≡ᵖ_elim {0}
+  s1 s18 Option-none-con (Option-some-con rabbi_akiva) h))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s29 (or_true Falseᵖ i1)) (λ i1. Orᵖ (s13 s21 (λ h. ⊥ᵖ_elim (s14 Fruit-ctor_idx Fruit-black-con Fruit-white-con
+  (≡ᵖ_elim {0} Fruit Fruit-coded Fruit-black-con Fruit-white-con h))) i1) (eq_self {0} {α = Fruit} Fruit-black-con
+  i1))) i))) s19 in
+  let s32 : Ω = Eqᵖ {0} Fruit Fruit-benot_shuach-con Fruit-white-con in
+  let s33 : Ω = Eqᵖ {0} Fruit Fruit-benot_shuach-con Fruit-black-con in
+  let s34 = ◌≡◌ {0} {A = Fruit} Fruit-benot_shuach-con Fruit-white-con in
+  let s35 = ◌≡◌ {0} {A = Fruit} Fruit-benot_shuach-con Fruit-black-con in
+  let s36 : Ω = Releasedᵖ (Option-some-con rabbi_akiva) Fruit-benot_shuach-con in
+  let s37 : Ω = Releasedᵖ Option-none-con Fruit-benot_shuach-con in
+  let s38 : Ω = Notᵖ s37 in
+  let s39 : Ω = Andᵖ s36 s38 in
+  let s40 : Ω = Orᵖ s32 s33 in
+  let s41 : Ω = Eqᵖ {0} Fruit Fruit-benot_shuach-con Fruit-benot_shuach-con in
+  let s42 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s39 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s41 s12) (or_self Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Fruit}
+  Fruit-benot_shuach-con i2) (s15 (Option-some-con rabbi_akiva) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s38 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s41 s16) (or_false Trueᵖ
+  i3)) (λ i3. Orᵖ (eq_self {0} {α = Fruit} Fruit-benot_shuach-con i3) (s13 s16 (λ h. ⊥ᵖ_elim (s17 (≡ᵖ_elim {0}
+  s1 s18 Option-none-con (Option-some-con rabbi_akiva) h))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s40 (or_self Falseᵖ i1)) (λ i1. Orᵖ (s13 s32 (λ h. ⊥ᵖ_elim (s14 Fruit-ctor_idx Fruit-benot_shuach-con
+  Fruit-white-con (≡ᵖ_elim {0} Fruit Fruit-coded Fruit-benot_shuach-con Fruit-white-con h))) i1) (s13 s33 (λ h. ⊥ᵖ_elim
+  (s14 Fruit-ctor_idx Fruit-benot_shuach-con Fruit-black-con (≡ᵖ_elim {0} Fruit Fruit-coded Fruit-benot_shuach-con
+  Fruit-black-con h))) i1))) i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  Fruit-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Fruit} x t → ◌↔◌ {0, 0} ((Released (Option-some-con
+  rabbi_akiva) x) × (Released Option-none-con x → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Fruit} x Fruit-white-con)
+  (◌≡◌ {0} {A = Fruit} x Fruit-black-con))} x (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Released (Option-some-con
+  rabbi_akiva) (h i)) × (Released Option-none-con (h i) → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Fruit}
+  (h i) Fruit-white-con) (◌≡◌ {0} {A = Fruit} (h i) Fruit-black-con))) (λ x1. ∨ᵖ_elim {0, 0} s2 s3 s4
+  s5 (≡ᵖ_elim {0} Fruit Fruit-coded Fruit-white-con Fruit-white-con) (≡ᵖ_elim {0} Fruit Fruit-coded Fruit-white-con
+  Fruit-black-con) (↔ᵖ_mp s9 s10 s20 (∧ᵖ_intro s6 s8 x1.0.out (¬ᵖ_intro s7 (λ x2. x1.1 (record { out = x2 }))))),
+  λ x1.
+  let s43 = ↔ᵖ_mpr s9 s10 s20 (∨ᵖ_intro {0, 0} s2 s3 s4 s5 (≡ᵖ_intro {0} Fruit Fruit-white-con Fruit-white-con)
+  (≡ᵖ_intro {0} Fruit Fruit-white-con Fruit-black-con) x1) in
+  (record { out = ∧ᵖ_left s6 s8 s43 }, λ x2. ¬ᵖ_elim s7 (∧ᵖ_right s6 s8 s43) x2.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Released (Option-some-con rabbi_akiva) (h i)) × (Released Option-none-con (h i) → ⊥)) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Fruit} (h i) Fruit-white-con) (◌≡◌ {0} {A = Fruit} (h i) Fruit-black-con))) (λ x1. ∨ᵖ_elim {0, 0}
+  s21 s22 s23 s24 (≡ᵖ_elim {0} Fruit Fruit-coded Fruit-black-con Fruit-white-con) (≡ᵖ_elim {0} Fruit Fruit-coded
+  Fruit-black-con Fruit-black-con) (↔ᵖ_mp s28 s29 s31 (∧ᵖ_intro s25 s27 x1.0.out (¬ᵖ_intro s26 (λ x2. x1.1
+  (record { out = x2 }))))), λ x1.
+  let s43 = ↔ᵖ_mpr s28 s29 s31 (∨ᵖ_intro {0, 0} s21 s22 s23 s24 (≡ᵖ_intro {0} Fruit Fruit-black-con
+  Fruit-white-con) (≡ᵖ_intro {0} Fruit Fruit-black-con Fruit-black-con) x1) in
+  (record { out = ∧ᵖ_left s25 s27 s43 }, λ x2. ¬ᵖ_elim s26 (∧ᵖ_right s25 s27 s43) x2.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Released (Option-some-con rabbi_akiva) (h i)) × (Released Option-none-con (h i) → ⊥)) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Fruit} (h i) Fruit-white-con) (◌≡◌ {0} {A = Fruit} (h i) Fruit-black-con))) (λ x1. ∨ᵖ_elim {0, 0}
+  s32 s33 s34 s35 (≡ᵖ_elim {0} Fruit Fruit-coded Fruit-benot_shuach-con Fruit-white-con) (≡ᵖ_elim {0} Fruit
+  Fruit-coded Fruit-benot_shuach-con Fruit-black-con) (↔ᵖ_mp s39 s40 s42 (∧ᵖ_intro s36 s38 x1.0.out (¬ᵖ_intro
+  s37 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s43 = ↔ᵖ_mpr s39 s40 s42 (∨ᵖ_intro {0, 0} s32 s33 s34 s35 (≡ᵖ_intro {0} Fruit Fruit-benot_shuach-con
+  Fruit-white-con) (≡ᵖ_intro {0} Fruit Fruit-benot_shuach-con Fruit-black-con) x1) in
+  (record { out = ∧ᵖ_left s36 s38 s43 }, λ x2. ¬ᵖ_elim s37 (∧ᵖ_right s36 s38 s43) x2.out))) (λ _. x)
+
+pub uniform : (x y : Fruit) → (◌↔◌ {0, 0} (Released (Option-some-con rabbi_akiva) x) (Released (Option-some-con
+    rabbi_akiva) y)) × ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Released Option-none-con x) (Released Option-none-con
+    y)) (◌↔◌ {0, 0} (◌≡◌ {0} {A = Fruit} x Fruit-benot_shuach-con) (◌≡◌ {0} {A = Fruit} y Fruit-benot_shuach-con))
+uniform x y =
+  let s1 = Option {0} Person in
+  let s2 : Ω = Releasedᵖ (Option-some-con rabbi_akiva) x in
+  let s3 : Ω = Releasedᵖ (Option-some-con rabbi_akiva) y in
+  let s4 : Ω = Eqᵖ {0} Fruit x Fruit-benot_shuach-con in
+  let s5 : Ω = Eqᵖ {0} s1 (Option-some-con rabbi_akiva) (Option-some-con rabbi_akiva) in
+  let s6 = eq_self {0} {α = s1} in
+  let s7 : Ω = Eqᵖ {0} Fruit y Fruit-benot_shuach-con in
+  let s8 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s4 s5) (or_true s4 i1)) (λ i1. Orᵖ
+  s4 (s6 (Option-some-con rabbi_akiva) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s7 s5) (or_true s7
+  i1)) (λ i1. Orᵖ s7 (s6 (Option-some-con rabbi_akiva) i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s9 : Ω = Releasedᵖ Option-none-con x in
+  let s10 : Ω = Releasedᵖ Option-none-con y in
+  let s11 : Ω = Iffᵖ s9 s10 in
+  let s12 : Ω = Iffᵖ s4 s7 in
+  let s13 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con rabbi_akiva) in
+  let s14 = eq_false {p = s13} in
+  let s15 = no_confusion_of_nat {0} {α = s1} (Option-ctor_idx {0} {α = Person}) {a = Option-none-con} {b = Option-some-con
+  rabbi_akiva} in
+  let s16 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s17 = coe 1 0 (i. El (Iffᵖ (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s4 s13) (or_false s4 i1))
+  (λ i1. Orᵖ s4 (s14 (λ h. ⊥ᵖ_elim (s15 (≡ᵖ_elim {0} s1 s16 Option-none-con (Option-some-con rabbi_akiva)
+  h))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s7 s13) (or_false s7 i1)) (λ i1. Orᵖ s7 (s14 (λ h. ⊥ᵖ_elim
+  (s15 (≡ᵖ_elim {0} s1 s16 Option-none-con (Option-some-con rabbi_akiva) h))) i1))) i)) s12)) (coe 1 0 (i. El
+  (iff_self s12 i)) ⊤ᵖ_intro) in
+  ((λ x1. record { out = ↔ᵖ_mp s2 s3 s8 x1.out }, λ x1. record { out = ↔ᵖ_mpr s2 s3 s8 x1.out }), (λ x1.
+  let s18 = ↔ᵖ_mp s11 s12 s17 (↔ᵖ_intro s9 s10 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record {
+  out = x2 })).out)) in
+  (λ x2. ≡ᵖ_elim {0} Fruit Fruit-coded y Fruit-benot_shuach-con (↔ᵖ_mp s4 s7 s18 (≡ᵖ_intro {0} Fruit
+  x Fruit-benot_shuach-con x2)), λ x2. ≡ᵖ_elim {0} Fruit Fruit-coded x Fruit-benot_shuach-con (↔ᵖ_mpr s4
+  s7 s18 (≡ᵖ_intro {0} Fruit y Fruit-benot_shuach-con x2))), λ x1.
+  let s18 = ↔ᵖ_mpr s11 s12 s17 (↔ᵖ_intro s4 s7 (λ x2. ≡ᵖ_intro {0} Fruit y Fruit-benot_shuach-con (x1.0
+  (≡ᵖ_elim {0} Fruit Fruit-coded x Fruit-benot_shuach-con x2))) (λ x2. ≡ᵖ_intro {0} Fruit x Fruit-benot_shuach-con
+  (x1.1 (≡ᵖ_elim {0} Fruit Fruit-coded y Fruit-benot_shuach-con x2)))) in
+  (λ x2. record { out = ↔ᵖ_mp s9 s10 s18 x2.out }, λ x2. record { out = ↔ᵖ_mpr s9 s10 s18 x2.out })))

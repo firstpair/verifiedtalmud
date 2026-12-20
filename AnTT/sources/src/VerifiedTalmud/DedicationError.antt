@@ -1,0 +1,166 @@
+from ml.Base.Cases use or_rec, path-prop
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_yirmeyah, rabbi_yose_b_zevida
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Mistake : Type 0 where
+  Mistake-expression-con : Mistake
+  Mistake-circumstance-con : Mistake
+
+abbrev pub Mistake-vcode : Mistake → V⁰ {0}
+Mistake-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Mistake-expression-con ↦ ind_tag {0} 0 (ind_nil {0}) | Mistake-circumstance-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Mistake-vinj : (x : Mistake) → (x1 : Mistake) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Mistake-vcode
+    x) (Mistake-vcode x1)) → Id {0} Mistake x x1
+Mistake-vinj = λ x. elim x as (λ x1. (x2 : Mistake) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Mistake-vcode x1)
+  (Mistake-vcode x2)) → Id {0} Mistake x1 x2) [ Mistake-expression-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Mistake-vcode Mistake-expression-con) (Mistake-vcode x2)) → Id {0} Mistake Mistake-expression-con
+  x2) [ Mistake-expression-con ↦ λ _. same_refl {0} Mistake Mistake-expression-con | _ ↦ λ p. same_apart _
+  _ _ _ _ p tt ] | Mistake-circumstance-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Mistake-vcode Mistake-circumstance-con) (Mistake-vcode x2)) → Id {0} Mistake Mistake-circumstance-con x2) [
+  Mistake-circumstance-con ↦ λ _. same_refl {0} Mistake Mistake-circumstance-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] ]
+
+abbrev pub Mistake-coded : Coded {0} Mistake
+Mistake-coded = record { code = Mistake-vcode; inj = Mistake-vinj }
+
+abbrev pub Effectiveᵖ : (p : Person) (e : Mistake) → Ω
+Effectiveᵖ p e = Orᵖ (Eqᵖ {0} Mistake e Mistake-circumstance-con) (Eqᵖ {0} Person p rabbi_yirmeyah)
+
+pub record Effective (p : Person) (e : Mistake) : Type 0 where
+  pub out : El (Effectiveᵖ p e)
+
+abbrev pub Mistake-cases_on {ℓu} : {motive : Mistake → Type ℓu} (t : Mistake) (expression : motive Mistake-expression-con)
+    (circumstance : motive Mistake-circumstance-con) → motive t
+Mistake-cases_on {motive} t expression circumstance = elim t as (λ t1. motive t1) [ Mistake-expression-con ↦ expression
+  | Mistake-circumstance-con ↦ circumstance ]
+
+abbrev pub Mistake-ctor_idx : (x : Mistake) → ℕ
+Mistake-ctor_idx x = elim x as (λ _. ℕ) [ Mistake-expression-con ↦ 0 | Mistake-circumstance-con ↦ 1 ]
+
+abbrev pub Mistake-of_nat : (x : ℕ) → Mistake
+Mistake-of_nat x = elim (Nat-ble x 0) as (λ _. Mistake) [ false ↦ Mistake-circumstance-con | true ↦ Mistake-expression-con ]
+
+abbrev pub Mistake-of_nat_ctor_idx : (x : Mistake) → ◌≡◌ {0} {A = Mistake} (Mistake-of_nat (Mistake-ctor_idx
+    x)) x
+Mistake-of_nat_ctor_idx = λ x. Mistake-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Mistake} (Mistake-of_nat
+  (Mistake-ctor_idx x1)) x1} x (λ _. Mistake-expression-con) (λ _. Mistake-circumstance-con)
+
+abbrev pub inst_decidable_eq_mistake-proof_2 : (x : Mistake) →
+    let s1 : ℕ = Mistake-ctor_idx x in
+    (y : Mistake) → (h : ◌≡◌ {0} {A = ℕ} s1 (Mistake-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Mistake}
+    x y → El Falseᵖ
+inst_decidable_eq_mistake-proof_2 = λ x.
+  let s1 : ℕ = Mistake-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Mistake-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_mistake : DecidableEq {0} Mistake
+inst_decidable_eq_mistake = λ x y.
+  let s1 : ℕ = Mistake-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Mistake x y in
+  let s3 : ℕ = Mistake-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Mistake = Mistake-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Mistake x (Mistake-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Mistake (Mistake-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Mistake (Mistake-of_nat s1) s5 (λ i. Mistake-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_mistake-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Mistake Mistake-coded x y h1))))
+
+pub consensus : (p : Person) (h : ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} p rabbi_yirmeyah) (◌≡◌ {0}
+    {A = Person} p rabbi_yose_b_zevida)) → ◌↔◌ {0, 0} (Effective p Mistake-expression-con → ⊥) (◌≡◌ {0}
+    {A = Person} p rabbi_yose_b_zevida)
+consensus p h =
+  let s1 = ◌≡◌ {0} {A = Person} p rabbi_yose_b_zevida in
+  let s2 : Ω = Effectiveᵖ rabbi_yirmeyah Mistake-expression-con in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Eqᵖ {0} Person rabbi_yirmeyah rabbi_yose_b_zevida in
+  let s5 : Ω = Iffᵖ s3 s4 in
+  let s6 : Ω = Eqᵖ {0} Mistake Mistake-expression-con Mistake-circumstance-con in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_yirmeyah rabbi_yirmeyah in
+  let s8 : Decidable s6 = inst_decidable_eq_mistake Mistake-expression-con Mistake-circumstance-con in
+  let s9 : Decidable s7 = inst_decidable_eq_person rabbi_yirmeyah rabbi_yirmeyah in
+  let s10 : Decidable s4 = inst_decidable_eq_person rabbi_yirmeyah rabbi_yose_b_zevida in
+  let s11 = Eq-refl {0} {α = Bool} in
+  let s12 : Bool = s8.decide in
+  let s13 : El s5 = of_decide-eq_true s5 (inst_decidable_iff {p = s3} {q = s4} ⦃dp = inst_decidable_not {p = s2}
+  ⦃dp = inst_decidable_or {p = s6} {q = s7} ⦃dp = s8⦄ ⦃dq = s9⦄⦄⦄ ⦃dq = s10⦄) (s11 (Bool-beq (Bool-not
+  (Bool-or s12 s9.decide)) s10.decide)) in
+  let s14 : Ω = Effectiveᵖ rabbi_yose_b_zevida Mistake-expression-con in
+  let s15 : Ω = Notᵖ s14 in
+  let s16 : Ω = Eqᵖ {0} Person rabbi_yose_b_zevida rabbi_yose_b_zevida in
+  let s17 : Ω = Iffᵖ s15 s16 in
+  let s18 : Ω = Eqᵖ {0} Person rabbi_yose_b_zevida rabbi_yirmeyah in
+  let s19 : Decidable s18 = inst_decidable_eq_person rabbi_yose_b_zevida rabbi_yirmeyah in
+  let s20 : Decidable s16 = inst_decidable_eq_person rabbi_yose_b_zevida rabbi_yose_b_zevida in
+  let s21 : El s17 = of_decide-eq_true s17 (inst_decidable_iff {p = s15} {q = s16} ⦃dp = inst_decidable_not {p = s14}
+  ⦃dp = inst_decidable_or {p = s6} {q = s18} ⦃dp = s8⦄ ⦃dq = s19⦄⦄⦄ ⦃dq = s20⦄) (s11 (Bool-beq
+  (Bool-not (Bool-or s12 s19.decide)) s20.decide)) in
+  or_rec {0, 0, 0} (◌≡◌ {0} {A = Person} p rabbi_yirmeyah) s1 (◌↔◌ {0, 0} (Effective p Mistake-expression-con →
+  ⊥) s1) (λ u v i. (λ x. path-prop {0} Person Person-coded p rabbi_yose_b_zevida (u.0 x) (v.0 x) i, u.1)) h
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Effective (h1 i) Mistake-expression-con → ⊥) (◌≡◌ {0} {A = Person}
+  (h1 i) rabbi_yose_b_zevida)) (λ x. ≡ᵖ_elim {0} Person Person-coded rabbi_yirmeyah rabbi_yose_b_zevida (↔ᵖ_mp
+  s3 s4 s13 (¬ᵖ_intro s2 (λ x1. x (record { out = x1 })))), λ x x1. ¬ᵖ_elim s2 (↔ᵖ_mpr s3 s4 s13 (≡ᵖ_intro {0}
+  Person rabbi_yirmeyah rabbi_yose_b_zevida x)) x1.out)) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Effective (h1 i)
+  Mistake-expression-con → ⊥) (◌≡◌ {0} {A = Person} (h1 i) rabbi_yose_b_zevida)) (λ x. ≡ᵖ_elim {0}
+  Person Person-coded rabbi_yose_b_zevida rabbi_yose_b_zevida (↔ᵖ_mp s15 s16 s21 (¬ᵖ_intro s14 (λ x1. x
+  (record { out = x1 })))), λ x x1. ¬ᵖ_elim s14 (↔ᵖ_mpr s15 s16 s21 (≡ᵖ_intro {0} Person rabbi_yose_b_zevida
+  rabbi_yose_b_zevida x)) x1.out))
+
+pub scope : (e : Mistake) → ◌↔◌ {0, 0} ((Effective rabbi_yirmeyah e) × (Effective rabbi_yose_b_zevida e →
+    ⊥)) (◌≡◌ {0} {A = Mistake} e Mistake-expression-con)
+scope e =
+  let s1 : Ω = Effectiveᵖ rabbi_yirmeyah Mistake-expression-con in
+  let s2 : Ω = Effectiveᵖ rabbi_yose_b_zevida Mistake-expression-con in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Eqᵖ {0} Mistake Mistake-expression-con Mistake-expression-con in
+  let s6 : Ω = Iffᵖ s4 s5 in
+  let s7 : Ω = Eqᵖ {0} Mistake Mistake-expression-con Mistake-circumstance-con in
+  let s8 : Ω = Eqᵖ {0} Person rabbi_yirmeyah rabbi_yirmeyah in
+  let s9 : Decidable s7 = inst_decidable_eq_mistake Mistake-expression-con Mistake-circumstance-con in
+  let s10 : Decidable s8 = inst_decidable_eq_person rabbi_yirmeyah rabbi_yirmeyah in
+  let s11 : Ω = Eqᵖ {0} Person rabbi_yose_b_zevida rabbi_yirmeyah in
+  let s12 : Decidable s11 = inst_decidable_eq_person rabbi_yose_b_zevida rabbi_yirmeyah in
+  let s13 : Decidable s5 = inst_decidable_eq_mistake Mistake-expression-con Mistake-expression-con in
+  let s14 : Bool = s9.decide in
+  let s15 : El s6 = of_decide-eq_true s6 (inst_decidable_iff {p = s4} {q = s5} ⦃dp = inst_decidable_and {p = s1}
+  {q = s3} ⦃dp = inst_decidable_or {p = s7} {q = s8} ⦃dp = s9⦄ ⦃dq = s10⦄⦄ ⦃dq = inst_decidable_not
+  {p = s2} ⦃dp = inst_decidable_or {p = s7} {q = s11} ⦃dp = s9⦄ ⦃dq = s12⦄⦄⦄⦄ ⦃dq = s13⦄) (Eq-refl {0}
+  {α = Bool} (Bool-beq (Bool-and (Bool-or s14 s10.decide) (Bool-not (Bool-or s14 s12.decide))) s13.decide)) in
+  let s16 : Ω = Effectiveᵖ rabbi_yirmeyah Mistake-circumstance-con in
+  let s17 : Ω = Effectiveᵖ rabbi_yose_b_zevida Mistake-circumstance-con in
+  let s18 : Ω = Notᵖ s17 in
+  let s19 : Ω = Andᵖ s16 s18 in
+  let s20 : Ω = Eqᵖ {0} Mistake Mistake-circumstance-con Mistake-expression-con in
+  let s21 : Ω = Iffᵖ s19 s20 in
+  let s22 : Ω = Eqᵖ {0} Mistake Mistake-circumstance-con Mistake-circumstance-con in
+  let s23 : Decidable s22 = inst_decidable_eq_mistake Mistake-circumstance-con Mistake-circumstance-con in
+  let s24 : El s21 = of_decide-eq_true s21 (inst_decidable_iff {p = s19} {q = s20} ⦃dp = inst_decidable_and {p = s16}
+  {q = s18} ⦃dp = inst_decidable_or {p = s22} {q = s8} ⦃dp = s23⦄ ⦃dq = s10⦄⦄ ⦃dq = inst_decidable_not
+  {p = s17} ⦃dp = inst_decidable_or {p = s22} {q = s11} ⦃dp = s23⦄ ⦃dq = s12⦄⦄⦄⦄ ⦃dq = inst_decidable_eq_mistake
+  Mistake-circumstance-con Mistake-expression-con⦄) (λ _. true) in
+  Mistake-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Mistake} e t → ◌↔◌ {0, 0} ((Effective rabbi_yirmeyah
+  e) × (Effective rabbi_yose_b_zevida e → ⊥)) (◌≡◌ {0} {A = Mistake} e Mistake-expression-con)} e (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Effective rabbi_yirmeyah (h i)) × (Effective rabbi_yose_b_zevida (h i) → ⊥)) (◌≡◌ {0} {A = Mistake}
+  (h i) Mistake-expression-con)) (λ x. ≡ᵖ_elim {0} Mistake Mistake-coded Mistake-expression-con Mistake-expression-con
+  (↔ᵖ_mp s4 s5 s15 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s25 = ↔ᵖ_mpr s4 s5 s15 (≡ᵖ_intro {0} Mistake Mistake-expression-con Mistake-expression-con x) in
+  (record { out = ∧ᵖ_left s1 s3 s25 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s25) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Effective rabbi_yirmeyah (h i)) × (Effective rabbi_yose_b_zevida (h i) → ⊥)) (◌≡◌ {0} {A = Mistake}
+  (h i) Mistake-expression-con)) (λ x. ≡ᵖ_elim {0} Mistake Mistake-coded Mistake-circumstance-con Mistake-expression-con
+  (↔ᵖ_mp s19 s20 s24 (∧ᵖ_intro s16 s18 x.0.out (¬ᵖ_intro s17 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s25 = ↔ᵖ_mpr s19 s20 s24 (≡ᵖ_intro {0} Mistake Mistake-circumstance-con Mistake-expression-con x) in
+  (record { out = ∧ᵖ_left s16 s18 s25 }, λ x1. ¬ᵖ_elim s17 (∧ᵖ_right s16 s18 s25) x1.out))) (λ _. e)

@@ -1,0 +1,1228 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∃ᵖ_elim, ∃ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-add, Nat-beq, Nat-ble, Nat-shift_right
+from ml.Base.Notation use ◌≥ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.Bool use Bool-inst_decidable_exists_of_decidable_pred
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Nat-dec_le, Nat-ne_of_beq-eq_false, PUnit, Unit-unit, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, inst_le_nat, of_decide-eq_true
+from ml.Init.PropLemmas use forall_prop_decidable
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rav, Talmud-Catalog-rava, rabbi_chiyya, rabbi_yohanan_b_nuri, rav_pappa, rav_yosef_b_chiyya
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+abbrev pub Talmud-ImmersionColors-Reportᵖ : (speaker : Person) (invalid : Bool) → Ω
+Talmud-ImmersionColors-Reportᵖ speaker invalid = Orᵖ (Andᵖ (Eqᵖ {0} Person speaker Talmud-Catalog-rav) (Eqᵖ {0}
+  Bool invalid false)) (Andᵖ (Eqᵖ {0} Person speaker rabbi_chiyya) (Eqᵖ {0} Bool invalid true))
+
+pub record Talmud-ImmersionColors-Report (speaker : Person) (invalid : Bool) : Type 0 where
+  pub out : El (Talmud-ImmersionColors-Reportᵖ speaker invalid)
+
+pub data Mixture : Type 0 where
+  Mixture-wine_short-con : Mixture
+  Mixture-wine_full-con : Mixture
+  Mixture-milk_short-con : Mixture
+
+abbrev pub Mixture-vcode : Mixture → V⁰ {0}
+Mixture-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Mixture-wine_short-con ↦ ind_tag {0} 0 (ind_nil {0}) | Mixture-wine_full-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Mixture-milk_short-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Mixture-vinj : (x : Mixture) → (x1 : Mixture) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Mixture-vcode
+    x) (Mixture-vcode x1)) → Id {0} Mixture x x1
+Mixture-vinj = λ x. elim x as (λ x1. (x2 : Mixture) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Mixture-vcode x1)
+  (Mixture-vcode x2)) → Id {0} Mixture x1 x2) [ Mixture-wine_short-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Mixture-vcode Mixture-wine_short-con) (Mixture-vcode x2)) → Id {0} Mixture Mixture-wine_short-con
+  x2) [ Mixture-wine_short-con ↦ λ _. same_refl {0} Mixture Mixture-wine_short-con | _ ↦ λ p. same_apart _
+  _ _ _ _ p tt ] | Mixture-wine_full-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Mixture-vcode
+  Mixture-wine_full-con) (Mixture-vcode x2)) → Id {0} Mixture Mixture-wine_full-con x2) [ Mixture-wine_full-con ↦ λ _. same_refl {0}
+  Mixture Mixture-wine_full-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Mixture-milk_short-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Mixture-vcode Mixture-milk_short-con) (Mixture-vcode x2)) → Id {0}
+  Mixture Mixture-milk_short-con x2) [ Mixture-milk_short-con ↦ λ _. same_refl {0} Mixture Mixture-milk_short-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Mixture-coded : Coded {0} Mixture
+Mixture-coded = record { code = Mixture-vcode; inj = Mixture-vinj }
+
+abbrev pub Mixture-cases_on {ℓu} : {motive : Mixture → Type ℓu} (t : Mixture) (wineShort : motive Mixture-wine_short-con)
+    (wineFull : motive Mixture-wine_full-con) (milkShort : motive Mixture-milk_short-con) → motive t
+Mixture-cases_on {motive} t wineShort wineFull milkShort = elim t as (λ t1. motive t1) [ Mixture-wine_short-con ↦ wineShort
+  | Mixture-wine_full-con ↦ wineFull | Mixture-milk_short-con ↦ milkShort ]
+
+abbrev pub Mixture-ctor_idx : (x : Mixture) → ℕ
+Mixture-ctor_idx x = elim x as (λ _. ℕ) [ Mixture-wine_short-con ↦ 0 | Mixture-wine_full-con ↦ 1 | Mixture-milk_short-con ↦ 2 ]
+
+pub initial-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 2 (Mixture-ctor_idx Mixture-wine_short-con))
+unfolding Nat-bitwise
+initial-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 2 0)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 2 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  2 0)) 1 x))
+
+pub initial-sparse_cases_on_1-aux2 {ℓu} : El (Nat-HasNotBitᵖ 2 (Mixture-ctor_idx Mixture-milk_short-con))
+unfolding Nat-bitwise
+initial-sparse_cases_on_1-aux2 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 2 2)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 2 2)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  2 2)) 1 x))
+
+abbrev pub initial-sparse_cases_on_1 {ℓu} : {motive : Mixture → Type ℓu} (t : Mixture) (wineFull : motive
+    Mixture-wine_full-con) (else : El (Nat-HasNotBitᵖ 2 (Mixture-ctor_idx t)) → motive t) → motive t
+initial-sparse_cases_on_1 {motive} t wineFull else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 2 (Mixture-ctor_idx
+  t1)) → motive t1) → motive t1) [ Mixture-wine_short-con ↦ λ else1. else1 (initial-sparse_cases_on_1-aux1 {ℓu})
+  | Mixture-wine_full-con ↦ λ _. wineFull | Mixture-milk_short-con ↦ λ else1. else1 (initial-sparse_cases_on_1-aux2 {ℓu}) ])
+  else
+
+abbrev pub inst_decidable_eq_mixture-proof_2 : (x : Mixture) →
+    let s1 : ℕ = Mixture-ctor_idx x in
+    (y : Mixture) → (h : ◌≡◌ {0} {A = ℕ} s1 (Mixture-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Mixture}
+    x y → El Falseᵖ
+inst_decidable_eq_mixture-proof_2 = λ x.
+  let s1 : ℕ = Mixture-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Mixture-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Mixture-of_nat : (x : ℕ) → Mixture
+Mixture-of_nat x = elim (Nat-ble x 0) as (λ _. Mixture) [ false ↦ elim (Nat-ble x 1) as (λ _. Mixture) [ false ↦ Mixture-milk_short-con
+  | true ↦ Mixture-wine_full-con ] | true ↦ Mixture-wine_short-con ]
+
+abbrev pub Mixture-of_nat_ctor_idx : (x : Mixture) → ◌≡◌ {0} {A = Mixture} (Mixture-of_nat (Mixture-ctor_idx
+    x)) x
+Mixture-of_nat_ctor_idx = λ x. Mixture-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Mixture} (Mixture-of_nat
+  (Mixture-ctor_idx x1)) x1} x (λ _. Mixture-wine_short-con) (λ _. Mixture-wine_full-con) (λ _. Mixture-milk_short-con)
+
+abbrev pub inst_decidable_eq_mixture : DecidableEq {0} Mixture
+inst_decidable_eq_mixture = λ x y.
+  let s1 : ℕ = Mixture-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Mixture x y in
+  let s3 : ℕ = Mixture-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Mixture = Mixture-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Mixture x (Mixture-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Mixture (Mixture-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Mixture (Mixture-of_nat s1) s5 (λ i. Mixture-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_mixture-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Mixture Mixture-coded x y h1))))
+
+abbrev pub Readingᵖ : (speaker : Person) (short : Bool) → Ω
+Readingᵖ speaker short = Orᵖ (Eqᵖ {0} Person speaker rav_pappa) (Orᵖ (Andᵖ (Eqᵖ {0} Person speaker Talmud-Catalog-rava)
+  (Eqᵖ {0} Bool short true)) (Andᵖ (Eqᵖ {0} Person speaker rav_yosef_b_chiyya) (Eqᵖ {0} Bool short false)))
+
+pub record Reading (speaker : Person) (short : Bool) : Type 0 where
+  pub out : El (Readingᵖ speaker short)
+
+abbrev pub initial-match_1 {ℓu_1} : (motive : Mixture → Type ℓu_1) (x : Mixture) (h_1 : PUnit {0} → motive
+    Mixture-wine_full-con) (h_2 : (x1 : Mixture) → motive x1) → motive x
+initial-match_1 motive x h_1 h_2 = initial-sparse_cases_on_1 {ℓu_1} {motive = motive} x (h_1 Unit-unit) (λ _. h_2
+  x)
+
+abbrev pub initial : (a : Mixture) → ℕ
+initial a = initial-sparse_cases_on_1 {0} {motive = λ _. ℕ} a 192 (λ _. 191)
+
+abbrev pub FirstTannaᵖ : (mentionsShort : Bool) (m : Mixture) → Ω
+FirstTannaᵖ mentionsShort m = Andᵖ (Eqᵖ {0} Bool mentionsShort true) (◌≥ᵖ◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+  (initial m) 192)
+
+pub record FirstTanna (mentionsShort : Bool) (m : Mixture) : Type 0 where
+  pub out : El (FirstTannaᵖ mentionsShort m)
+
+pub distinct_recensions : (a b : Bool) (ha : Reading Talmud-Catalog-rava a) (hb : Reading rav_yosef_b_chiyya b) →
+    (◌≡◌ {0} {A = Bool} a b → ⊥) × ((FirstTanna a Mixture-wine_full-con) × ((FirstTanna b Mixture-wine_full-con →
+    ⊥) × ((m : Mixture) → (◌≡◌ {0} {A = Mixture} m Mixture-wine_full-con → ⊥) → ◌↔◌ {0, 0}
+    (FirstTanna a m) (FirstTanna b m))))
+distinct_recensions a b ha hb =
+  let s1 : Ω = Readingᵖ Talmud-Catalog-rava false in
+  let s2 = El s1 in
+  let s3 : Ω = Eqᵖ {0} Bool false true in
+  let s4 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava rav_pappa in
+  let s5 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava Talmud-Catalog-rava in
+  let s6 : Ω = Andᵖ s5 s3 in
+  let s7 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava rav_yosef_b_chiyya in
+  let s8 : Ω = Eqᵖ {0} Bool false false in
+  let s9 : Ω = Andᵖ s7 s8 in
+  let s10 : Decidable s4 = inst_decidable_eq_person Talmud-Catalog-rava rav_pappa in
+  let s11 : Decidable s5 = inst_decidable_eq_person Talmud-Catalog-rava Talmud-Catalog-rava in
+  let s12 : Decidable s3 = inst_decidable_eq_bool false true in
+  let s13 : Decidable s7 = inst_decidable_eq_person Talmud-Catalog-rava rav_yosef_b_chiyya in
+  let s14 : Decidable s8 = inst_decidable_eq_bool false false in
+  let s15 : Decidable s1 = inst_decidable_or {p = s4} {q = Orᵖ s6 s9} ⦃dp = s10⦄ ⦃dq = inst_decidable_or
+  {p = s6} {q = s9} ⦃dp = inst_decidable_and {p = s5} {q = s3} ⦃dp = s11⦄ ⦃dq = s12⦄⦄ ⦃dq = inst_decidable_and
+  {p = s7} {q = s8} ⦃dp = s13⦄ ⦃dq = s14⦄⦄⦄ in
+  let s16 = Eq-refl {0} {α = Bool} in
+  let s17 : Ω = Readingᵖ Talmud-Catalog-rava true in
+  let s18 = El s17 in
+  let s19 : Ω = Eqᵖ {0} Bool true true in
+  let s20 : Ω = Andᵖ s5 s19 in
+  let s21 : Ω = Eqᵖ {0} Bool true false in
+  let s22 : Ω = Andᵖ s7 s21 in
+  let s23 : Decidable s19 = inst_decidable_eq_bool true true in
+  let s24 : Decidable s21 = inst_decidable_eq_bool true false in
+  let s25 : Decidable s17 = inst_decidable_or {p = s4} {q = Orᵖ s20 s22} ⦃dp = s10⦄ ⦃dq = inst_decidable_or
+  {p = s20} {q = s22} ⦃dp = inst_decidable_and {p = s5} {q = s19} ⦃dp = s11⦄ ⦃dq = s23⦄⦄ ⦃dq = inst_decidable_and
+  {p = s7} {q = s21} ⦃dp = s13⦄ ⦃dq = s24⦄⦄⦄ in
+  let s26 : Ω = Readingᵖ rav_yosef_b_chiyya false in
+  let s27 = El s26 in
+  let s28 : Ω = Eqᵖ {0} Person rav_yosef_b_chiyya rav_pappa in
+  let s29 : Ω = Eqᵖ {0} Person rav_yosef_b_chiyya Talmud-Catalog-rava in
+  let s30 : Ω = Andᵖ s29 s3 in
+  let s31 : Ω = Eqᵖ {0} Person rav_yosef_b_chiyya rav_yosef_b_chiyya in
+  let s32 : Ω = Andᵖ s31 s8 in
+  let s33 : Decidable s28 = inst_decidable_eq_person rav_yosef_b_chiyya rav_pappa in
+  let s34 : Decidable s29 = inst_decidable_eq_person rav_yosef_b_chiyya Talmud-Catalog-rava in
+  let s35 : Decidable s31 = inst_decidable_eq_person rav_yosef_b_chiyya rav_yosef_b_chiyya in
+  let s36 : Decidable s26 = inst_decidable_or {p = s28} {q = Orᵖ s30 s32} ⦃dp = s33⦄ ⦃dq = inst_decidable_or
+  {p = s30} {q = s32} ⦃dp = inst_decidable_and {p = s29} {q = s3} ⦃dp = s34⦄ ⦃dq = s12⦄⦄ ⦃dq = inst_decidable_and
+  {p = s31} {q = s8} ⦃dp = s35⦄ ⦃dq = s14⦄⦄⦄ in
+  let s37 : Ω = Readingᵖ rav_yosef_b_chiyya true in
+  let s38 = El s37 in
+  let s39 : Ω = Andᵖ s29 s19 in
+  let s40 : Ω = Andᵖ s31 s21 in
+  let s41 : Decidable s37 = inst_decidable_or {p = s28} {q = Orᵖ s39 s40} ⦃dp = s33⦄ ⦃dq = inst_decidable_or
+  {p = s39} {q = s40} ⦃dp = inst_decidable_and {p = s29} {q = s19} ⦃dp = s34⦄ ⦃dq = s23⦄⦄ ⦃dq = inst_decidable_and
+  {p = s31} {q = s21} ⦃dp = s35⦄ ⦃dq = s24⦄⦄⦄ in
+  let s42 : Ω = FirstTannaᵖ true Mixture-wine_full-con in
+  let s43 = ◌≥ᵖ◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  let s44 : ℕ = initial Mixture-wine_full-con in
+  let s45 : Ω = s43 s44 192 in
+  let s46 : Decidable s45 = Nat-dec_le 192 s44 in
+  let s47 : Decidable s42 = inst_decidable_and {p = s19} {q = s45} ⦃dp = s23⦄ ⦃dq = s46⦄ in
+  let s48 : Ω = FirstTannaᵖ false Mixture-wine_full-con in
+  let s49 : Decidable s48 = inst_decidable_and {p = s3} {q = s45} ⦃dp = s12⦄ ⦃dq = s46⦄ in
+  let s50 : Ω = FirstTannaᵖ true Mixture-wine_short-con in
+  let s51 : Ω = FirstTannaᵖ false Mixture-wine_short-con in
+  let s52 = ◌≢ᵖ◌ {0} {A = Mixture} in
+  let s53 : Ω = s52 Mixture-wine_short-con Mixture-wine_full-con in
+  let s54 = El s53 in
+  let s55 : s54 → Ω = λ _. Iffᵖ s50 s51 in
+  let s56 : Ω = Eqᵖ {0} Mixture Mixture-wine_short-con Mixture-wine_full-con in
+  let s57 : ℕ = initial Mixture-wine_short-con in
+  let s58 : Ω = s43 s57 192 in
+  let s59 : Decidable s58 = Nat-dec_le 192 s57 in
+  let s60 : Ω = s52 Mixture-wine_full-con Mixture-wine_full-con in
+  let s61 = El s60 in
+  let s62 : s61 → Ω = λ _. Iffᵖ s42 s48 in
+  let s63 : Ω = Eqᵖ {0} Mixture Mixture-wine_full-con Mixture-wine_full-con in
+  let s64 : Ω = FirstTannaᵖ true Mixture-milk_short-con in
+  let s65 : Ω = FirstTannaᵖ false Mixture-milk_short-con in
+  let s66 : Ω = s52 Mixture-milk_short-con Mixture-wine_full-con in
+  let s67 = El s66 in
+  let s68 : s67 → Ω = λ _. Iffᵖ s64 s65 in
+  let s69 : Ω = Eqᵖ {0} Mixture Mixture-milk_short-con Mixture-wine_full-con in
+  let s70 : ℕ = initial Mixture-milk_short-con in
+  let s71 : Ω = s43 s70 192 in
+  let s72 : Decidable s71 = Nat-dec_le 192 s70 in
+  coe 1 0 (i.
+  let s73 = Bool-cases_on {0} {motive = λ b1. ◌≡◌ {0} {A = Bool} a b1 → Reading Talmud-Catalog-rava a →
+  ◌≡◌ {0} {A = Bool} a true} a (λ h. coe 1 0 (i1. Reading Talmud-Catalog-rava (h i1) → ◌≡◌ {0} {A = Bool}
+  (h i1) true) (λ ha1. ≡ᵖ_elim {0} Bool Bool-coded false true (∀ᵖ_elim {0} s2 (λ _. s3) (of_decide-eq_true
+  (Allᵖ {0} s2 (λ _. s3)) (forall_prop_decidable {p = s1} (λ _. s3) ⦃hp = s15⦄ ⦃hP = λ _. s12⦄) (s16
+  (dite' {0} {α = Bool} s1 ⦃h = s15⦄ (λ _. Bool-beq false true) (λ _. true)))) ha1.out))) (λ h. coe 1 0 (i1. Reading
+  Talmud-Catalog-rava (h i1) → ◌≡◌ {0} {A = Bool} (h i1) true) (λ ha1. ≡ᵖ_elim {0} Bool Bool-coded
+  true true (∀ᵖ_elim {0} s18 (λ _. s19) (of_decide-eq_true (Allᵖ {0} s18 (λ _. s19)) (forall_prop_decidable
+  {p = s17} (λ _. s19) ⦃hp = s25⦄ ⦃hP = λ _. s23⦄) (s16 (dite' {0} {α = Bool} s17 ⦃h = s25⦄ (λ _. Bool-beq
+  true true) (λ _. true)))) ha1.out))) (λ _. a) ha i in
+  (◌≡◌ {0} {A = Bool} s73 b → ⊥) × ((FirstTanna s73 Mixture-wine_full-con) × ((FirstTanna b Mixture-wine_full-con →
+  ⊥) × ((m : Mixture) → (◌≡◌ {0} {A = Mixture} m Mixture-wine_full-con → ⊥) → ◌↔◌ {0, 0}
+  (FirstTanna s73 m) (FirstTanna b m))))) (coe 1 0 (i.
+  let s73 = Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → Reading rav_yosef_b_chiyya b →
+  ◌≡◌ {0} {A = Bool} b false} b (λ h. coe 1 0 (i1. Reading rav_yosef_b_chiyya (h i1) → ◌≡◌ {0} {A = Bool}
+  (h i1) false) (λ hb1. ≡ᵖ_elim {0} Bool Bool-coded false false (∀ᵖ_elim {0} s27 (λ _. s8) (of_decide-eq_true
+  (Allᵖ {0} s27 (λ _. s8)) (forall_prop_decidable {p = s26} (λ _. s8) ⦃hp = s36⦄ ⦃hP = λ _. s14⦄) (s16
+  (dite' {0} {α = Bool} s26 ⦃h = s36⦄ (λ _. Bool-beq false false) (λ _. true)))) hb1.out))) (λ h. coe 1 0 (i1. Reading
+  rav_yosef_b_chiyya (h i1) → ◌≡◌ {0} {A = Bool} (h i1) false) (λ hb1. ≡ᵖ_elim {0} Bool Bool-coded
+  true false (∀ᵖ_elim {0} s38 (λ _. s21) (of_decide-eq_true (Allᵖ {0} s38 (λ _. s21)) (forall_prop_decidable
+  {p = s37} (λ _. s21) ⦃hp = s41⦄ ⦃hP = λ _. s24⦄) (s16 (dite' {0} {α = Bool} s37 ⦃h = s41⦄ (λ _. Bool-beq
+  true false) (λ _. true)))) hb1.out))) (λ _. b) hb i in
+  (◌≡◌ {0} {A = Bool} true s73 → ⊥) × ((FirstTanna true Mixture-wine_full-con) × ((FirstTanna s73 Mixture-wine_full-con →
+  ⊥) × ((m : Mixture) → (◌≡◌ {0} {A = Mixture} m Mixture-wine_full-con → ⊥) → ◌↔◌ {0, 0}
+  (FirstTanna true m) (FirstTanna s73 m))))) (λ x. ¬ᵖ_elim s21 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Bool}
+  true false) (inst_decidable_not {p = s21} ⦃dp = s24⦄) (λ _. true)) (≡ᵖ_intro {0} Bool true false x),
+  (record { out = of_decide-eq_true s42 s47 (λ _. true) }, (λ x. ¬ᵖ_elim s48 (of_decide-eq_true (Notᵖ s48)
+  (inst_decidable_not {p = s48} ⦃dp = s49⦄) (λ _. true)) x.out, λ m. Mixture-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Mixture} m t → (◌≡◌ {0} {A = Mixture} m Mixture-wine_full-con → ⊥) → ◌↔◌ {0, 0} (FirstTanna
+  true m) (FirstTanna false m)} m (λ h. coe 1 0 (i. (◌≡◌ {0} {A = Mixture} (h i) Mixture-wine_full-con →
+  ⊥) → ◌↔◌ {0, 0} (FirstTanna true (h i)) (FirstTanna false (h i))) (λ a1.
+  let s73 = ∀ᵖ_elim {0} s54 s55 (of_decide-eq_true (Allᵖ {0} s54 s55) (forall_prop_decidable {p = s53} s55
+  ⦃hp = inst_decidable_not {p = s56} ⦃dp = inst_decidable_eq_mixture Mixture-wine_short-con Mixture-wine_full-con⦄⦄
+  ⦃hP = λ _. inst_decidable_iff {p = s50} {q = s51} ⦃dp = inst_decidable_and {p = s19} {q = s58} ⦃dp = s23⦄
+  ⦃dq = s59⦄⦄ ⦃dq = inst_decidable_and {p = s3} {q = s58} ⦃dp = s12⦄ ⦃dq = s59⦄⦄⦄) (λ _. true))
+  (¬ᵖ_intro s56 (λ x. a1 (≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_short-con Mixture-wine_full-con
+  x))) in
+  (λ x. record { out = ↔ᵖ_mp s50 s51 s73 x.out }, λ x. record { out = ↔ᵖ_mpr s50 s51 s73 x.out }))) (λ h. coe 1 0 (i. (◌≡◌ {0}
+  {A = Mixture} (h i) Mixture-wine_full-con → ⊥) → ◌↔◌ {0, 0} (FirstTanna true (h i)) (FirstTanna false
+  (h i))) (λ a1.
+  let s73 = ∀ᵖ_elim {0} s61 s62 (of_decide-eq_true (Allᵖ {0} s61 s62) (forall_prop_decidable {p = s60} s62
+  ⦃hp = inst_decidable_not {p = s63} ⦃dp = inst_decidable_eq_mixture Mixture-wine_full-con Mixture-wine_full-con⦄⦄
+  ⦃hP = λ _. inst_decidable_iff {p = s42} {q = s48} ⦃dp = s47⦄ ⦃dq = s49⦄⦄) (λ _. true)) (¬ᵖ_intro
+  s63 (λ x. a1 (≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_full-con Mixture-wine_full-con x))) in
+  (λ x. record { out = ↔ᵖ_mp s42 s48 s73 x.out }, λ x. record { out = ↔ᵖ_mpr s42 s48 s73 x.out }))) (λ h. coe 1 0 (i. (◌≡◌ {0}
+  {A = Mixture} (h i) Mixture-wine_full-con → ⊥) → ◌↔◌ {0, 0} (FirstTanna true (h i)) (FirstTanna false
+  (h i))) (λ a1.
+  let s73 = ∀ᵖ_elim {0} s67 s68 (of_decide-eq_true (Allᵖ {0} s67 s68) (forall_prop_decidable {p = s66} s68
+  ⦃hp = inst_decidable_not {p = s69} ⦃dp = inst_decidable_eq_mixture Mixture-milk_short-con Mixture-wine_full-con⦄⦄
+  ⦃hP = λ _. inst_decidable_iff {p = s64} {q = s65} ⦃dp = inst_decidable_and {p = s19} {q = s71} ⦃dp = s23⦄
+  ⦃dq = s72⦄⦄ ⦃dq = inst_decidable_and {p = s3} {q = s71} ⦃dp = s12⦄ ⦃dq = s72⦄⦄⦄) (λ _. true))
+  (¬ᵖ_intro s69 (λ x. a1 (≡ᵖ_elim {0} Mixture Mixture-coded Mixture-milk_short-con Mixture-wine_full-con
+  x))) in
+  (λ x. record { out = ↔ᵖ_mp s64 s65 s73 x.out }, λ x. record { out = ↔ᵖ_mpr s64 s65 s73 x.out }))) (λ _. m)))))
+
+pub separating_case : (m : Mixture) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((a : Bool) × ∥◌∥₁ {0} ((b : Bool) ×
+    ((Reading rav_pappa a) × ((Reading rav_pappa b) × ((FirstTanna a m) × (FirstTanna b m → ⊥))))))) (◌≡◌ {0}
+    {A = Mixture} m Mixture-wine_full-con)
+separating_case m =
+  let s1 = Bool → Ω in
+  let s2 : s1 = λ a. Existsᵖ {0} Bool (λ a1. Andᵖ (Readingᵖ rav_pappa a) (Andᵖ (Readingᵖ rav_pappa a1)
+  (Andᵖ (FirstTannaᵖ a Mixture-wine_short-con) (Notᵖ (FirstTannaᵖ a1 Mixture-wine_short-con))))) in
+  let s3 : Ω = Existsᵖ {0} Bool s2 in
+  let s4 : Ω = Eqᵖ {0} Mixture Mixture-wine_short-con Mixture-wine_full-con in
+  let s5 : Ω = Iffᵖ s3 s4 in
+  let s6 : Ω = Eqᵖ {0} Person rav_pappa rav_pappa in
+  let s7 : Ω = Eqᵖ {0} Person rav_pappa Talmud-Catalog-rava in
+  let s8 : Ω = Eqᵖ {0} Person rav_pappa rav_yosef_b_chiyya in
+  let s9 : Decidable s6 = inst_decidable_eq_person rav_pappa rav_pappa in
+  let s10 : Decidable s7 = inst_decidable_eq_person rav_pappa Talmud-Catalog-rava in
+  let s11 : Decidable s8 = inst_decidable_eq_person rav_pappa rav_yosef_b_chiyya in
+  let s12 = ◌≥ᵖ◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  let s13 : ℕ = initial Mixture-wine_short-con in
+  let s14 : Ω = s12 s13 192 in
+  let s15 : Decidable s14 = Nat-dec_le 192 s13 in
+  let s16 : Decidable s4 = inst_decidable_eq_mixture Mixture-wine_short-con Mixture-wine_full-con in
+  let s17 = Eq-refl {0} {α = Bool} in
+  let s18 : Bool = s9.decide in
+  let s19 : Bool = s10.decide in
+  let s20 : Bool = Bool-beq true true in
+  let s21 : Bool = s11.decide in
+  let s22 : Bool = Bool-or s18 (Bool-or (Bool-and s19 s20) (Bool-and s21 (Bool-beq true false))) in
+  let s23 : Bool = Nat-ble 192 s13 in
+  let s24 : Bool = Bool-and s20 s23 in
+  let s25 : Bool = Bool-not s24 in
+  let s26 : Bool = Bool-beq false true in
+  let s27 : Bool = Bool-or s18 (Bool-or (Bool-and s19 s26) (Bool-and s21 (Bool-beq false false))) in
+  let s28 : Bool = Bool-and s26 s23 in
+  let s29 : Bool = Bool-not s28 in
+  let s30 : El s5 = of_decide-eq_true s5 (inst_decidable_iff {p = s3} {q = s4} ⦃dp = Bool-inst_decidable_exists_of_decidable_pred
+  s2 ⦃i1 = λ a.
+  let s31 : Ω = Readingᵖ rav_pappa a in
+  let s32 : Ω = FirstTannaᵖ a Mixture-wine_short-con in
+  let s33 : Ω = Eqᵖ {0} Bool a true in
+  let s34 : Ω = Andᵖ s7 s33 in
+  let s35 : Ω = Eqᵖ {0} Bool a false in
+  let s36 : Ω = Andᵖ s8 s35 in
+  let s37 : Decidable s33 = inst_decidable_eq_bool a true in
+  Bool-inst_decidable_exists_of_decidable_pred (λ a1. Andᵖ s31 (Andᵖ (Readingᵖ rav_pappa a1) (Andᵖ s32
+  (Notᵖ (FirstTannaᵖ a1 Mixture-wine_short-con))))) ⦃i1 = λ a1.
+  let s38 : Ω = Readingᵖ rav_pappa a1 in
+  let s39 : Ω = FirstTannaᵖ a1 Mixture-wine_short-con in
+  let s40 : Ω = Notᵖ s39 in
+  let s41 : Ω = Andᵖ s32 s40 in
+  let s42 : Ω = Eqᵖ {0} Bool a1 true in
+  let s43 : Ω = Andᵖ s7 s42 in
+  let s44 : Ω = Eqᵖ {0} Bool a1 false in
+  let s45 : Ω = Andᵖ s8 s44 in
+  let s46 : Decidable s42 = inst_decidable_eq_bool a1 true in
+  inst_decidable_and {p = s31} {q = Andᵖ s38 s41} ⦃dp = inst_decidable_or {p = s6} {q = Orᵖ s34 s36} ⦃dp = s9⦄
+  ⦃dq = inst_decidable_or {p = s34} {q = s36} ⦃dp = inst_decidable_and {p = s7} {q = s33} ⦃dp = s10⦄ ⦃dq = s37⦄⦄
+  ⦃dq = inst_decidable_and {p = s8} {q = s35} ⦃dp = s11⦄ ⦃dq = inst_decidable_eq_bool a false⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s38} {q = s41} ⦃dp = inst_decidable_or {p = s6} {q = Orᵖ s43 s45} ⦃dp = s9⦄
+  ⦃dq = inst_decidable_or {p = s43} {q = s45} ⦃dp = inst_decidable_and {p = s7} {q = s42} ⦃dp = s10⦄ ⦃dq = s46⦄⦄
+  ⦃dq = inst_decidable_and {p = s8} {q = s44} ⦃dp = s11⦄ ⦃dq = inst_decidable_eq_bool a1 false⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s32} {q = s40} ⦃dp = inst_decidable_and {p = s33} {q = s14} ⦃dp = s37⦄ ⦃dq = s15⦄⦄
+  ⦃dq = inst_decidable_not {p = s39} ⦃dp = inst_decidable_and {p = s42} {q = s14} ⦃dp = s46⦄ ⦃dq = s15⦄⦄⦄⦄⦄⦄⦄⦄
+  ⦃dq = s16⦄) (s17 (Bool-beq (Bool-or (Bool-or (Bool-and s22 (Bool-and s22 (Bool-and s24 s25))) (Bool-and s22
+  (Bool-and s27 (Bool-and s24 s29)))) (Bool-or (Bool-and s27 (Bool-and s22 (Bool-and s28 s25))) (Bool-and s27 (Bool-and
+  s27 (Bool-and s28 s29))))) s16.decide)) in
+  let s31 : s1 = λ a. Existsᵖ {0} Bool (λ a1. Andᵖ (Readingᵖ rav_pappa a) (Andᵖ (Readingᵖ rav_pappa
+  a1) (Andᵖ (FirstTannaᵖ a Mixture-wine_full-con) (Notᵖ (FirstTannaᵖ a1 Mixture-wine_full-con))))) in
+  let s32 : Ω = Existsᵖ {0} Bool s31 in
+  let s33 : Ω = Eqᵖ {0} Mixture Mixture-wine_full-con Mixture-wine_full-con in
+  let s34 : Ω = Iffᵖ s32 s33 in
+  let s35 : ℕ = initial Mixture-wine_full-con in
+  let s36 : Ω = s12 s35 192 in
+  let s37 : Decidable s36 = Nat-dec_le 192 s35 in
+  let s38 : Decidable s33 = inst_decidable_eq_mixture Mixture-wine_full-con Mixture-wine_full-con in
+  let s39 : Bool = Nat-ble 192 s35 in
+  let s40 : Bool = Bool-and s20 s39 in
+  let s41 : Bool = Bool-not s40 in
+  let s42 : Bool = Bool-and s26 s39 in
+  let s43 : Bool = Bool-not s42 in
+  let s44 : El s34 = of_decide-eq_true s34 (inst_decidable_iff {p = s32} {q = s33} ⦃dp = Bool-inst_decidable_exists_of_decidable_pred
+  s31 ⦃i1 = λ a.
+  let s45 : Ω = Readingᵖ rav_pappa a in
+  let s46 : Ω = FirstTannaᵖ a Mixture-wine_full-con in
+  let s47 : Ω = Eqᵖ {0} Bool a true in
+  let s48 : Ω = Andᵖ s7 s47 in
+  let s49 : Ω = Eqᵖ {0} Bool a false in
+  let s50 : Ω = Andᵖ s8 s49 in
+  let s51 : Decidable s47 = inst_decidable_eq_bool a true in
+  Bool-inst_decidable_exists_of_decidable_pred (λ a1. Andᵖ s45 (Andᵖ (Readingᵖ rav_pappa a1) (Andᵖ s46
+  (Notᵖ (FirstTannaᵖ a1 Mixture-wine_full-con))))) ⦃i1 = λ a1.
+  let s52 : Ω = Readingᵖ rav_pappa a1 in
+  let s53 : Ω = FirstTannaᵖ a1 Mixture-wine_full-con in
+  let s54 : Ω = Notᵖ s53 in
+  let s55 : Ω = Andᵖ s46 s54 in
+  let s56 : Ω = Eqᵖ {0} Bool a1 true in
+  let s57 : Ω = Andᵖ s7 s56 in
+  let s58 : Ω = Eqᵖ {0} Bool a1 false in
+  let s59 : Ω = Andᵖ s8 s58 in
+  let s60 : Decidable s56 = inst_decidable_eq_bool a1 true in
+  inst_decidable_and {p = s45} {q = Andᵖ s52 s55} ⦃dp = inst_decidable_or {p = s6} {q = Orᵖ s48 s50} ⦃dp = s9⦄
+  ⦃dq = inst_decidable_or {p = s48} {q = s50} ⦃dp = inst_decidable_and {p = s7} {q = s47} ⦃dp = s10⦄ ⦃dq = s51⦄⦄
+  ⦃dq = inst_decidable_and {p = s8} {q = s49} ⦃dp = s11⦄ ⦃dq = inst_decidable_eq_bool a false⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s52} {q = s55} ⦃dp = inst_decidable_or {p = s6} {q = Orᵖ s57 s59} ⦃dp = s9⦄
+  ⦃dq = inst_decidable_or {p = s57} {q = s59} ⦃dp = inst_decidable_and {p = s7} {q = s56} ⦃dp = s10⦄ ⦃dq = s60⦄⦄
+  ⦃dq = inst_decidable_and {p = s8} {q = s58} ⦃dp = s11⦄ ⦃dq = inst_decidable_eq_bool a1 false⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s46} {q = s54} ⦃dp = inst_decidable_and {p = s47} {q = s36} ⦃dp = s51⦄ ⦃dq = s37⦄⦄
+  ⦃dq = inst_decidable_not {p = s53} ⦃dp = inst_decidable_and {p = s56} {q = s36} ⦃dp = s60⦄ ⦃dq = s37⦄⦄⦄⦄⦄⦄⦄⦄
+  ⦃dq = s38⦄) (s17 (Bool-beq (Bool-or (Bool-or (Bool-and s22 (Bool-and s22 (Bool-and s40 s41))) (Bool-and s22
+  (Bool-and s27 (Bool-and s40 s43)))) (Bool-or (Bool-and s27 (Bool-and s22 (Bool-and s42 s41))) (Bool-and s27 (Bool-and
+  s27 (Bool-and s42 s43))))) s38.decide)) in
+  let s45 : s1 = λ a. Existsᵖ {0} Bool (λ a1. Andᵖ (Readingᵖ rav_pappa a) (Andᵖ (Readingᵖ rav_pappa
+  a1) (Andᵖ (FirstTannaᵖ a Mixture-milk_short-con) (Notᵖ (FirstTannaᵖ a1 Mixture-milk_short-con))))) in
+  let s46 : Ω = Existsᵖ {0} Bool s45 in
+  let s47 : Ω = Eqᵖ {0} Mixture Mixture-milk_short-con Mixture-wine_full-con in
+  let s48 : Ω = Iffᵖ s46 s47 in
+  let s49 : ℕ = initial Mixture-milk_short-con in
+  let s50 : Ω = s12 s49 192 in
+  let s51 : Decidable s50 = Nat-dec_le 192 s49 in
+  let s52 : Decidable s47 = inst_decidable_eq_mixture Mixture-milk_short-con Mixture-wine_full-con in
+  let s53 : Bool = Nat-ble 192 s49 in
+  let s54 : Bool = Bool-and s20 s53 in
+  let s55 : Bool = Bool-not s54 in
+  let s56 : Bool = Bool-and s26 s53 in
+  let s57 : Bool = Bool-not s56 in
+  let s58 : El s48 = of_decide-eq_true s48 (inst_decidable_iff {p = s46} {q = s47} ⦃dp = Bool-inst_decidable_exists_of_decidable_pred
+  s45 ⦃i1 = λ a.
+  let s59 : Ω = Readingᵖ rav_pappa a in
+  let s60 : Ω = FirstTannaᵖ a Mixture-milk_short-con in
+  let s61 : Ω = Eqᵖ {0} Bool a true in
+  let s62 : Ω = Andᵖ s7 s61 in
+  let s63 : Ω = Eqᵖ {0} Bool a false in
+  let s64 : Ω = Andᵖ s8 s63 in
+  let s65 : Decidable s61 = inst_decidable_eq_bool a true in
+  Bool-inst_decidable_exists_of_decidable_pred (λ a1. Andᵖ s59 (Andᵖ (Readingᵖ rav_pappa a1) (Andᵖ s60
+  (Notᵖ (FirstTannaᵖ a1 Mixture-milk_short-con))))) ⦃i1 = λ a1.
+  let s66 : Ω = Readingᵖ rav_pappa a1 in
+  let s67 : Ω = FirstTannaᵖ a1 Mixture-milk_short-con in
+  let s68 : Ω = Notᵖ s67 in
+  let s69 : Ω = Andᵖ s60 s68 in
+  let s70 : Ω = Eqᵖ {0} Bool a1 true in
+  let s71 : Ω = Andᵖ s7 s70 in
+  let s72 : Ω = Eqᵖ {0} Bool a1 false in
+  let s73 : Ω = Andᵖ s8 s72 in
+  let s74 : Decidable s70 = inst_decidable_eq_bool a1 true in
+  inst_decidable_and {p = s59} {q = Andᵖ s66 s69} ⦃dp = inst_decidable_or {p = s6} {q = Orᵖ s62 s64} ⦃dp = s9⦄
+  ⦃dq = inst_decidable_or {p = s62} {q = s64} ⦃dp = inst_decidable_and {p = s7} {q = s61} ⦃dp = s10⦄ ⦃dq = s65⦄⦄
+  ⦃dq = inst_decidable_and {p = s8} {q = s63} ⦃dp = s11⦄ ⦃dq = inst_decidable_eq_bool a false⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s66} {q = s69} ⦃dp = inst_decidable_or {p = s6} {q = Orᵖ s71 s73} ⦃dp = s9⦄
+  ⦃dq = inst_decidable_or {p = s71} {q = s73} ⦃dp = inst_decidable_and {p = s7} {q = s70} ⦃dp = s10⦄ ⦃dq = s74⦄⦄
+  ⦃dq = inst_decidable_and {p = s8} {q = s72} ⦃dp = s11⦄ ⦃dq = inst_decidable_eq_bool a1 false⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s60} {q = s68} ⦃dp = inst_decidable_and {p = s61} {q = s50} ⦃dp = s65⦄ ⦃dq = s51⦄⦄
+  ⦃dq = inst_decidable_not {p = s67} ⦃dp = inst_decidable_and {p = s70} {q = s50} ⦃dp = s74⦄ ⦃dq = s51⦄⦄⦄⦄⦄⦄⦄⦄
+  ⦃dq = s52⦄) (s17 (Bool-beq (Bool-or (Bool-or (Bool-and s22 (Bool-and s22 (Bool-and s54 s55))) (Bool-and s22
+  (Bool-and s27 (Bool-and s54 s57)))) (Bool-or (Bool-and s27 (Bool-and s22 (Bool-and s56 s55))) (Bool-and s27 (Bool-and
+  s27 (Bool-and s56 s57))))) s52.decide)) in
+  Mixture-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Mixture} m t → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((a : Bool) ×
+  ∥◌∥₁ {0} ((b : Bool) × ((Reading rav_pappa a) × ((Reading rav_pappa b) × ((FirstTanna a m) × (FirstTanna
+  b m → ⊥))))))) (◌≡◌ {0} {A = Mixture} m Mixture-wine_full-con)} m (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (∥◌∥₁ {0} ((a : Bool) × ∥◌∥₁ {0} ((b : Bool) × ((Reading rav_pappa a) × ((Reading rav_pappa
+  b) × ((FirstTanna a (h i)) × (FirstTanna b (h i) → ⊥))))))) (◌≡◌ {0} {A = Mixture} (h i) Mixture-wine_full-con))
+  (λ x. ≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_short-con Mixture-wine_full-con (↔ᵖ_mp s3 s4 s30
+  (∃ᵖ_intro {0, 0} Bool s2 (λ a. ∥◌∥₁ {0} ((a1 : Bool) × ((Reading rav_pappa a) × ((Reading rav_pappa
+  a1) × ((FirstTanna a Mixture-wine_short-con) × (FirstTanna a1 Mixture-wine_short-con → ⊥)))))) (λ a x1.
+  let s59 : Ω = Readingᵖ rav_pappa a in
+  let s60 : Ω = FirstTannaᵖ a Mixture-wine_short-con in
+  ∃ᵖ_intro {0, 0} Bool (λ a1. Andᵖ s59 (Andᵖ (Readingᵖ rav_pappa a1) (Andᵖ s60 (Notᵖ (FirstTannaᵖ
+  a1 Mixture-wine_short-con))))) (λ a1. (Reading rav_pappa a) × ((Reading rav_pappa a1) × ((FirstTanna a Mixture-wine_short-con) ×
+  (FirstTanna a1 Mixture-wine_short-con → ⊥)))) (λ a1 x2.
+  let s61 : Ω = Readingᵖ rav_pappa a1 in
+  let s62 : Ω = FirstTannaᵖ a1 Mixture-wine_short-con in
+  let s63 : Ω = Notᵖ s62 in
+  let s64 : Ω = Andᵖ s60 s63 in
+  ∧ᵖ_intro s59 (Andᵖ s61 s64) x2.0.out (∧ᵖ_intro s61 s64 x2.1.0.out (∧ᵖ_intro s60 s63 x2.1.1.0.out
+  (¬ᵖ_intro s62 (λ x3. x2.1.1.1 (record { out = x3 })))))) x1) x)), λ x. ∃ᵖ_elim {0, 0} Bool s2 (λ a. ∥◌∥₁ {0}
+  ((a1 : Bool) × ((Reading rav_pappa a) × ((Reading rav_pappa a1) × ((FirstTanna a Mixture-wine_short-con) ×
+  (FirstTanna a1 Mixture-wine_short-con → ⊥)))))) (λ a x1.
+  let s59 : Ω = Readingᵖ rav_pappa a in
+  let s60 : Ω = FirstTannaᵖ a Mixture-wine_short-con in
+  ∃ᵖ_elim {0, 0} Bool (λ a1. Andᵖ s59 (Andᵖ (Readingᵖ rav_pappa a1) (Andᵖ s60 (Notᵖ (FirstTannaᵖ
+  a1 Mixture-wine_short-con))))) (λ a1. (Reading rav_pappa a) × ((Reading rav_pappa a1) × ((FirstTanna a Mixture-wine_short-con) ×
+  (FirstTanna a1 Mixture-wine_short-con → ⊥)))) (λ a1 x2.
+  let s61 : Ω = Readingᵖ rav_pappa a1 in
+  let s62 : Ω = FirstTannaᵖ a1 Mixture-wine_short-con in
+  let s63 : Ω = Notᵖ s62 in
+  let s64 : Ω = Andᵖ s60 s63 in
+  let s65 : Ω = Andᵖ s61 s64 in
+  let s66 = ∧ᵖ_right s59 s65 x2 in
+  let s67 = ∧ᵖ_right s61 s64 s66 in
+  (record { out = ∧ᵖ_left s59 s65 x2 }, (record { out = ∧ᵖ_left s61 s64 s66 }, (record { out = ∧ᵖ_left
+  s60 s63 s67 }, λ x3. ¬ᵖ_elim s62 (∧ᵖ_right s60 s63 s67) x3.out)))) x1) (↔ᵖ_mpr s3 s4 s30 (≡ᵖ_intro {0}
+  Mixture Mixture-wine_short-con Mixture-wine_full-con x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0}
+  ((a : Bool) × ∥◌∥₁ {0} ((b : Bool) × ((Reading rav_pappa a) × ((Reading rav_pappa b) × ((FirstTanna
+  a (h i)) × (FirstTanna b (h i) → ⊥))))))) (◌≡◌ {0} {A = Mixture} (h i) Mixture-wine_full-con)) (λ x. ≡ᵖ_elim {0}
+  Mixture Mixture-coded Mixture-wine_full-con Mixture-wine_full-con (↔ᵖ_mp s32 s33 s44 (∃ᵖ_intro {0, 0}
+  Bool s31 (λ a. ∥◌∥₁ {0} ((a1 : Bool) × ((Reading rav_pappa a) × ((Reading rav_pappa a1) × ((FirstTanna
+  a Mixture-wine_full-con) × (FirstTanna a1 Mixture-wine_full-con → ⊥)))))) (λ a x1.
+  let s59 : Ω = Readingᵖ rav_pappa a in
+  let s60 : Ω = FirstTannaᵖ a Mixture-wine_full-con in
+  ∃ᵖ_intro {0, 0} Bool (λ a1. Andᵖ s59 (Andᵖ (Readingᵖ rav_pappa a1) (Andᵖ s60 (Notᵖ (FirstTannaᵖ
+  a1 Mixture-wine_full-con))))) (λ a1. (Reading rav_pappa a) × ((Reading rav_pappa a1) × ((FirstTanna a Mixture-wine_full-con) ×
+  (FirstTanna a1 Mixture-wine_full-con → ⊥)))) (λ a1 x2.
+  let s61 : Ω = Readingᵖ rav_pappa a1 in
+  let s62 : Ω = FirstTannaᵖ a1 Mixture-wine_full-con in
+  let s63 : Ω = Notᵖ s62 in
+  let s64 : Ω = Andᵖ s60 s63 in
+  ∧ᵖ_intro s59 (Andᵖ s61 s64) x2.0.out (∧ᵖ_intro s61 s64 x2.1.0.out (∧ᵖ_intro s60 s63 x2.1.1.0.out
+  (¬ᵖ_intro s62 (λ x3. x2.1.1.1 (record { out = x3 })))))) x1) x)), λ x. ∃ᵖ_elim {0, 0} Bool s31 (λ a. ∥◌∥₁ {0}
+  ((a1 : Bool) × ((Reading rav_pappa a) × ((Reading rav_pappa a1) × ((FirstTanna a Mixture-wine_full-con) ×
+  (FirstTanna a1 Mixture-wine_full-con → ⊥)))))) (λ a x1.
+  let s59 : Ω = Readingᵖ rav_pappa a in
+  let s60 : Ω = FirstTannaᵖ a Mixture-wine_full-con in
+  ∃ᵖ_elim {0, 0} Bool (λ a1. Andᵖ s59 (Andᵖ (Readingᵖ rav_pappa a1) (Andᵖ s60 (Notᵖ (FirstTannaᵖ
+  a1 Mixture-wine_full-con))))) (λ a1. (Reading rav_pappa a) × ((Reading rav_pappa a1) × ((FirstTanna a Mixture-wine_full-con) ×
+  (FirstTanna a1 Mixture-wine_full-con → ⊥)))) (λ a1 x2.
+  let s61 : Ω = Readingᵖ rav_pappa a1 in
+  let s62 : Ω = FirstTannaᵖ a1 Mixture-wine_full-con in
+  let s63 : Ω = Notᵖ s62 in
+  let s64 : Ω = Andᵖ s60 s63 in
+  let s65 : Ω = Andᵖ s61 s64 in
+  let s66 = ∧ᵖ_right s59 s65 x2 in
+  let s67 = ∧ᵖ_right s61 s64 s66 in
+  (record { out = ∧ᵖ_left s59 s65 x2 }, (record { out = ∧ᵖ_left s61 s64 s66 }, (record { out = ∧ᵖ_left
+  s60 s63 s67 }, λ x3. ¬ᵖ_elim s62 (∧ᵖ_right s60 s63 s67) x3.out)))) x1) (↔ᵖ_mpr s32 s33 s44 (≡ᵖ_intro {0}
+  Mixture Mixture-wine_full-con Mixture-wine_full-con x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0}
+  ((a : Bool) × ∥◌∥₁ {0} ((b : Bool) × ((Reading rav_pappa a) × ((Reading rav_pappa b) × ((FirstTanna
+  a (h i)) × (FirstTanna b (h i) → ⊥))))))) (◌≡◌ {0} {A = Mixture} (h i) Mixture-wine_full-con)) (λ x. ≡ᵖ_elim {0}
+  Mixture Mixture-coded Mixture-milk_short-con Mixture-wine_full-con (↔ᵖ_mp s46 s47 s58 (∃ᵖ_intro {0, 0}
+  Bool s45 (λ a. ∥◌∥₁ {0} ((a1 : Bool) × ((Reading rav_pappa a) × ((Reading rav_pappa a1) × ((FirstTanna
+  a Mixture-milk_short-con) × (FirstTanna a1 Mixture-milk_short-con → ⊥)))))) (λ a x1.
+  let s59 : Ω = Readingᵖ rav_pappa a in
+  let s60 : Ω = FirstTannaᵖ a Mixture-milk_short-con in
+  ∃ᵖ_intro {0, 0} Bool (λ a1. Andᵖ s59 (Andᵖ (Readingᵖ rav_pappa a1) (Andᵖ s60 (Notᵖ (FirstTannaᵖ
+  a1 Mixture-milk_short-con))))) (λ a1. (Reading rav_pappa a) × ((Reading rav_pappa a1) × ((FirstTanna a Mixture-milk_short-con) ×
+  (FirstTanna a1 Mixture-milk_short-con → ⊥)))) (λ a1 x2.
+  let s61 : Ω = Readingᵖ rav_pappa a1 in
+  let s62 : Ω = FirstTannaᵖ a1 Mixture-milk_short-con in
+  let s63 : Ω = Notᵖ s62 in
+  let s64 : Ω = Andᵖ s60 s63 in
+  ∧ᵖ_intro s59 (Andᵖ s61 s64) x2.0.out (∧ᵖ_intro s61 s64 x2.1.0.out (∧ᵖ_intro s60 s63 x2.1.1.0.out
+  (¬ᵖ_intro s62 (λ x3. x2.1.1.1 (record { out = x3 })))))) x1) x)), λ x. ∃ᵖ_elim {0, 0} Bool s45 (λ a. ∥◌∥₁ {0}
+  ((a1 : Bool) × ((Reading rav_pappa a) × ((Reading rav_pappa a1) × ((FirstTanna a Mixture-milk_short-con) ×
+  (FirstTanna a1 Mixture-milk_short-con → ⊥)))))) (λ a x1.
+  let s59 : Ω = Readingᵖ rav_pappa a in
+  let s60 : Ω = FirstTannaᵖ a Mixture-milk_short-con in
+  ∃ᵖ_elim {0, 0} Bool (λ a1. Andᵖ s59 (Andᵖ (Readingᵖ rav_pappa a1) (Andᵖ s60 (Notᵖ (FirstTannaᵖ
+  a1 Mixture-milk_short-con))))) (λ a1. (Reading rav_pappa a) × ((Reading rav_pappa a1) × ((FirstTanna a Mixture-milk_short-con) ×
+  (FirstTanna a1 Mixture-milk_short-con → ⊥)))) (λ a1 x2.
+  let s61 : Ω = Readingᵖ rav_pappa a1 in
+  let s62 : Ω = FirstTannaᵖ a1 Mixture-milk_short-con in
+  let s63 : Ω = Notᵖ s62 in
+  let s64 : Ω = Andᵖ s60 s63 in
+  let s65 : Ω = Andᵖ s61 s64 in
+  let s66 = ∧ᵖ_right s59 s65 x2 in
+  let s67 = ∧ᵖ_right s61 s64 s66 in
+  (record { out = ∧ᵖ_left s59 s65 x2 }, (record { out = ∧ᵖ_left s61 s64 s66 }, (record { out = ∧ᵖ_left
+  s60 s63 s67 }, λ x3. ¬ᵖ_elim s62 (∧ᵖ_right s60 s63 s67) x3.out)))) x1) (↔ᵖ_mpr s46 s47 s58 (≡ᵖ_intro {0}
+  Mixture Mixture-milk_short-con Mixture-wine_full-con x)))) (λ _. m)
+
+abbrev pub Appearanceᵖ : (teacher : Person) (m : Mixture) → Ω
+Appearanceᵖ teacher m = Andᵖ (Eqᵖ {0} Person teacher rabbi_yohanan_b_nuri) (Andᵖ (◌≥ᵖ◌ {0} {α = ℕ}
+  ⦃i = inst_le_nat⦄ (Nat-add (initial m) 1) 192) (Eqᵖ {0} Mixture m Mixture-milk_short-con))
+
+pub record Appearance (teacher : Person) (m : Mixture) : Type 0 where
+  pub out : El (Appearanceᵖ teacher m)
+
+pub quantity_only : (short : Bool) (m : Mixture) → ◌↔◌ {0, 0} ((FirstTanna short m) × (Appearance rabbi_yohanan_b_nuri
+    m → ⊥)) ((◌≡◌ {0} {A = Bool} short true) × ◌≡◌ {0} {A = Mixture} m Mixture-wine_full-con)
+quantity_only short m =
+  let s1 = Appearance rabbi_yohanan_b_nuri m → ⊥ in
+  let s2 = ◌≡◌ {0} {A = Mixture} m Mixture-wine_full-con in
+  let s3 = ◌≡◌ {0} {A = Bool} false true in
+  let s4 : Ω = Eqᵖ {0} Bool false true in
+  let s5 : Ω = Eqᵖ {0} Mixture Mixture-wine_short-con Mixture-wine_full-con in
+  let s6 : Ω = FirstTannaᵖ false Mixture-wine_short-con in
+  let s7 : Ω = Appearanceᵖ rabbi_yohanan_b_nuri Mixture-wine_short-con in
+  let s8 : Ω = Notᵖ s7 in
+  let s9 : Ω = Andᵖ s6 s8 in
+  let s10 : Ω = Andᵖ s4 s5 in
+  let s11 : Ω = Iffᵖ s9 s10 in
+  let s12 = ◌≥ᵖ◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  let s13 : ℕ = initial Mixture-wine_short-con in
+  let s14 : Ω = s12 s13 192 in
+  let s15 : Decidable s4 = inst_decidable_eq_bool false true in
+  let s16 : Decidable s14 = Nat-dec_le 192 s13 in
+  let s17 : Ω = Eqᵖ {0} Person rabbi_yohanan_b_nuri rabbi_yohanan_b_nuri in
+  let s18 : ℕ = Nat-add s13 1 in
+  let s19 : Ω = s12 s18 192 in
+  let s20 : Ω = Eqᵖ {0} Mixture Mixture-wine_short-con Mixture-milk_short-con in
+  let s21 : Decidable s17 = inst_decidable_eq_person rabbi_yohanan_b_nuri rabbi_yohanan_b_nuri in
+  let s22 : Decidable s8 = inst_decidable_not {p = s7} ⦃dp = inst_decidable_and {p = s17} {q = Andᵖ s19 s20}
+  ⦃dp = s21⦄ ⦃dq = inst_decidable_and {p = s19} {q = s20} ⦃dp = Nat-dec_le 192 s18⦄ ⦃dq = inst_decidable_eq_mixture
+  Mixture-wine_short-con Mixture-milk_short-con⦄⦄⦄ in
+  let s23 : Decidable s5 = inst_decidable_eq_mixture Mixture-wine_short-con Mixture-wine_full-con in
+  let s24 : El s11 = of_decide-eq_true s11 (inst_decidable_iff {p = s9} {q = s10} ⦃dp = inst_decidable_and {p = s6}
+  {q = s8} ⦃dp = inst_decidable_and {p = s4} {q = s14} ⦃dp = s15⦄ ⦃dq = s16⦄⦄ ⦃dq = s22⦄⦄ ⦃dq = inst_decidable_and
+  {p = s4} {q = s5} ⦃dp = s15⦄ ⦃dq = s23⦄⦄) (λ _. true) in
+  let s25 : Ω = Eqᵖ {0} Mixture Mixture-wine_full-con Mixture-wine_full-con in
+  let s26 : Ω = FirstTannaᵖ false Mixture-wine_full-con in
+  let s27 : Ω = Appearanceᵖ rabbi_yohanan_b_nuri Mixture-wine_full-con in
+  let s28 : Ω = Notᵖ s27 in
+  let s29 : Ω = Andᵖ s26 s28 in
+  let s30 : Ω = Andᵖ s4 s25 in
+  let s31 : Ω = Iffᵖ s29 s30 in
+  let s32 : ℕ = initial Mixture-wine_full-con in
+  let s33 : Ω = s12 s32 192 in
+  let s34 : Decidable s33 = Nat-dec_le 192 s32 in
+  let s35 : ℕ = Nat-add s32 1 in
+  let s36 : Ω = s12 s35 192 in
+  let s37 : Ω = Eqᵖ {0} Mixture Mixture-wine_full-con Mixture-milk_short-con in
+  let s38 : Decidable s37 = inst_decidable_eq_mixture Mixture-wine_full-con Mixture-milk_short-con in
+  let s39 : Decidable s28 = inst_decidable_not {p = s27} ⦃dp = inst_decidable_and {p = s17} {q = Andᵖ s36 s37}
+  ⦃dp = s21⦄ ⦃dq = inst_decidable_and {p = s36} {q = s37} ⦃dp = Nat-dec_le 192 s35⦄ ⦃dq = s38⦄⦄⦄ in
+  let s40 : Decidable s25 = inst_decidable_eq_mixture Mixture-wine_full-con Mixture-wine_full-con in
+  let s41 : El s31 = of_decide-eq_true s31 (inst_decidable_iff {p = s29} {q = s30} ⦃dp = inst_decidable_and {p = s26}
+  {q = s28} ⦃dp = inst_decidable_and {p = s4} {q = s33} ⦃dp = s15⦄ ⦃dq = s34⦄⦄ ⦃dq = s39⦄⦄ ⦃dq = inst_decidable_and
+  {p = s4} {q = s25} ⦃dp = s15⦄ ⦃dq = s40⦄⦄) (λ _. true) in
+  let s42 : Ω = Eqᵖ {0} Mixture Mixture-milk_short-con Mixture-wine_full-con in
+  let s43 : Ω = FirstTannaᵖ false Mixture-milk_short-con in
+  let s44 : Ω = Appearanceᵖ rabbi_yohanan_b_nuri Mixture-milk_short-con in
+  let s45 : Ω = Notᵖ s44 in
+  let s46 : Ω = Andᵖ s43 s45 in
+  let s47 : Ω = Andᵖ s4 s42 in
+  let s48 : Ω = Iffᵖ s46 s47 in
+  let s49 : ℕ = initial Mixture-milk_short-con in
+  let s50 : Ω = s12 s49 192 in
+  let s51 : Decidable s50 = Nat-dec_le 192 s49 in
+  let s52 : ℕ = Nat-add s49 1 in
+  let s53 : Ω = s12 s52 192 in
+  let s54 : Ω = Eqᵖ {0} Mixture Mixture-milk_short-con Mixture-milk_short-con in
+  let s55 : Decidable s45 = inst_decidable_not {p = s44} ⦃dp = inst_decidable_and {p = s17} {q = Andᵖ s53 s54}
+  ⦃dp = s21⦄ ⦃dq = inst_decidable_and {p = s53} {q = s54} ⦃dp = Nat-dec_le 192 s52⦄ ⦃dq = inst_decidable_eq_mixture
+  Mixture-milk_short-con Mixture-milk_short-con⦄⦄⦄ in
+  let s56 : Decidable s42 = inst_decidable_eq_mixture Mixture-milk_short-con Mixture-wine_full-con in
+  let s57 : El s48 = of_decide-eq_true s48 (inst_decidable_iff {p = s46} {q = s47} ⦃dp = inst_decidable_and {p = s43}
+  {q = s45} ⦃dp = inst_decidable_and {p = s4} {q = s50} ⦃dp = s15⦄ ⦃dq = s51⦄⦄ ⦃dq = s55⦄⦄ ⦃dq = inst_decidable_and
+  {p = s4} {q = s42} ⦃dp = s15⦄ ⦃dq = s56⦄⦄) (λ _. true) in
+  let s58 = ◌≡◌ {0} {A = Bool} true true in
+  let s59 : Ω = Eqᵖ {0} Bool true true in
+  let s60 : Ω = FirstTannaᵖ true Mixture-wine_short-con in
+  let s61 : Ω = Andᵖ s60 s8 in
+  let s62 : Ω = Andᵖ s59 s5 in
+  let s63 : Ω = Iffᵖ s61 s62 in
+  let s64 : Decidable s59 = inst_decidable_eq_bool true true in
+  let s65 : El s63 = of_decide-eq_true s63 (inst_decidable_iff {p = s61} {q = s62} ⦃dp = inst_decidable_and {p = s60}
+  {q = s8} ⦃dp = inst_decidable_and {p = s59} {q = s14} ⦃dp = s64⦄ ⦃dq = s16⦄⦄ ⦃dq = s22⦄⦄ ⦃dq = inst_decidable_and
+  {p = s59} {q = s5} ⦃dp = s64⦄ ⦃dq = s23⦄⦄) (λ _. true) in
+  let s66 : Ω = FirstTannaᵖ true Mixture-wine_full-con in
+  let s67 : Ω = Andᵖ s66 s28 in
+  let s68 : Ω = Andᵖ s59 s25 in
+  let s69 : Ω = Iffᵖ s67 s68 in
+  let s70 : El s69 = of_decide-eq_true s69 (inst_decidable_iff {p = s67} {q = s68} ⦃dp = inst_decidable_and {p = s66}
+  {q = s28} ⦃dp = inst_decidable_and {p = s59} {q = s33} ⦃dp = s64⦄ ⦃dq = s34⦄⦄ ⦃dq = s39⦄⦄ ⦃dq = inst_decidable_and
+  {p = s59} {q = s25} ⦃dp = s64⦄ ⦃dq = s40⦄⦄) (Eq-refl {0} {α = Bool} (Bool-beq (Bool-and (Bool-and (Bool-beq
+  true true) (Nat-ble 192 s32)) (Bool-not (Bool-and s21.decide (Bool-and (Nat-ble 192 s35) s38.decide)))) (Bool-and
+  (Bool-beq true true) s40.decide))) in
+  let s71 : Ω = FirstTannaᵖ true Mixture-milk_short-con in
+  let s72 : Ω = Andᵖ s71 s45 in
+  let s73 : Ω = Andᵖ s59 s42 in
+  let s74 : Ω = Iffᵖ s72 s73 in
+  let s75 : El s74 = of_decide-eq_true s74 (inst_decidable_iff {p = s72} {q = s73} ⦃dp = inst_decidable_and {p = s71}
+  {q = s45} ⦃dp = inst_decidable_and {p = s59} {q = s50} ⦃dp = s64⦄ ⦃dq = s51⦄⦄ ⦃dq = s55⦄⦄ ⦃dq = inst_decidable_and
+  {p = s59} {q = s42} ⦃dp = s64⦄ ⦃dq = s56⦄⦄) (λ _. true) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} short t → ◌↔◌ {0, 0} ((FirstTanna short m) ×
+  s1) ((◌≡◌ {0} {A = Bool} short true) × s2)} short (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((FirstTanna (h i)
+  m) × s1) ((◌≡◌ {0} {A = Bool} (h i) true) × s2)) (Mixture-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Mixture}
+  m t → ◌↔◌ {0, 0} ((FirstTanna false m) × s1) (s3 × s2)} m (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((FirstTanna
+  false (h1 i)) × (Appearance rabbi_yohanan_b_nuri (h1 i) → ⊥)) (s3 × ◌≡◌ {0} {A = Mixture} (h1 i) Mixture-wine_full-con))
+  (λ x.
+  let s76 = ↔ᵖ_mp s9 s10 s24 (∧ᵖ_intro s6 s8 x.0.out (¬ᵖ_intro s7 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s4 s5 s76), ≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_short-con
+  Mixture-wine_full-con (∧ᵖ_right s4 s5 s76)), λ x.
+  let s76 = ↔ᵖ_mpr s9 s10 s24 (∧ᵖ_intro s4 s5 (≡ᵖ_intro {0} Bool false true x.0) (≡ᵖ_intro {0} Mixture
+  Mixture-wine_short-con Mixture-wine_full-con x.1)) in
+  (record { out = ∧ᵖ_left s6 s8 s76 }, λ x1. ¬ᵖ_elim s7 (∧ᵖ_right s6 s8 s76) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((FirstTanna false (h1 i)) × (Appearance rabbi_yohanan_b_nuri (h1 i) → ⊥)) (s3 × ◌≡◌ {0} {A = Mixture}
+  (h1 i) Mixture-wine_full-con)) (λ x.
+  let s76 = ↔ᵖ_mp s29 s30 s41 (∧ᵖ_intro s26 s28 x.0.out (¬ᵖ_intro s27 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s4 s25 s76), ≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_full-con
+  Mixture-wine_full-con (∧ᵖ_right s4 s25 s76)), λ x.
+  let s76 = ↔ᵖ_mpr s29 s30 s41 (∧ᵖ_intro s4 s25 (≡ᵖ_intro {0} Bool false true x.0) (≡ᵖ_intro {0}
+  Mixture Mixture-wine_full-con Mixture-wine_full-con x.1)) in
+  (record { out = ∧ᵖ_left s26 s28 s76 }, λ x1. ¬ᵖ_elim s27 (∧ᵖ_right s26 s28 s76) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((FirstTanna false (h1 i)) × (Appearance rabbi_yohanan_b_nuri (h1 i) → ⊥)) (s3 × ◌≡◌ {0} {A = Mixture}
+  (h1 i) Mixture-wine_full-con)) (λ x.
+  let s76 = ↔ᵖ_mp s46 s47 s57 (∧ᵖ_intro s43 s45 x.0.out (¬ᵖ_intro s44 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s4 s42 s76), ≡ᵖ_elim {0} Mixture Mixture-coded Mixture-milk_short-con
+  Mixture-wine_full-con (∧ᵖ_right s4 s42 s76)), λ x.
+  let s76 = ↔ᵖ_mpr s46 s47 s57 (∧ᵖ_intro s4 s42 (≡ᵖ_intro {0} Bool false true x.0) (≡ᵖ_intro {0}
+  Mixture Mixture-milk_short-con Mixture-wine_full-con x.1)) in
+  (record { out = ∧ᵖ_left s43 s45 s76 }, λ x1. ¬ᵖ_elim s44 (∧ᵖ_right s43 s45 s76) x1.out))) (λ _. m)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((FirstTanna (h i) m) × s1) ((◌≡◌ {0} {A = Bool} (h i) true) × s2))
+  (Mixture-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Mixture} m t → ◌↔◌ {0, 0} ((FirstTanna true m) ×
+  s1) (s58 × s2)} m (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((FirstTanna true (h1 i)) × (Appearance rabbi_yohanan_b_nuri
+  (h1 i) → ⊥)) (s58 × ◌≡◌ {0} {A = Mixture} (h1 i) Mixture-wine_full-con)) (λ x.
+  let s76 = ↔ᵖ_mp s61 s62 s65 (∧ᵖ_intro s60 s8 x.0.out (¬ᵖ_intro s7 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s59 s5 s76), ≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_short-con
+  Mixture-wine_full-con (∧ᵖ_right s59 s5 s76)), λ x.
+  let s76 = ↔ᵖ_mpr s61 s62 s65 (∧ᵖ_intro s59 s5 (≡ᵖ_intro {0} Bool true true x.0) (≡ᵖ_intro {0}
+  Mixture Mixture-wine_short-con Mixture-wine_full-con x.1)) in
+  (record { out = ∧ᵖ_left s60 s8 s76 }, λ x1. ¬ᵖ_elim s7 (∧ᵖ_right s60 s8 s76) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((FirstTanna true (h1 i)) × (Appearance rabbi_yohanan_b_nuri (h1 i) → ⊥)) (s58 × ◌≡◌ {0} {A = Mixture}
+  (h1 i) Mixture-wine_full-con)) (λ x.
+  let s76 = ↔ᵖ_mp s67 s68 s70 (∧ᵖ_intro s66 s28 x.0.out (¬ᵖ_intro s27 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s59 s25 s76), ≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_full-con
+  Mixture-wine_full-con (∧ᵖ_right s59 s25 s76)), λ x.
+  let s76 = ↔ᵖ_mpr s67 s68 s70 (∧ᵖ_intro s59 s25 (≡ᵖ_intro {0} Bool true true x.0) (≡ᵖ_intro {0}
+  Mixture Mixture-wine_full-con Mixture-wine_full-con x.1)) in
+  (record { out = ∧ᵖ_left s66 s28 s76 }, λ x1. ¬ᵖ_elim s27 (∧ᵖ_right s66 s28 s76) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((FirstTanna true (h1 i)) × (Appearance rabbi_yohanan_b_nuri (h1 i) → ⊥)) (s58 × ◌≡◌ {0} {A = Mixture}
+  (h1 i) Mixture-wine_full-con)) (λ x.
+  let s76 = ↔ᵖ_mp s72 s73 s75 (∧ᵖ_intro s71 s45 x.0.out (¬ᵖ_intro s44 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s59 s42 s76), ≡ᵖ_elim {0} Mixture Mixture-coded Mixture-milk_short-con
+  Mixture-wine_full-con (∧ᵖ_right s59 s42 s76)), λ x.
+  let s76 = ↔ᵖ_mpr s72 s73 s75 (∧ᵖ_intro s59 s42 (≡ᵖ_intro {0} Bool true true x.0) (≡ᵖ_intro {0}
+  Mixture Mixture-milk_short-con Mixture-wine_full-con x.1)) in
+  (record { out = ∧ᵖ_left s71 s45 s76 }, λ x1. ¬ᵖ_elim s44 (∧ᵖ_right s71 s45 s76) x1.out))) (λ _. m)))
+  (λ _. short)
+
+pub conflicting_reports : (r c : Bool) (hr : Talmud-ImmersionColors-Report Talmud-Catalog-rav r) (hc : Talmud-ImmersionColors-Report
+    rabbi_chiyya c) → (◌≡◌ {0} {A = Bool} r c → ⊥) × ((◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} r
+    true) (Appearance rabbi_yohanan_b_nuri Mixture-wine_full-con)) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+    c true) (FirstTanna true Mixture-wine_full-con))
+conflicting_reports r c hr hc =
+  let s1 = Talmud-ImmersionColors-Report rabbi_chiyya c in
+  let s2 = Appearance rabbi_yohanan_b_nuri Mixture-wine_full-con in
+  let s3 = FirstTanna true Mixture-wine_full-con in
+  let s4 = ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} c true) s3 in
+  let s5 = Talmud-ImmersionColors-Report Talmud-Catalog-rav false in
+  let s6 = ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} false true) s2 in
+  let s7 : Ω = Eqᵖ {0} Bool false false in
+  let s8 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s9 : Ω = s8 false false in
+  let s10 : Ω = Eqᵖ {0} Bool false true in
+  let s11 : Ω = Appearanceᵖ rabbi_yohanan_b_nuri Mixture-wine_full-con in
+  let s12 : Ω = Iffᵖ s10 s11 in
+  let s13 : Ω = FirstTannaᵖ true Mixture-wine_full-con in
+  let s14 : Ω = Iffᵖ s10 s13 in
+  let s15 : Ω = Andᵖ s12 s14 in
+  let s16 : Ω = Talmud-ImmersionColors-Reportᵖ rabbi_chiyya false in
+  let s17 = El s16 in
+  let s18 = s17 → Ω in
+  let s19 : s18 = λ _. Andᵖ s9 s15 in
+  let s20 : Ω = Talmud-ImmersionColors-Reportᵖ Talmud-Catalog-rav false in
+  let s21 = El s20 in
+  let s22 = s21 → Ω in
+  let s23 : s22 = λ _. Allᵖ {0} s17 s19 in
+  let s24 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav in
+  let s25 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav rabbi_chiyya in
+  let s26 : Decidable s24 = inst_decidable_eq_person Talmud-Catalog-rav Talmud-Catalog-rav in
+  let s27 : Decidable s7 = inst_decidable_eq_bool false false in
+  let s28 : Decidable s25 = inst_decidable_eq_person Talmud-Catalog-rav rabbi_chiyya in
+  let s29 : Decidable s10 = inst_decidable_eq_bool false true in
+  let s30 : Decidable s20 = inst_decidable_or {p = Andᵖ s24 s7} {q = Andᵖ s25 s10} ⦃dp = inst_decidable_and
+  {p = s24} {q = s7} ⦃dp = s26⦄ ⦃dq = s27⦄⦄ ⦃dq = inst_decidable_and {p = s25} {q = s10} ⦃dp = s28⦄
+  ⦃dq = s29⦄⦄ in
+  let s31 : Ω = Eqᵖ {0} Person rabbi_chiyya Talmud-Catalog-rav in
+  let s32 : Ω = Eqᵖ {0} Person rabbi_chiyya rabbi_chiyya in
+  let s33 : Decidable s31 = inst_decidable_eq_person rabbi_chiyya Talmud-Catalog-rav in
+  let s34 : Decidable s32 = inst_decidable_eq_person rabbi_chiyya rabbi_chiyya in
+  let s35 : Decidable s16 = inst_decidable_or {p = Andᵖ s31 s7} {q = Andᵖ s32 s10} ⦃dp = inst_decidable_and
+  {p = s31} {q = s7} ⦃dp = s33⦄ ⦃dq = s27⦄⦄ ⦃dq = inst_decidable_and {p = s32} {q = s10} ⦃dp = s34⦄
+  ⦃dq = s29⦄⦄ in
+  let s36 : Ω = Eqᵖ {0} Person rabbi_yohanan_b_nuri rabbi_yohanan_b_nuri in
+  let s37 = ◌≥ᵖ◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  let s38 : ℕ = initial Mixture-wine_full-con in
+  let s39 : ℕ = Nat-add s38 1 in
+  let s40 : Ω = s37 s39 192 in
+  let s41 : Ω = Eqᵖ {0} Mixture Mixture-wine_full-con Mixture-milk_short-con in
+  let s42 : Decidable s36 = inst_decidable_eq_person rabbi_yohanan_b_nuri rabbi_yohanan_b_nuri in
+  let s43 : Decidable s41 = inst_decidable_eq_mixture Mixture-wine_full-con Mixture-milk_short-con in
+  let s44 : Decidable s11 = inst_decidable_and {p = s36} {q = Andᵖ s40 s41} ⦃dp = s42⦄ ⦃dq = inst_decidable_and
+  {p = s40} {q = s41} ⦃dp = Nat-dec_le 192 s39⦄ ⦃dq = s43⦄⦄ in
+  let s45 : Decidable s12 = inst_decidable_iff {p = s10} {q = s11} ⦃dp = s29⦄ ⦃dq = s44⦄ in
+  let s46 : Ω = Eqᵖ {0} Bool true true in
+  let s47 : Decidable s46 = inst_decidable_eq_bool true true in
+  let s48 : Decidable s13 = inst_decidable_and {p = s46} {q = s37 s38 192} ⦃dp = s47⦄ ⦃dq = Nat-dec_le 192
+  s38⦄ in
+  let s49 : Decidable s14 = inst_decidable_iff {p = s10} {q = s13} ⦃dp = s29⦄ ⦃dq = s48⦄ in
+  let s50 = Eq-refl {0} {α = Bool} in
+  let s51 : Bool = Bool-beq false true in
+  let s52 : Bool = Bool-and s42.decide (Bool-and (Nat-ble 192 s39) s43.decide) in
+  let s53 : Bool = Bool-beq s51 s52 in
+  let s54 : Bool = Bool-beq true true in
+  let s55 : Bool = Bool-and s54 (Nat-ble 192 s38) in
+  let s56 : Bool = Bool-beq s51 s55 in
+  let s57 : Ω = s8 false true in
+  let s58 : Ω = Iffᵖ s46 s13 in
+  let s59 : Ω = Andᵖ s12 s58 in
+  let s60 : Ω = Talmud-ImmersionColors-Reportᵖ rabbi_chiyya true in
+  let s61 = El s60 in
+  let s62 = s61 → Ω in
+  let s63 : s62 = λ _. Andᵖ s57 s59 in
+  let s64 : s22 = λ _. Allᵖ {0} s61 s63 in
+  let s65 : Ω = Eqᵖ {0} Bool true false in
+  let s66 : Decidable s65 = inst_decidable_eq_bool true false in
+  let s67 : Decidable s60 = inst_decidable_or {p = Andᵖ s31 s65} {q = Andᵖ s32 s46} ⦃dp = inst_decidable_and
+  {p = s31} {q = s65} ⦃dp = s33⦄ ⦃dq = s66⦄⦄ ⦃dq = inst_decidable_and {p = s32} {q = s46} ⦃dp = s34⦄
+  ⦃dq = s47⦄⦄ in
+  let s68 : Decidable s58 = inst_decidable_iff {p = s46} {q = s13} ⦃dp = s47⦄ ⦃dq = s48⦄ in
+  let s69 : Bool = Bool-beq s54 s55 in
+  let s70 = Talmud-ImmersionColors-Report Talmud-Catalog-rav true in
+  let s71 = ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} true true) s2 in
+  let s72 : Ω = s8 true false in
+  let s73 : Ω = Iffᵖ s46 s11 in
+  let s74 : Ω = Andᵖ s73 s14 in
+  let s75 : s18 = λ _. Andᵖ s72 s74 in
+  let s76 : Ω = Talmud-ImmersionColors-Reportᵖ Talmud-Catalog-rav true in
+  let s77 = El s76 in
+  let s78 = s77 → Ω in
+  let s79 : s78 = λ _. Allᵖ {0} s17 s75 in
+  let s80 : Decidable s76 = inst_decidable_or {p = Andᵖ s24 s65} {q = Andᵖ s25 s46} ⦃dp = inst_decidable_and
+  {p = s24} {q = s65} ⦃dp = s26⦄ ⦃dq = s66⦄⦄ ⦃dq = inst_decidable_and {p = s25} {q = s46} ⦃dp = s28⦄
+  ⦃dq = s47⦄⦄ in
+  let s81 : Decidable s73 = inst_decidable_iff {p = s46} {q = s11} ⦃dp = s47⦄ ⦃dq = s44⦄ in
+  let s82 : Bool = Bool-beq s54 s52 in
+  let s83 : Ω = s8 true true in
+  let s84 : Ω = Andᵖ s73 s58 in
+  let s85 : s62 = λ _. Andᵖ s83 s84 in
+  let s86 : s78 = λ _. Allᵖ {0} s61 s85 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} r t → Talmud-ImmersionColors-Report Talmud-Catalog-rav
+  r → s1 → (◌≡◌ {0} {A = Bool} r c → ⊥) × ((◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} r true) s2) ×
+  s4)} r (λ h. coe 1 0 (i. Talmud-ImmersionColors-Report Talmud-Catalog-rav (h i) → s1 → (◌≡◌ {0} {A = Bool}
+  (h i) c → ⊥) × ((◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (h i) true) s2) × s4)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} c t → s5 → s1 → (◌≡◌ {0} {A = Bool} false c → ⊥) × (s6 × s4)} c (λ h1. coe 1 0 (i. s5 →
+  Talmud-ImmersionColors-Report rabbi_chiyya (h1 i) → (◌≡◌ {0} {A = Bool} false (h1 i) → ⊥) × (s6 ×
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (h1 i) true) s3)) (λ hr1 hc1.
+  let s87 = ∀ᵖ_elim {0} s17 s19 (∀ᵖ_elim {0} s21 s23 (of_decide-eq_true (Allᵖ {0} s21 s23) (forall_prop_decidable
+  {p = s20} s23 ⦃hp = s30⦄ ⦃hP = λ _. forall_prop_decidable {p = s16} s19 ⦃hp = s35⦄ ⦃hP = λ _. inst_decidable_and
+  {p = s9} {q = s15} ⦃dp = inst_decidable_not {p = s7} ⦃dp = s27⦄⦄ ⦃dq = inst_decidable_and {p = s12}
+  {q = s14} ⦃dp = s45⦄ ⦃dq = s49⦄⦄⦄⦄) (s50 (dite' {0} {α = Bool} s20 ⦃h = s30⦄ (λ _. dite' {0}
+  {α = Bool} s16 ⦃h = s35⦄ (λ _. Bool-and (Bool-not (Bool-beq false false)) (Bool-and s53 s56)) (λ _. true))
+  (λ _. true)))) hr1.out) hc1.out in
+  let s88 = ∧ᵖ_right s9 s15 s87 in
+  let s89 = ∧ᵖ_left s12 s14 s88 in
+  let s90 = ∧ᵖ_right s12 s14 s88 in
+  (λ x. ¬ᵖ_elim s7 (∧ᵖ_left s9 s15 s87) (≡ᵖ_intro {0} Bool false false x), ((λ x. record { out = ↔ᵖ_mp
+  s10 s11 s89 (≡ᵖ_intro {0} Bool false true x) }, λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mpr
+  s10 s11 s89 x.out)), (λ x. record { out = ↔ᵖ_mp s10 s13 s90 (≡ᵖ_intro {0} Bool false true x) }, λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded false true (↔ᵖ_mpr s10 s13 s90 x.out)))))) (λ h1. coe 1 0 (i. s5 → Talmud-ImmersionColors-Report
+  rabbi_chiyya (h1 i) → (◌≡◌ {0} {A = Bool} false (h1 i) → ⊥) × (s6 × ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (h1 i) true) s3)) (λ hr1 hc1.
+  let s87 = ∀ᵖ_elim {0} s61 s63 (∀ᵖ_elim {0} s21 s64 (of_decide-eq_true (Allᵖ {0} s21 s64) (forall_prop_decidable
+  {p = s20} s64 ⦃hp = s30⦄ ⦃hP = λ _. forall_prop_decidable {p = s60} s63 ⦃hp = s67⦄ ⦃hP = λ _. inst_decidable_and
+  {p = s57} {q = s59} ⦃dp = inst_decidable_not {p = s10} ⦃dp = s29⦄⦄ ⦃dq = inst_decidable_and {p = s12}
+  {q = s58} ⦃dp = s45⦄ ⦃dq = s68⦄⦄⦄⦄) (s50 (dite' {0} {α = Bool} s20 ⦃h = s30⦄ (λ _. dite' {0}
+  {α = Bool} s60 ⦃h = s67⦄ (λ _. Bool-and (Bool-not s51) (Bool-and s53 s69)) (λ _. true)) (λ _. true))))
+  hr1.out) hc1.out in
+  let s88 = ∧ᵖ_right s57 s59 s87 in
+  let s89 = ∧ᵖ_left s12 s58 s88 in
+  let s90 = ∧ᵖ_right s12 s58 s88 in
+  (λ x. ¬ᵖ_elim s10 (∧ᵖ_left s57 s59 s87) (≡ᵖ_intro {0} Bool false true x), ((λ x. record { out = ↔ᵖ_mp
+  s10 s11 s89 (≡ᵖ_intro {0} Bool false true x) }, λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mpr
+  s10 s11 s89 x.out)), (λ x. record { out = ↔ᵖ_mp s46 s13 s90 (≡ᵖ_intro {0} Bool true true x) }, λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded true true (↔ᵖ_mpr s46 s13 s90 x.out)))))) (λ _. c))) (λ h. coe 1 0 (i. Talmud-ImmersionColors-Report
+  Talmud-Catalog-rav (h i) → s1 → (◌≡◌ {0} {A = Bool} (h i) c → ⊥) × ((◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (h i) true) s2) × s4)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} c t → s70 →
+  s1 → (◌≡◌ {0} {A = Bool} true c → ⊥) × (s71 × s4)} c (λ h1. coe 1 0 (i. s70 → Talmud-ImmersionColors-Report
+  rabbi_chiyya (h1 i) → (◌≡◌ {0} {A = Bool} true (h1 i) → ⊥) × (s71 × ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (h1 i) true) s3)) (λ hr1 hc1.
+  let s87 = ∀ᵖ_elim {0} s17 s75 (∀ᵖ_elim {0} s77 s79 (of_decide-eq_true (Allᵖ {0} s77 s79) (forall_prop_decidable
+  {p = s76} s79 ⦃hp = s80⦄ ⦃hP = λ _. forall_prop_decidable {p = s16} s75 ⦃hp = s35⦄ ⦃hP = λ _. inst_decidable_and
+  {p = s72} {q = s74} ⦃dp = inst_decidable_not {p = s65} ⦃dp = s66⦄⦄ ⦃dq = inst_decidable_and {p = s73}
+  {q = s14} ⦃dp = s81⦄ ⦃dq = s49⦄⦄⦄⦄) (s50 (dite' {0} {α = Bool} s76 ⦃h = s80⦄ (λ _. dite' {0}
+  {α = Bool} s16 ⦃h = s35⦄ (λ _. Bool-and (Bool-not (Bool-beq true false)) (Bool-and s82 s56)) (λ _. true))
+  (λ _. true)))) hr1.out) hc1.out in
+  let s88 = ∧ᵖ_right s72 s74 s87 in
+  let s89 = ∧ᵖ_left s73 s14 s88 in
+  let s90 = ∧ᵖ_right s73 s14 s88 in
+  (λ x. ¬ᵖ_elim s65 (∧ᵖ_left s72 s74 s87) (≡ᵖ_intro {0} Bool true false x), ((λ x. record { out = ↔ᵖ_mp
+  s46 s11 s89 (≡ᵖ_intro {0} Bool true true x) }, λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mpr
+  s46 s11 s89 x.out)), (λ x. record { out = ↔ᵖ_mp s10 s13 s90 (≡ᵖ_intro {0} Bool false true x) }, λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded false true (↔ᵖ_mpr s10 s13 s90 x.out)))))) (λ h1. coe 1 0 (i. s70 → Talmud-ImmersionColors-Report
+  rabbi_chiyya (h1 i) → (◌≡◌ {0} {A = Bool} true (h1 i) → ⊥) × (s71 × ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (h1 i) true) s3)) (λ hr1 hc1.
+  let s87 = ∀ᵖ_elim {0} s61 s85 (∀ᵖ_elim {0} s77 s86 (of_decide-eq_true (Allᵖ {0} s77 s86) (forall_prop_decidable
+  {p = s76} s86 ⦃hp = s80⦄ ⦃hP = λ _. forall_prop_decidable {p = s60} s85 ⦃hp = s67⦄ ⦃hP = λ _. inst_decidable_and
+  {p = s83} {q = s84} ⦃dp = inst_decidable_not {p = s46} ⦃dp = s47⦄⦄ ⦃dq = inst_decidable_and {p = s73}
+  {q = s58} ⦃dp = s81⦄ ⦃dq = s68⦄⦄⦄⦄) (s50 (dite' {0} {α = Bool} s76 ⦃h = s80⦄ (λ _. dite' {0}
+  {α = Bool} s60 ⦃h = s67⦄ (λ _. Bool-and (Bool-not s54) (Bool-and s82 s69)) (λ _. true)) (λ _. true))))
+  hr1.out) hc1.out in
+  let s88 = ∧ᵖ_right s83 s84 s87 in
+  let s89 = ∧ᵖ_left s73 s58 s88 in
+  let s90 = ∧ᵖ_right s73 s58 s88 in
+  (λ x. ¬ᵖ_elim s46 (∧ᵖ_left s83 s84 s87) (≡ᵖ_intro {0} Bool true true x), ((λ x. record { out = ↔ᵖ_mp
+  s46 s11 s89 (≡ᵖ_intro {0} Bool true true x) }, λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mpr
+  s46 s11 s89 x.out)), (λ x. record { out = ↔ᵖ_mp s46 s13 s90 (≡ᵖ_intro {0} Bool true true x) }, λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded true true (↔ᵖ_mpr s46 s13 s90 x.out)))))) (λ _. c))) (λ _. r) hr hc
+
+pub appearance_only : (short : Bool) (m : Mixture) → ◌↔◌ {0, 0} ((Appearance rabbi_yohanan_b_nuri m) ×
+    (FirstTanna short m → ⊥)) (◌≡◌ {0} {A = Mixture} m Mixture-milk_short-con)
+appearance_only short m =
+  let s1 = Appearance rabbi_yohanan_b_nuri m in
+  let s2 = ◌≡◌ {0} {A = Mixture} m Mixture-milk_short-con in
+  let s3 : Ω = Appearanceᵖ rabbi_yohanan_b_nuri Mixture-wine_short-con in
+  let s4 : Ω = FirstTannaᵖ false Mixture-wine_short-con in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = Eqᵖ {0} Mixture Mixture-wine_short-con Mixture-milk_short-con in
+  let s8 : Ω = Iffᵖ s6 s7 in
+  let s9 : Ω = Eqᵖ {0} Person rabbi_yohanan_b_nuri rabbi_yohanan_b_nuri in
+  let s10 = ◌≥ᵖ◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  let s11 : ℕ = initial Mixture-wine_short-con in
+  let s12 : ℕ = Nat-add s11 1 in
+  let s13 : Ω = s10 s12 192 in
+  let s14 : Decidable s9 = inst_decidable_eq_person rabbi_yohanan_b_nuri rabbi_yohanan_b_nuri in
+  let s15 : Decidable s7 = inst_decidable_eq_mixture Mixture-wine_short-con Mixture-milk_short-con in
+  let s16 : Decidable s3 = inst_decidable_and {p = s9} {q = Andᵖ s13 s7} ⦃dp = s14⦄ ⦃dq = inst_decidable_and
+  {p = s13} {q = s7} ⦃dp = Nat-dec_le 192 s12⦄ ⦃dq = s15⦄⦄ in
+  let s17 : Ω = Eqᵖ {0} Bool false true in
+  let s18 : Ω = s10 s11 192 in
+  let s19 : Decidable s17 = inst_decidable_eq_bool false true in
+  let s20 : Decidable s18 = Nat-dec_le 192 s11 in
+  let s21 = Eq-refl {0} {α = Bool} in
+  let s22 : Bool = s14.decide in
+  let s23 : Bool = s15.decide in
+  let s24 : Bool = Bool-and s22 (Bool-and (Nat-ble 192 s12) s23) in
+  let s25 : Bool = Bool-beq false true in
+  let s26 : Bool = Nat-ble 192 s11 in
+  let s27 : El s8 = of_decide-eq_true s8 (inst_decidable_iff {p = s6} {q = s7} ⦃dp = inst_decidable_and {p = s3}
+  {q = s5} ⦃dp = s16⦄ ⦃dq = inst_decidable_not {p = s4} ⦃dp = inst_decidable_and {p = s17} {q = s18} ⦃dp = s19⦄
+  ⦃dq = s20⦄⦄⦄⦄ ⦃dq = s15⦄) (s21 (Bool-beq (Bool-and s24 (Bool-not (Bool-and s25 s26))) s23)) in
+  let s28 : Ω = Appearanceᵖ rabbi_yohanan_b_nuri Mixture-wine_full-con in
+  let s29 : Ω = FirstTannaᵖ false Mixture-wine_full-con in
+  let s30 : Ω = Notᵖ s29 in
+  let s31 : Ω = Andᵖ s28 s30 in
+  let s32 : Ω = Eqᵖ {0} Mixture Mixture-wine_full-con Mixture-milk_short-con in
+  let s33 : Ω = Iffᵖ s31 s32 in
+  let s34 : ℕ = initial Mixture-wine_full-con in
+  let s35 : ℕ = Nat-add s34 1 in
+  let s36 : Ω = s10 s35 192 in
+  let s37 : Decidable s32 = inst_decidable_eq_mixture Mixture-wine_full-con Mixture-milk_short-con in
+  let s38 : Decidable s28 = inst_decidable_and {p = s9} {q = Andᵖ s36 s32} ⦃dp = s14⦄ ⦃dq = inst_decidable_and
+  {p = s36} {q = s32} ⦃dp = Nat-dec_le 192 s35⦄ ⦃dq = s37⦄⦄ in
+  let s39 : Ω = s10 s34 192 in
+  let s40 : Decidable s39 = Nat-dec_le 192 s34 in
+  let s41 : Bool = s37.decide in
+  let s42 : Bool = Bool-and s22 (Bool-and (Nat-ble 192 s35) s41) in
+  let s43 : Bool = Nat-ble 192 s34 in
+  let s44 : El s33 = of_decide-eq_true s33 (inst_decidable_iff {p = s31} {q = s32} ⦃dp = inst_decidable_and {p = s28}
+  {q = s30} ⦃dp = s38⦄ ⦃dq = inst_decidable_not {p = s29} ⦃dp = inst_decidable_and {p = s17} {q = s39} ⦃dp = s19⦄
+  ⦃dq = s40⦄⦄⦄⦄ ⦃dq = s37⦄) (s21 (Bool-beq (Bool-and s42 (Bool-not (Bool-and s25 s43))) s41)) in
+  let s45 : Ω = Appearanceᵖ rabbi_yohanan_b_nuri Mixture-milk_short-con in
+  let s46 : Ω = FirstTannaᵖ false Mixture-milk_short-con in
+  let s47 : Ω = Notᵖ s46 in
+  let s48 : Ω = Andᵖ s45 s47 in
+  let s49 : Ω = Eqᵖ {0} Mixture Mixture-milk_short-con Mixture-milk_short-con in
+  let s50 : Ω = Iffᵖ s48 s49 in
+  let s51 : ℕ = initial Mixture-milk_short-con in
+  let s52 : ℕ = Nat-add s51 1 in
+  let s53 : Ω = s10 s52 192 in
+  let s54 : Decidable s49 = inst_decidable_eq_mixture Mixture-milk_short-con Mixture-milk_short-con in
+  let s55 : Decidable s45 = inst_decidable_and {p = s9} {q = Andᵖ s53 s49} ⦃dp = s14⦄ ⦃dq = inst_decidable_and
+  {p = s53} {q = s49} ⦃dp = Nat-dec_le 192 s52⦄ ⦃dq = s54⦄⦄ in
+  let s56 : Ω = s10 s51 192 in
+  let s57 : Decidable s56 = Nat-dec_le 192 s51 in
+  let s58 : Bool = s54.decide in
+  let s59 : Bool = Bool-and s22 (Bool-and (Nat-ble 192 s52) s58) in
+  let s60 : Bool = Nat-ble 192 s51 in
+  let s61 : El s50 = of_decide-eq_true s50 (inst_decidable_iff {p = s48} {q = s49} ⦃dp = inst_decidable_and {p = s45}
+  {q = s47} ⦃dp = s55⦄ ⦃dq = inst_decidable_not {p = s46} ⦃dp = inst_decidable_and {p = s17} {q = s56} ⦃dp = s19⦄
+  ⦃dq = s57⦄⦄⦄⦄ ⦃dq = s54⦄) (s21 (Bool-beq (Bool-and s59 (Bool-not (Bool-and s25 s60))) s58)) in
+  let s62 : Ω = FirstTannaᵖ true Mixture-wine_short-con in
+  let s63 : Ω = Notᵖ s62 in
+  let s64 : Ω = Andᵖ s3 s63 in
+  let s65 : Ω = Iffᵖ s64 s7 in
+  let s66 : Ω = Eqᵖ {0} Bool true true in
+  let s67 : Decidable s66 = inst_decidable_eq_bool true true in
+  let s68 : Bool = Bool-beq true true in
+  let s69 : El s65 = of_decide-eq_true s65 (inst_decidable_iff {p = s64} {q = s7} ⦃dp = inst_decidable_and {p = s3}
+  {q = s63} ⦃dp = s16⦄ ⦃dq = inst_decidable_not {p = s62} ⦃dp = inst_decidable_and {p = s66} {q = s18} ⦃dp = s67⦄
+  ⦃dq = s20⦄⦄⦄⦄ ⦃dq = s15⦄) (s21 (Bool-beq (Bool-and s24 (Bool-not (Bool-and s68 s26))) s23)) in
+  let s70 : Ω = FirstTannaᵖ true Mixture-wine_full-con in
+  let s71 : Ω = Notᵖ s70 in
+  let s72 : Ω = Andᵖ s28 s71 in
+  let s73 : Ω = Iffᵖ s72 s32 in
+  let s74 : El s73 = of_decide-eq_true s73 (inst_decidable_iff {p = s72} {q = s32} ⦃dp = inst_decidable_and {p = s28}
+  {q = s71} ⦃dp = s38⦄ ⦃dq = inst_decidable_not {p = s70} ⦃dp = inst_decidable_and {p = s66} {q = s39} ⦃dp = s67⦄
+  ⦃dq = s40⦄⦄⦄⦄ ⦃dq = s37⦄) (s21 (Bool-beq (Bool-and s42 (Bool-not (Bool-and s68 s43))) s41)) in
+  let s75 : Ω = FirstTannaᵖ true Mixture-milk_short-con in
+  let s76 : Ω = Notᵖ s75 in
+  let s77 : Ω = Andᵖ s45 s76 in
+  let s78 : Ω = Iffᵖ s77 s49 in
+  let s79 : El s78 = of_decide-eq_true s78 (inst_decidable_iff {p = s77} {q = s49} ⦃dp = inst_decidable_and {p = s45}
+  {q = s76} ⦃dp = s55⦄ ⦃dq = inst_decidable_not {p = s75} ⦃dp = inst_decidable_and {p = s66} {q = s56} ⦃dp = s67⦄
+  ⦃dq = s57⦄⦄⦄⦄ ⦃dq = s54⦄) (s21 (Bool-beq (Bool-and s59 (Bool-not (Bool-and s68 s60))) s58)) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} short t → ◌↔◌ {0, 0} (s1 × (FirstTanna short
+  m → ⊥)) s2} short (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s1 × (FirstTanna (h i) m → ⊥)) s2) (Mixture-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Mixture} m t → ◌↔◌ {0, 0} (s1 × (FirstTanna false m → ⊥)) s2}
+  m (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Appearance rabbi_yohanan_b_nuri (h1 i)) × (FirstTanna false (h1 i) →
+  ⊥)) (◌≡◌ {0} {A = Mixture} (h1 i) Mixture-milk_short-con)) (λ x. ≡ᵖ_elim {0} Mixture Mixture-coded
+  Mixture-wine_short-con Mixture-milk_short-con (↔ᵖ_mp s6 s7 s27 (∧ᵖ_intro s3 s5 x.0.out (¬ᵖ_intro s4
+  (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s80 = ↔ᵖ_mpr s6 s7 s27 (≡ᵖ_intro {0} Mixture Mixture-wine_short-con Mixture-milk_short-con x) in
+  (record { out = ∧ᵖ_left s3 s5 s80 }, λ x1. ¬ᵖ_elim s4 (∧ᵖ_right s3 s5 s80) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Appearance rabbi_yohanan_b_nuri (h1 i)) × (FirstTanna false (h1 i) → ⊥)) (◌≡◌ {0} {A = Mixture} (h1
+  i) Mixture-milk_short-con)) (λ x. ≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_full-con Mixture-milk_short-con
+  (↔ᵖ_mp s31 s32 s44 (∧ᵖ_intro s28 s30 x.0.out (¬ᵖ_intro s29 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s80 = ↔ᵖ_mpr s31 s32 s44 (≡ᵖ_intro {0} Mixture Mixture-wine_full-con Mixture-milk_short-con x) in
+  (record { out = ∧ᵖ_left s28 s30 s80 }, λ x1. ¬ᵖ_elim s29 (∧ᵖ_right s28 s30 s80) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Appearance rabbi_yohanan_b_nuri (h1 i)) × (FirstTanna false (h1 i) → ⊥)) (◌≡◌ {0} {A = Mixture} (h1
+  i) Mixture-milk_short-con)) (λ x. ≡ᵖ_elim {0} Mixture Mixture-coded Mixture-milk_short-con Mixture-milk_short-con
+  (↔ᵖ_mp s48 s49 s61 (∧ᵖ_intro s45 s47 x.0.out (¬ᵖ_intro s46 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s80 = ↔ᵖ_mpr s48 s49 s61 (≡ᵖ_intro {0} Mixture Mixture-milk_short-con Mixture-milk_short-con x) in
+  (record { out = ∧ᵖ_left s45 s47 s80 }, λ x1. ¬ᵖ_elim s46 (∧ᵖ_right s45 s47 s80) x1.out))) (λ _. m)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s1 × (FirstTanna (h i) m → ⊥)) s2) (Mixture-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Mixture} m t → ◌↔◌ {0, 0} (s1 × (FirstTanna true m → ⊥)) s2} m (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Appearance rabbi_yohanan_b_nuri (h1 i)) × (FirstTanna true (h1 i) → ⊥)) (◌≡◌ {0} {A = Mixture} (h1
+  i) Mixture-milk_short-con)) (λ x. ≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_short-con Mixture-milk_short-con
+  (↔ᵖ_mp s64 s7 s69 (∧ᵖ_intro s3 s63 x.0.out (¬ᵖ_intro s62 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s80 = ↔ᵖ_mpr s64 s7 s69 (≡ᵖ_intro {0} Mixture Mixture-wine_short-con Mixture-milk_short-con x) in
+  (record { out = ∧ᵖ_left s3 s63 s80 }, λ x1. ¬ᵖ_elim s62 (∧ᵖ_right s3 s63 s80) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Appearance rabbi_yohanan_b_nuri (h1 i)) × (FirstTanna true (h1 i) → ⊥)) (◌≡◌ {0} {A = Mixture} (h1
+  i) Mixture-milk_short-con)) (λ x. ≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_full-con Mixture-milk_short-con
+  (↔ᵖ_mp s72 s32 s74 (∧ᵖ_intro s28 s71 x.0.out (¬ᵖ_intro s70 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s80 = ↔ᵖ_mpr s72 s32 s74 (≡ᵖ_intro {0} Mixture Mixture-wine_full-con Mixture-milk_short-con x) in
+  (record { out = ∧ᵖ_left s28 s71 s80 }, λ x1. ¬ᵖ_elim s70 (∧ᵖ_right s28 s71 s80) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Appearance rabbi_yohanan_b_nuri (h1 i)) × (FirstTanna true (h1 i) → ⊥)) (◌≡◌ {0} {A = Mixture} (h1
+  i) Mixture-milk_short-con)) (λ x. ≡ᵖ_elim {0} Mixture Mixture-coded Mixture-milk_short-con Mixture-milk_short-con
+  (↔ᵖ_mp s77 s49 s79 (∧ᵖ_intro s45 s76 x.0.out (¬ᵖ_intro s75 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s80 = ↔ᵖ_mpr s77 s49 s79 (≡ᵖ_intro {0} Mixture Mixture-milk_short-con Mixture-milk_short-con x) in
+  (record { out = ∧ᵖ_left s45 s76 s80 }, λ x1. ¬ᵖ_elim s75 (∧ᵖ_right s45 s76 s80) x1.out))) (λ _. m)))
+  (λ _. short)
+
+pub equal_volume : (◌≡◌ {0} {A = ℕ} (Nat-add (initial Mixture-wine_short-con) 1) (Nat-add (initial Mixture-milk_short-con)
+    1)) × ((Appearance rabbi_yohanan_b_nuri Mixture-wine_short-con → ⊥) × Appearance rabbi_yohanan_b_nuri
+    Mixture-milk_short-con)
+equal_volume =
+  let s1 : ℕ = Nat-add (initial Mixture-wine_short-con) 1 in
+  let s2 : ℕ = Nat-add (initial Mixture-milk_short-con) 1 in
+  let s3 : Ω = Eqᵖ {0} ℕ s1 s2 in
+  let s4 : Ω = Appearanceᵖ rabbi_yohanan_b_nuri Mixture-wine_short-con in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Appearanceᵖ rabbi_yohanan_b_nuri Mixture-milk_short-con in
+  let s7 : Ω = Andᵖ s5 s6 in
+  let s8 : ℕ = Nat-add (initial-match_1 {0} (λ _. ℕ) Mixture-wine_short-con (λ _. 192) (λ _. 191)) 1 in
+  let s9 : ℕ = Nat-add (initial-match_1 {0} (λ _. ℕ) Mixture-milk_short-con (λ _. 192) (λ _. 191)) 1 in
+  let s10 : Ω = Eqᵖ {0} ℕ s8 s9 in
+  let s11 : Ω = Andᵖ s10 s7 in
+  let s12 : Ω = Eqᵖ {0} Person rabbi_yohanan_b_nuri rabbi_yohanan_b_nuri in
+  let s13 = ◌≥ᵖ◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  let s14 : Ω = s13 s1 192 in
+  let s15 : Ω = Eqᵖ {0} Mixture Mixture-wine_short-con Mixture-milk_short-con in
+  let s16 : Decidable s12 = inst_decidable_eq_person rabbi_yohanan_b_nuri rabbi_yohanan_b_nuri in
+  let s17 : Decidable s15 = inst_decidable_eq_mixture Mixture-wine_short-con Mixture-milk_short-con in
+  let s18 : Ω = s13 s2 192 in
+  let s19 : Ω = Eqᵖ {0} Mixture Mixture-milk_short-con Mixture-milk_short-con in
+  let s20 : Decidable s19 = inst_decidable_eq_mixture Mixture-milk_short-con Mixture-milk_short-con in
+  let s21 : Bool = s16.decide in
+  let s22 : El s11 = of_decide-eq_true s11 (inst_decidable_and {p = s10} {q = s7} ⦃dp = inst_decidable_eq_nat
+  s8 s9⦄ ⦃dq = inst_decidable_and {p = s5} {q = s6} ⦃dp = inst_decidable_not {p = s4} ⦃dp = inst_decidable_and
+  {p = s12} {q = Andᵖ s14 s15} ⦃dp = s16⦄ ⦃dq = inst_decidable_and {p = s14} {q = s15} ⦃dp = Nat-dec_le
+  192 s1⦄ ⦃dq = s17⦄⦄⦄⦄ ⦃dq = inst_decidable_and {p = s12} {q = Andᵖ s18 s19} ⦃dp = s16⦄ ⦃dq = inst_decidable_and
+  {p = s18} {q = s19} ⦃dp = Nat-dec_le 192 s2⦄ ⦃dq = s20⦄⦄⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and (Nat-beq
+  s8 s9) (Bool-and (Bool-not (Bool-and s21 (Bool-and (Nat-ble 192 s1) s17.decide))) (Bool-and s21 (Bool-and (Nat-ble
+  192 s2) s20.decide))))) in
+  let s23 = ∧ᵖ_right s3 s7 s22 in
+  (≡ᵖ_elim {0} ℕ ℕ_coded s1 s2 (∧ᵖ_left s3 s7 s22), (λ x. ¬ᵖ_elim s4 (∧ᵖ_left s5 s6 s23) x.out,
+  record { out = ∧ᵖ_right s5 s6 s23 }))
+
+pub no_volume_rule : (f : ℕ → Ω) → ((m : Mixture) → ◌↔◌ {0, 0} (El (f (Nat-add (initial m) 1))) (Appearance
+    rabbi_yohanan_b_nuri m)) → ⊥
+no_volume_rule f = λ h.
+  let e : (◌≡◌ {0} {A = ℕ} (Nat-add (initial Mixture-wine_short-con) 1) (Nat-add (initial Mixture-milk_short-con)
+  1)) × ((Appearance rabbi_yohanan_b_nuri Mixture-wine_short-con → ⊥) × Appearance rabbi_yohanan_b_nuri Mixture-milk_short-con) = equal_volume in
+  e.1.0 ((h Mixture-wine_short-con).0 (coe 1 0 (i. El (f (e.0 i))) ((h Mixture-milk_short-con).1 e.1.1)))
+
+pub alternative : (s : Bool) (h : Reading rav_yosef_b_chiyya s) (m : Mixture) → ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+    (FirstTanna s m) (Appearance rabbi_yohanan_b_nuri m)) (◌≡◌ {0} {A = Mixture} m Mixture-milk_short-con →
+    ⊥)
+alternative s h m =
+  let s2 = Appearance rabbi_yohanan_b_nuri m in
+  let s3 = ◌≡◌ {0} {A = Mixture} m Mixture-milk_short-con → ⊥ in
+  let s4 = Reading rav_yosef_b_chiyya false in
+  let s5 : Ω = Eqᵖ {0} Mixture Mixture-wine_short-con Mixture-milk_short-con in
+  let s6 : Ω = FirstTannaᵖ false Mixture-wine_short-con in
+  let s7 : Ω = Appearanceᵖ rabbi_yohanan_b_nuri Mixture-wine_short-con in
+  let s8 : Ω = Iffᵖ s6 s7 in
+  let s9 = ◌≢ᵖ◌ {0} {A = Mixture} in
+  let s10 : Ω = s9 Mixture-wine_short-con Mixture-milk_short-con in
+  let s11 : Ω = Readingᵖ rav_yosef_b_chiyya false in
+  let s12 = El s11 in
+  let s13 = s12 → Ω in
+  let s14 : s13 = λ _. Iffᵖ s8 s10 in
+  let s15 : Ω = Eqᵖ {0} Person rav_yosef_b_chiyya rav_pappa in
+  let s16 : Ω = Eqᵖ {0} Person rav_yosef_b_chiyya Talmud-Catalog-rava in
+  let s17 : Ω = Eqᵖ {0} Bool false true in
+  let s18 : Ω = Andᵖ s16 s17 in
+  let s19 : Ω = Eqᵖ {0} Person rav_yosef_b_chiyya rav_yosef_b_chiyya in
+  let s20 : Ω = Eqᵖ {0} Bool false false in
+  let s21 : Ω = Andᵖ s19 s20 in
+  let s22 : Decidable s15 = inst_decidable_eq_person rav_yosef_b_chiyya rav_pappa in
+  let s23 : Decidable s16 = inst_decidable_eq_person rav_yosef_b_chiyya Talmud-Catalog-rava in
+  let s24 : Decidable s17 = inst_decidable_eq_bool false true in
+  let s25 : Decidable s19 = inst_decidable_eq_person rav_yosef_b_chiyya rav_yosef_b_chiyya in
+  let s26 : Decidable s11 = inst_decidable_or {p = s15} {q = Orᵖ s18 s21} ⦃dp = s22⦄ ⦃dq = inst_decidable_or
+  {p = s18} {q = s21} ⦃dp = inst_decidable_and {p = s16} {q = s17} ⦃dp = s23⦄ ⦃dq = s24⦄⦄ ⦃dq = inst_decidable_and
+  {p = s19} {q = s20} ⦃dp = s25⦄ ⦃dq = inst_decidable_eq_bool false false⦄⦄⦄ in
+  let s27 = ◌≥ᵖ◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  let s28 : ℕ = initial Mixture-wine_short-con in
+  let s29 : Ω = s27 s28 192 in
+  let s30 : Decidable s29 = Nat-dec_le 192 s28 in
+  let s31 : Ω = Eqᵖ {0} Person rabbi_yohanan_b_nuri rabbi_yohanan_b_nuri in
+  let s32 : ℕ = Nat-add s28 1 in
+  let s33 : Ω = s27 s32 192 in
+  let s34 : Decidable s31 = inst_decidable_eq_person rabbi_yohanan_b_nuri rabbi_yohanan_b_nuri in
+  let s35 : Decidable s5 = inst_decidable_eq_mixture Mixture-wine_short-con Mixture-milk_short-con in
+  let s36 : Decidable s7 = inst_decidable_and {p = s31} {q = Andᵖ s33 s5} ⦃dp = s34⦄ ⦃dq = inst_decidable_and
+  {p = s33} {q = s5} ⦃dp = Nat-dec_le 192 s32⦄ ⦃dq = s35⦄⦄ in
+  let s37 : Decidable s10 = inst_decidable_not {p = s5} ⦃dp = s35⦄ in
+  let s38 = Eq-refl {0} {α = Bool} in
+  let s39 = dite' {0} {α = Bool} s11 ⦃h = s26⦄ in
+  let s40 : Bool = Bool-beq false true in
+  let s41 : Bool = Nat-ble 192 s28 in
+  let s42 : Bool = s34.decide in
+  let s43 : Bool = s35.decide in
+  let s44 : Bool = Bool-and s42 (Bool-and (Nat-ble 192 s32) s43) in
+  let s45 : Bool = Bool-not s43 in
+  let s46 : Ω = Eqᵖ {0} Mixture Mixture-wine_full-con Mixture-milk_short-con in
+  let s47 : Ω = FirstTannaᵖ false Mixture-wine_full-con in
+  let s48 : Ω = Appearanceᵖ rabbi_yohanan_b_nuri Mixture-wine_full-con in
+  let s49 : Ω = Iffᵖ s47 s48 in
+  let s50 : Ω = s9 Mixture-wine_full-con Mixture-milk_short-con in
+  let s51 : s13 = λ _. Iffᵖ s49 s50 in
+  let s52 : ℕ = initial Mixture-wine_full-con in
+  let s53 : Ω = s27 s52 192 in
+  let s54 : Decidable s53 = Nat-dec_le 192 s52 in
+  let s55 : ℕ = Nat-add s52 1 in
+  let s56 : Ω = s27 s55 192 in
+  let s57 : Decidable s46 = inst_decidable_eq_mixture Mixture-wine_full-con Mixture-milk_short-con in
+  let s58 : Decidable s48 = inst_decidable_and {p = s31} {q = Andᵖ s56 s46} ⦃dp = s34⦄ ⦃dq = inst_decidable_and
+  {p = s56} {q = s46} ⦃dp = Nat-dec_le 192 s55⦄ ⦃dq = s57⦄⦄ in
+  let s59 : Decidable s50 = inst_decidable_not {p = s46} ⦃dp = s57⦄ in
+  let s60 : Bool = Nat-ble 192 s52 in
+  let s61 : Bool = s57.decide in
+  let s62 : Bool = Bool-and s42 (Bool-and (Nat-ble 192 s55) s61) in
+  let s63 : Bool = Bool-not s61 in
+  let s64 : Ω = Eqᵖ {0} Mixture Mixture-milk_short-con Mixture-milk_short-con in
+  let s65 : Ω = FirstTannaᵖ false Mixture-milk_short-con in
+  let s66 : Ω = Appearanceᵖ rabbi_yohanan_b_nuri Mixture-milk_short-con in
+  let s67 : Ω = Iffᵖ s65 s66 in
+  let s68 : Ω = s9 Mixture-milk_short-con Mixture-milk_short-con in
+  let s69 : s13 = λ _. Iffᵖ s67 s68 in
+  let s70 : ℕ = initial Mixture-milk_short-con in
+  let s71 : Ω = s27 s70 192 in
+  let s72 : Decidable s71 = Nat-dec_le 192 s70 in
+  let s73 : ℕ = Nat-add s70 1 in
+  let s74 : Ω = s27 s73 192 in
+  let s75 : Decidable s64 = inst_decidable_eq_mixture Mixture-milk_short-con Mixture-milk_short-con in
+  let s76 : Decidable s66 = inst_decidable_and {p = s31} {q = Andᵖ s74 s64} ⦃dp = s34⦄ ⦃dq = inst_decidable_and
+  {p = s74} {q = s64} ⦃dp = Nat-dec_le 192 s73⦄ ⦃dq = s75⦄⦄ in
+  let s77 : Decidable s68 = inst_decidable_not {p = s64} ⦃dp = s75⦄ in
+  let s78 : Bool = Nat-ble 192 s70 in
+  let s79 : Bool = s75.decide in
+  let s80 : Bool = Bool-and s42 (Bool-and (Nat-ble 192 s73) s79) in
+  let s81 : Bool = Bool-not s79 in
+  let s82 = Reading rav_yosef_b_chiyya true in
+  let s83 : Ω = FirstTannaᵖ true Mixture-wine_short-con in
+  let s84 : Ω = Iffᵖ s83 s7 in
+  let s85 : Ω = Readingᵖ rav_yosef_b_chiyya true in
+  let s86 = El s85 in
+  let s87 = s86 → Ω in
+  let s88 : s87 = λ _. Iffᵖ s84 s10 in
+  let s89 : Ω = Eqᵖ {0} Bool true true in
+  let s90 : Ω = Andᵖ s16 s89 in
+  let s91 : Ω = Eqᵖ {0} Bool true false in
+  let s92 : Ω = Andᵖ s19 s91 in
+  let s93 : Decidable s89 = inst_decidable_eq_bool true true in
+  let s94 : Decidable s85 = inst_decidable_or {p = s15} {q = Orᵖ s90 s92} ⦃dp = s22⦄ ⦃dq = inst_decidable_or
+  {p = s90} {q = s92} ⦃dp = inst_decidable_and {p = s16} {q = s89} ⦃dp = s23⦄ ⦃dq = s93⦄⦄ ⦃dq = inst_decidable_and
+  {p = s19} {q = s91} ⦃dp = s25⦄ ⦃dq = inst_decidable_eq_bool true false⦄⦄⦄ in
+  let s95 = dite' {0} {α = Bool} s85 ⦃h = s94⦄ in
+  let s96 : Bool = Bool-beq true true in
+  let s97 : Ω = FirstTannaᵖ true Mixture-wine_full-con in
+  let s98 : Ω = Iffᵖ s97 s48 in
+  let s99 : s87 = λ _. Iffᵖ s98 s50 in
+  let s100 : Ω = FirstTannaᵖ true Mixture-milk_short-con in
+  let s101 : Ω = Iffᵖ s100 s66 in
+  let s102 : s87 = λ _. Iffᵖ s101 s68 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} s t → Reading rav_yosef_b_chiyya s → ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (FirstTanna s m) s2) s3} s (λ h1. coe 1 0 (i. Reading rav_yosef_b_chiyya (h1 i) → ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (FirstTanna (h1 i) m) s2) s3) (Mixture-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Mixture}
+  m t → s4 → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (FirstTanna false m) s2) s3} m (λ h2. coe 1 0 (i. s4 → ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (FirstTanna false (h2 i)) (Appearance rabbi_yohanan_b_nuri (h2 i))) (◌≡◌ {0} {A = Mixture}
+  (h2 i) Mixture-milk_short-con → ⊥)) (λ h3.
+  let s103 = ∀ᵖ_elim {0} s12 s14 (of_decide-eq_true (Allᵖ {0} s12 s14) (forall_prop_decidable {p = s11} s14
+  ⦃hp = s26⦄ ⦃hP = λ _. inst_decidable_iff {p = s8} {q = s10} ⦃dp = inst_decidable_iff {p = s6} {q = s7}
+  ⦃dp = inst_decidable_and {p = s17} {q = s29} ⦃dp = s24⦄ ⦃dq = s30⦄⦄ ⦃dq = s36⦄⦄ ⦃dq = s37⦄⦄)
+  (s38 (s39 (λ _. Bool-beq (Bool-beq (Bool-and s40 s41) s44) s45) (λ _. true)))) h3.out in
+  (λ x x1. ¬ᵖ_elim s5 (↔ᵖ_mp s8 s10 s103 (↔ᵖ_intro s6 s7 (λ x2. (x.0 (record { out = x2 })).out) (λ x2. (x.1
+  (record { out = x2 })).out))) (≡ᵖ_intro {0} Mixture Mixture-wine_short-con Mixture-milk_short-con x1), λ x.
+  let s104 = ↔ᵖ_mpr s8 s10 s103 (¬ᵖ_intro s5 (λ x1. x (≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_short-con
+  Mixture-milk_short-con x1))) in
+  (λ x1. record { out = ↔ᵖ_mp s6 s7 s104 x1.out }, λ x1. record { out = ↔ᵖ_mpr s6 s7 s104 x1.out }))))
+  (λ h2. coe 1 0 (i. s4 → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (FirstTanna false (h2 i)) (Appearance rabbi_yohanan_b_nuri
+  (h2 i))) (◌≡◌ {0} {A = Mixture} (h2 i) Mixture-milk_short-con → ⊥)) (λ h3.
+  let s103 = ∀ᵖ_elim {0} s12 s51 (of_decide-eq_true (Allᵖ {0} s12 s51) (forall_prop_decidable {p = s11} s51
+  ⦃hp = s26⦄ ⦃hP = λ _. inst_decidable_iff {p = s49} {q = s50} ⦃dp = inst_decidable_iff {p = s47} {q = s48}
+  ⦃dp = inst_decidable_and {p = s17} {q = s53} ⦃dp = s24⦄ ⦃dq = s54⦄⦄ ⦃dq = s58⦄⦄ ⦃dq = s59⦄⦄)
+  (s38 (s39 (λ _. Bool-beq (Bool-beq (Bool-and s40 s60) s62) s63) (λ _. true)))) h3.out in
+  (λ x x1. ¬ᵖ_elim s46 (↔ᵖ_mp s49 s50 s103 (↔ᵖ_intro s47 s48 (λ x2. (x.0 (record { out = x2 })).out)
+  (λ x2. (x.1 (record { out = x2 })).out))) (≡ᵖ_intro {0} Mixture Mixture-wine_full-con Mixture-milk_short-con
+  x1), λ x.
+  let s104 = ↔ᵖ_mpr s49 s50 s103 (¬ᵖ_intro s46 (λ x1. x (≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_full-con
+  Mixture-milk_short-con x1))) in
+  (λ x1. record { out = ↔ᵖ_mp s47 s48 s104 x1.out }, λ x1. record { out = ↔ᵖ_mpr s47 s48 s104 x1.out }))))
+  (λ h2. coe 1 0 (i. s4 → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (FirstTanna false (h2 i)) (Appearance rabbi_yohanan_b_nuri
+  (h2 i))) (◌≡◌ {0} {A = Mixture} (h2 i) Mixture-milk_short-con → ⊥)) (λ h3.
+  let s103 = ∀ᵖ_elim {0} s12 s69 (of_decide-eq_true (Allᵖ {0} s12 s69) (forall_prop_decidable {p = s11} s69
+  ⦃hp = s26⦄ ⦃hP = λ _. inst_decidable_iff {p = s67} {q = s68} ⦃dp = inst_decidable_iff {p = s65} {q = s66}
+  ⦃dp = inst_decidable_and {p = s17} {q = s71} ⦃dp = s24⦄ ⦃dq = s72⦄⦄ ⦃dq = s76⦄⦄ ⦃dq = s77⦄⦄)
+  (s38 (s39 (λ _. Bool-beq (Bool-beq (Bool-and s40 s78) s80) s81) (λ _. true)))) h3.out in
+  (λ x x1. ¬ᵖ_elim s64 (↔ᵖ_mp s67 s68 s103 (↔ᵖ_intro s65 s66 (λ x2. (x.0 (record { out = x2 })).out)
+  (λ x2. (x.1 (record { out = x2 })).out))) (≡ᵖ_intro {0} Mixture Mixture-milk_short-con Mixture-milk_short-con
+  x1), λ x.
+  let s104 = ↔ᵖ_mpr s67 s68 s103 (¬ᵖ_intro s64 (λ x1. x (≡ᵖ_elim {0} Mixture Mixture-coded Mixture-milk_short-con
+  Mixture-milk_short-con x1))) in
+  (λ x1. record { out = ↔ᵖ_mp s65 s66 s104 x1.out }, λ x1. record { out = ↔ᵖ_mpr s65 s66 s104 x1.out }))))
+  (λ _. m))) (λ h1. coe 1 0 (i. Reading rav_yosef_b_chiyya (h1 i) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (FirstTanna
+  (h1 i) m) s2) s3) (Mixture-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Mixture} m t → s82 → ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (FirstTanna true m) s2) s3} m (λ h2. coe 1 0 (i. s82 → ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  (FirstTanna true (h2 i)) (Appearance rabbi_yohanan_b_nuri (h2 i))) (◌≡◌ {0} {A = Mixture} (h2 i) Mixture-milk_short-con →
+  ⊥)) (λ h3.
+  let s103 = ∀ᵖ_elim {0} s86 s88 (of_decide-eq_true (Allᵖ {0} s86 s88) (forall_prop_decidable {p = s85} s88
+  ⦃hp = s94⦄ ⦃hP = λ _. inst_decidable_iff {p = s84} {q = s10} ⦃dp = inst_decidable_iff {p = s83} {q = s7}
+  ⦃dp = inst_decidable_and {p = s89} {q = s29} ⦃dp = s93⦄ ⦃dq = s30⦄⦄ ⦃dq = s36⦄⦄ ⦃dq = s37⦄⦄)
+  (s38 (s95 (λ _. Bool-beq (Bool-beq (Bool-and s96 s41) s44) s45) (λ _. true)))) h3.out in
+  (λ x x1. ¬ᵖ_elim s5 (↔ᵖ_mp s84 s10 s103 (↔ᵖ_intro s83 s7 (λ x2. (x.0 (record { out = x2 })).out)
+  (λ x2. (x.1 (record { out = x2 })).out))) (≡ᵖ_intro {0} Mixture Mixture-wine_short-con Mixture-milk_short-con
+  x1), λ x.
+  let s104 = ↔ᵖ_mpr s84 s10 s103 (¬ᵖ_intro s5 (λ x1. x (≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_short-con
+  Mixture-milk_short-con x1))) in
+  (λ x1. record { out = ↔ᵖ_mp s83 s7 s104 x1.out }, λ x1. record { out = ↔ᵖ_mpr s83 s7 s104 x1.out }))))
+  (λ h2. coe 1 0 (i. s82 → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (FirstTanna true (h2 i)) (Appearance rabbi_yohanan_b_nuri
+  (h2 i))) (◌≡◌ {0} {A = Mixture} (h2 i) Mixture-milk_short-con → ⊥)) (λ h3.
+  let s103 = ∀ᵖ_elim {0} s86 s99 (of_decide-eq_true (Allᵖ {0} s86 s99) (forall_prop_decidable {p = s85} s99
+  ⦃hp = s94⦄ ⦃hP = λ _. inst_decidable_iff {p = s98} {q = s50} ⦃dp = inst_decidable_iff {p = s97} {q = s48}
+  ⦃dp = inst_decidable_and {p = s89} {q = s53} ⦃dp = s93⦄ ⦃dq = s54⦄⦄ ⦃dq = s58⦄⦄ ⦃dq = s59⦄⦄)
+  (s38 (s95 (λ _. Bool-beq (Bool-beq (Bool-and s96 s60) s62) s63) (λ _. true)))) h3.out in
+  (λ x x1. ¬ᵖ_elim s46 (↔ᵖ_mp s98 s50 s103 (↔ᵖ_intro s97 s48 (λ x2. (x.0 (record { out = x2 })).out)
+  (λ x2. (x.1 (record { out = x2 })).out))) (≡ᵖ_intro {0} Mixture Mixture-wine_full-con Mixture-milk_short-con
+  x1), λ x.
+  let s104 = ↔ᵖ_mpr s98 s50 s103 (¬ᵖ_intro s46 (λ x1. x (≡ᵖ_elim {0} Mixture Mixture-coded Mixture-wine_full-con
+  Mixture-milk_short-con x1))) in
+  (λ x1. record { out = ↔ᵖ_mp s97 s48 s104 x1.out }, λ x1. record { out = ↔ᵖ_mpr s97 s48 s104 x1.out }))))
+  (λ h2. coe 1 0 (i. s82 → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (FirstTanna true (h2 i)) (Appearance rabbi_yohanan_b_nuri
+  (h2 i))) (◌≡◌ {0} {A = Mixture} (h2 i) Mixture-milk_short-con → ⊥)) (λ h3.
+  let s103 = ∀ᵖ_elim {0} s86 s102 (of_decide-eq_true (Allᵖ {0} s86 s102) (forall_prop_decidable {p = s85}
+  s102 ⦃hp = s94⦄ ⦃hP = λ _. inst_decidable_iff {p = s101} {q = s68} ⦃dp = inst_decidable_iff {p = s100}
+  {q = s66} ⦃dp = inst_decidable_and {p = s89} {q = s71} ⦃dp = s93⦄ ⦃dq = s72⦄⦄ ⦃dq = s76⦄⦄ ⦃dq = s77⦄⦄)
+  (s38 (s95 (λ _. Bool-beq (Bool-beq (Bool-and s96 s78) s80) s81) (λ _. true)))) h3.out in
+  (λ x x1. ¬ᵖ_elim s64 (↔ᵖ_mp s101 s68 s103 (↔ᵖ_intro s100 s66 (λ x2. (x.0 (record { out = x2 })).out)
+  (λ x2. (x.1 (record { out = x2 })).out))) (≡ᵖ_intro {0} Mixture Mixture-milk_short-con Mixture-milk_short-con
+  x1), λ x.
+  let s104 = ↔ᵖ_mpr s101 s68 s103 (¬ᵖ_intro s64 (λ x1. x (≡ᵖ_elim {0} Mixture Mixture-coded Mixture-milk_short-con
+  Mixture-milk_short-con x1))) in
+  (λ x1. record { out = ↔ᵖ_mp s100 s66 s104 x1.out }, λ x1. record { out = ↔ᵖ_mpr s100 s66 s104 x1.out }))))
+  (λ _. m))) (λ _. s) h

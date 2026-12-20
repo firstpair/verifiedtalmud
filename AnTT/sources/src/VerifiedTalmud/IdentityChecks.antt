@@ -1,0 +1,523 @@
+from ml.Base.Cases use by_contra, or-prop, void
+from ml.Base.Data use Prod, Prod-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∃ᵖ_elim, ∃ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ
+from ml.Base.Nat use Nat-ble
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∃ᵖ_of, ∨ᵖ_right
+from ml.Init.Classical use Classical-not_not-simp_1, by_contradiction
+from ml.Init.Core use Prod-mk-inj_eq
+from ml.Init.Grind.Norm use Lean-Grind-not_or
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Option, Option-coded, Option-ctor_idx, Option-none-con, Option-some-con, Or-resolve_left, dite', inst_decidable_eq_nat, inst_decidable_not, of_decide-eq_true
+from ml.Init.PropLemmas use exists_and_left-simp_1, exists_and_right-simp_1, not_exists-simp_1
+from ml.Init.SimpLemmas use and_false, and_imp-simp_1, and_self, and_true, false_or, iff_false, iff_self, iff_true, not_and-simp_1, or_false, or_true, true_and, true_or
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rava, rav_huna, rav_sechorah
+from ml.VerifiedTalmud.Person use Person, Person-coded
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+abbrev pub mixed_practice-proof_1_7 : (x : Ω) → (x_1 : Ω) → El x_1 → (El x → ⊥) → El x_1
+mixed_practice-proof_1_7 = λ _ x_1 h _. by_contradiction x_1 (λ h_2. h_2 h)
+
+pub data Policy : Type 0 where
+  Policy-deferred-con : Policy
+  Policy-prior-con : Policy
+
+abbrev pub Policy-vcode : Policy → V⁰ {0}
+Policy-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Policy-deferred-con ↦ ind_tag {0} 0 (ind_nil {0}) | Policy-prior-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Policy-vinj : (x : Policy) → (x1 : Policy) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Policy-vcode
+    x) (Policy-vcode x1)) → Id {0} Policy x x1
+Policy-vinj = λ x. elim x as (λ x1. (x2 : Policy) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Policy-vcode x1)
+  (Policy-vcode x2)) → Id {0} Policy x1 x2) [ Policy-deferred-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Policy-vcode Policy-deferred-con) (Policy-vcode x2)) → Id {0} Policy Policy-deferred-con x2)
+  [ Policy-deferred-con ↦ λ _. same_refl {0} Policy Policy-deferred-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] | Policy-prior-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Policy-vcode Policy-prior-con)
+  (Policy-vcode x2)) → Id {0} Policy Policy-prior-con x2) [ Policy-prior-con ↦ λ _. same_refl {0} Policy Policy-prior-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Policy-coded : Coded {0} Policy
+Policy-coded = record { code = Policy-vcode; inj = Policy-vinj }
+
+abbrev pub Conductsᵖ : (v : Policy) (recognized : Ω) → Ω
+Conductsᵖ v recognized = Orᵖ (Eqᵖ {0} Policy v Policy-deferred-con) recognized
+
+abbrev pub Writesᵖ : (v : Policy) (recognized : Ω) → Ω
+Writesᵖ v recognized = Orᵖ (Eqᵖ {0} Policy v Policy-prior-con) recognized
+
+abbrev pub Certificateᵖ : (court writers : Policy) (a b : Ω) → Ω
+Certificateᵖ court writers a b = Andᵖ (Conductsᵖ court a) (Writesᵖ writers b)
+
+pub record Certificate (court writers : Policy) (a b : Ω) : Type 0 where
+  pub out : El (Certificateᵖ court writers a b)
+
+abbrev pub Policy-cases_on {ℓu} : {motive : Policy → Type ℓu} (t : Policy) (deferred : motive Policy-deferred-con)
+    (prior : motive Policy-prior-con) → motive t
+Policy-cases_on {motive} t deferred prior = elim t as (λ t1. motive t1) [ Policy-deferred-con ↦ deferred | Policy-prior-con ↦ prior ]
+
+abbrev pub Policy-ctor_idx : (x : Policy) → ℕ
+Policy-ctor_idx x = elim x as (λ _. ℕ) [ Policy-deferred-con ↦ 0 | Policy-prior-con ↦ 1 ]
+
+abbrev pub no_unchecked_issue-proof_1_4 : (a : Ω) → (b : Ω) → (h : El b) → El (Orᵖ a b)
+no_unchecked_issue-proof_1_4 = λ a. λ b. λ h. ∨ᵖ_intro {0, 0} a b (El a) (El b) (λ x. x) (λ h1. h1) (by_contra {0}
+  (◌∨₁◌ {0, 0} (El a) (El b)) (or-prop {0, 0} (El a) (El b)) (λ x. ⊥ᵖ_elim (∀ᵖ_elim {0} (El b)
+  (λ _. Falseᵖ) (∧ᵖ_right (Notᵖ a) (Notᵖ b) (coe 0 1 (i. El (Lean-Grind-not_or a b i)) (¬ᵖ_intro (Orᵖ
+  a b) (λ x1. x (∨ᵖ_elim {0, 0} a b (El a) (El b) (λ x2. x2) (λ h1. h1) x1))))) h)))
+
+abbrev pub no_unchecked_issue-proof_1_5 : (a : Ω) → (b : Ω) → (h : El a) → El (Orᵖ a b)
+no_unchecked_issue-proof_1_5 = λ a. λ b. λ h. ∨ᵖ_intro {0, 0} a b (El a) (El b) (λ h1. h1) (λ x. x) (by_contra {0}
+  (◌∨₁◌ {0, 0} (El a) (El b)) (or-prop {0, 0} (El a) (El b)) (λ x. ⊥ᵖ_elim (∀ᵖ_elim {0} (El a)
+  (λ _. Falseᵖ) (∧ᵖ_left (Notᵖ a) (Notᵖ b) (coe 0 1 (i. El (Lean-Grind-not_or a b i)) (¬ᵖ_intro (Orᵖ
+  a b) (λ x1. x (∨ᵖ_elim {0, 0} a b (El a) (El b) (λ h1. h1) (λ x2. x2) x1))))) h)))
+
+pub no_unchecked_issue : (v : Policy) (a b : Ω) (a' : Certificate v v a b) → ◌∨₁◌ {0, 0} (El a) (El b)
+no_unchecked_issue v a b a' =
+  let s1 = ◌∨₁◌ {0, 0} (El a) (El b) in
+  let s2 : Ω = Conductsᵖ Policy-deferred-con a in
+  let s3 : Ω = Writesᵖ Policy-deferred-con b in
+  let s4 : Ω = Conductsᵖ Policy-prior-con a in
+  let s5 : Ω = Writesᵖ Policy-prior-con b in
+  Policy-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Policy} v t → Certificate v v a b → s1} v (λ h. coe 1 0 (i. Certificate
+  (h i) (h i) a b → s1) (λ x. ∨ᵖ_elim {0, 0} a b (El a) (El b) (λ x1. x1) (λ x1. x1) (no_unchecked_issue-proof_1_4
+  a b (coe 0 1 (i. El (true_and b i)) (∧ᵖ_intro Trueᵖ b (coe 0 1 (i. El (true_or a i)) (coe 0 1 (i. El (Orᵖ
+  (eq_self {0} {α = Policy} Policy-deferred-con i) a)) (∧ᵖ_left s2 s3 x.out))) (coe 0 1 (i. El (false_or b
+  i)) (coe 0 1 (i. El (Orᵖ (eq_false {p = Eqᵖ {0} Policy Policy-deferred-con Policy-prior-con} (λ h1. ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = Policy} Policy-ctor_idx {a = Policy-deferred-con} {b = Policy-prior-con} (≡ᵖ_elim {0}
+  Policy Policy-coded Policy-deferred-con Policy-prior-con h1))) i) b)) (∧ᵖ_right s2 s3 x.out)))))))) (λ h. coe 1 0 (i. Certificate
+  (h i) (h i) a b → s1) (λ x. ∨ᵖ_elim {0, 0} a b (El a) (El b) (λ x1. x1) (λ x1. x1) (no_unchecked_issue-proof_1_5
+  a b (coe 0 1 (i. El (and_true a i)) (∧ᵖ_intro a Trueᵖ (coe 0 1 (i. El (false_or a i)) (coe 0 1 (i. El (Orᵖ
+  (eq_false {p = Eqᵖ {0} Policy Policy-prior-con Policy-deferred-con} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Policy} Policy-ctor_idx {a = Policy-prior-con} {b = Policy-deferred-con} (≡ᵖ_elim {0} Policy Policy-coded
+  Policy-prior-con Policy-deferred-con h1))) i) a)) (∧ᵖ_left s4 s5 x.out))) (coe 0 1 (i. El (true_or b i)) (coe 0 1 (i. El
+  (Orᵖ (eq_self {0} {α = Policy} Policy-prior-con i) b)) (∧ᵖ_right s4 s5 x.out)))))))) (λ _. v) a'
+
+abbrev pub inst_decidable_eq_policy-proof_2 : (x : Policy) →
+    let s1 : ℕ = Policy-ctor_idx x in
+    (y : Policy) → (h : ◌≡◌ {0} {A = ℕ} s1 (Policy-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Policy}
+    x y → El Falseᵖ
+inst_decidable_eq_policy-proof_2 = λ x.
+  let s1 : ℕ = Policy-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Policy-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Policy-of_nat : (x : ℕ) → Policy
+Policy-of_nat x = elim (Nat-ble x 0) as (λ _. Policy) [ false ↦ Policy-prior-con | true ↦ Policy-deferred-con ]
+
+abbrev pub Policy-of_nat_ctor_idx : (x : Policy) → ◌≡◌ {0} {A = Policy} (Policy-of_nat (Policy-ctor_idx
+    x)) x
+Policy-of_nat_ctor_idx = λ x. Policy-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Policy} (Policy-of_nat (Policy-ctor_idx
+  x1)) x1} x (λ _. Policy-deferred-con) (λ _. Policy-prior-con)
+
+abbrev pub inst_decidable_eq_policy : DecidableEq {0} Policy
+inst_decidable_eq_policy = λ x y.
+  let s1 : ℕ = Policy-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Policy x y in
+  let s3 : ℕ = Policy-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Policy = Policy-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Policy x (Policy-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Policy (Policy-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Policy (Policy-of_nat s1) s5 (λ i. Policy-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_policy-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Policy Policy-coded x y h1))))
+
+abbrev pub report : (a : Policy) → Prod {0, 0} Person (Option {0} Person)
+report a = elim a as (λ _. Prod {0, 0} Person (Option {0} Person)) [ Policy-deferred-con ↦ record { 0 = rav_huna;
+  1 = Option-some-con rav_sechorah } | Policy-prior-con ↦ record { 0 = Talmud-Catalog-rava; 1 = Option-none-con } ]
+
+abbrev pub mixed_practice-proof_1_8 : (x : Ω) → (x_1 : Ω) → El x → El x_1 → (El x → ⊥) → El x_1
+mixed_practice-proof_1_8 = λ _ x_1 h _ h_2. void {0} (El x_1) (h_2 h)
+
+abbrev pub mixed_practice-proof_1_9 : (x : Ω) → El x → (El x → ⊥) → (x1 : Ω) → El x1
+mixed_practice-proof_1_9 = λ _ h h_1. void {0} ((x : Ω) → El x) (h_1 h)
+
+pub mixed_practice : (court writers : Policy) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((a : Ω) × ∥◌∥₁ {0}
+    ((b : Ω) × ((Certificate court writers a b) × ((El a → ⊥) × (El b → ⊥)))))) ((◌≡◌ {0} {A = Prod {0, 0}
+    Person (Option {0} Person)} (report court) (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah })) × ◌≡◌ {0}
+    {A = Prod {0, 0} Person (Option {0} Person)} (report writers) (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con }))
+mixed_practice court writers =
+  let s1 = Option {0} Person in
+  let s2 = Prod {0, 0} Person s1 in
+  let s3 = ◌≡◌ {0} {A = s2} (report writers) (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con }) in
+  let s4 : s2 = report Policy-deferred-con in
+  let s5 = ◌≡◌ {0} {A = s2} s4 (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) in
+  let s6 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s7 : Coded {0} s2 = Prod-coded {0, 0} Person ⦃cα = Person-coded⦄ s1 ⦃cβ = s6⦄ in
+  let s8 : Ω = Eqᵖ {0} s2 s4 (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) in
+  let s9 : Ω = Eqᵖ {0} s2 s4 (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con }) in
+  let s10 = Ω → Ω in
+  let s11 : s10 = λ a. Existsᵖ {0} Ω (λ a1. Andᵖ (Certificateᵖ Policy-deferred-con Policy-deferred-con
+  a a1) (Andᵖ (Notᵖ a) (Notᵖ a1))) in
+  let s12 : Ω = Existsᵖ {0} Ω s11 in
+  let s13 : Ω = Andᵖ s8 s9 in
+  let s14 = Eqᵖ {0} Policy Policy-deferred-con Policy-deferred-con in
+  let s15 : Ω = Eqᵖ {0} Policy Policy-deferred-con Policy-prior-con in
+  let s16 = λ (a : Ω). eq_false {p = a} in
+  let s17 = no_confusion_of_nat {0} {α = Policy} Policy-ctor_idx {a = Policy-deferred-con} {b = Policy-prior-con} in
+  let s18 : Ω = Eqᵖ {0} Person rav_huna Talmud-Catalog-rava in
+  let s19 : Ω = Eqᵖ {0} s1 (Option-some-con rav_sechorah) Option-none-con in
+  let s20 : s1 → ℕ = Option-ctor_idx {0} {α = Person} in
+  let s21 : ◌≡◌ {0} {A = Ω} (Eqᵖ {0} s2 (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) (record {
+  0 = Talmud-Catalog-rava; 1 = Option-none-con })) Falseᵖ = coe 1 0 (i. ◌≡◌ {0} {A = Ω} (Prod-mk-inj_eq {0, 0}
+  Person Person-coded s1 s6 rav_huna (Option-some-con rav_sechorah) Talmud-Catalog-rava Option-none-con i) Falseᵖ)
+  (coe 0 1 (i. ◌≡◌ {0} {A = Ω} (Andᵖ s18 s19) (and_false s18 i)) (λ i. Andᵖ s18 (s16 s19 (λ h. ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = s1} s20 {a = Option-some-con rav_sechorah} {b = Option-none-con} (≡ᵖ_elim {0}
+  s1 s6 (Option-some-con rav_sechorah) Option-none-con h))) i))) in
+  let s22 : s10 = λ a. Existsᵖ {0} Ω (λ a1. Andᵖ a1 (Andᵖ (Notᵖ a) (Notᵖ a1))) in
+  let s23 = λ (p : s10). not_exists-simp_1 {0} Ω p in
+  let s24 = λ (a : Ω) (a1 : Ω). not_and-simp_1 a a1 in
+  let s25 = coe 1 0 (i. El (Iffᵖ (Existsᵖ {0} Ω (λ a. Existsᵖ {0} Ω (λ a1. Andᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ (Conductsᵖ Policy-deferred-con a) (Writesᵖ Policy-deferred-con a1)) (true_and a1 i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s14 a) (true_or a i2)) (λ i2. Orᵖ (eq_self {0} {α = Policy} Policy-deferred-con
+  i2) a)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s15 a1) (false_or a1 i2)) (λ i2. Orᵖ (s16 s15 (λ h. ⊥ᵖ_elim
+  (s17 (≡ᵖ_elim {0} Policy Policy-coded Policy-deferred-con Policy-prior-con h))) i2) a1)) i1))) i) (Andᵖ
+  (Notᵖ a) (Notᵖ a1))))) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s13 (and_false Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0}
+  {α = s2} (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) i1) (s21 i1))) i))) (coe 1 0 (i. El (iff_false
+  (Existsᵖ {0} Ω s22) i)) (coe 1 0 (i. El (s23 s22 i)) (∀ᵖ_intro {0} Ω (λ a. Notᵖ (Existsᵖ {0} Ω (λ a1. Andᵖ
+  a1 (Andᵖ (Notᵖ a) (Notᵖ a1))))) (λ a. coe 1 0 (i. El (s23 (λ a1. Andᵖ a1 (Andᵖ (Notᵖ a) (Notᵖ
+  a1))) i)) (∀ᵖ_intro {0} Ω (λ a1. Notᵖ (Andᵖ a1 (Andᵖ (Notᵖ a) (Notᵖ a1)))) (λ a1.
+  let s26 : Ω = Andᵖ (Notᵖ a) (Notᵖ a1) in
+  coe 1 0 (i. El (s24 a1 s26 i)) (∀ᵖ_intro {0} (El a1) (λ _. Notᵖ s26) (λ x. coe 1 0 (i. El (s24 (Notᵖ
+  a) (Notᵖ a1) i)) (∀ᵖ_intro {0} (El (Notᵖ a)) (λ _. Notᵖ (Notᵖ a1)) (λ x1. coe 1 0 (i. El (Classical-not_not-simp_1
+  a1 i)) (mixed_practice-proof_1_7 a a1 x (¬ᵖ_elim a x1)))))))))))) in
+  let s26 : s2 = report Policy-prior-con in
+  let s27 : Ω = Eqᵖ {0} s2 s26 (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con }) in
+  let s28 : s10 = λ a. Existsᵖ {0} Ω (λ a1. Andᵖ (Certificateᵖ Policy-deferred-con Policy-prior-con a a1)
+  (Andᵖ (Notᵖ a) (Notᵖ a1))) in
+  let s29 : Ω = Existsᵖ {0} Ω s28 in
+  let s30 : Ω = Andᵖ s8 s27 in
+  let s31 : Ω = Existsᵖ {0} Ω Notᵖ in
+  let s32 = Eqᵖ {0} Policy Policy-prior-con Policy-prior-con in
+  let s33 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s29 (and_self s31 i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s29 (exists_and_right-simp_1 {0} Ω Notᵖ s31 i1)) (λ i1. Existsᵖ {0} Ω (λ a. (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Existsᵖ {0} Ω (λ a1. Andᵖ (Certificateᵖ Policy-deferred-con Policy-prior-con a a1) (Andᵖ (Notᵖ
+  a) (Notᵖ a1)))) (exists_and_left-simp_1 {0} Ω Notᵖ (Notᵖ a) i2)) (λ i2. Existsᵖ {0} Ω (λ b.
+  let s34 : Ω = Andᵖ (Notᵖ a) (Notᵖ b) in
+  (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ (Certificateᵖ Policy-deferred-con Policy-prior-con a b) s34) (true_and
+  s34 i3)) (λ i3. Andᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Andᵖ (Conductsᵖ Policy-deferred-con a) (Writesᵖ
+  Policy-prior-con b)) (and_self Trueᵖ i4)) (λ i4. Andᵖ ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} (Orᵖ s14 a)
+  (true_or a i5)) (λ i5. Orᵖ (eq_self {0} {α = Policy} Policy-deferred-con i5) a)) i4) ((coe 0 1 (i5. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s32 b) (true_or b i5)) (λ i5. Orᵖ (eq_self {0} {α = Policy} Policy-prior-con i5) b)) i4)))
+  i3) s34)) i2))) i1)))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s30 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0}
+  {α = s2} (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) i1) (eq_self {0} {α = s2} (record { 0 = Talmud-Catalog-rava;
+  1 = Option-none-con }) i1))) i))) (coe 1 0 (i. El (iff_true s31 i)) (∃ᵖ_of {0} Ω Notᵖ Falseᵖ (∀ᵖ_intro {0}
+  (El Falseᵖ) (λ _. Falseᵖ) (λ x. x)))) in
+  let s34 = ◌≡◌ {0} {A = s2} s26 (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) in
+  let s35 : Ω = Eqᵖ {0} s2 s26 (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) in
+  let s36 : s10 = λ a. Existsᵖ {0} Ω (λ a1. Andᵖ (Certificateᵖ Policy-prior-con Policy-deferred-con a a1)
+  (Andᵖ (Notᵖ a) (Notᵖ a1))) in
+  let s37 : Ω = Existsᵖ {0} Ω s36 in
+  let s38 : Ω = Andᵖ s35 s9 in
+  let s39 : Ω = Eqᵖ {0} Policy Policy-prior-con Policy-deferred-con in
+  let s40 = no_confusion_of_nat {0} {α = Policy} Policy-ctor_idx {a = Policy-prior-con} {b = Policy-deferred-con} in
+  let s41 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava rav_huna in
+  let s42 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con rav_sechorah) in
+  let s43 : ◌≡◌ {0} {A = Ω} (Eqᵖ {0} s2 (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con }) (record {
+  0 = rav_huna; 1 = Option-some-con rav_sechorah })) Falseᵖ = coe 1 0 (i. ◌≡◌ {0} {A = Ω} (Prod-mk-inj_eq {0, 0}
+  Person Person-coded s1 s6 Talmud-Catalog-rava Option-none-con rav_huna (Option-some-con rav_sechorah) i) Falseᵖ)
+  (coe 0 1 (i. ◌≡◌ {0} {A = Ω} (Andᵖ s41 s42) (and_false s41 i)) (λ i. Andᵖ s41 (s16 s42 (λ h. ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = s1} s20 {a = Option-none-con} {b = Option-some-con rav_sechorah} (≡ᵖ_elim {0}
+  s1 s6 Option-none-con (Option-some-con rav_sechorah) h))) i))) in
+  let s44 : s10 = λ a. Existsᵖ {0} Ω (λ a1. Andᵖ (Andᵖ a a1) (Andᵖ (Notᵖ a) (Notᵖ a1))) in
+  let s45 = coe 1 0 (i. El (Iffᵖ (Existsᵖ {0} Ω (λ a. Existsᵖ {0} Ω (λ a1. Andᵖ (Andᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s39 a) (false_or a i1)) (λ i1. Orᵖ (s16 s39 (λ h. ⊥ᵖ_elim (s40 (≡ᵖ_elim {0} Policy
+  Policy-coded Policy-prior-con Policy-deferred-con h))) i1) a)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ
+  s15 a1) (false_or a1 i1)) (λ i1. Orᵖ (s16 s15 (λ h. ⊥ᵖ_elim (s17 (≡ᵖ_elim {0} Policy Policy-coded
+  Policy-deferred-con Policy-prior-con h))) i1) a1)) i)) (Andᵖ (Notᵖ a) (Notᵖ a1))))) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s38 (and_self Falseᵖ i1)) (λ i1. Andᵖ (s43 i1) (s21 i1))) i))) (coe 1 0 (i. El (iff_false (Existsᵖ {0}
+  Ω s44) i)) (coe 1 0 (i. El (s23 s44 i)) (∀ᵖ_intro {0} Ω (λ a. Notᵖ (Existsᵖ {0} Ω (λ a1. Andᵖ (Andᵖ
+  a a1) (Andᵖ (Notᵖ a) (Notᵖ a1))))) (λ a.
+  let s46 = El (Notᵖ a) in
+  coe 1 0 (i. El (s23 (λ a1. Andᵖ (Andᵖ a a1) (Andᵖ (Notᵖ a) (Notᵖ a1))) i)) (∀ᵖ_intro {0} Ω (λ a1. Notᵖ
+  (Andᵖ (Andᵖ a a1) (Andᵖ (Notᵖ a) (Notᵖ a1)))) (λ a1.
+  let s47 : Ω = Andᵖ a a1 in
+  let s48 : Ω = Andᵖ (Notᵖ a) (Notᵖ a1) in
+  let s49 : Ω = Allᵖ {0} s46 (λ _. a1) in
+  coe 1 0 (i. El (s24 s47 s48 i)) (∀ᵖ_intro {0} (El s47) (λ _. Notᵖ s48) (λ a2. coe 1 0 (i. El (s24 (Notᵖ
+  a) (Notᵖ a1) i)) (∀ᵖ_intro {0} s46 (λ _. Notᵖ (Notᵖ a1)) (λ x. coe 1 0 (i. El (Classical-not_not-simp_1
+  a1 i)) (∀ᵖ_elim {0} s46 (λ _. a1) (∀ᵖ_elim {0} (El s47) (λ _. s49) (coe 1 0 (i. El (and_imp-simp_1 a
+  a1 s49 i)) (∀ᵖ_intro {0} (El a) (λ _. Allᵖ {0} (El a1) (λ _. s49)) (λ h. ∀ᵖ_intro {0} (El a1) (λ _. s49)
+  (λ h1. ∀ᵖ_intro {0} s46 (λ _. a1) (λ h_1. mixed_practice-proof_1_8 a a1 h h1 (¬ᵖ_elim a h_1)))))) a2)
+  x))))))))))) in
+  let s46 : s10 = λ a. Existsᵖ {0} Ω (λ a1. Andᵖ (Certificateᵖ Policy-prior-con Policy-prior-con a a1)
+  (Andᵖ (Notᵖ a) (Notᵖ a1))) in
+  let s47 : Ω = Existsᵖ {0} Ω s46 in
+  let s48 : Ω = Andᵖ s35 s27 in
+  let s49 : s10 = λ a. Andᵖ a (Andᵖ (Notᵖ a) s31) in
+  let s50 = coe 1 0 (i. El (Iffᵖ (Existsᵖ {0} Ω (λ a.
+  let s51 : Ω = Existsᵖ {0} Ω (λ a1. Andᵖ (Certificateᵖ Policy-prior-con Policy-prior-con a a1) (Andᵖ
+  (Notᵖ a) (Notᵖ a1))) in
+  (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s51 (Andᵖ a (exists_and_left-simp_1 {0} Ω Notᵖ (Notᵖ a) i1))) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s51 (exists_and_left-simp_1 {0} Ω (λ a1. Andᵖ (Notᵖ a) (Notᵖ a1)) a i1)) (λ i1. Existsᵖ {0}
+  Ω (λ b. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ (Conductsᵖ Policy-prior-con a) (Writesᵖ Policy-prior-con
+  b)) (and_true a i2)) (λ i2. Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s39 a) (false_or a i3)) (λ i3. Orᵖ
+  (s16 s39 (λ h. ⊥ᵖ_elim (s40 (≡ᵖ_elim {0} Policy Policy-coded Policy-prior-con Policy-deferred-con h)))
+  i3) a)) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s32 b) (true_or b i3)) (λ i3. Orᵖ (eq_self {0} {α = Policy}
+  Policy-prior-con i3) b)) i2))) i1) (Andᵖ (Notᵖ a) (Notᵖ b)))))) i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s48 (and_true Falseᵖ i1)) (λ i1. Andᵖ (s43 i1) (eq_self {0} {α = s2} (record { 0 = Talmud-Catalog-rava;
+  1 = Option-none-con }) i1))) i))) (coe 1 0 (i. El (iff_false (Existsᵖ {0} Ω s49) i)) (coe 1 0 (i. El (s23 s49
+  i)) (∀ᵖ_intro {0} Ω (λ a. Notᵖ (Andᵖ a (Andᵖ (Notᵖ a) s31))) (λ a.
+  let s51 : Ω = Andᵖ (Notᵖ a) s31 in
+  coe 1 0 (i. El (s24 a s51 i)) (∀ᵖ_intro {0} (El a) (λ _. Notᵖ s51) (λ x. coe 1 0 (i. El (s24 (Notᵖ a)
+  s31 i)) (∀ᵖ_intro {0} (El (Notᵖ a)) (λ _. Notᵖ s31) (λ a1. coe 1 0 (i. El (s23 Notᵖ i)) (∀ᵖ_intro {0}
+  Ω (λ a2. Notᵖ (Notᵖ a2)) (λ b. coe 1 0 (i. El (Classical-not_not-simp_1 b i)) (mixed_practice-proof_1_9
+  a x (¬ᵖ_elim a a1) b))))))))))) in
+  Policy-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Policy} court t → ◌↔◌ {0, 0} (∥◌∥₁ {0}
+  ((a : Ω) × ∥◌∥₁ {0} ((b : Ω) × ((Certificate court writers a b) × ((El a → ⊥) × (El b → ⊥))))))
+  ((◌≡◌ {0} {A = s2} (report court) (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah })) × s3)} court
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0} ((a : Ω) × ∥◌∥₁ {0} ((b : Ω) × ((Certificate
+  (h i) writers a b) × ((El a → ⊥) × (El b → ⊥)))))) ((◌≡◌ {0} {A = s2} (report (h i)) (record {
+  0 = rav_huna; 1 = Option-some-con rav_sechorah })) × s3)) (Policy-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Policy} writers t → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((a : Ω) × ∥◌∥₁ {0} ((b : Ω) × ((Certificate
+  Policy-deferred-con writers a b) × ((El a → ⊥) × (El b → ⊥)))))) (s5 × s3)} writers (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (∥◌∥₁ {0} ((a : Ω) × ∥◌∥₁ {0} ((b : Ω) × ((Certificate Policy-deferred-con (h1 i) a b) ×
+  ((El a → ⊥) × (El b → ⊥)))))) (s5 × ◌≡◌ {0} {A = s2} (report (h1 i)) (record { 0 = Talmud-Catalog-rava;
+  1 = Option-none-con }))) (λ x.
+  let s51 = ↔ᵖ_mp s12 s13 s25 (∃ᵖ_intro {0, 0} Ω s11 (λ a. ∥◌∥₁ {0} ((a1 : Ω) × ((Certificate
+  Policy-deferred-con Policy-deferred-con a a1) × ((El a → ⊥) × (El a1 → ⊥))))) (λ a x1. ∃ᵖ_intro {0, 0}
+  Ω (λ a1. Andᵖ (Certificateᵖ Policy-deferred-con Policy-deferred-con a a1) (Andᵖ (Notᵖ a) (Notᵖ a1)))
+  (λ a1. (Certificate Policy-deferred-con Policy-deferred-con a a1) × ((El a → ⊥) × (El a1 → ⊥))) (λ a1 x2. ∧ᵖ_intro
+  (Certificateᵖ Policy-deferred-con Policy-deferred-con a a1) (Andᵖ (Notᵖ a) (Notᵖ a1)) x2.0.out (∧ᵖ_intro
+  (Notᵖ a) (Notᵖ a1) (¬ᵖ_intro a x2.1.0) (¬ᵖ_intro a1 x2.1.1))) x1) x) in
+  (≡ᵖ_elim {0} s2 s7 s4 (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) (∧ᵖ_left s8 s9 s51),
+  ≡ᵖ_elim {0} s2 s7 s4 (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con }) (∧ᵖ_right s8 s9 s51)),
+  λ x. ∃ᵖ_elim {0, 0} Ω s11 (λ a. ∥◌∥₁ {0} ((a1 : Ω) × ((Certificate Policy-deferred-con Policy-deferred-con
+  a a1) × ((El a → ⊥) × (El a1 → ⊥))))) (λ a x1. ∃ᵖ_elim {0, 0} Ω (λ a1. Andᵖ (Certificateᵖ
+  Policy-deferred-con Policy-deferred-con a a1) (Andᵖ (Notᵖ a) (Notᵖ a1))) (λ a1. (Certificate Policy-deferred-con
+  Policy-deferred-con a a1) × ((El a → ⊥) × (El a1 → ⊥))) (λ a1 x2.
+  let s51 : Ω = Certificateᵖ Policy-deferred-con Policy-deferred-con a a1 in
+  let s52 : Ω = Andᵖ (Notᵖ a) (Notᵖ a1) in
+  let s53 = ∧ᵖ_right s51 s52 x2 in
+  (record { out = ∧ᵖ_left s51 s52 x2 }, (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) (Notᵖ a1) s53), ¬ᵖ_elim a1
+  (∧ᵖ_right (Notᵖ a) (Notᵖ a1) s53)))) x1) (↔ᵖ_mpr s12 s13 s25 (∧ᵖ_intro s8 s9 (≡ᵖ_intro {0}
+  s2 s4 (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) x.0) (≡ᵖ_intro {0} s2 s4 (record { 0 = Talmud-Catalog-rava;
+  1 = Option-none-con }) x.1))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0} ((a : Ω) × ∥◌∥₁ {0}
+  ((b : Ω) × ((Certificate Policy-deferred-con (h1 i) a b) × ((El a → ⊥) × (El b → ⊥)))))) (s5 × ◌≡◌ {0}
+  {A = s2} (report (h1 i)) (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con }))) (λ x.
+  let s51 = ↔ᵖ_mp s29 s30 s33 (∃ᵖ_intro {0, 0} Ω s28 (λ a. ∥◌∥₁ {0} ((a1 : Ω) × ((Certificate
+  Policy-deferred-con Policy-prior-con a a1) × ((El a → ⊥) × (El a1 → ⊥))))) (λ a x1. ∃ᵖ_intro {0, 0}
+  Ω (λ a1. Andᵖ (Certificateᵖ Policy-deferred-con Policy-prior-con a a1) (Andᵖ (Notᵖ a) (Notᵖ a1)))
+  (λ a1. (Certificate Policy-deferred-con Policy-prior-con a a1) × ((El a → ⊥) × (El a1 → ⊥))) (λ a1 x2. ∧ᵖ_intro
+  (Certificateᵖ Policy-deferred-con Policy-prior-con a a1) (Andᵖ (Notᵖ a) (Notᵖ a1)) x2.0.out (∧ᵖ_intro
+  (Notᵖ a) (Notᵖ a1) (¬ᵖ_intro a x2.1.0) (¬ᵖ_intro a1 x2.1.1))) x1) x) in
+  (≡ᵖ_elim {0} s2 s7 s4 (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) (∧ᵖ_left s8 s27 s51),
+  ≡ᵖ_elim {0} s2 s7 s26 (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con }) (∧ᵖ_right s8 s27 s51)),
+  λ x. ∃ᵖ_elim {0, 0} Ω s28 (λ a. ∥◌∥₁ {0} ((a1 : Ω) × ((Certificate Policy-deferred-con Policy-prior-con
+  a a1) × ((El a → ⊥) × (El a1 → ⊥))))) (λ a x1. ∃ᵖ_elim {0, 0} Ω (λ a1. Andᵖ (Certificateᵖ
+  Policy-deferred-con Policy-prior-con a a1) (Andᵖ (Notᵖ a) (Notᵖ a1))) (λ a1. (Certificate Policy-deferred-con
+  Policy-prior-con a a1) × ((El a → ⊥) × (El a1 → ⊥))) (λ a1 x2.
+  let s51 : Ω = Certificateᵖ Policy-deferred-con Policy-prior-con a a1 in
+  let s52 : Ω = Andᵖ (Notᵖ a) (Notᵖ a1) in
+  let s53 = ∧ᵖ_right s51 s52 x2 in
+  (record { out = ∧ᵖ_left s51 s52 x2 }, (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) (Notᵖ a1) s53), ¬ᵖ_elim a1
+  (∧ᵖ_right (Notᵖ a) (Notᵖ a1) s53)))) x1) (↔ᵖ_mpr s29 s30 s33 (∧ᵖ_intro s8 s27 (≡ᵖ_intro {0}
+  s2 s4 (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) x.0) (≡ᵖ_intro {0} s2 s26 (record { 0 = Talmud-Catalog-rava;
+  1 = Option-none-con }) x.1))))) (λ _. writers))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0} ((a : Ω) ×
+  ∥◌∥₁ {0} ((b : Ω) × ((Certificate (h i) writers a b) × ((El a → ⊥) × (El b → ⊥)))))) ((◌≡◌ {0}
+  {A = s2} (report (h i)) (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah })) × s3)) (Policy-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Policy} writers t → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((a : Ω) × ∥◌∥₁ {0}
+  ((b : Ω) × ((Certificate Policy-prior-con writers a b) × ((El a → ⊥) × (El b → ⊥)))))) (s34 × s3)}
+  writers (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0} ((a : Ω) × ∥◌∥₁ {0} ((b : Ω) × ((Certificate
+  Policy-prior-con (h1 i) a b) × ((El a → ⊥) × (El b → ⊥)))))) (s34 × ◌≡◌ {0} {A = s2} (report
+  (h1 i)) (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con }))) (λ x.
+  let s51 = ↔ᵖ_mp s37 s38 s45 (∃ᵖ_intro {0, 0} Ω s36 (λ a. ∥◌∥₁ {0} ((a1 : Ω) × ((Certificate
+  Policy-prior-con Policy-deferred-con a a1) × ((El a → ⊥) × (El a1 → ⊥))))) (λ a x1. ∃ᵖ_intro {0, 0}
+  Ω (λ a1. Andᵖ (Certificateᵖ Policy-prior-con Policy-deferred-con a a1) (Andᵖ (Notᵖ a) (Notᵖ a1)))
+  (λ a1. (Certificate Policy-prior-con Policy-deferred-con a a1) × ((El a → ⊥) × (El a1 → ⊥))) (λ a1 x2. ∧ᵖ_intro
+  (Certificateᵖ Policy-prior-con Policy-deferred-con a a1) (Andᵖ (Notᵖ a) (Notᵖ a1)) x2.0.out (∧ᵖ_intro
+  (Notᵖ a) (Notᵖ a1) (¬ᵖ_intro a x2.1.0) (¬ᵖ_intro a1 x2.1.1))) x1) x) in
+  (≡ᵖ_elim {0} s2 s7 s26 (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) (∧ᵖ_left s35 s9 s51),
+  ≡ᵖ_elim {0} s2 s7 s4 (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con }) (∧ᵖ_right s35 s9 s51)),
+  λ x. ∃ᵖ_elim {0, 0} Ω s36 (λ a. ∥◌∥₁ {0} ((a1 : Ω) × ((Certificate Policy-prior-con Policy-deferred-con
+  a a1) × ((El a → ⊥) × (El a1 → ⊥))))) (λ a x1. ∃ᵖ_elim {0, 0} Ω (λ a1. Andᵖ (Certificateᵖ
+  Policy-prior-con Policy-deferred-con a a1) (Andᵖ (Notᵖ a) (Notᵖ a1))) (λ a1. (Certificate Policy-prior-con
+  Policy-deferred-con a a1) × ((El a → ⊥) × (El a1 → ⊥))) (λ a1 x2.
+  let s51 : Ω = Certificateᵖ Policy-prior-con Policy-deferred-con a a1 in
+  let s52 : Ω = Andᵖ (Notᵖ a) (Notᵖ a1) in
+  let s53 = ∧ᵖ_right s51 s52 x2 in
+  (record { out = ∧ᵖ_left s51 s52 x2 }, (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) (Notᵖ a1) s53), ¬ᵖ_elim a1
+  (∧ᵖ_right (Notᵖ a) (Notᵖ a1) s53)))) x1) (↔ᵖ_mpr s37 s38 s45 (∧ᵖ_intro s35 s9 (≡ᵖ_intro {0}
+  s2 s26 (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) x.0) (≡ᵖ_intro {0} s2 s4 (record { 0 = Talmud-Catalog-rava;
+  1 = Option-none-con }) x.1))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0} ((a : Ω) × ∥◌∥₁ {0}
+  ((b : Ω) × ((Certificate Policy-prior-con (h1 i) a b) × ((El a → ⊥) × (El b → ⊥)))))) (s34 × ◌≡◌ {0}
+  {A = s2} (report (h1 i)) (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con }))) (λ x.
+  let s51 = ↔ᵖ_mp s47 s48 s50 (∃ᵖ_intro {0, 0} Ω s46 (λ a. ∥◌∥₁ {0} ((a1 : Ω) × ((Certificate
+  Policy-prior-con Policy-prior-con a a1) × ((El a → ⊥) × (El a1 → ⊥))))) (λ a x1. ∃ᵖ_intro {0, 0}
+  Ω (λ a1. Andᵖ (Certificateᵖ Policy-prior-con Policy-prior-con a a1) (Andᵖ (Notᵖ a) (Notᵖ a1))) (λ a1. (Certificate
+  Policy-prior-con Policy-prior-con a a1) × ((El a → ⊥) × (El a1 → ⊥))) (λ a1 x2. ∧ᵖ_intro (Certificateᵖ
+  Policy-prior-con Policy-prior-con a a1) (Andᵖ (Notᵖ a) (Notᵖ a1)) x2.0.out (∧ᵖ_intro (Notᵖ a) (Notᵖ
+  a1) (¬ᵖ_intro a x2.1.0) (¬ᵖ_intro a1 x2.1.1))) x1) x) in
+  (≡ᵖ_elim {0} s2 s7 s26 (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) (∧ᵖ_left s35 s27 s51),
+  ≡ᵖ_elim {0} s2 s7 s26 (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con }) (∧ᵖ_right s35 s27 s51)),
+  λ x. ∃ᵖ_elim {0, 0} Ω s46 (λ a. ∥◌∥₁ {0} ((a1 : Ω) × ((Certificate Policy-prior-con Policy-prior-con
+  a a1) × ((El a → ⊥) × (El a1 → ⊥))))) (λ a x1. ∃ᵖ_elim {0, 0} Ω (λ a1. Andᵖ (Certificateᵖ
+  Policy-prior-con Policy-prior-con a a1) (Andᵖ (Notᵖ a) (Notᵖ a1))) (λ a1. (Certificate Policy-prior-con
+  Policy-prior-con a a1) × ((El a → ⊥) × (El a1 → ⊥))) (λ a1 x2.
+  let s51 : Ω = Certificateᵖ Policy-prior-con Policy-prior-con a a1 in
+  let s52 : Ω = Andᵖ (Notᵖ a) (Notᵖ a1) in
+  let s53 = ∧ᵖ_right s51 s52 x2 in
+  (record { out = ∧ᵖ_left s51 s52 x2 }, (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) (Notᵖ a1) s53), ¬ᵖ_elim a1
+  (∧ᵖ_right (Notᵖ a) (Notᵖ a1) s53)))) x1) (↔ᵖ_mpr s47 s48 s50 (∧ᵖ_intro s35 s27 (≡ᵖ_intro {0}
+  s2 s26 (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) x.0) (≡ᵖ_intro {0} s2 s26 (record { 0 = Talmud-Catalog-rava;
+  1 = Option-none-con }) x.1))))) (λ _. writers))) (λ _. court)
+
+pub no_single_stricter : (v w : Policy) (h : ◌≡◌ {0} {A = Prod {0, 0} Person (Option {0} Person)} (report
+    v) (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah })) (k : ◌≡◌ {0} {A = Prod {0, 0} Person (Option {0}
+    Person)} (report w) (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con })) → (((a : Ω) → (b : Ω) →
+    Certificate v v a b → Certificate w w a b) → ⊥) × (((a : Ω) → (b : Ω) → Certificate w w a b →
+    Certificate v v a b) → ⊥)
+no_single_stricter v w h k =
+  let s1 = Option {0} Person in
+  let s2 = Prod {0, 0} Person s1 in
+  let s3 = ((a : Ω) → (b : Ω) →
+  let s4 = Certificate Policy-deferred-con Policy-deferred-con a b in
+  s4 → s4) → ⊥ in
+  let s4 : Ω = Eqᵖ {0} Person rav_huna Talmud-Catalog-rava in
+  let s5 : Ω = Eqᵖ {0} s1 (Option-some-con rav_sechorah) Option-none-con in
+  let s6 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s7 = El Falseᵖ in
+  let s8 : s1 → ℕ = Option-ctor_idx {0} {α = Person} in
+  let s9 : Ω = Eqᵖ {0} Policy Policy-prior-con Policy-deferred-con in
+  let s10 : El (Orᵖ Trueᵖ Falseᵖ) = coe 1 0 (i. El (or_false Trueᵖ i)) ⊤ᵖ_intro in
+  let s11 : Ω = Eqᵖ {0} Policy Policy-deferred-con Policy-prior-con in
+  let s12 : El (Orᵖ Falseᵖ Trueᵖ) = coe 1 0 (i. El (or_true Falseᵖ i)) ⊤ᵖ_intro in
+  let s13 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava rav_huna in
+  let s14 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con rav_sechorah) in
+  let s15 = ((a : Ω) → (b : Ω) →
+  let s16 = Certificate Policy-prior-con Policy-prior-con a b in
+  s16 → s16) → ⊥ in
+  Policy-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Policy} v t → (((a : Ω) → (b : Ω) → Certificate
+  v v a b → Certificate w w a b) → ⊥) × (((a : Ω) → (b : Ω) → Certificate w w a b → Certificate v
+  v a b) → ⊥)} v (λ h1. coe 1 0 (i. (((a : Ω) → (b : Ω) → Certificate (h1 i) (h1 i) a b → Certificate
+  w w a b) → ⊥) × (((a : Ω) → (b : Ω) → Certificate w w a b → Certificate (h1 i) (h1 i) a b) → ⊥))
+  (Policy-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Policy} w t → (((a : Ω) → (b : Ω) → Certificate
+  Policy-deferred-con Policy-deferred-con a b → Certificate w w a b) → ⊥) × (((a : Ω) → (b : Ω) → Certificate
+  w w a b → Certificate Policy-deferred-con Policy-deferred-con a b) → ⊥)} w (λ h2. (coe 1 0 (i. ◌≡◌ {0}
+  {A = s2} (report (h2 i)) (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con }) → (((a : Ω) → (b : Ω) →
+  Certificate Policy-deferred-con Policy-deferred-con a b → Certificate (h2 i) (h2 i) a b) → ⊥) × (((a : Ω) →
+  (b : Ω) → Certificate (h2 i) (h2 i) a b → Certificate Policy-deferred-con Policy-deferred-con a b) → ⊥))
+  (λ k1.
+  let s16 : El (Andᵖ s4 s5) = coe 0 1 (i. El (Prod-mk-inj_eq {0, 0} Person Person-coded s1 s6 rav_huna (Option-some-con
+  rav_sechorah) Talmud-Catalog-rava Option-none-con i)) (≡ᵖ_intro {0} s2 (report Policy-deferred-con) (record {
+  0 = Talmud-Catalog-rava; 1 = Option-none-con }) k1) in
+  void {0} (s3 × s3) (⊥ᵖ_elim (coe 0 1 (i. El (and_false s4 i)) (∧ᵖ_intro s4 Falseᵖ (∧ᵖ_left s4 s5
+  s16) (void {0} s7 (⊥ᵖ_elim (no_confusion_of_nat {0} {α = s1} s8 {a = Option-some-con rav_sechorah} {b = Option-none-con}
+  (≡ᵖ_elim {0} s1 s6 (Option-some-con rav_sechorah) Option-none-con (∧ᵖ_right s4 s5 s16)))))))))) k) (λ h2. coe 1 0 (i. (((a : Ω) →
+  (b : Ω) → Certificate Policy-deferred-con Policy-deferred-con a b → Certificate (h2 i) (h2 i) a b) → ⊥) ×
+  (((a : Ω) → (b : Ω) → Certificate (h2 i) (h2 i) a b → Certificate Policy-deferred-con Policy-deferred-con
+  a b) → ⊥)) (λ r. ⊥ᵖ_elim (Or-resolve_left s9 Falseᵖ (∨ᵖ_elim {0, 0} s9 Falseᵖ (El s9) s7 (λ x. x)
+  (λ x. x) (∧ᵖ_left (Conductsᵖ Policy-prior-con Falseᵖ) (Writesᵖ Policy-prior-con Trueᵖ) (r Falseᵖ
+  Trueᵖ (record { out = ∧ᵖ_intro (Conductsᵖ Policy-deferred-con Falseᵖ) (Writesᵖ Policy-deferred-con
+  Trueᵖ) (coe 1 0 (i. El (Orᵖ (eq_self {0} {α = Policy} Policy-deferred-con i) Falseᵖ)) s10) (coe 1 0 (i. El
+  (Orᵖ (eq_false {p = s11} (λ h3. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Policy} Policy-ctor_idx {a = Policy-deferred-con}
+  {b = Policy-prior-con} (≡ᵖ_elim {0} Policy Policy-coded Policy-deferred-con Policy-prior-con h3))) i) Trueᵖ))
+  s12) })).out)) (¬ᵖ_elim s9 (of_decide-eq_true (Notᵖ s9) (inst_decidable_not {p = s9} ⦃dp = inst_decidable_eq_policy
+  Policy-prior-con Policy-deferred-con⦄) (λ _. true)))), λ r. ⊥ᵖ_elim (Or-resolve_left s11 Falseᵖ (∨ᵖ_elim {0, 0}
+  s11 Falseᵖ (El s11) s7 (λ h3. h3) (λ x. x) (∧ᵖ_right (Conductsᵖ Policy-deferred-con Trueᵖ) (Writesᵖ
+  Policy-deferred-con Falseᵖ) (r Trueᵖ Falseᵖ (record { out = ∧ᵖ_intro (Conductsᵖ Policy-prior-con Trueᵖ)
+  (Writesᵖ Policy-prior-con Falseᵖ) (coe 1 0 (i. El (Orᵖ (eq_false {p = s9} (λ x. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Policy} Policy-ctor_idx {a = Policy-prior-con} {b = Policy-deferred-con} (≡ᵖ_elim {0} Policy Policy-coded
+  Policy-prior-con Policy-deferred-con x))) i) Trueᵖ)) s12) (coe 1 0 (i. El (Orᵖ (eq_self {0} {α = Policy}
+  Policy-prior-con i) Falseᵖ)) s10) })).out)) (¬ᵖ_elim s11 (of_decide-eq_true (Notᵖ s11) (inst_decidable_not
+  {p = s11} ⦃dp = inst_decidable_eq_policy Policy-deferred-con Policy-prior-con⦄) (λ _. true)))))) (λ _. w)))
+  (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = s2} (report (h1 i)) (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) →
+  (((a : Ω) → (b : Ω) → Certificate (h1 i) (h1 i) a b → Certificate w w a b) → ⊥) × (((a : Ω) →
+  (b : Ω) → Certificate w w a b → Certificate (h1 i) (h1 i) a b) → ⊥)) (λ h2.
+  let s16 : El (Andᵖ s13 s14) = coe 0 1 (i. El (Prod-mk-inj_eq {0, 0} Person Person-coded s1 s6 Talmud-Catalog-rava
+  Option-none-con rav_huna (Option-some-con rav_sechorah) i)) (≡ᵖ_intro {0} s2 (report Policy-prior-con) (record {
+  0 = rav_huna; 1 = Option-some-con rav_sechorah }) h2) in
+  let s17 : ⊥ = ⊥ᵖ_elim (coe 0 1 (i. El (and_false s13 i)) (∧ᵖ_intro s13 Falseᵖ (∧ᵖ_left s13 s14
+  s16) (void {0} s7 (⊥ᵖ_elim (no_confusion_of_nat {0} {α = s1} s8 {a = Option-none-con} {b = Option-some-con
+  rav_sechorah} (≡ᵖ_elim {0} s1 s6 Option-none-con (Option-some-con rav_sechorah) (∧ᵖ_right s13 s14 s16))))))) in
+  Policy-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Policy} w t → (((a : Ω) → (b : Ω) → Certificate
+  Policy-prior-con Policy-prior-con a b → Certificate w w a b) → ⊥) × (((a : Ω) → (b : Ω) → Certificate
+  w w a b → Certificate Policy-prior-con Policy-prior-con a b) → ⊥)} w (λ h3. coe 1 0 (i. (((b : Ω) →
+  (b1 : Ω) → Certificate Policy-prior-con Policy-prior-con b b1 → Certificate (h3 i) (h3 i) b b1) → ⊥) ×
+  (((b : Ω) → (b1 : Ω) → Certificate (h3 i) (h3 i) b b1 → Certificate Policy-prior-con Policy-prior-con
+  b b1) → ⊥)) (void {0} ((((a : Ω) → (b : Ω) → Certificate Policy-prior-con Policy-prior-con a b → Certificate
+  Policy-deferred-con Policy-deferred-con a b) → ⊥) × (((a : Ω) → (b : Ω) → Certificate Policy-deferred-con
+  Policy-deferred-con a b → Certificate Policy-prior-con Policy-prior-con a b) → ⊥)) s17)) (λ h3. coe 1 0 (i. (((b : Ω) →
+  (b1 : Ω) → Certificate Policy-prior-con Policy-prior-con b b1 → Certificate (h3 i) (h3 i) b b1) → ⊥) ×
+  (((b : Ω) → (b1 : Ω) → Certificate (h3 i) (h3 i) b b1 → Certificate Policy-prior-con Policy-prior-con
+  b b1) → ⊥)) (void {0} (s15 × s15) s17)) (λ _. w))) h) (λ _. v)
+
+pub converse_mix : (court writers : Policy) (h : ◌≡◌ {0} {A = Prod {0, 0} Person (Option {0} Person)} (report
+    court) (record { 0 = Talmud-Catalog-rava; 1 = Option-none-con })) (k : ◌≡◌ {0} {A = Prod {0, 0} Person
+    (Option {0} Person)} (report writers) (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah })) (a b : Ω) →
+    ◌↔◌ {0, 0} (Certificate court writers a b) ((El a) × El b)
+converse_mix court writers h k a b =
+  let s1 = (El a) × El b in
+  let s2 = Option {0} Person in
+  let s3 = Prod {0, 0} Person s2 in
+  let s4 : Ω = Eqᵖ {0} Person rav_huna Talmud-Catalog-rava in
+  let s5 : Ω = Eqᵖ {0} s2 (Option-some-con rav_sechorah) Option-none-con in
+  let s6 : Coded {0} s2 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s7 : s2 → ℕ = Option-ctor_idx {0} {α = Person} in
+  let s8 : Ω = Certificateᵖ Policy-prior-con Policy-deferred-con a b in
+  let s9 : Ω = Andᵖ a b in
+  let s10 : Ω = Eqᵖ {0} Policy Policy-prior-con Policy-deferred-con in
+  let s11 : Ω = Eqᵖ {0} Policy Policy-deferred-con Policy-prior-con in
+  let s12 = coe 1 0 (i. El (Iffᵖ (Andᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s10 a) (false_or a i1))
+  (λ i1. Orᵖ (eq_false {p = s10} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Policy} Policy-ctor_idx {a = Policy-prior-con}
+  {b = Policy-deferred-con} (≡ᵖ_elim {0} Policy Policy-coded Policy-prior-con Policy-deferred-con h1))) i1)
+  a)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s11 b) (false_or b i1)) (λ i1. Orᵖ (eq_false {p = s11}
+  (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Policy} Policy-ctor_idx {a = Policy-deferred-con} {b = Policy-prior-con}
+  (≡ᵖ_elim {0} Policy Policy-coded Policy-deferred-con Policy-prior-con h1))) i1) b)) i)) s9)) (coe 1 0 (i. El
+  (iff_self s9 i)) ⊤ᵖ_intro) in
+  let s13 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava rav_huna in
+  let s14 : Ω = Eqᵖ {0} s2 Option-none-con (Option-some-con rav_sechorah) in
+  Policy-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Policy} court t → ◌↔◌ {0, 0} (Certificate court
+  writers a b) s1} court (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = s3} (report (h1 i)) (record { 0 = Talmud-Catalog-rava;
+  1 = Option-none-con }) → ◌↔◌ {0, 0} (Certificate (h1 i) writers a b) s1) (λ h2.
+  let s15 : El (Andᵖ s4 s5) = coe 0 1 (i. El (Prod-mk-inj_eq {0, 0} Person Person-coded s2 s6 rav_huna (Option-some-con
+  rav_sechorah) Talmud-Catalog-rava Option-none-con i)) (≡ᵖ_intro {0} s3 (report Policy-deferred-con) (record {
+  0 = Talmud-Catalog-rava; 1 = Option-none-con }) h2) in
+  let s16 : ⊥ = ⊥ᵖ_elim (coe 0 1 (i. El (and_false s4 i)) (∧ᵖ_intro s4 Falseᵖ (∧ᵖ_left s4 s5 s15)
+  (void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = s2} s7 {a = Option-some-con rav_sechorah}
+  {b = Option-none-con} (≡ᵖ_elim {0} s2 s6 (Option-some-con rav_sechorah) Option-none-con (∧ᵖ_right s4 s5
+  s15))))))) in
+  Policy-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Policy} writers t → ◌↔◌ {0, 0} (Certificate Policy-deferred-con
+  writers a b) s1} writers (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (Certificate Policy-deferred-con (h3 i) a b) s1)
+  (void {0} (◌↔◌ {0, 0} (Certificate Policy-deferred-con Policy-deferred-con a b) s1) s16)) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Certificate Policy-deferred-con (h3 i) a b) s1) (void {0} (◌↔◌ {0, 0} (Certificate Policy-deferred-con
+  Policy-prior-con a b) s1) s16)) (λ _. writers))) h) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Certificate (h1 i)
+  writers a b) s1) (Policy-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Policy} writers t → ◌↔◌ {0, 0}
+  (Certificate Policy-prior-con writers a b) s1} writers (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Certificate Policy-prior-con
+  (h2 i) a b) s1) (λ x.
+  let s15 = ↔ᵖ_mp s8 s9 s12 x.out in
+  (∧ᵖ_left a b s15, ∧ᵖ_right a b s15), λ x. record { out = ↔ᵖ_mpr s8 s9 s12 (∧ᵖ_intro a b x.0 x.1) }))
+  (λ h2. (coe 1 0 (i. ◌≡◌ {0} {A = s3} (report (h2 i)) (record { 0 = rav_huna; 1 = Option-some-con rav_sechorah }) →
+  ◌↔◌ {0, 0} (Certificate Policy-prior-con (h2 i) a b) s1) (λ k1.
+  let s15 : El (Andᵖ s13 s14) = coe 0 1 (i. El (Prod-mk-inj_eq {0, 0} Person Person-coded s2 s6 Talmud-Catalog-rava
+  Option-none-con rav_huna (Option-some-con rav_sechorah) i)) (≡ᵖ_intro {0} s3 (report Policy-prior-con) (record {
+  0 = rav_huna; 1 = Option-some-con rav_sechorah }) k1) in
+  void {0} (◌↔◌ {0, 0} (Certificate Policy-prior-con Policy-prior-con a b) s1) (⊥ᵖ_elim (coe 0 1 (i. El
+  (and_false s13 i)) (∧ᵖ_intro s13 Falseᵖ (∧ᵖ_left s13 s14 s15) (void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = s2} s7 {a = Option-none-con} {b = Option-some-con rav_sechorah} (≡ᵖ_elim {0} s2 s6 Option-none-con (Option-some-con
+  rav_sechorah) (∧ᵖ_right s13 s14 s15)))))))))) k) (λ _. writers))) (λ _. court)
+
+pub survives_either : (a b : Ω) → ◌↔◌ {0, 0} ((v : Policy) → Certificate v v a b) ((El a) × El b)
+survives_either a b =
+  let s1 : Ω = Conductsᵖ Policy-prior-con a in
+  let s2 : Ω = Writesᵖ Policy-prior-con b in
+  let s3 : Ω = Conductsᵖ Policy-deferred-con a in
+  let s4 : Ω = Writesᵖ Policy-deferred-con b in
+  (λ h.
+  let s5 = (h Policy-prior-con).out in
+  let s6 = (h Policy-deferred-con).out in
+  (coe 0 1 (i. El (and_true a i)) (∧ᵖ_intro a Trueᵖ (coe 0 1 (i. El (false_or a i)) (coe 0 1 (i. El (Orᵖ
+  (eq_false {p = Eqᵖ {0} Policy Policy-prior-con Policy-deferred-con} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Policy} Policy-ctor_idx {a = Policy-prior-con} {b = Policy-deferred-con} (≡ᵖ_elim {0} Policy Policy-coded
+  Policy-prior-con Policy-deferred-con h1))) i) a)) (∧ᵖ_left s1 s2 s5))) (coe 0 1 (i. El (true_or b i)) (coe 0 1 (i. El
+  (Orᵖ (eq_self {0} {α = Policy} Policy-prior-con i) b)) (∧ᵖ_right s1 s2 s5)))), coe 0 1 (i. El (true_and
+  b i)) (∧ᵖ_intro Trueᵖ b (coe 0 1 (i. El (true_or a i)) (coe 0 1 (i. El (Orᵖ (eq_self {0} {α = Policy}
+  Policy-deferred-con i) a)) (∧ᵖ_left s3 s4 s6))) (coe 0 1 (i. El (false_or b i)) (coe 0 1 (i. El (Orᵖ (eq_false
+  {p = Eqᵖ {0} Policy Policy-deferred-con Policy-prior-con} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Policy}
+  Policy-ctor_idx {a = Policy-deferred-con} {b = Policy-prior-con} (≡ᵖ_elim {0} Policy Policy-coded Policy-deferred-con
+  Policy-prior-con h1))) i) b)) (∧ᵖ_right s3 s4 s6))))), λ h x. record { out = ∧ᵖ_intro (Conductsᵖ x
+  a) (Writesᵖ x b) (∨ᵖ_right (Eqᵖ {0} Policy x Policy-deferred-con) a h.0) (∨ᵖ_right (Eqᵖ {0} Policy
+  x Policy-prior-con) b h.1) })

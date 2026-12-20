@@ -1,0 +1,616 @@
+from ml.Base.Cases use by_contra, or-prop, or_rec, path-prop, void
+from ml.Base.Codes use U, Ω-coded
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Int use ℤ, ℤ_coded
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_self, eq_true, le_of_le_of_eq, no_confusion_of_nat
+from ml.Base.Notation use ◌<◌, ◌≤◌
+from ml.Base.Paths use El-cast, H, H-over, P-sym
+from ml.Base.Primitives use And-intro
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Classical use prop_decidable
+from ml.Init.Data.Bool use Bool-false_eq_true
+from ml.Init.Data.Cast use Nat-cast
+from ml.Init.Data.Int.Basic use Int-add, Int-add-nat, Int-add-nat_eq, Int-blt', Int-blt'-nat, Int-blt'-nat_eq, Int-cast, Int-inst_decidable_eq, Int-inst_decidable_eq-nat, Int-inst_decidable_eq-nat_eq, Int-inst_le_int, Int-inst_lt_int, Int-neg, Int-sub, inst_int_cast_int, inst_nat_cast_int
+from ml.Init.Data.Int.OfNat use Nat-le-eq, Nat-nat_cast-of_nat
+from ml.Init.Data.Int.Order use Int-add-one-le_of_lt, Int-sub_nonneg_of_le
+from ml.Init.Data.Int.Package use Int-inst_linear_order_package
+from ml.Init.Data.Nat.Basic use Nat-le_of_not_lt, Nat-not_le-eq, Nat-not_lt-simp_1
+from ml.Init.Data.Nat.Gcd use Nat-gcd
+from ml.Init.Data.Nat.Simproc use Nat-add-le-le
+from ml.Init.Data.Order.Classes use IsPreorder
+from ml.Init.Data.RArray use RArray-leaf-con
+from ml.Init.Grind.Lemmas use and_eq_of_eq_false_right, and_eq_of_eq_true_left, and_eq_of_eq_true_right, false_of_not_eq_self, not_eq_of_eq_true, of_eq-eq_true, or_eq_of_eq_false_left, or_eq_of_eq_false_right
+from ml.Init.Grind.Norm use Lean-Grind-not_and, Lean-Grind-not_not, Lean-Grind-not_or, Lean-Grind-simp_1, Nat-lt-eq, iff_eq, not_eq_prop
+from ml.Init.Grind.Order use eq_mp, eq_trans_false, eq_trans_true, eq_trans_true', le-eq_false_of_le_k, le-eq_true_of_le_k, le_trans_k, le_unsat_k
+from ml.Init.Grind.Ordered.Int use inst_lawful_order_lt_int, inst_ordered_ring_int
+from ml.Init.Grind.Ring.Basic use Lean-Grind-Ring
+from ml.Init.Grind.Ring.CommSolver use CommRing-Expr-add-con, CommRing-Expr-int_cast-con, CommRing-Expr-num-con, CommRing-Expr-var-con, CommRing-le-norm_expr
+from ml.Init.GrindInstances.Ring.Int use inst_comm_ring_int
+from ml.Init.Omega.Coeffs use Coeffs-of_list
+from ml.Init.Omega.Constraint use Constraint, Constraint-add_inequality_sat, Constraint-combine, Constraint-combine-nat, Constraint-combine-nat_eq, Constraint-combine-sat', Constraint-is_impossible, Constraint-is_impossible-nat, Constraint-is_impossible-nat_eq, Constraint-not_sat'_of_is_impossible, Constraint-sat', tidy-sat
+from ml.Init.Omega.Int use Int-of_nat-le_of_le, Int-of_nat-lt_of_lt
+from ml.Init.Omega.LinearCombo use LinearCombo, LinearCombo-add, LinearCombo-add-eval, LinearCombo-coordinate, LinearCombo-coordinate-eval_0, LinearCombo-eval, LinearCombo-sub, LinearCombo-sub-eval
+from ml.Init.Omega.Logic use Decidable-and_not_or_not_and_of_not_iff, Decidable-or_not_not_of_not_and
+from ml.Init.Prelude use Bool-beq, Bool-cases_on, Decidable, Decidable-coded, List, List-cons-con, List-nil-con, Nat-dec_le, Nat-lt_of_not_le, Option-none-con, Option-some-con, inst_decidable_eq_bool, inst_le_nat, inst_lt_nat, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_and, iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, or_false, true_and
+from ml.VerifiedTalmud.Catalog use rabbi_yose_b_chalafta
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Priority : Type 0 where
+  Priority-cistern-con : Priority
+  Priority-tree-con : Priority
+  Priority-uncertain-con : Priority
+
+abbrev pub Priority-vcode : Priority → V⁰ {0}
+Priority-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Priority-cistern-con ↦ ind_tag {0} 0 (ind_nil {0}) | Priority-tree-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Priority-uncertain-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Priority-vinj : (x : Priority) → (x1 : Priority) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Priority-vcode
+    x) (Priority-vcode x1)) → Id {0} Priority x x1
+Priority-vinj = λ x. elim x as (λ x1. (x2 : Priority) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Priority-vcode
+  x1) (Priority-vcode x2)) → Id {0} Priority x1 x2) [ Priority-cistern-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Priority-vcode Priority-cistern-con) (Priority-vcode x2)) → Id {0} Priority Priority-cistern-con
+  x2) [ Priority-cistern-con ↦ λ _. same_refl {0} Priority Priority-cistern-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] | Priority-tree-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Priority-vcode
+  Priority-tree-con) (Priority-vcode x2)) → Id {0} Priority Priority-tree-con x2) [ Priority-tree-con ↦ λ _. same_refl {0}
+  Priority Priority-tree-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Priority-uncertain-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Priority-vcode Priority-uncertain-con) (Priority-vcode x2)) →
+  Id {0} Priority Priority-uncertain-con x2) [ Priority-uncertain-con ↦ λ _. same_refl {0} Priority Priority-uncertain-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Priority-coded : Coded {0} Priority
+Priority-coded = record { code = Priority-vcode; inj = Priority-vinj }
+
+abbrev pub clearance : (special : Bool) → ℕ
+clearance special = ite {0} {α = ℕ} (Eqᵖ {0} Bool special true) ⦃h = inst_decidable_eq_bool special true⦄
+  50 25
+
+abbrev pub Talmud-CisternTrees-Cutᵖ : (special : Bool) (d : ℕ) (order : Priority) → Ω
+Talmud-CisternTrees-Cutᵖ special d order = Andᵖ ((inst_lt_nat).lt d (clearance special)) (Eqᵖ {0} Priority
+  order Priority-cistern-con)
+
+pub record Talmud-CisternTrees-Cut (special : Bool) (d : ℕ) (order : Priority) : Type 0 where
+  pub out : El (Talmud-CisternTrees-Cutᵖ special d order)
+
+abbrev pub Retainᵖ : (p : Person) (inside : Ω) → Ω
+Retainᵖ p inside = Andᵖ (Eqᵖ {0} Person p rabbi_yose_b_chalafta) inside
+
+pub record Retain (p : Person) (inside : Ω) : Type 0 where
+  pub out : El (Retainᵖ p inside)
+
+abbrev pub disputed-proof_1_4 : (d : ℕ) →
+    let s1 : Ω = (inst_lt_nat).lt d 25 in
+    (o : Priority) →
+    let s2 : Ω = Eqᵖ {0} Priority o Priority-cistern-con in
+    let s3 : Ω = Andᵖ s1 s2 in
+    let s4 : Ω = Andᵖ s2 s1 in
+    El (Iffᵖ s3 s4)
+disputed-proof_1_4 = λ d.
+  let s1 : Ω = (inst_lt_nat).lt d 25 in
+  λ o.
+  let s2 : Ω = Eqᵖ {0} Priority o Priority-cistern-con in
+  let s3 : Ω = Andᵖ s1 s2 in
+  let s4 : Ω = Andᵖ s2 s1 in
+  let s5 : ℕ → ℕ → Ω = (inst_le_nat).le in
+  let s6 : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ 1 25 = record { out = of_decide-eq_true (s5 1 25) (Nat-dec_le
+  1 25) (λ _. true) } in
+  let s7 = λ (p : Ω). eq_true {p = p} in
+  let s8 = λ (p : Ω) (b : Ω). Eq-symm {0} {α = Ω} {a = p} {b = b} in
+  let s9 : ℤ → ℤ → Ω = (Int-inst_le_int).le in
+  let s10 = ℤ.of_nat 25 in
+  let s11 = ℤ.of_nat 0 in
+  let s12 : ℤ = Int-neg s10 in
+  let s13 : IsPreorder {0} ℤ ⦃i1 = Int-inst_le_int⦄ = (Int-inst_linear_order_package).to_linear_preorder_package.to_preorder_package.to_is_preorder in
+  let s14 : ◌≡◌ {0} {A = Bool} true true = λ _. true in
+  let s15 : Lean-Grind-Ring {0} ℤ = (inst_comm_ring_int).to_ring in
+  let s16 = ℤ.of_nat 24 in
+  let s17 : ℤ = Int-neg (ℤ.of_nat 1) in
+  let s18 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ d 25 in
+  let s19 : Ω = s5 d 24 in
+  let s20 : Ω = s5 25 d in
+  let s21 = Nat-add-le-le d 1 25 in
+  let s22 = ℤ.of_nat d in
+  let s23 : Ω = s9 s10 s22 in
+  let s24 : ◌≡◌ {0} {A = Ω} s20 s23 = Nat-le-eq 25 d s10 s22 (Nat-nat_cast-of_nat 25) (λ _. s22) in
+  let s25 : Ω = s9 s11 (Int-add s22 s12) in
+  let s26 : ◌≡◌ {0} {A = Ω} s23 s25 = CommRing-le-norm_expr {0} ℤ ℤ_coded inst_comm_ring_int Int-inst_le_int
+  Int-inst_lt_int s13 inst_ordered_ring_int (RArray-leaf-con s22) (CommRing-Expr-num-con s10) (CommRing-Expr-var-con
+  0) (CommRing-Expr-num-con s11) (CommRing-Expr-add-con (CommRing-Expr-var-con 0) (CommRing-Expr-int_cast-con s12))
+  s14 in
+  let s27 : Ω = s9 s22 s16 in
+  let s28 : Ω = s9 s22 (Int-add s11 s16) in
+  let s29 = eq_mp s27 s28 in
+  let s30 : ◌≡◌ {0} {A = Ω} s27 s28 = CommRing-le-norm_expr {0} ℤ ℤ_coded inst_comm_ring_int Int-inst_le_int
+  Int-inst_lt_int s13 inst_ordered_ring_int (RArray-leaf-con s22) (CommRing-Expr-var-con 0) (CommRing-Expr-num-con
+  s16) (CommRing-Expr-var-con 0) (CommRing-Expr-add-con (CommRing-Expr-num-con s11) (CommRing-Expr-int_cast-con
+  s16)) s14 in
+  let s31 : ◌≡◌ {0} {A = Ω} s19 s27 = Nat-le-eq d 24 s22 s16 (λ _. s22) (Nat-nat_cast-of_nat 24) in
+  let s32 : Ω = Notᵖ s20 in
+  let s33 = ◌≡◌ {0} {A = Priority} o Priority-cistern-con in
+  let s34 = ◌↔◌ {0, 0} (s18 × s33) (s33 × s18) in
+  let s35 : Ω = Andᵖ s19 s2 in
+  let s36 : Ω = Notᵖ s2 in
+  let s37 : Ω = Orᵖ s36 s20 in
+  let s38 : Ω = Andᵖ s2 s19 in
+  let s39 : Ω = Notᵖ s38 in
+  let s40 = El s35 in
+  let s41 = El s37 in
+  let s42 : Ω = Orᵖ s20 s36 in
+  let s43 : Ω = Notᵖ s36 in
+  let s44 = or_eq_of_eq_false_right s20 s36 in
+  let s45 : s34 = by_contra {0} s34 (λ u v i. (λ x. (path-prop {0} Priority Priority-coded o Priority-cistern-con
+  (u.0 x).0 (v.0 x).0 i, (u.0 x).1), λ x. ((u.1 x).0, path-prop {0} Priority Priority-coded o Priority-cistern-con
+  (u.1 x).1 (v.1 x).1 i))) (λ x.
+  let h : ◌≡◌ {0} {A = Ω} s35 s37 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s35 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s39 (Orᵖ s36 (Nat-not_le-eq d 24 i1))) (Lean-Grind-not_and s2 s19)) i)) (≡ᵖ_elim {0} Ω Ω-coded s35 s39
+  (coe 0 1 (i. El (not_eq_prop s35 s38 i)) (∀ᵖ_intro {0} (El (Eqᵖ {0} Ω s35 s38)) (λ _. Falseᵖ) (λ x1.
+  let s46 = coe 1 0 (i.
+  let s47 = (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s1 (s21 s6 i1)) (Nat-lt-eq d 25)) i in
+  El (Iffᵖ (Andᵖ s47 s2) (Andᵖ s2 s47))) (coe 1 0 (i. El (iff_eq s35 s38 i)) x1) in
+  ⊥ᵖ_intro (x (λ x2.
+  let s47 = ↔ᵖ_mp s3 s4 s46 (∧ᵖ_intro s1 s2 x2.0.out (≡ᵖ_intro {0} Priority o Priority-cistern-con x2.1)) in
+  (≡ᵖ_elim {0} Priority Priority-coded o Priority-cistern-con (∧ᵖ_left s2 s1 s47), record { out = ∧ᵖ_right
+  s2 s1 s47 }), λ x2.
+  let s47 = ↔ᵖ_mpr s3 s4 s46 (∧ᵖ_intro s2 s1 (≡ᵖ_intro {0} Priority o Priority-cistern-con x2.0) x2.1.out) in
+  (record { out = ∧ᵖ_left s1 s2 s47 }, ≡ᵖ_elim {0} Priority Priority-coded o Priority-cistern-con (∧ᵖ_right
+  s1 s2 s47)))))))) in or_rec {0, 0, 0} (s40 × s41) ((s40 → ⊥) × (s41 → ⊥)) ⊥ (λ x1 _ _. x1) (of_eq-eq_true
+  s35 s37 (s7 (Eqᵖ {0} Ω s35 s37) (≡ᵖ_intro {0} Ω s35 s37 h))) (λ x1.
+  let s46 : ◌≡◌ {0} {A = Ω} s19 Trueᵖ = s7 s19 (∧ᵖ_left s19 (Andᵖ s2 s37) (coe 0 1 (i. El (Lean-Grind-simp_1
+  s19 s2 s37 i)) (∧ᵖ_intro s35 s37 x1.0 x1.1))) in
+  false_of_not_eq_self s2 (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s36 (and_eq_of_eq_true_left s19 s2 s46 i)) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Ω} s36 (h i)) (s8 s37 s36 (or_eq_of_eq_false_right s36 s20 (eq_trans_false s20 s23 s24 (eq_trans_false s23
+  s25 s26 (le-eq_false_of_le_k {0} ℤ ℤ_coded Int-inst_le_int Int-inst_lt_int inst_lawful_order_lt_int s13 s15
+  inst_ordered_ring_int s22 s11 s16 s12 (λ _. true) (record { out = s29 s30 (coe 1 0 (i. El (eq_trans_true' s19
+  s27 s31 s46 i)) ⊤ᵖ_intro) }))))))))) (λ x1.
+  let s46 : El (Andᵖ s43 s32) = coe 0 1 (i. El (Lean-Grind-not_or s36 s20 i)) (¬ᵖ_intro s37 x1.1) in
+  let s47 : (El s42) × El s38 = And-intro {a = s42} {b = s38} (coe 0 1 (i. El (Orᵖ (Nat-not_le-eq d 24 i) s36))
+  (coe 0 1 (i. El (Lean-Grind-not_and s19 s2 i)) (¬ᵖ_intro s35 x1.0))) (∧ᵖ_intro s2 s19 (coe 0 1 (i. El (Lean-Grind-not_not
+  s2 i)) (∧ᵖ_left s43 s32 s46)) (coe 0 1 (i. El (s21 s6 i)) (coe 0 1 (i. El (Nat-not_le-eq 25 d i)) (∧ᵖ_right
+  s43 s32 s46)))) in
+  let s48 = s47.0 in
+  let s49 : ◌≡◌ {0} {A = Ω} s2 Trueᵖ = s7 s2 (∧ᵖ_left s2 s19 s47.1) in
+  let s50 : ◌≡◌ {0} {A = Ω} s36 Falseᵖ = not_eq_of_eq_true s2 s49 in
+  le_unsat_k {0} ℤ ℤ_coded Int-inst_le_int Int-inst_lt_int inst_lawful_order_lt_int s13 s15 inst_ordered_ring_int
+  s22 s17 (λ _. true) (le_trans_k {0} ℤ ℤ_coded Int-inst_le_int Int-inst_lt_int inst_lawful_order_lt_int s13
+  s15 inst_ordered_ring_int s22 s11 s22 s16 s12 s17 (record { out = s29 s30 (coe 1 0 (i. El (eq_trans_true' s19
+  s27 s31 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s19 (s7 s42 s48 i1)) (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} s19 (s44
+  s50 i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s19 (or_eq_of_eq_false_left s36 s20 s50 i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s19 (h i1)) (s8 s35 s19 (and_eq_of_eq_true_right s19 s2 s49)))))) i)) ⊤ᵖ_intro) }) (record { out = eq_mp
+  s23 s25 s26 (coe 1 0 (i. El (eq_trans_true' s20 s23 s24 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s20 (s7 s42 s48 i1))
+  (s8 s42 s20 (s44 s50))) i)) ⊤ᵖ_intro) }) s14))) in
+  ↔ᵖ_intro s3 s4 (λ x.
+  let s46 = s45.0 (record { out = ∧ᵖ_left s1 s2 x }, ≡ᵖ_elim {0} Priority Priority-coded o Priority-cistern-con
+  (∧ᵖ_right s1 s2 x)) in
+  ∧ᵖ_intro s2 s1 (≡ᵖ_intro {0} Priority o Priority-cistern-con s46.0) s46.1.out) (λ x.
+  let s46 = s45.1 (≡ᵖ_elim {0} Priority Priority-coded o Priority-cistern-con (∧ᵖ_left s2 s1 x), record {
+  out = ∧ᵖ_right s2 s1 x }) in
+  ∧ᵖ_intro s1 s2 s46.0.out (≡ᵖ_intro {0} Priority o Priority-cistern-con s46.1))
+
+abbrev pub disputed-proof_1_5 : (d : ℕ) →
+    let s1 : Ω = (inst_lt_nat).lt d 50 in
+    let s2 = (inst_lt_nat).lt d 25 in
+    (o : Priority) →
+    let s3 : Ω = Eqᵖ {0} Priority o Priority-cistern-con in
+    let s4 = Andᵖ s1 s3 in
+    El (Iffᵖ s4 (Andᵖ s3 (Orᵖ s2 s1)))
+disputed-proof_1_5 = λ d.
+  let s1 : Ω = (inst_lt_nat).lt d 50 in
+  let s2 = (inst_lt_nat).lt d 25 in
+  λ o.
+  let s3 : Ω = Eqᵖ {0} Priority o Priority-cistern-con in
+  let s4 = Andᵖ s1 s3 in
+  let s5 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s6 : ℕ → ℕ → Ω = (inst_le_nat).le in
+  let s7 = ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  let s8 : s7 1 50 = record { out = of_decide-eq_true (s6 1 50) (Nat-dec_le 1 50) (λ _. true) } in
+  let s9 : s7 1 25 = record { out = of_decide-eq_true (s6 1 25) (Nat-dec_le 1 25) (λ _. true) } in
+  let s10 = λ (p : Ω). eq_true {p = p} in
+  let s11 = λ (p : Ω) (x : Ω). Eq-symm {0} {α = Ω} {a = p} {b = x} in
+  let s12 : ℤ → ℤ → Ω = (Int-inst_le_int).le in
+  let s13 = ℤ.of_nat 50 in
+  let s14 = λ (d1 : ℕ) (b : ℕ) (x : ℤ) (b' : ℤ). Nat-le-eq d1 b x b' in
+  let s15 = ℤ.of_nat 0 in
+  let s16 : ℤ = Int-neg s13 in
+  let s17 : IsPreorder {0} ℤ ⦃i1 = Int-inst_le_int⦄ = (Int-inst_linear_order_package).to_linear_preorder_package.to_preorder_package.to_is_preorder in
+  let s18 : ◌≡◌ {0} {A = Bool} true true = λ _. true in
+  let s19 : Lean-Grind-Ring {0} ℤ = (inst_comm_ring_int).to_ring in
+  let s20 = ℤ.of_nat 49 in
+  let s21 : ℤ = Int-add s16 s20 in
+  let s22 : Bool = Int-blt' s21 s15 in
+  let s23 : Ω = Eqᵖ {0} Bool true true in
+  let s24 : Ω = Eqᵖ {0} Bool s22 true in
+  let s25 : ℤ = Int-add-nat s16 s20 in
+  let s26 : Bool = Int-blt'-nat s25 s15 in
+  let s27 : ◌≡◌ {0} {A = ℤ} s21 s25 = λ i.
+  let x : ℤ → ℤ → ℤ = Int-add-nat_eq i in x s16 s20 in
+  let s28 = ≡ᵖ_intro {0} Bool true true s18 in
+  let s29 : ℤ = Int-neg (ℤ.of_nat 1) in
+  let s30 = ℤ.of_nat 25 in
+  let s31 : ℤ = Int-neg s30 in
+  let s32 : Ω = Eqᵖ {0} ℤ s29 s21 in
+  let s33 = Decidable s32 in
+  let s34 : s33 = Int-inst_decidable_eq s29 s21 in
+  let s35 : Bool = s34.decide in
+  let s36 : Ω = Eqᵖ {0} Bool s35 true in
+  let s37 : Ω = Eqᵖ {0} ℤ s29 s25 in
+  let s38 = Decidable s37 in
+  let s39 : s38 = Int-inst_decidable_eq-nat s29 s25 in
+  let s40 : Bool = s39.decide in
+  let s41 : ◌≡◌ {0} {A = Ω} s32 s37 = λ i.
+  let x : ℤ = s27 i in Eqᵖ {0} ℤ s29 x in
+  let s42 : U {0} = record { carrier = s33; coded = Decidable-coded {p = s32} } in
+  let s43 : U {0} = record { carrier = s38; coded = Decidable-coded {p = s37} } in
+  let s44 : Ω = Orᵖ s2 s1 in
+  let s45 = s5 d 50 in
+  let s46 = s5 d 25 in
+  let s47 : Ω = s6 d 49 in
+  let s48 : Ω = s6 25 d in
+  let s49 : Ω = s6 50 d in
+  let s50 : Ω = Andᵖ s48 s49 in
+  let s51 : Ω = s6 d 24 in
+  let s52 : Ω = Orᵖ s51 s47 in
+  let s53 = Nat-add-le-le d 1 50 in
+  let s54 = Nat-add-le-le d 1 25 in
+  let s55 = ℤ.of_nat d in
+  let s56 : Ω = s12 s13 s55 in
+  let s57 : ◌≡◌ {0} {A = Ω} s49 s56 = s14 50 d s13 s55 (Nat-nat_cast-of_nat 50) (λ _. s55) in
+  let s58 : Ω = s12 s15 (Int-add s55 s16) in
+  let s59 : ◌≡◌ {0} {A = Ω} s56 s58 = CommRing-le-norm_expr {0} ℤ ℤ_coded inst_comm_ring_int Int-inst_le_int
+  Int-inst_lt_int s17 inst_ordered_ring_int (RArray-leaf-con s55) (CommRing-Expr-num-con s13) (CommRing-Expr-var-con
+  0) (CommRing-Expr-num-con s15) (CommRing-Expr-add-con (CommRing-Expr-var-con 0) (CommRing-Expr-int_cast-con s16))
+  s18 in
+  let s60 : Ω = s12 s55 s20 in
+  let s61 : Ω = s12 s55 (Int-add s15 s20) in
+  let s62 = eq_mp s60 s61 in
+  let s63 : ◌≡◌ {0} {A = Ω} s60 s61 = CommRing-le-norm_expr {0} ℤ ℤ_coded inst_comm_ring_int Int-inst_le_int
+  Int-inst_lt_int s17 inst_ordered_ring_int (RArray-leaf-con s55) (CommRing-Expr-var-con 0) (CommRing-Expr-num-con
+  s20) (CommRing-Expr-var-con 0) (CommRing-Expr-add-con (CommRing-Expr-num-con s15) (CommRing-Expr-int_cast-con
+  s20)) s18 in
+  let s64 : ◌≡◌ {0} {A = Ω} s47 s60 = s14 d 49 s55 s20 (λ _. s55) (Nat-nat_cast-of_nat 49) in
+  let s65 : Ω = Notᵖ s50 in
+  let s66 : Ω = s12 s30 s55 in
+  let s67 : Ω = Andᵖ s3 s44 in
+  let s68 = ◌≡◌ {0} {A = Priority} o Priority-cistern-con in
+  let s69 = ◌↔◌ {0, 0} (s45 × s68) (s68 × ◌∨₁◌ {0, 0} s46 s45) in
+  let s70 : Ω = Andᵖ s47 s3 in
+  let s71 : Ω = Notᵖ s3 in
+  let s72 : Ω = Orᵖ s71 s50 in
+  let s73 : Ω = Andᵖ s3 s52 in
+  let s74 : Ω = Notᵖ s73 in
+  let s75 = El s70 in
+  let s76 = El s72 in
+  let s77 : Ω = Orᵖ s49 s71 in
+  let s78 : Ω = Notᵖ s71 in
+  let s79 = or_eq_of_eq_false_right s49 s71 in
+  let s80 : s69 = by_contra {0} s69 (λ u v i. (λ x. (path-prop {0} Priority Priority-coded o Priority-cistern-con
+  (u.0 x).0 (v.0 x).0 i, or-prop {0, 0} s46 s45 (u.0 x).1 (v.0 x).1 i), λ x. ((u.1 x).0, path-prop {0} Priority
+  Priority-coded o Priority-cistern-con (u.1 x).1 (v.1 x).1 i))) (λ x.
+  let h : ◌≡◌ {0} {A = Ω} s70 s72 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s70 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s74 (Orᵖ s71 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s52) (Andᵖ (Nat-not_le-eq d 24 i2) (Nat-not_le-eq
+  d 49 i2))) (Lean-Grind-not_or s51 s47)) i1))) (Lean-Grind-not_and s3 s52)) i)) (≡ᵖ_elim {0} Ω Ω-coded s70
+  s74 (coe 0 1 (i. El (not_eq_prop s70 s73 i)) (∀ᵖ_intro {0} (El (Eqᵖ {0} Ω s70 s73)) (λ _. Falseᵖ) (λ x1.
+  let s81 = coe 1 0 (i.
+  let s82 = (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s1 (s53 s8 i1)) (Nat-lt-eq d 50)) i in
+  El (Iffᵖ (Andᵖ s82 s3) (Andᵖ s3 (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s2 (s54 s9 i1)) (Nat-lt-eq
+  d 25)) i) s82)))) (coe 1 0 (i. El (iff_eq s70 s73 i)) x1) in
+  ⊥ᵖ_intro (x (λ x2.
+  let s82 = ↔ᵖ_mp s4 s67 s81 (∧ᵖ_intro s1 s3 x2.0.out (≡ᵖ_intro {0} Priority o Priority-cistern-con
+  x2.1)) in
+  (≡ᵖ_elim {0} Priority Priority-coded o Priority-cistern-con (∧ᵖ_left s3 s44 s82), ∨ᵖ_elim {0, 0} s2
+  s1 s46 s45 (λ x3. record { out = x3 }) (λ x3. record { out = x3 }) (∧ᵖ_right s3 s44 s82)), λ x2.
+  let s82 = ↔ᵖ_mpr s4 s67 s81 (∧ᵖ_intro s3 s44 (≡ᵖ_intro {0} Priority o Priority-cistern-con x2.0) (∨ᵖ_intro {0, 0}
+  s2 s1 s46 s45 (λ x3. x3.out) (λ x3. x3.out) x2.1)) in
+  (record { out = ∧ᵖ_left s1 s3 s82 }, ≡ᵖ_elim {0} Priority Priority-coded o Priority-cistern-con (∧ᵖ_right
+  s1 s3 s82)))))))) in or_rec {0, 0, 0} (s75 × s76) ((s75 → ⊥) × (s76 → ⊥)) ⊥ (λ x1 _ _. x1) (of_eq-eq_true
+  s70 s72 (s10 (Eqᵖ {0} Ω s70 s72) (≡ᵖ_intro {0} Ω s70 s72 h))) (λ x1.
+  let s81 : ◌≡◌ {0} {A = Ω} s47 Trueᵖ = s10 s47 (∧ᵖ_left s47 (Andᵖ s3 s72) (coe 0 1 (i. El (Lean-Grind-simp_1
+  s47 s3 s72 i)) (∧ᵖ_intro s70 s72 x1.0 x1.1))) in
+  false_of_not_eq_self s3 (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s71 (and_eq_of_eq_true_left s47 s3 s81 i)) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Ω} s71 (h i)) (s11 s72 s71 (or_eq_of_eq_false_right s71 s50 (and_eq_of_eq_false_right s48 s49 (eq_trans_false
+  s49 s56 s57 (eq_trans_false s56 s58 s59 (le-eq_false_of_le_k {0} ℤ ℤ_coded Int-inst_le_int Int-inst_lt_int
+  inst_lawful_order_lt_int s17 s19 inst_ordered_ring_int s55 s15 s20 s16 (≡ᵖ_elim {0} Bool Bool-coded s22 true
+  (El-cast s23 s24 (let a : ◌≡◌ {0} {A = Ω} s23 s24 = λ i.
+  let x2 : Bool = P-sym {0} Bool s22 s26 (let a1 : ◌≡◌ {0} {A = Bool} s22 s26 = λ i1.
+  let x3 : ℤ → ℤ → Bool = Int-blt'-nat_eq i1 in
+  let x4 : ℤ = s27 i1 in x3 x4 s15 in a1) i in Eqᵖ {0} Bool x2 true in a) s28)) (record { out = s62 s63 (coe 1 0 (i. El
+  (eq_trans_true' s47 s60 s64 s81 i)) ⊤ᵖ_intro) })))))))))) (λ x1.
+  let s81 : El (Andᵖ s78 s65) = coe 0 1 (i. El (Lean-Grind-not_or s71 s50 i)) (¬ᵖ_intro s72 x1.1) in
+  let s82 : (El s77) × El s73 = And-intro {a = s77} {b = s73} (coe 0 1 (i. El (Orᵖ (Nat-not_le-eq d 49 i) s71))
+  (coe 0 1 (i. El (Lean-Grind-not_and s47 s3 i)) (¬ᵖ_intro s70 x1.0))) (∧ᵖ_intro s3 s52 (coe 0 1 (i. El (Lean-Grind-not_not
+  s3 i)) (∧ᵖ_left s78 s65 s81)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s48) (s54
+  s9 i1)) (Nat-not_le-eq 25 d)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s49) (s53 s8 i1)) (Nat-not_le-eq
+  50 d)) i))) (coe 0 1 (i. El (Lean-Grind-not_and s48 s49 i)) (∧ᵖ_right s78 s65 s81)))) in
+  let s83 = s82.0 in
+  let s84 : ◌≡◌ {0} {A = Ω} s3 Trueᵖ = s10 s3 (∧ᵖ_left s3 s52 s82.1) in
+  let s85 : ◌≡◌ {0} {A = Ω} s71 Falseᵖ = not_eq_of_eq_true s3 s84 in
+  let s86 : ◌≤◌ {0} {α = ℤ} ⦃i = Int-inst_le_int⦄ s15 (Int-add s55 (Int-cast {0} {R = ℤ} ⦃i1 = inst_int_cast_int⦄
+  s16)) = record { out = eq_mp s56 s58 s59 (coe 1 0 (i. El (eq_trans_true' s49 s56 s57 (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s49 (s10 s77 s83 i1)) (s11 s77 s49 (s79 s85))) i)) ⊤ᵖ_intro) } in
+  le_unsat_k {0} ℤ ℤ_coded Int-inst_le_int Int-inst_lt_int inst_lawful_order_lt_int s17 s19 inst_ordered_ring_int
+  s55 s29 (λ _. true) (le_trans_k {0} ℤ ℤ_coded Int-inst_le_int Int-inst_lt_int inst_lawful_order_lt_int s17
+  s19 inst_ordered_ring_int s55 s15 s55 s20 s16 s29 (record { out = s62 s63 (coe 1 0 (i. El (eq_trans_true' s47
+  s60 s64 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s47 (s10 s77 s83 i1)) (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} s47 (s79
+  s85 i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s47 (and_eq_of_eq_true_left s48 s49 (eq_trans_true s48 s66 (s14
+  25 d s30 s55 (Nat-nat_cast-of_nat 25) (λ _. s55)) (eq_trans_true s66 (s12 s15 (Int-add s55 s31)) (CommRing-le-norm_expr {0}
+  ℤ ℤ_coded inst_comm_ring_int Int-inst_le_int Int-inst_lt_int s17 inst_ordered_ring_int (RArray-leaf-con s55)
+  (CommRing-Expr-num-con s30) (CommRing-Expr-var-con 0) (CommRing-Expr-num-con s15) (CommRing-Expr-add-con (CommRing-Expr-var-con
+  0) (CommRing-Expr-int_cast-con s31)) s18) (le-eq_true_of_le_k {0} ℤ ℤ_coded Int-inst_le_int Int-inst_lt_int
+  inst_lawful_order_lt_int s17 s19 inst_ordered_ring_int s15 s55 s16 s31 (λ _. true) s86))) i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s47 (or_eq_of_eq_false_left s71 s50 s85 i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s47 (h i1)) (s11 s70
+  s47 (and_eq_of_eq_true_right s47 s3 s84))))))) i)) ⊤ᵖ_intro) }) s86 (≡ᵖ_elim {0} Bool Bool-coded s35 true
+  (El-cast s23 s36 (let a : ◌≡◌ {0} {A = Ω} s23 s36 = λ i.
+  let x2 : Bool = P-sym {0} Bool s35 s40 (let a1 : ◌≡◌ {0} {A = Bool} s35 s40 = λ i1.
+  let x3 : Ω = s41 i1 in
+  let x4 : Decidable x3 = H-over {0} s42 s34 s43 s39 (let a2 : ◌≡◌ {1} {A = U {0}} s42 s43 = λ i2.
+  let x5 : Ω = s41 i2 in record { carrier = Decidable x5; coded = Decidable-coded {p = x5} } in a2) (let a2 : H {0}
+  s42 s34 s43 s39 = λ i2.
+  let x5 : (m : ℤ) → (x6 : ℤ) → Decidable (Eqᵖ {0} ℤ m x6) = Int-inst_decidable_eq-nat_eq i2 in
+  let x6 : ℤ = s27 i2 in
+  let s87 : Ω = Eqᵖ {0} ℤ s29 x6 in
+  (record { carrier = Decidable s87; coded = Decidable-coded {p = s87} }, x5 s29 x6) in a2) i1 in x4.decide in a1)
+  i in Eqᵖ {0} Bool x2 true in a) s28))))) in
+  ↔ᵖ_intro s4 s67 (λ x.
+  let s81 = s80.0 (record { out = ∧ᵖ_left s1 s3 x }, ≡ᵖ_elim {0} Priority Priority-coded o Priority-cistern-con
+  (∧ᵖ_right s1 s3 x)) in
+  ∧ᵖ_intro s3 s44 (≡ᵖ_intro {0} Priority o Priority-cistern-con s81.0) (∨ᵖ_intro {0, 0} s2 s1 s46 s45
+  (λ x1. x1.out) (λ x1. x1.out) s81.1)) (λ x.
+  let s81 = s80.1 (≡ᵖ_elim {0} Priority Priority-coded o Priority-cistern-con (∧ᵖ_left s3 s44 x), ∨ᵖ_elim {0, 0}
+  s2 s1 s46 s45 (λ x1. record { out = x1 }) (λ x1. record { out = x1 }) (∧ᵖ_right s3 s44 x)) in
+  ∧ᵖ_intro s1 s3 s81.0.out (≡ᵖ_intro {0} Priority o Priority-cistern-con s81.1))
+
+pub disputed : (special : Bool) (d : ℕ) (o : Priority) → ◌↔◌ {0, 0} ((Talmud-CisternTrees-Cut special
+    d o) × Retain rabbi_yose_b_chalafta Trueᵖ) ((◌≡◌ {0} {A = Priority} o Priority-cistern-con) × ◌∨₁◌ {0, 0}
+    (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ d 25) ((◌≡◌ {0} {A = Bool} special true) × ◌<◌ {0}
+    {α = ℕ} ⦃i = inst_lt_nat⦄ d 50))
+disputed special d o =
+  let s1 = Retain rabbi_yose_b_chalafta Trueᵖ in
+  let s2 = ◌≡◌ {0} {A = Priority} o Priority-cistern-con in
+  let s3 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s4 = s3 d 25 in
+  let s5 = s3 d 50 in
+  let s6 : Ω = Eqᵖ {0} Priority o Priority-cistern-con in
+  let s7 : ℕ → ℕ → Ω = (inst_lt_nat).lt in
+  let s8 : Ω = s7 d 25 in
+  let s9 : Ω = Eqᵖ {0} Bool false true in
+  let s10 : Ω = s7 d 50 in
+  let s11 : Ω = Andᵖ s9 s10 in
+  let s12 : Ω = Orᵖ s8 s11 in
+  let s13 : Ω = Talmud-CisternTrees-Cutᵖ false d o in
+  let s14 : Ω = Retainᵖ rabbi_yose_b_chalafta Trueᵖ in
+  let s15 : Ω = Andᵖ s13 s14 in
+  let s16 : Ω = Andᵖ s6 s12 in
+  let s17 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yose_b_chalafta) Trueᵖ in
+  let s18 : ◌≡◌ {0} {A = Ω} s17 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s17 (and_self Trueᵖ i)) (λ i. Andᵖ
+  (eq_self {0} {α = Person} rabbi_yose_b_chalafta i) Trueᵖ) in
+  let s19 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s15 (and_true (Andᵖ s8 s6) i1)) (λ i1. Andᵖ
+  (Andᵖ (s7 d (ite-eq_right_of_eq_false {0} ℕ ℕ_coded s9 (inst_decidable_eq_bool false true) 50 25 Bool-false_eq_true
+  i1)) s6) (s18 i1))) i) (Andᵖ s6 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s12 (or_false s8 i1)) (λ i1. Orᵖ s8
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s11 (false_and s10 i2)) (λ i2. Andᵖ (Bool-false_eq_true i2) s10)) i1)))
+  i)))) (disputed-proof_1_4 d o) in
+  let s20 = (◌≡◌ {0} {A = Bool} false true) × s5 in
+  let s21 : Ω = Eqᵖ {0} Bool true true in
+  let s22 : Ω = Andᵖ s21 s10 in
+  let s23 : Ω = Orᵖ s8 s22 in
+  let s24 : Ω = Talmud-CisternTrees-Cutᵖ true d o in
+  let s25 : Ω = Andᵖ s24 s14 in
+  let s26 : Ω = Andᵖ s6 s23 in
+  let s27 = eq_self {0} {α = Bool} in
+  let s28 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s25 (and_true (Andᵖ s10 s6) i1)) (λ i1. Andᵖ
+  (Andᵖ (s7 d (ite-eq_left_of_eq_true {0} ℕ ℕ_coded s21 (inst_decidable_eq_bool true true) 50 25 (s27 true)
+  i1)) s6) (s18 i1))) i) (Andᵖ s6 (Orᵖ s8 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s22 (true_and s10 i1)) (λ i1. Andᵖ
+  (s27 true i1) s10)) i))))) (disputed-proof_1_5 d o) in
+  let s29 = (◌≡◌ {0} {A = Bool} true true) × s5 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} special t → ◌↔◌ {0, 0} ((Talmud-CisternTrees-Cut
+  special d o) × s1) (s2 × ◌∨₁◌ {0, 0} s4 ((◌≡◌ {0} {A = Bool} special true) × s5))} special (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-CisternTrees-Cut (h i) d o) × s1) (s2 × ◌∨₁◌ {0, 0} s4 ((◌≡◌ {0} {A = Bool} (h i) true) ×
+  s5))) (λ x.
+  let s30 = ↔ᵖ_mp s15 s16 s19 (∧ᵖ_intro s13 s14 x.0.out x.1.out) in
+  (≡ᵖ_elim {0} Priority Priority-coded o Priority-cistern-con (∧ᵖ_left s6 s12 s30), ∨ᵖ_elim {0, 0} s8
+  s11 s4 s20 (λ x1. record { out = x1 }) (λ x1. (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s9 s10
+  x1), record { out = ∧ᵖ_right s9 s10 x1 })) (∧ᵖ_right s6 s12 s30)), λ x.
+  let s30 = ↔ᵖ_mpr s15 s16 s19 (∧ᵖ_intro s6 s12 (≡ᵖ_intro {0} Priority o Priority-cistern-con x.0) (∨ᵖ_intro {0, 0}
+  s8 s11 s4 s20 (λ x1. x1.out) (λ x1. ∧ᵖ_intro s9 s10 (≡ᵖ_intro {0} Bool false true x1.0) x1.1.out) x.1)) in
+  (record { out = ∧ᵖ_left s13 s14 s30 }, record { out = ∧ᵖ_right s13 s14 s30 }))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-CisternTrees-Cut (h i) d o) × s1) (s2 × ◌∨₁◌ {0, 0} s4 ((◌≡◌ {0} {A = Bool} (h i) true) ×
+  s5))) (λ x.
+  let s30 = ↔ᵖ_mp s25 s26 s28 (∧ᵖ_intro s24 s14 x.0.out x.1.out) in
+  (≡ᵖ_elim {0} Priority Priority-coded o Priority-cistern-con (∧ᵖ_left s6 s23 s30), ∨ᵖ_elim {0, 0} s8
+  s22 s4 s29 (λ x1. record { out = x1 }) (λ x1. (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s21 s10
+  x1), record { out = ∧ᵖ_right s21 s10 x1 })) (∧ᵖ_right s6 s23 s30)), λ x.
+  let s30 = ↔ᵖ_mpr s25 s26 s28 (∧ᵖ_intro s6 s23 (≡ᵖ_intro {0} Priority o Priority-cistern-con x.0) (∨ᵖ_intro {0, 0}
+  s8 s22 s4 s29 (λ x1. x1.out) (λ x1. ∧ᵖ_intro s21 s10 (≡ᵖ_intro {0} Bool true true x1.0) x1.1.out) x.1)) in
+  (record { out = ∧ᵖ_left s24 s14 s30 }, record { out = ∧ᵖ_right s24 s14 s30 }))) (λ _. special)
+
+pub classification-proof_1_4 : (d : ℕ) → (◌↔◌ {0, 0} ((◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ d
+    50) × ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ 25 d) ((◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    25 d) × ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ d 50) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+classification-proof_1_4 d =
+  let s1 : Ω = (inst_lt_nat).lt d 50 in
+  let s2 : Ω = (inst_le_nat).le 25 d in
+  let s3 : Ω = Andᵖ s1 s2 in
+  let s4 = El s3 in
+  let s5 : Ω = Andᵖ s2 s1 in
+  let s6 = El s5 in
+  let s7 = El s2 → ⊥ in
+  let s8 = El s1 → ⊥ in
+  let s9 : Decidable s2 = prop_decidable s2 in
+  let s10 : Decidable s1 = prop_decidable s1 in
+  let s11 = ℤ.of_nat 25 in
+  let s12 = ℤ.of_nat 24 in
+  let s13 : Constraint = record { lower_bound = Option-some-con s11; upper_bound = Option-some-con s12 } in
+  let s14 : Bool = Constraint-is_impossible s13 in
+  let s15 = List {0} ℤ in
+  let s16 = ℤ.of_nat 1 in
+  let s17 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s18 : ℤ = s17 d in
+  let s19 : s15 = Coeffs-of_list (List-cons-con s18 List-nil-con) in
+  let s20 = Constraint-not_sat'_of_is_impossible s13 (≡ᵖ_elim {0} Bool Bool-coded s14 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s14 true) (inst_decidable_eq_bool s14 true) (λ _. true))) (List-cons-con s16 List-nil-con) s19 in
+  let s21 : Bool = Constraint-sat' s13 (List-cons-con s16 List-nil-con) s19 in
+  let s22 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s12 } in
+  let s23 = ℤ.of_nat 49 in
+  let s24 : Constraint = record { lower_bound = Option-some-con s11; upper_bound = Option-some-con s23 } in
+  let s25 : Constraint = Constraint-combine s22 s24 in
+  let s26 : Bool = Constraint-sat' s25 (List-cons-con s16 List-nil-con) s19 in
+  let s27 : Ω = Eqᵖ {0} Bool s26 true in
+  let s28 : Ω = Eqᵖ {0} Bool s21 true in
+  let s29 : Constraint = Constraint-combine-nat s22 s24 in
+  let s30 : ◌≡◌ {0} {A = Ω} s27 s28 = λ i.
+  let x : Bool = (let a : ◌≡◌ {0} {A = Bool} s26 (Constraint-sat' s29 (List-cons-con s16 List-nil-con) s19) = λ i1.
+  let x1 : Constraint = (let a1 : ◌≡◌ {0} {A = Constraint} s25 s29 = λ i2.
+  let x2 : Constraint → Constraint → Constraint = Constraint-combine-nat_eq i2 in x2 s22 s24 in a1) i1 in Constraint-sat'
+  x1 (List-cons-con s16 List-nil-con) s19 in a) i in Eqᵖ {0} Bool x true in
+  let s31 = λ (x : Constraint) (t : Constraint) (y : s15) (y1 : s15). Constraint-combine-sat' x t y y1 in
+  let s32 : ℤ = Int-neg s16 in
+  let s33 = tidy-sat (record { lower_bound = Option-some-con (Int-neg s12); upper_bound = Option-none-con }) (List-cons-con
+  s32 List-nil-con) s19 in
+  let s34 = λ (a : ℤ) (x : s15) (y : s15). Constraint-add_inequality_sat a x y in
+  let s35 = ℤ.of_nat 0 in
+  let s36 : ℤ = s17 25 in
+  let s37 : ℤ = Int-add s18 s16 in
+  let s38 : ℤ = Int-sub s36 s37 in
+  let s39 : LinearCombo = record { const = s16; coeffs = List-cons-con s16 List-nil-con } in
+  let s40 = le_of_le_of_eq {0} {α = ℤ} {a = s35} {b = s38} {c = LinearCombo-eval (LinearCombo-sub (record { const = s11;
+  coeffs = List-nil-con }) s39) s19} ⦃i = Int-inst_le_int⦄ in
+  let s41 = λ (a : ℤ) (b : ℤ). Int-sub_nonneg_of_le a b in
+  let s42 = Int-add-one-le_of_lt s18 s36 in
+  let s43 = Int-of_nat-lt_of_lt d 25 in
+  let s44 = Nat-lt_of_not_le 25 d in
+  let s45 : LinearCombo = record { const = s35; coeffs = List-cons-con s16 List-nil-con } in
+  let s46 = Eq-symm {0} {α = ℤ} {a = LinearCombo-eval (LinearCombo-coordinate 0) s19} {b = s18} in
+  let s47 = LinearCombo-coordinate-eval_0 s18 List-nil-con in
+  let s48 : ◌≡◌ {0} {A = ℤ} s37 (LinearCombo-eval (LinearCombo-add s45 (record { const = s16; coeffs = List-nil-con }))
+  s19) = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s37 (LinearCombo-add-eval s45 (record { const = s16; coeffs = List-nil-con })
+  s19 i)) (λ i. Int-add (s46 s47 i) s16) in
+  let s49 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s38 (LinearCombo-sub-eval (record { const = s11; coeffs = List-nil-con })
+  s39 s19 i)) (λ i. Int-sub s36 (s48 i)) in
+  let s50 = ◌≡◌ {0} {A = Bool} (Constraint-sat' s24 (List-cons-con s16 List-nil-con) s19) true in
+  let s51 : Constraint = record { lower_bound = Option-some-con s11; upper_bound = Option-none-con } in
+  let s52 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s23 } in
+  let s53 : ℤ = Int-neg s11 in
+  let s54 : ℤ = Int-sub s18 s36 in
+  let s55 : ℤ = LinearCombo-eval (LinearCombo-sub s45 (record { const = s11; coeffs = List-nil-con })) s19 in
+  let s56 = le_of_le_of_eq {0} {α = ℤ} {a = s35} {b = s54} {c = s55} ⦃i = Int-inst_le_int⦄ in
+  let s57 : ◌≡◌ {0} {A = ℤ} s54 s55 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s54 (LinearCombo-sub-eval s45
+  (record { const = s11; coeffs = List-nil-con }) s19 i)) (λ i. Int-sub (s46 s47 i) s36) in
+  let s58 = tidy-sat (record { lower_bound = Option-some-con (Int-neg s23); upper_bound = Option-none-con }) (List-cons-con
+  s32 List-nil-con) s19 in
+  let s59 : ℤ = s17 50 in
+  let s60 : ℤ = Int-sub s59 s37 in
+  let s61 = ℤ.of_nat 50 in
+  let s62 : ℤ = LinearCombo-eval (LinearCombo-sub (record { const = s61; coeffs = List-nil-con }) s39) s19 in
+  let s63 = le_of_le_of_eq {0} {α = ℤ} {a = s35} {b = s60} {c = s62} ⦃i = Int-inst_le_int⦄ in
+  let s64 : ◌≡◌ {0} {A = ℤ} s60 s62 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s60 (LinearCombo-sub-eval (record {
+  const = s61; coeffs = List-nil-con }) s39 s19 i)) (λ i. Int-sub s59 (s48 i)) in
+  let s65 : Constraint = record { lower_bound = Option-some-con s61; upper_bound = Option-some-con s23 } in
+  let s66 : Bool = Constraint-is_impossible s65 in
+  let s67 : Bool = Constraint-is_impossible-nat s65 in
+  let s68 = Constraint-not_sat'_of_is_impossible s65 (≡ᵖ_elim {0} Bool Bool-coded s66 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s66 true) (inst_decidable_eq_bool s66 true) (let a : ◌≡◌ {0} {A = Bool} (Bool-beq s66 true)
+  (Bool-beq s67 true) = λ i.
+  let x : Bool = (let a1 : ◌≡◌ {0} {A = Bool} s66 s67 = λ i1.
+  let x1 : Constraint → Bool = Constraint-is_impossible-nat_eq i1 in x1 s65 in a1) i in Bool-beq x true in a)))
+  (List-cons-con s16 List-nil-con) s19 in
+  let s69 : Constraint = record { lower_bound = Option-some-con s61; upper_bound = Option-none-con } in
+  let s70 : ℤ = Int-neg s61 in
+  let s71 : ℤ = Int-sub s18 s59 in
+  let s72 = le_of_le_of_eq {0} {α = ℤ} {a = s35} {b = s71} {c = LinearCombo-eval (LinearCombo-sub s45 (record {
+  const = s61; coeffs = List-nil-con })) s19} ⦃i = Int-inst_le_int⦄ in
+  let s73 = Int-of_nat-le_of_le 50 d in
+  let s74 = Nat-le_of_not_lt d 50 in
+  let s75 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s71 (LinearCombo-sub-eval s45 (record { const = s61; coeffs = List-nil-con })
+  s19 i)) (λ i. Int-sub (s46 s47 i) s59) in
+  λ a. or_rec {0, 0, 0} (s4 × (s6 → ⊥)) ((s4 → ⊥) × s6) (El Falseᵖ) (λ x _ _. x) (Decidable-and_not_or_not_and_of_not_iff
+  s3 s5 (prop_decidable s3) (prop_decidable s5) (λ x. a (λ x1.
+  let s76 = x.0 (∧ᵖ_intro s1 s2 x1.0.out x1.1.out) in
+  (record { out = ∧ᵖ_left s2 s1 s76 }, record { out = ∧ᵖ_right s2 s1 s76 }), λ x1.
+  let s76 = x.1 (∧ᵖ_intro s2 s1 x1.0.out x1.1.out) in
+  (record { out = ∧ᵖ_left s1 s2 s76 }, record { out = ∧ᵖ_right s1 s2 s76 })))) (λ h₁.
+  let s76 : s50 = s31 s51 s52 (List-cons-con s16 List-nil-con) s19 (s34 s53 (List-cons-con s16 List-nil-con) s19
+  (record { out = (s56 (s41 s18 s36 (Int-of_nat-le_of_le 25 d (record { out = ∧ᵖ_right s1 s2 h₁.0 }))) s57).out }))
+  (s58 (s34 s23 (List-cons-con s32 List-nil-con) s19 (record { out = (s63 (s41 s59 s37 (Int-add-one-le_of_lt s18
+  s59 (Int-of_nat-lt_of_lt d 50 (record { out = ∧ᵖ_left s1 s2 h₁.0 })))) s64).out }))) in
+  or_rec {0, 0, 0} s7 s8 (El Falseᵖ) (λ x _ _. x) (Decidable-or_not_not_of_not_and s2 s1 s9 s10 (λ x. h₁.1
+  (∧ᵖ_intro s2 s1 x.0 x.1))) (λ h₁1. ⊥ᵖ_intro (s20 (≡ᵖ_elim {0} Bool Bool-coded s21 true (El-cast
+  s27 s28 s30 (≡ᵖ_intro {0} Bool s26 true (s31 s22 s24 (List-cons-con s16 List-nil-con) s19 (s33 (s34 s12 (List-cons-con
+  s32 List-nil-con) s19 (record { out = (s40 (s41 s36 s37 (s42 (s43 (s44 (λ x. h₁1 x.out))))) s49).out }))) s76))))))
+  (λ h₂. ⊥ᵖ_intro (s68 (s31 s69 s24 (List-cons-con s16 List-nil-con) s19 (s34 s70 (List-cons-con s16 List-nil-con)
+  s19 (record { out = (s72 (s41 s18 s59 (s73 (s74 (λ x. h₂ x.out)))) s75).out })) s76)))) (λ h₂.
+  let s76 : s50 = s31 s52 s51 (List-cons-con s16 List-nil-con) s19 (s58 (s34 s23 (List-cons-con s32 List-nil-con)
+  s19 (record { out = (s63 (s41 s59 s37 (Int-add-one-le_of_lt s18 s59 (Int-of_nat-lt_of_lt d 50 (record { out = ∧ᵖ_right
+  s2 s1 h₂.1 })))) s64).out }))) (s34 s53 (List-cons-con s16 List-nil-con) s19 (record { out = (s56 (s41 s18 s36
+  (Int-of_nat-le_of_le 25 d (record { out = ∧ᵖ_left s2 s1 h₂.1 }))) s57).out })) in
+  or_rec {0, 0, 0} s8 s7 (El Falseᵖ) (λ x _ _. x) (Decidable-or_not_not_of_not_and s1 s2 s10 s9 (λ x. h₂.0
+  (∧ᵖ_intro s1 s2 x.0 x.1))) (λ h₂1. ⊥ᵖ_intro (s68 (s31 s69 s24 (List-cons-con s16 List-nil-con) s19
+  (s34 s70 (List-cons-con s16 List-nil-con) s19 (record { out = (s72 (s41 s18 s59 (s73 (s74 (λ x. h₂1 x.out))))
+  s75).out })) s76))) (λ h₁. ⊥ᵖ_intro (s20 (≡ᵖ_elim {0} Bool Bool-coded s21 true (El-cast s27 s28 s30
+  (≡ᵖ_intro {0} Bool s26 true (s31 s22 s24 (List-cons-con s16 List-nil-con) s19 (s33 (s34 s12 (List-cons-con
+  s32 List-nil-con) s19 (record { out = (s40 (s41 s36 s37 (s42 (s43 (s44 (λ x. h₁ x.out))))) s49).out }))) s76)))))))
+
+pub classification : (d : ℕ) → ◌↔◌ {0, 0} (((Talmud-CisternTrees-Cut true d Priority-cistern-con) × Retain
+    rabbi_yose_b_chalafta Trueᵖ) × (Talmud-CisternTrees-Cut false d Priority-cistern-con → ⊥)) ((◌≤◌ {0}
+    {α = ℕ} ⦃i = inst_le_nat⦄ 25 d) × ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ d 50)
+classification d =
+  let s1 = ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ 25 d in
+  let s2 : Ω = (inst_le_nat).le 25 d in
+  let s3 : ℕ → ℕ → Ω = (inst_lt_nat).lt in
+  let s4 : Ω = s3 d 50 in
+  let s5 : Ω = Talmud-CisternTrees-Cutᵖ true d Priority-cistern-con in
+  let s6 : Ω = Retainᵖ rabbi_yose_b_chalafta Trueᵖ in
+  let s7 : Ω = Andᵖ s5 s6 in
+  let s8 : Ω = Talmud-CisternTrees-Cutᵖ false d Priority-cistern-con in
+  let s9 : Ω = Notᵖ s8 in
+  let s10 : Ω = Andᵖ s7 s9 in
+  let s11 : Ω = Andᵖ s2 s4 in
+  let s12 : Ω = Eqᵖ {0} Priority Priority-cistern-con Priority-cistern-con in
+  let s13 = eq_self {0} {α = Priority} in
+  let s14 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ d 50 in
+  let s15 = ◌↔◌ {0, 0} (s14 × s1) (s1 × s14) in
+  let s16 : s15 = by_contra {0} s15 (λ x _ _. x) (λ a. ⊥ᵖ_elim (classification-proof_1_4 d a)) in
+  let s17 = coe 1 0 (i. El (Iffᵖ (Andᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s7 (and_true s4 i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ (s3 d (clearance true)) s12) (and_true s4 i2)) (λ i2. Andᵖ (s3
+  d (ite-eq_left_of_eq_true {0} ℕ ℕ_coded (Eqᵖ {0} Bool true true) (inst_decidable_eq_bool true true) 50 25
+  (eq_self {0} {α = Bool} true) i2)) (s13 Priority-cistern-con i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  (Andᵖ (Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yose_b_chalafta) Trueᵖ) (and_self Trueᵖ i2)) (λ i2. Andᵖ
+  (eq_self {0} {α = Person} rabbi_yose_b_chalafta i2) Trueᵖ)) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s9 (Nat-not_lt-simp_1 d 25 i1)) (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ (s3 d (clearance
+  false)) s12) (and_true (s3 d 25) i2)) (λ i2. Andᵖ (s3 d (ite-eq_right_of_eq_false {0} ℕ ℕ_coded (Eqᵖ {0}
+  Bool false true) (inst_decidable_eq_bool false true) 50 25 Bool-false_eq_true i2)) (s13 Priority-cistern-con i2)))
+  i1))) i)) s11)) (↔ᵖ_intro (Andᵖ s4 s2) s11 (λ x.
+  let s18 = s16.0 (record { out = ∧ᵖ_left s4 s2 x }, record { out = ∧ᵖ_right s4 s2 x }) in
+  ∧ᵖ_intro s2 s4 s18.0.out s18.1.out) (λ x.
+  let s18 = s16.1 (record { out = ∧ᵖ_left s2 s4 x }, record { out = ∧ᵖ_right s2 s4 x }) in
+  ∧ᵖ_intro s4 s2 s18.0.out s18.1.out)) in
+  (λ x.
+  let s18 = ↔ᵖ_mp s10 s11 s17 (∧ᵖ_intro s7 s9 (∧ᵖ_intro s5 s6 x.0.0.out x.0.1.out) (¬ᵖ_intro s8 (λ x1. x.1
+  (record { out = x1 })))) in
+  (record { out = ∧ᵖ_left s2 s4 s18 }, record { out = ∧ᵖ_right s2 s4 s18 }), λ x.
+  let s18 = ↔ᵖ_mpr s10 s11 s17 (∧ᵖ_intro s2 s4 x.0.out x.1.out) in
+  let s19 = ∧ᵖ_left s7 s9 s18 in
+  ((record { out = ∧ᵖ_left s5 s6 s19 }, record { out = ∧ᵖ_right s5 s6 s19 }), λ x1. ¬ᵖ_elim s8 (∧ᵖ_right
+  s7 s9 s18) x1.out))
+
+abbrev pub Priority-ctor_idx : (x : Priority) → ℕ
+Priority-ctor_idx x = elim x as (λ _. ℕ) [ Priority-cistern-con ↦ 0 | Priority-tree-con ↦ 1 | Priority-uncertain-con ↦ 2 ]
+
+pub uncertainty : (s : Bool) (d : ℕ) → (Talmud-CisternTrees-Cut s d Priority-uncertain-con → ⊥) × ◌↔◌ {0, 0}
+    (Talmud-CisternTrees-Cut s d Priority-cistern-con) (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ d (clearance
+    s))
+uncertainty s d =
+  let s2 : Ω = (inst_lt_nat).lt d (clearance s) in
+  let s3 : Ω = Eqᵖ {0} Priority Priority-uncertain-con Priority-cistern-con in
+  let s4 : Ω = Talmud-CisternTrees-Cutᵖ s d Priority-cistern-con in
+  let s5 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s2 (Eqᵖ {0} Priority Priority-cistern-con
+  Priority-cistern-con)) (and_true s2 i1)) (λ i1. Andᵖ s2 (eq_self {0} {α = Priority} Priority-cistern-con i1)))
+  i) s2)) (coe 1 0 (i. El (iff_self s2 i)) ⊤ᵖ_intro) in
+  (λ x. ⊥ᵖ_elim (coe 0 1 (i. El (and_false s2 i)) (∧ᵖ_intro s2 Falseᵖ (∧ᵖ_left s2 s3 x.out) (void {0}
+  (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Priority} Priority-ctor_idx {a = Priority-uncertain-con}
+  {b = Priority-cistern-con} (≡ᵖ_elim {0} Priority Priority-coded Priority-uncertain-con Priority-cistern-con
+  (∧ᵖ_right s2 s3 x.out))))))), (λ x. record { out = ↔ᵖ_mp s4 s2 s5 x.out }, λ x. record { out = ↔ᵖ_mpr
+  s4 s2 s5 x.out }))

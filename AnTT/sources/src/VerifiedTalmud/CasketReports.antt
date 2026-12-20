@@ -1,0 +1,425 @@
+from ml.Base.Cases use by_cases, ex_rec, void
+from ml.Base.Data use false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, Iff-rfl, eq_false, eq_self, eq_true, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_eq_nat, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, iff_false, iff_self, iff_true, not_false_eq_true, not_true_eq_false, true_and
+from ml.VerifiedTalmud.Catalog use rav_aha, rebbi_hillel_from_kifra
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Transfer : Type 0 where
+  Transfer-stone-con : Transfer
+  Transfer-wood-con : Transfer
+  Transfer-individual-con : Transfer
+
+abbrev pub Transfer-vcode : Transfer → V⁰ {0}
+Transfer-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Transfer-stone-con ↦ ind_tag {0} 0 (ind_nil {0}) | Transfer-wood-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Transfer-individual-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Transfer-vinj : (x : Transfer) → (x1 : Transfer) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode
+    x) (Transfer-vcode x1)) → Id {0} Transfer x x1
+Transfer-vinj = λ x. elim x as (λ x1. (x2 : Transfer) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode
+  x1) (Transfer-vcode x2)) → Id {0} Transfer x1 x2) [ Transfer-stone-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode Transfer-stone-con) (Transfer-vcode x2)) → Id {0} Transfer Transfer-stone-con
+  x2) [ Transfer-stone-con ↦ λ _. same_refl {0} Transfer Transfer-stone-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | Transfer-wood-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode
+  Transfer-wood-con) (Transfer-vcode x2)) → Id {0} Transfer Transfer-wood-con x2) [ Transfer-wood-con ↦ λ _. same_refl {0}
+  Transfer Transfer-wood-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Transfer-individual-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode Transfer-individual-con) (Transfer-vcode x2)) →
+  Id {0} Transfer Transfer-individual-con x2) [ Transfer-individual-con ↦ λ _. same_refl {0} Transfer Transfer-individual-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Transfer-coded : Coded {0} Transfer
+Transfer-coded = record { code = Transfer-vcode; inj = Transfer-vinj }
+
+abbrev pub Strictᵖ : (teacher : Person) (c : Transfer) → Ω
+Strictᵖ teacher c = Andᵖ (Eqᵖ {0} Person teacher rav_aha) (◌≢ᵖ◌ {0} {A = Transfer} c Transfer-stone-con)
+
+pub record Strict (teacher : Person) (c : Transfer) : Type 0 where
+  pub out : El (Strictᵖ teacher c)
+
+abbrev pub Narrowᵖ : (c : Transfer) → Ω
+Narrowᵖ c = Eqᵖ {0} Transfer c Transfer-individual-con
+
+pub record Narrow (c : Transfer) : Type 0 where
+  pub out : El (Narrowᵖ c)
+
+abbrev pub Splitᵖ : (recipient : Person) (c : Transfer) (mourn incur : Ω) → Ω
+Splitᵖ recipient c mourn incur = Andᵖ (Eqᵖ {0} Person recipient rebbi_hillel_from_kifra) (Andᵖ (Iffᵖ mourn
+  (Strictᵖ rav_aha c)) (Iffᵖ incur (Narrowᵖ c)))
+
+pub record Split (recipient : Person) (c : Transfer) (mourn incur : Ω) : Type 0 where
+  pub out : El (Splitᵖ recipient c mourn incur)
+
+abbrev pub Transfer-cases_on {ℓu} : {motive : Transfer → Type ℓu} (t : Transfer) (stone : motive Transfer-stone-con)
+    (wood : motive Transfer-wood-con) (individual : motive Transfer-individual-con) → motive t
+Transfer-cases_on {motive} t stone wood individual = elim t as (λ t1. motive t1) [ Transfer-stone-con ↦ stone
+  | Transfer-wood-con ↦ wood | Transfer-individual-con ↦ individual ]
+
+abbrev pub Transfer-ctor_idx : (x : Transfer) → ℕ
+Transfer-ctor_idx x = elim x as (λ _. ℕ) [ Transfer-stone-con ↦ 0 | Transfer-wood-con ↦ 1 | Transfer-individual-con ↦ 2 ]
+
+pub unique_transfer : (x y : Transfer) (m i : Ω) (a : Split rebbi_hillel_from_kifra x m i) (b : Split rebbi_hillel_from_kifra
+    y m i) → ◌≡◌ {0} {A = Transfer} x y
+unique_transfer x y m i a b =
+  let s1 : Ω = Eqᵖ {0} Person rebbi_hillel_from_kifra rebbi_hillel_from_kifra in
+  let s2 : Ω = Iffᵖ m (Strictᵖ rav_aha Transfer-wood-con) in
+  let s3 : Ω = Iffᵖ i (Narrowᵖ Transfer-wood-con) in
+  let s4 : Ω = Andᵖ s2 s3 in
+  let s5 = λ (p : Ω). eq_false {p = p} in
+  let s6 : Ω = Andᵖ (Notᵖ m) (Notᵖ i) in
+  let s7 : Ω = Iffᵖ m (Strictᵖ rav_aha Transfer-stone-con) in
+  let s8 : Ω = Iffᵖ i (Narrowᵖ Transfer-stone-con) in
+  let s9 : Ω = Andᵖ s7 s8 in
+  let s10 : Ω = Eqᵖ {0} Person rav_aha rav_aha in
+  let s11 = ◌≢ᵖ◌ {0} {A = Transfer} in
+  let s12 : Ω = Andᵖ s10 (s11 Transfer-stone-con Transfer-stone-con) in
+  let s13 : ◌≡◌ {0} {A = Ω} s12 Falseᵖ = coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s12 (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} rav_aha i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0}
+  Transfer Transfer-stone-con Transfer-stone-con)) (not_true_eq_false i2)) (λ i2. Notᵖ (eq_self {0} {α = Transfer}
+  Transfer-stone-con i2))) i1)) in
+  let s14 = El s9 in
+  let s15 : Ω = Eqᵖ {0} Transfer Transfer-stone-con Transfer-individual-con in
+  let s16 = λ (f : Transfer → ℕ) (y1 : Transfer) (t : Transfer). no_confusion_of_nat {0} {α = Transfer} f
+  {a = y1} {b = t} in
+  let s17 : Ω = Andᵖ s10 (s11 Transfer-wood-con Transfer-stone-con) in
+  let s18 : Ω = Eqᵖ {0} Transfer Transfer-wood-con Transfer-stone-con in
+  let s19 : ◌≡◌ {0} {A = Ω} s17 Trueᵖ = coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s17 (and_self Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} rav_aha i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s18) (not_false_eq_true
+  i2)) (λ i2. Notᵖ (s5 s18 (λ h. ⊥ᵖ_elim (s16 Transfer-ctor_idx Transfer-wood-con Transfer-stone-con (≡ᵖ_elim {0}
+  Transfer Transfer-coded Transfer-wood-con Transfer-stone-con h))) i2))) i1)) in
+  let s20 = El s4 in
+  let s21 : Ω = Eqᵖ {0} Transfer Transfer-wood-con Transfer-individual-con in
+  let s22 : Ω = Iffᵖ m (Strictᵖ rav_aha Transfer-individual-con) in
+  let s23 : Ω = Iffᵖ i (Narrowᵖ Transfer-individual-con) in
+  let s24 : Ω = Andᵖ s22 s23 in
+  let s25 : Ω = Andᵖ s10 (s11 Transfer-individual-con Transfer-stone-con) in
+  let s26 : Ω = Eqᵖ {0} Transfer Transfer-individual-con Transfer-stone-con in
+  let s27 : ◌≡◌ {0} {A = Ω} s25 Trueᵖ = coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s25 (and_self Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} rav_aha i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s26) (not_false_eq_true
+  i2)) (λ i2. Notᵖ (s5 s26 (λ h. ⊥ᵖ_elim (s16 Transfer-ctor_idx Transfer-individual-con Transfer-stone-con
+  (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-individual-con Transfer-stone-con h))) i2))) i1)) in
+  let s28 = El s24 in
+  let s29 : Ω = Andᵖ m (Notᵖ i) in
+  let s30 : Ω = Andᵖ m i in
+  Transfer-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Transfer} x t → ◌≡◌ {0} {A = Transfer} x y} x
+  (λ h. (coe 1 0 (i1. Split rebbi_hillel_from_kifra (h i1) m i → ◌≡◌ {0} {A = Transfer} (h i1) y) (λ a1.
+  let s31 : s14 = ∧ᵖ_right s1 s9 a1.out in
+  let s32 : El s6 = coe 0 1 (i1. El (true_and s6 i1)) (∧ᵖ_intro Trueᵖ s6 (coe 0 1 (i1. El (eq_self {0} {α = Person}
+  rebbi_hillel_from_kifra i1)) (∧ᵖ_left s1 s9 a1.out)) (∧ᵖ_intro (Notᵖ m) (Notᵖ i) (coe 0 1 (i1. El
+  (iff_false m i1)) (coe 0 1 (i1. El (Iffᵖ m (s13 i1))) (∧ᵖ_left s7 s8 s31))) (coe 0 1 (i1. El (iff_false
+  i i1)) (coe 0 1 (i1. El (Iffᵖ i (s5 s15 (λ h1. ⊥ᵖ_elim (s16 Transfer-ctor_idx Transfer-stone-con Transfer-individual-con
+  (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-stone-con Transfer-individual-con h1))) i1))) (∧ᵖ_right
+  s7 s8 s31))))) in
+  let s33 = ¬ᵖ_elim m (∧ᵖ_left (Notᵖ m) (Notᵖ i) s32) in
+  let s34 = ¬ᵖ_elim i (∧ᵖ_right (Notᵖ m) (Notᵖ i) s32) in
+  Transfer-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Transfer} y t → ◌≡◌ {0} {A = Transfer} Transfer-stone-con
+  y} y (λ h1. coe 1 0 (i1. ◌≡◌ {0} {A = Transfer} Transfer-stone-con (h1 i1)) (λ _. Transfer-stone-con))
+  (λ h1. (coe 1 0 (i1. Split rebbi_hillel_from_kifra (h1 i1) m i → ◌≡◌ {0} {A = Transfer} Transfer-stone-con
+  (h1 i1)) (λ b1.
+  let s35 : s20 = ∧ᵖ_right s1 s4 b1.out in
+  void {0} (◌≡◌ {0} {A = Transfer} Transfer-stone-con Transfer-wood-con) (⊥ᵖ_elim (coe 0 1 (i1. El (and_false
+  Trueᵖ i1)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i1. El (eq_self {0} {α = Person} rebbi_hillel_from_kifra
+  i1)) (∧ᵖ_left s1 s4 b1.out)) (coe 0 1 (i1. El (and_true Falseᵖ i1)) (∧ᵖ_intro Falseᵖ Trueᵖ (coe 0 1 (i1. El
+  (iff_true Falseᵖ i1)) (coe 0 1 (i1. El (Iffᵖ (s5 m s33 i1) (s19 i1))) (∧ᵖ_left s2 s3 s35))) (coe 0 1 (i1. El
+  (iff_self Falseᵖ i1)) (coe 0 1 (i1. El (Iffᵖ (s5 i s34 i1) (s5 s21 (λ h2. ⊥ᵖ_elim (s16 Transfer-ctor_idx
+  Transfer-wood-con Transfer-individual-con (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-wood-con Transfer-individual-con
+  h2))) i1))) (∧ᵖ_right s2 s3 s35)))))))))) b) (λ h1. (coe 1 0 (i1. Split rebbi_hillel_from_kifra (h1 i1) m
+  i → ◌≡◌ {0} {A = Transfer} Transfer-stone-con (h1 i1)) (λ b1.
+  let s35 : s28 = ∧ᵖ_right s1 s24 b1.out in
+  void {0} (◌≡◌ {0} {A = Transfer} Transfer-stone-con Transfer-individual-con) (⊥ᵖ_elim (coe 0 1 (i1. El
+  (and_false Trueᵖ i1)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i1. El (eq_self {0} {α = Person} rebbi_hillel_from_kifra
+  i1)) (∧ᵖ_left s1 s24 b1.out)) (coe 0 1 (i1. El (and_self Falseᵖ i1)) (∧ᵖ_intro Falseᵖ Falseᵖ (coe 0 1 (i1. El
+  (iff_true Falseᵖ i1)) (coe 0 1 (i1. El (Iffᵖ (s5 m s33 i1) (s27 i1))) (∧ᵖ_left s22 s23 s35))) (coe 0 1 (i1. El
+  (iff_true Falseᵖ i1)) (coe 0 1 (i1. El (Iffᵖ (s5 i s34 i1) (eq_self {0} {α = Transfer} Transfer-individual-con
+  i1))) (∧ᵖ_right s22 s23 s35)))))))))) b) (λ _. y))) a) (λ h. (coe 1 0 (i1. Split rebbi_hillel_from_kifra
+  (h i1) m i → ◌≡◌ {0} {A = Transfer} (h i1) y) (λ a1.
+  let s31 : s20 = ∧ᵖ_right s1 s4 a1.out in
+  let s32 : El s29 = coe 0 1 (i1. El (true_and s29 i1)) (∧ᵖ_intro Trueᵖ s29 (coe 0 1 (i1. El (eq_self {0}
+  {α = Person} rebbi_hillel_from_kifra i1)) (∧ᵖ_left s1 s4 a1.out)) (∧ᵖ_intro m (Notᵖ i) (coe 0 1 (i1. El
+  (iff_true m i1)) (coe 0 1 (i1. El (Iffᵖ m (s19 i1))) (∧ᵖ_left s2 s3 s31))) (coe 0 1 (i1. El (iff_false i
+  i1)) (coe 0 1 (i1. El (Iffᵖ i (s5 s21 (λ h1. ⊥ᵖ_elim (s16 Transfer-ctor_idx Transfer-wood-con Transfer-individual-con
+  (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-wood-con Transfer-individual-con h1))) i1))) (∧ᵖ_right s2
+  s3 s31))))) in
+  let s33 = ∧ᵖ_left m (Notᵖ i) s32 in
+  let s34 = ¬ᵖ_elim i (∧ᵖ_right m (Notᵖ i) s32) in
+  Transfer-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Transfer} y t → ◌≡◌ {0} {A = Transfer} Transfer-wood-con
+  y} y (λ h1. (coe 1 0 (i1. Split rebbi_hillel_from_kifra (h1 i1) m i → ◌≡◌ {0} {A = Transfer} Transfer-wood-con
+  (h1 i1)) (λ b1.
+  let s35 : s14 = ∧ᵖ_right s1 s9 b1.out in
+  void {0} (◌≡◌ {0} {A = Transfer} Transfer-wood-con Transfer-stone-con) (⊥ᵖ_elim (coe 0 1 (i1. El (and_false
+  Trueᵖ i1)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i1. El (eq_self {0} {α = Person} rebbi_hillel_from_kifra
+  i1)) (∧ᵖ_left s1 s9 b1.out)) (coe 0 1 (i1. El (and_true Falseᵖ i1)) (∧ᵖ_intro Falseᵖ Trueᵖ (coe 0 1 (i1. El
+  (not_true_eq_false i1)) (coe 0 1 (i1. El (iff_false Trueᵖ i1)) (coe 0 1 (i1. El (Iffᵖ (eq_true {p = m} s33
+  i1) (s13 i1))) (∧ᵖ_left s7 s8 s35)))) (coe 0 1 (i1. El (iff_self Falseᵖ i1)) (coe 0 1 (i1. El (Iffᵖ (s5
+  i s34 i1) (s5 s15 (λ h2. ⊥ᵖ_elim (s16 Transfer-ctor_idx Transfer-stone-con Transfer-individual-con (≡ᵖ_elim {0}
+  Transfer Transfer-coded Transfer-stone-con Transfer-individual-con h2))) i1))) (∧ᵖ_right s7 s8 s35))))))))))
+  b) (λ h1. coe 1 0 (i1. ◌≡◌ {0} {A = Transfer} Transfer-wood-con (h1 i1)) (λ _. Transfer-wood-con)) (λ h1. (coe 1 0 (i1. Split
+  rebbi_hillel_from_kifra (h1 i1) m i → ◌≡◌ {0} {A = Transfer} Transfer-wood-con (h1 i1)) (λ b1.
+  let s35 : s28 = ∧ᵖ_right s1 s24 b1.out in
+  void {0} (◌≡◌ {0} {A = Transfer} Transfer-wood-con Transfer-individual-con) (⊥ᵖ_elim (coe 0 1 (i1. El
+  (and_false Trueᵖ i1)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i1. El (eq_self {0} {α = Person} rebbi_hillel_from_kifra
+  i1)) (∧ᵖ_left s1 s24 b1.out)) (coe 0 1 (i1. El (and_false Trueᵖ i1)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i1. El
+  (iff_self Trueᵖ i1)) (coe 0 1 (i1. El (Iffᵖ (eq_true {p = m} s33 i1) (s27 i1))) (∧ᵖ_left s22 s23 s35)))
+  (coe 0 1 (i1. El (iff_true Falseᵖ i1)) (coe 0 1 (i1. El (Iffᵖ (s5 i s34 i1) (eq_self {0} {α = Transfer} Transfer-individual-con
+  i1))) (∧ᵖ_right s22 s23 s35)))))))))) b) (λ _. y))) a) (λ h. (coe 1 0 (i1. Split rebbi_hillel_from_kifra
+  (h i1) m i → ◌≡◌ {0} {A = Transfer} (h i1) y) (λ a1.
+  let s31 : s28 = ∧ᵖ_right s1 s24 a1.out in
+  let s32 : El s30 = coe 0 1 (i1. El (true_and s30 i1)) (∧ᵖ_intro Trueᵖ s30 (coe 0 1 (i1. El (eq_self {0}
+  {α = Person} rebbi_hillel_from_kifra i1)) (∧ᵖ_left s1 s24 a1.out)) (∧ᵖ_intro m i (coe 0 1 (i1. El (iff_true
+  m i1)) (coe 0 1 (i1. El (Iffᵖ m (s27 i1))) (∧ᵖ_left s22 s23 s31))) (coe 0 1 (i1. El (iff_true i i1)) (coe 0 1 (i1. El
+  (Iffᵖ i (eq_self {0} {α = Transfer} Transfer-individual-con i1))) (∧ᵖ_right s22 s23 s31))))) in
+  let s33 = ∧ᵖ_left m i s32 in
+  let s34 = ∧ᵖ_right m i s32 in
+  Transfer-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Transfer} y t → ◌≡◌ {0} {A = Transfer} Transfer-individual-con
+  y} y (λ h1. (coe 1 0 (i1. Split rebbi_hillel_from_kifra (h1 i1) m i → ◌≡◌ {0} {A = Transfer} Transfer-individual-con
+  (h1 i1)) (λ b1.
+  let s35 : s14 = ∧ᵖ_right s1 s9 b1.out in
+  void {0} (◌≡◌ {0} {A = Transfer} Transfer-individual-con Transfer-stone-con) (⊥ᵖ_elim (coe 0 1 (i1. El
+  (and_false Trueᵖ i1)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i1. El (eq_self {0} {α = Person} rebbi_hillel_from_kifra
+  i1)) (∧ᵖ_left s1 s9 b1.out)) (coe 0 1 (i1. El (and_self Falseᵖ i1)) (∧ᵖ_intro Falseᵖ Falseᵖ (coe 0 1 (i1. El
+  (not_true_eq_false i1)) (coe 0 1 (i1. El (iff_false Trueᵖ i1)) (coe 0 1 (i1. El (Iffᵖ (eq_true {p = m} s33
+  i1) (s13 i1))) (∧ᵖ_left s7 s8 s35)))) (coe 0 1 (i1. El (not_true_eq_false i1)) (coe 0 1 (i1. El (iff_false
+  Trueᵖ i1)) (coe 0 1 (i1. El (Iffᵖ (eq_true {p = i} s34 i1) (s5 s15 (λ h2. ⊥ᵖ_elim (s16 Transfer-ctor_idx
+  Transfer-stone-con Transfer-individual-con (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-stone-con Transfer-individual-con
+  h2))) i1))) (∧ᵖ_right s7 s8 s35))))))))))) b) (λ h1. (coe 1 0 (i1. Split rebbi_hillel_from_kifra (h1 i1)
+  m i → ◌≡◌ {0} {A = Transfer} Transfer-individual-con (h1 i1)) (λ b1.
+  let s35 : s20 = ∧ᵖ_right s1 s4 b1.out in
+  void {0} (◌≡◌ {0} {A = Transfer} Transfer-individual-con Transfer-wood-con) (⊥ᵖ_elim (coe 0 1 (i1. El
+  (and_false Trueᵖ i1)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i1. El (eq_self {0} {α = Person} rebbi_hillel_from_kifra
+  i1)) (∧ᵖ_left s1 s4 b1.out)) (coe 0 1 (i1. El (and_false Trueᵖ i1)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i1. El
+  (iff_self Trueᵖ i1)) (coe 0 1 (i1. El (Iffᵖ (eq_true {p = m} s33 i1) (s19 i1))) (∧ᵖ_left s2 s3 s35)))
+  (coe 0 1 (i1. El (not_true_eq_false i1)) (coe 0 1 (i1. El (iff_false Trueᵖ i1)) (coe 0 1 (i1. El (Iffᵖ (eq_true
+  {p = i} s34 i1) (s5 s21 (λ h2. ⊥ᵖ_elim (s16 Transfer-ctor_idx Transfer-wood-con Transfer-individual-con (≡ᵖ_elim {0}
+  Transfer Transfer-coded Transfer-wood-con Transfer-individual-con h2))) i1))) (∧ᵖ_right s2 s3 s35)))))))))))
+  b) (λ h1. coe 1 0 (i1. ◌≡◌ {0} {A = Transfer} Transfer-individual-con (h1 i1)) (λ _. Transfer-individual-con))
+  (λ _. y))) a) (λ _. x)
+
+abbrev pub Transfer-of_nat : (x : ℕ) → Transfer
+Transfer-of_nat x = elim (Nat-ble x 0) as (λ _. Transfer) [ false ↦ elim (Nat-ble x 1) as (λ _. Transfer) [
+  false ↦ Transfer-individual-con | true ↦ Transfer-wood-con ] | true ↦ Transfer-stone-con ]
+
+abbrev pub Transfer-of_nat_ctor_idx : (x : Transfer) → ◌≡◌ {0} {A = Transfer} (Transfer-of_nat (Transfer-ctor_idx
+    x)) x
+Transfer-of_nat_ctor_idx = λ x. Transfer-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Transfer} (Transfer-of_nat
+  (Transfer-ctor_idx x1)) x1} x (λ _. Transfer-stone-con) (λ _. Transfer-wood-con) (λ _. Transfer-individual-con)
+
+abbrev pub inst_decidable_eq_transfer-proof_2 : (x : Transfer) →
+    let s1 : ℕ = Transfer-ctor_idx x in
+    (y : Transfer) → (h : ◌≡◌ {0} {A = ℕ} s1 (Transfer-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Transfer}
+    x y → El Falseᵖ
+inst_decidable_eq_transfer-proof_2 = λ x.
+  let s1 : ℕ = Transfer-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Transfer-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_transfer : DecidableEq {0} Transfer
+inst_decidable_eq_transfer = λ x y.
+  let s1 : ℕ = Transfer-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Transfer x y in
+  let s3 : ℕ = Transfer-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Transfer = Transfer-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Transfer x (Transfer-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Transfer (Transfer-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Transfer (Transfer-of_nat s1) s5 (λ i. Transfer-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_transfer-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Transfer Transfer-coded x y h1))))
+
+pub reconstruct : (m i : Ω) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((c : Transfer) × Split rebbi_hillel_from_kifra
+    c m i)) (El i → El m)
+reconstruct m i =
+  let s1 : Ω = Eqᵖ {0} Person rebbi_hillel_from_kifra rebbi_hillel_from_kifra in
+  let s2 : Ω = Eqᵖ {0} Person rav_aha rav_aha in
+  let s3 = ◌≢ᵖ◌ {0} {A = Transfer} in
+  let s4 : Ω = s3 Transfer-individual-con Transfer-stone-con in
+  let s5 : Ω = Eqᵖ {0} Transfer Transfer-individual-con Transfer-stone-con in
+  let s6 = ∥◌∥₁ {0} ((c : Transfer) × Split rebbi_hillel_from_kifra c m i) in
+  let s7 : Ω = Iffᵖ m (Strictᵖ rav_aha Transfer-individual-con) in
+  let s8 : Ω = Iffᵖ i (Narrowᵖ Transfer-individual-con) in
+  let s9 : El s1 = ≡ᵖ_intro {0} Person rebbi_hillel_from_kifra rebbi_hillel_from_kifra (λ _. rebbi_hillel_from_kifra) in
+  let s10 = eq_self {0} {α = Person} in
+  let s11 = λ (m1 : Ω). eq_false {p = m1} in
+  let s12 = λ (f : Transfer → ℕ) (a : Transfer) (c : Transfer). no_confusion_of_nat {0} {α = Transfer} f {a = a}
+  {b = c} in
+  let s13 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i1. El (iff_self Trueᵖ i1)) ⊤ᵖ_intro in
+  let s14 : Ω = Iffᵖ m (Strictᵖ rav_aha Transfer-wood-con) in
+  let s15 : Ω = Iffᵖ i (Narrowᵖ Transfer-wood-con) in
+  let s16 : Ω = Eqᵖ {0} Transfer Transfer-wood-con Transfer-stone-con in
+  let s17 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i1. El (iff_self Falseᵖ i1)) ⊤ᵖ_intro in
+  let s18 : Ω = Iffᵖ m (Strictᵖ rav_aha Transfer-stone-con) in
+  let s19 : Ω = Iffᵖ i (Narrowᵖ Transfer-stone-con) in
+  (λ a. ex_rec {0, 0, 0} Transfer (λ c. Split rebbi_hillel_from_kifra c m i) (El i → El m) (λ x _ _. x) a (λ c h k.
+  let s20 : Ω = Strictᵖ rav_aha c in
+  let s21 : Ω = Iffᵖ m s20 in
+  let s22 : Ω = Iffᵖ i (Narrowᵖ c) in
+  let s23 : Ω = Andᵖ s21 s22 in
+  let s24 : El s23 = ∧ᵖ_right s1 s23 h.out in
+  let s25 : El s21 = ∧ᵖ_left s21 s22 s24 in
+  (coe 1 0 (i1. ◌↔◌ {0, 0} (El m) (Strict rav_aha (≡ᵖ_elim {0} Transfer Transfer-coded c Transfer-individual-con
+  (↔ᵖ_mp i (Narrowᵖ c) (∧ᵖ_right s21 s22 s24) k) i1)) → El m) (λ x. x.1 (record { out = ∧ᵖ_intro
+  s2 s4 (≡ᵖ_intro {0} Person rav_aha rav_aha (λ _. rav_aha)) (of_decide-eq_true s4 (inst_decidable_not {p = s5}
+  ⦃dp = inst_decidable_eq_transfer Transfer-individual-con Transfer-stone-con⦄) (λ _. true)) }))) (λ x. record {
+  out = ↔ᵖ_mp m s20 s25 x }, λ x. ↔ᵖ_mpr m s20 s25 x.out)), λ h. by_cases {0, 0} (El i) (λ x _ _. x)
+  s6 (λ k. ∣◌∣₁ (Transfer-individual-con, record { out = ∧ᵖ_intro s1 (Andᵖ s7 s8) s9 (∧ᵖ_intro
+  s7 s8 (coe 1 0 (i1. El (Iffᵖ (eq_true {p = m} (h k) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s2 s4)
+  (and_self Trueᵖ i2)) (λ i2. Andᵖ (s10 rav_aha i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ s5) (not_false_eq_true
+  i3)) (λ i3. Notᵖ (s11 s5 (λ h1. ⊥ᵖ_elim (s12 Transfer-ctor_idx Transfer-individual-con Transfer-stone-con
+  (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-individual-con Transfer-stone-con h1))) i3))) i2))) i1))) s13)
+  (coe 1 0 (i1. El (Iffᵖ (eq_true {p = i} k i1) (eq_self {0} {α = Transfer} Transfer-individual-con i1))) s13)) }))
+  (λ k. by_cases {0, 0} (El m) (λ x _ _. x) s6 (λ j. ∣◌∣₁ (Transfer-wood-con, record { out = ∧ᵖ_intro
+  s1 (Andᵖ s14 s15) s9 (∧ᵖ_intro s14 s15 (coe 1 0 (i1. El (Iffᵖ (eq_true {p = m} j i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s2 (s3 Transfer-wood-con Transfer-stone-con)) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s10 rav_aha
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ s16) (not_false_eq_true i3)) (λ i3. Notᵖ (s11 s16 (λ h1. ⊥ᵖ_elim
+  (s12 Transfer-ctor_idx Transfer-wood-con Transfer-stone-con (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-wood-con
+  Transfer-stone-con h1))) i3))) i2))) i1))) s13) (coe 1 0 (i1. El (Iffᵖ (s11 i k i1) (s11 (Eqᵖ {0} Transfer
+  Transfer-wood-con Transfer-individual-con) (λ h1. ⊥ᵖ_elim (s12 Transfer-ctor_idx Transfer-wood-con Transfer-individual-con
+  (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-wood-con Transfer-individual-con h1))) i1))) s17)) })) (λ j. ∣◌∣₁
+  (Transfer-stone-con, record { out = ∧ᵖ_intro s1 (Andᵖ s18 s19) s9 (∧ᵖ_intro s18 s19 (coe 1 0 (i1. El
+  (Iffᵖ (s11 m j i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s2 (s3 Transfer-stone-con Transfer-stone-con))
+  (and_false Trueᵖ i2)) (λ i2. Andᵖ (s10 rav_aha i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0}
+  Transfer Transfer-stone-con Transfer-stone-con)) (not_true_eq_false i3)) (λ i3. Notᵖ (eq_self {0} {α = Transfer}
+  Transfer-stone-con i3))) i2))) i1))) s17) (coe 1 0 (i1. El (Iffᵖ (s11 i k i1) (s11 (Eqᵖ {0} Transfer Transfer-stone-con
+  Transfer-individual-con) (λ h1. ⊥ᵖ_elim (s12 Transfer-ctor_idx Transfer-stone-con Transfer-individual-con
+  (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-stone-con Transfer-individual-con h1))) i1))) s17)) }))))
+
+pub locus : (c : Transfer) → ◌↔◌ {0, 0} ((Strict rav_aha c) × (Narrow c → ⊥)) (◌≡◌ {0} {A = Transfer}
+    c Transfer-wood-con)
+locus c =
+  let s1 : Ω = Strictᵖ rav_aha Transfer-stone-con in
+  let s2 : Ω = Narrowᵖ Transfer-stone-con in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Eqᵖ {0} Transfer Transfer-stone-con Transfer-wood-con in
+  let s6 : Ω = Eqᵖ {0} Person rav_aha rav_aha in
+  let s7 = ◌≢ᵖ◌ {0} {A = Transfer} in
+  let s8 = eq_self {0} {α = Person} in
+  let s9 = λ (p : Ω). eq_false {p = p} in
+  let s10 = λ (f : Transfer → ℕ) (t : Transfer) (b : Transfer). no_confusion_of_nat {0} {α = Transfer} f {a = t}
+  {b = b} in
+  let s11 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s12 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s6 (s7 Transfer-stone-con Transfer-stone-con)) (and_false Trueᵖ
+  i2)) (λ i2. Andᵖ (s8 rav_aha i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} Transfer Transfer-stone-con
+  Transfer-stone-con)) (not_true_eq_false i3)) (λ i3. Notᵖ (eq_self {0} {α = Transfer} Transfer-stone-con i3)))
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s3 (not_false_eq_true i2)) (λ i2. Notᵖ (s9 (Eqᵖ {0} Transfer
+  Transfer-stone-con Transfer-individual-con) (λ h. ⊥ᵖ_elim (s10 Transfer-ctor_idx Transfer-stone-con Transfer-individual-con
+  (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-stone-con Transfer-individual-con h))) i2))) i1))) i) (s9 s5
+  (λ h. ⊥ᵖ_elim (s10 Transfer-ctor_idx Transfer-stone-con Transfer-wood-con (≡ᵖ_elim {0} Transfer Transfer-coded
+  Transfer-stone-con Transfer-wood-con h))) i))) s11 in
+  let s13 : Ω = Strictᵖ rav_aha Transfer-wood-con in
+  let s14 : Ω = Narrowᵖ Transfer-wood-con in
+  let s15 : Ω = Notᵖ s14 in
+  let s16 : Ω = Andᵖ s13 s15 in
+  let s17 : Ω = Eqᵖ {0} Transfer Transfer-wood-con Transfer-wood-con in
+  let s18 : Ω = Eqᵖ {0} Transfer Transfer-wood-con Transfer-stone-con in
+  let s19 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s16 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s6 (s7 Transfer-wood-con Transfer-stone-con)) (and_self Trueᵖ
+  i2)) (λ i2. Andᵖ (s8 rav_aha i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ s18) (not_false_eq_true i3))
+  (λ i3. Notᵖ (s9 s18 (λ h. ⊥ᵖ_elim (s10 Transfer-ctor_idx Transfer-wood-con Transfer-stone-con (≡ᵖ_elim {0}
+  Transfer Transfer-coded Transfer-wood-con Transfer-stone-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s15 (not_false_eq_true i2)) (λ i2. Notᵖ (s9 (Eqᵖ {0} Transfer Transfer-wood-con Transfer-individual-con)
+  (λ h. ⊥ᵖ_elim (s10 Transfer-ctor_idx Transfer-wood-con Transfer-individual-con (≡ᵖ_elim {0} Transfer
+  Transfer-coded Transfer-wood-con Transfer-individual-con h))) i2))) i1))) i) (eq_self {0} {α = Transfer} Transfer-wood-con
+  i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s20 : Ω = Strictᵖ rav_aha Transfer-individual-con in
+  let s21 : Ω = Narrowᵖ Transfer-individual-con in
+  let s22 : Ω = Notᵖ s21 in
+  let s23 : Ω = Andᵖ s20 s22 in
+  let s24 : Ω = Eqᵖ {0} Transfer Transfer-individual-con Transfer-wood-con in
+  let s25 : Ω = Eqᵖ {0} Transfer Transfer-individual-con Transfer-stone-con in
+  let s26 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s23 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s6 (s7 Transfer-individual-con Transfer-stone-con)) (and_self Trueᵖ
+  i2)) (λ i2. Andᵖ (s8 rav_aha i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ s25) (not_false_eq_true i3))
+  (λ i3. Notᵖ (s9 s25 (λ h. ⊥ᵖ_elim (s10 Transfer-ctor_idx Transfer-individual-con Transfer-stone-con (≡ᵖ_elim {0}
+  Transfer Transfer-coded Transfer-individual-con Transfer-stone-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s22 (not_true_eq_false i2)) (λ i2. Notᵖ (eq_self {0} {α = Transfer} Transfer-individual-con i2)))
+  i1))) i) (s9 s24 (λ h. ⊥ᵖ_elim (s10 Transfer-ctor_idx Transfer-individual-con Transfer-wood-con (≡ᵖ_elim {0}
+  Transfer Transfer-coded Transfer-individual-con Transfer-wood-con h))) i))) s11 in
+  Transfer-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Transfer} c t → ◌↔◌ {0, 0} ((Strict rav_aha c) ×
+  (Narrow c → ⊥)) (◌≡◌ {0} {A = Transfer} c Transfer-wood-con)} c (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Strict rav_aha (h i)) × (Narrow (h i) → ⊥)) (◌≡◌ {0} {A = Transfer} (h i) Transfer-wood-con)) (λ x. ≡ᵖ_elim {0}
+  Transfer Transfer-coded Transfer-stone-con Transfer-wood-con (↔ᵖ_mp s4 s5 s12 (∧ᵖ_intro s1 s3 x.0.out
+  (¬ᵖ_intro s2 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s27 = ↔ᵖ_mpr s4 s5 s12 (≡ᵖ_intro {0} Transfer Transfer-stone-con Transfer-wood-con x) in
+  (record { out = ∧ᵖ_left s1 s3 s27 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s27) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Strict rav_aha (h i)) × (Narrow (h i) → ⊥)) (◌≡◌ {0} {A = Transfer} (h i) Transfer-wood-con)) (λ x. ≡ᵖ_elim {0}
+  Transfer Transfer-coded Transfer-wood-con Transfer-wood-con (↔ᵖ_mp s16 s17 s19 (∧ᵖ_intro s13 s15 x.0.out
+  (¬ᵖ_intro s14 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s27 = ↔ᵖ_mpr s16 s17 s19 (≡ᵖ_intro {0} Transfer Transfer-wood-con Transfer-wood-con x) in
+  (record { out = ∧ᵖ_left s13 s15 s27 }, λ x1. ¬ᵖ_elim s14 (∧ᵖ_right s13 s15 s27) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Strict rav_aha (h i)) × (Narrow (h i) → ⊥)) (◌≡◌ {0} {A = Transfer} (h i) Transfer-wood-con)) (λ x. ≡ᵖ_elim {0}
+  Transfer Transfer-coded Transfer-individual-con Transfer-wood-con (↔ᵖ_mp s23 s24 s26 (∧ᵖ_intro s20 s22
+  x.0.out (¬ᵖ_intro s21 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s27 = ↔ᵖ_mpr s23 s24 s26 (≡ᵖ_intro {0} Transfer Transfer-individual-con Transfer-wood-con x) in
+  (record { out = ∧ᵖ_left s20 s22 s27 }, λ x1. ¬ᵖ_elim s21 (∧ᵖ_right s20 s22 s27) x1.out))) (λ _. c)
+
+pub separate_flags : (c : Transfer) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((flag : Ω) × Split rebbi_hillel_from_kifra
+    c flag flag)) (◌≡◌ {0} {A = Transfer} c Transfer-wood-con → ⊥)
+separate_flags c =
+  let s1 : Ω = Eqᵖ {0} Person rav_aha rav_aha in
+  let s2 = ◌≢ᵖ◌ {0} {A = Transfer} in
+  let s3 : Ω = s2 Transfer-wood-con Transfer-stone-con in
+  let s4 = λ (f : Transfer → ℕ) (t : Transfer) (b : Transfer). no_confusion_of_nat {0} {α = Transfer} f {a = t}
+  {b = b} in
+  let s5 : Ω = Strictᵖ rav_aha c in
+  let s6 : Ω = Narrowᵖ c in
+  let s7 : Ω = Eqᵖ {0} Person rebbi_hillel_from_kifra rebbi_hillel_from_kifra in
+  let s8 : Ω = Iffᵖ s6 s5 in
+  let s9 : Ω = Iffᵖ s6 s6 in
+  let s10 = ◌↔◌ {0, 0} (Narrow c) (Strict rav_aha c) in
+  let s11 : Ω = Narrowᵖ Transfer-stone-con in
+  let s12 : Ω = Strictᵖ rav_aha Transfer-stone-con in
+  let s13 = eq_self {0} {α = Person} in
+  let s14 = eq_self {0} {α = Transfer} in
+  let s15 = coe 1 0 (i. El (Iffᵖ (eq_false {p = Eqᵖ {0} Transfer Transfer-stone-con Transfer-individual-con}
+  (λ h. ⊥ᵖ_elim (s4 Transfer-ctor_idx Transfer-stone-con Transfer-individual-con (≡ᵖ_elim {0} Transfer
+  Transfer-coded Transfer-stone-con Transfer-individual-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ
+  s1 (s2 Transfer-stone-con Transfer-stone-con)) (and_false Trueᵖ i1)) (λ i1. Andᵖ (s13 rav_aha i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Notᵖ (Eqᵖ {0} Transfer Transfer-stone-con Transfer-stone-con)) (not_true_eq_false i2)) (λ i2. Notᵖ
+  (s14 Transfer-stone-con i2))) i1))) i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s16 : Ω = Narrowᵖ Transfer-individual-con in
+  let s17 : Ω = Strictᵖ rav_aha Transfer-individual-con in
+  let s18 : Ω = Eqᵖ {0} Transfer Transfer-individual-con Transfer-stone-con in
+  let s19 = coe 1 0 (i. El (Iffᵖ (s14 Transfer-individual-con i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ
+  s1 (s2 Transfer-individual-con Transfer-stone-con)) (and_self Trueᵖ i1)) (λ i1. Andᵖ (s13 rav_aha i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s18) (not_false_eq_true i2)) (λ i2. Notᵖ (eq_false {p = s18} (λ h. ⊥ᵖ_elim (s4 Transfer-ctor_idx
+  Transfer-individual-con Transfer-stone-con (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-individual-con Transfer-stone-con
+  h))) i2))) i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  (λ a. ex_rec {0, 0, 0} Ω (λ flag. Split rebbi_hillel_from_kifra c flag flag) (◌≡◌ {0} {A = Transfer}
+  c Transfer-wood-con → ⊥) (λ x _ _. x) a (λ f h a1.
+  let s20 : Ω = Iffᵖ f s5 in
+  let s21 : Ω = Iffᵖ f s6 in
+  let s22 : Ω = Andᵖ s20 s21 in
+  let s23 : El s22 = ∧ᵖ_right s7 s22 h.out in
+  let s24 : El s20 = ∧ᵖ_left s20 s21 s23 in
+  let s25 : El s21 = ∧ᵖ_right s20 s21 s23 in
+  (coe 1 0 (i. ◌↔◌ {0, 0} (El f) (Strict rav_aha (a1 i)) → ◌↔◌ {0, 0} (El f) (Narrow (a1 i)) → ⊥)
+  (λ a2 b.
+  let e : ◌≡◌ {0} {A = Transfer} Transfer-wood-con Transfer-individual-con = ≡ᵖ_elim {0} Transfer Transfer-coded
+  Transfer-wood-con Transfer-individual-con (b.0 (a2.1 (record { out = ∧ᵖ_intro s1 s3 (≡ᵖ_intro {0} Person
+  rav_aha rav_aha (λ _. rav_aha)) (of_decide-eq_true s3 (inst_decidable_not {p = Eqᵖ {0} Transfer Transfer-wood-con
+  Transfer-stone-con} ⦃dp = inst_decidable_eq_transfer Transfer-wood-con Transfer-stone-con⦄) (λ _. true)) }))).out in
+  ⊥ᵖ_elim (s4 Transfer-ctor_idx Transfer-individual-con Transfer-wood-con (Eq-symm {0} {α = Transfer} {a = Transfer-wood-con}
+  {b = Transfer-individual-con} e)))) (λ x. record { out = ↔ᵖ_mp f s5 s24 x }, λ x. ↔ᵖ_mpr f s5 s24 x.out)
+  (λ x. record { out = ↔ᵖ_mp f s6 s25 x }, λ x. ↔ᵖ_mpr f s6 s25 x.out)), λ h.
+  let s20 : s10 = Transfer-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Transfer} c t → s10} c (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Narrow (h1 i)) (Strict rav_aha (h1 i))) (λ x. record { out = ↔ᵖ_mp s11 s12 s15 x.out }, λ x. record { out = ↔ᵖ_mpr
+  s11 s12 s15 x.out })) (λ h1. (coe 1 0 (i. (◌≡◌ {0} {A = Transfer} (h1 i) Transfer-wood-con → ⊥) →
+  ◌↔◌ {0, 0} (Narrow (h1 i)) (Strict rav_aha (h1 i))) (λ h2. void {0} (◌↔◌ {0, 0} (Narrow Transfer-wood-con)
+  (Strict rav_aha Transfer-wood-con)) (⊥ᵖ_elim (coe 0 1 (i. El (not_true_eq_false i)) (∀ᵖ_intro {0} (El
+  Trueᵖ) (λ _. Falseᵖ) (λ x. ⊥ᵖ_intro (h2 (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-wood-con Transfer-wood-con
+  (coe 1 0 (i. El (s14 Transfer-wood-con i)) x))))))))) h) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Narrow (h1 i))
+  (Strict rav_aha (h1 i))) (λ x. record { out = ↔ᵖ_mp s16 s17 s19 x.out }, λ x. record { out = ↔ᵖ_mpr
+  s16 s17 s19 x.out })) (λ _. c) in
+  ∣◌∣₁ (s6, record { out = ∧ᵖ_intro s7 (Andᵖ s8 s9) (≡ᵖ_intro {0} Person rebbi_hillel_from_kifra
+  rebbi_hillel_from_kifra (λ _. rebbi_hillel_from_kifra)) (∧ᵖ_intro s8 s9 (↔ᵖ_intro s6 s5 (λ x. (s20.0
+  (record { out = x })).out) (λ x. (s20.1 (record { out = x })).out)) (↔ᵖ_intro s6 s6 (Iff-rfl {a = s6}).0
+  (Iff-rfl {a = s6}).1)) }))

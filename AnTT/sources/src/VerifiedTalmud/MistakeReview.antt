@@ -1,0 +1,1085 @@
+from ml.Base.Cases use or_rec, path-prop
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_shimon_b_lakish, rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data ErrorKind : Type 0 where
+  ErrorKind-judgment-con : ErrorKind
+  ErrorKind-torah-con : ErrorKind
+  ErrorKind-mishnah-con : ErrorKind
+  ErrorKind-elders-con : ErrorKind
+
+abbrev pub ErrorKind-vcode : ErrorKind → V⁰ {0}
+ErrorKind-vcode = λ x. elim x as (λ _. V⁰ {0}) [ ErrorKind-judgment-con ↦ ind_tag {0} 0 (ind_nil {0}) | ErrorKind-torah-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | ErrorKind-mishnah-con ↦ ind_tag {0} 2 (ind_nil {0}) | ErrorKind-elders-con ↦ ind_tag {0}
+  3 (ind_nil {0}) ]
+
+abbrev pub ErrorKind-vinj : (x : ErrorKind) → (x1 : ErrorKind) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (ErrorKind-vcode
+    x) (ErrorKind-vcode x1)) → Id {0} ErrorKind x x1
+ErrorKind-vinj = λ x. elim x as (λ x1. (x2 : ErrorKind) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (ErrorKind-vcode
+  x1) (ErrorKind-vcode x2)) → Id {0} ErrorKind x1 x2) [ ErrorKind-judgment-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (ErrorKind-vcode ErrorKind-judgment-con) (ErrorKind-vcode x2)) → Id {0} ErrorKind
+  ErrorKind-judgment-con x2) [ ErrorKind-judgment-con ↦ λ _. same_refl {0} ErrorKind ErrorKind-judgment-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | ErrorKind-torah-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (ErrorKind-vcode
+  ErrorKind-torah-con) (ErrorKind-vcode x2)) → Id {0} ErrorKind ErrorKind-torah-con x2) [ ErrorKind-torah-con ↦ λ _. same_refl {0}
+  ErrorKind ErrorKind-torah-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | ErrorKind-mishnah-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (ErrorKind-vcode ErrorKind-mishnah-con) (ErrorKind-vcode x2)) →
+  Id {0} ErrorKind ErrorKind-mishnah-con x2) [ ErrorKind-mishnah-con ↦ λ _. same_refl {0} ErrorKind ErrorKind-mishnah-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | ErrorKind-elders-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (ErrorKind-vcode ErrorKind-elders-con) (ErrorKind-vcode x2)) → Id {0} ErrorKind ErrorKind-elders-con
+  x2) [ ErrorKind-elders-con ↦ λ _. same_refl {0} ErrorKind ErrorKind-elders-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] ]
+
+abbrev pub ErrorKind-coded : Coded {0} ErrorKind
+ErrorKind-coded = record { code = ErrorKind-vcode; inj = ErrorKind-vinj }
+
+abbrev pub ErrorKind-of_nat : (x : ℕ) → ErrorKind
+ErrorKind-of_nat x = elim (Nat-ble x 1) as (λ _. ErrorKind) [ false ↦ elim (Nat-ble x 2) as (λ _. ErrorKind)
+  [ false ↦ ErrorKind-elders-con | true ↦ ErrorKind-mishnah-con ] | true ↦ elim (Nat-ble x 0) as (λ _. ErrorKind)
+  [ false ↦ ErrorKind-torah-con | true ↦ ErrorKind-judgment-con ] ]
+
+abbrev pub ErrorKind-cases_on {ℓu} : {motive : ErrorKind → Type ℓu} (t : ErrorKind) (judgment : motive ErrorKind-judgment-con)
+    (torah : motive ErrorKind-torah-con) (mishnah : motive ErrorKind-mishnah-con) (elders : motive ErrorKind-elders-con) →
+    motive t
+ErrorKind-cases_on {motive} t judgment torah mishnah elders = elim t as (λ t1. motive t1) [ ErrorKind-judgment-con ↦ judgment
+  | ErrorKind-torah-con ↦ torah | ErrorKind-mishnah-con ↦ mishnah | ErrorKind-elders-con ↦ elders ]
+
+abbrev pub ErrorKind-ctor_idx : (x : ErrorKind) → ℕ
+ErrorKind-ctor_idx x = elim x as (λ _. ℕ) [ ErrorKind-judgment-con ↦ 0 | ErrorKind-torah-con ↦ 1 | ErrorKind-mishnah-con ↦ 2
+  | ErrorKind-elders-con ↦ 3 ]
+
+abbrev pub ErrorKind-of_nat_ctor_idx : (x : ErrorKind) → ◌≡◌ {0} {A = ErrorKind} (ErrorKind-of_nat (ErrorKind-ctor_idx
+    x)) x
+ErrorKind-of_nat_ctor_idx = λ x. ErrorKind-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = ErrorKind} (ErrorKind-of_nat
+  (ErrorKind-ctor_idx x1)) x1} x (λ _. ErrorKind-judgment-con) (λ _. ErrorKind-torah-con) (λ _. ErrorKind-mishnah-con)
+  (λ _. ErrorKind-elders-con)
+
+abbrev pub inst_decidable_eq_error_kind-proof_2 : (x : ErrorKind) →
+    let s1 : ℕ = ErrorKind-ctor_idx x in
+    (y : ErrorKind) → (h : ◌≡◌ {0} {A = ℕ} s1 (ErrorKind-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = ErrorKind}
+    x y → El Falseᵖ
+inst_decidable_eq_error_kind-proof_2 = λ x.
+  let s1 : ℕ = ErrorKind-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (ErrorKind-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub ReverseDecisionᵖ : (p : Person) (k : ErrorKind) → Ω
+ReverseDecisionᵖ p k = Orᵖ (Eqᵖ {0} ErrorKind k ErrorKind-torah-con) (Andᵖ (Eqᵖ {0} Person p rabbi_shimon_b_lakish)
+  (Orᵖ (Eqᵖ {0} ErrorKind k ErrorKind-mishnah-con) (Eqᵖ {0} ErrorKind k ErrorKind-elders-con)))
+
+pub record ReverseDecision (p : Person) (k : ErrorKind) : Type 0 where
+  pub out : El (ReverseDecisionᵖ p k)
+
+abbrev pub inst_decidable_eq_error_kind : DecidableEq {0} ErrorKind
+inst_decidable_eq_error_kind = λ x y.
+  let s1 : ℕ = ErrorKind-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} ErrorKind x y in
+  let s3 : ℕ = ErrorKind-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : ErrorKind = ErrorKind-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} ErrorKind x (ErrorKind-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} ErrorKind (ErrorKind-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} ErrorKind (ErrorKind-of_nat s1) s5 (λ i. ErrorKind-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_error_kind-proof_2 x
+  y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} ErrorKind ErrorKind-coded x y h1))))
+
+pub distinguish : (x y : ErrorKind) → ◌↔◌ {0, 0} ((◌↔◌ {0, 0} (ReverseDecision rabbi_shimon_b_lakish
+    x) (ReverseDecision rabbi_shimon_b_lakish y)) × ◌↔◌ {0, 0} (ReverseDecision rabbi_yochanan_b_napacha
+    x) (ReverseDecision rabbi_yochanan_b_napacha y)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind} x y) (◌∨₁◌ {0, 0}
+    ((◌≡◌ {0} {A = ErrorKind} x ErrorKind-mishnah-con) × ◌≡◌ {0} {A = ErrorKind} y ErrorKind-elders-con)
+    ((◌≡◌ {0} {A = ErrorKind} x ErrorKind-elders-con) × ◌≡◌ {0} {A = ErrorKind} y ErrorKind-mishnah-con)))
+distinguish x y =
+  let s1 = ReverseDecision rabbi_shimon_b_lakish y in
+  let s2 = ReverseDecision rabbi_yochanan_b_napacha y in
+  let s3 = ◌≡◌ {0} {A = ErrorKind} y ErrorKind-elders-con in
+  let s4 = ◌≡◌ {0} {A = ErrorKind} y ErrorKind-mishnah-con in
+  let s5 = ReverseDecision rabbi_shimon_b_lakish ErrorKind-judgment-con in
+  let s6 = ReverseDecision rabbi_yochanan_b_napacha ErrorKind-judgment-con in
+  let s7 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-judgment-con ErrorKind-mishnah-con in
+  let s8 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-judgment-con ErrorKind-elders-con in
+  let s9 : Ω = Eqᵖ {0} ErrorKind ErrorKind-judgment-con ErrorKind-judgment-con in
+  let s10 : Ω = Eqᵖ {0} ErrorKind ErrorKind-judgment-con ErrorKind-mishnah-con in
+  let s11 : Ω = Eqᵖ {0} ErrorKind ErrorKind-judgment-con ErrorKind-elders-con in
+  let s12 : Ω = Andᵖ s10 s11 in
+  let s13 : Ω = Andᵖ s11 s10 in
+  let s14 : Ω = Orᵖ s12 s13 in
+  let s15 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-judgment-con ErrorKind-judgment-con in
+  let s16 = s7 × s8 in
+  let s17 = s8 × s7 in
+  let s18 = ◌∨₁◌ {0, 0} s16 s17 in
+  let s19 : Ω = ReverseDecisionᵖ rabbi_shimon_b_lakish ErrorKind-judgment-con in
+  let s20 : Ω = Iffᵖ s19 s19 in
+  let s21 : Ω = ReverseDecisionᵖ rabbi_yochanan_b_napacha ErrorKind-judgment-con in
+  let s22 : Ω = Iffᵖ s21 s21 in
+  let s23 : Ω = Andᵖ s20 s22 in
+  let s24 : Ω = Orᵖ s9 s14 in
+  let s25 : Ω = Iffᵖ s23 s24 in
+  let s26 : Ω = Eqᵖ {0} ErrorKind ErrorKind-judgment-con ErrorKind-torah-con in
+  let s27 : Ω = Eqᵖ {0} Person rabbi_shimon_b_lakish rabbi_shimon_b_lakish in
+  let s28 : Ω = Orᵖ s10 s11 in
+  let s29 : Decidable s26 = inst_decidable_eq_error_kind ErrorKind-judgment-con ErrorKind-torah-con in
+  let s30 : Decidable s27 = inst_decidable_eq_person rabbi_shimon_b_lakish rabbi_shimon_b_lakish in
+  let s31 : Decidable s10 = inst_decidable_eq_error_kind ErrorKind-judgment-con ErrorKind-mishnah-con in
+  let s32 : Decidable s11 = inst_decidable_eq_error_kind ErrorKind-judgment-con ErrorKind-elders-con in
+  let s33 : Decidable s28 = inst_decidable_or {p = s10} {q = s11} ⦃dp = s31⦄ ⦃dq = s32⦄ in
+  let s34 : Decidable s19 = inst_decidable_or {p = s26} {q = Andᵖ s27 s28} ⦃dp = s29⦄ ⦃dq = inst_decidable_and
+  {p = s27} {q = s28} ⦃dp = s30⦄ ⦃dq = s33⦄⦄ in
+  let s35 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_shimon_b_lakish in
+  let s36 : Decidable s35 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_shimon_b_lakish in
+  let s37 : Decidable s21 = inst_decidable_or {p = s26} {q = Andᵖ s35 s28} ⦃dp = s29⦄ ⦃dq = inst_decidable_and
+  {p = s35} {q = s28} ⦃dp = s36⦄ ⦃dq = s33⦄⦄ in
+  let s38 : Decidable s9 = inst_decidable_eq_error_kind ErrorKind-judgment-con ErrorKind-judgment-con in
+  let s39 = Eq-refl {0} {α = Bool} in
+  let s40 : Bool = s29.decide in
+  let s41 : Bool = s30.decide in
+  let s42 : Bool = s31.decide in
+  let s43 : Bool = s32.decide in
+  let s44 : Bool = Bool-or s42 s43 in
+  let s45 : Bool = Bool-or s40 (Bool-and s41 s44) in
+  let s46 : Bool = s36.decide in
+  let s47 : Bool = Bool-or s40 (Bool-and s46 s44) in
+  let s48 : El s25 = of_decide-eq_true s25 (inst_decidable_iff {p = s23} {q = s24} ⦃dp = inst_decidable_and {p = s20}
+  {q = s22} ⦃dp = inst_decidable_iff {p = s19} {q = s19} ⦃dp = s34⦄ ⦃dq = s34⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s21} {q = s21} ⦃dp = s37⦄ ⦃dq = s37⦄⦄⦄ ⦃dq = inst_decidable_or {p = s9} {q = s14} ⦃dp = s38⦄
+  ⦃dq = inst_decidable_or {p = s12} {q = s13} ⦃dp = inst_decidable_and {p = s10} {q = s11} ⦃dp = s31⦄ ⦃dq = s32⦄⦄
+  ⦃dq = inst_decidable_and {p = s11} {q = s10} ⦃dp = s32⦄ ⦃dq = s31⦄⦄⦄⦄) (s39 (Bool-beq (Bool-and
+  (Bool-beq s45 s45) (Bool-beq s47 s47)) (Bool-or s38.decide (Bool-or (Bool-and s42 s43) (Bool-and s43 s42))))) in
+  let s49 : Ω = Eqᵖ {0} ErrorKind ErrorKind-torah-con ErrorKind-elders-con in
+  let s50 : Ω = Andᵖ s10 s49 in
+  let s51 : Ω = Eqᵖ {0} ErrorKind ErrorKind-torah-con ErrorKind-mishnah-con in
+  let s52 : Ω = Andᵖ s11 s51 in
+  let s53 : Ω = Orᵖ s50 s52 in
+  let s54 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-judgment-con ErrorKind-torah-con in
+  let s55 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-torah-con ErrorKind-elders-con in
+  let s56 = s7 × s55 in
+  let s57 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-torah-con ErrorKind-mishnah-con in
+  let s58 = s8 × s57 in
+  let s59 = ◌∨₁◌ {0, 0} s56 s58 in
+  let s60 : Ω = ReverseDecisionᵖ rabbi_shimon_b_lakish ErrorKind-torah-con in
+  let s61 : Ω = Iffᵖ s19 s60 in
+  let s62 : Ω = ReverseDecisionᵖ rabbi_yochanan_b_napacha ErrorKind-torah-con in
+  let s63 : Ω = Iffᵖ s21 s62 in
+  let s64 : Ω = Andᵖ s61 s63 in
+  let s65 : Ω = Orᵖ s26 s53 in
+  let s66 : Ω = Iffᵖ s64 s65 in
+  let s67 : Ω = Eqᵖ {0} ErrorKind ErrorKind-torah-con ErrorKind-torah-con in
+  let s68 : Ω = Orᵖ s51 s49 in
+  let s69 : Decidable s67 = inst_decidable_eq_error_kind ErrorKind-torah-con ErrorKind-torah-con in
+  let s70 : Decidable s51 = inst_decidable_eq_error_kind ErrorKind-torah-con ErrorKind-mishnah-con in
+  let s71 : Decidable s49 = inst_decidable_eq_error_kind ErrorKind-torah-con ErrorKind-elders-con in
+  let s72 : Decidable s68 = inst_decidable_or {p = s51} {q = s49} ⦃dp = s70⦄ ⦃dq = s71⦄ in
+  let s73 : Decidable s60 = inst_decidable_or {p = s67} {q = Andᵖ s27 s68} ⦃dp = s69⦄ ⦃dq = inst_decidable_and
+  {p = s27} {q = s68} ⦃dp = s30⦄ ⦃dq = s72⦄⦄ in
+  let s74 : Decidable s62 = inst_decidable_or {p = s67} {q = Andᵖ s35 s68} ⦃dp = s69⦄ ⦃dq = inst_decidable_and
+  {p = s35} {q = s68} ⦃dp = s36⦄ ⦃dq = s72⦄⦄ in
+  let s75 : Bool = s69.decide in
+  let s76 : Bool = s70.decide in
+  let s77 : Bool = s71.decide in
+  let s78 : Bool = Bool-or s76 s77 in
+  let s79 : Bool = Bool-or s75 (Bool-and s41 s78) in
+  let s80 : Bool = Bool-or s75 (Bool-and s46 s78) in
+  let s81 : El s66 = of_decide-eq_true s66 (inst_decidable_iff {p = s64} {q = s65} ⦃dp = inst_decidable_and {p = s61}
+  {q = s63} ⦃dp = inst_decidable_iff {p = s19} {q = s60} ⦃dp = s34⦄ ⦃dq = s73⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s21} {q = s62} ⦃dp = s37⦄ ⦃dq = s74⦄⦄⦄ ⦃dq = inst_decidable_or {p = s26} {q = s53} ⦃dp = s29⦄
+  ⦃dq = inst_decidable_or {p = s50} {q = s52} ⦃dp = inst_decidable_and {p = s10} {q = s49} ⦃dp = s31⦄ ⦃dq = s71⦄⦄
+  ⦃dq = inst_decidable_and {p = s11} {q = s51} ⦃dp = s32⦄ ⦃dq = s70⦄⦄⦄⦄) (s39 (Bool-beq (Bool-and
+  (Bool-beq s45 s79) (Bool-beq s47 s80)) (Bool-or s40 (Bool-or (Bool-and s42 s77) (Bool-and s43 s76))))) in
+  let s82 = ReverseDecision rabbi_shimon_b_lakish ErrorKind-torah-con in
+  let s83 = ReverseDecision rabbi_yochanan_b_napacha ErrorKind-torah-con in
+  let s84 : Ω = Eqᵖ {0} ErrorKind ErrorKind-mishnah-con ErrorKind-elders-con in
+  let s85 : Ω = Andᵖ s10 s84 in
+  let s86 : Ω = Eqᵖ {0} ErrorKind ErrorKind-mishnah-con ErrorKind-mishnah-con in
+  let s87 : Ω = Andᵖ s11 s86 in
+  let s88 : Ω = Orᵖ s85 s87 in
+  let s89 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-mishnah-con ErrorKind-elders-con in
+  let s90 = s7 × s89 in
+  let s91 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-mishnah-con ErrorKind-mishnah-con in
+  let s92 = s8 × s91 in
+  let s93 = ◌∨₁◌ {0, 0} s90 s92 in
+  let s94 : Ω = ReverseDecisionᵖ rabbi_shimon_b_lakish ErrorKind-mishnah-con in
+  let s95 : Ω = Iffᵖ s19 s94 in
+  let s96 : Ω = ReverseDecisionᵖ rabbi_yochanan_b_napacha ErrorKind-mishnah-con in
+  let s97 : Ω = Iffᵖ s21 s96 in
+  let s98 : Ω = Andᵖ s95 s97 in
+  let s99 : Ω = Orᵖ s10 s88 in
+  let s100 : Ω = Iffᵖ s98 s99 in
+  let s101 : Ω = Eqᵖ {0} ErrorKind ErrorKind-mishnah-con ErrorKind-torah-con in
+  let s102 : Ω = Orᵖ s86 s84 in
+  let s103 : Decidable s101 = inst_decidable_eq_error_kind ErrorKind-mishnah-con ErrorKind-torah-con in
+  let s104 : Decidable s86 = inst_decidable_eq_error_kind ErrorKind-mishnah-con ErrorKind-mishnah-con in
+  let s105 : Decidable s84 = inst_decidable_eq_error_kind ErrorKind-mishnah-con ErrorKind-elders-con in
+  let s106 : Decidable s102 = inst_decidable_or {p = s86} {q = s84} ⦃dp = s104⦄ ⦃dq = s105⦄ in
+  let s107 : Decidable s94 = inst_decidable_or {p = s101} {q = Andᵖ s27 s102} ⦃dp = s103⦄ ⦃dq = inst_decidable_and
+  {p = s27} {q = s102} ⦃dp = s30⦄ ⦃dq = s106⦄⦄ in
+  let s108 : Decidable s96 = inst_decidable_or {p = s101} {q = Andᵖ s35 s102} ⦃dp = s103⦄ ⦃dq = inst_decidable_and
+  {p = s35} {q = s102} ⦃dp = s36⦄ ⦃dq = s106⦄⦄ in
+  let s109 : Bool = s103.decide in
+  let s110 : Bool = s104.decide in
+  let s111 : Bool = s105.decide in
+  let s112 : Bool = Bool-or s110 s111 in
+  let s113 : Bool = Bool-or s109 (Bool-and s41 s112) in
+  let s114 : Bool = Bool-or s109 (Bool-and s46 s112) in
+  let s115 : El s100 = of_decide-eq_true s100 (inst_decidable_iff {p = s98} {q = s99} ⦃dp = inst_decidable_and
+  {p = s95} {q = s97} ⦃dp = inst_decidable_iff {p = s19} {q = s94} ⦃dp = s34⦄ ⦃dq = s107⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s21} {q = s96} ⦃dp = s37⦄ ⦃dq = s108⦄⦄⦄ ⦃dq = inst_decidable_or {p = s10} {q = s88} ⦃dp = s31⦄
+  ⦃dq = inst_decidable_or {p = s85} {q = s87} ⦃dp = inst_decidable_and {p = s10} {q = s84} ⦃dp = s31⦄ ⦃dq = s105⦄⦄
+  ⦃dq = inst_decidable_and {p = s11} {q = s86} ⦃dp = s32⦄ ⦃dq = s104⦄⦄⦄⦄) (s39 (Bool-beq (Bool-and
+  (Bool-beq s45 s113) (Bool-beq s47 s114)) (Bool-or s42 (Bool-or (Bool-and s42 s111) (Bool-and s43 s110))))) in
+  let s116 = ReverseDecision rabbi_shimon_b_lakish ErrorKind-mishnah-con in
+  let s117 = ReverseDecision rabbi_yochanan_b_napacha ErrorKind-mishnah-con in
+  let s118 : Ω = Eqᵖ {0} ErrorKind ErrorKind-elders-con ErrorKind-elders-con in
+  let s119 : Ω = Andᵖ s10 s118 in
+  let s120 : Ω = Eqᵖ {0} ErrorKind ErrorKind-elders-con ErrorKind-mishnah-con in
+  let s121 : Ω = Andᵖ s11 s120 in
+  let s122 : Ω = Orᵖ s119 s121 in
+  let s123 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-elders-con ErrorKind-elders-con in
+  let s124 = s7 × s123 in
+  let s125 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-elders-con ErrorKind-mishnah-con in
+  let s126 = s8 × s125 in
+  let s127 = ◌∨₁◌ {0, 0} s124 s126 in
+  let s128 : Ω = ReverseDecisionᵖ rabbi_shimon_b_lakish ErrorKind-elders-con in
+  let s129 : Ω = Iffᵖ s19 s128 in
+  let s130 : Ω = ReverseDecisionᵖ rabbi_yochanan_b_napacha ErrorKind-elders-con in
+  let s131 : Ω = Iffᵖ s21 s130 in
+  let s132 : Ω = Andᵖ s129 s131 in
+  let s133 : Ω = Orᵖ s11 s122 in
+  let s134 : Ω = Iffᵖ s132 s133 in
+  let s135 : Ω = Eqᵖ {0} ErrorKind ErrorKind-elders-con ErrorKind-torah-con in
+  let s136 : Ω = Orᵖ s120 s118 in
+  let s137 : Decidable s135 = inst_decidable_eq_error_kind ErrorKind-elders-con ErrorKind-torah-con in
+  let s138 : Decidable s120 = inst_decidable_eq_error_kind ErrorKind-elders-con ErrorKind-mishnah-con in
+  let s139 : Decidable s118 = inst_decidable_eq_error_kind ErrorKind-elders-con ErrorKind-elders-con in
+  let s140 : Decidable s136 = inst_decidable_or {p = s120} {q = s118} ⦃dp = s138⦄ ⦃dq = s139⦄ in
+  let s141 : Decidable s128 = inst_decidable_or {p = s135} {q = Andᵖ s27 s136} ⦃dp = s137⦄ ⦃dq = inst_decidable_and
+  {p = s27} {q = s136} ⦃dp = s30⦄ ⦃dq = s140⦄⦄ in
+  let s142 : Decidable s130 = inst_decidable_or {p = s135} {q = Andᵖ s35 s136} ⦃dp = s137⦄ ⦃dq = inst_decidable_and
+  {p = s35} {q = s136} ⦃dp = s36⦄ ⦃dq = s140⦄⦄ in
+  let s143 : Bool = s137.decide in
+  let s144 : Bool = s138.decide in
+  let s145 : Bool = s139.decide in
+  let s146 : Bool = Bool-or s144 s145 in
+  let s147 : Bool = Bool-or s143 (Bool-and s41 s146) in
+  let s148 : Bool = Bool-or s143 (Bool-and s46 s146) in
+  let s149 : El s134 = of_decide-eq_true s134 (inst_decidable_iff {p = s132} {q = s133} ⦃dp = inst_decidable_and
+  {p = s129} {q = s131} ⦃dp = inst_decidable_iff {p = s19} {q = s128} ⦃dp = s34⦄ ⦃dq = s141⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s21} {q = s130} ⦃dp = s37⦄ ⦃dq = s142⦄⦄⦄ ⦃dq = inst_decidable_or {p = s11} {q = s122} ⦃dp = s32⦄
+  ⦃dq = inst_decidable_or {p = s119} {q = s121} ⦃dp = inst_decidable_and {p = s10} {q = s118} ⦃dp = s31⦄
+  ⦃dq = s139⦄⦄ ⦃dq = inst_decidable_and {p = s11} {q = s120} ⦃dp = s32⦄ ⦃dq = s138⦄⦄⦄⦄) (s39
+  (Bool-beq (Bool-and (Bool-beq s45 s147) (Bool-beq s47 s148)) (Bool-or s43 (Bool-or (Bool-and s42 s145) (Bool-and
+  s43 s144))))) in
+  let s150 = ReverseDecision rabbi_shimon_b_lakish ErrorKind-elders-con in
+  let s151 = ReverseDecision rabbi_yochanan_b_napacha ErrorKind-elders-con in
+  let s152 : Ω = Eqᵖ {0} ErrorKind ErrorKind-torah-con ErrorKind-judgment-con in
+  let s153 : Ω = Andᵖ s51 s11 in
+  let s154 : Ω = Andᵖ s49 s10 in
+  let s155 : Ω = Orᵖ s153 s154 in
+  let s156 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-torah-con ErrorKind-judgment-con in
+  let s157 = s57 × s8 in
+  let s158 = s55 × s7 in
+  let s159 = ◌∨₁◌ {0, 0} s157 s158 in
+  let s160 : Ω = Iffᵖ s60 s19 in
+  let s161 : Ω = Iffᵖ s62 s21 in
+  let s162 : Ω = Andᵖ s160 s161 in
+  let s163 : Ω = Orᵖ s152 s155 in
+  let s164 : Ω = Iffᵖ s162 s163 in
+  let s165 : Decidable s152 = inst_decidable_eq_error_kind ErrorKind-torah-con ErrorKind-judgment-con in
+  let s166 : El s164 = of_decide-eq_true s164 (inst_decidable_iff {p = s162} {q = s163} ⦃dp = inst_decidable_and
+  {p = s160} {q = s161} ⦃dp = inst_decidable_iff {p = s60} {q = s19} ⦃dp = s73⦄ ⦃dq = s34⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s62} {q = s21} ⦃dp = s74⦄ ⦃dq = s37⦄⦄⦄ ⦃dq = inst_decidable_or {p = s152} {q = s155} ⦃dp = s165⦄
+  ⦃dq = inst_decidable_or {p = s153} {q = s154} ⦃dp = inst_decidable_and {p = s51} {q = s11} ⦃dp = s70⦄
+  ⦃dq = s32⦄⦄ ⦃dq = inst_decidable_and {p = s49} {q = s10} ⦃dp = s71⦄ ⦃dq = s31⦄⦄⦄⦄) (s39
+  (Bool-beq (Bool-and (Bool-beq s79 s45) (Bool-beq s80 s47)) (Bool-or s165.decide (Bool-or (Bool-and s76 s43) (Bool-and
+  s77 s42))))) in
+  let s167 : Ω = Andᵖ s51 s49 in
+  let s168 : Ω = Andᵖ s49 s51 in
+  let s169 : Ω = Orᵖ s167 s168 in
+  let s170 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-torah-con ErrorKind-torah-con in
+  let s171 = s57 × s55 in
+  let s172 = s55 × s57 in
+  let s173 = ◌∨₁◌ {0, 0} s171 s172 in
+  let s174 : Ω = Iffᵖ s60 s60 in
+  let s175 : Ω = Iffᵖ s62 s62 in
+  let s176 : Ω = Andᵖ s174 s175 in
+  let s177 : Ω = Orᵖ s67 s169 in
+  let s178 : Ω = Iffᵖ s176 s177 in
+  let s179 : El s178 = of_decide-eq_true s178 (inst_decidable_iff {p = s176} {q = s177} ⦃dp = inst_decidable_and
+  {p = s174} {q = s175} ⦃dp = inst_decidable_iff {p = s60} {q = s60} ⦃dp = s73⦄ ⦃dq = s73⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s62} {q = s62} ⦃dp = s74⦄ ⦃dq = s74⦄⦄⦄ ⦃dq = inst_decidable_or {p = s67} {q = s169} ⦃dp = s69⦄
+  ⦃dq = inst_decidable_or {p = s167} {q = s168} ⦃dp = inst_decidable_and {p = s51} {q = s49} ⦃dp = s70⦄
+  ⦃dq = s71⦄⦄ ⦃dq = inst_decidable_and {p = s49} {q = s51} ⦃dp = s71⦄ ⦃dq = s70⦄⦄⦄⦄) (λ _. true) in
+  let s180 : Ω = Andᵖ s51 s84 in
+  let s181 : Ω = Andᵖ s49 s86 in
+  let s182 : Ω = Orᵖ s180 s181 in
+  let s183 = s57 × s89 in
+  let s184 = s55 × s91 in
+  let s185 = ◌∨₁◌ {0, 0} s183 s184 in
+  let s186 : Ω = Iffᵖ s60 s94 in
+  let s187 : Ω = Iffᵖ s62 s96 in
+  let s188 : Ω = Andᵖ s186 s187 in
+  let s189 : Ω = Orᵖ s51 s182 in
+  let s190 : Ω = Iffᵖ s188 s189 in
+  let s191 : El s190 = of_decide-eq_true s190 (inst_decidable_iff {p = s188} {q = s189} ⦃dp = inst_decidable_and
+  {p = s186} {q = s187} ⦃dp = inst_decidable_iff {p = s60} {q = s94} ⦃dp = s73⦄ ⦃dq = s107⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s62} {q = s96} ⦃dp = s74⦄ ⦃dq = s108⦄⦄⦄ ⦃dq = inst_decidable_or {p = s51} {q = s182} ⦃dp = s70⦄
+  ⦃dq = inst_decidable_or {p = s180} {q = s181} ⦃dp = inst_decidable_and {p = s51} {q = s84} ⦃dp = s70⦄
+  ⦃dq = s105⦄⦄ ⦃dq = inst_decidable_and {p = s49} {q = s86} ⦃dp = s71⦄ ⦃dq = s104⦄⦄⦄⦄) (s39
+  (Bool-beq (Bool-and (Bool-beq s79 s113) (Bool-beq s80 s114)) (Bool-or s76 (Bool-or (Bool-and s76 s111) (Bool-and
+  s77 s110))))) in
+  let s192 : Ω = Andᵖ s51 s118 in
+  let s193 : Ω = Andᵖ s49 s120 in
+  let s194 : Ω = Orᵖ s192 s193 in
+  let s195 = s57 × s123 in
+  let s196 = s55 × s125 in
+  let s197 = ◌∨₁◌ {0, 0} s195 s196 in
+  let s198 : Ω = Iffᵖ s60 s128 in
+  let s199 : Ω = Iffᵖ s62 s130 in
+  let s200 : Ω = Andᵖ s198 s199 in
+  let s201 : Ω = Orᵖ s49 s194 in
+  let s202 : Ω = Iffᵖ s200 s201 in
+  let s203 : El s202 = of_decide-eq_true s202 (inst_decidable_iff {p = s200} {q = s201} ⦃dp = inst_decidable_and
+  {p = s198} {q = s199} ⦃dp = inst_decidable_iff {p = s60} {q = s128} ⦃dp = s73⦄ ⦃dq = s141⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s62} {q = s130} ⦃dp = s74⦄ ⦃dq = s142⦄⦄⦄ ⦃dq = inst_decidable_or {p = s49} {q = s194} ⦃dp = s71⦄
+  ⦃dq = inst_decidable_or {p = s192} {q = s193} ⦃dp = inst_decidable_and {p = s51} {q = s118} ⦃dp = s70⦄
+  ⦃dq = s139⦄⦄ ⦃dq = inst_decidable_and {p = s49} {q = s120} ⦃dp = s71⦄ ⦃dq = s138⦄⦄⦄⦄) (s39
+  (Bool-beq (Bool-and (Bool-beq s79 s147) (Bool-beq s80 s148)) (Bool-or s77 (Bool-or (Bool-and s76 s145) (Bool-and
+  s77 s144))))) in
+  let s204 : Ω = Eqᵖ {0} ErrorKind ErrorKind-mishnah-con ErrorKind-judgment-con in
+  let s205 : Ω = Andᵖ s86 s11 in
+  let s206 : Ω = Andᵖ s84 s10 in
+  let s207 : Ω = Orᵖ s205 s206 in
+  let s208 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-mishnah-con ErrorKind-judgment-con in
+  let s209 = s91 × s8 in
+  let s210 = s89 × s7 in
+  let s211 = ◌∨₁◌ {0, 0} s209 s210 in
+  let s212 : Ω = Iffᵖ s94 s19 in
+  let s213 : Ω = Iffᵖ s96 s21 in
+  let s214 : Ω = Andᵖ s212 s213 in
+  let s215 : Ω = Orᵖ s204 s207 in
+  let s216 : Ω = Iffᵖ s214 s215 in
+  let s217 : Decidable s204 = inst_decidable_eq_error_kind ErrorKind-mishnah-con ErrorKind-judgment-con in
+  let s218 : El s216 = of_decide-eq_true s216 (inst_decidable_iff {p = s214} {q = s215} ⦃dp = inst_decidable_and
+  {p = s212} {q = s213} ⦃dp = inst_decidable_iff {p = s94} {q = s19} ⦃dp = s107⦄ ⦃dq = s34⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s96} {q = s21} ⦃dp = s108⦄ ⦃dq = s37⦄⦄⦄ ⦃dq = inst_decidable_or {p = s204} {q = s207} ⦃dp = s217⦄
+  ⦃dq = inst_decidable_or {p = s205} {q = s206} ⦃dp = inst_decidable_and {p = s86} {q = s11} ⦃dp = s104⦄
+  ⦃dq = s32⦄⦄ ⦃dq = inst_decidable_and {p = s84} {q = s10} ⦃dp = s105⦄ ⦃dq = s31⦄⦄⦄⦄) (s39
+  (Bool-beq (Bool-and (Bool-beq s113 s45) (Bool-beq s114 s47)) (Bool-or s217.decide (Bool-or (Bool-and s110 s43)
+  (Bool-and s111 s42))))) in
+  let s219 : Ω = Andᵖ s86 s49 in
+  let s220 : Ω = Andᵖ s84 s51 in
+  let s221 : Ω = Orᵖ s219 s220 in
+  let s222 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-mishnah-con ErrorKind-torah-con in
+  let s223 = s91 × s55 in
+  let s224 = s89 × s57 in
+  let s225 = ◌∨₁◌ {0, 0} s223 s224 in
+  let s226 : Ω = Iffᵖ s94 s60 in
+  let s227 : Ω = Iffᵖ s96 s62 in
+  let s228 : Ω = Andᵖ s226 s227 in
+  let s229 : Ω = Orᵖ s101 s221 in
+  let s230 : Ω = Iffᵖ s228 s229 in
+  let s231 : El s230 = of_decide-eq_true s230 (inst_decidable_iff {p = s228} {q = s229} ⦃dp = inst_decidable_and
+  {p = s226} {q = s227} ⦃dp = inst_decidable_iff {p = s94} {q = s60} ⦃dp = s107⦄ ⦃dq = s73⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s96} {q = s62} ⦃dp = s108⦄ ⦃dq = s74⦄⦄⦄ ⦃dq = inst_decidable_or {p = s101} {q = s221} ⦃dp = s103⦄
+  ⦃dq = inst_decidable_or {p = s219} {q = s220} ⦃dp = inst_decidable_and {p = s86} {q = s49} ⦃dp = s104⦄
+  ⦃dq = s71⦄⦄ ⦃dq = inst_decidable_and {p = s84} {q = s51} ⦃dp = s105⦄ ⦃dq = s70⦄⦄⦄⦄) (s39
+  (Bool-beq (Bool-and (Bool-beq s113 s79) (Bool-beq s114 s80)) (Bool-or s109 (Bool-or (Bool-and s110 s77) (Bool-and
+  s111 s76))))) in
+  let s232 : Ω = Andᵖ s86 s84 in
+  let s233 : Ω = Andᵖ s84 s86 in
+  let s234 : Ω = Orᵖ s232 s233 in
+  let s235 = s91 × s89 in
+  let s236 = s89 × s91 in
+  let s237 = ◌∨₁◌ {0, 0} s235 s236 in
+  let s238 : Ω = Iffᵖ s94 s94 in
+  let s239 : Ω = Iffᵖ s96 s96 in
+  let s240 : Ω = Andᵖ s238 s239 in
+  let s241 : Ω = Orᵖ s86 s234 in
+  let s242 : Ω = Iffᵖ s240 s241 in
+  let s243 : El s242 = of_decide-eq_true s242 (inst_decidable_iff {p = s240} {q = s241} ⦃dp = inst_decidable_and
+  {p = s238} {q = s239} ⦃dp = inst_decidable_iff {p = s94} {q = s94} ⦃dp = s107⦄ ⦃dq = s107⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s96} {q = s96} ⦃dp = s108⦄ ⦃dq = s108⦄⦄⦄ ⦃dq = inst_decidable_or {p = s86} {q = s234} ⦃dp = s104⦄
+  ⦃dq = inst_decidable_or {p = s232} {q = s233} ⦃dp = inst_decidable_and {p = s86} {q = s84} ⦃dp = s104⦄
+  ⦃dq = s105⦄⦄ ⦃dq = inst_decidable_and {p = s84} {q = s86} ⦃dp = s105⦄ ⦃dq = s104⦄⦄⦄⦄) (s39
+  (Bool-beq (Bool-and (Bool-beq s113 s113) (Bool-beq s114 s114)) (Bool-or s110 (Bool-or (Bool-and s110 s111) (Bool-and
+  s111 s110))))) in
+  let s244 : Ω = Andᵖ s86 s118 in
+  let s245 : Ω = Andᵖ s84 s120 in
+  let s246 : Ω = Orᵖ s244 s245 in
+  let s247 = s91 × s123 in
+  let s248 = s89 × s125 in
+  let s249 = ◌∨₁◌ {0, 0} s247 s248 in
+  let s250 : Ω = Iffᵖ s94 s128 in
+  let s251 : Ω = Iffᵖ s96 s130 in
+  let s252 : Ω = Andᵖ s250 s251 in
+  let s253 : Ω = Orᵖ s84 s246 in
+  let s254 : Ω = Iffᵖ s252 s253 in
+  let s255 : El s254 = of_decide-eq_true s254 (inst_decidable_iff {p = s252} {q = s253} ⦃dp = inst_decidable_and
+  {p = s250} {q = s251} ⦃dp = inst_decidable_iff {p = s94} {q = s128} ⦃dp = s107⦄ ⦃dq = s141⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s96} {q = s130} ⦃dp = s108⦄ ⦃dq = s142⦄⦄⦄ ⦃dq = inst_decidable_or {p = s84} {q = s246} ⦃dp = s105⦄
+  ⦃dq = inst_decidable_or {p = s244} {q = s245} ⦃dp = inst_decidable_and {p = s86} {q = s118} ⦃dp = s104⦄
+  ⦃dq = s139⦄⦄ ⦃dq = inst_decidable_and {p = s84} {q = s120} ⦃dp = s105⦄ ⦃dq = s138⦄⦄⦄⦄) (s39
+  (Bool-beq (Bool-and (Bool-beq s113 s147) (Bool-beq s114 s148)) (Bool-or s111 (Bool-or (Bool-and s110 s145) (Bool-and
+  s111 s144))))) in
+  let s256 : Ω = Eqᵖ {0} ErrorKind ErrorKind-elders-con ErrorKind-judgment-con in
+  let s257 : Ω = Andᵖ s120 s11 in
+  let s258 : Ω = Andᵖ s118 s10 in
+  let s259 : Ω = Orᵖ s257 s258 in
+  let s260 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-elders-con ErrorKind-judgment-con in
+  let s261 = s125 × s8 in
+  let s262 = s123 × s7 in
+  let s263 = ◌∨₁◌ {0, 0} s261 s262 in
+  let s264 : Ω = Iffᵖ s128 s19 in
+  let s265 : Ω = Iffᵖ s130 s21 in
+  let s266 : Ω = Andᵖ s264 s265 in
+  let s267 : Ω = Orᵖ s256 s259 in
+  let s268 : Ω = Iffᵖ s266 s267 in
+  let s269 : Decidable s256 = inst_decidable_eq_error_kind ErrorKind-elders-con ErrorKind-judgment-con in
+  let s270 : El s268 = of_decide-eq_true s268 (inst_decidable_iff {p = s266} {q = s267} ⦃dp = inst_decidable_and
+  {p = s264} {q = s265} ⦃dp = inst_decidable_iff {p = s128} {q = s19} ⦃dp = s141⦄ ⦃dq = s34⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s130} {q = s21} ⦃dp = s142⦄ ⦃dq = s37⦄⦄⦄ ⦃dq = inst_decidable_or {p = s256} {q = s259} ⦃dp = s269⦄
+  ⦃dq = inst_decidable_or {p = s257} {q = s258} ⦃dp = inst_decidable_and {p = s120} {q = s11} ⦃dp = s138⦄
+  ⦃dq = s32⦄⦄ ⦃dq = inst_decidable_and {p = s118} {q = s10} ⦃dp = s139⦄ ⦃dq = s31⦄⦄⦄⦄) (s39
+  (Bool-beq (Bool-and (Bool-beq s147 s45) (Bool-beq s148 s47)) (Bool-or s269.decide (Bool-or (Bool-and s144 s43)
+  (Bool-and s145 s42))))) in
+  let s271 : Ω = Andᵖ s120 s49 in
+  let s272 : Ω = Andᵖ s118 s51 in
+  let s273 : Ω = Orᵖ s271 s272 in
+  let s274 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-elders-con ErrorKind-torah-con in
+  let s275 = s125 × s55 in
+  let s276 = s123 × s57 in
+  let s277 = ◌∨₁◌ {0, 0} s275 s276 in
+  let s278 : Ω = Iffᵖ s128 s60 in
+  let s279 : Ω = Iffᵖ s130 s62 in
+  let s280 : Ω = Andᵖ s278 s279 in
+  let s281 : Ω = Orᵖ s135 s273 in
+  let s282 : Ω = Iffᵖ s280 s281 in
+  let s283 : El s282 = of_decide-eq_true s282 (inst_decidable_iff {p = s280} {q = s281} ⦃dp = inst_decidable_and
+  {p = s278} {q = s279} ⦃dp = inst_decidable_iff {p = s128} {q = s60} ⦃dp = s141⦄ ⦃dq = s73⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s130} {q = s62} ⦃dp = s142⦄ ⦃dq = s74⦄⦄⦄ ⦃dq = inst_decidable_or {p = s135} {q = s273} ⦃dp = s137⦄
+  ⦃dq = inst_decidable_or {p = s271} {q = s272} ⦃dp = inst_decidable_and {p = s120} {q = s49} ⦃dp = s138⦄
+  ⦃dq = s71⦄⦄ ⦃dq = inst_decidable_and {p = s118} {q = s51} ⦃dp = s139⦄ ⦃dq = s70⦄⦄⦄⦄) (s39
+  (Bool-beq (Bool-and (Bool-beq s147 s79) (Bool-beq s148 s80)) (Bool-or s143 (Bool-or (Bool-and s144 s77) (Bool-and
+  s145 s76))))) in
+  let s284 : Ω = Andᵖ s120 s84 in
+  let s285 : Ω = Andᵖ s118 s86 in
+  let s286 : Ω = Orᵖ s284 s285 in
+  let s287 = s125 × s89 in
+  let s288 = s123 × s91 in
+  let s289 = ◌∨₁◌ {0, 0} s287 s288 in
+  let s290 : Ω = Iffᵖ s128 s94 in
+  let s291 : Ω = Iffᵖ s130 s96 in
+  let s292 : Ω = Andᵖ s290 s291 in
+  let s293 : Ω = Orᵖ s120 s286 in
+  let s294 : Ω = Iffᵖ s292 s293 in
+  let s295 : El s294 = of_decide-eq_true s294 (inst_decidable_iff {p = s292} {q = s293} ⦃dp = inst_decidable_and
+  {p = s290} {q = s291} ⦃dp = inst_decidable_iff {p = s128} {q = s94} ⦃dp = s141⦄ ⦃dq = s107⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s130} {q = s96} ⦃dp = s142⦄ ⦃dq = s108⦄⦄⦄ ⦃dq = inst_decidable_or {p = s120} {q = s286} ⦃dp = s138⦄
+  ⦃dq = inst_decidable_or {p = s284} {q = s285} ⦃dp = inst_decidable_and {p = s120} {q = s84} ⦃dp = s138⦄
+  ⦃dq = s105⦄⦄ ⦃dq = inst_decidable_and {p = s118} {q = s86} ⦃dp = s139⦄ ⦃dq = s104⦄⦄⦄⦄) (s39
+  (Bool-beq (Bool-and (Bool-beq s147 s113) (Bool-beq s148 s114)) (Bool-or s144 (Bool-or (Bool-and s144 s111) (Bool-and
+  s145 s110))))) in
+  let s296 : Ω = Andᵖ s120 s118 in
+  let s297 : Ω = Andᵖ s118 s120 in
+  let s298 : Ω = Orᵖ s296 s297 in
+  let s299 = s125 × s123 in
+  let s300 = s123 × s125 in
+  let s301 = ◌∨₁◌ {0, 0} s299 s300 in
+  let s302 : Ω = Iffᵖ s128 s128 in
+  let s303 : Ω = Iffᵖ s130 s130 in
+  let s304 : Ω = Andᵖ s302 s303 in
+  let s305 : Ω = Orᵖ s118 s298 in
+  let s306 : Ω = Iffᵖ s304 s305 in
+  let s307 : El s306 = of_decide-eq_true s306 (inst_decidable_iff {p = s304} {q = s305} ⦃dp = inst_decidable_and
+  {p = s302} {q = s303} ⦃dp = inst_decidable_iff {p = s128} {q = s128} ⦃dp = s141⦄ ⦃dq = s141⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s130} {q = s130} ⦃dp = s142⦄ ⦃dq = s142⦄⦄⦄ ⦃dq = inst_decidable_or {p = s118} {q = s298} ⦃dp = s139⦄
+  ⦃dq = inst_decidable_or {p = s296} {q = s297} ⦃dp = inst_decidable_and {p = s120} {q = s118} ⦃dp = s138⦄
+  ⦃dq = s139⦄⦄ ⦃dq = inst_decidable_and {p = s118} {q = s120} ⦃dp = s139⦄ ⦃dq = s138⦄⦄⦄⦄)
+  (s39 (Bool-beq (Bool-and (Bool-beq s147 s147) (Bool-beq s148 s148)) (Bool-or s145 (Bool-or (Bool-and s144 s145)
+  (Bool-and s145 s144))))) in
+  ErrorKind-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = ErrorKind} x t → ◌↔◌ {0, 0} ((◌↔◌ {0, 0}
+  (ReverseDecision rabbi_shimon_b_lakish x) s1) × ◌↔◌ {0, 0} (ReverseDecision rabbi_yochanan_b_napacha x)
+  s2) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind} x y) (◌∨₁◌ {0, 0} ((◌≡◌ {0} {A = ErrorKind}
+  x ErrorKind-mishnah-con) × s3) ((◌≡◌ {0} {A = ErrorKind} x ErrorKind-elders-con) × s4)))} x (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌↔◌ {0, 0} (ReverseDecision rabbi_shimon_b_lakish (h i)) s1) × ◌↔◌ {0, 0} (ReverseDecision rabbi_yochanan_b_napacha
+  (h i)) s2) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind} (h i) y) (◌∨₁◌ {0, 0} ((◌≡◌ {0} {A = ErrorKind}
+  (h i) ErrorKind-mishnah-con) × s3) ((◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-elders-con) × s4)))) (ErrorKind-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = ErrorKind} y t → ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s5 s1) × ◌↔◌ {0, 0}
+  s6 s2) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind} ErrorKind-judgment-con y) (◌∨₁◌ {0, 0} (s7 ×
+  s3) (s8 × s4)))} y (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s5 (ReverseDecision rabbi_shimon_b_lakish
+  (h1 i))) × ◌↔◌ {0, 0} s6 (ReverseDecision rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = ErrorKind} ErrorKind-judgment-con (h1 i)) (◌∨₁◌ {0, 0} (s7 × ◌≡◌ {0} {A = ErrorKind} (h1 i)
+  ErrorKind-elders-con) (s8 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0}
+  s9 s14 s15 s18 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-judgment-con) (λ x2. ∨ᵖ_elim {0, 0}
+  s12 s13 s16 s17 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-mishnah-con
+  (∧ᵖ_left s10 s11 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-elders-con
+  (∧ᵖ_right s10 s11 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-elders-con
+  (∧ᵖ_left s11 s10 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-mishnah-con
+  (∧ᵖ_right s11 s10 x3))) x2) (↔ᵖ_mp s23 s24 s48 (∧ᵖ_intro s20 s22 (↔ᵖ_intro s19 s19 (λ x2. (x1.0.0
+  (record { out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s21 s21 (λ x2. (x1.1.0
+  (record { out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s23 s24 s48 (∨ᵖ_intro {0, 0} s9 s14 s15 s18 (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con
+  ErrorKind-judgment-con) (λ x2. ∨ᵖ_intro {0, 0} s12 s13 s16 s17 (λ x3. ∧ᵖ_intro s10 s11 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-judgment-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con
+  ErrorKind-elders-con x3.1)) (λ x3. ∧ᵖ_intro s11 s10 (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con ErrorKind-elders-con
+  x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s20 s22 s308 in
+  let s310 = ∧ᵖ_right s20 s22 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s19 s19 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s19 s19 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s21 s21 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s21 s21 s310 x2.out }))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s5 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) ×
+  ◌↔◌ {0, 0} s6 (ReverseDecision rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind}
+  ErrorKind-judgment-con (h1 i)) (◌∨₁◌ {0, 0} (s7 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con)
+  (s8 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s26 s53 s54 s59
+  (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-torah-con) (λ x2. ∨ᵖ_elim {0, 0}
+  s50 s52 s56 s58 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-mishnah-con
+  (∧ᵖ_left s10 s49 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-elders-con (∧ᵖ_right
+  s10 s49 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-elders-con (∧ᵖ_left
+  s11 s51 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-mishnah-con (∧ᵖ_right
+  s11 s51 x3))) x2) (↔ᵖ_mp s64 s65 s81 (∧ᵖ_intro s61 s63 (↔ᵖ_intro s19 s60 (λ x2. (x1.0.0 (record {
+  out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s21 s62 (λ x2. (x1.1.0 (record {
+  out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s64 s65 s81 (∨ᵖ_intro {0, 0} s26 s53 s54 s59 (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con
+  ErrorKind-torah-con) (λ x2. ∨ᵖ_intro {0, 0} s50 s52 s56 s58 (λ x3. ∧ᵖ_intro s10 s49 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-judgment-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con ErrorKind-elders-con
+  x3.1)) (λ x3. ∧ᵖ_intro s11 s51 (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con ErrorKind-elders-con x3.0)
+  (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s61 s63 s308 in
+  let s310 = ∧ᵖ_right s61 s63 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s19 s60 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s19 s60 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s21 s62 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s21 s62 s310 x2.out }))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s5 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) ×
+  ◌↔◌ {0, 0} s6 (ReverseDecision rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind}
+  ErrorKind-judgment-con (h1 i)) (◌∨₁◌ {0, 0} (s7 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con)
+  (s8 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s10 s88 s7 s93
+  (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-mishnah-con) (λ x2. ∨ᵖ_elim {0, 0}
+  s85 s87 s90 s92 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-mishnah-con
+  (∧ᵖ_left s10 s84 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-elders-con
+  (∧ᵖ_right s10 s84 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-elders-con
+  (∧ᵖ_left s11 s86 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-mishnah-con
+  (∧ᵖ_right s11 s86 x3))) x2) (↔ᵖ_mp s98 s99 s115 (∧ᵖ_intro s95 s97 (↔ᵖ_intro s19 s94 (λ x2. (x1.0.0
+  (record { out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s21 s96 (λ x2. (x1.1.0
+  (record { out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s98 s99 s115 (∨ᵖ_intro {0, 0} s10 s88 s7 s93 (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con
+  ErrorKind-mishnah-con) (λ x2. ∨ᵖ_intro {0, 0} s85 s87 s90 s92 (λ x3. ∧ᵖ_intro s10 s84 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-judgment-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con
+  ErrorKind-elders-con x3.1)) (λ x3. ∧ᵖ_intro s11 s86 (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con ErrorKind-elders-con
+  x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s95 s97 s308 in
+  let s310 = ∧ᵖ_right s95 s97 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s19 s94 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s19 s94 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s21 s96 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s21 s96 s310 x2.out }))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s5 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) ×
+  ◌↔◌ {0, 0} s6 (ReverseDecision rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind}
+  ErrorKind-judgment-con (h1 i)) (◌∨₁◌ {0, 0} (s7 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con)
+  (s8 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s11 s122 s8 s127
+  (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-elders-con) (λ x2. ∨ᵖ_elim {0, 0}
+  s119 s121 s124 s126 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-mishnah-con
+  (∧ᵖ_left s10 s118 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-elders-con
+  (∧ᵖ_right s10 s118 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-elders-con
+  (∧ᵖ_left s11 s120 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-mishnah-con
+  (∧ᵖ_right s11 s120 x3))) x2) (↔ᵖ_mp s132 s133 s149 (∧ᵖ_intro s129 s131 (↔ᵖ_intro s19 s128 (λ x2. (x1.0.0
+  (record { out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s21 s130 (λ x2. (x1.1.0
+  (record { out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s132 s133 s149 (∨ᵖ_intro {0, 0} s11 s122 s8 s127 (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con
+  ErrorKind-elders-con) (λ x2. ∨ᵖ_intro {0, 0} s119 s121 s124 s126 (λ x3. ∧ᵖ_intro s10 s118 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-judgment-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con
+  ErrorKind-elders-con x3.1)) (λ x3. ∧ᵖ_intro s11 s120 (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con ErrorKind-elders-con
+  x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s129 s131 s308 in
+  let s310 = ∧ᵖ_right s129 s131 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s19 s128 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s19 s128 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s21 s130 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s21 s130 s310 x2.out }))))
+  (λ _. y))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} (ReverseDecision rabbi_shimon_b_lakish (h i))
+  s1) × ◌↔◌ {0, 0} (ReverseDecision rabbi_yochanan_b_napacha (h i)) s2) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = ErrorKind} (h i) y) (◌∨₁◌ {0, 0} ((◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-mishnah-con) ×
+  s3) ((◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-elders-con) × s4)))) (ErrorKind-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = ErrorKind} y t → ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s82 s1) × ◌↔◌ {0, 0} s83 s2) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = ErrorKind} ErrorKind-torah-con y) (◌∨₁◌ {0, 0} (s57 × s3) (s55 × s4)))} y (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌↔◌ {0, 0} s82 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) × ◌↔◌ {0, 0} s83 (ReverseDecision
+  rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind} ErrorKind-torah-con (h1
+  i)) (◌∨₁◌ {0, 0} (s57 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con) (s55 × ◌≡◌ {0}
+  {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s152 s155 s156 s159 (≡ᵖ_elim {0}
+  ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-judgment-con) (λ x2. ∨ᵖ_elim {0, 0} s153 s154 s157
+  s158 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-mishnah-con (∧ᵖ_left
+  s51 s11 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-elders-con (∧ᵖ_right
+  s51 s11 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-elders-con (∧ᵖ_left
+  s49 s10 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-mishnah-con (∧ᵖ_right
+  s49 s10 x3))) x2) (↔ᵖ_mp s162 s163 s166 (∧ᵖ_intro s160 s161 (↔ᵖ_intro s60 s19 (λ x2. (x1.0.0 (record {
+  out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s62 s21 (λ x2. (x1.1.0 (record {
+  out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s162 s163 s166 (∨ᵖ_intro {0, 0} s152 s155 s156 s159 (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con
+  ErrorKind-judgment-con) (λ x2. ∨ᵖ_intro {0, 0} s153 s154 s157 s158 (λ x3. ∧ᵖ_intro s51 s11 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-torah-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con ErrorKind-elders-con
+  x3.1)) (λ x3. ∧ᵖ_intro s49 s10 (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con ErrorKind-elders-con x3.0)
+  (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s160 s161 s308 in
+  let s310 = ∧ᵖ_right s160 s161 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s60 s19 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s60 s19 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s62 s21 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s62 s21 s310 x2.out }))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s82 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) ×
+  ◌↔◌ {0, 0} s83 (ReverseDecision rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind}
+  ErrorKind-torah-con (h1 i)) (◌∨₁◌ {0, 0} (s57 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con)
+  (s55 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s67 s169 s170
+  s173 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-torah-con) (λ x2. ∨ᵖ_elim {0, 0}
+  s167 s168 s171 s172 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-mishnah-con
+  (∧ᵖ_left s51 s49 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-elders-con (∧ᵖ_right
+  s51 s49 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-elders-con (∧ᵖ_left
+  s49 s51 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-mishnah-con (∧ᵖ_right
+  s49 s51 x3))) x2) (↔ᵖ_mp s176 s177 s179 (∧ᵖ_intro s174 s175 (↔ᵖ_intro s60 s60 (λ x2. (x1.0.0 (record {
+  out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s62 s62 (λ x2. (x1.1.0 (record {
+  out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s176 s177 s179 (∨ᵖ_intro {0, 0} s67 s169 s170 s173 (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con
+  ErrorKind-torah-con) (λ x2. ∨ᵖ_intro {0, 0} s167 s168 s171 s172 (λ x3. ∧ᵖ_intro s51 s49 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-torah-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con ErrorKind-elders-con
+  x3.1)) (λ x3. ∧ᵖ_intro s49 s51 (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con ErrorKind-elders-con x3.0)
+  (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s174 s175 s308 in
+  let s310 = ∧ᵖ_right s174 s175 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s60 s60 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s60 s60 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s62 s62 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s62 s62 s310 x2.out }))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s82 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) ×
+  ◌↔◌ {0, 0} s83 (ReverseDecision rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind}
+  ErrorKind-torah-con (h1 i)) (◌∨₁◌ {0, 0} (s57 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con)
+  (s55 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s51 s182 s57
+  s185 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-mishnah-con) (λ x2. ∨ᵖ_elim {0, 0}
+  s180 s181 s183 s184 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-mishnah-con
+  (∧ᵖ_left s51 s84 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-elders-con
+  (∧ᵖ_right s51 s84 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-elders-con
+  (∧ᵖ_left s49 s86 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-mishnah-con
+  (∧ᵖ_right s49 s86 x3))) x2) (↔ᵖ_mp s188 s189 s191 (∧ᵖ_intro s186 s187 (↔ᵖ_intro s60 s94 (λ x2. (x1.0.0
+  (record { out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s62 s96 (λ x2. (x1.1.0
+  (record { out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s188 s189 s191 (∨ᵖ_intro {0, 0} s51 s182 s57 s185 (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con
+  ErrorKind-mishnah-con) (λ x2. ∨ᵖ_intro {0, 0} s180 s181 s183 s184 (λ x3. ∧ᵖ_intro s51 s84 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-torah-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con ErrorKind-elders-con
+  x3.1)) (λ x3. ∧ᵖ_intro s49 s86 (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con ErrorKind-elders-con x3.0)
+  (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s186 s187 s308 in
+  let s310 = ∧ᵖ_right s186 s187 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s60 s94 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s60 s94 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s62 s96 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s62 s96 s310 x2.out }))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s82 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) ×
+  ◌↔◌ {0, 0} s83 (ReverseDecision rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind}
+  ErrorKind-torah-con (h1 i)) (◌∨₁◌ {0, 0} (s57 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con)
+  (s55 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s49 s194 s55
+  s197 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-elders-con) (λ x2. ∨ᵖ_elim {0, 0}
+  s192 s193 s195 s196 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-mishnah-con
+  (∧ᵖ_left s51 s118 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-elders-con
+  (∧ᵖ_right s51 s118 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-elders-con
+  (∧ᵖ_left s49 s120 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-mishnah-con
+  (∧ᵖ_right s49 s120 x3))) x2) (↔ᵖ_mp s200 s201 s203 (∧ᵖ_intro s198 s199 (↔ᵖ_intro s60 s128 (λ x2. (x1.0.0
+  (record { out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s62 s130 (λ x2. (x1.1.0
+  (record { out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s200 s201 s203 (∨ᵖ_intro {0, 0} s49 s194 s55 s197 (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con
+  ErrorKind-elders-con) (λ x2. ∨ᵖ_intro {0, 0} s192 s193 s195 s196 (λ x3. ∧ᵖ_intro s51 s118 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-torah-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con ErrorKind-elders-con
+  x3.1)) (λ x3. ∧ᵖ_intro s49 s120 (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con ErrorKind-elders-con x3.0)
+  (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s198 s199 s308 in
+  let s310 = ∧ᵖ_right s198 s199 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s60 s128 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s60 s128 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s62 s130 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s62 s130 s310 x2.out }))))
+  (λ _. y))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} (ReverseDecision rabbi_shimon_b_lakish (h i))
+  s1) × ◌↔◌ {0, 0} (ReverseDecision rabbi_yochanan_b_napacha (h i)) s2) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = ErrorKind} (h i) y) (◌∨₁◌ {0, 0} ((◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-mishnah-con) ×
+  s3) ((◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-elders-con) × s4)))) (ErrorKind-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = ErrorKind} y t → ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s116 s1) × ◌↔◌ {0, 0} s117 s2) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = ErrorKind} ErrorKind-mishnah-con y) (◌∨₁◌ {0, 0} (s91 × s3) (s89 × s4)))} y (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌↔◌ {0, 0} s116 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) × ◌↔◌ {0, 0} s117 (ReverseDecision
+  rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind} ErrorKind-mishnah-con (h1
+  i)) (◌∨₁◌ {0, 0} (s91 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con) (s89 × ◌≡◌ {0}
+  {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s204 s207 s208 s211 (≡ᵖ_elim {0}
+  ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-judgment-con) (λ x2. ∨ᵖ_elim {0, 0} s205 s206 s209
+  s210 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-mishnah-con (∧ᵖ_left
+  s86 s11 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-elders-con (∧ᵖ_right
+  s86 s11 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-elders-con (∧ᵖ_left
+  s84 s10 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-mishnah-con (∧ᵖ_right
+  s84 s10 x3))) x2) (↔ᵖ_mp s214 s215 s218 (∧ᵖ_intro s212 s213 (↔ᵖ_intro s94 s19 (λ x2. (x1.0.0 (record {
+  out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s96 s21 (λ x2. (x1.1.0 (record {
+  out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s214 s215 s218 (∨ᵖ_intro {0, 0} s204 s207 s208 s211 (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con
+  ErrorKind-judgment-con) (λ x2. ∨ᵖ_intro {0, 0} s205 s206 s209 s210 (λ x3. ∧ᵖ_intro s86 s11 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-mishnah-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con
+  ErrorKind-elders-con x3.1)) (λ x3. ∧ᵖ_intro s84 s10 (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con ErrorKind-elders-con
+  x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s212 s213 s308 in
+  let s310 = ∧ᵖ_right s212 s213 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s94 s19 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s94 s19 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s96 s21 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s96 s21 s310 x2.out }))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s116 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) ×
+  ◌↔◌ {0, 0} s117 (ReverseDecision rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind}
+  ErrorKind-mishnah-con (h1 i)) (◌∨₁◌ {0, 0} (s91 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con)
+  (s89 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s101 s221 s222
+  s225 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-torah-con) (λ x2. ∨ᵖ_elim {0, 0}
+  s219 s220 s223 s224 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-mishnah-con
+  (∧ᵖ_left s86 s49 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-elders-con (∧ᵖ_right
+  s86 s49 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-elders-con (∧ᵖ_left
+  s84 s51 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-mishnah-con (∧ᵖ_right
+  s84 s51 x3))) x2) (↔ᵖ_mp s228 s229 s231 (∧ᵖ_intro s226 s227 (↔ᵖ_intro s94 s60 (λ x2. (x1.0.0 (record {
+  out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s96 s62 (λ x2. (x1.1.0 (record {
+  out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s228 s229 s231 (∨ᵖ_intro {0, 0} s101 s221 s222 s225 (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con
+  ErrorKind-torah-con) (λ x2. ∨ᵖ_intro {0, 0} s219 s220 s223 s224 (λ x3. ∧ᵖ_intro s86 s49 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-mishnah-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con ErrorKind-elders-con
+  x3.1)) (λ x3. ∧ᵖ_intro s84 s51 (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con ErrorKind-elders-con x3.0)
+  (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s226 s227 s308 in
+  let s310 = ∧ᵖ_right s226 s227 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s94 s60 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s94 s60 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s96 s62 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s96 s62 s310 x2.out }))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s116 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) ×
+  ◌↔◌ {0, 0} s117 (ReverseDecision rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind}
+  ErrorKind-mishnah-con (h1 i)) (◌∨₁◌ {0, 0} (s91 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con)
+  (s89 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s86 s234 s91
+  s237 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-mishnah-con) (λ x2. ∨ᵖ_elim {0, 0}
+  s232 s233 s235 s236 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-mishnah-con
+  (∧ᵖ_left s86 s84 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-elders-con
+  (∧ᵖ_right s86 s84 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-elders-con
+  (∧ᵖ_left s84 s86 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-mishnah-con
+  (∧ᵖ_right s84 s86 x3))) x2) (↔ᵖ_mp s240 s241 s243 (∧ᵖ_intro s238 s239 (↔ᵖ_intro s94 s94 (λ x2. (x1.0.0
+  (record { out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s96 s96 (λ x2. (x1.1.0
+  (record { out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s240 s241 s243 (∨ᵖ_intro {0, 0} s86 s234 s91 s237 (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con
+  ErrorKind-mishnah-con) (λ x2. ∨ᵖ_intro {0, 0} s232 s233 s235 s236 (λ x3. ∧ᵖ_intro s86 s84 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-mishnah-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con
+  ErrorKind-elders-con x3.1)) (λ x3. ∧ᵖ_intro s84 s86 (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con ErrorKind-elders-con
+  x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s238 s239 s308 in
+  let s310 = ∧ᵖ_right s238 s239 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s94 s94 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s94 s94 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s96 s96 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s96 s96 s310 x2.out }))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s116 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) ×
+  ◌↔◌ {0, 0} s117 (ReverseDecision rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind}
+  ErrorKind-mishnah-con (h1 i)) (◌∨₁◌ {0, 0} (s91 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con)
+  (s89 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s84 s246 s89
+  s249 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-elders-con) (λ x2. ∨ᵖ_elim {0, 0}
+  s244 s245 s247 s248 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-mishnah-con
+  (∧ᵖ_left s86 s118 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-elders-con
+  (∧ᵖ_right s86 s118 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-elders-con
+  (∧ᵖ_left s84 s120 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-mishnah-con
+  (∧ᵖ_right s84 s120 x3))) x2) (↔ᵖ_mp s252 s253 s255 (∧ᵖ_intro s250 s251 (↔ᵖ_intro s94 s128 (λ x2. (x1.0.0
+  (record { out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s96 s130 (λ x2. (x1.1.0
+  (record { out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s252 s253 s255 (∨ᵖ_intro {0, 0} s84 s246 s89 s249 (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con
+  ErrorKind-elders-con) (λ x2. ∨ᵖ_intro {0, 0} s244 s245 s247 s248 (λ x3. ∧ᵖ_intro s86 s118 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-mishnah-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con ErrorKind-elders-con
+  x3.1)) (λ x3. ∧ᵖ_intro s84 s120 (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con ErrorKind-elders-con x3.0)
+  (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s250 s251 s308 in
+  let s310 = ∧ᵖ_right s250 s251 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s94 s128 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s94 s128 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s96 s130 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s96 s130 s310 x2.out }))))
+  (λ _. y))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} (ReverseDecision rabbi_shimon_b_lakish (h i))
+  s1) × ◌↔◌ {0, 0} (ReverseDecision rabbi_yochanan_b_napacha (h i)) s2) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = ErrorKind} (h i) y) (◌∨₁◌ {0, 0} ((◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-mishnah-con) ×
+  s3) ((◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-elders-con) × s4)))) (ErrorKind-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = ErrorKind} y t → ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s150 s1) × ◌↔◌ {0, 0} s151 s2) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = ErrorKind} ErrorKind-elders-con y) (◌∨₁◌ {0, 0} (s125 × s3) (s123 × s4)))} y (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌↔◌ {0, 0} s150 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) × ◌↔◌ {0, 0} s151 (ReverseDecision
+  rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind} ErrorKind-elders-con (h1
+  i)) (◌∨₁◌ {0, 0} (s125 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con) (s123 × ◌≡◌ {0}
+  {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s256 s259 s260 s263 (≡ᵖ_elim {0}
+  ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-judgment-con) (λ x2. ∨ᵖ_elim {0, 0} s257 s258 s261
+  s262 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-mishnah-con (∧ᵖ_left
+  s120 s11 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-elders-con (∧ᵖ_right
+  s120 s11 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-elders-con (∧ᵖ_left
+  s118 s10 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-mishnah-con (∧ᵖ_right
+  s118 s10 x3))) x2) (↔ᵖ_mp s266 s267 s270 (∧ᵖ_intro s264 s265 (↔ᵖ_intro s128 s19 (λ x2. (x1.0.0 (record {
+  out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s130 s21 (λ x2. (x1.1.0 (record {
+  out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s266 s267 s270 (∨ᵖ_intro {0, 0} s256 s259 s260 s263 (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con
+  ErrorKind-judgment-con) (λ x2. ∨ᵖ_intro {0, 0} s257 s258 s261 s262 (λ x3. ∧ᵖ_intro s120 s11 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-elders-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con
+  ErrorKind-elders-con x3.1)) (λ x3. ∧ᵖ_intro s118 s10 (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con ErrorKind-elders-con
+  x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s264 s265 s308 in
+  let s310 = ∧ᵖ_right s264 s265 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s128 s19 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s128 s19 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s130 s21 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s130 s21 s310 x2.out }))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s150 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) ×
+  ◌↔◌ {0, 0} s151 (ReverseDecision rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind}
+  ErrorKind-elders-con (h1 i)) (◌∨₁◌ {0, 0} (s125 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con)
+  (s123 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s135 s273 s274
+  s277 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-torah-con) (λ x2. ∨ᵖ_elim {0, 0}
+  s271 s272 s275 s276 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-mishnah-con
+  (∧ᵖ_left s120 s49 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-elders-con
+  (∧ᵖ_right s120 s49 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-elders-con
+  (∧ᵖ_left s118 s51 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-mishnah-con
+  (∧ᵖ_right s118 s51 x3))) x2) (↔ᵖ_mp s280 s281 s283 (∧ᵖ_intro s278 s279 (↔ᵖ_intro s128 s60 (λ x2. (x1.0.0
+  (record { out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s130 s62 (λ x2. (x1.1.0
+  (record { out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s280 s281 s283 (∨ᵖ_intro {0, 0} s135 s273 s274 s277 (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con
+  ErrorKind-torah-con) (λ x2. ∨ᵖ_intro {0, 0} s271 s272 s275 s276 (λ x3. ∧ᵖ_intro s120 s49 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-elders-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con ErrorKind-elders-con
+  x3.1)) (λ x3. ∧ᵖ_intro s118 s51 (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con ErrorKind-elders-con x3.0)
+  (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s278 s279 s308 in
+  let s310 = ∧ᵖ_right s278 s279 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s128 s60 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s128 s60 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s130 s62 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s130 s62 s310 x2.out }))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s150 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) ×
+  ◌↔◌ {0, 0} s151 (ReverseDecision rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind}
+  ErrorKind-elders-con (h1 i)) (◌∨₁◌ {0, 0} (s125 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con)
+  (s123 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s120 s286 s125
+  s289 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-mishnah-con) (λ x2. ∨ᵖ_elim {0, 0}
+  s284 s285 s287 s288 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-mishnah-con
+  (∧ᵖ_left s120 s84 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-elders-con
+  (∧ᵖ_right s120 s84 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-elders-con
+  (∧ᵖ_left s118 s86 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-mishnah-con
+  (∧ᵖ_right s118 s86 x3))) x2) (↔ᵖ_mp s292 s293 s295 (∧ᵖ_intro s290 s291 (↔ᵖ_intro s128 s94 (λ x2. (x1.0.0
+  (record { out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s130 s96 (λ x2. (x1.1.0
+  (record { out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s292 s293 s295 (∨ᵖ_intro {0, 0} s120 s286 s125 s289 (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con
+  ErrorKind-mishnah-con) (λ x2. ∨ᵖ_intro {0, 0} s284 s285 s287 s288 (λ x3. ∧ᵖ_intro s120 s84 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-elders-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con ErrorKind-elders-con
+  x3.1)) (λ x3. ∧ᵖ_intro s118 s86 (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con ErrorKind-elders-con x3.0)
+  (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s290 s291 s308 in
+  let s310 = ∧ᵖ_right s290 s291 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s128 s94 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s128 s94 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s130 s96 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s130 s96 s310 x2.out }))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} s150 (ReverseDecision rabbi_shimon_b_lakish (h1 i))) ×
+  ◌↔◌ {0, 0} s151 (ReverseDecision rabbi_yochanan_b_napacha (h1 i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind}
+  ErrorKind-elders-con (h1 i)) (◌∨₁◌ {0, 0} (s125 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-elders-con)
+  (s123 × ◌≡◌ {0} {A = ErrorKind} (h1 i) ErrorKind-mishnah-con)))) (λ x1. ∨ᵖ_elim {0, 0} s118 s298 s123
+  s301 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-elders-con) (λ x2. ∨ᵖ_elim {0, 0}
+  s296 s297 s299 s300 (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-mishnah-con
+  (∧ᵖ_left s120 s118 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-elders-con
+  (∧ᵖ_right s120 s118 x3))) (λ x3. (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-elders-con
+  (∧ᵖ_left s118 s120 x3), ≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-mishnah-con
+  (∧ᵖ_right s118 s120 x3))) x2) (↔ᵖ_mp s304 s305 s307 (∧ᵖ_intro s302 s303 (↔ᵖ_intro s128 s128 (λ x2. (x1.0.0
+  (record { out = x2 })).out) (λ x2. (x1.0.1 (record { out = x2 })).out)) (↔ᵖ_intro s130 s130 (λ x2. (x1.1.0
+  (record { out = x2 })).out) (λ x2. (x1.1.1 (record { out = x2 })).out)))), λ x1.
+  let s308 = ↔ᵖ_mpr s304 s305 s307 (∨ᵖ_intro {0, 0} s118 s298 s123 s301 (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con
+  ErrorKind-elders-con) (λ x2. ∨ᵖ_intro {0, 0} s296 s297 s299 s300 (λ x3. ∧ᵖ_intro s120 s118 (≡ᵖ_intro {0}
+  ErrorKind ErrorKind-elders-con ErrorKind-mishnah-con x3.0) (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con ErrorKind-elders-con
+  x3.1)) (λ x3. ∧ᵖ_intro s118 s120 (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con ErrorKind-elders-con x3.0)
+  (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con ErrorKind-mishnah-con x3.1)) x2) x1) in
+  let s309 = ∧ᵖ_left s302 s303 s308 in
+  let s310 = ∧ᵖ_right s302 s303 s308 in
+  ((λ x2. record { out = ↔ᵖ_mp s128 s128 s309 x2.out }, λ x2. record { out = ↔ᵖ_mpr s128 s128 s309 x2.out }),
+  (λ x2. record { out = ↔ᵖ_mp s130 s130 s310 x2.out }, λ x2. record { out = ↔ᵖ_mpr s130 s130 s310 x2.out }))))
+  (λ _. y))) (λ _. x)
+
+pub exact_scope : (k : ErrorKind) → ◌↔◌ {0, 0} ((ReverseDecision rabbi_shimon_b_lakish k) × (ReverseDecision
+    rabbi_yochanan_b_napacha k → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ErrorKind} k ErrorKind-mishnah-con)
+    (◌≡◌ {0} {A = ErrorKind} k ErrorKind-elders-con))
+exact_scope k =
+  let s1 : Ω = Eqᵖ {0} ErrorKind ErrorKind-judgment-con ErrorKind-mishnah-con in
+  let s2 : Ω = Eqᵖ {0} ErrorKind ErrorKind-judgment-con ErrorKind-elders-con in
+  let s3 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-judgment-con ErrorKind-mishnah-con in
+  let s4 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-judgment-con ErrorKind-elders-con in
+  let s5 : Ω = ReverseDecisionᵖ rabbi_shimon_b_lakish ErrorKind-judgment-con in
+  let s6 : Ω = ReverseDecisionᵖ rabbi_yochanan_b_napacha ErrorKind-judgment-con in
+  let s7 : Ω = Notᵖ s6 in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 : Ω = Orᵖ s1 s2 in
+  let s10 : Ω = Iffᵖ s8 s9 in
+  let s11 : Ω = Eqᵖ {0} ErrorKind ErrorKind-judgment-con ErrorKind-torah-con in
+  let s12 : Ω = Eqᵖ {0} Person rabbi_shimon_b_lakish rabbi_shimon_b_lakish in
+  let s13 : Decidable s11 = inst_decidable_eq_error_kind ErrorKind-judgment-con ErrorKind-torah-con in
+  let s14 : Decidable s12 = inst_decidable_eq_person rabbi_shimon_b_lakish rabbi_shimon_b_lakish in
+  let s15 : Decidable s1 = inst_decidable_eq_error_kind ErrorKind-judgment-con ErrorKind-mishnah-con in
+  let s16 : Decidable s2 = inst_decidable_eq_error_kind ErrorKind-judgment-con ErrorKind-elders-con in
+  let s17 : Decidable s9 = inst_decidable_or {p = s1} {q = s2} ⦃dp = s15⦄ ⦃dq = s16⦄ in
+  let s18 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_shimon_b_lakish in
+  let s19 : Decidable s18 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_shimon_b_lakish in
+  let s20 = Eq-refl {0} {α = Bool} in
+  let s21 : Bool = s13.decide in
+  let s22 : Bool = s14.decide in
+  let s23 : Bool = Bool-or s15.decide s16.decide in
+  let s24 : Bool = s19.decide in
+  let s25 : El s10 = of_decide-eq_true s10 (inst_decidable_iff {p = s8} {q = s9} ⦃dp = inst_decidable_and {p = s5}
+  {q = s7} ⦃dp = inst_decidable_or {p = s11} {q = Andᵖ s12 s9} ⦃dp = s13⦄ ⦃dq = inst_decidable_and {p = s12}
+  {q = s9} ⦃dp = s14⦄ ⦃dq = s17⦄⦄⦄ ⦃dq = inst_decidable_not {p = s6} ⦃dp = inst_decidable_or {p = s11}
+  {q = Andᵖ s18 s9} ⦃dp = s13⦄ ⦃dq = inst_decidable_and {p = s18} {q = s9} ⦃dp = s19⦄ ⦃dq = s17⦄⦄⦄⦄⦄
+  ⦃dq = s17⦄) (s20 (Bool-beq (Bool-and (Bool-or s21 (Bool-and s22 s23)) (Bool-not (Bool-or s21 (Bool-and s24
+  s23)))) s23)) in
+  let s26 : Ω = Eqᵖ {0} ErrorKind ErrorKind-torah-con ErrorKind-mishnah-con in
+  let s27 : Ω = Eqᵖ {0} ErrorKind ErrorKind-torah-con ErrorKind-elders-con in
+  let s28 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-torah-con ErrorKind-mishnah-con in
+  let s29 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-torah-con ErrorKind-elders-con in
+  let s30 : Ω = ReverseDecisionᵖ rabbi_shimon_b_lakish ErrorKind-torah-con in
+  let s31 : Ω = ReverseDecisionᵖ rabbi_yochanan_b_napacha ErrorKind-torah-con in
+  let s32 : Ω = Notᵖ s31 in
+  let s33 : Ω = Andᵖ s30 s32 in
+  let s34 : Ω = Orᵖ s26 s27 in
+  let s35 : Ω = Iffᵖ s33 s34 in
+  let s36 : Ω = Eqᵖ {0} ErrorKind ErrorKind-torah-con ErrorKind-torah-con in
+  let s37 : Decidable s36 = inst_decidable_eq_error_kind ErrorKind-torah-con ErrorKind-torah-con in
+  let s38 : Decidable s34 = inst_decidable_or {p = s26} {q = s27} ⦃dp = inst_decidable_eq_error_kind ErrorKind-torah-con
+  ErrorKind-mishnah-con⦄ ⦃dq = inst_decidable_eq_error_kind ErrorKind-torah-con ErrorKind-elders-con⦄ in
+  let s39 : El s35 = of_decide-eq_true s35 (inst_decidable_iff {p = s33} {q = s34} ⦃dp = inst_decidable_and {p = s30}
+  {q = s32} ⦃dp = inst_decidable_or {p = s36} {q = Andᵖ s12 s34} ⦃dp = s37⦄ ⦃dq = inst_decidable_and {p = s12}
+  {q = s34} ⦃dp = s14⦄ ⦃dq = s38⦄⦄⦄ ⦃dq = inst_decidable_not {p = s31} ⦃dp = inst_decidable_or {p = s36}
+  {q = Andᵖ s18 s34} ⦃dp = s37⦄ ⦃dq = inst_decidable_and {p = s18} {q = s34} ⦃dp = s19⦄ ⦃dq = s38⦄⦄⦄⦄⦄
+  ⦃dq = s38⦄) (λ _. true) in
+  let s40 : Ω = Eqᵖ {0} ErrorKind ErrorKind-mishnah-con ErrorKind-mishnah-con in
+  let s41 : Ω = Eqᵖ {0} ErrorKind ErrorKind-mishnah-con ErrorKind-elders-con in
+  let s42 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-mishnah-con ErrorKind-mishnah-con in
+  let s43 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-mishnah-con ErrorKind-elders-con in
+  let s44 : Ω = ReverseDecisionᵖ rabbi_shimon_b_lakish ErrorKind-mishnah-con in
+  let s45 : Ω = ReverseDecisionᵖ rabbi_yochanan_b_napacha ErrorKind-mishnah-con in
+  let s46 : Ω = Notᵖ s45 in
+  let s47 : Ω = Andᵖ s44 s46 in
+  let s48 : Ω = Orᵖ s40 s41 in
+  let s49 : Ω = Iffᵖ s47 s48 in
+  let s50 : Ω = Eqᵖ {0} ErrorKind ErrorKind-mishnah-con ErrorKind-torah-con in
+  let s51 : Decidable s50 = inst_decidable_eq_error_kind ErrorKind-mishnah-con ErrorKind-torah-con in
+  let s52 : Decidable s40 = inst_decidable_eq_error_kind ErrorKind-mishnah-con ErrorKind-mishnah-con in
+  let s53 : Decidable s41 = inst_decidable_eq_error_kind ErrorKind-mishnah-con ErrorKind-elders-con in
+  let s54 : Decidable s48 = inst_decidable_or {p = s40} {q = s41} ⦃dp = s52⦄ ⦃dq = s53⦄ in
+  let s55 : Bool = s51.decide in
+  let s56 : Bool = Bool-or s52.decide s53.decide in
+  let s57 : El s49 = of_decide-eq_true s49 (inst_decidable_iff {p = s47} {q = s48} ⦃dp = inst_decidable_and {p = s44}
+  {q = s46} ⦃dp = inst_decidable_or {p = s50} {q = Andᵖ s12 s48} ⦃dp = s51⦄ ⦃dq = inst_decidable_and {p = s12}
+  {q = s48} ⦃dp = s14⦄ ⦃dq = s54⦄⦄⦄ ⦃dq = inst_decidable_not {p = s45} ⦃dp = inst_decidable_or {p = s50}
+  {q = Andᵖ s18 s48} ⦃dp = s51⦄ ⦃dq = inst_decidable_and {p = s18} {q = s48} ⦃dp = s19⦄ ⦃dq = s54⦄⦄⦄⦄⦄
+  ⦃dq = s54⦄) (s20 (Bool-beq (Bool-and (Bool-or s55 (Bool-and s22 s56)) (Bool-not (Bool-or s55 (Bool-and s24
+  s56)))) s56)) in
+  let s58 : Ω = Eqᵖ {0} ErrorKind ErrorKind-elders-con ErrorKind-mishnah-con in
+  let s59 : Ω = Eqᵖ {0} ErrorKind ErrorKind-elders-con ErrorKind-elders-con in
+  let s60 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-elders-con ErrorKind-mishnah-con in
+  let s61 = ◌≡◌ {0} {A = ErrorKind} ErrorKind-elders-con ErrorKind-elders-con in
+  let s62 : Ω = ReverseDecisionᵖ rabbi_shimon_b_lakish ErrorKind-elders-con in
+  let s63 : Ω = ReverseDecisionᵖ rabbi_yochanan_b_napacha ErrorKind-elders-con in
+  let s64 : Ω = Notᵖ s63 in
+  let s65 : Ω = Andᵖ s62 s64 in
+  let s66 : Ω = Orᵖ s58 s59 in
+  let s67 : Ω = Iffᵖ s65 s66 in
+  let s68 : Ω = Eqᵖ {0} ErrorKind ErrorKind-elders-con ErrorKind-torah-con in
+  let s69 : Decidable s68 = inst_decidable_eq_error_kind ErrorKind-elders-con ErrorKind-torah-con in
+  let s70 : Decidable s58 = inst_decidable_eq_error_kind ErrorKind-elders-con ErrorKind-mishnah-con in
+  let s71 : Decidable s59 = inst_decidable_eq_error_kind ErrorKind-elders-con ErrorKind-elders-con in
+  let s72 : Decidable s66 = inst_decidable_or {p = s58} {q = s59} ⦃dp = s70⦄ ⦃dq = s71⦄ in
+  let s73 : Bool = s69.decide in
+  let s74 : Bool = Bool-or s70.decide s71.decide in
+  let s75 : El s67 = of_decide-eq_true s67 (inst_decidable_iff {p = s65} {q = s66} ⦃dp = inst_decidable_and {p = s62}
+  {q = s64} ⦃dp = inst_decidable_or {p = s68} {q = Andᵖ s12 s66} ⦃dp = s69⦄ ⦃dq = inst_decidable_and {p = s12}
+  {q = s66} ⦃dp = s14⦄ ⦃dq = s72⦄⦄⦄ ⦃dq = inst_decidable_not {p = s63} ⦃dp = inst_decidable_or {p = s68}
+  {q = Andᵖ s18 s66} ⦃dp = s69⦄ ⦃dq = inst_decidable_and {p = s18} {q = s66} ⦃dp = s19⦄ ⦃dq = s72⦄⦄⦄⦄⦄
+  ⦃dq = s72⦄) (s20 (Bool-beq (Bool-and (Bool-or s73 (Bool-and s22 s74)) (Bool-not (Bool-or s73 (Bool-and s24
+  s74)))) s74)) in
+  ErrorKind-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = ErrorKind} k t → ◌↔◌ {0, 0} ((ReverseDecision
+  rabbi_shimon_b_lakish k) × (ReverseDecision rabbi_yochanan_b_napacha k → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = ErrorKind} k ErrorKind-mishnah-con) (◌≡◌ {0} {A = ErrorKind} k ErrorKind-elders-con))} k (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((ReverseDecision rabbi_shimon_b_lakish (h i)) × (ReverseDecision rabbi_yochanan_b_napacha (h i) → ⊥)) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-mishnah-con) (◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-elders-con)))
+  (λ x. ∨ᵖ_elim {0, 0} s1 s2 s3 s4 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-mishnah-con)
+  (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-judgment-con ErrorKind-elders-con) (↔ᵖ_mp s8 s9 s25 (∧ᵖ_intro
+  s5 s7 x.0.out (¬ᵖ_intro s6 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s76 = ↔ᵖ_mpr s8 s9 s25 (∨ᵖ_intro {0, 0} s1 s2 s3 s4 (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con
+  ErrorKind-mishnah-con) (≡ᵖ_intro {0} ErrorKind ErrorKind-judgment-con ErrorKind-elders-con) x) in
+  (record { out = ∧ᵖ_left s5 s7 s76 }, λ x1. ¬ᵖ_elim s6 (∧ᵖ_right s5 s7 s76) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((ReverseDecision rabbi_shimon_b_lakish (h i)) × (ReverseDecision rabbi_yochanan_b_napacha (h i) → ⊥)) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-mishnah-con) (◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-elders-con)))
+  (λ x. ∨ᵖ_elim {0, 0} s26 s27 s28 s29 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-mishnah-con)
+  (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-torah-con ErrorKind-elders-con) (↔ᵖ_mp s33 s34 s39 (∧ᵖ_intro
+  s30 s32 x.0.out (¬ᵖ_intro s31 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s76 = ↔ᵖ_mpr s33 s34 s39 (∨ᵖ_intro {0, 0} s26 s27 s28 s29 (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con
+  ErrorKind-mishnah-con) (≡ᵖ_intro {0} ErrorKind ErrorKind-torah-con ErrorKind-elders-con) x) in
+  (record { out = ∧ᵖ_left s30 s32 s76 }, λ x1. ¬ᵖ_elim s31 (∧ᵖ_right s30 s32 s76) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((ReverseDecision rabbi_shimon_b_lakish (h i)) × (ReverseDecision rabbi_yochanan_b_napacha (h i) → ⊥)) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-mishnah-con) (◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-elders-con)))
+  (λ x. ∨ᵖ_elim {0, 0} s40 s41 s42 s43 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-mishnah-con)
+  (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-mishnah-con ErrorKind-elders-con) (↔ᵖ_mp s47 s48 s57
+  (∧ᵖ_intro s44 s46 x.0.out (¬ᵖ_intro s45 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s76 = ↔ᵖ_mpr s47 s48 s57 (∨ᵖ_intro {0, 0} s40 s41 s42 s43 (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con
+  ErrorKind-mishnah-con) (≡ᵖ_intro {0} ErrorKind ErrorKind-mishnah-con ErrorKind-elders-con) x) in
+  (record { out = ∧ᵖ_left s44 s46 s76 }, λ x1. ¬ᵖ_elim s45 (∧ᵖ_right s44 s46 s76) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((ReverseDecision rabbi_shimon_b_lakish (h i)) × (ReverseDecision rabbi_yochanan_b_napacha (h i) → ⊥)) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-mishnah-con) (◌≡◌ {0} {A = ErrorKind} (h i) ErrorKind-elders-con)))
+  (λ x. ∨ᵖ_elim {0, 0} s58 s59 s60 s61 (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-mishnah-con)
+  (≡ᵖ_elim {0} ErrorKind ErrorKind-coded ErrorKind-elders-con ErrorKind-elders-con) (↔ᵖ_mp s65 s66 s75 (∧ᵖ_intro
+  s62 s64 x.0.out (¬ᵖ_intro s63 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s76 = ↔ᵖ_mpr s65 s66 s75 (∨ᵖ_intro {0, 0} s58 s59 s60 s61 (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con
+  ErrorKind-mishnah-con) (≡ᵖ_intro {0} ErrorKind ErrorKind-elders-con ErrorKind-elders-con) x) in
+  (record { out = ∧ᵖ_left s62 s64 s76 }, λ x1. ¬ᵖ_elim s63 (∧ᵖ_right s62 s64 s76) x1.out))) (λ _. k)
+
+pub extension : (p : Person) (h : ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} p rabbi_yochanan_b_napacha) (◌≡◌ {0}
+    {A = Person} p rabbi_shimon_b_lakish)) → (◌↔◌ {0, 0} (ReverseDecision p ErrorKind-mishnah-con) (ReverseDecision
+    p ErrorKind-elders-con)) × ◌↔◌ {0, 0} (ReverseDecision p ErrorKind-elders-con) (◌≡◌ {0} {A = Person}
+    p rabbi_shimon_b_lakish)
+extension p h =
+  let s1 = ◌≡◌ {0} {A = Person} p rabbi_shimon_b_lakish in
+  let s2 = ReverseDecision p ErrorKind-elders-con in
+  let s3 : Ω = ReverseDecisionᵖ rabbi_yochanan_b_napacha ErrorKind-mishnah-con in
+  let s4 : Ω = ReverseDecisionᵖ rabbi_yochanan_b_napacha ErrorKind-elders-con in
+  let s5 : Ω = Iffᵖ s3 s4 in
+  let s6 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_shimon_b_lakish in
+  let s7 : Ω = Iffᵖ s4 s6 in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 : Ω = Eqᵖ {0} ErrorKind ErrorKind-mishnah-con ErrorKind-torah-con in
+  let s10 : Ω = Eqᵖ {0} ErrorKind ErrorKind-mishnah-con ErrorKind-mishnah-con in
+  let s11 : Ω = Eqᵖ {0} ErrorKind ErrorKind-mishnah-con ErrorKind-elders-con in
+  let s12 : Ω = Orᵖ s10 s11 in
+  let s13 : Decidable s9 = inst_decidable_eq_error_kind ErrorKind-mishnah-con ErrorKind-torah-con in
+  let s14 : Decidable s6 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_shimon_b_lakish in
+  let s15 : Decidable s10 = inst_decidable_eq_error_kind ErrorKind-mishnah-con ErrorKind-mishnah-con in
+  let s16 : Decidable s11 = inst_decidable_eq_error_kind ErrorKind-mishnah-con ErrorKind-elders-con in
+  let s17 : Decidable s12 = inst_decidable_or {p = s10} {q = s11} ⦃dp = s15⦄ ⦃dq = s16⦄ in
+  let s18 : Ω = Eqᵖ {0} ErrorKind ErrorKind-elders-con ErrorKind-torah-con in
+  let s19 : Ω = Eqᵖ {0} ErrorKind ErrorKind-elders-con ErrorKind-mishnah-con in
+  let s20 : Ω = Eqᵖ {0} ErrorKind ErrorKind-elders-con ErrorKind-elders-con in
+  let s21 : Ω = Orᵖ s19 s20 in
+  let s22 : Decidable s18 = inst_decidable_eq_error_kind ErrorKind-elders-con ErrorKind-torah-con in
+  let s23 : Decidable s19 = inst_decidable_eq_error_kind ErrorKind-elders-con ErrorKind-mishnah-con in
+  let s24 : Decidable s20 = inst_decidable_eq_error_kind ErrorKind-elders-con ErrorKind-elders-con in
+  let s25 : Decidable s21 = inst_decidable_or {p = s19} {q = s20} ⦃dp = s23⦄ ⦃dq = s24⦄ in
+  let s26 : Decidable s4 = inst_decidable_or {p = s18} {q = Andᵖ s6 s21} ⦃dp = s22⦄ ⦃dq = inst_decidable_and
+  {p = s6} {q = s21} ⦃dp = s14⦄ ⦃dq = s25⦄⦄ in
+  let s27 = Eq-refl {0} {α = Bool} in
+  let s28 : Bool = s13.decide in
+  let s29 : Bool = s14.decide in
+  let s30 : Bool = Bool-or s15.decide s16.decide in
+  let s31 : Bool = s22.decide in
+  let s32 : Bool = Bool-or s23.decide s24.decide in
+  let s33 : Bool = Bool-or s31 (Bool-and s29 s32) in
+  let s34 : El s8 = of_decide-eq_true s8 (inst_decidable_and {p = s5} {q = s7} ⦃dp = inst_decidable_iff {p = s3}
+  {q = s4} ⦃dp = inst_decidable_or {p = s9} {q = Andᵖ s6 s12} ⦃dp = s13⦄ ⦃dq = inst_decidable_and {p = s6}
+  {q = s12} ⦃dp = s14⦄ ⦃dq = s17⦄⦄⦄ ⦃dq = s26⦄⦄ ⦃dq = inst_decidable_iff {p = s4} {q = s6} ⦃dp = s26⦄
+  ⦃dq = s14⦄⦄) (s27 (Bool-and (Bool-beq (Bool-or s28 (Bool-and s29 s30)) s33) (Bool-beq s33 s29))) in
+  let s35 = ∧ᵖ_left s5 s7 s34 in
+  let s36 = ∧ᵖ_right s5 s7 s34 in
+  let s37 : Ω = ReverseDecisionᵖ rabbi_shimon_b_lakish ErrorKind-mishnah-con in
+  let s38 : Ω = ReverseDecisionᵖ rabbi_shimon_b_lakish ErrorKind-elders-con in
+  let s39 : Ω = Iffᵖ s37 s38 in
+  let s40 : Ω = Eqᵖ {0} Person rabbi_shimon_b_lakish rabbi_shimon_b_lakish in
+  let s41 : Ω = Iffᵖ s38 s40 in
+  let s42 : Ω = Andᵖ s39 s41 in
+  let s43 : Decidable s40 = inst_decidable_eq_person rabbi_shimon_b_lakish rabbi_shimon_b_lakish in
+  let s44 : Decidable s38 = inst_decidable_or {p = s18} {q = Andᵖ s40 s21} ⦃dp = s22⦄ ⦃dq = inst_decidable_and
+  {p = s40} {q = s21} ⦃dp = s43⦄ ⦃dq = s25⦄⦄ in
+  let s45 : Bool = s43.decide in
+  let s46 : Bool = Bool-or s31 (Bool-and s45 s32) in
+  let s47 : El s42 = of_decide-eq_true s42 (inst_decidable_and {p = s39} {q = s41} ⦃dp = inst_decidable_iff {p = s37}
+  {q = s38} ⦃dp = inst_decidable_or {p = s9} {q = Andᵖ s40 s12} ⦃dp = s13⦄ ⦃dq = inst_decidable_and {p = s40}
+  {q = s12} ⦃dp = s43⦄ ⦃dq = s17⦄⦄⦄ ⦃dq = s44⦄⦄ ⦃dq = inst_decidable_iff {p = s38} {q = s40}
+  ⦃dp = s44⦄ ⦃dq = s43⦄⦄) (s27 (Bool-and (Bool-beq (Bool-or s28 (Bool-and s45 s30)) s46) (Bool-beq s46
+  s45))) in
+  let s48 = ∧ᵖ_left s39 s41 s47 in
+  let s49 = ∧ᵖ_right s39 s41 s47 in
+  or_rec {0, 0, 0} (◌≡◌ {0} {A = Person} p rabbi_yochanan_b_napacha) s1 ((◌↔◌ {0, 0} (ReverseDecision
+  p ErrorKind-mishnah-con) s2) × ◌↔◌ {0, 0} s2 s1) (λ u v i. (u.0, (λ x. path-prop {0} Person Person-coded
+  p rabbi_shimon_b_lakish (u.1.0 x) (v.1.0 x) i, u.1.1))) h (λ h1. coe 1 0 (i.
+  let s50 = ReverseDecision (h1 i) ErrorKind-elders-con in
+  (◌↔◌ {0, 0} (ReverseDecision (h1 i) ErrorKind-mishnah-con) s50) × ◌↔◌ {0, 0} s50 (◌≡◌ {0} {A = Person}
+  (h1 i) rabbi_shimon_b_lakish)) ((λ x. record { out = ↔ᵖ_mp s3 s4 s35 x.out }, λ x. record { out = ↔ᵖ_mpr
+  s3 s4 s35 x.out }), (λ x. ≡ᵖ_elim {0} Person Person-coded rabbi_yochanan_b_napacha rabbi_shimon_b_lakish
+  (↔ᵖ_mp s4 s6 s36 x.out), λ x. record { out = ↔ᵖ_mpr s4 s6 s36 (≡ᵖ_intro {0} Person rabbi_yochanan_b_napacha
+  rabbi_shimon_b_lakish x) }))) (λ h1. coe 1 0 (i.
+  let s50 = ReverseDecision (h1 i) ErrorKind-elders-con in
+  (◌↔◌ {0, 0} (ReverseDecision (h1 i) ErrorKind-mishnah-con) s50) × ◌↔◌ {0, 0} s50 (◌≡◌ {0} {A = Person}
+  (h1 i) rabbi_shimon_b_lakish)) ((λ x. record { out = ↔ᵖ_mp s37 s38 s48 x.out }, λ x. record { out = ↔ᵖ_mpr
+  s37 s38 s48 x.out }), (λ x. ≡ᵖ_elim {0} Person Person-coded rabbi_shimon_b_lakish rabbi_shimon_b_lakish (↔ᵖ_mp
+  s38 s40 s49 x.out), λ x. record { out = ↔ᵖ_mpr s38 s40 s49 (≡ᵖ_intro {0} Person rabbi_shimon_b_lakish
+  rabbi_shimon_b_lakish x) })))

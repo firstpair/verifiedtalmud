@@ -1,0 +1,485 @@
+from ml.Base.Cases use by_contra, ex_rec, or-prop, or_rec, path-prop
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, False-elim⁰, eq_false, eq_self, eq_true, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use And-intro
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∨ᵖ_right
+from ml.Init.Grind.Lemmas use and_eq_of_eq_true_left, and_eq_of_eq_true_right, eq_false_of_imp_eq_true, eq_false_of_not_eq_true, eq_true_of_not_eq_false, not_eq_of_eq_false, of_eq-eq_true, or_eq_of_eq_false_left
+from ml.Init.Grind.Norm use Lean-Grind-not_and, Lean-Grind-not_not, Lean-Grind-not_or, Lean-Grind-simp_1, iff_eq, not_eq_prop
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Option, Option-coded, Option-ctor_idx, Option-none-con, Option-some-con, dite', id, inst_decidable_eq_nat, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, iff_false, iff_self, iff_true, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and
+from ml.VerifiedTalmud.Catalog use shimon_bar_yochai, yehudah_b_tema
+from ml.VerifiedTalmud.Person use Person, Person-coded
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Mistake : Type 0 where
+  Mistake-unaware-con : Mistake
+  Mistake-expected_exception-con : Mistake
+
+abbrev pub Mistake-vcode : Mistake → V⁰ {0}
+Mistake-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Mistake-unaware-con ↦ ind_tag {0} 0 (ind_nil {0}) | Mistake-expected_exception-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Mistake-vinj : (x : Mistake) → (x1 : Mistake) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Mistake-vcode
+    x) (Mistake-vcode x1)) → Id {0} Mistake x x1
+Mistake-vinj = λ x. elim x as (λ x1. (x2 : Mistake) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Mistake-vcode x1)
+  (Mistake-vcode x2)) → Id {0} Mistake x1 x2) [ Mistake-unaware-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Mistake-vcode Mistake-unaware-con) (Mistake-vcode x2)) → Id {0} Mistake Mistake-unaware-con
+  x2) [ Mistake-unaware-con ↦ λ _. same_refl {0} Mistake Mistake-unaware-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | Mistake-expected_exception-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Mistake-vcode Mistake-expected_exception-con) (Mistake-vcode x2)) → Id {0} Mistake Mistake-expected_exception-con
+  x2) [ Mistake-expected_exception-con ↦ λ _. same_refl {0} Mistake Mistake-expected_exception-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Mistake-coded : Coded {0} Mistake
+Mistake-coded = record { code = Mistake-vcode; inj = Mistake-vinj }
+
+abbrev pub Mistake-cases_on {ℓu} : {motive : Mistake → Type ℓu} (t : Mistake) (unaware : motive Mistake-unaware-con)
+    (expectedException : motive Mistake-expected_exception-con) → motive t
+Mistake-cases_on {motive} t unaware expectedException = elim t as (λ t1. motive t1) [ Mistake-unaware-con ↦ unaware
+  | Mistake-expected_exception-con ↦ expectedException ]
+
+abbrev pub Mistake-ctor_idx : (x : Mistake) → ℕ
+Mistake-ctor_idx x = elim x as (λ _. ℕ) [ Mistake-unaware-con ↦ 0 | Mistake-expected_exception-con ↦ 1 ]
+
+abbrev pub inst_decidable_eq_mistake-proof_2 : (x : Mistake) →
+    let s1 : ℕ = Mistake-ctor_idx x in
+    (y : Mistake) → (h : ◌≡◌ {0} {A = ℕ} s1 (Mistake-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Mistake}
+    x y → El Falseᵖ
+inst_decidable_eq_mistake-proof_2 = λ x.
+  let s1 : ℕ = Mistake-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Mistake-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Mistake-of_nat : (x : ℕ) → Mistake
+Mistake-of_nat x = elim (Nat-ble x 0) as (λ _. Mistake) [ false ↦ Mistake-expected_exception-con | true ↦ Mistake-unaware-con ]
+
+abbrev pub Mistake-of_nat_ctor_idx : (x : Mistake) → ◌≡◌ {0} {A = Mistake} (Mistake-of_nat (Mistake-ctor_idx
+    x)) x
+Mistake-of_nat_ctor_idx = λ x. Mistake-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Mistake} (Mistake-of_nat
+  (Mistake-ctor_idx x1)) x1} x (λ _. Mistake-unaware-con) (λ _. Mistake-expected_exception-con)
+
+pub data Polarity : Type 0 where
+  Polarity-positive-con : Polarity
+  Polarity-negative-con : Polarity
+
+abbrev pub Deemedᵖ : (p : Person) (possible actual : Ω) → Ω
+Deemedᵖ p possible actual = Andᵖ (Eqᵖ {0} Person p yehudah_b_tema) (Orᵖ actual (Notᵖ possible))
+
+pub record Deemed (p : Person) (possible actual : Ω) : Type 0 where
+  pub out : El (Deemedᵖ p possible actual)
+
+pub failure_alone_insufficient : ∥◌∥₁ {0} ((decideByOutcome : Ω → Ω) × ((possible : Ω) → (actual : Ω) →
+    (El actual → El possible) → ◌↔◌ {0, 0} (El (decideByOutcome actual)) (Deemed yehudah_b_tema possible
+    actual))) → ⊥
+failure_alone_insufficient =
+  let s1 : Ω = Eqᵖ {0} Person yehudah_b_tema yehudah_b_tema in
+  let s2 : Ω = Orᵖ Falseᵖ (Notᵖ Trueᵖ) in
+  let s3 = eq_self {0} {α = Person} in
+  let s4 : Ω = Orᵖ Falseᵖ (Notᵖ Falseᵖ) in
+  λ a. ex_rec {0, 0, 0} (Ω → Ω) (λ decideByOutcome. (possible : Ω) → (actual : Ω) → (El actual → El
+  possible) → ◌↔◌ {0, 0} (El (decideByOutcome actual)) (Deemed yehudah_b_tema possible actual)) ⊥ (λ x _ _. x)
+  a (λ f h.
+  let s5 : Ω = f Falseᵖ in
+  let s6 = El s5 in
+  let s7 : ◌↔◌ {0, 0} s6 (Deemed yehudah_b_tema Trueᵖ Falseᵖ) = h Trueᵖ Falseᵖ (λ a1. False-elim⁰
+  {C = Trueᵖ} (⊥ᵖ_elim a1)) in
+  let s8 : ◌↔◌ {0, 0} s6 (Deemed yehudah_b_tema Falseᵖ Falseᵖ) = h Falseᵖ Falseᵖ (λ a1. ⊥ᵖ_intro
+  (id {0} {α = ⊥} (⊥ᵖ_elim a1))) in
+  ⊥ᵖ_elim (∀ᵖ_elim {0} s6 (λ _. Falseᵖ) (coe 0 1 (i. El (iff_false s5 i)) (coe 0 1 (i. El (Iffᵖ s5
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s2) (and_false Trueᵖ i1)) (λ i1. Andᵖ (s3 yehudah_b_tema
+  i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s2 (or_self Falseᵖ i2)) (λ i2. Orᵖ Falseᵖ (not_true_eq_false
+  i2))) i1))) i))) (↔ᵖ_intro s5 (Deemedᵖ yehudah_b_tema Trueᵖ Falseᵖ) (λ x. (s7.0 x).out) (λ x. s7.1
+  (record { out = x }))))) (coe 0 1 (i. El (iff_true s5 i)) (coe 0 1 (i. El (Iffᵖ s5 ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s1 s4) (and_self Trueᵖ i1)) (λ i1. Andᵖ (s3 yehudah_b_tema i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s4 (or_true Falseᵖ i2)) (λ i2. Orᵖ Falseᵖ (not_false_eq_true i2))) i1))) i))) (↔ᵖ_intro s5
+  (Deemedᵖ yehudah_b_tema Falseᵖ Falseᵖ) (λ x. (s8.0 x).out) (λ x. s8.1 (record { out = x })))))))
+
+abbrev pub inst_decidable_eq_mistake : DecidableEq {0} Mistake
+inst_decidable_eq_mistake = λ x y.
+  let s1 : ℕ = Mistake-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Mistake x y in
+  let s3 : ℕ = Mistake-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Mistake = Mistake-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Mistake x (Mistake-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Mistake (Mistake-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Mistake (Mistake-of_nat s1) s5 (λ i. Mistake-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_mistake-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Mistake Mistake-coded x y h1))))
+
+abbrev pub Forbiddenᵖ : (p : Option {0} Person) (m : Mistake) → Ω
+Forbiddenᵖ p m = Orᵖ (Andᵖ (Eqᵖ {0} (Option {0} Person) p Option-none-con) (Eqᵖ {0} Mistake m Mistake-unaware-con))
+  (Andᵖ (Eqᵖ {0} (Option {0} Person) p (Option-some-con shimon_bar_yochai)) (Eqᵖ {0} Mistake m Mistake-expected_exception-con))
+
+pub record Forbidden (p : Option {0} Person) (m : Mistake) : Type 0 where
+  pub out : El (Forbiddenᵖ p m)
+
+pub reversed : (m : Mistake) → ◌↔◌ {0, 0} (Forbidden (Option-some-con shimon_bar_yochai) m) (Forbidden Option-none-con
+    m → ⊥)
+reversed m =
+  let s1 = Option {0} Person in
+  let s2 : Ω = Forbiddenᵖ Option-none-con Mistake-unaware-con in
+  let s3 : Ω = Forbiddenᵖ (Option-some-con shimon_bar_yochai) Mistake-unaware-con in
+  let s4 : Ω = Notᵖ s2 in
+  let s5 : Ω = Eqᵖ {0} s1 (Option-some-con shimon_bar_yochai) Option-none-con in
+  let s6 : Ω = Eqᵖ {0} Mistake Mistake-unaware-con Mistake-unaware-con in
+  let s7 : Ω = Andᵖ s5 s6 in
+  let s8 : Ω = Eqᵖ {0} s1 (Option-some-con shimon_bar_yochai) (Option-some-con shimon_bar_yochai) in
+  let s9 : Ω = Eqᵖ {0} Mistake Mistake-unaware-con Mistake-expected_exception-con in
+  let s10 : Ω = Andᵖ s8 s9 in
+  let s11 = λ (p : Ω). eq_false {p = p} in
+  let s12 : s1 → ℕ = Option-ctor_idx {0} {α = Person} in
+  let s13 = no_confusion_of_nat {0} {α = s1} s12 {a = Option-some-con shimon_bar_yochai} {b = Option-none-con} in
+  let s14 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s15 = no_confusion_of_nat {0} {α = Mistake} Mistake-ctor_idx {a = Mistake-unaware-con} {b = Mistake-expected_exception-con} in
+  let s16 : Ω = Eqᵖ {0} s1 Option-none-con Option-none-con in
+  let s17 : Ω = Andᵖ s16 s6 in
+  let s18 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con shimon_bar_yochai) in
+  let s19 : Ω = Andᵖ s18 s9 in
+  let s20 = no_confusion_of_nat {0} {α = s1} s12 {a = Option-none-con} {b = Option-some-con shimon_bar_yochai} in
+  let s21 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s7 s10) (or_self Falseᵖ i1)) (λ i1. Orᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s7 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s11 s5 (λ h. ⊥ᵖ_elim (s13
+  (≡ᵖ_elim {0} s1 s14 (Option-some-con shimon_bar_yochai) Option-none-con h))) i2) (eq_self {0} {α = Mistake}
+  Mistake-unaware-con i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10 (and_false Trueᵖ i2)) (λ i2. Andᵖ
+  (eq_self {0} {α = s1} (Option-some-con shimon_bar_yochai) i2) (s11 s9 (λ h. ⊥ᵖ_elim (s15 (≡ᵖ_elim {0}
+  Mistake Mistake-coded Mistake-unaware-con Mistake-expected_exception-con h))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s4 (not_true_eq_false i1)) (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s17 s19) (or_false
+  Trueᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s17 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0}
+  {α = s1} Option-none-con i3) (eq_self {0} {α = Mistake} Mistake-unaware-con i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s19 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s11 s18 (λ h. ⊥ᵖ_elim (s20 (≡ᵖ_elim {0} s1 s14 Option-none-con
+  (Option-some-con shimon_bar_yochai) h))) i3) (s11 s9 (λ h. ⊥ᵖ_elim (s15 (≡ᵖ_elim {0} Mistake Mistake-coded
+  Mistake-unaware-con Mistake-expected_exception-con h))) i3))) i2))) i1))) i))) (coe 1 0 (i. El (iff_self Falseᵖ
+  i)) ⊤ᵖ_intro) in
+  let s22 : Ω = Forbiddenᵖ Option-none-con Mistake-expected_exception-con in
+  let s23 : Ω = Forbiddenᵖ (Option-some-con shimon_bar_yochai) Mistake-expected_exception-con in
+  let s24 : Ω = Notᵖ s22 in
+  let s25 : Ω = Eqᵖ {0} Mistake Mistake-expected_exception-con Mistake-unaware-con in
+  let s26 : Ω = Andᵖ s5 s25 in
+  let s27 : Ω = Eqᵖ {0} Mistake Mistake-expected_exception-con Mistake-expected_exception-con in
+  let s28 : Ω = Andᵖ s8 s27 in
+  let s29 = no_confusion_of_nat {0} {α = Mistake} Mistake-ctor_idx {a = Mistake-expected_exception-con} {b = Mistake-unaware-con} in
+  let s30 : Ω = Andᵖ s16 s25 in
+  let s31 : Ω = Andᵖ s18 s27 in
+  let s32 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s26 s28) (or_true Falseᵖ i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s26 (and_self Falseᵖ i2)) (λ i2. Andᵖ (s11 s5 (λ h. ⊥ᵖ_elim
+  (s13 (≡ᵖ_elim {0} s1 s14 (Option-some-con shimon_bar_yochai) Option-none-con h))) i2) (s11 s25 (λ h. ⊥ᵖ_elim
+  (s29 (≡ᵖ_elim {0} Mistake Mistake-coded Mistake-expected_exception-con Mistake-unaware-con h))) i2))) i1)
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s28 (and_self Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = s1} (Option-some-con
+  shimon_bar_yochai) i2) (eq_self {0} {α = Mistake} Mistake-expected_exception-con i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s24 (not_false_eq_true i1)) (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s30 s31) (or_self
+  Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s30 (and_false Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0}
+  {α = s1} Option-none-con i3) (s11 s25 (λ h. ⊥ᵖ_elim (s29 (≡ᵖ_elim {0} Mistake Mistake-coded Mistake-expected_exception-con
+  Mistake-unaware-con h))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s31 (and_true Falseᵖ i3)) (λ i3. Andᵖ
+  (s11 s18 (λ h. ⊥ᵖ_elim (s20 (≡ᵖ_elim {0} s1 s14 Option-none-con (Option-some-con shimon_bar_yochai) h)))
+  i3) (eq_self {0} {α = Mistake} Mistake-expected_exception-con i3))) i2))) i1))) i))) (coe 1 0 (i. El (iff_self
+  Trueᵖ i)) ⊤ᵖ_intro) in
+  Mistake-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Mistake} m t → ◌↔◌ {0, 0} (Forbidden (Option-some-con
+  shimon_bar_yochai) m) (Forbidden Option-none-con m → ⊥)} m (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Forbidden
+  (Option-some-con shimon_bar_yochai) (h i)) (Forbidden Option-none-con (h i) → ⊥)) (λ x x1. ¬ᵖ_elim s2
+  (↔ᵖ_mp s3 s4 s21 x.out) x1.out, λ x. record { out = ↔ᵖ_mpr s3 s4 s21 (¬ᵖ_intro s2 (λ x1. x (record {
+  out = x1 }))) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Forbidden (Option-some-con shimon_bar_yochai) (h i)) (Forbidden
+  Option-none-con (h i) → ⊥)) (λ x x1. ¬ᵖ_elim s22 (↔ᵖ_mp s23 s24 s32 x.out) x1.out, λ x. record {
+  out = ↔ᵖ_mpr s23 s24 s32 (¬ᵖ_intro s22 (λ x1. x (record { out = x1 }))) })) (λ _. m)
+
+abbrev pub Talmud-ImpossibleTerms-Metᵖ : (kind : Polarity) (action : Ω) → Ω
+Talmud-ImpossibleTerms-Metᵖ kind action = elim kind as (λ _. Ω) [ Polarity-positive-con ↦ action | Polarity-negative-con ↦ Notᵖ
+  action ]
+
+pub record Talmud-ImpossibleTerms-Met (kind : Polarity) (action : Ω) : Type 0 where
+  pub out : El (Talmud-ImpossibleTerms-Metᵖ kind action)
+
+pub exact_difference : (possible actual : Ω) (sound : El actual → El possible) → ◌↔◌ {0, 0} ((Deemed
+    yehudah_b_tema possible actual) × (Talmud-ImpossibleTerms-Met Polarity-positive-con actual → ⊥)) (El possible →
+    ⊥)
+exact_difference possible actual sound =
+  let s1 : Ω = Deemedᵖ yehudah_b_tema possible actual in
+  let s2 : Ω = Talmud-ImpossibleTerms-Metᵖ Polarity-positive-con actual in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Orᵖ actual (Notᵖ possible) in
+  let s6 = Andᵖ s5 (Notᵖ actual) in
+  let s7 = El possible → ⊥ in
+  let s8 = ◌↔◌ {0, 0} ((◌∨₁◌ {0, 0} (El actual) s7) × (El actual → ⊥)) s7 in
+  let s9 = El s6 in
+  let s10 = λ (possible1 : Ω). eq_true {p = possible1} in
+  let s11 : Ω = Andᵖ (Notᵖ actual) possible in
+  let s12 : s8 = by_contra {0} s8 (λ u v i. (u.0, λ x. (or-prop {0, 0} (El actual) s7 (u.1 x).0 (v.1 x).0 i, (u.1
+  x).1))) (λ x.
+  let h : ◌≡◌ {0} {A = Ω} s6 possible = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s6 (Lean-Grind-not_not possible
+  i)) (≡ᵖ_elim {0} Ω Ω-coded s6 (Notᵖ (Notᵖ possible)) (coe 0 1 (i. El (not_eq_prop s6 (Notᵖ possible)
+  i)) (∀ᵖ_intro {0} (El (Eqᵖ {0} Ω s6 (Notᵖ possible))) (λ _. Falseᵖ) (λ x1.
+  let s13 = coe 1 0 (i. El (iff_eq s6 (Notᵖ possible) i)) x1 in
+  ⊥ᵖ_intro (x (λ x2. ¬ᵖ_elim possible (↔ᵖ_mp s6 (Notᵖ possible) s13 (∧ᵖ_intro s5 (Notᵖ actual)
+  (∨ᵖ_intro {0, 0} actual (Notᵖ possible) (El actual) s7 (λ a. a) (¬ᵖ_intro possible) x2.0) (¬ᵖ_intro
+  actual x2.1))), λ x2.
+  let s14 = ↔ᵖ_mpr s6 (Notᵖ possible) s13 (¬ᵖ_intro possible x2) in
+  (∨ᵖ_elim {0, 0} actual (Notᵖ possible) (El actual) s7 (λ a. a) (¬ᵖ_elim possible) (∧ᵖ_left s5 (Notᵖ
+  actual) s14), ¬ᵖ_elim actual (∧ᵖ_right s5 (Notᵖ actual) s14)))))))) in or_rec {0, 0, 0} (s9 × El possible)
+  ((s9 → ⊥) × s7) ⊥ (λ x1 _ _. x1) (of_eq-eq_true s6 possible (s10 (Eqᵖ {0} Ω s6 possible) (≡ᵖ_intro {0}
+  Ω s6 possible h))) (λ x1.
+  let s13 : El (Andᵖ s5 s11) = coe 0 1 (i. El (Lean-Grind-simp_1 s5 (Notᵖ actual) possible i)) (∧ᵖ_intro
+  s6 possible x1.0 x1.1) in
+  let s14 : El (Notᵖ actual) = ∧ᵖ_left (Notᵖ actual) possible (∧ᵖ_right s5 s11 s13) in
+  let s15 = ∧ᵖ_left s5 s11 s13 in
+  ⊥ᵖ_elim (∀ᵖ_elim {0} (El actual) (λ _. Falseᵖ) s14 (coe 1 0 (i. El (eq_true_of_not_eq_false actual
+  (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ actual) (eq_false_of_not_eq_true possible (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Notᵖ possible) (s10 s5 s15 i2)) (Eq-symm {0} {α = Ω} {a = s5} {b = Notᵖ possible} (or_eq_of_eq_false_left
+  actual (Notᵖ possible) (eq_false {p = actual} (¬ᵖ_elim actual s14))))) i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Notᵖ actual) (h i1)) (Eq-symm {0} {α = Ω} {a = s6} {b = Notᵖ actual} (and_eq_of_eq_true_left s5 (Notᵖ
+  actual) (s10 s5 s15))))) i)) ⊤ᵖ_intro))) (λ x1.
+  let s13 : El (Notᵖ possible) = (And-intro {a = Orᵖ s11 actual} {b = Notᵖ possible} (coe 0 1 (i. El (Orᵖ
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s5) (Andᵖ (Notᵖ actual) (Lean-Grind-not_not possible i1))) (Lean-Grind-not_or
+  actual (Notᵖ possible))) i) (Lean-Grind-not_not actual i))) (coe 0 1 (i. El (Lean-Grind-not_and s5 (Notᵖ actual)
+  i)) (¬ᵖ_intro s6 x1.0))) (¬ᵖ_intro possible x1.1)).1 in
+  let s14 = ¬ᵖ_elim possible s13 in
+  let s15 : ◌≡◌ {0} {A = Ω} actual Falseᵖ = eq_false_of_imp_eq_true actual possible (s10 (Allᵖ {0} (El
+  actual) (λ _. possible)) (∀ᵖ_intro {0} (El actual) (λ _. possible) sound)) (eq_false {p = possible} s14) in
+  ⊥ᵖ_elim (∀ᵖ_elim {0} (El possible) (λ _. Falseᵖ) s13 (coe 1 0 (i. El (eq_true_of_not_eq_false possible
+  (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ possible) (eq_false {p = possible} s14 i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ possible) (h i1)) (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ possible) (and_eq_of_eq_true_right
+  s5 (Notᵖ actual) (not_eq_of_eq_false actual s15) i1)) (Eq-symm {0} {α = Ω} {a = s5} {b = Notᵖ possible}
+  (or_eq_of_eq_false_left actual (Notᵖ possible) s15))))) i)) ⊤ᵖ_intro)))) in
+  let s13 = coe 1 0 (i. El (Iffᵖ (Andᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} Person yehudah_b_tema
+  yehudah_b_tema) s5) (true_and s5 i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} yehudah_b_tema i1) s5)) i) (Notᵖ
+  actual)) (Notᵖ possible))) (↔ᵖ_intro s6 (Notᵖ possible) (λ x. ¬ᵖ_intro possible (s12.0 (∨ᵖ_elim {0, 0}
+  actual (Notᵖ possible) (El actual) s7 (λ a. a) (¬ᵖ_elim possible) (∧ᵖ_left s5 (Notᵖ actual) x), ¬ᵖ_elim
+  actual (∧ᵖ_right s5 (Notᵖ actual) x)))) (λ x.
+  let s14 = s12.1 (¬ᵖ_elim possible x) in
+  ∧ᵖ_intro s5 (Notᵖ actual) (∨ᵖ_intro {0, 0} actual (Notᵖ possible) (El actual) s7 (λ a. a) (¬ᵖ_intro
+  possible) s14.0) (¬ᵖ_intro actual s14.1))) in
+  (λ x. ¬ᵖ_elim possible (↔ᵖ_mp s4 (Notᵖ possible) s13 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 (λ x1. x.1
+  (record { out = x1 }))))), λ x.
+  let s14 = ↔ᵖ_mpr s4 (Notᵖ possible) s13 (¬ᵖ_intro possible x) in
+  (record { out = ∧ᵖ_left s1 s3 s14 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s14) x1.out))
+
+pub no_outcome_only : ∥◌∥₁ {0} ((infer : Ω → Mistake) × ((m : Mistake) → (◌≡◌ {0} {A = Mistake}
+    (infer (Forbiddenᵖ Option-none-con m)) m) × ◌≡◌ {0} {A = Mistake} (infer (Forbiddenᵖ (Option-some-con
+    shimon_bar_yochai) m)) m)) → ⊥
+no_outcome_only =
+  let s1 = Option {0} Person in
+  let s2 : Ω = Eqᵖ {0} Mistake Mistake-unaware-con Mistake-expected_exception-con in
+  let s3 : Ω = Eqᵖ {0} s1 (Option-some-con shimon_bar_yochai) Option-none-con in
+  let s4 : Ω = Eqᵖ {0} Mistake Mistake-expected_exception-con Mistake-unaware-con in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 : Ω = Andᵖ (Eqᵖ {0} s1 (Option-some-con shimon_bar_yochai) (Option-some-con shimon_bar_yochai)) (Eqᵖ {0}
+  Mistake Mistake-expected_exception-con Mistake-expected_exception-con) in
+  let s7 = λ (a : Ω). eq_false {p = a} in
+  let s8 : s1 → ℕ = Option-ctor_idx {0} {α = Person} in
+  let s9 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s10 : Ω = Andᵖ (Eqᵖ {0} s1 Option-none-con Option-none-con) (Eqᵖ {0} Mistake Mistake-unaware-con Mistake-unaware-con) in
+  let s11 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con shimon_bar_yochai) in
+  let s12 : Ω = Andᵖ s11 s2 in
+  λ a. ex_rec {0, 0, 0} (Ω → Mistake) (λ infer. (m : Mistake) → (◌≡◌ {0} {A = Mistake} (infer (Forbiddenᵖ
+  Option-none-con m)) m) × ◌≡◌ {0} {A = Mistake} (infer (Forbiddenᵖ (Option-some-con shimon_bar_yochai)
+  m)) m) ⊥ (λ x _ _. x) a (λ f h. ⊥ᵖ_elim (∀ᵖ_elim {0} (El s2) (λ _. Falseᵖ) (of_decide-eq_true (◌≢ᵖ◌ {0}
+  {A = Mistake} Mistake-unaware-con Mistake-expected_exception-con) (inst_decidable_not {p = s2} ⦃dp = inst_decidable_eq_mistake
+  Mistake-unaware-con Mistake-expected_exception-con⦄) (λ _. true)) (coe 0 1 (i. El (Eqᵖ {0} Mistake Mistake-unaware-con
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Mistake} (f ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s5 s6) (or_true Falseᵖ
+  i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s5 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s7 s3 (λ h1. ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = s1} s8 {a = Option-some-con shimon_bar_yochai} {b = Option-none-con} (≡ᵖ_elim {0}
+  s1 s9 (Option-some-con shimon_bar_yochai) Option-none-con h1))) i3) (s7 s4 (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Mistake} Mistake-ctor_idx {a = Mistake-expected_exception-con} {b = Mistake-unaware-con} (≡ᵖ_elim {0}
+  Mistake Mistake-coded Mistake-expected_exception-con Mistake-unaware-con h1))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s6 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = s1} (Option-some-con shimon_bar_yochai) i3)
+  (eq_self {0} {α = Mistake} Mistake-expected_exception-con i3))) i2))) i1)) Mistake-expected_exception-con) (h
+  Mistake-expected_exception-con).1) i))) (≡ᵖ_intro {0} Mistake Mistake-unaware-con (f Trueᵖ) (Eq-symm {0}
+  {α = Mistake} {a = f Trueᵖ} {b = Mistake-unaware-con} (coe 0 1 (i. ◌≡◌ {0} {A = Mistake} (f ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s10 s12) (or_false Trueᵖ i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10 (and_self
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = s1} Option-none-con i2) (eq_self {0} {α = Mistake} Mistake-unaware-con
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s12 (and_self Falseᵖ i2)) (λ i2. Andᵖ (s7 s11 (λ h1. ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = s1} s8 {a = Option-none-con} {b = Option-some-con shimon_bar_yochai} (≡ᵖ_elim {0}
+  s1 s9 Option-none-con (Option-some-con shimon_bar_yochai) h1))) i2) (s7 s2 (λ a1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Mistake} Mistake-ctor_idx {a = Mistake-unaware-con} {b = Mistake-expected_exception-con} (≡ᵖ_elim {0}
+  Mistake Mistake-coded Mistake-unaware-con Mistake-expected_exception-con a1))) i2))) i1))) i)) Mistake-unaware-con)
+  (h Mistake-unaware-con).0))))))
+
+pub impossible_pair : (possible actual : Ω) (sound : El actual → El possible) (absent : El possible → ⊥) →
+    (Talmud-ImpossibleTerms-Met Polarity-negative-con actual) × ((Talmud-ImpossibleTerms-Met Polarity-positive-con
+    actual → ⊥) × Deemed yehudah_b_tema possible actual)
+impossible_pair possible actual sound absent = (record { out = ∀ᵖ_intro {0} (El actual) (λ _. Falseᵖ) (λ h. ⊥ᵖ_intro
+  (absent (sound h))) }, (λ h. absent (sound h.out), record { out = ∧ᵖ_intro (Eqᵖ {0} Person yehudah_b_tema
+  yehudah_b_tema) (Orᵖ actual (Notᵖ possible)) (≡ᵖ_intro {0} Person yehudah_b_tema yehudah_b_tema (λ _. yehudah_b_tema))
+  (∨ᵖ_right actual (Notᵖ possible) (¬ᵖ_intro possible absent)) }))
+
+pub distinguishes : (p : Option {0} Person) (known : ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Option {0} Person}
+    p Option-none-con) (◌≡◌ {0} {A = Option {0} Person} p (Option-some-con shimon_bar_yochai))) (m n : Mistake) →
+    ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Forbidden p m) (Forbidden p n)) (◌≡◌ {0} {A = Mistake} m n)
+distinguishes p known m n =
+  let s1 = Option {0} Person in
+  let s2 = ◌≡◌ {0} {A = Mistake} m n in
+  let s3 = Forbidden Option-none-con n in
+  let s4 = Forbidden Option-none-con Mistake-unaware-con in
+  let s5 = ◌≡◌ {0} {A = Mistake} Mistake-unaware-con n in
+  let s6 : Ω = Forbiddenᵖ Option-none-con Mistake-unaware-con in
+  let s7 : Ω = Iffᵖ s6 s6 in
+  let s8 : Ω = Eqᵖ {0} Mistake Mistake-unaware-con Mistake-unaware-con in
+  let s9 : Ω = Eqᵖ {0} s1 Option-none-con Option-none-con in
+  let s10 : Ω = Andᵖ s9 s8 in
+  let s11 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con shimon_bar_yochai) in
+  let s12 : Ω = Eqᵖ {0} Mistake Mistake-unaware-con Mistake-expected_exception-con in
+  let s13 : Ω = Andᵖ s11 s12 in
+  let s14 : Ω = Orᵖ s10 s13 in
+  let s15 = λ (p1 : Ω). eq_false {p = p1} in
+  let s16 : s1 → ℕ = Option-ctor_idx {0} {α = Person} in
+  let s17 = no_confusion_of_nat {0} {α = s1} s16 {a = Option-none-con} {b = Option-some-con shimon_bar_yochai} in
+  let s18 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s19 = no_confusion_of_nat {0} {α = Mistake} Mistake-ctor_idx {a = Mistake-unaware-con} {b = Mistake-expected_exception-con} in
+  let s20 : ◌≡◌ {0} {A = Ω} s14 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s14 (or_false Trueᵖ i)) (λ i. Orᵖ
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s10 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = s1} Option-none-con
+  i1) (eq_self {0} {α = Mistake} Mistake-unaware-con i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s13 (and_self
+  Falseᵖ i1)) (λ i1. Andᵖ (s15 s11 (λ h. ⊥ᵖ_elim (s17 (≡ᵖ_elim {0} s1 s18 Option-none-con (Option-some-con
+  shimon_bar_yochai) h))) i1) (s15 s12 (λ h. ⊥ᵖ_elim (s19 (≡ᵖ_elim {0} Mistake Mistake-coded Mistake-unaware-con
+  Mistake-expected_exception-con h))) i1))) i)) in
+  let s21 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s22 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s7 (iff_self Trueᵖ i1)) (λ i1.
+  let s23 = s20 i1 in
+  Iffᵖ s23 s23)) i) (eq_self {0} {α = Mistake} Mistake-unaware-con i))) s21 in
+  let s23 : Ω = Forbiddenᵖ Option-none-con Mistake-expected_exception-con in
+  let s24 : Ω = Iffᵖ s6 s23 in
+  let s25 : Ω = Eqᵖ {0} Mistake Mistake-expected_exception-con Mistake-unaware-con in
+  let s26 : Ω = Andᵖ s9 s25 in
+  let s27 : Ω = Eqᵖ {0} Mistake Mistake-expected_exception-con Mistake-expected_exception-con in
+  let s28 : Ω = Andᵖ s11 s27 in
+  let s29 : Ω = Orᵖ s26 s28 in
+  let s30 = no_confusion_of_nat {0} {α = Mistake} Mistake-ctor_idx {a = Mistake-expected_exception-con} {b = Mistake-unaware-con} in
+  let s31 : ◌≡◌ {0} {A = Ω} s29 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s29 (or_self Falseᵖ i)) (λ i. Orᵖ
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s26 (and_false Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = s1} Option-none-con
+  i1) (s15 s25 (λ h. ⊥ᵖ_elim (s30 (≡ᵖ_elim {0} Mistake Mistake-coded Mistake-expected_exception-con Mistake-unaware-con
+  h))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s28 (and_true Falseᵖ i1)) (λ i1. Andᵖ (s15 s11 (λ h. ⊥ᵖ_elim
+  (s17 (≡ᵖ_elim {0} s1 s18 Option-none-con (Option-some-con shimon_bar_yochai) h))) i1) (eq_self {0} {α = Mistake}
+  Mistake-expected_exception-con i1))) i)) in
+  let s32 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s33 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s24 (not_true_eq_false i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s24 (iff_false Trueᵖ i1)) (λ i1. Iffᵖ (s20 i1) (s31 i1)))) i) (s15 s12 (λ h. ⊥ᵖ_elim (s19 (≡ᵖ_elim {0}
+  Mistake Mistake-coded Mistake-unaware-con Mistake-expected_exception-con h))) i))) s32 in
+  let s34 = Forbidden Option-none-con Mistake-expected_exception-con in
+  let s35 = ◌≡◌ {0} {A = Mistake} Mistake-expected_exception-con n in
+  let s36 : Ω = Iffᵖ s23 s6 in
+  let s37 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s36 (iff_true Falseᵖ i1)) (λ i1. Iffᵖ
+  (s31 i1) (s20 i1))) i) (s15 s25 (λ h. ⊥ᵖ_elim (s30 (≡ᵖ_elim {0} Mistake Mistake-coded Mistake-expected_exception-con
+  Mistake-unaware-con h))) i))) s32 in
+  let s38 : Ω = Iffᵖ s23 s23 in
+  let s39 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s38 (iff_self Falseᵖ i1)) (λ i1.
+  let s40 = s31 i1 in
+  Iffᵖ s40 s40)) i) (eq_self {0} {α = Mistake} Mistake-expected_exception-con i))) s21 in
+  let s40 = Forbidden (Option-some-con shimon_bar_yochai) n in
+  let s41 = Forbidden (Option-some-con shimon_bar_yochai) Mistake-unaware-con in
+  let s42 : Ω = Forbiddenᵖ (Option-some-con shimon_bar_yochai) Mistake-unaware-con in
+  let s43 : Ω = Iffᵖ s42 s42 in
+  let s44 : Ω = Eqᵖ {0} s1 (Option-some-con shimon_bar_yochai) Option-none-con in
+  let s45 : Ω = Andᵖ s44 s8 in
+  let s46 : Ω = Eqᵖ {0} s1 (Option-some-con shimon_bar_yochai) (Option-some-con shimon_bar_yochai) in
+  let s47 : Ω = Andᵖ s46 s12 in
+  let s48 : Ω = Orᵖ s45 s47 in
+  let s49 = no_confusion_of_nat {0} {α = s1} s16 {a = Option-some-con shimon_bar_yochai} {b = Option-none-con} in
+  let s50 : ◌≡◌ {0} {A = Ω} s48 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s48 (or_self Falseᵖ i)) (λ i. Orᵖ
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s45 (and_true Falseᵖ i1)) (λ i1. Andᵖ (s15 s44 (λ h. ⊥ᵖ_elim (s49
+  (≡ᵖ_elim {0} s1 s18 (Option-some-con shimon_bar_yochai) Option-none-con h))) i1) (eq_self {0} {α = Mistake}
+  Mistake-unaware-con i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s47 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = s1} (Option-some-con shimon_bar_yochai) i1) (s15 s12 (λ h. ⊥ᵖ_elim (s19 (≡ᵖ_elim {0}
+  Mistake Mistake-coded Mistake-unaware-con Mistake-expected_exception-con h))) i1))) i)) in
+  let s51 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s43 (iff_self Falseᵖ i1)) (λ i1.
+  let s52 = s50 i1 in
+  Iffᵖ s52 s52)) i) (eq_self {0} {α = Mistake} Mistake-unaware-con i))) s21 in
+  let s52 : Ω = Forbiddenᵖ (Option-some-con shimon_bar_yochai) Mistake-expected_exception-con in
+  let s53 : Ω = Iffᵖ s42 s52 in
+  let s54 : Ω = Andᵖ s44 s25 in
+  let s55 : Ω = Andᵖ s46 s27 in
+  let s56 : Ω = Orᵖ s54 s55 in
+  let s57 : ◌≡◌ {0} {A = Ω} s56 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s56 (or_true Falseᵖ i)) (λ i. Orᵖ
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s54 (and_self Falseᵖ i1)) (λ i1. Andᵖ (s15 s44 (λ h. ⊥ᵖ_elim (s49
+  (≡ᵖ_elim {0} s1 s18 (Option-some-con shimon_bar_yochai) Option-none-con h))) i1) (s15 s25 (λ h. ⊥ᵖ_elim
+  (s30 (≡ᵖ_elim {0} Mistake Mistake-coded Mistake-expected_exception-con Mistake-unaware-con h))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s55 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = s1} (Option-some-con shimon_bar_yochai)
+  i1) (eq_self {0} {α = Mistake} Mistake-expected_exception-con i1))) i)) in
+  let s58 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s53 (iff_true Falseᵖ i1)) (λ i1. Iffᵖ
+  (s50 i1) (s57 i1))) i) (s15 s12 (λ h. ⊥ᵖ_elim (s19 (≡ᵖ_elim {0} Mistake Mistake-coded Mistake-unaware-con
+  Mistake-expected_exception-con h))) i))) s32 in
+  let s59 = Forbidden (Option-some-con shimon_bar_yochai) Mistake-expected_exception-con in
+  let s60 : Ω = Iffᵖ s52 s42 in
+  let s61 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s60 (not_true_eq_false i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s60 (iff_false Trueᵖ i1)) (λ i1. Iffᵖ (s57 i1) (s50 i1)))) i) (s15 s25 (λ h. ⊥ᵖ_elim (s30 (≡ᵖ_elim {0}
+  Mistake Mistake-coded Mistake-expected_exception-con Mistake-unaware-con h))) i))) s32 in
+  let s62 : Ω = Iffᵖ s52 s52 in
+  let s63 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s62 (iff_self Trueᵖ i1)) (λ i1.
+  let s64 = s57 i1 in
+  Iffᵖ s64 s64)) i) (eq_self {0} {α = Mistake} Mistake-expected_exception-con i))) s21 in
+  or_rec {0, 0, 0} (◌≡◌ {0} {A = s1} p Option-none-con) (◌≡◌ {0} {A = s1} p (Option-some-con shimon_bar_yochai))
+  (◌↔◌ {0, 0} (◌↔◌ {0, 0} (Forbidden p m) (Forbidden p n)) s2) (λ u v i. (λ x. path-prop {0} Mistake
+  Mistake-coded m n (u.0 x) (v.0 x) i, u.1)) known (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Forbidden
+  (h i) m) (Forbidden (h i) n)) s2) (Mistake-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Mistake} m t → ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (Forbidden Option-none-con m) s3) s2} m (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  (Forbidden Option-none-con (h1 i)) s3) (◌≡◌ {0} {A = Mistake} (h1 i) n)) (Mistake-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Mistake} n t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} s4 s3) s5} n (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  s4 (Forbidden Option-none-con (h2 i))) (◌≡◌ {0} {A = Mistake} Mistake-unaware-con (h2 i))) (λ x. ≡ᵖ_elim {0}
+  Mistake Mistake-coded Mistake-unaware-con Mistake-unaware-con (↔ᵖ_mp s7 s8 s22 (↔ᵖ_intro s6 s6 (λ x1. (x.0
+  (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))), λ x.
+  let s64 = ↔ᵖ_mpr s7 s8 s22 (≡ᵖ_intro {0} Mistake Mistake-unaware-con Mistake-unaware-con x) in
+  (λ x1. record { out = ↔ᵖ_mp s6 s6 s64 x1.out }, λ x1. record { out = ↔ᵖ_mpr s6 s6 s64 x1.out }))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s4 (Forbidden Option-none-con (h2 i))) (◌≡◌ {0} {A = Mistake} Mistake-unaware-con (h2
+  i))) (λ x. ≡ᵖ_elim {0} Mistake Mistake-coded Mistake-unaware-con Mistake-expected_exception-con (↔ᵖ_mp
+  s24 s12 s33 (↔ᵖ_intro s6 s23 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))),
+  λ x.
+  let s64 = ↔ᵖ_mpr s24 s12 s33 (≡ᵖ_intro {0} Mistake Mistake-unaware-con Mistake-expected_exception-con
+  x) in
+  (λ x1. record { out = ↔ᵖ_mp s6 s23 s64 x1.out }, λ x1. record { out = ↔ᵖ_mpr s6 s23 s64 x1.out })))
+  (λ _. n))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Forbidden Option-none-con (h1 i)) s3) (◌≡◌ {0}
+  {A = Mistake} (h1 i) n)) (Mistake-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Mistake} n t → ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s34 s3) s35} n (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s34 (Forbidden Option-none-con
+  (h2 i))) (◌≡◌ {0} {A = Mistake} Mistake-expected_exception-con (h2 i))) (λ x. ≡ᵖ_elim {0} Mistake Mistake-coded
+  Mistake-expected_exception-con Mistake-unaware-con (↔ᵖ_mp s36 s25 s37 (↔ᵖ_intro s23 s6 (λ x1. (x.0 (record {
+  out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))), λ x.
+  let s64 = ↔ᵖ_mpr s36 s25 s37 (≡ᵖ_intro {0} Mistake Mistake-expected_exception-con Mistake-unaware-con
+  x) in
+  (λ x1. record { out = ↔ᵖ_mp s23 s6 s64 x1.out }, λ x1. record { out = ↔ᵖ_mpr s23 s6 s64 x1.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s34 (Forbidden Option-none-con (h2 i))) (◌≡◌ {0}
+  {A = Mistake} Mistake-expected_exception-con (h2 i))) (λ x. ≡ᵖ_elim {0} Mistake Mistake-coded Mistake-expected_exception-con
+  Mistake-expected_exception-con (↔ᵖ_mp s38 s27 s39 (↔ᵖ_intro s23 s23 (λ x1. (x.0 (record { out = x1 })).out)
+  (λ x1. (x.1 (record { out = x1 })).out))), λ x.
+  let s64 = ↔ᵖ_mpr s38 s27 s39 (≡ᵖ_intro {0} Mistake Mistake-expected_exception-con Mistake-expected_exception-con
+  x) in
+  (λ x1. record { out = ↔ᵖ_mp s23 s23 s64 x1.out }, λ x1. record { out = ↔ᵖ_mpr s23 s23 s64 x1.out })))
+  (λ _. n))) (λ _. m))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Forbidden (h i) m) (Forbidden (h
+  i) n)) s2) (Mistake-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Mistake} m t → ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  (Forbidden (Option-some-con shimon_bar_yochai) m) s40) s2} m (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  (Forbidden (Option-some-con shimon_bar_yochai) (h1 i)) s40) (◌≡◌ {0} {A = Mistake} (h1 i) n)) (Mistake-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Mistake} n t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} s41 s40) s5} n (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s41 (Forbidden (Option-some-con shimon_bar_yochai) (h2 i))) (◌≡◌ {0} {A = Mistake} Mistake-unaware-con
+  (h2 i))) (λ x. ≡ᵖ_elim {0} Mistake Mistake-coded Mistake-unaware-con Mistake-unaware-con (↔ᵖ_mp s43 s8
+  s51 (↔ᵖ_intro s42 s42 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))),
+  λ x.
+  let s64 = ↔ᵖ_mpr s43 s8 s51 (≡ᵖ_intro {0} Mistake Mistake-unaware-con Mistake-unaware-con x) in
+  (λ x1. record { out = ↔ᵖ_mp s42 s42 s64 x1.out }, λ x1. record { out = ↔ᵖ_mpr s42 s42 s64 x1.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s41 (Forbidden (Option-some-con shimon_bar_yochai) (h2
+  i))) (◌≡◌ {0} {A = Mistake} Mistake-unaware-con (h2 i))) (λ x. ≡ᵖ_elim {0} Mistake Mistake-coded Mistake-unaware-con
+  Mistake-expected_exception-con (↔ᵖ_mp s53 s12 s58 (↔ᵖ_intro s42 s52 (λ x1. (x.0 (record { out = x1 })).out)
+  (λ x1. (x.1 (record { out = x1 })).out))), λ x.
+  let s64 = ↔ᵖ_mpr s53 s12 s58 (≡ᵖ_intro {0} Mistake Mistake-unaware-con Mistake-expected_exception-con
+  x) in
+  (λ x1. record { out = ↔ᵖ_mp s42 s52 s64 x1.out }, λ x1. record { out = ↔ᵖ_mpr s42 s52 s64 x1.out })))
+  (λ _. n))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Forbidden (Option-some-con shimon_bar_yochai)
+  (h1 i)) s40) (◌≡◌ {0} {A = Mistake} (h1 i) n)) (Mistake-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Mistake}
+  n t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} s59 s40) s35} n (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  s59 (Forbidden (Option-some-con shimon_bar_yochai) (h2 i))) (◌≡◌ {0} {A = Mistake} Mistake-expected_exception-con
+  (h2 i))) (λ x. ≡ᵖ_elim {0} Mistake Mistake-coded Mistake-expected_exception-con Mistake-unaware-con (↔ᵖ_mp
+  s60 s25 s61 (↔ᵖ_intro s52 s42 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))),
+  λ x.
+  let s64 = ↔ᵖ_mpr s60 s25 s61 (≡ᵖ_intro {0} Mistake Mistake-expected_exception-con Mistake-unaware-con
+  x) in
+  (λ x1. record { out = ↔ᵖ_mp s52 s42 s64 x1.out }, λ x1. record { out = ↔ᵖ_mpr s52 s42 s64 x1.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s59 (Forbidden (Option-some-con shimon_bar_yochai) (h2
+  i))) (◌≡◌ {0} {A = Mistake} Mistake-expected_exception-con (h2 i))) (λ x. ≡ᵖ_elim {0} Mistake Mistake-coded
+  Mistake-expected_exception-con Mistake-expected_exception-con (↔ᵖ_mp s62 s27 s63 (↔ᵖ_intro s52 s52 (λ x1. (x.0
+  (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))), λ x.
+  let s64 = ↔ᵖ_mpr s62 s27 s63 (≡ᵖ_intro {0} Mistake Mistake-expected_exception-con Mistake-expected_exception-con
+  x) in
+  (λ x1. record { out = ↔ᵖ_mp s52 s52 s64 x1.out }, λ x1. record { out = ↔ᵖ_mpr s52 s52 s64 x1.out })))
+  (λ _. n))) (λ _. m)))

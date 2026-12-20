@@ -1,0 +1,298 @@
+from ml.Base.Cases use void
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use decide_false, decide_true, inst_decidable_false, inst_decidable_iff, inst_decidable_true
+from ml.Init.Data.Bool use Bool-false_eq_true
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons, List-cons-con, List-nil-con, String, String-coded, String-of_list, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use Bool-and_false, Decidable-decide-congr_simp, ite-eq_left_of_eq_true, ite_self, not_false_eq_true, not_true_eq_false
+from ml.VerifiedTalmud.Catalog use abaye, rav_pappa, rav_zevid
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Stage : Type 0 where
+  Stage-silent-con : Stage
+  Stage-promised-con : Stage
+  Stage-paid-con : Stage
+
+abbrev pub Stage-vcode : Stage → V⁰ {0}
+Stage-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Stage-silent-con ↦ ind_tag {0} 0 (ind_nil {0}) | Stage-promised-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Stage-paid-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Stage-vinj : (x : Stage) → (x1 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x) (Stage-vcode
+    x1)) → Id {0} Stage x x1
+Stage-vinj = λ x. elim x as (λ x1. (x2 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x1) (Stage-vcode
+  x2)) → Id {0} Stage x1 x2) [ Stage-silent-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Stage-vcode Stage-silent-con) (Stage-vcode x2)) → Id {0} Stage Stage-silent-con x2) [ Stage-silent-con ↦ λ _. same_refl {0}
+  Stage Stage-silent-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Stage-promised-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode Stage-promised-con) (Stage-vcode x2)) → Id {0} Stage Stage-promised-con
+  x2) [ Stage-promised-con ↦ λ _. same_refl {0} Stage Stage-promised-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] | Stage-paid-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode Stage-paid-con)
+  (Stage-vcode x2)) → Id {0} Stage Stage-paid-con x2) [ Stage-paid-con ↦ λ _. same_refl {0} Stage Stage-paid-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Stage-coded : Coded {0} Stage
+Stage-coded = record { code = Stage-vcode; inj = Stage-vinj }
+
+abbrev pub Stage-cases_on {ℓu} : {motive : Stage → Type ℓu} (t : Stage) (silent : motive Stage-silent-con)
+    (promised : motive Stage-promised-con) (paid : motive Stage-paid-con) → motive t
+Stage-cases_on {motive} t silent promised paid = elim t as (λ t1. motive t1) [ Stage-silent-con ↦ silent | Stage-promised-con ↦ promised
+  | Stage-paid-con ↦ paid ]
+
+abbrev pub Stage-ctor_idx : (x : Stage) → ℕ
+Stage-ctor_idx x = elim x as (λ _. ℕ) [ Stage-silent-con ↦ 0 | Stage-promised-con ↦ 1 | Stage-paid-con ↦ 2 ]
+
+abbrev pub Stage-of_nat : (x : ℕ) → Stage
+Stage-of_nat x = elim (Nat-ble x 0) as (λ _. Stage) [ false ↦ elim (Nat-ble x 1) as (λ _. Stage) [ false ↦ Stage-paid-con
+  | true ↦ Stage-promised-con ] | true ↦ Stage-silent-con ]
+
+abbrev pub Stage-of_nat_ctor_idx : (x : Stage) → ◌≡◌ {0} {A = Stage} (Stage-of_nat (Stage-ctor_idx x)) x
+Stage-of_nat_ctor_idx = λ x. Stage-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Stage} (Stage-of_nat (Stage-ctor_idx
+  x1)) x1} x (λ _. Stage-silent-con) (λ _. Stage-promised-con) (λ _. Stage-paid-con)
+
+abbrev pub inst_decidable_eq_stage-proof_2 : (x : Stage) →
+    let s1 : ℕ = Stage-ctor_idx x in
+    (y : Stage) → (h : ◌≡◌ {0} {A = ℕ} s1 (Stage-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Stage} x
+    y → El Falseᵖ
+inst_decidable_eq_stage-proof_2 = λ x.
+  let s1 : ℕ = Stage-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Stage-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_stage : DecidableEq {0} Stage
+inst_decidable_eq_stage = λ x y.
+  let s1 : ℕ = Stage-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Stage x y in
+  let s3 : ℕ = Stage-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Stage = Stage-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Stage x (Stage-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Stage (Stage-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Stage (Stage-of_nat s1) s5 (λ i. Stage-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_stage-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Stage Stage-coded x y h1))))
+
+abbrev pub receives : (p : Person) (s : Stage) → Bool
+receives p s = ite {0} {α = Bool} (Eqᵖ {0} Person p rav_pappa) ⦃h = inst_decidable_eq_person p rav_pappa⦄
+  (elim (inst_decidable_eq_stage s Stage-silent-con).decide as (λ _. Bool) [ false ↦ true | true ↦ false ])
+  (elim (inst_decidable_eq_person p abaye).decide as (λ _. Bool) [ false ↦ false | true ↦ (inst_decidable_eq_stage
+  s Stage-paid-con).decide ])
+
+abbrev pub report : (p : Person) (s : Stage) → Bool
+report p s = ite {0} {α = Bool} (Eqᵖ {0} Person p rav_zevid) ⦃h = inst_decidable_eq_person p rav_zevid⦄ (receives
+  abaye s) false
+
+abbrev pub Talmud-BorrowerPromise-words : List {0} String
+Talmud-BorrowerPromise-words =
+  let s1 = List-cons {0} {α = String} in
+  let s2 = List {0} Char in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : Char = Char-of_nat 1497 in
+  let s5 : Char = Char-of_nat 1499 in
+  let s6 : Char = Char-of_nat 1491 in
+  let s7 : Char = Char-of_nat 1502 in
+  let s8 : Char = Char-of_nat 1512 in
+  let s9 : s2 = List-cons-con s3 (List-cons-con s7 (List-cons-con s8 List-nil-con)) in
+  let s10 : String = String-of_list s9 in
+  let s11 : Char = Char-of_nat 1489 in
+  let s12 : String = String-of_list (List-cons-con s8 (List-cons-con s11 List-nil-con)) in
+  let s13 : Char = Char-of_nat 1508 in
+  let s14 : Char = Char-of_nat 1513 in
+  let s15 : Char = Char-of_nat 1493 in
+  let s16 : Char = Char-of_nat 1500 in
+  let s17 : String = String-of_list (List-cons-con s14 (List-cons-con s15 (List-cons-con s3 (List-cons-con s16 List-nil-con)))) in
+  let s18 : Char = Char-of_nat 1504 in
+  let s19 : Char = Char-of_nat 1492 in
+  let s20 : s2 = List-cons-con s18 (List-cons-con s4 List-nil-con) in
+  let s21 : s2 = List-cons-con s14 (List-cons-con s16 (List-cons-con (Char-of_nat 1501) List-nil-con)) in
+  let s22 : String = String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1511) s20)) in
+  let s23 : s2 = List-cons-con s4 (List-cons-con s19 List-nil-con) in
+  let s24 : String = String-of_list (List-cons-con s16 s23) in
+  let s25 : s2 = List-cons-con s16 (List-cons-con s3 List-nil-con) in
+  let s26 : String = String-of_list (List-cons-con s5 (List-cons-con s13 (List-cons-con s4 s25))) in
+  let s27 : s2 = List-cons-con s3 (List-cons-con s4 List-nil-con) in
+  let s28 : Char = Char-of_nat 1506 in
+  s1 (String-of_list (List-cons-con s3 (List-cons-con s4 (List-cons-con s5 (List-cons-con s3 List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s6 (List-cons-con s3 (List-cons-con s7 (List-cons-con s8 (List-cons-con s4 List-nil-con))))))
+  (List-cons-con s10 (List-cons-con s12 (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s13 (List-cons-con
+  s3 List-nil-con)))) (List-cons-con s17 (List-cons-con (String-of_list (List-cons-con s18 (List-cons-con s7 (List-cons-con
+  s4 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s4 (List-cons-con s15 (List-cons-con
+  (Char-of_nat 1503) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s14 s9)) (List-cons-con (String-of_list
+  (List-cons-con s19 (List-cons-con s8 (List-cons-con s4 s20)))) (s1 (String-of_list (List-cons-con s7 s21)) (List-cons-con
+  s22 (List-cons-con s24 (List-cons-con s26 (List-cons-con (String-of_list (List-cons-con s6 s27)) (List-cons-con
+  (String-of_list (List-cons-con s11 (List-cons-con s28 (List-cons-con s4 List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con s13 (List-cons-con (Char-of_nat 1496) (List-cons-con s8 List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con s18 (List-cons-con s13 (List-cons-con s14 s23)))) (List-cons-con (String-of_list (List-cons-con
+  s11 (List-cons-con s7 (List-cons-con (Char-of_nat 1514) (List-cons-con s19 List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con s7 (List-cons-con (Char-of_nat 1495) (List-cons-con s7 (List-cons-con (Char-of_nat 1514) List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s16 (List-cons-con s3 (List-cons-con s5 (List-cons-con
+  s19 List-nil-con)))))) (s1 s10 (List-cons-con s24 (List-cons-con s12 (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1494) (List-cons-con s11 (List-cons-con s4 (List-cons-con s6 List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con s19 (List-cons-con s5 (List-cons-con s4 List-nil-con)))) (List-cons-con s10 (List-cons-con (String-of_list
+  (List-cons-con s3 (List-cons-con s11 (List-cons-con s4 (List-cons-con s4 List-nil-con))))) (List-cons-con s17
+  (List-cons-con (String-of_list (List-cons-con s28 (List-cons-con s6 List-nil-con))) (List-cons-con (String-of_list
+  (List-cons-con s14 (List-cons-con s4 s21))) (s1 (String-of_list (List-cons-con s7 s27)) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1496) (List-cons-con s28 (List-cons-con s7 (List-cons-con s3 List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s19 (List-cons-con s15 (List-cons-con s3 (List-cons-con s4 (List-cons-con s16 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s15 (List-cons-con s5 (List-cons-con s16 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s19 (List-cons-con s18 (List-cons-con s3 (List-cons-con s19 List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s14 (List-cons-con s16 (List-cons-con s15 List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con s11 (List-cons-con s6 (List-cons-con s4 (List-cons-con s11 (List-cons-con s15 (List-cons-con s8
+  (List-cons-con s3 List-nil-con)))))))) (List-cons-con (String-of_list s25) (List-cons-con s22 (List-cons-con s24
+  (List-cons-con s26 List-nil-con)))))))))))))))))))))))))))))))))))))))))
+
+pub transmission : (◌≡◌ {0} {A = Bool} (report rav_zevid Stage-promised-con) (receives abaye Stage-promised-con)) ×
+    ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 9 Talmud-BorrowerPromise-words)) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1492) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+    1504) (List-cons-con (Char-of_nat 1497) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1502) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1501)
+    List-nil-con))))) List-nil-con))) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    2 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 29 Talmud-BorrowerPromise-words)) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1491) List-nil-con))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1513) (List-cons-con
+    (Char-of_nat 1500) (List-cons-con (Char-of_nat 1501) List-nil-con)))))) List-nil-con)))
+transmission =
+  let s1 : Bool = report rav_zevid Stage-promised-con in
+  let s2 : Bool = receives abaye Stage-promised-con in
+  let s3 : Ω = Eqᵖ {0} Bool s1 s2 in
+  let s4 = List {0} String in
+  let s5 : s4 = List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  9 Talmud-BorrowerPromise-words) in
+  let s6 : Char = Char-of_nat 1497 in
+  let s7 : List {0} Char = List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat
+  1501) List-nil-con)) in
+  let s8 : s4 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1512)
+  (List-cons-con s6 (List-cons-con (Char-of_nat 1504) (List-cons-con s6 List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1502) s7)) List-nil-con) in
+  let s9 : Ω = Eqᵖ {0} s4 s5 s8 in
+  let s10 : s4 = List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  29 Talmud-BorrowerPromise-words) in
+  let s11 : s4 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1491)
+  List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con s6 s7))) List-nil-con) in
+  let s12 : Ω = Eqᵖ {0} s4 s10 s11 in
+  let s13 : Ω = Andᵖ s9 s12 in
+  let s14 : Ω = Andᵖ s3 s13 in
+  let s15 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s16 : Decidable s9 = s15 s5 s8 in
+  let s17 : Decidable s12 = s15 s10 s11 in
+  let s18 : El s14 = of_decide-eq_true s14 (inst_decidable_and {p = s3} {q = s13} ⦃dp = inst_decidable_eq_bool
+  s1 s2⦄ ⦃dq = inst_decidable_and {p = s9} {q = s12} ⦃dp = s16⦄ ⦃dq = s17⦄⦄) (Eq-refl {0} {α = Bool}
+  (Bool-and (Bool-beq s1 s2) (Bool-and s16.decide s17.decide))) in
+  let s19 : Coded {0} s4 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s20 = ∧ᵖ_right s3 s13 s18 in
+  (≡ᵖ_elim {0} Bool Bool-coded s1 s2 (∧ᵖ_left s3 s13 s18), (≡ᵖ_elim {0} s4 s19 s5 s8 (∧ᵖ_left s9
+  s12 s20), ≡ᵖ_elim {0} s4 s19 s10 s11 (∧ᵖ_right s9 s12 s20)))
+
+pub dispute : (s : Stage) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (receives rav_pappa s) (report rav_zevid
+    s) → ⊥) (◌≡◌ {0} {A = Stage} s Stage-promised-con)
+dispute s =
+  let s2 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s3 : Bool = receives rav_pappa Stage-silent-con in
+  let s4 : Bool = report rav_zevid Stage-silent-con in
+  let s5 : Ω = s2 s3 s4 in
+  let s6 : Ω = Eqᵖ {0} Stage Stage-silent-con Stage-promised-con in
+  let s7 : Ω = Iffᵖ s5 s6 in
+  let s8 : Ω = Eqᵖ {0} Bool s3 s4 in
+  let s9 : Decidable s6 = inst_decidable_eq_stage Stage-silent-con Stage-promised-con in
+  let s10 = Eq-refl {0} {α = Bool} in
+  let s11 : El s7 = of_decide-eq_true s7 (inst_decidable_iff {p = s5} {q = s6} ⦃dp = inst_decidable_not {p = s8}
+  ⦃dp = inst_decidable_eq_bool s3 s4⦄⦄ ⦃dq = s9⦄) (s10 (Bool-beq (Bool-not (Bool-beq s3 s4)) s9.decide)) in
+  let s12 : Bool = receives rav_pappa Stage-promised-con in
+  let s13 : Bool = report rav_zevid Stage-promised-con in
+  let s14 : Ω = s2 s12 s13 in
+  let s15 : Ω = Eqᵖ {0} Stage Stage-promised-con Stage-promised-con in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : Ω = Eqᵖ {0} Bool s12 s13 in
+  let s18 : Decidable s15 = inst_decidable_eq_stage Stage-promised-con Stage-promised-con in
+  let s19 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s14} {q = s15} ⦃dp = inst_decidable_not {p = s17}
+  ⦃dp = inst_decidable_eq_bool s12 s13⦄⦄ ⦃dq = s18⦄) (s10 (Bool-beq (Bool-not (Bool-beq s12 s13)) s18.decide)) in
+  let s20 : Bool = receives rav_pappa Stage-paid-con in
+  let s21 : Bool = report rav_zevid Stage-paid-con in
+  let s22 : Ω = s2 s20 s21 in
+  let s23 : Ω = Eqᵖ {0} Stage Stage-paid-con Stage-promised-con in
+  let s24 : Ω = Iffᵖ s22 s23 in
+  let s25 : Ω = Eqᵖ {0} Bool s20 s21 in
+  let s26 : Decidable s23 = inst_decidable_eq_stage Stage-paid-con Stage-promised-con in
+  let s27 : El s24 = of_decide-eq_true s24 (inst_decidable_iff {p = s22} {q = s23} ⦃dp = inst_decidable_not {p = s25}
+  ⦃dp = inst_decidable_eq_bool s20 s21⦄⦄ ⦃dq = s26⦄) (s10 (Bool-beq (Bool-not (Bool-beq s20 s21)) s26.decide)) in
+  Stage-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Stage} s t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (receives rav_pappa s) (report rav_zevid s) → ⊥) (◌≡◌ {0} {A = Stage} s Stage-promised-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (receives rav_pappa (h i)) (report rav_zevid (h i)) → ⊥) (◌≡◌ {0} {A = Stage}
+  (h i) Stage-promised-con)) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-silent-con Stage-promised-con (↔ᵖ_mp
+  s5 s6 s11 (¬ᵖ_intro s8 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s3 s4 x1)))), λ x x1. ¬ᵖ_elim s8 (↔ᵖ_mpr
+  s5 s6 s11 (≡ᵖ_intro {0} Stage Stage-silent-con Stage-promised-con x)) (≡ᵖ_intro {0} Bool s3 s4 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (receives rav_pappa (h i)) (report rav_zevid (h i)) → ⊥) (◌≡◌ {0} {A = Stage}
+  (h i) Stage-promised-con)) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-promised-con Stage-promised-con (↔ᵖ_mp
+  s14 s15 s19 (¬ᵖ_intro s17 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s12 s13 x1)))), λ x x1. ¬ᵖ_elim s17
+  (↔ᵖ_mpr s14 s15 s19 (≡ᵖ_intro {0} Stage Stage-promised-con Stage-promised-con x)) (≡ᵖ_intro {0} Bool
+  s12 s13 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (receives rav_pappa (h i)) (report
+  rav_zevid (h i)) → ⊥) (◌≡◌ {0} {A = Stage} (h i) Stage-promised-con)) (λ x. ≡ᵖ_elim {0} Stage Stage-coded
+  Stage-paid-con Stage-promised-con (↔ᵖ_mp s22 s23 s27 (¬ᵖ_intro s25 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded
+  s20 s21 x1)))), λ x x1. ¬ᵖ_elim s25 (↔ᵖ_mpr s22 s23 s27 (≡ᵖ_intro {0} Stage Stage-paid-con Stage-promised-con
+  x)) (≡ᵖ_intro {0} Bool s20 s21 x1))) (λ _. s)
+
+pub implication : (s : Stage) (h : ◌≡◌ {0} {A = Bool} (receives abaye s) true) → ◌≡◌ {0} {A = Bool}
+    (receives rav_pappa s) true
+implication s h =
+  let s2 : Ω = Eqᵖ {0} Person abaye rav_pappa in
+  let s3 : Decidable s2 = inst_decidable_eq_person abaye rav_pappa in
+  let s4 = ite {0} {α = Bool} s2 ⦃h = s3⦄ in
+  let s5 : Ω = Eqᵖ {0} Stage Stage-silent-con Stage-silent-con in
+  let s6 : Decidable s5 = inst_decidable_eq_stage Stage-silent-con Stage-silent-con in
+  let s7 : Bool = Bool-not s6.decide in
+  let s8 : Ω = Eqᵖ {0} Person abaye abaye in
+  let s9 : Decidable s8 = inst_decidable_eq_person abaye abaye in
+  let s10 : Bool = s9.decide in
+  let s11 : Ω = Eqᵖ {0} Stage Stage-silent-con Stage-paid-con in
+  let s12 : Decidable s11 = inst_decidable_eq_stage Stage-silent-con Stage-paid-con in
+  let s13 : Bool = s12.decide in
+  let s14 : Bool = Bool-and s10 s13 in
+  let s15 = ◌≢ᵖ◌ {0} {A = Stage} in
+  let s16 = λ (p : Ω). eq_false {p = p} in
+  let s17 = λ (f : Stage → ℕ) (t : Stage) (b : Stage). no_confusion_of_nat {0} {α = Stage} f {a = t} {b = b} in
+  let s18 = ite-eq_left_of_eq_true {0} Bool Bool-coded (Eqᵖ {0} Person rav_pappa rav_pappa) (inst_decidable_eq_person
+  rav_pappa rav_pappa) in
+  let s19 : Ω = Eqᵖ {0} Stage Stage-promised-con Stage-silent-con in
+  let s20 : Decidable s19 = inst_decidable_eq_stage Stage-promised-con Stage-silent-con in
+  let s21 : Bool = Bool-not s20.decide in
+  let s22 : Bool = (inst_decidable_eq_person rav_pappa abaye).decide in
+  let s23 : Ω = Eqᵖ {0} Stage Stage-paid-con Stage-silent-con in
+  let s24 : Decidable s23 = inst_decidable_eq_stage Stage-paid-con Stage-silent-con in
+  let s25 : Bool = Bool-not s24.decide in
+  Stage-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Stage} s t → ◌≡◌ {0} {A = Bool} (receives rav_pappa
+  s) true} s (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Bool} (receives abaye (h1 i)) true → ◌≡◌ {0} {A = Bool}
+  (receives rav_pappa (h1 i)) true) (λ h2. void {0} (◌≡◌ {0} {A = Bool} (receives rav_pappa Stage-silent-con)
+  true) (⊥ᵖ_elim (coe 0 1 (i. El (Bool-false_eq_true i)) (coe 0 1 (i. El (Eqᵖ {0} Bool ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Bool} (s4 s7 s14) (ite_self {0} Bool s2 s3 false i1)) (λ i1. s4 ((coe 0 1 (i2. ◌≡◌ {0} {A = Bool}
+  s7 (decide_false inst_decidable_false i2)) (Decidable-decide-congr_simp (s15 Stage-silent-con Stage-silent-con)
+  Falseᵖ (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s5) (not_true_eq_false i2)) (λ i2. Notᵖ (eq_self {0}
+  {α = Stage} Stage-silent-con i2))) (inst_decidable_not {p = s5} ⦃dp = s6⦄) inst_decidable_false)) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Bool} s14 (Bool-and_false true i2)) (λ i2. Bool-and ((coe 0 1 (i3. ◌≡◌ {0} {A = Bool} s10 (decide_true
+  inst_decidable_true i3)) (Decidable-decide-congr_simp s8 Trueᵖ (eq_self {0} {α = Person} abaye) s9 inst_decidable_true))
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Bool} s13 (decide_false inst_decidable_false i3)) (Decidable-decide-congr_simp
+  s11 Falseᵖ (s16 s11 (λ h3. ⊥ᵖ_elim (s17 Stage-ctor_idx Stage-silent-con Stage-paid-con (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-silent-con Stage-paid-con h3)))) s12 inst_decidable_false)) i2))) i1))) i) true)) (≡ᵖ_intro {0}
+  Bool (receives abaye Stage-silent-con) true h2)))))) h) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (receives
+  rav_pappa (h1 i)) true) (coe 1 0 (i. ◌≡◌ {0} {A = Bool} ((coe 1 0 (i1. ◌≡◌ {0} {A = Bool} (s18 s21
+  (Bool-and s22 (inst_decidable_eq_stage Stage-promised-con Stage-paid-con).decide) (eq_self {0} {α = Person} rav_pappa)
+  i1) true) (coe 0 1 (i1. ◌≡◌ {0} {A = Bool} s21 (decide_true inst_decidable_true i1)) (Decidable-decide-congr_simp
+  (s15 Stage-promised-con Stage-silent-con) Trueᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s19) (not_false_eq_true
+  i1)) (λ i1. Notᵖ (s16 s19 (λ h2. ⊥ᵖ_elim (s17 Stage-ctor_idx Stage-promised-con Stage-silent-con (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-promised-con Stage-silent-con h2))) i1))) (inst_decidable_not {p = s19} ⦃dp = s20⦄)
+  inst_decidable_true))) i) true) (λ _. true))) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (receives rav_pappa
+  (h1 i)) true) (coe 1 0 (i. ◌≡◌ {0} {A = Bool} ((coe 1 0 (i1. ◌≡◌ {0} {A = Bool} (s18 s25 (Bool-and
+  s22 (inst_decidable_eq_stage Stage-paid-con Stage-paid-con).decide) (eq_self {0} {α = Person} rav_pappa) i1)
+  true) (coe 0 1 (i1. ◌≡◌ {0} {A = Bool} s25 (decide_true inst_decidable_true i1)) (Decidable-decide-congr_simp
+  (s15 Stage-paid-con Stage-silent-con) Trueᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s23) (not_false_eq_true
+  i1)) (λ i1. Notᵖ (s16 s23 (λ h2. ⊥ᵖ_elim (s17 Stage-ctor_idx Stage-paid-con Stage-silent-con (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-paid-con Stage-silent-con h2))) i1))) (inst_decidable_not {p = s23} ⦃dp = s24⦄) inst_decidable_true)))
+  i) true) (λ _. true))) (λ _. s)

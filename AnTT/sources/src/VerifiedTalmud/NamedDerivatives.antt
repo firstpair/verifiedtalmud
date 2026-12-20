@@ -1,0 +1,129 @@
+from ml.Base.Cases use ex_rec, void
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Iter use Coded
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Prop use El, Ω
+from ml.Init.Prelude use Option, Option-coded, Option-ctor_idx, Option-none-con, Option-some-con
+from ml.Init.SimpLemmas use iff_self, not_false_eq_true, not_true_eq_false, true_iff
+from ml.VerifiedTalmud.Catalog use rabbi_shimon_b_elazar
+from ml.VerifiedTalmud.Person use Person, Person-coded
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Target : Type 0 where
+  Target-original-con : Target
+  Target-derivative-con : Target
+
+pub data Talmud-NamedDerivatives-Reading : Type 0 where
+  Reading-first-con : Talmud-NamedDerivatives-Reading
+  Reading-custom-con : Talmud-NamedDerivatives-Reading
+
+abbrev pub Talmud-NamedDerivatives-Reading-cases_on {ℓu} : {motive : Talmud-NamedDerivatives-Reading → Type ℓu}
+    (t : Talmud-NamedDerivatives-Reading) (first : motive Reading-first-con) (custom : motive Reading-custom-con) →
+    motive t
+Talmud-NamedDerivatives-Reading-cases_on {motive} t first custom = elim t as (λ t1. motive t1) [ Reading-first-con ↦ first
+  | Reading-custom-con ↦ custom ]
+
+abbrev pub Target-cases_on {ℓu} : {motive : Target → Type ℓu} (t : Target) (original : motive Target-original-con)
+    (derivative : motive Target-derivative-con) → motive t
+Target-cases_on {motive} t original derivative = elim t as (λ t1. motive t1) [ Target-original-con ↦ original
+  | Target-derivative-con ↦ derivative ]
+
+abbrev pub Talmud-NamedDerivatives-source : (a : Talmud-NamedDerivatives-Reading) → Option {0} Person
+Talmud-NamedDerivatives-source a = elim a as (λ _. Option {0} Person) [ Reading-first-con ↦ Option-none-con | Reading-custom-con ↦ Option-some-con
+  rabbi_shimon_b_elazar ]
+
+abbrev pub Excludedᵖ : (r : Talmud-NamedDerivatives-Reading) (rawCommon : Ω) (food : Target) → Ω
+Excludedᵖ r rawCommon food = elim r as (λ _. Ω) [ Reading-first-con ↦ elim food as (λ _. Ω) [ Target-original-con ↦ Trueᵖ
+  | Target-derivative-con ↦ Falseᵖ ] | Reading-custom-con ↦ elim food as (λ _. Ω) [ Target-original-con ↦ rawCommon
+  | Target-derivative-con ↦ Trueᵖ ] ]
+
+pub record Excluded (r : Talmud-NamedDerivatives-Reading) (rawCommon : Ω) (food : Target) : Type 0 where
+  pub out : El (Excludedᵖ r rawCommon food)
+
+pub fixed_vocabulary : ∥◌∥₁ {0} ((f : Target → Ω) × ((c : Ω) → (t : Target) → ◌↔◌ {0, 0}
+    (El (f t)) (Excluded Reading-custom-con c t))) → ⊥
+fixed_vocabulary = λ a. ex_rec {0, 0, 0} (Target → Ω) (λ f. (c : Ω) → (t : Target) → ◌↔◌ {0, 0}
+  (El (f t)) (Excluded Reading-custom-con c t)) ⊥ (λ x _ _. x) a (λ _ h. ⊥ᵖ_elim ((h Falseᵖ Target-original-con).0
+  ((h Trueᵖ Target-original-con).1 (record { out = ⊤ᵖ_intro }))).out)
+
+pub raw_difference : (c : Ω) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Excluded Reading-first-con c Target-original-con)
+    (Excluded Reading-custom-con c Target-original-con)) (El c)
+raw_difference c =
+  let s1 : Ω = Excludedᵖ Reading-first-con c Target-original-con in
+  let s2 : Ω = Excludedᵖ Reading-custom-con c Target-original-con in
+  let s3 : Ω = Iffᵖ s1 s2 in
+  let s4 = coe 1 0 (i. El (Iffᵖ (true_iff c i) c)) (coe 1 0 (i. El (iff_self c i)) ⊤ᵖ_intro) in
+  (λ x. ↔ᵖ_mp s3 c s4 (↔ᵖ_intro s1 s2 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out)),
+  λ x.
+  let s5 = ↔ᵖ_mpr s3 c s4 x in
+  (λ x1. record { out = ↔ᵖ_mp s1 s2 s5 x1.out }, λ x1. record { out = ↔ᵖ_mpr s1 s2 s5 x1.out }))
+
+pub reversal : (c : Ω) → ◌↔◌ {0, 0} ((t : Target) → ◌↔◌ {0, 0} (Excluded Reading-first-con c t)
+    (Excluded Reading-custom-con c t → ⊥)) (El c → ⊥)
+reversal c =
+  let s1 : Ω = Excludedᵖ Reading-custom-con c Target-original-con in
+  let s2 : Ω = Excludedᵖ Reading-first-con c Target-original-con in
+  let s3 : Ω = Notᵖ s1 in
+  let s4 : Ω = Excludedᵖ Reading-custom-con c Target-derivative-con in
+  let s5 : Ω = Excludedᵖ Reading-first-con c Target-derivative-con in
+  let s6 : Ω = Notᵖ s4 in
+  let s7 = coe 1 0 (i. El (Iffᵖ Falseᵖ (not_true_eq_false i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  (λ k a. (k Target-original-con).0 (record { out = ⊤ᵖ_intro }) (record { out = a }), λ h t.
+  let s8 = coe 1 0 (i. El (Iffᵖ Trueᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s3 (not_false_eq_true i1)) (λ i1. Notᵖ
+  (eq_false {p = c} h i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Target-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Target} t t1 → ◌↔◌ {0, 0} (Excluded Reading-first-con
+  c t) (Excluded Reading-custom-con c t → ⊥)} t (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Excluded Reading-first-con
+  c (h1 i)) (Excluded Reading-custom-con c (h1 i) → ⊥)) (λ a x. ¬ᵖ_elim s1 (↔ᵖ_mp s2 s3 s8 a.out) x.out,
+  λ x. record { out = ↔ᵖ_mpr s2 s3 s8 (¬ᵖ_intro s1 (λ x1. x (record { out = x1 }))) })) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Excluded Reading-first-con c (h1 i)) (Excluded Reading-custom-con c (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s4
+  (↔ᵖ_mp s5 s6 s7 x.out) x1.out, λ x. record { out = ↔ᵖ_mpr s5 s6 s7 (¬ᵖ_intro s4 (λ x1. x (record {
+  out = x1 }))) })) (λ _. t))
+
+pub classify : (r : Talmud-NamedDerivatives-Reading) (c : Ω) → ◌↔◌ {0, 0} (Excluded r c Target-derivative-con)
+    (◌≡◌ {0} {A = Option {0} Person} (Talmud-NamedDerivatives-source r) (Option-some-con rabbi_shimon_b_elazar))
+classify r c =
+  let s1 = Option {0} Person in
+  let s2 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s3 : s1 = Talmud-NamedDerivatives-source Reading-first-con in
+  let s4 : Ω = Excludedᵖ Reading-first-con c Target-derivative-con in
+  let s5 : Ω = Eqᵖ {0} s1 s3 (Option-some-con rabbi_shimon_b_elazar) in
+  let s6 = coe 1 0 (i. El (Iffᵖ Falseᵖ (eq_false {p = Eqᵖ {0} s1 Option-none-con (Option-some-con rabbi_shimon_b_elazar)}
+  (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = s1} (Option-ctor_idx {0} {α = Person}) {a = Option-none-con}
+  {b = Option-some-con rabbi_shimon_b_elazar} (≡ᵖ_elim {0} s1 s2 Option-none-con (Option-some-con rabbi_shimon_b_elazar)
+  h))) i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s7 : s1 = Talmud-NamedDerivatives-source Reading-custom-con in
+  let s8 : Ω = Excludedᵖ Reading-custom-con c Target-derivative-con in
+  let s9 : Ω = Eqᵖ {0} s1 s7 (Option-some-con rabbi_shimon_b_elazar) in
+  let s10 = coe 1 0 (i. El (Iffᵖ Trueᵖ (eq_self {0} {α = s1} (Option-some-con rabbi_shimon_b_elazar) i))) (coe 1 0 (i. El
+  (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Talmud-NamedDerivatives-Reading-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-NamedDerivatives-Reading}
+  r t → ◌↔◌ {0, 0} (Excluded r c Target-derivative-con) (◌≡◌ {0} {A = s1} (Talmud-NamedDerivatives-source
+  r) (Option-some-con rabbi_shimon_b_elazar))} r (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Excluded (h i) c Target-derivative-con)
+  (◌≡◌ {0} {A = s1} (Talmud-NamedDerivatives-source (h i)) (Option-some-con rabbi_shimon_b_elazar))) (λ x. ≡ᵖ_elim {0}
+  s1 s2 s3 (Option-some-con rabbi_shimon_b_elazar) (↔ᵖ_mp s4 s5 s6 x.out), λ x. record { out = ↔ᵖ_mpr s4
+  s5 s6 (≡ᵖ_intro {0} s1 s3 (Option-some-con rabbi_shimon_b_elazar) x) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Excluded (h i) c Target-derivative-con) (◌≡◌ {0} {A = s1} (Talmud-NamedDerivatives-source (h i)) (Option-some-con
+  rabbi_shimon_b_elazar))) (λ x. ≡ᵖ_elim {0} s1 s2 s7 (Option-some-con rabbi_shimon_b_elazar) (↔ᵖ_mp s8
+  s9 s10 x.out), λ x. record { out = ↔ᵖ_mpr s8 s9 s10 (≡ᵖ_intro {0} s1 s7 (Option-some-con rabbi_shimon_b_elazar)
+  x) })) (λ _. r)
+
+pub Talmud-NamedDerivatives-both : (r : Talmud-NamedDerivatives-Reading) (c : Ω) → ◌↔◌ {0, 0} ((t : Target) →
+    Excluded r c t) ((◌≡◌ {0} {A = Option {0} Person} (Talmud-NamedDerivatives-source r) (Option-some-con
+    rabbi_shimon_b_elazar)) × El c)
+Talmud-NamedDerivatives-both r c =
+  let s1 = Option {0} Person in
+  let s2 = no_confusion_of_nat {0} {α = s1} (Option-ctor_idx {0} {α = Person}) {a = Talmud-NamedDerivatives-source
+  Reading-first-con} {b = Option-some-con rabbi_shimon_b_elazar} in
+  (λ k.
+  let a : ◌≡◌ {0} {A = s1} (Talmud-NamedDerivatives-source r) (Option-some-con rabbi_shimon_b_elazar) = (classify
+  r c).0 (k Target-derivative-con) in (a, Talmud-NamedDerivatives-Reading-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Talmud-NamedDerivatives-Reading} r t → El c} r (λ h. (coe 1 0 (i. ◌≡◌ {0} {A = s1} (Talmud-NamedDerivatives-source
+  (h i)) (Option-some-con rabbi_shimon_b_elazar) → El c) (λ a1. void {0} (El c) (⊥ᵖ_elim (s2 a1)))) a) (λ h. (coe 1 0 (i. ((t : Target) →
+  Excluded (h i) c t) → El c) (λ x. (x Target-original-con).out)) k) (λ _. r)), λ a t. Talmud-NamedDerivatives-Reading-cases_on {0}
+  {motive = λ t1. ◌≡◌ {0} {A = Talmud-NamedDerivatives-Reading} r t1 → Excluded r c t} r (λ h. (coe 1 0 (i. ◌≡◌ {0}
+  {A = s1} (Talmud-NamedDerivatives-source (h i)) (Option-some-con rabbi_shimon_b_elazar) → Excluded (h i) c t)
+  (λ a1. void {0} (Excluded Reading-first-con c t) (⊥ᵖ_elim (s2 a1)))) a.0) (λ h. coe 1 0 (i. Excluded (h
+  i) c t) (Target-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Target} t t1 → Excluded Reading-custom-con
+  c t} t (λ h1. coe 1 0 (i. Excluded Reading-custom-con c (h1 i)) (record { out = a.1 })) (λ h1. coe 1 0 (i. Excluded
+  Reading-custom-con c (h1 i)) (record { out = ⊤ᵖ_intro })) (λ _. t))) (λ _. r))

@@ -1,0 +1,1572 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble, Nat-shift_right
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-append, List-coded, List-cons, List-cons-con, List-nil-con, Nat-ne_of_beq-eq_false, String, String-coded, String-of_list, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, inst_decidable_or, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_yoshiah
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Event : Type 0 where
+  Event-breakage-con : Event
+  Event-death-con : Event
+  Event-theft-con : Event
+  Event-loss-con : Event
+
+abbrev pub Event-vcode : Event → V⁰ {0}
+Event-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Event-breakage-con ↦ ind_tag {0} 0 (ind_nil {0}) | Event-death-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Event-theft-con ↦ ind_tag {0} 2 (ind_nil {0}) | Event-loss-con ↦ ind_tag {0} 3 (ind_nil {0}) ]
+
+abbrev pub Event-vinj : (x : Event) → (x1 : Event) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode x) (Event-vcode
+    x1)) → Id {0} Event x x1
+Event-vinj = λ x. elim x as (λ x1. (x2 : Event) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode x1) (Event-vcode
+  x2)) → Id {0} Event x1 x2) [ Event-breakage-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Event-vcode Event-breakage-con) (Event-vcode x2)) → Id {0} Event Event-breakage-con x2) [ Event-breakage-con ↦ λ _. same_refl {0}
+  Event Event-breakage-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Event-death-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode Event-death-con) (Event-vcode x2)) → Id {0} Event Event-death-con
+  x2) [ Event-death-con ↦ λ _. same_refl {0} Event Event-death-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Event-theft-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode Event-theft-con)
+  (Event-vcode x2)) → Id {0} Event Event-theft-con x2) [ Event-theft-con ↦ λ _. same_refl {0} Event Event-theft-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Event-loss-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Event-vcode Event-loss-con) (Event-vcode x2)) → Id {0} Event Event-loss-con x2) [ Event-loss-con ↦ λ _. same_refl {0}
+  Event Event-loss-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Event-coded : Coded {0} Event
+Event-coded = record { code = Event-vcode; inj = Event-vinj }
+
+abbrev pub Event-cases_on {ℓu} : {motive : Event → Type ℓu} (t : Event) (breakage : motive Event-breakage-con)
+    (death : motive Event-death-con) (theft : motive Event-theft-con) (loss : motive Event-loss-con) → motive
+    t
+Event-cases_on {motive} t breakage death theft loss = elim t as (λ t1. motive t1) [ Event-breakage-con ↦ breakage
+  | Event-death-con ↦ death | Event-theft-con ↦ theft | Event-loss-con ↦ loss ]
+
+abbrev pub Event-ctor_idx : (x : Event) → ℕ
+Event-ctor_idx x = elim x as (λ _. ℕ) [ Event-breakage-con ↦ 0 | Event-death-con ↦ 1 | Event-theft-con ↦ 2
+  | Event-loss-con ↦ 3 ]
+
+abbrev pub Event-of_nat : (x : ℕ) → Event
+Event-of_nat x = elim (Nat-ble x 1) as (λ _. Event) [ false ↦ elim (Nat-ble x 2) as (λ _. Event) [ false ↦ Event-loss-con
+  | true ↦ Event-theft-con ] | true ↦ elim (Nat-ble x 0) as (λ _. Event) [ false ↦ Event-death-con | true ↦ Event-breakage-con ] ]
+
+abbrev pub Event-of_nat_ctor_idx : (x : Event) → ◌≡◌ {0} {A = Event} (Event-of_nat (Event-ctor_idx x)) x
+Event-of_nat_ctor_idx = λ x. Event-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Event} (Event-of_nat (Event-ctor_idx
+  x1)) x1} x (λ _. Event-breakage-con) (λ _. Event-death-con) (λ _. Event-theft-con) (λ _. Event-loss-con)
+
+abbrev pub inst_decidable_eq_event-proof_2 : (x : Event) →
+    let s1 : ℕ = Event-ctor_idx x in
+    (y : Event) → (h : ◌≡◌ {0} {A = ℕ} s1 (Event-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Event} x
+    y → El Falseᵖ
+inst_decidable_eq_event-proof_2 = λ x.
+  let s1 : ℕ = Event-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Event-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_event : DecidableEq {0} Event
+inst_decidable_eq_event = λ x y.
+  let s1 : ℕ = Event-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Event x y in
+  let s3 : ℕ = Event-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Event = Event-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Event x (Event-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Event (Event-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Event (Event-of_nat s1) s5 (λ i. Event-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_event-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Event Event-coded x y h1))))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paragraph15 : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-paragraph15 =
+  let s1 = List {0} Char in
+  let s2 : Char = Char-of_nat 1488 in
+  let s3 : Char = Char-of_nat 1500 in
+  let s4 : Char = Char-of_nat 1504 in
+  let s5 : Char = Char-of_nat 1497 in
+  let s6 : Char = Char-of_nat 1489 in
+  let s7 : Char = Char-of_nat 1492 in
+  let s8 : String = String-of_list (List-cons-con (Char-of_nat 1490) (List-cons-con s4 (List-cons-con s5 (List-cons-con
+  s6 (List-cons-con s7 List-nil-con))))) in
+  let s9 : Char = Char-of_nat 1493 in
+  let s10 : Char = Char-of_nat 1491 in
+  let s11 : String = String-of_list (List-cons-con s9 (List-cons-con s2 (List-cons-con s6 (List-cons-con s5 (List-cons-con
+  s10 (List-cons-con s7 List-nil-con)))))) in
+  let s12 : Char = Char-of_nat 1513 in
+  let s13 : s1 = List-cons-con s12 (List-cons-con s9 (List-cons-con s2 (List-cons-con s3 List-nil-con))) in
+  let s14 : s1 = List-cons-con s6 (List-cons-con s2 List-nil-con) in
+  let s15 : Char = Char-of_nat 1502 in
+  let s16 : Char = Char-of_nat 1503 in
+  let s17 : Char = Char-of_nat 1512 in
+  let s18 : s1 = List-cons-con s15 (List-cons-con s17 List-nil-con) in
+  let s19 : s1 = List-cons-con s12 (List-cons-con s9 s18) in
+  let s20 : String = String-of_list (List-cons-con s12 (List-cons-con (Char-of_nat 1499) (List-cons-con s17 List-nil-con))) in
+  let s21 : String = String-of_list (List-cons-con s6 (List-cons-con s6 (List-cons-con (Char-of_nat 1506) (List-cons-con
+  s3 (List-cons-con s5 (List-cons-con (Char-of_nat 1501) List-nil-con)))))) in
+  let s22 : String = String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat 1496) (List-cons-con
+  s9 (List-cons-con s17 List-nil-con)))) in
+  List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s3 (List-cons-con s2 List-nil-con)))) (List-cons-con
+  s8 (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con s6 s13)) (List-cons-con (String-of_list (List-cons-con
+  s3 (List-cons-con (Char-of_nat 1495) (List-cons-con s5 (List-cons-con s9 s14))))) (List-cons-con (String-of_list
+  (List-cons-con s15 (List-cons-con s4 (List-cons-con s3 (List-cons-con s16 List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con s10 (List-cons-con (Char-of_nat 1490) s18))) (List-cons-con (String-of_list (List-cons-con s15
+  s19)) (List-cons-con s20 (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s5 (List-cons-con s9
+  List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s3 s14)) (List-cons-con (String-of_list (List-cons-con
+  s15 (List-cons-con s16 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s10 (List-cons-con
+  s5 (List-cons-con s16 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s7 (List-cons-con
+  s5 (List-cons-con s9 (List-cons-con (Char-of_nat 1514) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1499) (List-cons-con s4 (List-cons-con s10 (List-cons-con s9 (List-cons-con s16 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s15 (List-cons-con s7 List-nil-con))) (List-cons-con s8 (List-cons-con
+  s11 (List-cons-con (String-of_list (List-cons-con s10 s19)) (List-cons-con s20 (List-cons-con s21 (List-cons-con
+  s22 (List-cons-con (String-of_list (List-cons-con s2 (List-cons-con (Char-of_nat 1507) List-nil-con))) (List-cons-con
+  s8 (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con s10 s13)) (List-cons-con (String-of_list (List-cons-con
+  s4 (List-cons-con s15 (List-cons-con s5 List-nil-con)))) (List-cons-con s21 (List-cons-con s22 List-nil-con))))))))))))))))))))))))))))
+
+pub Talmud-BorrowerLiabilityAndTheOwnerException-paid-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 3 (Event-ctor_idx
+    Event-theft-con))
+unfolding Nat-bitwise
+Talmud-BorrowerLiabilityAndTheOwnerException-paid-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land
+  1 (Nat-shift_right 3 2)) 1) (λ x. Nat-ne_of_beq-eq_false (Nat-land 1 (Nat-shift_right 3 2)) 1 (λ _. false) (≡ᵖ_elim {0}
+  ℕ ℕ_coded (Nat-land 1 (Nat-shift_right 3 2)) 1 x))
+
+pub Talmud-BorrowerLiabilityAndTheOwnerException-paid-sparse_cases_on_1-aux2 {ℓu} : El (Nat-HasNotBitᵖ 3 (Event-ctor_idx
+    Event-loss-con))
+unfolding Nat-bitwise
+Talmud-BorrowerLiabilityAndTheOwnerException-paid-sparse_cases_on_1-aux2 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land
+  1 (Nat-shift_right 3 3)) 1) (λ x. Nat-ne_of_beq-eq_false (Nat-land 1 (Nat-shift_right 3 3)) 1 (λ _. false) (≡ᵖ_elim {0}
+  ℕ ℕ_coded (Nat-land 1 (Nat-shift_right 3 3)) 1 x))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paid-sparse_cases_on_1 {ℓu} : {motive : Event → Type ℓu}
+    (t : Event) (breakage : motive Event-breakage-con) (death : motive Event-death-con) (else : El (Nat-HasNotBitᵖ
+    3 (Event-ctor_idx t)) → motive t) → motive t
+Talmud-BorrowerLiabilityAndTheOwnerException-paid-sparse_cases_on_1 {motive} t breakage death else = (elim t as
+  (λ t1. (El (Nat-HasNotBitᵖ 3 (Event-ctor_idx t1)) → motive t1) → motive t1) [ Event-breakage-con ↦ λ _. breakage
+  | Event-death-con ↦ λ _. death | Event-theft-con ↦ λ else1. else1 (Talmud-BorrowerLiabilityAndTheOwnerException-paid-sparse_cases_on_1-aux1 {ℓu})
+  | Event-loss-con ↦ λ else1. else1 (Talmud-BorrowerLiabilityAndTheOwnerException-paid-sparse_cases_on_1-aux2 {ℓu}) ])
+  else
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paid : (a : Event) → Bool
+Talmud-BorrowerLiabilityAndTheOwnerException-paid a = Talmud-BorrowerLiabilityAndTheOwnerException-paid-sparse_cases_on_1 {0}
+  {motive = λ _. Bool} a false false (λ _. true)
+
+abbrev pub borrowed : (e : Event) → Bool
+borrowed e = elim (elim (inst_decidable_eq_event e Event-breakage-con).decide as (λ _. Bool) [ false ↦ (inst_decidable_eq_event
+  e Event-death-con).decide | true ↦ true ]) as (λ _. Bool) [ false ↦ Talmud-BorrowerLiabilityAndTheOwnerException-paid
+  e | true ↦ true ]
+
+abbrev pub charge : (ownerServing link capRule : Bool) (e : Event) → Bool
+charge ownerServing link capRule e = elim (borrowed e) as (λ _. Bool) [ false ↦ false | true ↦ elim (elim ownerServing as
+  (λ _. Bool) [ false ↦ false | true ↦ elim (elim (elim (Talmud-BorrowerLiabilityAndTheOwnerException-paid
+  e) as (λ _. Bool) [ false ↦ true | true ↦ false ]) as (λ _. Bool) [ false ↦ link | true ↦ true ]) as
+  (λ _. Bool) [ false ↦ capRule | true ↦ true ] ]) as (λ _. Bool) [ false ↦ true | true ↦ false ] ]
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-context95ap2 : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-context95ap2 =
+  let s1 : Char = Char-of_nat 1488 in
+  let s2 : Char = Char-of_nat 1497 in
+  let s3 : Char = Char-of_nat 1500 in
+  let s4 : Char = Char-of_nat 1493 in
+  let s5 : Char = Char-of_nat 1502 in
+  let s6 : Char = Char-of_nat 1512 in
+  let s7 : Char = Char-of_nat 1492 in
+  let s8 : String = String-of_list (List-cons-con s5 (List-cons-con s7 List-nil-con)) in
+  let s9 : String = String-of_list (List-cons-con s3 (List-cons-con s2 List-nil-con)) in
+  let s10 : List {0} Char = List-cons-con s3 (List-cons-con s7 List-nil-con) in
+  let s11 : String = String-of_list (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1496) s10)) in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1508) (List-cons-con s2 (List-cons-con
+  s3 (List-cons-con s4 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1514) (List-cons-con
+  s2 (List-cons-con s5 (List-cons-con s1 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con
+  (Char-of_nat 39) List-nil-con))) (List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s1 (List-cons-con
+  (Char-of_nat 1513) (List-cons-con s2 (List-cons-con s7 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  s3 (List-cons-con (Char-of_nat 1495) (List-cons-con s3 (List-cons-con (Char-of_nat 1511) List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1499) (List-cons-con s1 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s3 (List-cons-con s1 List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1510) (List-cons-con s6 (List-cons-con s2 (List-cons-con (Char-of_nat 1498) List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s5 (List-cons-con (Char-of_nat 34) (List-cons-con (Char-of_nat 1496) List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1505) (List-cons-con (Char-of_nat 1489) (List-cons-con
+  s6 (List-cons-con s1 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s4 (List-cons-con
+  s1 List-nil-con)))) (List-cons-con s8 (List-cons-con s9 (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1499) (List-cons-con s4 s10))) (List-cons-con s8 (List-cons-con s9 (List-cons-con s11 (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con s3 (List-cons-con (Char-of_nat 1490) (List-cons-con
+  s1 List-nil-con))))) List-nil-con))))))))))))))))))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-in_passage : (p : Person) → Bool
+Talmud-BorrowerLiabilityAndTheOwnerException-in_passage p =
+  let s1 : Char = Char-of_nat 1488 in
+  let s2 : Char = Char-of_nat 1497 in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_yoshiah) ⦃h = inst_decidable_eq_person p rabbi_yoshiah⦄ (inst_decidable_eq_list {0}
+  {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ (List-take {0} {α = String} ⦃cα = String-coded⦄
+  4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 0 Talmud-BorrowerLiabilityAndTheOwnerException-context95ap2))
+  (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1508) (List-cons-con s2 (List-cons-con
+  (Char-of_nat 1500) (List-cons-con (Char-of_nat 1493) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1514) (List-cons-con s2 (List-cons-con (Char-of_nat 1502) (List-cons-con s1 List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 39) List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con s2 (List-cons-con s1 (List-cons-con (Char-of_nat 1513) (List-cons-con s2 (List-cons-con
+  (Char-of_nat 1492) List-nil-con)))))) List-nil-con))))).decide false
+
+abbrev pub paragraph1 : List {0} String
+paragraph1 =
+  let s1 : Char = Char-of_nat 1493 in
+  List-cons-con (String-of_list (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1491) List-nil-con)))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1497) (List-cons-con
+  (Char-of_nat 1508) (List-cons-con (Char-of_nat 1512) (List-cons-con s1 (List-cons-con (Char-of_nat 1496) List-nil-con)))))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1498) List-nil-con)))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1499) (List-cons-con
+  (Char-of_nat 1514) (List-cons-con s1 (List-cons-con (Char-of_nat 1489) List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1491) (List-cons-con
+  s1 List-nil-con))))) List-nil-con))))
+
+abbrev pub paragraph2 : List {0} String
+paragraph2 =
+  let s1 : Char = Char-of_nat 1488 in
+  let s2 : Char = Char-of_nat 1497 in
+  let s3 : Char = Char-of_nat 1500 in
+  let s4 : Char = Char-of_nat 1493 in
+  let s5 : Char = Char-of_nat 1502 in
+  let s6 : Char = Char-of_nat 1512 in
+  let s7 : Char = Char-of_nat 1492 in
+  let s8 : String = String-of_list (List-cons-con s5 (List-cons-con s7 List-nil-con)) in
+  let s9 : String = String-of_list (List-cons-con s3 (List-cons-con s2 List-nil-con)) in
+  let s10 : List {0} Char = List-cons-con s3 (List-cons-con s7 List-nil-con) in
+  let s11 : String = String-of_list (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1496) s10)) in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1508) (List-cons-con s2 (List-cons-con
+  s3 (List-cons-con s4 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1514) (List-cons-con
+  s2 (List-cons-con s5 (List-cons-con s1 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con
+  (Char-of_nat 39) List-nil-con))) (List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s1 (List-cons-con
+  (Char-of_nat 1513) (List-cons-con s2 (List-cons-con s7 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  s3 (List-cons-con (Char-of_nat 1495) (List-cons-con s3 (List-cons-con (Char-of_nat 1511) List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1499) (List-cons-con s1 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s3 (List-cons-con s1 List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1510) (List-cons-con s6 (List-cons-con s2 (List-cons-con (Char-of_nat 1498) List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s5 (List-cons-con (Char-of_nat 34) (List-cons-con (Char-of_nat 1496) List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1505) (List-cons-con (Char-of_nat 1489) (List-cons-con
+  s6 (List-cons-con s1 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s4 (List-cons-con
+  s1 List-nil-con)))) (List-cons-con s8 (List-cons-con s9 (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1499) (List-cons-con s4 s10))) (List-cons-con s8 (List-cons-con s9 (List-cons-con s11 (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con s3 (List-cons-con (Char-of_nat 1490) (List-cons-con
+  s1 List-nil-con))))) List-nil-con))))))))))))))))))
+
+abbrev pub paragraph3 : List {0} String
+paragraph3 =
+  let s1 : Char = Char-of_nat 1489 in
+  let s2 : Char = Char-of_nat 1488 in
+  List-cons-con (String-of_list (List-cons-con (Char-of_nat 1490) (List-cons-con (Char-of_nat 1504) (List-cons-con
+  (Char-of_nat 1497) (List-cons-con s1 (List-cons-con (Char-of_nat 1492) List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1493) (List-cons-con s2 (List-cons-con s1 (List-cons-con (Char-of_nat 1497) (List-cons-con
+  (Char-of_nat 1491) (List-cons-con (Char-of_nat 1492) List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con
+  s1 (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1493) (List-cons-con s2 (List-cons-con (Char-of_nat
+  1500) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat
+  1504) (List-cons-con s2 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con
+  (Char-of_nat 1503) List-nil-con))) List-nil-con))))
+
+abbrev pub paragraph4 : List {0} String
+paragraph4 =
+  let s1 : Char = Char-of_nat 1493 in
+  let s2 : Char = Char-of_nat 1514 in
+  let s3 : Char = Char-of_nat 1497 in
+  let s4 : Char = Char-of_nat 1500 in
+  let s5 : Char = Char-of_nat 1502 in
+  let s6 : Char = Char-of_nat 1489 in
+  let s7 : Char = Char-of_nat 1512 in
+  let s8 : Char = Char-of_nat 1492 in
+  let s9 : List {0} Char = List-cons-con (Char-of_nat 1513) (List-cons-con s6 (List-cons-con s1 (List-cons-con s7
+  (List-cons-con s8 List-nil-con)))) in
+  let s10 : String = String-of_list (List-cons-con s1 (List-cons-con s5 (List-cons-con s2 (List-cons-con s8 List-nil-con)))) in
+  let s11 : Char = Char-of_nat 1491 in
+  let s12 : Char = Char-of_nat 1488 in
+  let s13 : List {0} Char = List-cons-con s12 (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat 1513)
+  (List-cons-con s7 List-nil-con))) in
+  let s14 : String = String-of_list (List-cons-con s4 (List-cons-con s5 (List-cons-con s3 (List-cons-con (Char-of_nat
+  1496) (List-cons-con s7 (List-cons-con (Char-of_nat 1495) List-nil-con)))))) in
+  let s15 : String = String-of_list (List-cons-con s1 (List-cons-con s12 (List-cons-con s2 (List-cons-con s1 (List-cons-con
+  s3 (List-cons-con s3 List-nil-con)))))) in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat
+  34) (List-cons-con s2 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1504) (List-cons-con
+  s3 (List-cons-con s4 (List-cons-con (Char-of_nat 1507) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+  s5 s9)) (List-cons-con s10 (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s8 List-nil-con)))
+  (List-cons-con (String-of_list (List-cons-con s4 s9)) (List-cons-con s10 (List-cons-con (String-of_list (List-cons-con
+  s11 (List-cons-con s4 (List-cons-con s12 List-nil-con)))) (List-cons-con (String-of_list s13) (List-cons-con s14
+  (List-cons-con s15 (List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s12 (List-cons-con s5 (List-cons-con
+  s7 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con (Char-of_nat 1490) (List-cons-con
+  (Char-of_nat 1504) (List-cons-con s3 (List-cons-con s6 (List-cons-con s8 List-nil-con))))))) (List-cons-con (String-of_list
+  (List-cons-con s1 (List-cons-con s12 (List-cons-con s6 (List-cons-con s3 (List-cons-con s11 (List-cons-con s8
+  List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s11 s13)) (List-cons-con s14 (List-cons-con
+  s15 List-nil-con))))))))))))))))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paragraph5 : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-paragraph5 =
+  let s1 = List-cons {0} {α = String} in
+  let s2 = List {0} Char in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : Char = Char-of_nat 1500 in
+  let s5 : String = String-of_list (List-cons-con s3 (List-cons-con s4 (List-cons-con s3 List-nil-con))) in
+  let s6 : Char = Char-of_nat 1499 in
+  let s7 : Char = Char-of_nat 1497 in
+  let s8 : Char = Char-of_nat 1492 in
+  let s9 : Char = Char-of_nat 1491 in
+  let s10 : Char = Char-of_nat 1514 in
+  let s11 : Char = Char-of_nat 1504 in
+  let s12 : Char = Char-of_nat 1513 in
+  let s13 : Char = Char-of_nat 1502 in
+  let s14 : Char = Char-of_nat 1493 in
+  let s15 : Char = Char-of_nat 1489 in
+  let s16 : Char = Char-of_nat 1512 in
+  let s17 : s2 = List-cons-con s7 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+  let s18 : s2 = List-cons-con s3 s17 in
+  let s19 : s2 = List-cons-con s12 (List-cons-con s15 (List-cons-con s14 (List-cons-con s16 (List-cons-con s8 List-nil-con)))) in
+  let s20 : String = String-of_list (List-cons-con s14 (List-cons-con s13 (List-cons-con s10 (List-cons-con s8 List-nil-con)))) in
+  let s21 : s2 = List-cons-con s15 (List-cons-con s8 List-nil-con) in
+  let s22 : s2 = List-cons-con (Char-of_nat 1490) (List-cons-con s11 (List-cons-con s7 s21)) in
+  let s23 : String = String-of_list (List-cons-con s14 (List-cons-con s3 (List-cons-con s15 (List-cons-con s7 (List-cons-con
+  s9 (List-cons-con s8 List-nil-con)))))) in
+  let s24 : String = String-of_list (List-cons-con (Char-of_nat 1511) (List-cons-con s4 List-nil-con)) in
+  let s25 : s2 = List-cons-con s14 (List-cons-con s13 (List-cons-con s16 List-nil-con)) in
+  let s26 : String = String-of_list (List-cons-con s14 (List-cons-con (Char-of_nat 1495) s25)) in
+  let s27 : s2 = List-cons-con (Char-of_nat 1495) (List-cons-con s7 (List-cons-con s7 (List-cons-con s15 List-nil-con))) in
+  let s28 : String = String-of_list (List-cons-con s15 s22) in
+  let s29 : String = String-of_list (List-cons-con s12 s27) in
+  s1 s5 (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s7 List-nil-con))) (List-cons-con (String-of_list
+  (List-cons-con s8 (List-cons-con s3 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con
+  s10 (List-cons-con s11 (List-cons-con s7 (List-cons-con s3 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 40) (List-cons-con s12 (List-cons-con s13 (List-cons-con s14 (List-cons-con s10 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s15 (List-cons-con (Char-of_nat 44) List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1490) (List-cons-con (Char-of_nat
+  41) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s14 (List-cons-con s11 (List-cons-con s12 (List-cons-con
+  s15 (List-cons-con s16 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s14
+  List-nil-con))) (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s10 List-nil-con))) (List-cons-con
+  (String-of_list s18) (s1 (String-of_list (List-cons-con s4 (List-cons-con s7 List-nil-con))) (List-cons-con s5
+  (List-cons-con (String-of_list s19) (List-cons-con s20 (List-cons-con (String-of_list s22) (List-cons-con s23
+  (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s11 s17))) (List-cons-con (String-of_list (List-cons-con
+  s3 (List-cons-con s13 (List-cons-con s16 (List-cons-con s10 List-nil-con))))) (List-cons-con s24 (List-cons-con
+  s26 (List-cons-con (String-of_list (List-cons-con s14 (List-cons-con s13 (List-cons-con s8 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s12 s25)) (s1 (String-of_list (List-cons-con s12 (List-cons-con s6 (List-cons-con
+  s16 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s12 (List-cons-con (Char-of_nat 1508) (List-cons-con
+  (Char-of_nat 1496) (List-cons-con s14 (List-cons-con s16 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  s13 s19)) (List-cons-con s20 (List-cons-con (String-of_list s27) (List-cons-con s28 (List-cons-con s23 (List-cons-con
+  (String-of_list (List-cons-con s12 (List-cons-con s14 (List-cons-con s3 (List-cons-con s4 List-nil-con))))) (List-cons-con
+  s29 (List-cons-con (String-of_list (List-cons-con s15 s19)) (List-cons-con s20 (s1 (String-of_list (List-cons-con
+  s3 (List-cons-con s7 (List-cons-con s11 (List-cons-con s14 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+  s9 s17)) (List-cons-con s29 (List-cons-con s28 (List-cons-con s23 (List-cons-con (String-of_list (List-cons-con
+  s14 (List-cons-con (Char-of_nat 1494) (List-cons-con s8 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con
+  s8 (List-cons-con s14 (List-cons-con s3 List-nil-con)))) (List-cons-con s24 (List-cons-con s26 (List-cons-con
+  (String-of_list (List-cons-con s12 s18)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1506) (List-cons-con
+  s4 (List-cons-con s7 (List-cons-con s14 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con
+  s12 (List-cons-con s14 s21)))) List-nil-con)))))))))))))))))))))))))))))))))))))))))))))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paragraph6 : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-paragraph6 =
+  let s1 : Char = Char-of_nat 1502 in
+  let s2 : Char = Char-of_nat 1488 in
+  let s3 : Char = Char-of_nat 1497 in
+  let s4 : Char = Char-of_nat 1503 in
+  let s5 : List {0} Char = List-cons-con s3 (List-cons-con s4 List-nil-con) in
+  let s6 : Char = Char-of_nat 1506 in
+  let s7 : Char = Char-of_nat 1500 in
+  let s8 : Char = Char-of_nat 1493 in
+  let s9 : Char = Char-of_nat 1514 in
+  let s10 : Char = Char-of_nat 1513 in
+  let s11 : Char = Char-of_nat 1499 in
+  let s12 : Char = Char-of_nat 1512 in
+  let s13 : Char = Char-of_nat 1496 in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con s2 (List-cons-con s3 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s2 s5)) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s7 (List-cons-con
+  s3 (List-cons-con s8 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con s10 (List-cons-con
+  s8 (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1492) List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con s8 (List-cons-con s11 (List-cons-con (Char-of_nat 34) (List-cons-con s9 List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s2 (List-cons-con s3 (List-cons-con s11 (List-cons-con s2 List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s7 (List-cons-con s1 (List-cons-con s3 (List-cons-con (Char-of_nat 1508) (List-cons-con
+  s12 (List-cons-con (Char-of_nat 1498) List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con
+  (Char-of_nat 1492) List-nil-con))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s10 (List-cons-con
+  s8 (List-cons-con s1 (List-cons-con s12 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con
+  s11 (List-cons-con s12 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s11 (List-cons-con
+  s4 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con s10 (List-cons-con s7 (List-cons-con
+  (Char-of_nat 1501) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con s10 (List-cons-con
+  s7 (List-cons-con s8 (List-cons-con s1 (List-cons-con s3 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con
+  s11 (List-cons-con (Char-of_nat 1508) (List-cons-con s7 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1489) (List-cons-con s13 (List-cons-con s8 (List-cons-con s6 (List-cons-con s4 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s6 (List-cons-con (Char-of_nat 1504) (List-cons-con
+  s9 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1505) (List-cons-con
+  s13 (List-cons-con s3 (List-cons-con (Char-of_nat 1501) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  s1 (List-cons-con (Char-of_nat 1494) (List-cons-con s8 (List-cons-con s3 s5))))) List-nil-con)))))))))))))))))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paragraph7 : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-paragraph7 =
+  let s1 : Char = Char-of_nat 1488 in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat
+  34) (List-cons-con (Char-of_nat 1492) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1511) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1504) (List-cons-con s1 List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat 1513) (List-cons-con
+  (Char-of_nat 1493) (List-cons-con s1 (List-cons-con (Char-of_nat 1500) List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat 1497) (List-cons-con
+  (Char-of_nat 1508) (List-cons-con s1 List-nil-con)))))) List-nil-con)))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paragraph8 : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-paragraph8 =
+  let s1 : Char = Char-of_nat 1488 in
+  let s2 : Char = Char-of_nat 1497 in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con s2 (List-cons-con (Char-of_nat 1489) (List-cons-con
+  (Char-of_nat 1506) (List-cons-con s2 (List-cons-con (Char-of_nat 1514) List-nil-con))))))) (List-cons-con (String-of_list
+  (List-cons-con s1 (List-cons-con s2 (List-cons-con (Char-of_nat 1502) (List-cons-con s1 List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1505) (List-cons-con (Char-of_nat
+  1489) (List-cons-con (Char-of_nat 1512) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1500) (List-cons-con (Char-of_nat 1505) (List-cons-con (Char-of_nat 1496) (List-cons-con s2 (List-cons-con (Char-of_nat
+  1501) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat
+  1494) (List-cons-con (Char-of_nat 1493) (List-cons-con s2 (List-cons-con s2 (List-cons-con (Char-of_nat 1503)
+  List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1490) (List-cons-con (Char-of_nat
+  1494) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1503) List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1493) (List-cons-con s1 List-nil-con)))) List-nil-con))))))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paragraph9 : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-paragraph9 =
+  let s1 : Char = Char-of_nat 1500 in
+  List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1513) (List-cons-con
+  (Char-of_nat 1499) (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1503) List-nil-con)))))) (List-cons-con
+  (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1497) (List-cons-con
+  (Char-of_nat 1493) (List-cons-con (Char-of_nat 1489) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  s1 (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat 1496) (List-cons-con (Char-of_nat 1493) (List-cons-con
+  (Char-of_nat 1512) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con
+  (Char-of_nat 1504) (List-cons-con (Char-of_nat 1488) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con
+  s1 (List-cons-con (Char-of_nat 1503) List-nil-con))) List-nil-con))))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paragraph10 : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-paragraph10 =
+  let s1 : Char = Char-of_nat 1493 in
+  let s2 : Char = Char-of_nat 1497 in
+  let s3 : Char = Char-of_nat 1502 in
+  let s4 : Char = Char-of_nat 1492 in
+  let s5 : List {0} Char = List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1489) (List-cons-con s1
+  (List-cons-con (Char-of_nat 1512) (List-cons-con s4 List-nil-con)))) in
+  let s6 : String = String-of_list (List-cons-con s1 (List-cons-con s3 (List-cons-con (Char-of_nat 1514) (List-cons-con
+  s4 List-nil-con)))) in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1499) (List-cons-con s2 List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1514) (List-cons-con s2 (List-cons-con s3 (List-cons-con
+  (Char-of_nat 1488) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1504) (List-cons-con
+  s2 (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1507) List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con s3 s5)) (List-cons-con s6 (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s4 List-nil-con)))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1500) s5)) (List-cons-con s6 (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1503) List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con s1 (List-cons-con (Char-of_nat
+  1504) (List-cons-con (Char-of_nat 1505) List-nil-con))))) List-nil-con)))))))))
+
+abbrev pub paragraph11 : List {0} String
+paragraph11 =
+  let s1 = List {0} Char in
+  let s2 : Char = Char-of_nat 1488 in
+  let s3 : Char = Char-of_nat 1500 in
+  let s4 : Char = Char-of_nat 1490 in
+  let s5 : Char = Char-of_nat 1502 in
+  let s6 : Char = Char-of_nat 1512 in
+  let s7 : s1 = List-cons-con s5 (List-cons-con s6 List-nil-con) in
+  let s8 : Char = Char-of_nat 1513 in
+  let s9 : Char = Char-of_nat 1493 in
+  let s10 : s1 = List-cons-con s8 (List-cons-con s9 s7) in
+  let s11 : String = String-of_list (List-cons-con s8 (List-cons-con (Char-of_nat 1499) (List-cons-con s6 List-nil-con))) in
+  let s12 : Char = Char-of_nat 1497 in
+  let s13 : Char = Char-of_nat 1492 in
+  let s14 : s1 = List-cons-con s3 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+  let s15 : Char = Char-of_nat 1489 in
+  let s16 : s1 = List-cons-con (Char-of_nat 1495) (List-cons-con s12 (List-cons-con s9 (List-cons-con s15 (List-cons-con
+  s2 List-nil-con)))) in
+  let s17 : String = String-of_list (List-cons-con s15 (List-cons-con s15 (List-cons-con (Char-of_nat 1506) (List-cons-con
+  s3 (List-cons-con s12 (List-cons-con (Char-of_nat 1501) List-nil-con)))))) in
+  let s18 : String = String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat 1496) (List-cons-con
+  s9 (List-cons-con s6 List-nil-con)))) in
+  List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s3 (List-cons-con s2 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s4 s7)) (List-cons-con (String-of_list (List-cons-con s5 s10)) (List-cons-con s11
+  (List-cons-con (String-of_list (List-cons-con s9 s10)) (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con
+  s4 (List-cons-con s9 (List-cons-con (Char-of_nat 1508) (List-cons-con s12 (List-cons-con s13 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con (Char-of_nat 1504) s14))) (List-cons-con (String-of_list
+  (List-cons-con s4 (List-cons-con s5 (List-cons-con s6 (List-cons-con s12 List-nil-con))))) (List-cons-con (String-of_list
+  s16) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1491) s10)) (List-cons-con s11 (List-cons-con
+  (String-of_list (List-cons-con s5 s16)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1491) (List-cons-con
+  s8 (List-cons-con s9 (List-cons-con s2 (List-cons-con s3 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  s5 (List-cons-con s13 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s13 s14)))
+  (List-cons-con s17 (List-cons-con s18 (List-cons-con (String-of_list (List-cons-con s2 (List-cons-con (Char-of_nat
+  1507) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con s2 (List-cons-con
+  (Char-of_nat 1503) List-nil-con)))) (List-cons-con s17 (List-cons-con s18 List-nil-con)))))))))))))))))))))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paragraph12 : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-paragraph12 =
+  let s1 : Char = Char-of_nat 1502 in
+  let s2 : Char = Char-of_nat 1488 in
+  let s3 : Char = Char-of_nat 1497 in
+  let s4 : List {0} Char = List-cons-con s2 (List-cons-con s3 List-nil-con) in
+  let s5 : Char = Char-of_nat 1512 in
+  let s6 : Char = Char-of_nat 1504 in
+  let s7 : Char = Char-of_nat 1499 in
+  List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con s1 s4))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1490) (List-cons-con s1 (List-cons-con s5 List-nil-con)))) (List-cons-con (String-of_list
+  s4) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con s1 (List-cons-con (Char-of_nat
+  1492) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1510) (List-cons-con
+  s3 (List-cons-con s6 (List-cons-con (Char-of_nat 1493) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  s2 (List-cons-con s3 (List-cons-con s7 (List-cons-con s2 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1500) (List-cons-con s1 (List-cons-con s3 (List-cons-con (Char-of_nat 1508) (List-cons-con s5 (List-cons-con
+  (Char-of_nat 1498) List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat
+  1491) (List-cons-con (Char-of_nat 1508) (List-cons-con s5 (List-cons-con s7 (List-cons-con s3 (List-cons-con s6
+  (List-cons-con (Char-of_nat 1503) List-nil-con))))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1513) (List-cons-con s7 (List-cons-con (Char-of_nat 1503) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con
+  s2 (List-cons-con (Char-of_nat 1493) (List-cons-con s6 (List-cons-con (Char-of_nat 1505) List-nil-con))))) List-nil-con)))))))))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paragraph13 : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-paragraph13 =
+  let s1 : Char = Char-of_nat 1488 in
+  let s2 : Char = Char-of_nat 1500 in
+  let s3 : Char = Char-of_nat 1502 in
+  let s4 : Char = Char-of_nat 1512 in
+  let s5 : Char = Char-of_nat 1513 in
+  let s6 : Char = Char-of_nat 1493 in
+  let s7 : Char = Char-of_nat 1514 in
+  let s8 : Char = Char-of_nat 1497 in
+  let s9 : Char = Char-of_nat 1506 in
+  let s10 : List {0} Char = List-cons-con s6 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con s2 (List-cons-con s1 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s1 (List-cons-con s3 (List-cons-con s4 List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1511) (List-cons-con s4 (List-cons-con s1 List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 40) (List-cons-con s5 (List-cons-con s3 (List-cons-con s6 (List-cons-con s7 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1489) (List-cons-con
+  (Char-of_nat 44) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con (Char-of_nat
+  1490) (List-cons-con (Char-of_nat 41) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con
+  (Char-of_nat 1499) (List-cons-con s8 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con
+  s5 (List-cons-con s1 (List-cons-con s2 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con
+  s8 (List-cons-con (Char-of_nat 34) (List-cons-con s6 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+  s3 (List-cons-con s6 (List-cons-con (Char-of_nat 1505) (List-cons-con s8 (List-cons-con (Char-of_nat 1507) List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con s2 List-nil-con))) (List-cons-con (String-of_list
+  (List-cons-con s9 (List-cons-con (Char-of_nat 1504) (List-cons-con s8 (List-cons-con (Char-of_nat 1503) List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s1 (List-cons-con s5 s10)))) (List-cons-con (String-of_list
+  (List-cons-con s6 (List-cons-con s8 (List-cons-con s2 (List-cons-con s3 (List-cons-con (Char-of_nat 1491) List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con s2 (List-cons-con s8 s10)))) (List-cons-con (String-of_list
+  (List-cons-con s3 (List-cons-con s7 (List-cons-con (Char-of_nat 1495) (List-cons-con s7 s10))))) List-nil-con)))))))))))))))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paragraph14 : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-paragraph14 =
+  let s1 = List {0} Char in
+  let s2 : Char = Char-of_nat 1493 in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : Char = Char-of_nat 1499 in
+  let s5 : Char = Char-of_nat 1514 in
+  let s6 : Char = Char-of_nat 1497 in
+  let s7 : Char = Char-of_nat 1513 in
+  let s8 : Char = Char-of_nat 1500 in
+  let s9 : s1 = List-cons-con s7 (List-cons-con s2 (List-cons-con s3 (List-cons-con s8 List-nil-con))) in
+  let s10 : Char = Char-of_nat 1502 in
+  let s11 : Char = Char-of_nat 1512 in
+  let s12 : s1 = List-cons-con s10 (List-cons-con s11 List-nil-con) in
+  let s13 : s1 = List-cons-con s7 (List-cons-con s2 s12) in
+  let s14 : String = String-of_list (List-cons-con s7 (List-cons-con s4 (List-cons-con s11 List-nil-con))) in
+  let s15 : Char = Char-of_nat 1492 in
+  let s16 : Char = Char-of_nat 1489 in
+  let s17 : String = String-of_list (List-cons-con s16 (List-cons-con s7 (List-cons-con s16 (List-cons-con s2 (List-cons-con
+  s11 (List-cons-con s15 List-nil-con)))))) in
+  let s18 : String = String-of_list (List-cons-con s2 (List-cons-con s10 (List-cons-con s5 (List-cons-con s15 List-nil-con)))) in
+  List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s3 (List-cons-con s4 (List-cons-con s5 (List-cons-con
+  s6 List-nil-con)))))) (List-cons-con (String-of_list s9) (List-cons-con (String-of_list (List-cons-con s10 s13))
+  (List-cons-con s14 (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con s3 List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1490) s12)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1491) (List-cons-con s3 (List-cons-con s6 (List-cons-con s4 (List-cons-con s3 List-nil-con)))))) (List-cons-con
+  (String-of_list (List-cons-con s8 (List-cons-con s10 (List-cons-con s6 (List-cons-con (Char-of_nat 1508) (List-cons-con
+  s11 (List-cons-con (Char-of_nat 1498) List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con
+  s15 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s8 s13)) (List-cons-con s14 (List-cons-con (String-of_list
+  (List-cons-con s7 (List-cons-con s4 (List-cons-con (Char-of_nat 1503) List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat 1496) (List-cons-con s2 (List-cons-con s11 List-nil-con)))))
+  (List-cons-con s17 (List-cons-con s18 (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s3 s12)))
+  (List-cons-con (String-of_list (List-cons-con s16 s9)) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con
+  (Char-of_nat 1495) (List-cons-con s6 (List-cons-con s6 (List-cons-con s16 List-nil-con)))))) (List-cons-con s17
+  (List-cons-con s18 List-nil-con)))))))))))))))))))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paragraph16 : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-paragraph16 =
+  let s1 : Char = Char-of_nat 1497 in
+  let s2 : Char = Char-of_nat 1488 in
+  let s3 : Char = Char-of_nat 1500 in
+  let s4 : Char = Char-of_nat 1502 in
+  let s5 : String = String-of_list (List-cons-con s3 (List-cons-con s4 (List-cons-con s2 (List-cons-con (Char-of_nat
+  1503) List-nil-con)))) in
+  let s6 : Char = Char-of_nat 1491 in
+  let s7 : List {0} Char = List-cons-con s1 (List-cons-con (Char-of_nat 1514) List-nil-con) in
+  let s8 : String = String-of_list (List-cons-con s3 (List-cons-con s1 (List-cons-con (Char-of_nat 1492) List-nil-con))) in
+  let s9 : String = String-of_list (List-cons-con s6 (List-cons-con s1 (List-cons-con (Char-of_nat 1493) List-nil-con))) in
+  List-cons-con (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1504) (List-cons-con
+  s1 (List-cons-con (Char-of_nat 1495) (List-cons-con s2 List-nil-con)))))) (List-cons-con s5 (List-cons-con (String-of_list
+  (List-cons-con s6 (List-cons-con s2 s7))) (List-cons-con s8 (List-cons-con s9 (List-cons-con (String-of_list (List-cons-con
+  s2 (List-cons-con s3 (List-cons-con s2 List-nil-con)))) (List-cons-con s5 (List-cons-con (String-of_list (List-cons-con
+  s6 (List-cons-con s3 s7))) (List-cons-con s8 (List-cons-con s9 (List-cons-con (String-of_list (List-cons-con s4
+  (List-cons-con s2 (List-cons-con s1 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s2 (List-cons-con
+  s1 (List-cons-con (Char-of_nat 1499) (List-cons-con s2 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+  s3 (List-cons-con s4 (List-cons-con s1 (List-cons-con s4 (List-cons-con (Char-of_nat 1512) List-nil-con))))))
+  List-nil-con))))))))))))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-paragraph17 : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-paragraph17 =
+  let s1 = List {0} Char in
+  let s2 : Char = Char-of_nat 1488 in
+  let s3 : Char = Char-of_nat 1500 in
+  let s4 : Char = Char-of_nat 1502 in
+  let s5 : Char = Char-of_nat 1512 in
+  let s6 : Char = Char-of_nat 1493 in
+  let s7 : Char = Char-of_nat 1497 in
+  let s8 : Char = Char-of_nat 1506 in
+  let s9 : s1 = List-cons-con s6 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+  let s10 : s1 = List-cons-con s8 (List-cons-con s3 (List-cons-con s7 s9)) in
+  let s11 : s1 = List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat
+  1514) s9)) in
+  List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s3 (List-cons-con s2 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s2 (List-cons-con s4 (List-cons-con s5 List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1511) (List-cons-con s5 (List-cons-con s2 List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con s6 (List-cons-con (Char-of_nat 1499) (List-cons-con s7 List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con s7 (List-cons-con (Char-of_nat 1513) (List-cons-con s2 (List-cons-con s3 List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s6 (List-cons-con s7 (List-cons-con (Char-of_nat 34) (List-cons-con s6 List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s6 (List-cons-con (Char-of_nat 1505) (List-cons-con
+  s7 (List-cons-con (Char-of_nat 1507) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con
+  s3 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con (Char-of_nat 1504) (List-cons-con
+  s7 (List-cons-con (Char-of_nat 1503) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con
+  s2 (List-cons-con (Char-of_nat 1513) s9)))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s7
+  (List-cons-con s3 (List-cons-con s4 (List-cons-con (Char-of_nat 1491) List-nil-con)))))) (List-cons-con (String-of_list
+  s10) (List-cons-con (String-of_list (List-cons-con s4 s11)) (List-cons-con (String-of_list (List-cons-con s6 s11))
+  (List-cons-con (String-of_list (List-cons-con s4 s10)) List-nil-con))))))))))))))
+
+abbrev pub Talmud-BorrowerLiabilityAndTheOwnerException-words : List {0} String
+Talmud-BorrowerLiabilityAndTheOwnerException-words =
+  let s1 = List-append {0} {α = String} ⦃cα = String-coded⦄ in
+  s1 (s1 (s1 (s1 (s1 (s1 (s1 (s1 (s1 (s1 (s1 (s1 (s1 (s1 (s1 (s1 paragraph1 paragraph2) paragraph3) paragraph4)
+  Talmud-BorrowerLiabilityAndTheOwnerException-paragraph5) Talmud-BorrowerLiabilityAndTheOwnerException-paragraph6)
+  Talmud-BorrowerLiabilityAndTheOwnerException-paragraph7) Talmud-BorrowerLiabilityAndTheOwnerException-paragraph8)
+  Talmud-BorrowerLiabilityAndTheOwnerException-paragraph9) Talmud-BorrowerLiabilityAndTheOwnerException-paragraph10)
+  paragraph11) Talmud-BorrowerLiabilityAndTheOwnerException-paragraph12) Talmud-BorrowerLiabilityAndTheOwnerException-paragraph13)
+  Talmud-BorrowerLiabilityAndTheOwnerException-paragraph14) Talmud-BorrowerLiabilityAndTheOwnerException-paragraph15)
+  Talmud-BorrowerLiabilityAndTheOwnerException-paragraph16) Talmud-BorrowerLiabilityAndTheOwnerException-paragraph17
+
+abbrev pub context94bp25 : List {0} String
+context94bp25 =
+  let s1 : Char = Char-of_nat 1497 in
+  let s2 : Char = Char-of_nat 1493 in
+  let s3 : Char = Char-of_nat 1504 in
+  let s4 : Char = Char-of_nat 1502 in
+  let s5 : List {0} Char = List-cons-con s4 (List-cons-con (Char-of_nat 1513) (List-cons-con s4 (List-cons-con (Char-of_nat
+  1506) List-nil-con))) in
+  let s6 : List {0} Char = List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat
+  1491) List-nil-con)) in
+  List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1489) (List-cons-con
+  s1 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con s2 (List-cons-con s3 (List-cons-con
+  (Char-of_nat 1514) (List-cons-con (Char-of_nat 1503) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1488) (List-cons-con s2 (List-cons-con s4 (List-cons-con (Char-of_nat 1512) List-nil-con))))) (List-cons-con
+  (String-of_list s5) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con s3 (List-cons-con
+  s1 (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1501) List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1499) s6)) (List-cons-con (String-of_list (List-cons-con s2 s5)) (List-cons-con (String-of_list
+  s6) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1508) (List-cons-con
+  s3 (List-cons-con s1 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1506) (List-cons-con
+  (Char-of_nat 1510) (List-cons-con s4 (List-cons-con s2 List-nil-con))))) List-nil-con)))))))))
+
+pub Talmud-BorrowerLiabilityAndTheOwnerException-textual_case : (e : Event) →
+    let s1 = List {0} String in
+    let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    let s4 = List {0} Char in
+    let s5 : Char = Char-of_nat 1506 in
+    let s6 : Char = Char-of_nat 1491 in
+    let s7 : Char = Char-of_nat 1513 in
+    let s8 : Char = Char-of_nat 1497 in
+    let s9 : Char = Char-of_nat 1508 in
+    let s10 : Char = Char-of_nat 1512 in
+    let s11 : Char = Char-of_nat 1493 in
+    let s12 : Char = Char-of_nat 1496 in
+    let s13 : Char = Char-of_nat 1500 in
+    let s14 : Char = Char-of_nat 1492 in
+    let s15 : Char = Char-of_nat 1499 in
+    let s16 : Char = Char-of_nat 1514 in
+    let s17 : Char = Char-of_nat 1489 in
+    let s18 : Char = Char-of_nat 1495 in
+    let s19 : Char = Char-of_nat 1502 in
+    let s20 : String = String-of_list (List-cons-con s19 (List-cons-con s14 List-nil-con)) in
+    let s21 : String = String-of_list (List-cons-con s13 (List-cons-con s8 List-nil-con)) in
+    let s22 : s4 = List-cons-con s13 (List-cons-con s14 List-nil-con) in
+    let s23 : String = String-of_list (List-cons-con (Char-of_nat 1511) (List-cons-con s12 s22)) in
+    let s24 : Char = Char-of_nat 1490 in
+    let s25 : Char = Char-of_nat 1488 in
+    let s26 : Char = Char-of_nat 1504 in
+    let s27 : s4 = List-cons-con s24 (List-cons-con s26 (List-cons-con s8 (List-cons-con s17 (List-cons-con s14
+    List-nil-con)))) in
+    let s28 : String = String-of_list (List-cons-con s11 (List-cons-con s25 (List-cons-con s17 (List-cons-con s8
+    (List-cons-con s6 (List-cons-con s14 List-nil-con)))))) in
+    let s29 : s4 = List-cons-con s7 (List-cons-con s11 (List-cons-con s25 (List-cons-con s13 List-nil-con))) in
+    let s30 : s4 = List-cons-con s26 (List-cons-con s25 List-nil-con) in
+    let s31 : Char = Char-of_nat 1503 in
+    let s32 : s4 = List-cons-con s13 (List-cons-con s31 List-nil-con) in
+    let s33 : Char = Char-of_nat 1501 in
+    let s34 : s4 = List-cons-con s19 (List-cons-con s7 (List-cons-con s19 (List-cons-con s5 List-nil-con))) in
+    let s35 : s4 = List-cons-con s25 (List-cons-con s18 (List-cons-con s6 List-nil-con)) in
+    ((◌≡◌ {0} {A = Bool} (Talmud-BorrowerLiabilityAndTheOwnerException-in_passage rabbi_yoshiah) true) ×
+    ((◌≡◌ {0} {A = s1} (s2 5 (s3 0 Talmud-BorrowerLiabilityAndTheOwnerException-words)) (List-cons-con (String-of_list
+    (List-cons-con s5 (List-cons-con s6 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con
+    s8 (List-cons-con s9 (List-cons-con s10 (List-cons-con s11 (List-cons-con s12 List-nil-con))))))) (List-cons-con
+    (String-of_list (List-cons-con s13 (List-cons-con (Char-of_nat 1498) List-nil-con))) (List-cons-con (String-of_list
+    (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con s11 (List-cons-con s17 List-nil-con))))))
+    (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con s18 (List-cons-con s6 (List-cons-con s11 List-nil-con)))))
+    List-nil-con)))))) × ((◌≡◌ {0} {A = s1} (s2 8 (s3 16 Talmud-BorrowerLiabilityAndTheOwnerException-words))
+    (List-cons-con s20 (List-cons-con s21 (List-cons-con s23 (List-cons-con (String-of_list (List-cons-con s15 (List-cons-con
+    s11 s22))) (List-cons-con s20 (List-cons-con s21 (List-cons-con s23 (List-cons-con (String-of_list (List-cons-con
+    s9 (List-cons-con s13 (List-cons-con s24 (List-cons-con s25 List-nil-con))))) List-nil-con))))))))) × ((◌≡◌ {0}
+    {A = s1} (s2 5 (s3 24 Talmud-BorrowerLiabilityAndTheOwnerException-words)) (List-cons-con (String-of_list s27)
+    (List-cons-con s28 (List-cons-con (String-of_list (List-cons-con s17 s29)) (List-cons-con (String-of_list (List-cons-con
+    s19 s30)) (List-cons-con (String-of_list s32) List-nil-con)))))) × ((◌≡◌ {0} {A = s1} (s2 3 (s3 43 Talmud-BorrowerLiabilityAndTheOwnerException-words))
+    (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s25 (List-cons-con s9 (List-cons-con s7 (List-cons-con
+    s10 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s19 (List-cons-con s8
+    (List-cons-con s12 (List-cons-con s10 (List-cons-con s18 List-nil-con))))))) (List-cons-con (String-of_list
+    (List-cons-con s11 (List-cons-con s25 (List-cons-con s16 (List-cons-con s11 (List-cons-con s8 (List-cons-con
+    s8 List-nil-con))))))) List-nil-con)))) × ((◌≡◌ {0} {A = s1} (s2 8 (s3 68 Talmud-BorrowerLiabilityAndTheOwnerException-words))
+    (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s11 (List-cons-con s19 (List-cons-con s10 List-nil-con)))))
+    (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s15 (List-cons-con s10 List-nil-con)))) (List-cons-con
+    (String-of_list (List-cons-con s7 (List-cons-con s9 (List-cons-con s12 (List-cons-con s11 (List-cons-con s10
+    List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s19 (List-cons-con s7 (List-cons-con s17 (List-cons-con
+    s11 (List-cons-con s10 (List-cons-con s14 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con
+    s11 (List-cons-con s19 (List-cons-con s16 (List-cons-con s14 List-nil-con))))) (List-cons-con (String-of_list
+    (List-cons-con s18 (List-cons-con s8 (List-cons-con s8 (List-cons-con s17 List-nil-con))))) (List-cons-con (String-of_list
+    (List-cons-con s17 s27)) (List-cons-con s28 List-nil-con))))))))) × ((◌≡◌ {0} {A = s1} (s2 4 (s3 102
+    Talmud-BorrowerLiabilityAndTheOwnerException-words)) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con
+    s15 (List-cons-con s31 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s19 (List-cons-con s7
+    (List-cons-con s13 (List-cons-con s33 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s16 (List-cons-con
+    s7 (List-cons-con s13 (List-cons-con s11 (List-cons-con s19 (List-cons-con s8 List-nil-con))))))) (List-cons-con
+    (String-of_list (List-cons-con s15 (List-cons-con s9 (List-cons-con s13 List-nil-con)))) List-nil-con))))) ×
+    ((◌≡◌ {0} {A = s1} (s2 3 (s3 111 Talmud-BorrowerLiabilityAndTheOwnerException-words)) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1511) (List-cons-con s10 s30))) (List-cons-con (String-of_list (List-cons-con s6
+    s29)) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s6 (List-cons-con s8 (List-cons-con s9
+    (List-cons-con s25 List-nil-con)))))) List-nil-con)))) × ◌≡◌ {0} {A = s1} (s2 4 (s3 117 Talmud-BorrowerLiabilityAndTheOwnerException-words))
+    (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con (Char-of_nat 1505) (List-cons-con s12 (List-cons-con
+    s8 (List-cons-con s33 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s19 (List-cons-con (Char-of_nat
+    1494) (List-cons-con s11 (List-cons-con s8 (List-cons-con s8 (List-cons-con s31 List-nil-con))))))) (List-cons-con
+    (String-of_list (List-cons-con s24 (List-cons-con (Char-of_nat 1494) s32))) (List-cons-con (String-of_list (List-cons-con
+    s14 (List-cons-con s11 (List-cons-con s25 List-nil-con)))) List-nil-con)))))))))))) × ((◌≡◌ {0} {A = s1}
+    (s2 7 (s3 3 context94bp25)) (List-cons-con (String-of_list s34) (List-cons-con (String-of_list (List-cons-con
+    s7 (List-cons-con s26 (List-cons-con s8 (List-cons-con s14 (List-cons-con s33 List-nil-con)))))) (List-cons-con
+    (String-of_list (List-cons-con s15 s35)) (List-cons-con (String-of_list (List-cons-con s11 s34)) (List-cons-con
+    (String-of_list s35) (List-cons-con (String-of_list (List-cons-con s17 (List-cons-con s9 (List-cons-con s26
+    (List-cons-con s8 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con (Char-of_nat
+    1510) (List-cons-con s19 (List-cons-con s11 List-nil-con))))) List-nil-con)))))))) × ((◌≡◌ {0} {A = Bool}
+    (borrowed e) true) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (borrowed e) (Talmud-BorrowerLiabilityAndTheOwnerException-paid
+    e) → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Event} e Event-breakage-con) (◌≡◌ {0} {A = Event}
+    e Event-death-con))))
+Talmud-BorrowerLiabilityAndTheOwnerException-textual_case e =
+  let s1 : Bool = Talmud-BorrowerLiabilityAndTheOwnerException-in_passage rabbi_yoshiah in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s6 : s3 = s4 5 (s5 0 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s7 = List {0} Char in
+  let s8 : Char = Char-of_nat 1506 in
+  let s9 : Char = Char-of_nat 1491 in
+  let s10 : Char = Char-of_nat 1513 in
+  let s11 : Char = Char-of_nat 1497 in
+  let s12 : Char = Char-of_nat 1508 in
+  let s13 : Char = Char-of_nat 1512 in
+  let s14 : Char = Char-of_nat 1493 in
+  let s15 : Char = Char-of_nat 1496 in
+  let s16 : Char = Char-of_nat 1500 in
+  let s17 : Char = Char-of_nat 1492 in
+  let s18 : Char = Char-of_nat 1499 in
+  let s19 : Char = Char-of_nat 1514 in
+  let s20 : Char = Char-of_nat 1489 in
+  let s21 : Char = Char-of_nat 1495 in
+  let s22 : s3 = List-cons-con (String-of_list (List-cons-con s8 (List-cons-con s9 List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con s10 (List-cons-con s11 (List-cons-con s12 (List-cons-con s13 (List-cons-con s14
+  (List-cons-con s15 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s16 (List-cons-con (Char-of_nat
+  1498) List-nil-con))) (List-cons-con (String-of_list (List-cons-con s17 (List-cons-con s18 (List-cons-con s19
+  (List-cons-con s14 (List-cons-con s20 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s11 (List-cons-con
+  s21 (List-cons-con s9 (List-cons-con s14 List-nil-con))))) List-nil-con)))) in
+  let s23 : Ω = Eqᵖ {0} s3 s6 s22 in
+  let s24 : s3 = s4 8 (s5 16 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s25 : Char = Char-of_nat 1502 in
+  let s26 : String = String-of_list (List-cons-con s25 (List-cons-con s17 List-nil-con)) in
+  let s27 : String = String-of_list (List-cons-con s16 (List-cons-con s11 List-nil-con)) in
+  let s28 : s7 = List-cons-con s16 (List-cons-con s17 List-nil-con) in
+  let s29 : String = String-of_list (List-cons-con (Char-of_nat 1511) (List-cons-con s15 s28)) in
+  let s30 : Char = Char-of_nat 1490 in
+  let s31 : Char = Char-of_nat 1488 in
+  let s32 : s3 = List-cons-con s26 (List-cons-con s27 (List-cons-con s29 (List-cons-con (String-of_list (List-cons-con
+  s18 (List-cons-con s14 s28))) (List-cons-con s26 (List-cons-con s27 (List-cons-con s29 (List-cons-con (String-of_list
+  (List-cons-con s12 (List-cons-con s16 (List-cons-con s30 (List-cons-con s31 List-nil-con))))) List-nil-con))))))) in
+  let s33 : Ω = Eqᵖ {0} s3 s24 s32 in
+  let s34 : s3 = s4 5 (s5 24 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s35 : Char = Char-of_nat 1504 in
+  let s36 : s7 = List-cons-con s30 (List-cons-con s35 (List-cons-con s11 (List-cons-con s20 (List-cons-con s17 List-nil-con)))) in
+  let s37 : String = String-of_list (List-cons-con s14 (List-cons-con s31 (List-cons-con s20 (List-cons-con s11
+  (List-cons-con s9 (List-cons-con s17 List-nil-con)))))) in
+  let s38 : s7 = List-cons-con s10 (List-cons-con s14 (List-cons-con s31 (List-cons-con s16 List-nil-con))) in
+  let s39 : s7 = List-cons-con s35 (List-cons-con s31 List-nil-con) in
+  let s40 : Char = Char-of_nat 1503 in
+  let s41 : s7 = List-cons-con s16 (List-cons-con s40 List-nil-con) in
+  let s42 : s3 = List-cons-con (String-of_list s36) (List-cons-con s37 (List-cons-con (String-of_list (List-cons-con
+  s20 s38)) (List-cons-con (String-of_list (List-cons-con s25 s39)) (List-cons-con (String-of_list s41) List-nil-con)))) in
+  let s43 : Ω = Eqᵖ {0} s3 s34 s42 in
+  let s44 : s3 = s4 3 (s5 43 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s45 : s3 = List-cons-con (String-of_list (List-cons-con s9 (List-cons-con s31 (List-cons-con s12 (List-cons-con
+  s10 (List-cons-con s13 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s16 (List-cons-con s25
+  (List-cons-con s11 (List-cons-con s15 (List-cons-con s13 (List-cons-con s21 List-nil-con))))))) (List-cons-con
+  (String-of_list (List-cons-con s14 (List-cons-con s31 (List-cons-con s19 (List-cons-con s14 (List-cons-con s11
+  (List-cons-con s11 List-nil-con))))))) List-nil-con)) in
+  let s46 : Ω = Eqᵖ {0} s3 s44 s45 in
+  let s47 : s3 = s4 8 (s5 68 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s48 : s3 = List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s14 (List-cons-con s25 (List-cons-con
+  s13 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s18 (List-cons-con s13
+  List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s12 (List-cons-con s15 (List-cons-con
+  s14 (List-cons-con s13 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s25 (List-cons-con s10
+  (List-cons-con s20 (List-cons-con s14 (List-cons-con s13 (List-cons-con s17 List-nil-con))))))) (List-cons-con
+  (String-of_list (List-cons-con s14 (List-cons-con s25 (List-cons-con s19 (List-cons-con s17 List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s21 (List-cons-con s11 (List-cons-con s11 (List-cons-con s20 List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s20 s36)) (List-cons-con s37 List-nil-con))))))) in
+  let s49 : Ω = Eqᵖ {0} s3 s47 s48 in
+  let s50 : s3 = s4 4 (s5 102 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s51 : Char = Char-of_nat 1501 in
+  let s52 : s3 = List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s18 (List-cons-con s40 List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con s25 (List-cons-con s10 (List-cons-con s16 (List-cons-con s51 List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s19 (List-cons-con s10 (List-cons-con s16 (List-cons-con s14 (List-cons-con
+  s25 (List-cons-con s11 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s18 (List-cons-con s12
+  (List-cons-con s16 List-nil-con)))) List-nil-con))) in
+  let s53 : Ω = Eqᵖ {0} s3 s50 s52 in
+  let s54 : s3 = s4 3 (s5 111 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s55 : s3 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1511) (List-cons-con s13 s39))) (List-cons-con
+  (String-of_list (List-cons-con s9 s38)) (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con s9 (List-cons-con
+  s11 (List-cons-con s12 (List-cons-con s31 List-nil-con)))))) List-nil-con)) in
+  let s56 : Ω = Eqᵖ {0} s3 s54 s55 in
+  let s57 : s3 = s4 4 (s5 117 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s58 : s3 = List-cons-con (String-of_list (List-cons-con s16 (List-cons-con (Char-of_nat 1505) (List-cons-con
+  s15 (List-cons-con s11 (List-cons-con s51 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s25
+  (List-cons-con (Char-of_nat 1494) (List-cons-con s14 (List-cons-con s11 (List-cons-con s11 (List-cons-con s40
+  List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s30 (List-cons-con (Char-of_nat 1494) s41)))
+  (List-cons-con (String-of_list (List-cons-con s17 (List-cons-con s14 (List-cons-con s31 List-nil-con)))) List-nil-con))) in
+  let s59 : Ω = Eqᵖ {0} s3 s57 s58 in
+  let s60 : Ω = Andᵖ s56 s59 in
+  let s61 : Ω = Andᵖ s53 s60 in
+  let s62 : Ω = Andᵖ s49 s61 in
+  let s63 : Ω = Andᵖ s46 s62 in
+  let s64 : Ω = Andᵖ s43 s63 in
+  let s65 : Ω = Andᵖ s33 s64 in
+  let s66 : Ω = Andᵖ s23 s65 in
+  let s67 : Ω = Andᵖ s2 s66 in
+  let s68 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s69 : Decidable s23 = s68 s6 s22 in
+  let s70 : Decidable s33 = s68 s24 s32 in
+  let s71 : Decidable s43 = s68 s34 s42 in
+  let s72 : Decidable s46 = s68 s44 s45 in
+  let s73 : Decidable s49 = s68 s47 s48 in
+  let s74 : Decidable s53 = s68 s50 s52 in
+  let s75 : Decidable s56 = s68 s54 s55 in
+  let s76 : Decidable s59 = s68 s57 s58 in
+  let s77 = Eq-refl {0} {α = Bool} in
+  let s78 : El s67 = of_decide-eq_true s67 (inst_decidable_and {p = s2} {q = s66} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s23} {q = s65} ⦃dp = s69⦄ ⦃dq = inst_decidable_and {p = s33}
+  {q = s64} ⦃dp = s70⦄ ⦃dq = inst_decidable_and {p = s43} {q = s63} ⦃dp = s71⦄ ⦃dq = inst_decidable_and
+  {p = s46} {q = s62} ⦃dp = s72⦄ ⦃dq = inst_decidable_and {p = s49} {q = s61} ⦃dp = s73⦄ ⦃dq = inst_decidable_and
+  {p = s53} {q = s60} ⦃dp = s74⦄ ⦃dq = inst_decidable_and {p = s56} {q = s59} ⦃dp = s75⦄ ⦃dq = s76⦄⦄⦄⦄⦄⦄⦄⦄)
+  (s77 (Bool-and (Bool-beq s1 true) (Bool-and s69.decide (Bool-and s70.decide (Bool-and s71.decide (Bool-and s72.decide
+  (Bool-and s73.decide (Bool-and s74.decide (Bool-and s75.decide s76.decide))))))))) in
+  let s79 : Coded {0} s3 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s80 = ∧ᵖ_right s2 s66 s78 in
+  let s81 = ∧ᵖ_right s23 s65 s80 in
+  let s82 = ∧ᵖ_right s33 s64 s81 in
+  let s83 = ∧ᵖ_right s43 s63 s82 in
+  let s84 = ∧ᵖ_right s46 s62 s83 in
+  let s85 = ∧ᵖ_right s49 s61 s84 in
+  let s86 = ∧ᵖ_right s53 s60 s85 in
+  let s87 : s3 = s4 7 (s5 3 context94bp25) in
+  let s88 : s7 = List-cons-con s25 (List-cons-con s10 (List-cons-con s25 (List-cons-con s8 List-nil-con))) in
+  let s89 : s7 = List-cons-con s31 (List-cons-con s21 (List-cons-con s9 List-nil-con)) in
+  let s90 : s3 = List-cons-con (String-of_list s88) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con
+  s35 (List-cons-con s11 (List-cons-con s17 (List-cons-con s51 List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con s18 s89)) (List-cons-con (String-of_list (List-cons-con s14 s88)) (List-cons-con (String-of_list
+  s89) (List-cons-con (String-of_list (List-cons-con s20 (List-cons-con s12 (List-cons-con s35 (List-cons-con s11
+  List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con (Char-of_nat 1510) (List-cons-con
+  s25 (List-cons-con s14 List-nil-con))))) List-nil-con)))))) in
+  let s91 : Ω = Eqᵖ {0} s3 s87 s90 in
+  let s92 : Decidable s91 = s68 s87 s90 in
+  let s93 : Bool = borrowed Event-breakage-con in
+  let s94 : Ω = Eqᵖ {0} Bool s93 true in
+  let s95 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s96 : Bool = Talmud-BorrowerLiabilityAndTheOwnerException-paid Event-breakage-con in
+  let s97 : Ω = s95 s93 s96 in
+  let s98 : Ω = Eqᵖ {0} Event Event-breakage-con Event-breakage-con in
+  let s99 : Ω = Eqᵖ {0} Event Event-breakage-con Event-death-con in
+  let s100 : Ω = Orᵖ s98 s99 in
+  let s101 : Ω = Iffᵖ s97 s100 in
+  let s102 : Ω = Andᵖ s94 s101 in
+  let s103 : Ω = Eqᵖ {0} Bool s93 s96 in
+  let s104 : El s102 = of_decide-eq_true s102 (inst_decidable_and {p = s94} {q = s101} ⦃dp = inst_decidable_eq_bool
+  s93 true⦄ ⦃dq = inst_decidable_iff {p = s97} {q = s100} ⦃dp = inst_decidable_not {p = s103} ⦃dp = inst_decidable_eq_bool
+  s93 s96⦄⦄ ⦃dq = inst_decidable_or {p = s98} {q = s99} ⦃dp = inst_decidable_eq_event Event-breakage-con
+  Event-breakage-con⦄ ⦃dq = inst_decidable_eq_event Event-breakage-con Event-death-con⦄⦄⦄) (λ _. true) in
+  let s105 = ◌≡◌ {0} {A = Event} Event-breakage-con Event-breakage-con in
+  let s106 = ◌≡◌ {0} {A = Event} Event-breakage-con Event-death-con in
+  let s107 = ∧ᵖ_right s94 s101 s104 in
+  let s108 : Bool = borrowed Event-death-con in
+  let s109 : Ω = Eqᵖ {0} Bool s108 true in
+  let s110 : Bool = Talmud-BorrowerLiabilityAndTheOwnerException-paid Event-death-con in
+  let s111 : Ω = s95 s108 s110 in
+  let s112 : Ω = Eqᵖ {0} Event Event-death-con Event-breakage-con in
+  let s113 : Ω = Eqᵖ {0} Event Event-death-con Event-death-con in
+  let s114 : Ω = Orᵖ s112 s113 in
+  let s115 : Ω = Iffᵖ s111 s114 in
+  let s116 : Ω = Andᵖ s109 s115 in
+  let s117 : Ω = Eqᵖ {0} Bool s108 s110 in
+  let s118 : El s116 = of_decide-eq_true s116 (inst_decidable_and {p = s109} {q = s115} ⦃dp = inst_decidable_eq_bool
+  s108 true⦄ ⦃dq = inst_decidable_iff {p = s111} {q = s114} ⦃dp = inst_decidable_not {p = s117} ⦃dp = inst_decidable_eq_bool
+  s108 s110⦄⦄ ⦃dq = inst_decidable_or {p = s112} {q = s113} ⦃dp = inst_decidable_eq_event Event-death-con
+  Event-breakage-con⦄ ⦃dq = inst_decidable_eq_event Event-death-con Event-death-con⦄⦄⦄) (λ _. true) in
+  let s119 = ◌≡◌ {0} {A = Event} Event-death-con Event-breakage-con in
+  let s120 = ◌≡◌ {0} {A = Event} Event-death-con Event-death-con in
+  let s121 = ∧ᵖ_right s109 s115 s118 in
+  let s122 : Bool = borrowed Event-theft-con in
+  let s123 : Ω = Eqᵖ {0} Bool s122 true in
+  let s124 : Bool = Talmud-BorrowerLiabilityAndTheOwnerException-paid Event-theft-con in
+  let s125 : Ω = s95 s122 s124 in
+  let s126 : Ω = Eqᵖ {0} Event Event-theft-con Event-breakage-con in
+  let s127 : Ω = Eqᵖ {0} Event Event-theft-con Event-death-con in
+  let s128 : Ω = Orᵖ s126 s127 in
+  let s129 : Ω = Iffᵖ s125 s128 in
+  let s130 : Ω = Andᵖ s123 s129 in
+  let s131 : Ω = Eqᵖ {0} Bool s122 s124 in
+  let s132 : El s130 = of_decide-eq_true s130 (inst_decidable_and {p = s123} {q = s129} ⦃dp = inst_decidable_eq_bool
+  s122 true⦄ ⦃dq = inst_decidable_iff {p = s125} {q = s128} ⦃dp = inst_decidable_not {p = s131} ⦃dp = inst_decidable_eq_bool
+  s122 s124⦄⦄ ⦃dq = inst_decidable_or {p = s126} {q = s127} ⦃dp = inst_decidable_eq_event Event-theft-con
+  Event-breakage-con⦄ ⦃dq = inst_decidable_eq_event Event-theft-con Event-death-con⦄⦄⦄) (λ _. true) in
+  let s133 = ◌≡◌ {0} {A = Event} Event-theft-con Event-breakage-con in
+  let s134 = ◌≡◌ {0} {A = Event} Event-theft-con Event-death-con in
+  let s135 = ∧ᵖ_right s123 s129 s132 in
+  let s136 : Bool = borrowed Event-loss-con in
+  let s137 : Ω = Eqᵖ {0} Bool s136 true in
+  let s138 : Bool = Talmud-BorrowerLiabilityAndTheOwnerException-paid Event-loss-con in
+  let s139 : Ω = s95 s136 s138 in
+  let s140 : Ω = Eqᵖ {0} Event Event-loss-con Event-breakage-con in
+  let s141 : Ω = Eqᵖ {0} Event Event-loss-con Event-death-con in
+  let s142 : Ω = Orᵖ s140 s141 in
+  let s143 : Ω = Iffᵖ s139 s142 in
+  let s144 : Ω = Andᵖ s137 s143 in
+  let s145 : Ω = Eqᵖ {0} Bool s136 s138 in
+  let s146 : El s144 = of_decide-eq_true s144 (inst_decidable_and {p = s137} {q = s143} ⦃dp = inst_decidable_eq_bool
+  s136 true⦄ ⦃dq = inst_decidable_iff {p = s139} {q = s142} ⦃dp = inst_decidable_not {p = s145} ⦃dp = inst_decidable_eq_bool
+  s136 s138⦄⦄ ⦃dq = inst_decidable_or {p = s140} {q = s141} ⦃dp = inst_decidable_eq_event Event-loss-con
+  Event-breakage-con⦄ ⦃dq = inst_decidable_eq_event Event-loss-con Event-death-con⦄⦄⦄) (λ _. true) in
+  let s147 = ◌≡◌ {0} {A = Event} Event-loss-con Event-breakage-con in
+  let s148 = ◌≡◌ {0} {A = Event} Event-loss-con Event-death-con in
+  let s149 = ∧ᵖ_right s137 s143 s146 in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s66 s78), (≡ᵖ_elim {0} s3 s79 s6 s22 (∧ᵖ_left
+  s23 s65 s80), (≡ᵖ_elim {0} s3 s79 s24 s32 (∧ᵖ_left s33 s64 s81), (≡ᵖ_elim {0} s3 s79 s34 s42 (∧ᵖ_left
+  s43 s63 s82), (≡ᵖ_elim {0} s3 s79 s44 s45 (∧ᵖ_left s46 s62 s83), (≡ᵖ_elim {0} s3 s79 s47 s48 (∧ᵖ_left
+  s49 s61 s84), (≡ᵖ_elim {0} s3 s79 s50 s52 (∧ᵖ_left s53 s60 s85), (≡ᵖ_elim {0} s3 s79 s54 s55 (∧ᵖ_left
+  s56 s59 s86), ≡ᵖ_elim {0} s3 s79 s57 s58 (∧ᵖ_right s56 s59 s86))))))))), (≡ᵖ_elim {0} s3 s79 s87 s90
+  (of_decide-eq_true s91 s92 (s77 s92.decide)), Event-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Event} e t →
+  (◌≡◌ {0} {A = Bool} (borrowed e) true) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (borrowed e) (Talmud-BorrowerLiabilityAndTheOwnerException-paid
+  e) → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Event} e Event-breakage-con) (◌≡◌ {0} {A = Event} e
+  Event-death-con))} e (λ h. coe 1 0 (i. (◌≡◌ {0} {A = Bool} (borrowed (h i)) true) × ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (borrowed (h i)) (Talmud-BorrowerLiabilityAndTheOwnerException-paid (h i)) → ⊥) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Event} (h i) Event-breakage-con) (◌≡◌ {0} {A = Event} (h i) Event-death-con))) (≡ᵖ_elim {0}
+  Bool Bool-coded s93 true (∧ᵖ_left s94 s101 s104), (λ x. ∨ᵖ_elim {0, 0} s98 s99 s105 s106 (≡ᵖ_elim {0}
+  Event Event-coded Event-breakage-con Event-breakage-con) (≡ᵖ_elim {0} Event Event-coded Event-breakage-con
+  Event-death-con) (↔ᵖ_mp s97 s100 s107 (¬ᵖ_intro s103 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s93 s96
+  x1)))), λ x x1. ¬ᵖ_elim s103 (↔ᵖ_mpr s97 s100 s107 (∨ᵖ_intro {0, 0} s98 s99 s105 s106 (≡ᵖ_intro {0}
+  Event Event-breakage-con Event-breakage-con) (≡ᵖ_intro {0} Event Event-breakage-con Event-death-con) x)) (≡ᵖ_intro {0}
+  Bool s93 s96 x1)))) (λ h. coe 1 0 (i. (◌≡◌ {0} {A = Bool} (borrowed (h i)) true) × ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (borrowed (h i)) (Talmud-BorrowerLiabilityAndTheOwnerException-paid (h i)) → ⊥) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Event} (h i) Event-breakage-con) (◌≡◌ {0} {A = Event} (h i) Event-death-con))) (≡ᵖ_elim {0}
+  Bool Bool-coded s108 true (∧ᵖ_left s109 s115 s118), (λ x. ∨ᵖ_elim {0, 0} s112 s113 s119 s120 (≡ᵖ_elim {0}
+  Event Event-coded Event-death-con Event-breakage-con) (≡ᵖ_elim {0} Event Event-coded Event-death-con Event-death-con)
+  (↔ᵖ_mp s111 s114 s121 (¬ᵖ_intro s117 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s108 s110 x1)))), λ x x1. ¬ᵖ_elim
+  s117 (↔ᵖ_mpr s111 s114 s121 (∨ᵖ_intro {0, 0} s112 s113 s119 s120 (≡ᵖ_intro {0} Event Event-death-con
+  Event-breakage-con) (≡ᵖ_intro {0} Event Event-death-con Event-death-con) x)) (≡ᵖ_intro {0} Bool s108 s110
+  x1)))) (λ h. coe 1 0 (i. (◌≡◌ {0} {A = Bool} (borrowed (h i)) true) × ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (borrowed (h i)) (Talmud-BorrowerLiabilityAndTheOwnerException-paid (h i)) → ⊥) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Event} (h i) Event-breakage-con) (◌≡◌ {0} {A = Event} (h i) Event-death-con))) (≡ᵖ_elim {0}
+  Bool Bool-coded s122 true (∧ᵖ_left s123 s129 s132), (λ x. ∨ᵖ_elim {0, 0} s126 s127 s133 s134 (≡ᵖ_elim {0}
+  Event Event-coded Event-theft-con Event-breakage-con) (≡ᵖ_elim {0} Event Event-coded Event-theft-con Event-death-con)
+  (↔ᵖ_mp s125 s128 s135 (¬ᵖ_intro s131 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s122 s124 x1)))), λ x x1. ¬ᵖ_elim
+  s131 (↔ᵖ_mpr s125 s128 s135 (∨ᵖ_intro {0, 0} s126 s127 s133 s134 (≡ᵖ_intro {0} Event Event-theft-con
+  Event-breakage-con) (≡ᵖ_intro {0} Event Event-theft-con Event-death-con) x)) (≡ᵖ_intro {0} Bool s122 s124
+  x1)))) (λ h. coe 1 0 (i. (◌≡◌ {0} {A = Bool} (borrowed (h i)) true) × ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (borrowed (h i)) (Talmud-BorrowerLiabilityAndTheOwnerException-paid (h i)) → ⊥) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Event} (h i) Event-breakage-con) (◌≡◌ {0} {A = Event} (h i) Event-death-con))) (≡ᵖ_elim {0}
+  Bool Bool-coded s136 true (∧ᵖ_left s137 s143 s146), (λ x. ∨ᵖ_elim {0, 0} s140 s141 s147 s148 (≡ᵖ_elim {0}
+  Event Event-coded Event-loss-con Event-breakage-con) (≡ᵖ_elim {0} Event Event-coded Event-loss-con Event-death-con)
+  (↔ᵖ_mp s139 s142 s149 (¬ᵖ_intro s145 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s136 s138 x1)))), λ x x1. ¬ᵖ_elim
+  s145 (↔ᵖ_mpr s139 s142 s149 (∨ᵖ_intro {0, 0} s140 s141 s147 s148 (≡ᵖ_intro {0} Event Event-loss-con
+  Event-breakage-con) (≡ᵖ_intro {0} Event Event-loss-con Event-death-con) x)) (≡ᵖ_intro {0} Bool s136 s138
+  x1)))) (λ _. e)))
+
+pub Talmud-BorrowerLiabilityAndTheOwnerException-consequence : (o cap' : Bool) (e : Event) →
+    let s1 = List {0} String in
+    let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    let s4 = List {0} Char in
+    let s5 : Char = Char-of_nat 1488 in
+    let s6 : Char = Char-of_nat 1513 in
+    let s7 : Char = Char-of_nat 1499 in
+    let s8 : Char = Char-of_nat 1495 in
+    let s9 : Char = Char-of_nat 1503 in
+    let s10 : Char = Char-of_nat 1500 in
+    let s11 : Char = Char-of_nat 1497 in
+    let s12 : Char = Char-of_nat 1493 in
+    let s13 : Char = Char-of_nat 1489 in
+    let s14 : Char = Char-of_nat 1512 in
+    let s15 : s4 = List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat 1496) (List-cons-con s12 (List-cons-con
+    s14 List-nil-con))) in
+    let s16 : Char = Char-of_nat 1502 in
+    let s17 : Char = Char-of_nat 1504 in
+    let s18 : s4 = List-cons-con s10 (List-cons-con s9 List-nil-con) in
+    let s19 : String = String-of_list (List-cons-con s6 (List-cons-con s7 (List-cons-con s9 List-nil-con))) in
+    let s20 : s1 = List-cons-con s19 (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s12 (List-cons-con
+    s17 (List-cons-con (Char-of_nat 1505) List-nil-con))))) List-nil-con) in
+    let s21 : Char = Char-of_nat 1492 in
+    let s22 : String = String-of_list (List-cons-con s13 (List-cons-con s13 (List-cons-con (Char-of_nat 1506) (List-cons-con
+    s10 (List-cons-con s11 (List-cons-con (Char-of_nat 1501) List-nil-con)))))) in
+    let s23 : String = String-of_list s15 in
+    let s24 : s4 = List-cons-con s5 (List-cons-con s9 List-nil-con) in
+    let s25 : Char = Char-of_nat 1491 in
+    let s26 : String = String-of_list (List-cons-con s12 (List-cons-con s11 (List-cons-con s10 (List-cons-con s16
+    (List-cons-con s25 List-nil-con))))) in
+    let s27 : s4 = List-cons-con s12 (List-cons-con s9 List-nil-con) in
+    let s28 : s4 = List-cons-con (Char-of_nat 1506) (List-cons-con s10 (List-cons-con s11 s27)) in
+    let s29 : String = String-of_list s28 in
+    let s30 : Char = Char-of_nat 1514 in
+    let s31 : s4 = List-cons-con s30 (List-cons-con s8 (List-cons-con s30 s27)) in
+    let s32 : String = String-of_list (List-cons-con s16 s31) in
+    let s33 : String = String-of_list (List-cons-con s25 (List-cons-con s11 (List-cons-con s12 List-nil-con))) in
+    ((◌≡◌ {0} {A = s1} (s2 5 (s3 121 Talmud-BorrowerLiabilityAndTheOwnerException-words)) (List-cons-con (String-of_list
+    (List-cons-con s5 (List-cons-con s6 (List-cons-con s7 (List-cons-con s8 (List-cons-con s9 List-nil-con))))))
+    (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s8 (List-cons-con s11 (List-cons-con s12 (List-cons-con
+    s13 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s10 s15)) (List-cons-con (String-of_list
+    (List-cons-con s16 (List-cons-con s17 (List-cons-con s5 List-nil-con)))) (List-cons-con (String-of_list s18)
+    List-nil-con)))))) × ((◌≡◌ {0} {A = s1} (s2 2 (s3 134 Talmud-BorrowerLiabilityAndTheOwnerException-words))
+    s20) × ((◌≡◌ {0} {A = s1} (s2 8 (s3 150 Talmud-BorrowerLiabilityAndTheOwnerException-words)) (List-cons-con
+    (String-of_list (List-cons-con s16 (List-cons-con s21 List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+    s10 (List-cons-con s21 s18))) (List-cons-con s22 (List-cons-con s23 (List-cons-con (String-of_list (List-cons-con
+    s5 (List-cons-con (Char-of_nat 1507) List-nil-con))) (List-cons-con (String-of_list (List-cons-con s7 s24))
+    (List-cons-con s22 (List-cons-con s23 List-nil-con))))))))) × ((◌≡◌ {0} {A = s1} (s2 3 (s3 165 Talmud-BorrowerLiabilityAndTheOwnerException-words))
+    (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s25 (List-cons-con (Char-of_nat 1508) (List-cons-con
+    s14 (List-cons-con s7 (List-cons-con s11 (List-cons-con s17 (List-cons-con s9 List-nil-con))))))))) s20)) ×
+    ((◌≡◌ {0} {A = s1} (s2 3 (s3 181 Talmud-BorrowerLiabilityAndTheOwnerException-words)) (List-cons-con s26
+    (List-cons-con s29 (List-cons-con s32 List-nil-con)))) × ((◌≡◌ {0} {A = s1} (s2 4 (s3 195 Talmud-BorrowerLiabilityAndTheOwnerException-words))
+    (List-cons-con s19 (List-cons-con s23 (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s6 (List-cons-con
+    s13 (List-cons-con s12 (List-cons-con s14 (List-cons-con s21 List-nil-con))))))) (List-cons-con (String-of_list
+    (List-cons-con s12 (List-cons-con s16 (List-cons-con s30 (List-cons-con s21 List-nil-con))))) List-nil-con))))) ×
+    ((◌≡◌ {0} {A = s1} (s2 6 (s3 213 Talmud-BorrowerLiabilityAndTheOwnerException-words)) (List-cons-con s33
+    (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s13 (List-cons-con s5 List-nil-con)))) (List-cons-con
+    (String-of_list (List-cons-con s16 (List-cons-con s9 List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+    s21 (List-cons-con s25 (List-cons-con s11 (List-cons-con s9 List-nil-con))))) (List-cons-con (String-of_list
+    (List-cons-con s10 (List-cons-con s21 (List-cons-con s11 (List-cons-con s12 (List-cons-con s30 List-nil-con))))))
+    (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s17 (List-cons-con s25 s27)))) List-nil-con))))))) ×
+    ((◌≡◌ {0} {A = s1} (s2 4 (s3 239 Talmud-BorrowerLiabilityAndTheOwnerException-words)) (List-cons-con (String-of_list
+    (List-cons-con s10 (List-cons-con s16 s24))) (List-cons-con (String-of_list (List-cons-con s25 (List-cons-con
+    s10 (List-cons-con s11 (List-cons-con s30 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s10
+    (List-cons-con s11 (List-cons-con s21 List-nil-con)))) (List-cons-con s33 List-nil-con))))) × ◌≡◌ {0}
+    {A = s1} (s2 5 (s3 256 Talmud-BorrowerLiabilityAndTheOwnerException-words)) (List-cons-con s26 (List-cons-con
+    s29 (List-cons-con s32 (List-cons-con (String-of_list (List-cons-con s12 s31)) (List-cons-con (String-of_list
+    (List-cons-con s16 s28)) List-nil-con))))))))))))) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge o true
+    cap' e) (charge o false cap' e) → ⊥) ((◌≡◌ {0} {A = Bool} o true) × ((◌≡◌ {0} {A = Bool} cap'
+    false) × ◌≡◌ {0} {A = Bool} (Talmud-BorrowerLiabilityAndTheOwnerException-paid e) true))
+Talmud-BorrowerLiabilityAndTheOwnerException-consequence o cap' e =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 : s1 = s3 5 (s4 121 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s6 = List {0} Char in
+  let s7 : Char = Char-of_nat 1488 in
+  let s8 : Char = Char-of_nat 1513 in
+  let s9 : Char = Char-of_nat 1499 in
+  let s10 : Char = Char-of_nat 1495 in
+  let s11 : Char = Char-of_nat 1503 in
+  let s12 : Char = Char-of_nat 1500 in
+  let s13 : Char = Char-of_nat 1497 in
+  let s14 : Char = Char-of_nat 1493 in
+  let s15 : Char = Char-of_nat 1489 in
+  let s16 : Char = Char-of_nat 1512 in
+  let s17 : s6 = List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat 1496) (List-cons-con s14 (List-cons-con
+  s16 List-nil-con))) in
+  let s18 : Char = Char-of_nat 1502 in
+  let s19 : Char = Char-of_nat 1504 in
+  let s20 : s6 = List-cons-con s12 (List-cons-con s11 List-nil-con) in
+  let s21 : s1 = List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s8 (List-cons-con s9 (List-cons-con
+  s10 (List-cons-con s11 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s12 (List-cons-con s10
+  (List-cons-con s13 (List-cons-con s14 (List-cons-con s15 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  s12 s17)) (List-cons-con (String-of_list (List-cons-con s18 (List-cons-con s19 (List-cons-con s7 List-nil-con))))
+  (List-cons-con (String-of_list s20) List-nil-con)))) in
+  let s22 : Ω = Eqᵖ {0} s1 s5 s21 in
+  let s23 : s1 = s3 2 (s4 134 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s24 : String = String-of_list (List-cons-con s8 (List-cons-con s9 (List-cons-con s11 List-nil-con))) in
+  let s25 : s1 = List-cons-con s24 (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s14 (List-cons-con
+  s19 (List-cons-con (Char-of_nat 1505) List-nil-con))))) List-nil-con) in
+  let s26 : Ω = Eqᵖ {0} s1 s23 s25 in
+  let s27 : s1 = s3 8 (s4 150 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s28 : Char = Char-of_nat 1492 in
+  let s29 : String = String-of_list (List-cons-con s15 (List-cons-con s15 (List-cons-con (Char-of_nat 1506) (List-cons-con
+  s12 (List-cons-con s13 (List-cons-con (Char-of_nat 1501) List-nil-con)))))) in
+  let s30 : String = String-of_list s17 in
+  let s31 : s6 = List-cons-con s7 (List-cons-con s11 List-nil-con) in
+  let s32 : s1 = List-cons-con (String-of_list (List-cons-con s18 (List-cons-con s28 List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con s12 (List-cons-con s28 s20))) (List-cons-con s29 (List-cons-con s30 (List-cons-con
+  (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1507) List-nil-con))) (List-cons-con (String-of_list
+  (List-cons-con s9 s31)) (List-cons-con s29 (List-cons-con s30 List-nil-con))))))) in
+  let s33 : Ω = Eqᵖ {0} s1 s27 s32 in
+  let s34 : s1 = s3 3 (s4 165 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s35 : Char = Char-of_nat 1491 in
+  let s36 : s1 = List-cons-con (String-of_list (List-cons-con s9 (List-cons-con s35 (List-cons-con (Char-of_nat
+  1508) (List-cons-con s16 (List-cons-con s9 (List-cons-con s13 (List-cons-con s19 (List-cons-con s11 List-nil-con)))))))))
+  s25 in
+  let s37 : Ω = Eqᵖ {0} s1 s34 s36 in
+  let s38 : s1 = s3 3 (s4 181 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s39 : String = String-of_list (List-cons-con s14 (List-cons-con s13 (List-cons-con s12 (List-cons-con s18
+  (List-cons-con s35 List-nil-con))))) in
+  let s40 : s6 = List-cons-con s14 (List-cons-con s11 List-nil-con) in
+  let s41 : s6 = List-cons-con (Char-of_nat 1506) (List-cons-con s12 (List-cons-con s13 s40)) in
+  let s42 : String = String-of_list s41 in
+  let s43 : Char = Char-of_nat 1514 in
+  let s44 : s6 = List-cons-con s43 (List-cons-con s10 (List-cons-con s43 s40)) in
+  let s45 : String = String-of_list (List-cons-con s18 s44) in
+  let s46 : s1 = List-cons-con s39 (List-cons-con s42 (List-cons-con s45 List-nil-con)) in
+  let s47 : Ω = Eqᵖ {0} s1 s38 s46 in
+  let s48 : s1 = s3 4 (s4 195 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s49 : s1 = List-cons-con s24 (List-cons-con s30 (List-cons-con (String-of_list (List-cons-con s15 (List-cons-con
+  s8 (List-cons-con s15 (List-cons-con s14 (List-cons-con s16 (List-cons-con s28 List-nil-con))))))) (List-cons-con
+  (String-of_list (List-cons-con s14 (List-cons-con s18 (List-cons-con s43 (List-cons-con s28 List-nil-con)))))
+  List-nil-con))) in
+  let s50 : Ω = Eqᵖ {0} s1 s48 s49 in
+  let s51 : s1 = s3 6 (s4 213 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s52 : String = String-of_list (List-cons-con s35 (List-cons-con s13 (List-cons-con s14 List-nil-con))) in
+  let s53 : s1 = List-cons-con s52 (List-cons-con (String-of_list (List-cons-con s12 (List-cons-con s15 (List-cons-con
+  s7 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s18 (List-cons-con s11 List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con s28 (List-cons-con s35 (List-cons-con s13 (List-cons-con s11 List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s12 (List-cons-con s28 (List-cons-con s13 (List-cons-con s14 (List-cons-con
+  s43 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con s19 (List-cons-con s35
+  s40)))) List-nil-con))))) in
+  let s54 : Ω = Eqᵖ {0} s1 s51 s53 in
+  let s55 : s1 = s3 4 (s4 239 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s56 : s1 = List-cons-con (String-of_list (List-cons-con s12 (List-cons-con s18 s31))) (List-cons-con (String-of_list
+  (List-cons-con s35 (List-cons-con s12 (List-cons-con s13 (List-cons-con s43 List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con s12 (List-cons-con s13 (List-cons-con s28 List-nil-con)))) (List-cons-con s52 List-nil-con))) in
+  let s57 : Ω = Eqᵖ {0} s1 s55 s56 in
+  let s58 : s1 = s3 5 (s4 256 Talmud-BorrowerLiabilityAndTheOwnerException-words) in
+  let s59 : s1 = List-cons-con s39 (List-cons-con s42 (List-cons-con s45 (List-cons-con (String-of_list (List-cons-con
+  s14 s44)) (List-cons-con (String-of_list (List-cons-con s18 s41)) List-nil-con)))) in
+  let s60 : Ω = Eqᵖ {0} s1 s58 s59 in
+  let s61 : Ω = Andᵖ s57 s60 in
+  let s62 : Ω = Andᵖ s54 s61 in
+  let s63 : Ω = Andᵖ s50 s62 in
+  let s64 : Ω = Andᵖ s47 s63 in
+  let s65 : Ω = Andᵖ s37 s64 in
+  let s66 : Ω = Andᵖ s33 s65 in
+  let s67 : Ω = Andᵖ s26 s66 in
+  let s68 : Ω = Andᵖ s22 s67 in
+  let s69 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s70 : Decidable s22 = s69 s5 s21 in
+  let s71 : Decidable s26 = s69 s23 s25 in
+  let s72 : Decidable s33 = s69 s27 s32 in
+  let s73 : Decidable s37 = s69 s34 s36 in
+  let s74 : Decidable s47 = s69 s38 s46 in
+  let s75 : Decidable s50 = s69 s48 s49 in
+  let s76 : Decidable s54 = s69 s51 s53 in
+  let s77 : Decidable s57 = s69 s55 s56 in
+  let s78 : Decidable s60 = s69 s58 s59 in
+  let s79 : El s68 = of_decide-eq_true s68 (inst_decidable_and {p = s22} {q = s67} ⦃dp = s70⦄ ⦃dq = inst_decidable_and
+  {p = s26} {q = s66} ⦃dp = s71⦄ ⦃dq = inst_decidable_and {p = s33} {q = s65} ⦃dp = s72⦄ ⦃dq = inst_decidable_and
+  {p = s37} {q = s64} ⦃dp = s73⦄ ⦃dq = inst_decidable_and {p = s47} {q = s63} ⦃dp = s74⦄ ⦃dq = inst_decidable_and
+  {p = s50} {q = s62} ⦃dp = s75⦄ ⦃dq = inst_decidable_and {p = s54} {q = s61} ⦃dp = s76⦄ ⦃dq = inst_decidable_and
+  {p = s57} {q = s60} ⦃dp = s77⦄ ⦃dq = s78⦄⦄⦄⦄⦄⦄⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and s70.decide
+  (Bool-and s71.decide (Bool-and s72.decide (Bool-and s73.decide (Bool-and s74.decide (Bool-and s75.decide (Bool-and
+  s76.decide (Bool-and s77.decide s78.decide))))))))) in
+  let s80 = ∧ᵖ_right s22 s67 s79 in
+  let s81 = ∧ᵖ_right s26 s66 s80 in
+  let s82 = ∧ᵖ_right s33 s65 s81 in
+  let s83 = ∧ᵖ_right s37 s64 s82 in
+  let s84 = ∧ᵖ_right s47 s63 s83 in
+  let s85 = ∧ᵖ_right s50 s62 s84 in
+  let s86 = ∧ᵖ_right s54 s61 s85 in
+  let s87 = ◌≡◌ {0} {A = Bool} o true in
+  let s88 = ◌≡◌ {0} {A = Bool} cap' false in
+  let s89 : Bool = Talmud-BorrowerLiabilityAndTheOwnerException-paid Event-breakage-con in
+  let s90 = ◌≡◌ {0} {A = Bool} s89 true in
+  let s91 = s88 × s90 in
+  let s92 = ◌≡◌ {0} {A = Bool} false true in
+  let s93 : Ω = Eqᵖ {0} Bool false true in
+  let s94 : Ω = Eqᵖ {0} Bool false false in
+  let s95 : Ω = Eqᵖ {0} Bool s89 true in
+  let s96 : Ω = Andᵖ s94 s95 in
+  let s97 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s98 : Bool = charge false true false Event-breakage-con in
+  let s99 : Bool = charge false false false Event-breakage-con in
+  let s100 : Ω = s97 s98 s99 in
+  let s101 : Ω = Andᵖ s93 s96 in
+  let s102 : Ω = Iffᵖ s100 s101 in
+  let s103 : Ω = Eqᵖ {0} Bool s98 s99 in
+  let s104 : Decidable s93 = inst_decidable_eq_bool false true in
+  let s105 : Decidable s94 = inst_decidable_eq_bool false false in
+  let s106 : Decidable s95 = inst_decidable_eq_bool s89 true in
+  let s107 : Decidable s96 = inst_decidable_and {p = s94} {q = s95} ⦃dp = s105⦄ ⦃dq = s106⦄ in
+  let s108 : El s102 = of_decide-eq_true s102 (inst_decidable_iff {p = s100} {q = s101} ⦃dp = inst_decidable_not
+  {p = s103} ⦃dp = inst_decidable_eq_bool s98 s99⦄⦄ ⦃dq = inst_decidable_and {p = s93} {q = s96} ⦃dp = s104⦄
+  ⦃dq = s107⦄⦄) (λ _. true) in
+  let s109 : Ω = Eqᵖ {0} Bool true false in
+  let s110 : Ω = Andᵖ s109 s95 in
+  let s111 : Bool = charge false true true Event-breakage-con in
+  let s112 : Bool = charge false false true Event-breakage-con in
+  let s113 : Ω = s97 s111 s112 in
+  let s114 : Ω = Andᵖ s93 s110 in
+  let s115 : Ω = Iffᵖ s113 s114 in
+  let s116 : Ω = Eqᵖ {0} Bool s111 s112 in
+  let s117 : Decidable s109 = inst_decidable_eq_bool true false in
+  let s118 : Decidable s110 = inst_decidable_and {p = s109} {q = s95} ⦃dp = s117⦄ ⦃dq = s106⦄ in
+  let s119 : El s115 = of_decide-eq_true s115 (inst_decidable_iff {p = s113} {q = s114} ⦃dp = inst_decidable_not
+  {p = s116} ⦃dp = inst_decidable_eq_bool s111 s112⦄⦄ ⦃dq = inst_decidable_and {p = s93} {q = s110} ⦃dp = s104⦄
+  ⦃dq = s118⦄⦄) (λ _. true) in
+  let s120 = ◌≡◌ {0} {A = Bool} true true in
+  let s121 : Ω = Eqᵖ {0} Bool true true in
+  let s122 : Bool = charge true true false Event-breakage-con in
+  let s123 : Bool = charge true false false Event-breakage-con in
+  let s124 : Ω = s97 s122 s123 in
+  let s125 : Ω = Andᵖ s121 s96 in
+  let s126 : Ω = Iffᵖ s124 s125 in
+  let s127 : Ω = Eqᵖ {0} Bool s122 s123 in
+  let s128 : Decidable s121 = inst_decidable_eq_bool true true in
+  let s129 : El s126 = of_decide-eq_true s126 (inst_decidable_iff {p = s124} {q = s125} ⦃dp = inst_decidable_not
+  {p = s127} ⦃dp = inst_decidable_eq_bool s122 s123⦄⦄ ⦃dq = inst_decidable_and {p = s121} {q = s96} ⦃dp = s128⦄
+  ⦃dq = s107⦄⦄) (λ _. true) in
+  let s130 : Bool = charge true true true Event-breakage-con in
+  let s131 : Bool = charge true false true Event-breakage-con in
+  let s132 : Ω = s97 s130 s131 in
+  let s133 : Ω = Andᵖ s121 s110 in
+  let s134 : Ω = Iffᵖ s132 s133 in
+  let s135 : Ω = Eqᵖ {0} Bool s130 s131 in
+  let s136 : El s134 = of_decide-eq_true s134 (inst_decidable_iff {p = s132} {q = s133} ⦃dp = inst_decidable_not
+  {p = s135} ⦃dp = inst_decidable_eq_bool s130 s131⦄⦄ ⦃dq = inst_decidable_and {p = s121} {q = s110} ⦃dp = s128⦄
+  ⦃dq = s118⦄⦄) (λ _. true) in
+  let s137 : Bool = Talmud-BorrowerLiabilityAndTheOwnerException-paid Event-death-con in
+  let s138 = ◌≡◌ {0} {A = Bool} s137 true in
+  let s139 = s88 × s138 in
+  let s140 : Ω = Eqᵖ {0} Bool s137 true in
+  let s141 : Ω = Andᵖ s94 s140 in
+  let s142 : Bool = charge false true false Event-death-con in
+  let s143 : Bool = charge false false false Event-death-con in
+  let s144 : Ω = s97 s142 s143 in
+  let s145 : Ω = Andᵖ s93 s141 in
+  let s146 : Ω = Iffᵖ s144 s145 in
+  let s147 : Ω = Eqᵖ {0} Bool s142 s143 in
+  let s148 : Decidable s140 = inst_decidable_eq_bool s137 true in
+  let s149 : Decidable s141 = inst_decidable_and {p = s94} {q = s140} ⦃dp = s105⦄ ⦃dq = s148⦄ in
+  let s150 : El s146 = of_decide-eq_true s146 (inst_decidable_iff {p = s144} {q = s145} ⦃dp = inst_decidable_not
+  {p = s147} ⦃dp = inst_decidable_eq_bool s142 s143⦄⦄ ⦃dq = inst_decidable_and {p = s93} {q = s141} ⦃dp = s104⦄
+  ⦃dq = s149⦄⦄) (λ _. true) in
+  let s151 : Ω = Andᵖ s109 s140 in
+  let s152 : Bool = charge false true true Event-death-con in
+  let s153 : Bool = charge false false true Event-death-con in
+  let s154 : Ω = s97 s152 s153 in
+  let s155 : Ω = Andᵖ s93 s151 in
+  let s156 : Ω = Iffᵖ s154 s155 in
+  let s157 : Ω = Eqᵖ {0} Bool s152 s153 in
+  let s158 : Decidable s151 = inst_decidable_and {p = s109} {q = s140} ⦃dp = s117⦄ ⦃dq = s148⦄ in
+  let s159 : El s156 = of_decide-eq_true s156 (inst_decidable_iff {p = s154} {q = s155} ⦃dp = inst_decidable_not
+  {p = s157} ⦃dp = inst_decidable_eq_bool s152 s153⦄⦄ ⦃dq = inst_decidable_and {p = s93} {q = s151} ⦃dp = s104⦄
+  ⦃dq = s158⦄⦄) (λ _. true) in
+  let s160 : Bool = charge true true false Event-death-con in
+  let s161 : Bool = charge true false false Event-death-con in
+  let s162 : Ω = s97 s160 s161 in
+  let s163 : Ω = Andᵖ s121 s141 in
+  let s164 : Ω = Iffᵖ s162 s163 in
+  let s165 : Ω = Eqᵖ {0} Bool s160 s161 in
+  let s166 : El s164 = of_decide-eq_true s164 (inst_decidable_iff {p = s162} {q = s163} ⦃dp = inst_decidable_not
+  {p = s165} ⦃dp = inst_decidable_eq_bool s160 s161⦄⦄ ⦃dq = inst_decidable_and {p = s121} {q = s141} ⦃dp = s128⦄
+  ⦃dq = s149⦄⦄) (λ _. true) in
+  let s167 : Bool = charge true true true Event-death-con in
+  let s168 : Bool = charge true false true Event-death-con in
+  let s169 : Ω = s97 s167 s168 in
+  let s170 : Ω = Andᵖ s121 s151 in
+  let s171 : Ω = Iffᵖ s169 s170 in
+  let s172 : Ω = Eqᵖ {0} Bool s167 s168 in
+  let s173 : El s171 = of_decide-eq_true s171 (inst_decidable_iff {p = s169} {q = s170} ⦃dp = inst_decidable_not
+  {p = s172} ⦃dp = inst_decidable_eq_bool s167 s168⦄⦄ ⦃dq = inst_decidable_and {p = s121} {q = s151} ⦃dp = s128⦄
+  ⦃dq = s158⦄⦄) (λ _. true) in
+  let s174 : Bool = Talmud-BorrowerLiabilityAndTheOwnerException-paid Event-theft-con in
+  let s175 = ◌≡◌ {0} {A = Bool} s174 true in
+  let s176 = s88 × s175 in
+  let s177 : Ω = Eqᵖ {0} Bool s174 true in
+  let s178 : Ω = Andᵖ s94 s177 in
+  let s179 : Bool = charge false true false Event-theft-con in
+  let s180 : Bool = charge false false false Event-theft-con in
+  let s181 : Ω = s97 s179 s180 in
+  let s182 : Ω = Andᵖ s93 s178 in
+  let s183 : Ω = Iffᵖ s181 s182 in
+  let s184 : Ω = Eqᵖ {0} Bool s179 s180 in
+  let s185 : Decidable s177 = inst_decidable_eq_bool s174 true in
+  let s186 : Decidable s178 = inst_decidable_and {p = s94} {q = s177} ⦃dp = s105⦄ ⦃dq = s185⦄ in
+  let s187 : El s183 = of_decide-eq_true s183 (inst_decidable_iff {p = s181} {q = s182} ⦃dp = inst_decidable_not
+  {p = s184} ⦃dp = inst_decidable_eq_bool s179 s180⦄⦄ ⦃dq = inst_decidable_and {p = s93} {q = s178} ⦃dp = s104⦄
+  ⦃dq = s186⦄⦄) (λ _. true) in
+  let s188 : Ω = Andᵖ s109 s177 in
+  let s189 : Bool = charge false true true Event-theft-con in
+  let s190 : Bool = charge false false true Event-theft-con in
+  let s191 : Ω = s97 s189 s190 in
+  let s192 : Ω = Andᵖ s93 s188 in
+  let s193 : Ω = Iffᵖ s191 s192 in
+  let s194 : Ω = Eqᵖ {0} Bool s189 s190 in
+  let s195 : Decidable s188 = inst_decidable_and {p = s109} {q = s177} ⦃dp = s117⦄ ⦃dq = s185⦄ in
+  let s196 : El s193 = of_decide-eq_true s193 (inst_decidable_iff {p = s191} {q = s192} ⦃dp = inst_decidable_not
+  {p = s194} ⦃dp = inst_decidable_eq_bool s189 s190⦄⦄ ⦃dq = inst_decidable_and {p = s93} {q = s188} ⦃dp = s104⦄
+  ⦃dq = s195⦄⦄) (λ _. true) in
+  let s197 : Bool = charge true true false Event-theft-con in
+  let s198 : Bool = charge true false false Event-theft-con in
+  let s199 : Ω = s97 s197 s198 in
+  let s200 : Ω = Andᵖ s121 s178 in
+  let s201 : Ω = Iffᵖ s199 s200 in
+  let s202 : Ω = Eqᵖ {0} Bool s197 s198 in
+  let s203 : El s201 = of_decide-eq_true s201 (inst_decidable_iff {p = s199} {q = s200} ⦃dp = inst_decidable_not
+  {p = s202} ⦃dp = inst_decidable_eq_bool s197 s198⦄⦄ ⦃dq = inst_decidable_and {p = s121} {q = s178} ⦃dp = s128⦄
+  ⦃dq = s186⦄⦄) (λ _. true) in
+  let s204 : Bool = charge true true true Event-theft-con in
+  let s205 : Bool = charge true false true Event-theft-con in
+  let s206 : Ω = s97 s204 s205 in
+  let s207 : Ω = Andᵖ s121 s188 in
+  let s208 : Ω = Iffᵖ s206 s207 in
+  let s209 : Ω = Eqᵖ {0} Bool s204 s205 in
+  let s210 : El s208 = of_decide-eq_true s208 (inst_decidable_iff {p = s206} {q = s207} ⦃dp = inst_decidable_not
+  {p = s209} ⦃dp = inst_decidable_eq_bool s204 s205⦄⦄ ⦃dq = inst_decidable_and {p = s121} {q = s188} ⦃dp = s128⦄
+  ⦃dq = s195⦄⦄) (λ _. true) in
+  let s211 : Bool = Talmud-BorrowerLiabilityAndTheOwnerException-paid Event-loss-con in
+  let s212 = ◌≡◌ {0} {A = Bool} s211 true in
+  let s213 = s88 × s212 in
+  let s214 : Ω = Eqᵖ {0} Bool s211 true in
+  let s215 : Ω = Andᵖ s94 s214 in
+  let s216 : Bool = charge false true false Event-loss-con in
+  let s217 : Bool = charge false false false Event-loss-con in
+  let s218 : Ω = s97 s216 s217 in
+  let s219 : Ω = Andᵖ s93 s215 in
+  let s220 : Ω = Iffᵖ s218 s219 in
+  let s221 : Ω = Eqᵖ {0} Bool s216 s217 in
+  let s222 : Decidable s214 = inst_decidable_eq_bool s211 true in
+  let s223 : Decidable s215 = inst_decidable_and {p = s94} {q = s214} ⦃dp = s105⦄ ⦃dq = s222⦄ in
+  let s224 : El s220 = of_decide-eq_true s220 (inst_decidable_iff {p = s218} {q = s219} ⦃dp = inst_decidable_not
+  {p = s221} ⦃dp = inst_decidable_eq_bool s216 s217⦄⦄ ⦃dq = inst_decidable_and {p = s93} {q = s215} ⦃dp = s104⦄
+  ⦃dq = s223⦄⦄) (λ _. true) in
+  let s225 : Ω = Andᵖ s109 s214 in
+  let s226 : Bool = charge false true true Event-loss-con in
+  let s227 : Bool = charge false false true Event-loss-con in
+  let s228 : Ω = s97 s226 s227 in
+  let s229 : Ω = Andᵖ s93 s225 in
+  let s230 : Ω = Iffᵖ s228 s229 in
+  let s231 : Ω = Eqᵖ {0} Bool s226 s227 in
+  let s232 : Decidable s225 = inst_decidable_and {p = s109} {q = s214} ⦃dp = s117⦄ ⦃dq = s222⦄ in
+  let s233 : El s230 = of_decide-eq_true s230 (inst_decidable_iff {p = s228} {q = s229} ⦃dp = inst_decidable_not
+  {p = s231} ⦃dp = inst_decidable_eq_bool s226 s227⦄⦄ ⦃dq = inst_decidable_and {p = s93} {q = s225} ⦃dp = s104⦄
+  ⦃dq = s232⦄⦄) (λ _. true) in
+  let s234 : Bool = charge true true false Event-loss-con in
+  let s235 : Bool = charge true false false Event-loss-con in
+  let s236 : Ω = s97 s234 s235 in
+  let s237 : Ω = Andᵖ s121 s215 in
+  let s238 : Ω = Iffᵖ s236 s237 in
+  let s239 : Ω = Eqᵖ {0} Bool s234 s235 in
+  let s240 : El s238 = of_decide-eq_true s238 (inst_decidable_iff {p = s236} {q = s237} ⦃dp = inst_decidable_not
+  {p = s239} ⦃dp = inst_decidable_eq_bool s234 s235⦄⦄ ⦃dq = inst_decidable_and {p = s121} {q = s215} ⦃dp = s128⦄
+  ⦃dq = s223⦄⦄) (λ _. true) in
+  let s241 : Bool = charge true true true Event-loss-con in
+  let s242 : Bool = charge true false true Event-loss-con in
+  let s243 : Ω = s97 s241 s242 in
+  let s244 : Ω = Andᵖ s121 s225 in
+  let s245 : Ω = Iffᵖ s243 s244 in
+  let s246 : Ω = Eqᵖ {0} Bool s241 s242 in
+  let s247 : El s245 = of_decide-eq_true s245 (inst_decidable_iff {p = s243} {q = s244} ⦃dp = inst_decidable_not
+  {p = s246} ⦃dp = inst_decidable_eq_bool s241 s242⦄⦄ ⦃dq = inst_decidable_and {p = s121} {q = s225} ⦃dp = s128⦄
+  ⦃dq = s232⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s5 s21 (∧ᵖ_left s22 s67 s79), (≡ᵖ_elim {0} s1 s2 s23 s25 (∧ᵖ_left s26 s66
+  s80), (≡ᵖ_elim {0} s1 s2 s27 s32 (∧ᵖ_left s33 s65 s81), (≡ᵖ_elim {0} s1 s2 s34 s36 (∧ᵖ_left s37
+  s64 s82), (≡ᵖ_elim {0} s1 s2 s38 s46 (∧ᵖ_left s47 s63 s83), (≡ᵖ_elim {0} s1 s2 s48 s49 (∧ᵖ_left
+  s50 s62 s84), (≡ᵖ_elim {0} s1 s2 s51 s53 (∧ᵖ_left s54 s61 s85), (≡ᵖ_elim {0} s1 s2 s55 s56 (∧ᵖ_left
+  s57 s60 s86), ≡ᵖ_elim {0} s1 s2 s58 s59 (∧ᵖ_right s57 s60 s86))))))))), Event-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Event} e t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge o true cap' e) (charge o false cap' e) →
+  ⊥) (s87 × (s88 × ◌≡◌ {0} {A = Bool} (Talmud-BorrowerLiabilityAndTheOwnerException-paid e) true))} e
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge o true cap' (h i)) (charge o false cap'
+  (h i)) → ⊥) (s87 × (s88 × ◌≡◌ {0} {A = Bool} (Talmud-BorrowerLiabilityAndTheOwnerException-paid (h
+  i)) true))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} o t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (charge o true cap' Event-breakage-con) (charge o false cap' Event-breakage-con) → ⊥) (s87 × s91)}
+  o (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge (h1 i) true cap' Event-breakage-con)
+  (charge (h1 i) false cap' Event-breakage-con) → ⊥) ((◌≡◌ {0} {A = Bool} (h1 i) true) × s91)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} cap' t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge false true
+  cap' Event-breakage-con) (charge false false cap' Event-breakage-con) → ⊥) (s92 × s91)} cap' (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (charge false true (h2 i) Event-breakage-con) (charge false false (h2 i) Event-breakage-con) →
+  ⊥) (s92 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s90))) (λ x.
+  let s248 = ↔ᵖ_mp s100 s101 s108 (¬ᵖ_intro s103 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s98 s99 x1))) in
+  let s249 = ∧ᵖ_right s93 s96 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s93 s96 s248), (≡ᵖ_elim {0} Bool Bool-coded false
+  false (∧ᵖ_left s94 s95 s249), ≡ᵖ_elim {0} Bool Bool-coded s89 true (∧ᵖ_right s94 s95 s249))), λ x x1. ¬ᵖ_elim
+  s103 (↔ᵖ_mpr s100 s101 s108 (∧ᵖ_intro s93 s96 (≡ᵖ_intro {0} Bool false true x.0) (∧ᵖ_intro s94
+  s95 (≡ᵖ_intro {0} Bool false false x.1.0) (≡ᵖ_intro {0} Bool s89 true x.1.1)))) (≡ᵖ_intro {0} Bool
+  s98 s99 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge false true (h2 i) Event-breakage-con)
+  (charge false false (h2 i) Event-breakage-con) → ⊥) (s92 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s90)))
+  (λ x.
+  let s248 = ↔ᵖ_mp s113 s114 s119 (¬ᵖ_intro s116 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s111 s112 x1))) in
+  let s249 = ∧ᵖ_right s93 s110 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s93 s110 s248), (≡ᵖ_elim {0} Bool Bool-coded true
+  false (∧ᵖ_left s109 s95 s249), ≡ᵖ_elim {0} Bool Bool-coded s89 true (∧ᵖ_right s109 s95 s249))), λ x x1. ¬ᵖ_elim
+  s116 (↔ᵖ_mpr s113 s114 s119 (∧ᵖ_intro s93 s110 (≡ᵖ_intro {0} Bool false true x.0) (∧ᵖ_intro s109
+  s95 (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool s89 true x.1.1)))) (≡ᵖ_intro {0} Bool
+  s111 s112 x1))) (λ _. cap'))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge (h1 i) true
+  cap' Event-breakage-con) (charge (h1 i) false cap' Event-breakage-con) → ⊥) ((◌≡◌ {0} {A = Bool} (h1
+  i) true) × s91)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} cap' t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (charge true true cap' Event-breakage-con) (charge true false cap' Event-breakage-con) → ⊥) (s120 ×
+  s91)} cap' (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge true true (h2 i) Event-breakage-con)
+  (charge true false (h2 i) Event-breakage-con) → ⊥) (s120 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s90)))
+  (λ x.
+  let s248 = ↔ᵖ_mp s124 s125 s129 (¬ᵖ_intro s127 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s122 s123 x1))) in
+  let s249 = ∧ᵖ_right s121 s96 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s121 s96 s248), (≡ᵖ_elim {0} Bool Bool-coded false
+  false (∧ᵖ_left s94 s95 s249), ≡ᵖ_elim {0} Bool Bool-coded s89 true (∧ᵖ_right s94 s95 s249))), λ x x1. ¬ᵖ_elim
+  s127 (↔ᵖ_mpr s124 s125 s129 (∧ᵖ_intro s121 s96 (≡ᵖ_intro {0} Bool true true x.0) (∧ᵖ_intro s94
+  s95 (≡ᵖ_intro {0} Bool false false x.1.0) (≡ᵖ_intro {0} Bool s89 true x.1.1)))) (≡ᵖ_intro {0} Bool
+  s122 s123 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge true true (h2 i) Event-breakage-con)
+  (charge true false (h2 i) Event-breakage-con) → ⊥) (s120 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s90)))
+  (λ x.
+  let s248 = ↔ᵖ_mp s132 s133 s136 (¬ᵖ_intro s135 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s130 s131 x1))) in
+  let s249 = ∧ᵖ_right s121 s110 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s121 s110 s248), (≡ᵖ_elim {0} Bool Bool-coded true
+  false (∧ᵖ_left s109 s95 s249), ≡ᵖ_elim {0} Bool Bool-coded s89 true (∧ᵖ_right s109 s95 s249))), λ x x1. ¬ᵖ_elim
+  s135 (↔ᵖ_mpr s132 s133 s136 (∧ᵖ_intro s121 s110 (≡ᵖ_intro {0} Bool true true x.0) (∧ᵖ_intro s109
+  s95 (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool s89 true x.1.1)))) (≡ᵖ_intro {0} Bool
+  s130 s131 x1))) (λ _. cap'))) (λ _. o))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge
+  o true cap' (h i)) (charge o false cap' (h i)) → ⊥) (s87 × (s88 × ◌≡◌ {0} {A = Bool} (Talmud-BorrowerLiabilityAndTheOwnerException-paid
+  (h i)) true))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} o t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (charge o true cap' Event-death-con) (charge o false cap' Event-death-con) → ⊥) (s87 × s139)}
+  o (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge (h1 i) true cap' Event-death-con) (charge
+  (h1 i) false cap' Event-death-con) → ⊥) ((◌≡◌ {0} {A = Bool} (h1 i) true) × s139)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} cap' t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge false true
+  cap' Event-death-con) (charge false false cap' Event-death-con) → ⊥) (s92 × s139)} cap' (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (charge false true (h2 i) Event-death-con) (charge false false (h2 i) Event-death-con) →
+  ⊥) (s92 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s138))) (λ x.
+  let s248 = ↔ᵖ_mp s144 s145 s150 (¬ᵖ_intro s147 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s142 s143 x1))) in
+  let s249 = ∧ᵖ_right s93 s141 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s93 s141 s248), (≡ᵖ_elim {0} Bool Bool-coded false
+  false (∧ᵖ_left s94 s140 s249), ≡ᵖ_elim {0} Bool Bool-coded s137 true (∧ᵖ_right s94 s140 s249))), λ x x1. ¬ᵖ_elim
+  s147 (↔ᵖ_mpr s144 s145 s150 (∧ᵖ_intro s93 s141 (≡ᵖ_intro {0} Bool false true x.0) (∧ᵖ_intro s94
+  s140 (≡ᵖ_intro {0} Bool false false x.1.0) (≡ᵖ_intro {0} Bool s137 true x.1.1)))) (≡ᵖ_intro {0} Bool
+  s142 s143 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge false true (h2 i) Event-death-con)
+  (charge false false (h2 i) Event-death-con) → ⊥) (s92 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s138)))
+  (λ x.
+  let s248 = ↔ᵖ_mp s154 s155 s159 (¬ᵖ_intro s157 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s152 s153 x1))) in
+  let s249 = ∧ᵖ_right s93 s151 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s93 s151 s248), (≡ᵖ_elim {0} Bool Bool-coded true
+  false (∧ᵖ_left s109 s140 s249), ≡ᵖ_elim {0} Bool Bool-coded s137 true (∧ᵖ_right s109 s140 s249))),
+  λ x x1. ¬ᵖ_elim s157 (↔ᵖ_mpr s154 s155 s159 (∧ᵖ_intro s93 s151 (≡ᵖ_intro {0} Bool false true x.0)
+  (∧ᵖ_intro s109 s140 (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool s137 true x.1.1)))) (≡ᵖ_intro {0}
+  Bool s152 s153 x1))) (λ _. cap'))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge (h1
+  i) true cap' Event-death-con) (charge (h1 i) false cap' Event-death-con) → ⊥) ((◌≡◌ {0} {A = Bool} (h1
+  i) true) × s139)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} cap' t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (charge true true cap' Event-death-con) (charge true false cap' Event-death-con) → ⊥) (s120 ×
+  s139)} cap' (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge true true (h2 i) Event-death-con)
+  (charge true false (h2 i) Event-death-con) → ⊥) (s120 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s138)))
+  (λ x.
+  let s248 = ↔ᵖ_mp s162 s163 s166 (¬ᵖ_intro s165 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s160 s161 x1))) in
+  let s249 = ∧ᵖ_right s121 s141 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s121 s141 s248), (≡ᵖ_elim {0} Bool Bool-coded false
+  false (∧ᵖ_left s94 s140 s249), ≡ᵖ_elim {0} Bool Bool-coded s137 true (∧ᵖ_right s94 s140 s249))), λ x x1. ¬ᵖ_elim
+  s165 (↔ᵖ_mpr s162 s163 s166 (∧ᵖ_intro s121 s141 (≡ᵖ_intro {0} Bool true true x.0) (∧ᵖ_intro s94
+  s140 (≡ᵖ_intro {0} Bool false false x.1.0) (≡ᵖ_intro {0} Bool s137 true x.1.1)))) (≡ᵖ_intro {0} Bool
+  s160 s161 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge true true (h2 i) Event-death-con)
+  (charge true false (h2 i) Event-death-con) → ⊥) (s120 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s138)))
+  (λ x.
+  let s248 = ↔ᵖ_mp s169 s170 s173 (¬ᵖ_intro s172 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s167 s168 x1))) in
+  let s249 = ∧ᵖ_right s121 s151 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s121 s151 s248), (≡ᵖ_elim {0} Bool Bool-coded true
+  false (∧ᵖ_left s109 s140 s249), ≡ᵖ_elim {0} Bool Bool-coded s137 true (∧ᵖ_right s109 s140 s249))),
+  λ x x1. ¬ᵖ_elim s172 (↔ᵖ_mpr s169 s170 s173 (∧ᵖ_intro s121 s151 (≡ᵖ_intro {0} Bool true true x.0)
+  (∧ᵖ_intro s109 s140 (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool s137 true x.1.1)))) (≡ᵖ_intro {0}
+  Bool s167 s168 x1))) (λ _. cap'))) (λ _. o))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (charge o true cap' (h i)) (charge o false cap' (h i)) → ⊥) (s87 × (s88 × ◌≡◌ {0} {A = Bool} (Talmud-BorrowerLiabilityAndTheOwnerException-paid
+  (h i)) true))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} o t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (charge o true cap' Event-theft-con) (charge o false cap' Event-theft-con) → ⊥) (s87 × s176)}
+  o (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge (h1 i) true cap' Event-theft-con) (charge
+  (h1 i) false cap' Event-theft-con) → ⊥) ((◌≡◌ {0} {A = Bool} (h1 i) true) × s176)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} cap' t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge false true
+  cap' Event-theft-con) (charge false false cap' Event-theft-con) → ⊥) (s92 × s176)} cap' (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (charge false true (h2 i) Event-theft-con) (charge false false (h2 i) Event-theft-con) →
+  ⊥) (s92 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s175))) (λ x.
+  let s248 = ↔ᵖ_mp s181 s182 s187 (¬ᵖ_intro s184 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s179 s180 x1))) in
+  let s249 = ∧ᵖ_right s93 s178 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s93 s178 s248), (≡ᵖ_elim {0} Bool Bool-coded false
+  false (∧ᵖ_left s94 s177 s249), ≡ᵖ_elim {0} Bool Bool-coded s174 true (∧ᵖ_right s94 s177 s249))), λ x x1. ¬ᵖ_elim
+  s184 (↔ᵖ_mpr s181 s182 s187 (∧ᵖ_intro s93 s178 (≡ᵖ_intro {0} Bool false true x.0) (∧ᵖ_intro s94
+  s177 (≡ᵖ_intro {0} Bool false false x.1.0) (≡ᵖ_intro {0} Bool s174 true x.1.1)))) (≡ᵖ_intro {0} Bool
+  s179 s180 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge false true (h2 i) Event-theft-con)
+  (charge false false (h2 i) Event-theft-con) → ⊥) (s92 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s175)))
+  (λ x.
+  let s248 = ↔ᵖ_mp s191 s192 s196 (¬ᵖ_intro s194 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s189 s190 x1))) in
+  let s249 = ∧ᵖ_right s93 s188 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s93 s188 s248), (≡ᵖ_elim {0} Bool Bool-coded true
+  false (∧ᵖ_left s109 s177 s249), ≡ᵖ_elim {0} Bool Bool-coded s174 true (∧ᵖ_right s109 s177 s249))),
+  λ x x1. ¬ᵖ_elim s194 (↔ᵖ_mpr s191 s192 s196 (∧ᵖ_intro s93 s188 (≡ᵖ_intro {0} Bool false true x.0)
+  (∧ᵖ_intro s109 s177 (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool s174 true x.1.1)))) (≡ᵖ_intro {0}
+  Bool s189 s190 x1))) (λ _. cap'))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge (h1
+  i) true cap' Event-theft-con) (charge (h1 i) false cap' Event-theft-con) → ⊥) ((◌≡◌ {0} {A = Bool} (h1
+  i) true) × s176)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} cap' t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (charge true true cap' Event-theft-con) (charge true false cap' Event-theft-con) → ⊥) (s120 ×
+  s176)} cap' (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge true true (h2 i) Event-theft-con)
+  (charge true false (h2 i) Event-theft-con) → ⊥) (s120 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s175)))
+  (λ x.
+  let s248 = ↔ᵖ_mp s199 s200 s203 (¬ᵖ_intro s202 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s197 s198 x1))) in
+  let s249 = ∧ᵖ_right s121 s178 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s121 s178 s248), (≡ᵖ_elim {0} Bool Bool-coded false
+  false (∧ᵖ_left s94 s177 s249), ≡ᵖ_elim {0} Bool Bool-coded s174 true (∧ᵖ_right s94 s177 s249))), λ x x1. ¬ᵖ_elim
+  s202 (↔ᵖ_mpr s199 s200 s203 (∧ᵖ_intro s121 s178 (≡ᵖ_intro {0} Bool true true x.0) (∧ᵖ_intro s94
+  s177 (≡ᵖ_intro {0} Bool false false x.1.0) (≡ᵖ_intro {0} Bool s174 true x.1.1)))) (≡ᵖ_intro {0} Bool
+  s197 s198 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge true true (h2 i) Event-theft-con)
+  (charge true false (h2 i) Event-theft-con) → ⊥) (s120 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s175)))
+  (λ x.
+  let s248 = ↔ᵖ_mp s206 s207 s210 (¬ᵖ_intro s209 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s204 s205 x1))) in
+  let s249 = ∧ᵖ_right s121 s188 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s121 s188 s248), (≡ᵖ_elim {0} Bool Bool-coded true
+  false (∧ᵖ_left s109 s177 s249), ≡ᵖ_elim {0} Bool Bool-coded s174 true (∧ᵖ_right s109 s177 s249))),
+  λ x x1. ¬ᵖ_elim s209 (↔ᵖ_mpr s206 s207 s210 (∧ᵖ_intro s121 s188 (≡ᵖ_intro {0} Bool true true x.0)
+  (∧ᵖ_intro s109 s177 (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool s174 true x.1.1)))) (≡ᵖ_intro {0}
+  Bool s204 s205 x1))) (λ _. cap'))) (λ _. o))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (charge o true cap' (h i)) (charge o false cap' (h i)) → ⊥) (s87 × (s88 × ◌≡◌ {0} {A = Bool} (Talmud-BorrowerLiabilityAndTheOwnerException-paid
+  (h i)) true))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} o t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (charge o true cap' Event-loss-con) (charge o false cap' Event-loss-con) → ⊥) (s87 × s213)} o
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge (h1 i) true cap' Event-loss-con) (charge
+  (h1 i) false cap' Event-loss-con) → ⊥) ((◌≡◌ {0} {A = Bool} (h1 i) true) × s213)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} cap' t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge false true
+  cap' Event-loss-con) (charge false false cap' Event-loss-con) → ⊥) (s92 × s213)} cap' (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (charge false true (h2 i) Event-loss-con) (charge false false (h2 i) Event-loss-con) →
+  ⊥) (s92 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s212))) (λ x.
+  let s248 = ↔ᵖ_mp s218 s219 s224 (¬ᵖ_intro s221 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s216 s217 x1))) in
+  let s249 = ∧ᵖ_right s93 s215 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s93 s215 s248), (≡ᵖ_elim {0} Bool Bool-coded false
+  false (∧ᵖ_left s94 s214 s249), ≡ᵖ_elim {0} Bool Bool-coded s211 true (∧ᵖ_right s94 s214 s249))), λ x x1. ¬ᵖ_elim
+  s221 (↔ᵖ_mpr s218 s219 s224 (∧ᵖ_intro s93 s215 (≡ᵖ_intro {0} Bool false true x.0) (∧ᵖ_intro s94
+  s214 (≡ᵖ_intro {0} Bool false false x.1.0) (≡ᵖ_intro {0} Bool s211 true x.1.1)))) (≡ᵖ_intro {0} Bool
+  s216 s217 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge false true (h2 i) Event-loss-con)
+  (charge false false (h2 i) Event-loss-con) → ⊥) (s92 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s212)))
+  (λ x.
+  let s248 = ↔ᵖ_mp s228 s229 s233 (¬ᵖ_intro s231 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s226 s227 x1))) in
+  let s249 = ∧ᵖ_right s93 s225 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s93 s225 s248), (≡ᵖ_elim {0} Bool Bool-coded true
+  false (∧ᵖ_left s109 s214 s249), ≡ᵖ_elim {0} Bool Bool-coded s211 true (∧ᵖ_right s109 s214 s249))),
+  λ x x1. ¬ᵖ_elim s231 (↔ᵖ_mpr s228 s229 s233 (∧ᵖ_intro s93 s225 (≡ᵖ_intro {0} Bool false true x.0)
+  (∧ᵖ_intro s109 s214 (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool s211 true x.1.1)))) (≡ᵖ_intro {0}
+  Bool s226 s227 x1))) (λ _. cap'))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge (h1
+  i) true cap' Event-loss-con) (charge (h1 i) false cap' Event-loss-con) → ⊥) ((◌≡◌ {0} {A = Bool} (h1
+  i) true) × s213)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} cap' t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (charge true true cap' Event-loss-con) (charge true false cap' Event-loss-con) → ⊥) (s120 × s213)}
+  cap' (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge true true (h2 i) Event-loss-con) (charge
+  true false (h2 i) Event-loss-con) → ⊥) (s120 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s212))) (λ x.
+  let s248 = ↔ᵖ_mp s236 s237 s240 (¬ᵖ_intro s239 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s234 s235 x1))) in
+  let s249 = ∧ᵖ_right s121 s215 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s121 s215 s248), (≡ᵖ_elim {0} Bool Bool-coded false
+  false (∧ᵖ_left s94 s214 s249), ≡ᵖ_elim {0} Bool Bool-coded s211 true (∧ᵖ_right s94 s214 s249))), λ x x1. ¬ᵖ_elim
+  s239 (↔ᵖ_mpr s236 s237 s240 (∧ᵖ_intro s121 s215 (≡ᵖ_intro {0} Bool true true x.0) (∧ᵖ_intro s94
+  s214 (≡ᵖ_intro {0} Bool false false x.1.0) (≡ᵖ_intro {0} Bool s211 true x.1.1)))) (≡ᵖ_intro {0} Bool
+  s234 s235 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (charge true true (h2 i) Event-loss-con)
+  (charge true false (h2 i) Event-loss-con) → ⊥) (s120 × ((◌≡◌ {0} {A = Bool} (h2 i) false) × s212)))
+  (λ x.
+  let s248 = ↔ᵖ_mp s243 s244 s247 (¬ᵖ_intro s246 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s241 s242 x1))) in
+  let s249 = ∧ᵖ_right s121 s225 s248 in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s121 s225 s248), (≡ᵖ_elim {0} Bool Bool-coded true
+  false (∧ᵖ_left s109 s214 s249), ≡ᵖ_elim {0} Bool Bool-coded s211 true (∧ᵖ_right s109 s214 s249))),
+  λ x x1. ¬ᵖ_elim s246 (↔ᵖ_mpr s243 s244 s247 (∧ᵖ_intro s121 s225 (≡ᵖ_intro {0} Bool true true x.0)
+  (∧ᵖ_intro s109 s214 (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool s211 true x.1.1)))) (≡ᵖ_intro {0}
+  Bool s241 s242 x1))) (λ _. cap'))) (λ _. o))) (λ _. e))

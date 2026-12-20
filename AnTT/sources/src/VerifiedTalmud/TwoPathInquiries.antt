@@ -1,0 +1,191 @@
+from ml.Base.Data use Bool, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Bool-not, Decidable, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true
+from ml.VerifiedTalmud.Catalog use rabbi_yehudah_b_ilai, rabbi_yose_b_chalafta
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Request : Type 0 where
+  Request-separate-con : Request
+  Request-joint-con : Request
+  Request-delegate-con : Request
+
+abbrev pub Request-vcode : Request → V⁰ {0}
+Request-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Request-separate-con ↦ ind_tag {0} 0 (ind_nil {0}) | Request-joint-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Request-delegate-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Request-vinj : (x : Request) → (x1 : Request) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Request-vcode
+    x) (Request-vcode x1)) → Id {0} Request x x1
+Request-vinj = λ x. elim x as (λ x1. (x2 : Request) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Request-vcode x1)
+  (Request-vcode x2)) → Id {0} Request x1 x2) [ Request-separate-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Request-vcode Request-separate-con) (Request-vcode x2)) → Id {0} Request Request-separate-con
+  x2) [ Request-separate-con ↦ λ _. same_refl {0} Request Request-separate-con | _ ↦ λ p. same_apart _ _ _
+  _ _ p tt ] | Request-joint-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Request-vcode
+  Request-joint-con) (Request-vcode x2)) → Id {0} Request Request-joint-con x2) [ Request-joint-con ↦ λ _. same_refl {0}
+  Request Request-joint-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Request-delegate-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Request-vcode Request-delegate-con) (Request-vcode x2)) → Id {0}
+  Request Request-delegate-con x2) [ Request-delegate-con ↦ λ _. same_refl {0} Request Request-delegate-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Request-coded : Coded {0} Request
+Request-coded = record { code = Request-vcode; inj = Request-vinj }
+
+abbrev pub Impureᵖ : (p : Person) (r : Request) → Ω
+Impureᵖ p r = Orᵖ (Eqᵖ {0} Request r Request-joint-con) (Andᵖ (Eqᵖ {0} Request r Request-delegate-con)
+  (Eqᵖ {0} Person p rabbi_yose_b_chalafta))
+
+pub record Impure (p : Person) (r : Request) : Type 0 where
+  pub out : El (Impureᵖ p r)
+
+abbrev pub Request-cases_on {ℓu} : {motive : Request → Type ℓu} (t : Request) (separate : motive Request-separate-con)
+    (joint : motive Request-joint-con) (delegate : motive Request-delegate-con) → motive t
+Request-cases_on {motive} t separate joint delegate = elim t as (λ t1. motive t1) [ Request-separate-con ↦ separate
+  | Request-joint-con ↦ joint | Request-delegate-con ↦ delegate ]
+
+abbrev pub Request-ctor_idx : (x : Request) → ℕ
+Request-ctor_idx x = elim x as (λ _. ℕ) [ Request-separate-con ↦ 0 | Request-joint-con ↦ 1 | Request-delegate-con ↦ 2 ]
+
+pub split : (r : Request) → ◌↔◌ {0, 0} ((Impure rabbi_yose_b_chalafta r) × (Impure rabbi_yehudah_b_ilai
+    r → ⊥)) (◌≡◌ {0} {A = Request} r Request-delegate-con)
+split r =
+  let s1 : Ω = Impureᵖ rabbi_yose_b_chalafta Request-separate-con in
+  let s2 : Ω = Impureᵖ rabbi_yehudah_b_ilai Request-separate-con in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Eqᵖ {0} Request Request-separate-con Request-delegate-con in
+  let s6 : Ω = Eqᵖ {0} Request Request-separate-con Request-joint-con in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yose_b_chalafta in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 = λ (p : Ω). eq_false {p = p} in
+  let s10 = λ (f : Request → ℕ) (t : Request) (b : Request). no_confusion_of_nat {0} {α = Request} f {a = t}
+  {b = b} in
+  let s11 = eq_self {0} {α = Person} in
+  let s12 : Ω = Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_yose_b_chalafta in
+  let s13 : Ω = Andᵖ s5 s12 in
+  let s14 : Decidable s12 = inst_decidable_eq_person rabbi_yehudah_b_ilai rabbi_yose_b_chalafta in
+  let s15 = ¬ᵖ_elim s12 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} rabbi_yehudah_b_ilai rabbi_yose_b_chalafta)
+  (inst_decidable_not {p = s12} ⦃dp = s14⦄) (Eq-refl {0} {α = Bool} (Bool-not s14.decide))) in
+  let s16 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s17 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s6 s8) (or_self Falseᵖ i2)) (λ i2. Orᵖ (s9 s6 (λ h. ⊥ᵖ_elim
+  (s10 Request-ctor_idx Request-separate-con Request-joint-con (≡ᵖ_elim {0} Request Request-coded Request-separate-con
+  Request-joint-con h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s8 (and_true Falseᵖ i3)) (λ i3. Andᵖ (s9
+  s5 (λ h. ⊥ᵖ_elim (s10 Request-ctor_idx Request-separate-con Request-delegate-con (≡ᵖ_elim {0} Request
+  Request-coded Request-separate-con Request-delegate-con h))) i3) (s11 rabbi_yose_b_chalafta i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s3 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s6 s13) (or_self
+  Falseᵖ i3)) (λ i3. Orᵖ (s9 s6 (λ h. ⊥ᵖ_elim (s10 Request-ctor_idx Request-separate-con Request-joint-con
+  (≡ᵖ_elim {0} Request Request-coded Request-separate-con Request-joint-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s13 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s9 s5 (λ h. ⊥ᵖ_elim (s10 Request-ctor_idx Request-separate-con
+  Request-delegate-con (≡ᵖ_elim {0} Request Request-coded Request-separate-con Request-delegate-con h))) i4)
+  (s9 s12 s15 i4))) i3))) i2))) i1))) i) (s9 s5 (λ h. ⊥ᵖ_elim (s10 Request-ctor_idx Request-separate-con Request-delegate-con
+  (≡ᵖ_elim {0} Request Request-coded Request-separate-con Request-delegate-con h))) i))) s16 in
+  let s18 : Ω = Impureᵖ rabbi_yose_b_chalafta Request-joint-con in
+  let s19 : Ω = Impureᵖ rabbi_yehudah_b_ilai Request-joint-con in
+  let s20 : Ω = Notᵖ s19 in
+  let s21 : Ω = Andᵖ s18 s20 in
+  let s22 : Ω = Eqᵖ {0} Request Request-joint-con Request-delegate-con in
+  let s23 : Ω = Eqᵖ {0} Request Request-joint-con Request-joint-con in
+  let s24 : Ω = Andᵖ s22 s7 in
+  let s25 : Ω = Andᵖ s22 s12 in
+  let s26 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s21 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s23 s24) (or_false Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Request}
+  Request-joint-con i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s24 (and_true Falseᵖ i3)) (λ i3. Andᵖ (s9 s22
+  (λ h. ⊥ᵖ_elim (s10 Request-ctor_idx Request-joint-con Request-delegate-con (≡ᵖ_elim {0} Request Request-coded
+  Request-joint-con Request-delegate-con h))) i3) (s11 rabbi_yose_b_chalafta i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s20 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s23 s25) (or_false
+  Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Request} Request-joint-con i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω}
+  s25 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s9 s22 (λ h. ⊥ᵖ_elim (s10 Request-ctor_idx Request-joint-con
+  Request-delegate-con (≡ᵖ_elim {0} Request Request-coded Request-joint-con Request-delegate-con h))) i4) (s9
+  s12 s15 i4))) i3))) i2))) i1))) i) (s9 s22 (λ h. ⊥ᵖ_elim (s10 Request-ctor_idx Request-joint-con Request-delegate-con
+  (≡ᵖ_elim {0} Request Request-coded Request-joint-con Request-delegate-con h))) i))) s16 in
+  let s27 : Ω = Impureᵖ rabbi_yose_b_chalafta Request-delegate-con in
+  let s28 : Ω = Impureᵖ rabbi_yehudah_b_ilai Request-delegate-con in
+  let s29 : Ω = Notᵖ s28 in
+  let s30 : Ω = Andᵖ s27 s29 in
+  let s31 : Ω = Eqᵖ {0} Request Request-delegate-con Request-delegate-con in
+  let s32 : Ω = Eqᵖ {0} Request Request-delegate-con Request-joint-con in
+  let s33 : Ω = Andᵖ s31 s7 in
+  let s34 : Ω = Andᵖ s31 s12 in
+  let s35 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s30 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s32 s33) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s9 s32 (λ h. ⊥ᵖ_elim
+  (s10 Request-ctor_idx Request-delegate-con Request-joint-con (≡ᵖ_elim {0} Request Request-coded Request-delegate-con
+  Request-joint-con h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s33 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0}
+  {α = Request} Request-delegate-con i3) (s11 rabbi_yose_b_chalafta i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s29 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s32 s34) (or_self
+  Falseᵖ i3)) (λ i3. Orᵖ (s9 s32 (λ h. ⊥ᵖ_elim (s10 Request-ctor_idx Request-delegate-con Request-joint-con
+  (≡ᵖ_elim {0} Request Request-coded Request-delegate-con Request-joint-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s34 (and_false Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Request} Request-delegate-con i4) (s9 s12
+  s15 i4))) i3))) i2))) i1))) i) (eq_self {0} {α = Request} Request-delegate-con i))) (coe 1 0 (i. El (iff_self
+  Trueᵖ i)) ⊤ᵖ_intro) in
+  Request-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Request} r t → ◌↔◌ {0, 0} ((Impure rabbi_yose_b_chalafta
+  r) × (Impure rabbi_yehudah_b_ilai r → ⊥)) (◌≡◌ {0} {A = Request} r Request-delegate-con)} r (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Impure rabbi_yose_b_chalafta (h i)) × (Impure rabbi_yehudah_b_ilai (h i) → ⊥)) (◌≡◌ {0} {A = Request}
+  (h i) Request-delegate-con)) (λ x. ≡ᵖ_elim {0} Request Request-coded Request-separate-con Request-delegate-con
+  (↔ᵖ_mp s4 s5 s17 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s36 = ↔ᵖ_mpr s4 s5 s17 (≡ᵖ_intro {0} Request Request-separate-con Request-delegate-con x) in
+  (record { out = ∧ᵖ_left s1 s3 s36 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s36) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Impure rabbi_yose_b_chalafta (h i)) × (Impure rabbi_yehudah_b_ilai (h i) → ⊥)) (◌≡◌ {0} {A = Request}
+  (h i) Request-delegate-con)) (λ x. ≡ᵖ_elim {0} Request Request-coded Request-joint-con Request-delegate-con
+  (↔ᵖ_mp s21 s22 s26 (∧ᵖ_intro s18 s20 x.0.out (¬ᵖ_intro s19 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s36 = ↔ᵖ_mpr s21 s22 s26 (≡ᵖ_intro {0} Request Request-joint-con Request-delegate-con x) in
+  (record { out = ∧ᵖ_left s18 s20 s36 }, λ x1. ¬ᵖ_elim s19 (∧ᵖ_right s18 s20 s36) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Impure rabbi_yose_b_chalafta (h i)) × (Impure rabbi_yehudah_b_ilai (h i) → ⊥)) (◌≡◌ {0} {A = Request}
+  (h i) Request-delegate-con)) (λ x. ≡ᵖ_elim {0} Request Request-coded Request-delegate-con Request-delegate-con
+  (↔ᵖ_mp s30 s31 s35 (∧ᵖ_intro s27 s29 x.0.out (¬ᵖ_intro s28 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s36 = ↔ᵖ_mpr s30 s31 s35 (≡ᵖ_intro {0} Request Request-delegate-con Request-delegate-con x) in
+  (record { out = ∧ᵖ_left s27 s29 s36 }, λ x1. ¬ᵖ_elim s28 (∧ᵖ_right s27 s29 s36) x1.out))) (λ _. r)
+
+pub classification : (◌↔◌ {0, 0} (Impure rabbi_yose_b_chalafta Request-delegate-con) (Impure rabbi_yose_b_chalafta
+    Request-joint-con)) × ◌↔◌ {0, 0} (Impure rabbi_yehudah_b_ilai Request-delegate-con) (Impure rabbi_yehudah_b_ilai
+    Request-separate-con)
+classification =
+  let s1 : Ω = Impureᵖ rabbi_yose_b_chalafta Request-delegate-con in
+  let s2 : Ω = Impureᵖ rabbi_yose_b_chalafta Request-joint-con in
+  let s3 : Ω = Eqᵖ {0} Request Request-delegate-con Request-joint-con in
+  let s4 : Ω = Eqᵖ {0} Request Request-delegate-con Request-delegate-con in
+  let s5 : Ω = Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yose_b_chalafta in
+  let s6 : Ω = Andᵖ s4 s5 in
+  let s7 = λ (p : Ω). eq_false {p = p} in
+  let s8 = λ (f : Request → ℕ) (a : Request) (b : Request). no_confusion_of_nat {0} {α = Request} f {a = a}
+  {b = b} in
+  let s9 = eq_self {0} {α = Person} in
+  let s10 : Ω = Eqᵖ {0} Request Request-joint-con Request-delegate-con in
+  let s11 : Ω = Andᵖ s10 s5 in
+  let s12 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s3 s6) (or_true Falseᵖ i1)) (λ i1. Orᵖ
+  (s7 s3 (λ h. ⊥ᵖ_elim (s8 Request-ctor_idx Request-delegate-con Request-joint-con (≡ᵖ_elim {0} Request
+  Request-coded Request-delegate-con Request-joint-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s6 (and_self
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Request} Request-delegate-con i2) (s9 rabbi_yose_b_chalafta i2)))
+  i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Eqᵖ {0} Request Request-joint-con Request-joint-con)
+  s11) (or_false Trueᵖ i1)) (λ i1. Orᵖ (eq_self {0} {α = Request} Request-joint-con i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s11 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s7 s10 (λ h. ⊥ᵖ_elim (s8 Request-ctor_idx Request-joint-con
+  Request-delegate-con (≡ᵖ_elim {0} Request Request-coded Request-joint-con Request-delegate-con h))) i2) (s9
+  rabbi_yose_b_chalafta i2))) i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s13 : Ω = Impureᵖ rabbi_yehudah_b_ilai Request-delegate-con in
+  let s14 : Ω = Impureᵖ rabbi_yehudah_b_ilai Request-separate-con in
+  let s15 : Ω = Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_yose_b_chalafta in
+  let s16 : Ω = Andᵖ s4 s15 in
+  let s17 : Decidable s15 = inst_decidable_eq_person rabbi_yehudah_b_ilai rabbi_yose_b_chalafta in
+  let s18 = ¬ᵖ_elim s15 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} rabbi_yehudah_b_ilai rabbi_yose_b_chalafta)
+  (inst_decidable_not {p = s15} ⦃dp = s17⦄) (Eq-refl {0} {α = Bool} (Bool-not s17.decide))) in
+  let s19 : Ω = Eqᵖ {0} Request Request-separate-con Request-joint-con in
+  let s20 : Ω = Eqᵖ {0} Request Request-separate-con Request-delegate-con in
+  let s21 : Ω = Andᵖ s20 s15 in
+  let s22 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s3 s16) (or_self Falseᵖ i1)) (λ i1. Orᵖ
+  (s7 s3 (λ h. ⊥ᵖ_elim (s8 Request-ctor_idx Request-delegate-con Request-joint-con (≡ᵖ_elim {0} Request
+  Request-coded Request-delegate-con Request-joint-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s16 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Request} Request-delegate-con i2) (s7 s15 s18 i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s19 s21) (or_self Falseᵖ i1)) (λ i1. Orᵖ (s7 s19 (λ h. ⊥ᵖ_elim (s8 Request-ctor_idx
+  Request-separate-con Request-joint-con (≡ᵖ_elim {0} Request Request-coded Request-separate-con Request-joint-con
+  h))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s21 (and_self Falseᵖ i2)) (λ i2. Andᵖ (s7 s20 (λ h. ⊥ᵖ_elim
+  (s8 Request-ctor_idx Request-separate-con Request-delegate-con (≡ᵖ_elim {0} Request Request-coded Request-separate-con
+  Request-delegate-con h))) i2) (s7 s15 s18 i2))) i1))) i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  ((λ x. record { out = ↔ᵖ_mp s1 s2 s12 x.out }, λ x. record { out = ↔ᵖ_mpr s1 s2 s12 x.out }), (λ x. record {
+  out = ↔ᵖ_mp s13 s14 s22 x.out }, λ x. record { out = ↔ᵖ_mpr s13 s14 s22 x.out }))

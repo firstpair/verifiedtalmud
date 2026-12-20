@@ -1,0 +1,38 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, ¬ᵖ_intro, ≡ᵖ_elim
+from ml.Base.Nat use Nat-shift_right
+from ml.Base.Prop use El
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Prelude use Nat-ne_of_beq-eq_false
+
+pub data Cause : Type 0 where
+  Cause-ox-con : Cause
+  Cause-pit-con : Cause
+  Cause-maveh-con : Cause
+  Cause-fire-con : Cause
+
+abbrev pub Cause-ctor_idx : (x : Cause) → ℕ
+Cause-ctor_idx x = elim x as (λ _. ℕ) [ Cause-ox-con ↦ 0 | Cause-pit-con ↦ 1 | Cause-maveh-con ↦ 2 | Cause-fire-con ↦ 3 ]
+
+pub alive-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 5 (Cause-ctor_idx Cause-pit-con))
+unfolding Nat-bitwise
+alive-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 5 1)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 5 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  5 1)) 1 x))
+
+pub alive-sparse_cases_on_1-aux2 {ℓu} : El (Nat-HasNotBitᵖ 5 (Cause-ctor_idx Cause-fire-con))
+unfolding Nat-bitwise
+alive-sparse_cases_on_1-aux2 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 5 3)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 5 3)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  5 3)) 1 x))
+
+abbrev pub alive-sparse_cases_on_1 {ℓu} : {motive : Cause → Type ℓu} (t : Cause) (ox : motive Cause-ox-con)
+    (maveh : motive Cause-maveh-con) (else : El (Nat-HasNotBitᵖ 5 (Cause-ctor_idx t)) → motive t) → motive
+    t
+alive-sparse_cases_on_1 {motive} t ox maveh else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 5 (Cause-ctor_idx t1)) →
+  motive t1) → motive t1) [ Cause-ox-con ↦ λ _. ox | Cause-pit-con ↦ λ else1. else1 (alive-sparse_cases_on_1-aux1 {ℓu})
+  | Cause-maveh-con ↦ λ _. maveh | Cause-fire-con ↦ λ else1. else1 (alive-sparse_cases_on_1-aux2 {ℓu}) ])
+  else
+
+abbrev pub alive : (a : Cause) → Bool
+alive a = alive-sparse_cases_on_1 {0} {motive = λ _. Bool} a true true (λ _. false)

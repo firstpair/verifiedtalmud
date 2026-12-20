@@ -1,0 +1,192 @@
+from ml.Base.Data use Bool, Prod, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble, Nat-shift_right
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Prelude use Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Eq-ndrec_symm, List, List-cons-con, List-ctor_idx, List-nil-con, Nat-ne_of_beq-eq_false, Option, Option-none-con, Option-some-con, PUnit, String, String-coded, String-of_list, Unit-unit, dite', inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_eq_string, ite
+from ml.VerifiedTalmud.Catalog use king_solomon, rabbi_shimon_b_elazar, rehoboam
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Path use ◌≡◌
+
+pub data Action : Type 0 where
+  Action-build-con : Action
+  Action-demolish-con : Action
+
+abbrev pub Action-vcode : Action → V⁰ {0}
+Action-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Action-build-con ↦ ind_tag {0} 0 (ind_nil {0}) | Action-demolish-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Action-vinj : (x : Action) → (x1 : Action) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Action-vcode
+    x) (Action-vcode x1)) → Id {0} Action x x1
+Action-vinj = λ x. elim x as (λ x1. (x2 : Action) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Action-vcode x1)
+  (Action-vcode x2)) → Id {0} Action x1 x2) [ Action-build-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Action-vcode Action-build-con) (Action-vcode x2)) → Id {0} Action Action-build-con x2) [ Action-build-con ↦ λ _. same_refl {0}
+  Action Action-build-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Action-demolish-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Action-vcode Action-demolish-con) (Action-vcode x2)) → Id {0}
+  Action Action-demolish-con x2) [ Action-demolish-con ↦ λ _. same_refl {0} Action Action-demolish-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Action-coded : Coded {0} Action
+Action-coded = record { code = Action-vcode; inj = Action-vinj }
+
+abbrev pub Action-cases_on {ℓu} : {motive : Action → Type ℓu} (t : Action) (build : motive Action-build-con)
+    (demolish : motive Action-demolish-con) → motive t
+Action-cases_on {motive} t build demolish = elim t as (λ t1. motive t1) [ Action-build-con ↦ build | Action-demolish-con ↦ demolish ]
+
+abbrev pub Action-ctor_idx : (x : Action) → ℕ
+Action-ctor_idx x = elim x as (λ _. ℕ) [ Action-build-con ↦ 0 | Action-demolish-con ↦ 1 ]
+
+abbrev pub Action-of_nat : (x : ℕ) → Action
+Action-of_nat x = elim (Nat-ble x 0) as (λ _. Action) [ false ↦ Action-demolish-con | true ↦ Action-build-con ]
+
+abbrev pub Action-of_nat_ctor_idx : (x : Action) → ◌≡◌ {0} {A = Action} (Action-of_nat (Action-ctor_idx
+    x)) x
+Action-of_nat_ctor_idx = λ x. Action-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Action} (Action-of_nat (Action-ctor_idx
+  x1)) x1} x (λ _. Action-build-con) (λ _. Action-demolish-con)
+
+abbrev pub inst_decidable_eq_action-proof_2 : (x : Action) →
+    let s1 : ℕ = Action-ctor_idx x in
+    (y : Action) → (h : ◌≡◌ {0} {A = ℕ} s1 (Action-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Action}
+    x y → El Falseᵖ
+inst_decidable_eq_action-proof_2 = λ x.
+  let s1 : ℕ = Action-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Action-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_action : DecidableEq {0} Action
+inst_decidable_eq_action = λ x y.
+  let s1 : ℕ = Action-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Action x y in
+  let s3 : ℕ = Action-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Action = Action-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Action x (Action-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Action (Action-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Action (Action-of_nat s1) s5 (λ i. Action-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_action-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Action Action-coded x y h1))))
+
+pub mnemonic-sparse_cases_on_1-aux1 {ℓu_1 ℓu} : (α : Type ℓu) → El (Nat-HasNotBitᵖ 2 (List-ctor_idx {ℓu}
+    {α = α} List-nil-con))
+unfolding Nat-bitwise
+mnemonic-sparse_cases_on_1-aux1 α = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 2 0)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 2 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  2 0)) 1 x))
+
+abbrev pub mnemonic-sparse_cases_on_1 {ℓu_1 ℓu} : {α : Type ℓu} {motive : List {ℓu} α → Type ℓu_1}
+    (t : List {ℓu} α) (cons' : (head : α) → (tail : List {ℓu} α) → motive (List-cons-con head tail))
+    (else : El (Nat-HasNotBitᵖ 2 (List-ctor_idx {ℓu} {α = α} t)) → motive t) → motive t
+mnemonic-sparse_cases_on_1 {α} {motive} t cons' else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 2 (List-ctor_idx {ℓu}
+  {α = α} t1)) → motive t1) → motive t1) [ List-nil-con ↦ λ else1. else1 (mnemonic-sparse_cases_on_1-aux1 {ℓu_1, ℓu}
+  α) | List-cons-con head tail ↦ λ _. cons' head tail ]) else
+
+pub mnemonic-sparse_cases_on_2-aux1 {ℓu_1 ℓu} : (α : Type ℓu) (head : α) (tail : List {ℓu} α) → El
+    (Nat-HasNotBitᵖ 1 (List-ctor_idx {ℓu} {α = α} (List-cons-con head tail)))
+unfolding Nat-bitwise
+mnemonic-sparse_cases_on_2-aux1 α head tail = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 1 1)) 1)
+  (λ x. Nat-ne_of_beq-eq_false (Nat-land 1 (Nat-shift_right 1 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded
+  (Nat-land 1 (Nat-shift_right 1 1)) 1 x))
+
+abbrev pub mnemonic-sparse_cases_on_2 {ℓu_1 ℓu} : {α : Type ℓu} {motive : List {ℓu} α → Type ℓu_1}
+    (t : List {ℓu} α) (nil' : motive List-nil-con) (else : El (Nat-HasNotBitᵖ 1 (List-ctor_idx {ℓu} {α = α}
+    t)) → motive t) → motive t
+mnemonic-sparse_cases_on_2 {α} {motive} t nil' else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 1 (List-ctor_idx {ℓu}
+  {α = α} t1)) → motive t1) → motive t1) [ List-nil-con ↦ λ _. nil' | List-cons-con head tail ↦ λ else1. else1
+  (mnemonic-sparse_cases_on_2-aux1 {ℓu_1, ℓu} α head tail) ]) else
+
+abbrev pub mnemonic-match_1 {ℓu_1} : (motive : List {0} String → Type ℓu_1) (x : List {0} String) (h_1 : PUnit {0} →
+    motive (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1495) (List-cons-con
+    (Char-of_nat 1489) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1501) List-nil-con)))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1503) List-nil-con))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat
+    1502) (List-cons-con (Char-of_nat 1492) List-nil-con))))) List-nil-con)))) (h_2 : (x1 : List {0} String) →
+    motive x1) → motive x
+mnemonic-match_1 motive x h_1 h_2 =
+  let s1 : String = String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1495) (List-cons-con
+  (Char-of_nat 1489) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1501) List-nil-con))))) in
+  let s2 : String = String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1503) List-nil-con)) in
+  let s3 : String = String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1500) (List-cons-con
+  (Char-of_nat 1502) (List-cons-con (Char-of_nat 1492) List-nil-con)))) in
+  mnemonic-sparse_cases_on_1 {ℓu_1, 0} {α = String} {motive = motive} x (λ head tail. dite' {ℓu_1} {α = motive
+  (List-cons-con head tail)} (Eqᵖ {0} String head s1) ⦃h = inst_decidable_eq_string head s1⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s1} {motive = λ head1. motive (List-cons-con head1 tail)} (mnemonic-sparse_cases_on_1 {ℓu_1, 0}
+  {α = String} {motive = λ x1. motive (List-cons-con s1 x1)} tail (λ head1 tail1.
+  let s4 : List {0} String = List-cons-con s1 (List-cons-con head1 tail1) in
+  dite' {ℓu_1} {α = motive s4} (Eqᵖ {0} String head1 s2) ⦃h = inst_decidable_eq_string head1 s2⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s2} {motive = λ head2. motive (List-cons-con s1 (List-cons-con head2
+  tail1))} (mnemonic-sparse_cases_on_1 {ℓu_1, 0} {α = String} {motive = λ x1. motive (List-cons-con s1 (List-cons-con
+  s2 x1))} tail1 (λ head2 tail2.
+  let s5 : List {0} String = List-cons-con s1 (List-cons-con s2 (List-cons-con head2 tail2)) in
+  dite' {ℓu_1} {α = motive s5} (Eqᵖ {0} String head2 s3) ⦃h = inst_decidable_eq_string head2 s3⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s3} {motive = λ head3. motive (List-cons-con s1 (List-cons-con s2
+  (List-cons-con head3 tail2)))} (mnemonic-sparse_cases_on_2 {ℓu_1, 0} {α = String} {motive = λ x1. motive (List-cons-con
+  s1 (List-cons-con s2 (List-cons-con s3 x1)))} tail2 (h_1 Unit-unit) (λ _. h_2 (List-cons-con s1 (List-cons-con
+  s2 (List-cons-con s3 tail2))))) {b = head2}) (λ _. h_2 s5)) (λ _. h_2 (List-cons-con s1 (List-cons-con s2 tail1))))
+  {b = head1}) (λ _. h_2 s4)) (λ _. h_2 (List-cons-con s1 tail))) {b = head}) (λ _. h_2 (List-cons-con head tail)))
+  (λ _. h_2 x)
+
+abbrev pub advice : (p : Person) (elders : Bool) → Option {0} Action
+advice p elders = ite {0} {α = Option {0} Action} (Eqᵖ {0} Person p rabbi_shimon_b_elazar) ⦃h = inst_decidable_eq_person
+  p rabbi_shimon_b_elazar⦄ (Option-some-con (ite {0} {α = Action} (Eqᵖ {0} Bool elders true) ⦃h = inst_decidable_eq_bool
+  elders true⦄ Action-demolish-con Action-build-con)) Option-none-con
+
+abbrev pub mnemonic : (a : List {0} String) → Option {0} (Prod {0, 0} Person Person)
+mnemonic a = mnemonic-match_1 {0} (λ _. Option {0} (Prod {0, 0} Person Person)) a (λ _. Option-some-con (record {
+  0 = rehoboam; 1 = king_solomon })) (λ _. Option-none-con)
+
+abbrev pub Talmud-AdviceReversal-consequence : (a : Action) → Action
+Talmud-AdviceReversal-consequence a = elim a as (λ _. Action) [ Action-build-con ↦ Action-demolish-con | Action-demolish-con ↦ Action-build-con ]
+
+abbrev pub passage : List {0} String
+passage =
+  let s1 = List {0} Char in
+  let s2 : Char = Char-of_nat 1514 in
+  let s3 : Char = Char-of_nat 1504 in
+  let s4 : Char = Char-of_nat 1497 in
+  let s5 : Char = Char-of_nat 1488 in
+  let s6 : Char = Char-of_nat 1512 in
+  let s7 : Char = Char-of_nat 1489 in
+  let s8 : Char = Char-of_nat 1513 in
+  let s9 : Char = Char-of_nat 1502 in
+  let s10 : Char = Char-of_nat 1506 in
+  let s11 : Char = Char-of_nat 1493 in
+  let s12 : Char = Char-of_nat 1503 in
+  let s13 : String = String-of_list (List-cons-con s7 (List-cons-con s12 List-nil-con)) in
+  let s14 : Char = Char-of_nat 1500 in
+  let s15 : Char = Char-of_nat 1501 in
+  let s16 : s1 = List-cons-con s4 (List-cons-con s15 List-nil-con) in
+  let s17 : String = String-of_list (List-cons-con (Char-of_nat 1494) (List-cons-con (Char-of_nat 1511) (List-cons-con
+  s3 s16))) in
+  let s18 : Char = Char-of_nat 1505 in
+  let s19 : String = String-of_list (List-cons-con s18 (List-cons-con s2 (List-cons-con s11 (List-cons-con s6 List-nil-con)))) in
+  let s20 : Char = Char-of_nat 1492 in
+  let s21 : s1 = List-cons-con s7 (List-cons-con s3 (List-cons-con s20 List-nil-con)) in
+  let s22 : s1 = List-cons-con s7 (List-cons-con s3 (List-cons-con s4 (List-cons-con s12 List-nil-con))) in
+  List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s3 (List-cons-con s4 (List-cons-con s5 List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s7 (List-cons-con s4 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s8 (List-cons-con s9 (List-cons-con s10 (List-cons-con s11 (List-cons-con s12 List-nil-con))))))
+  (List-cons-con s13 (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s14 (List-cons-con s10 (List-cons-con
+  (Char-of_nat 1494) (List-cons-con s6 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con
+  s11 (List-cons-con s9 (List-cons-con s6 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con
+  s15 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s5 (List-cons-con s9 (List-cons-con
+  s6 (List-cons-con s11 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s14 (List-cons-con (Char-of_nat
+  1498) List-nil-con))) (List-cons-con s17 (List-cons-con s19 (List-cons-con (String-of_list (List-cons-con s11
+  (List-cons-con s4 (List-cons-con s14 (List-cons-con (Char-of_nat 1491) s16))))) (List-cons-con (String-of_list
+  s21) (List-cons-con s19 (List-cons-con (String-of_list (List-cons-con s11 (List-cons-con s5 (List-cons-con s14
+  List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s2 s21)) (List-cons-con (String-of_list (List-cons-con
+  s9 (List-cons-con (Char-of_nat 1508) (List-cons-con s3 (List-cons-con s4 List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con s8 (List-cons-con s18 (List-cons-con s2 (List-cons-con s4 (List-cons-con s6 (List-cons-con s2 List-nil-con)))))))
+  (List-cons-con s17 (List-cons-con (String-of_list s22) (List-cons-con (String-of_list (List-cons-con s11 s22))
+  (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s10 (List-cons-con s6 s16)))) (List-cons-con (String-of_list
+  (List-cons-con s18 (List-cons-con s2 (List-cons-con s4 (List-cons-con s6 (List-cons-con s20 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s11 (List-cons-con s18 (List-cons-con s4 (List-cons-con s9 (List-cons-con
+  s12 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s14 (List-cons-con (Char-of_nat 1491) (List-cons-con
+  s7 (List-cons-con s6 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 40) (List-cons-con
+  s9 (List-cons-con s14 (List-cons-con (Char-of_nat 1499) s16))))) (List-cons-con (String-of_list (List-cons-con
+  s5 List-nil-con)) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s7 (List-cons-con (Char-of_nat
+  44) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con s5 (List-cons-con
+  (Char-of_nat 41) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con (Char-of_nat
+  1495) (List-cons-con s7 (List-cons-con s10 (List-cons-con s15 List-nil-con)))))) (List-cons-con s13 (List-cons-con
+  (String-of_list (List-cons-con s8 (List-cons-con s14 (List-cons-con s9 (List-cons-con s20 List-nil-con))))) List-nil-con)))))))))))))))))))))))))))))))

@@ -1,0 +1,479 @@
+from ml.Base.Cases use by_cases, void
+from ml.Base.Codes use U
+from ml.Base.Data use Nat-rec, suc, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Notᵖ, Π_coded', ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro
+from ml.Base.Iter use Coded
+from ml.Base.Nat use Nat-add, Nat-sub
+from ml.Base.Notation use ◌<◌, ◌≤◌
+from ml.Base.Primitives use funext
+from ml.Base.Prop use El, Ω
+from ml.Init.Control.Id use Id', Id'-coded, Id-inst_monad
+from ml.Init.Core use InvImage, PSigma, PSigma-cases_on, dite-eq_left, dite-eq_right
+from ml.Init.Data.Array.Basic use Array-append, Array-ext', Array-foldl, Array-foldl_m, Array-foldl_m-loop, Array-foldl_m-loop-f, Array-foldl_m-loop-match_1, Array-foldl_m-loop-proof_1, Array-inst_append, Array-is_eqv-proof_1
+from ml.Init.Data.List.Basic use List-append-nil, List-append_assoc, List-concat-eq-append, List-drop, List-drop-zero
+from ml.Init.Data.List.Control use List-foldl_m, List-foldl_m-cons
+from ml.Init.Data.List.Lemmas use List-foldl-eq-foldl_m
+from ml.Init.Data.List.TakeDrop use List-drop_of_length-le
+from ml.Init.Data.Nat.Basic use Nat-ge_of_not_lt, Nat-le_refl-simp_1, Nat-lt-add-one-simp_1, Nat-not_le_of_gt, Nat-succ-add, Nat-zero-add
+from ml.Init.GetElem use List-get_elem-cons-drop
+from ml.Init.Prelude use Array, Array-coded, Array-get_internal, Array-mk, Array-push, Array-size, Decidable, List, List-append, List-concat, List-cons-con, List-foldl, List-length, List-nil-con, List-rec, List-to_array, Monad, Nat-Below, Nat-brec_on-eq, Nat-brec_on-go, Nat-dec_le, Nat-dec_lt, Nat-le_refl, Nat-lt_of_lt_of_le, PProd, PProd-coded, PUnit, PUnit-coded, dite', inst_h_append_of_append, inst_le_nat, inst_lt_nat
+from ml.Init.SimpLemmas use dite-eq_left_of_eq_true
+from ml.Init.WF use WellFounded-Nat-fix
+from std.Path use ◌≡◌
+
+abbrev pub Array-append-eq-append {ℓu_1} : (α : Type ℓu_1) (cα : Coded {ℓu_1} α) (xs ys : Array {ℓu_1}
+    α) → ◌≡◌ {ℓu_1} {A = Array {ℓu_1} α} (Array-append {ℓu_1} {α = α} ⦃cα = cα⦄ xs ys) ((inst_h_append_of_append {ℓu_1}
+    {α = Array {ℓu_1} α} ⦃i1 = Array-inst_append {ℓu_1} {α = α} ⦃cα = cα⦄⦄).h_append xs ys)
+Array-append-eq-append α cα xs ys = λ _. Array-append {ℓu_1} {α = α} ⦃cα = cα⦄ xs ys
+
+abbrev pub Array-to_list-push {ℓu_1} : (α : Type ℓu_1) →
+    let s1 = List {ℓu_1} α in
+    (cα : Coded {ℓu_1} α) → (xs : Array {ℓu_1} α) → (x : α) →
+    let s2 : s1 = List-append {ℓu_1} {α = α} ⦃cα = cα⦄ xs.to_list (List-cons-con x List-nil-con) in
+    ◌≡◌ {ℓu_1} {A = s1} (List-concat {ℓu_1} {α = α} ⦃cα = cα⦄ xs.to_list x) s2
+Array-to_list-push = λ α.
+  let s1 = List {ℓu_1} α in
+  λ cα. λ xs. λ x.
+  let s2 : s1 = List-append {ℓu_1} {α = α} ⦃cα = cα⦄ xs.to_list (List-cons-con x List-nil-con) in
+  coe 1 0 (i. ◌≡◌ {ℓu_1} {A = s1} (Array-mk {ℓu_1} {α = α} (List-concat-eq-append {ℓu_1} α cα xs.to_list
+  x i)).to_list s2) (λ _. s2)
+
+abbrev pub Array-foldl_m-loop-match_1-splitter {ℓu_1} : (motive : ℕ → Type ℓu_1) (i : ℕ) (h_1 : PUnit {0} →
+    motive 0) (h_2 : (i1 : ℕ) → motive (suc i1)) → motive i
+Array-foldl_m-loop-match_1-splitter motive i h_1 h_2 = Array-foldl_m-loop-match_1 {ℓu_1} motive i h_1 h_2
+
+abbrev pub Array-foldl_m-loop-eq_def {ℓu ℓv ℓw} : (α : Type ℓu) → (cα : Coded {ℓu} α) → (β : Type ℓv) →
+    (cβ : Coded {ℓv} β) → (m : U {ℓv} → Type ℓw) →
+    let s1 = m (record { carrier = β; coded = cβ }) in
+    (cm : (a : U {ℓv}) → Coded {ℓw} (m a)) → (i1 : Monad {ℓv, ℓw} m) →
+    let s2 : (a : U {ℓv}) → (β1 : U {ℓv}) → m a → (a.carrier → m β1) → m β1 = i1.to_bind.bind in
+    (f : β → α → s1) → (as' : Array {ℓu} α) →
+    let s3 : ℕ = Array-size {ℓu} {α = α} as' in
+    (stop : ℕ) → (h : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ stop s3) → (i : ℕ) → (j : ℕ) →
+    let s4 : Ω = (inst_lt_nat).lt j stop in
+    let s5 : Decidable s4 = Nat-dec_lt j stop in
+    let s6 = El s4 → s1 in
+    let s7 : ℕ = Nat-add j 1 in
+    (b : β) →
+    let s8 : s1 = i1.to_applicative.to_pure.pure (record { carrier = β; coded = cβ }) b in
+    let s9 : PUnit {0} → s1 = λ _. s8 in
+    let s10 : s6 = λ hlt. Array-foldl_m-loop-match_1 {ℓw} (λ _. s1) i s9 (λ i'. s2 (record { carrier = β;
+    coded = cβ }) (record { carrier = β; coded = cβ }) (f b (Array-get_internal {ℓu} {α = α} ⦃cα = cα⦄
+    as' j (Array-foldl_m-loop-proof_1 {ℓu} α as' stop h j (record { out = hlt })))) (Array-foldl_m-loop {ℓu, ℓv, ℓw}
+    {α = α} ⦃cα = cα⦄ {β = β} ⦃cβ = cβ⦄ {m = m} ⦃cm = cm⦄ ⦃i1 = i1⦄ f as' stop h i' s7)) in
+    let s11 : El (Notᵖ s4) → s1 = λ _. s8 in
+    let s12 : s1 = dite' {ℓw} {α = s1} s4 ⦃h = s5⦄ s10 s11 in
+    ◌≡◌ {ℓw} {A = s1} (Array-foldl_m-loop {ℓu, ℓv, ℓw} {α = α} ⦃cα = cα⦄ {β = β} ⦃cβ = cβ⦄
+    {m = m} ⦃cm = cm⦄ ⦃i1 = i1⦄ f as' stop h i j b) s12
+Array-foldl_m-loop-eq_def = λ α. λ cα. λ β. λ cβ. λ m.
+  let s1 = m (record { carrier = β; coded = cβ }) in
+  λ cm. λ i1.
+  let s2 : (a : U {ℓv}) → (β1 : U {ℓv}) → m a → (a.carrier → m β1) → m β1 = i1.to_bind.bind in
+  λ f. λ as'.
+  let s3 : ℕ = Array-size {ℓu} {α = α} as' in
+  λ stop. λ h. λ i. λ j.
+  let s4 : Ω = (inst_lt_nat).lt j stop in
+  let s5 : Decidable s4 = Nat-dec_lt j stop in
+  let s6 = El s4 → s1 in
+  let s7 : ℕ = Nat-add j 1 in
+  λ b.
+  let s8 : s1 = i1.to_applicative.to_pure.pure (record { carrier = β; coded = cβ }) b in
+  let s9 : PUnit {0} → s1 = λ _. s8 in
+  let s10 : s6 = λ hlt. Array-foldl_m-loop-match_1 {ℓw} (λ _. s1) i s9 (λ i'. s2 (record { carrier = β; coded = cβ })
+  (record { carrier = β; coded = cβ }) (f b (Array-get_internal {ℓu} {α = α} ⦃cα = cα⦄ as' j (Array-foldl_m-loop-proof_1 {ℓu}
+  α as' stop h j (record { out = hlt })))) (Array-foldl_m-loop {ℓu, ℓv, ℓw} {α = α} ⦃cα = cα⦄ {β = β}
+  ⦃cβ = cβ⦄ {m = m} ⦃cm = cm⦄ ⦃i1 = i1⦄ f as' stop h i' s7)) in
+  let s11 : El (Notᵖ s4) → s1 = λ _. s8 in
+  let s12 : s1 = dite' {ℓw} {α = s1} s4 ⦃h = s5⦄ s10 s11 in
+  let s13 : U {ℓv ⊔ ℓw} = record { carrier = PUnit {ℓv ⊔ ℓw}; coded = PUnit-coded {ℓv ⊔ ℓw} } in
+  let s14 = β → s1 in
+  let s15 = ℕ → s14 in
+  let s16 : Coded {ℓw} s1 = cm (record { carrier = β; coded = cβ }) in
+  let s17 : Coded {ℓv ⊔ ℓw} s15 = Π_coded' {0, ℓv ⊔ ℓw} ℕ (λ _. s14) ℕ_coded (λ _. Π_coded' {ℓv, ℓw}
+  β (λ _. s1) cβ (λ _. s16)) in
+  let s18 : ℕ → U {ℓv ⊔ ℓw} → U {ℓv ⊔ ℓw} = λ _ n_ih. record { carrier = PProd {ℓv ⊔ ℓw, ℓv ⊔ ℓw}
+  s15 n_ih.carrier; coded = PProd-coded {ℓv ⊔ ℓw, ℓv ⊔ ℓw} {α = s15} ⦃cα = s17⦄ {β = n_ih.carrier}
+  ⦃cβ = n_ih.coded⦄ } in
+  let s19 : (i2 : ℕ) → Nat-Below {ℓv ⊔ ℓw} {motive = λ _. s15} ⦃cmotive = λ _. s17⦄ i2 → s15 = Array-foldl_m-loop-f {ℓu, ℓv, ℓw}
+  {α = α} ⦃cα = cα⦄ {β = β} ⦃cβ = cβ⦄ {m = m} ⦃cm = cm⦄ ⦃i1 = i1⦄ f as' stop h in
+  let s20 : s6 = λ hlt. Array-foldl_m-loop-match_1 {ℓv ⊔ ℓw} (λ i2. (Nat-rec {(ℓv + 1) ⊔ (ℓw + 1)}
+  {motive = λ _. U {ℓv ⊔ ℓw}} s13 s18 i2).carrier → s1) i (λ _ _. s8) (λ _ x. s2 (record { carrier = β;
+  coded = cβ }) (record { carrier = β; coded = cβ }) (f b (Array-get_internal {ℓu} {α = α} ⦃cα = cα⦄
+  as' j (Nat-lt_of_lt_of_le j stop s3 (record { out = hlt }) h))) (x.fst s7)) (Nat-brec_on-go {ℓv ⊔ ℓw} {motive = λ _. s15}
+  ⦃cmotive = λ _. s17⦄ i s19).snd in
+  coe 1 0 (i2. ◌≡◌ {ℓw} {A = s1} (Nat-brec_on-eq {ℓv ⊔ ℓw} (λ _. s15) (λ _. s17) i s19 i2 j b) s12)
+  (by_cases {0, ℓw} (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ j stop) (λ x _ _. x) (◌≡◌ {ℓw} {A = s1}
+  (dite' {ℓw} {α = s1} s4 ⦃h = s5⦄ s20 s11) s12) (λ h1.
+  let s21 : s1 = f b (Array-get_internal {ℓu} {α = α} ⦃cα = cα⦄ as' j (Nat-lt_of_lt_of_le j stop s3 h1
+  h)) in
+  let s22 : (i2 : ℕ) → (Nat-rec {(ℓv + 1) ⊔ (ℓw + 1)} {motive = λ _. U {ℓv ⊔ ℓw}} s13 s18 (suc
+  i2)).carrier → s1 = λ _ x. s2 (record { carrier = β; coded = cβ }) (record { carrier = β; coded = cβ })
+  s21 (x.fst s7) in
+  let s23 : s1 = Array-foldl_m-loop-match_1 {ℓv ⊔ ℓw} (λ i2. (Nat-rec {(ℓv + 1) ⊔ (ℓw + 1)} {motive = λ _. U {ℓv ⊔ ℓw}}
+  s13 s18 i2).carrier → s1) i (λ _ _. s8) s22 (Nat-brec_on-go {ℓv ⊔ ℓw} {motive = λ _. s15} ⦃cmotive = λ _. s17⦄
+  i s19).snd in
+  let s24 : ℕ → s1 = λ i'. s2 (record { carrier = β; coded = cβ }) (record { carrier = β; coded = cβ })
+  (f b (Array-get_internal {ℓu} {α = α} ⦃cα = cα⦄ as' j (Array-foldl_m-loop-proof_1 {ℓu} α as' stop
+  h j h1))) (Array-foldl_m-loop {ℓu, ℓv, ℓw} {α = α} ⦃cα = cα⦄ {β = β} ⦃cβ = cβ⦄ {m = m} ⦃cm = cm⦄
+  ⦃i1 = i1⦄ f as' stop h i' s7) in
+  let s25 : s1 = Array-foldl_m-loop-match_1 {ℓw} (λ _. s1) i s9 s24 in
+  coe 1 0 (i2. ◌≡◌ {ℓw} {A = s1} (dite-eq_left {ℓw} s4 s5 h1.out s1 s16 s20 s11 i2) (dite-eq_left {ℓw}
+  s4 s5 h1.out s1 s16 s10 s11 i2)) (Array-foldl_m-loop-match_1-splitter {ℓw} (λ i'. ◌≡◌ {0} {A = ℕ} i
+  i' → ◌≡◌ {ℓw} {A = s1} s23 s25) i (λ _ h_1. ≡ᵖ_elim {ℓw} s1 s16 s23 s25 (coe 1 0 (i2. El (Eqᵖ {ℓw}
+  s1 (Array-foldl_m-loop-match_1 {ℓv ⊔ ℓw} (λ i3. (Nat-rec {(ℓv + 1) ⊔ (ℓw + 1)} {motive = λ _. U {ℓv ⊔ ℓw}}
+  s13 s18 i3).carrier → s1) (h_1 i2) (λ _ _. s8) s22 (Nat-brec_on-go {ℓv ⊔ ℓw} {motive = λ _. s15} ⦃cmotive = λ _. s17⦄
+  (h_1 i2) s19).snd) (Array-foldl_m-loop-match_1 {ℓw} (λ _. s1) (h_1 i2) s9 s24))) (≡ᵖ_intro {ℓw} s1 (Array-foldl_m-loop-match_1 {ℓv ⊔ ℓw}
+  (λ i2. (Nat-rec {(ℓv + 1) ⊔ (ℓw + 1)} {motive = λ _. U {ℓv ⊔ ℓw}} s13 s18 i2).carrier → s1) 0
+  (λ _ _. s8) s22 (Nat-brec_on-go {ℓv ⊔ ℓw} {motive = λ _. s15} ⦃cmotive = λ _. s17⦄ 0 s19).snd) (Array-foldl_m-loop-match_1 {ℓw}
+  (λ _. s1) 0 s9 s24) (λ _. s8)))) (λ i' h_1. ≡ᵖ_elim {ℓw} s1 s16 s23 s25 (coe 1 0 (i2. El (Eqᵖ {ℓw}
+  s1 (Array-foldl_m-loop-match_1 {ℓv ⊔ ℓw} (λ i3. (Nat-rec {(ℓv + 1) ⊔ (ℓw + 1)} {motive = λ _. U {ℓv ⊔ ℓw}}
+  s13 s18 i3).carrier → s1) (h_1 i2) (λ _ _. s8) s22 (Nat-brec_on-go {ℓv ⊔ ℓw} {motive = λ _. s15} ⦃cmotive = λ _. s17⦄
+  (h_1 i2) s19).snd) (Array-foldl_m-loop-match_1 {ℓw} (λ _. s1) (h_1 i2) s9 s24))) (≡ᵖ_intro {ℓw} s1 (Array-foldl_m-loop-match_1 {ℓv ⊔ ℓw}
+  (λ i2. (Nat-rec {(ℓv + 1) ⊔ (ℓw + 1)} {motive = λ _. U {ℓv ⊔ ℓw}} s13 s18 i2).carrier → s1) (suc
+  i') (λ _ _. s8) s22 (Nat-brec_on-go {ℓv ⊔ ℓw} {motive = λ _. s15} ⦃cmotive = λ _. s17⦄ (suc i') s19).snd)
+  (Array-foldl_m-loop-match_1 {ℓw} (λ _. s1) (suc i') s9 s24) (λ _. s2 (record { carrier = β; coded = cβ })
+  (record { carrier = β; coded = cβ }) s21 ((Nat-brec_on-go {ℓv ⊔ ℓw} {motive = λ _. s15} ⦃cmotive = λ _. s17⦄
+  (suc i') s19).snd.fst s7))))) (λ _. i))) (λ h1. coe 1 0 (i2. ◌≡◌ {ℓw} {A = s1} (dite-eq_right {ℓw}
+  s4 s5 (λ x. h1 (record { out = x })) s1 s16 s20 s11 i2) (dite-eq_right {ℓw} s4 s5 (λ x. h1 (record { out = x }))
+  s1 s16 s10 s11 i2)) (λ _. s8)))
+
+abbrev pub Array-foldl_m-to_list-aux-unary {ℓu_1 ℓu_2 ℓu_3} :
+    let s1 = U {ℓu_1} → U {ℓu_2} in
+    let s2 = PSigma {0, ℓu_1} {α = ℕ} in
+    let s3 = ℕ → ℕ → Ω in
+    let s4 : s3 = (inst_le_nat).le in
+    let s5 = ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+    (α : Type ℓu_3) → (cα : Coded {ℓu_3} α) →
+    let s6 = List-drop {ℓu_3} {α = α} ⦃cα = cα⦄ in
+    (xs : Array {ℓu_3} α) →
+    let s7 : ℕ = Array-size {ℓu_3} {α = α} xs in
+    let s8 = PSigma {(ℓu_1 + 1) ⊔ (ℓu_2 + 1), (ℓu_1 + 1) ⊔ ℓu_2 ⊔ ℓu_3} {α = s1} (λ m. PSigma {ℓu_1 + 1, (ℓu_1 + 1) ⊔ ℓu_2 ⊔ ℓu_3}
+    {α = U {ℓu_1}} (λ β. PSigma {(ℓu_1 + 1) ⊔ ℓu_2, ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3} {α = Monad {ℓu_1, ℓu_2}
+    (λ β1. (m β1).carrier)} (λ _. PSigma {ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3, ℓu_1} {α = β.carrier → α →
+    (m β).carrier} (λ _. s2 (λ i. s2 (λ j. PSigma {0, ℓu_1} {α = El (s4 s7 (Nat-add i j))} (λ _. β.carrier))))))) in
+    let s9 : s5 s7 s7 = Nat-le_refl s7 in
+    (a : s8) →
+    let s10 : U {ℓu_1} = a.snd.fst in
+    let s11 = (a.fst s10).carrier in
+    let s12 = s10.carrier in
+    let s13 : PSigma {ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3, ℓu_1} {α = s12 → α → s11} (λ _. s2 (λ j. s2 (λ i. PSigma {0, ℓu_1}
+    {α = El (s4 s7 (Nat-add j i))} (λ _. s12)))) = a.snd.snd.snd in
+    let s14 : ℕ = s13.snd.fst in
+    let s15 : s2 (λ j. PSigma {0, ℓu_1} {α = El (s4 s7 (Nat-add s14 j))} (λ _. s12)) = s13.snd.snd in
+    let s16 : ℕ = s15.fst in
+    let s17 : s12 = s15.snd.snd in
+    ◌≡◌ {ℓu_2} {A = s11} (Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2} {α = α} ⦃cα = cα⦄ {β = s12}
+    ⦃cβ = s10.coded⦄ {m = λ β. (a.fst β).carrier} ⦃cm = λ β. (a.fst β).coded⦄ ⦃i1 = a.snd.snd.fst⦄
+    s13.fst xs s7 s9 s14 s16 s17) (List-foldl_m {ℓu_1, ℓu_2, ℓu_3} {m = λ β. (a.fst β).carrier} ⦃cm = λ β. (a.fst
+    β).coded⦄ ⦃i1 = a.snd.snd.fst⦄ {s = s12} ⦃cs = s10.coded⦄ {α = α} ⦃cα = cα⦄ s13.fst s17 (s6
+    s16 xs.to_list))
+Array-foldl_m-to_list-aux-unary =
+  let s1 = U {ℓu_1} → U {ℓu_2} in
+  let s2 = PSigma {0, ℓu_1} {α = ℕ} in
+  let s3 = ℕ → ℕ → Ω in
+  let s4 : s3 = (inst_le_nat).le in
+  let s5 = ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  λ α. λ cα.
+  let s6 = List-drop {ℓu_3} {α = α} ⦃cα = cα⦄ in
+  λ xs.
+  let s7 : ℕ = Array-size {ℓu_3} {α = α} xs in
+  let s8 = PSigma {(ℓu_1 + 1) ⊔ (ℓu_2 + 1), (ℓu_1 + 1) ⊔ ℓu_2 ⊔ ℓu_3} {α = s1} (λ m. PSigma {ℓu_1 + 1, (ℓu_1 + 1) ⊔ ℓu_2 ⊔ ℓu_3}
+  {α = U {ℓu_1}} (λ β. PSigma {(ℓu_1 + 1) ⊔ ℓu_2, ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3} {α = Monad {ℓu_1, ℓu_2}
+  (λ β1. (m β1).carrier)} (λ _. PSigma {ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3, ℓu_1} {α = β.carrier → α → (m
+  β).carrier} (λ _. s2 (λ i. s2 (λ j. PSigma {0, ℓu_1} {α = El (s4 s7 (Nat-add i j))} (λ _. β.carrier))))))) in
+  let s9 : s5 s7 s7 = Nat-le_refl s7 in
+  λ a.
+  let s10 : U {ℓu_1} = a.snd.fst in
+  let s11 = (a.fst s10).carrier in
+  let s12 = s10.carrier in
+  let s13 : PSigma {ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3, ℓu_1} {α = s12 → α → s11} (λ _. s2 (λ j. s2 (λ i. PSigma {0, ℓu_1}
+  {α = El (s4 s7 (Nat-add j i))} (λ _. s12)))) = a.snd.snd.snd in
+  let s14 : ℕ = s13.snd.fst in
+  let s15 : s2 (λ j. PSigma {0, ℓu_1} {α = El (s4 s7 (Nat-add s14 j))} (λ _. s12)) = s13.snd.snd in
+  let s16 : ℕ = s15.fst in
+  let s17 : s12 = s15.snd.snd in
+  let s18 : s3 = (inst_lt_nat).lt in
+  let s19 : s8 → ℕ = λ a1. PSigma-cases_on {0, (ℓu_1 + 1) ⊔ (ℓu_2 + 1), (ℓu_1 + 1) ⊔ ℓu_2 ⊔ ℓu_3}
+  {α = s1} {β = λ m. PSigma {ℓu_1 + 1, (ℓu_1 + 1) ⊔ ℓu_2 ⊔ ℓu_3} {α = U {ℓu_1}} (λ β. PSigma {(ℓu_1 + 1) ⊔ ℓu_2, ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3}
+  {α = Monad {ℓu_1, ℓu_2} (λ β1. (m β1).carrier)} (λ _. PSigma {ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3, ℓu_1} {α = β.carrier →
+  α → (m β).carrier} (λ _. s2 (λ i. s2 (λ j. PSigma {0, ℓu_1} {α = El (s4 s7 (Nat-add i j))} (λ _. β.carrier))))))}
+  {motive = λ _. ℕ} a1 (λ m β.
+  let s20 = Monad {ℓu_1, ℓu_2} (λ β1. (m β1).carrier) in
+  PSigma-cases_on {0, ℓu_1 + 1, (ℓu_1 + 1) ⊔ ℓu_2 ⊔ ℓu_3} {α = U {ℓu_1}} {β = λ β1. PSigma {(ℓu_1 + 1) ⊔ ℓu_2, ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3}
+  {α = s20} (λ _. PSigma {ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3, ℓu_1} {α = β1.carrier → α → (m β1).carrier}
+  (λ _. s2 (λ i. s2 (λ j. PSigma {0, ℓu_1} {α = El (s4 s7 (Nat-add i j))} (λ _. β1.carrier)))))} {motive = λ _. ℕ}
+  β (λ β1 inst.
+  let s21 = β1.carrier → α → (m β1).carrier in
+  let s22 = s2 (λ i. s2 (λ j. PSigma {0, ℓu_1} {α = El (s4 s7 (Nat-add i j))} (λ _. β1.carrier))) in
+  PSigma-cases_on {0, (ℓu_1 + 1) ⊔ ℓu_2, ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3} {α = s20} {β = λ _. PSigma {ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3, ℓu_1}
+  {α = s21} (λ _. s22)} {motive = λ _. ℕ} inst (λ _ f. PSigma-cases_on {0, ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3, ℓu_1}
+  {α = s21} {β = λ _. s22} {motive = λ _. ℕ} f (λ _ i. PSigma-cases_on {0, 0, ℓu_1} {α = ℕ} {β = λ i1. s2
+  (λ j. PSigma {0, ℓu_1} {α = El (s4 s7 (Nat-add i1 j))} (λ _. β1.carrier))} {motive = λ _. ℕ} i (λ i1 j. PSigma-cases_on {0, 0, ℓu_1}
+  {α = ℕ} {β = λ j1. PSigma {0, ℓu_1} {α = El (s4 s7 (Nat-add i1 j1))} (λ _. β1.carrier)} {motive = λ _. ℕ}
+  j (λ j1 H'. PSigma-cases_on {0, 0, ℓu_1} {α = El (s4 s7 (Nat-add i1 j1))} {β = λ _. β1.carrier} {motive = λ _. ℕ}
+  H' (λ _ _. i1))))))) in
+  WellFounded-Nat-fix {(ℓu_1 + 1) ⊔ (ℓu_2 + 1) ⊔ ℓu_3, ℓu_2} {α = s8} {motive = λ a1.
+  let s20 : U {ℓu_1} = a1.snd.fst in
+  let s21 = (a1.fst s20).carrier in
+  let s22 = s20.carrier in
+  let s23 : PSigma {ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3, ℓu_1} {α = s22 → α → s21} (λ _. s2 (λ j. s2 (λ i. PSigma {0, ℓu_1}
+  {α = El (s4 s7 (Nat-add j i))} (λ _. s22)))) = a1.snd.snd.snd in
+  let s24 : ℕ = s23.snd.fst in
+  let s25 : s2 (λ j. PSigma {0, ℓu_1} {α = El (s4 s7 (Nat-add s24 j))} (λ _. s22)) = s23.snd.snd in
+  let s26 : ℕ = s25.fst in
+  let s27 : s22 = s25.snd.snd in
+  ◌≡◌ {ℓu_2} {A = s21} (Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2} {α = α} ⦃cα = cα⦄ {β = s22}
+  ⦃cβ = s20.coded⦄ {m = λ β. (a1.fst β).carrier} ⦃cm = λ β. (a1.fst β).coded⦄ ⦃i1 = a1.snd.snd.fst⦄
+  s23.fst xs s7 s9 s24 s26 s27) (List-foldl_m {ℓu_1, ℓu_2, ℓu_3} {m = λ β. (a1.fst β).carrier} ⦃cm = λ β. (a1.fst
+  β).coded⦄ ⦃i1 = a1.snd.snd.fst⦄ {s = s22} ⦃cs = s20.coded⦄ {α = α} ⦃cα = cα⦄ s23.fst s27 (s6
+  s26 xs.to_list))} s19 (λ a1 a2.
+  let s20 : U {ℓu_1} = a1.snd.fst in
+  let s21 = s20.carrier in
+  let s22 = (a1.fst s20).carrier in
+  let s23 = s21 → α → s22 in
+  let s24 : Monad {ℓu_1, ℓu_2} (λ β. (a1.fst β).carrier) = a1.snd.snd.fst in
+  let s25 : PSigma {ℓu_1 ⊔ ℓu_2 ⊔ ℓu_3, ℓu_1} {α = s23} (λ _. s2 (λ j. s2 (λ i. PSigma {0, ℓu_1}
+  {α = El (s4 s7 (Nat-add j i))} (λ _. s21)))) = a1.snd.snd.snd in
+  let s26 : s23 = s25.fst in
+  let s27 : ℕ = s25.snd.fst in
+  let s28 : s2 (λ j. PSigma {0, ℓu_1} {α = El (s4 s7 (Nat-add s27 j))} (λ _. s21)) = s25.snd.snd in
+  let s29 : ℕ = s28.fst in
+  let s30 = El (s4 s7 (Nat-add s27 s29)) in
+  let s31 : PSigma {0, ℓu_1} {α = s30} (λ _. s21) = s28.snd in
+  let s32 : s30 = s31.fst in
+  let s33 : s21 = s31.snd in
+  let s34 : Coded {ℓu_1} s21 = s20.coded in
+  let s35 : s22 = List-foldl_m {ℓu_1, ℓu_2, ℓu_3} {m = λ β. (a1.fst β).carrier} ⦃cm = λ β. (a1.fst
+  β).coded⦄ ⦃i1 = s24⦄ {s = s21} ⦃cs = s34⦄ {α = α} ⦃cα = cα⦄ s26 s33 (s6 s29 xs.to_list) in
+  let s36 : Ω = s18 s29 s7 in
+  let s37 : Decidable s36 = Nat-dec_lt s29 s7 in
+  let s38 : s22 = s24.to_applicative.to_pure.pure s20 s33 in
+  let s39 : (β : U {ℓu_1}) → (a3 : U {ℓu_1}) → (a1.fst β).carrier → (β.carrier → (a1.fst a3).carrier) →
+  (a1.fst a3).carrier = s24.to_bind.bind in
+  let s40 : ℕ = Nat-add s29 1 in
+  let s41 : Coded {ℓu_2} s22 = (a1.fst s20).coded in
+  let s42 : List {ℓu_3} α = s6 s40 xs.to_list in
+  let a3 : (y : s8) →
+  let s43 : U {ℓu_1} = y.snd.fst in
+  let s44 = s43.carrier in
+  let s45 : ℕ = y.snd.snd.snd.snd.snd.fst in
+  let s46 : s44 = y.snd.snd.snd.snd.snd.snd.snd in
+  InvImage {(ℓu_1 + 1) ⊔ (ℓu_2 + 1) ⊔ ℓu_3, 0} {α = s8} {β = ℕ} s18 s19 y (record { fst = a1.fst;
+  snd = record { fst = s20; snd = record { fst = s24; snd = record { fst = s26; snd = record { fst = s27; snd = record {
+  fst = s29; snd = s31 } } } } } }) → ◌≡◌ {ℓu_2} {A = (y.fst s43).carrier} (Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2}
+  {α = α} ⦃cα = cα⦄ {β = s44} ⦃cβ = s43.coded⦄ {m = λ a4. (y.fst a4).carrier} ⦃cm = λ a4. (y.fst
+  a4).coded⦄ ⦃i1 = y.snd.snd.fst⦄ y.snd.snd.snd.fst xs s7 s9 y.snd.snd.snd.snd.fst s45 s46) (List-foldl_m {ℓu_1, ℓu_2, ℓu_3}
+  {m = λ a4. (y.fst a4).carrier} ⦃cm = λ a4. (y.fst a4).coded⦄ ⦃i1 = y.snd.snd.fst⦄ {s = s44} ⦃cs = s43.coded⦄
+  {α = α} ⦃cα = cα⦄ y.snd.snd.snd.fst s46 (s6 s45 xs.to_list)) = λ y a4. a2 y a4.out in
+  let a4 : (y : s8) →
+  let s43 : U {ℓu_1} = y.snd.fst in
+  let s44 = s43.carrier in
+  let s45 : ℕ = y.snd.snd.snd.snd.snd.fst in
+  let s46 : s44 = y.snd.snd.snd.snd.snd.snd.snd in
+  InvImage {(ℓu_1 + 1) ⊔ (ℓu_2 + 1) ⊔ ℓu_3, 0} {α = s8} {β = ℕ} s18 s19 y (record { fst = a1.fst;
+  snd = record { fst = s20; snd = record { fst = s24; snd = record { fst = s26; snd = record { fst = s27; snd = record {
+  fst = s29; snd = record { fst = s32; snd = s33 } } } } } } }) → ◌≡◌ {ℓu_2} {A = (y.fst s43).carrier}
+  (Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2} {α = α} ⦃cα = cα⦄ {β = s44} ⦃cβ = s43.coded⦄ {m = λ a5. (y.fst
+  a5).carrier} ⦃cm = λ a5. (y.fst a5).coded⦄ ⦃i1 = y.snd.snd.fst⦄ y.snd.snd.snd.fst xs s7 s9 y.snd.snd.snd.snd.fst
+  s45 s46) (List-foldl_m {ℓu_1, ℓu_2, ℓu_3} {m = λ a5. (y.fst a5).carrier} ⦃cm = λ a5. (y.fst a5).coded⦄
+  ⦃i1 = y.snd.snd.fst⦄ {s = s44} ⦃cs = s43.coded⦄ {α = α} ⦃cα = cα⦄ y.snd.snd.snd.fst s46 (s6 s45
+  xs.to_list)) = a3 in coe 1 0 (i. ◌≡◌ {ℓu_2} {A = s22} (Array-foldl_m-loop-eq_def {ℓu_3, ℓu_1, ℓu_2}
+  α cα s21 s34 (λ β. (a1.fst β).carrier) (λ β. (a1.fst β).coded) s24 s26 xs s7 s9 s27 s29 s33 i) s35) (by_cases {0, ℓu_2}
+  (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ s29 s7) (λ x _ _. x) (◌≡◌ {ℓu_2} {A = s22} (dite' {ℓu_2}
+  {α = s22} s36 ⦃h = s37⦄ (λ hlt. Array-foldl_m-loop-match_1 {ℓu_2} (λ _. s22) s27 (λ _. s38) (λ i. s39
+  s20 s20 (s26 s33 (Array-get_internal {ℓu_3} {α = α} ⦃cα = cα⦄ xs s29 (Array-foldl_m-loop-proof_1 {ℓu_3}
+  α xs s7 s9 s29 (record { out = hlt })))) (Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2} {α = α} ⦃cα = cα⦄
+  {β = s21} ⦃cβ = s34⦄ {m = λ β. (a1.fst β).carrier} ⦃cm = λ β. (a1.fst β).coded⦄ ⦃i1 = s24⦄
+  s26 xs s7 s9 i s40))) (λ _. s38)) s35) (λ h.
+  let s43 : s22 = s26 s33 (Array-get_internal {ℓu_3} {α = α} ⦃cα = cα⦄ xs s29 (Array-foldl_m-loop-proof_1 {ℓu_3}
+  α xs s7 s9 s29 h)) in
+  let s44 : s22 = s39 s20 s20 s43 (λ a5. List-foldl_m {ℓu_1, ℓu_2, ℓu_3} {m = λ β. (a1.fst β).carrier}
+  ⦃cm = λ β. (a1.fst β).coded⦄ ⦃i1 = s24⦄ {s = s21} ⦃cs = s34⦄ {α = α} ⦃cα = cα⦄ s26 a5 s42) in
+  coe 1 0 (i. ◌≡◌ {ℓu_2} {A = s22} (dite-eq_left {ℓu_2} s36 s37 h.out s22 s41 (λ hlt. Array-foldl_m-loop-match_1 {ℓu_2}
+  (λ _. s22) s27 (λ _. s38) (λ i1. s39 s20 s20 (s26 s33 (Array-get_internal {ℓu_3} {α = α} ⦃cα = cα⦄
+  xs s29 (Array-foldl_m-loop-proof_1 {ℓu_3} α xs s7 s9 s29 (record { out = hlt })))) (Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2}
+  {α = α} ⦃cα = cα⦄ {β = s21} ⦃cβ = s34⦄ {m = λ β. (a1.fst β).carrier} ⦃cm = λ β. (a1.fst β).coded⦄
+  ⦃i1 = s24⦄ s26 xs s7 s9 i1 s40))) (λ _. s38) i) s35) (Array-foldl_m-loop-match_1-splitter {ℓu_2} (λ i. ◌≡◌ {0}
+  {A = ℕ} s27 i → ◌≡◌ {ℓu_2} {A = s22} (Array-foldl_m-loop-match_1 {ℓu_2} (λ _. s22) s27 (λ _. s38)
+  (λ i1. s39 s20 s20 s43 (Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2} {α = α} ⦃cα = cα⦄ {β = s21} ⦃cβ = s34⦄
+  {m = λ β. (a1.fst β).carrier} ⦃cm = λ β. (a1.fst β).coded⦄ ⦃i1 = s24⦄ s26 xs s7 s9 i1 s40))) s35)
+  s27 (λ _ h1. (coe 1 0 (i. s5 s7 (Nat-add (h1 i) s29) → ◌≡◌ {ℓu_2} {A = s22} (Array-foldl_m-loop-match_1 {ℓu_2}
+  (λ _. s22) (h1 i) (λ _. s38) (λ i1. s39 s20 s20 s43 (Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2} {α = α}
+  ⦃cα = cα⦄ {β = s21} ⦃cβ = s34⦄ {m = λ β. (a1.fst β).carrier} ⦃cm = λ β. (a1.fst β).coded⦄
+  ⦃i1 = s24⦄ s26 xs s7 s9 i1 s40))) s35) (λ H'. void {ℓu_2} (◌≡◌ {ℓu_2} {A = s22} (Array-foldl_m-loop-match_1 {ℓu_2}
+  (λ _. s22) 0 (λ _. s38) (λ i. s39 s20 s20 s43 (Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2} {α = α} ⦃cα = cα⦄
+  {β = s21} ⦃cβ = s34⦄ {m = λ β. (a1.fst β).carrier} ⦃cm = λ β. (a1.fst β).coded⦄ ⦃i1 = s24⦄
+  s26 xs s7 s9 i s40))) s35) (Nat-not_le_of_gt s7 s29 (record { out = h.out }) (coe 0 1 (i. s5 s7 (Nat-zero-add
+  s29 i)) H')))) (record { out = s32 })) (λ i h1. (coe 1 0 (i1. s5 s7 (Nat-add (h1 i1) s29) → ◌≡◌ {ℓu_2}
+  {A = s22} (Array-foldl_m-loop-match_1 {ℓu_2} (λ _. s22) (h1 i1) (λ _. s38) (λ i2. s39 s20 s20 s43 (Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2}
+  {α = α} ⦃cα = cα⦄ {β = s21} ⦃cβ = s34⦄ {m = λ β. (a1.fst β).carrier} ⦃cm = λ β. (a1.fst β).coded⦄
+  ⦃i1 = s24⦄ s26 xs s7 s9 i2 s40))) s35) (λ H'. coe 1 0 (i1. ◌≡◌ {ℓu_2} {A = s22} (s39 s20 s20 s43
+  (funext {ℓu_1, ℓu_2} {α = s21} {β = λ _. s22} {f = Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2} {α = α}
+  ⦃cα = cα⦄ {β = s21} ⦃cβ = s34⦄ {m = λ β. (a1.fst β).carrier} ⦃cm = λ β. (a1.fst β).coded⦄
+  ⦃i1 = s24⦄ s26 xs s7 s9 i s40} {g = λ a5. List-foldl_m {ℓu_1, ℓu_2, ℓu_3} {m = λ β. (a1.fst β).carrier}
+  ⦃cm = λ β. (a1.fst β).coded⦄ ⦃i1 = s24⦄ {s = s21} ⦃cs = s34⦄ {α = α} ⦃cα = cα⦄ s26 a5 s42}
+  (λ x_4. a4 (record { fst = a1.fst; snd = record { fst = s20; snd = record { fst = s24; snd = record { fst = s26;
+  snd = record { fst = i; snd = record { fst = s40; snd = record { fst = coe 0 1 (i2. El (s4 s7 (Nat-succ-add i
+  s29 i2))) H'.out; snd = x_4 } } } } } } }) (record { out = coe 1 0 (i2. El (s18 i (h1 i2))) (coe 1 0 (i2. El (Nat-lt-add-one-simp_1
+  i i2)) ⊤ᵖ_intro) })) i1)) s35) (coe 0 1 (i1. ◌≡◌ {ℓu_2} {A = s22} s44 (List-foldl_m {ℓu_1, ℓu_2, ℓu_3}
+  {m = λ β. (a1.fst β).carrier} ⦃cm = λ β. (a1.fst β).coded⦄ ⦃i1 = s24⦄ {s = s21} ⦃cs = s34⦄ {α = α}
+  ⦃cα = cα⦄ s26 s33 (List-get_elem-cons-drop {ℓu_3} α cα xs.to_list s29 h i1))) (coe 1 0 (i1. ◌≡◌ {ℓu_2}
+  {A = s22} s44 (List-foldl_m-cons {ℓu_1, ℓu_2, ℓu_3} (λ β. (a1.fst β).carrier) (λ β. (a1.fst β).coded)
+  s21 s34 α cα s24 s26 s33 (Array-get_internal {ℓu_3} {α = α} ⦃cα = cα⦄ xs s29 h) s42 i1)) (λ _. s44)))))
+  (record { out = s32 })) (λ _. s27))) (λ h. coe 1 0 (i. ◌≡◌ {ℓu_2} {A = s22} (dite-eq_right {ℓu_2}
+  s36 s37 (λ x. h (record { out = x })) s22 s41 (λ hlt. Array-foldl_m-loop-match_1 {ℓu_2} (λ _. s22) s27 (λ _. s38)
+  (λ i1. s39 s20 s20 (s26 s33 (Array-get_internal {ℓu_3} {α = α} ⦃cα = cα⦄ xs s29 (Array-foldl_m-loop-proof_1 {ℓu_3}
+  α xs s7 s9 s29 (record { out = hlt })))) (Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2} {α = α} ⦃cα = cα⦄
+  {β = s21} ⦃cβ = s34⦄ {m = λ β. (a1.fst β).carrier} ⦃cm = λ β. (a1.fst β).coded⦄ ⦃i1 = s24⦄
+  s26 xs s7 s9 i1 s40))) (λ _. s38) i) s35) (coe 1 0 (i. ◌≡◌ {ℓu_2} {A = s22} s38 (List-foldl_m {ℓu_1, ℓu_2, ℓu_3}
+  {m = λ β. (a1.fst β).carrier} ⦃cm = λ β. (a1.fst β).coded⦄ ⦃i1 = s24⦄ {s = s21} ⦃cs = s34⦄ {α = α}
+  ⦃cα = cα⦄ s26 s33 (List-drop_of_length-le {ℓu_3} α cα s29 xs.to_list (record { out = (Nat-ge_of_not_lt
+  s29 (List-length {ℓu_3} {α = α} xs.to_list) h).out }) i))) (λ _. s38))))) a
+
+abbrev pub Array-foldl_m-to_list-aux {ℓu_1 ℓu_2 ℓu_3} : (m : U {ℓu_1} → Type ℓu_2) → (cm : (a : U {ℓu_1}) →
+    Coded {ℓu_2} (m a)) → (β : Type ℓu_1) → (cβ : Coded {ℓu_1} β) →
+    let s1 = m (record { carrier = β; coded = cβ }) in
+    (α : Type ℓu_3) → (cα : Coded {ℓu_3} α) → (i1 : Monad {ℓu_1, ℓu_2} m) → (f : β → α →
+    s1) → (xs : Array {ℓu_3} α) →
+    let s2 : ℕ = Array-size {ℓu_3} {α = α} xs in
+    (i : ℕ) → (j : ℕ) → (H' : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ s2 (Nat-add i j)) → (b : β) →
+    ◌≡◌ {ℓu_2} {A = s1} (Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2} {α = α} ⦃cα = cα⦄ {β = β}
+    ⦃cβ = cβ⦄ {m = m} ⦃cm = cm⦄ ⦃i1 = i1⦄ f xs s2 (Nat-le_refl s2) i j b) (List-foldl_m {ℓu_1, ℓu_2, ℓu_3}
+    {m = m} ⦃cm = cm⦄ ⦃i1 = i1⦄ {s = β} ⦃cs = cβ⦄ {α = α} ⦃cα = cα⦄ f b (List-drop {ℓu_3}
+    {α = α} ⦃cα = cα⦄ j xs.to_list))
+Array-foldl_m-to_list-aux = λ m. λ cm. λ β. λ cβ.
+  let s1 = m (record { carrier = β; coded = cβ }) in
+  λ α. λ cα. λ i1. λ f. λ xs.
+  let s2 : ℕ = Array-size {ℓu_3} {α = α} xs in
+  λ i. λ j. λ H'. λ b. Array-foldl_m-to_list-aux-unary {ℓu_1, ℓu_2, ℓu_3} α cα xs (record { fst = λ a. record {
+  carrier = m a; coded = cm a }; snd = record { fst = record { carrier = β; coded = cβ }; snd = record { fst = i1;
+  snd = record { fst = f; snd = record { fst = i; snd = record { fst = j; snd = record { fst = H'.out; snd = b } } } } } } })
+
+abbrev pub Array-foldl_m-to_list {ℓu_1 ℓu_2 ℓu_3} : (m : U {ℓu_1} → Type ℓu_2) → (cm : (a : U {ℓu_1}) →
+    Coded {ℓu_2} (m a)) → (β : Type ℓu_1) → (cβ : Coded {ℓu_1} β) →
+    let s1 = m (record { carrier = β; coded = cβ }) in
+    (α : Type ℓu_3) → (cα : Coded {ℓu_3} α) → (i1 : Monad {ℓu_1, ℓu_2} m) → (f : β → α →
+    s1) → (init : β) → (xs : Array {ℓu_3} α) →
+    let s2 : s1 = List-foldl_m {ℓu_1, ℓu_2, ℓu_3} {m = m} ⦃cm = cm⦄ ⦃i1 = i1⦄ {s = β} ⦃cs = cβ⦄
+    {α = α} ⦃cα = cα⦄ f init xs.to_list in
+    let s3 : ℕ = Array-size {ℓu_3} {α = α} xs in
+    ◌≡◌ {ℓu_2} {A = s1} s2 (Array-foldl_m {ℓu_3, ℓu_1, ℓu_2} {α = α} ⦃cα = cα⦄ {β = β} ⦃cβ = cβ⦄
+    {m = m} ⦃cm = cm⦄ ⦃i1 = i1⦄ f init xs 0 s3)
+Array-foldl_m-to_list = λ m. λ cm. λ β. λ cβ.
+  let s1 = m (record { carrier = β; coded = cβ }) in
+  λ α. λ cα. λ i1. λ f. λ init. λ xs.
+  let s2 : s1 = List-foldl_m {ℓu_1, ℓu_2, ℓu_3} {m = m} ⦃cm = cm⦄ ⦃i1 = i1⦄ {s = β} ⦃cs = cβ⦄
+  {α = α} ⦃cα = cα⦄ f init xs.to_list in
+  let s3 : ℕ = Array-size {ℓu_3} {α = α} xs in
+  let s4 : ℕ = Nat-sub s3 0 in
+  coe 1 0 (i. ◌≡◌ {ℓu_2} {A = s1} s2 ((coe 1 0 (i2. ◌≡◌ {ℓu_2} {A = s1} (dite-eq_left_of_eq_true {ℓu_2}
+  s1 (cm (record { carrier = β; coded = cβ })) ((inst_le_nat).le s3 s3) (Nat-dec_le s3 s3) (λ h. Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2}
+  {α = α} ⦃cα = cα⦄ {β = β} ⦃cβ = cβ⦄ {m = m} ⦃cm = cm⦄ ⦃i1 = i1⦄ f xs s3 (record { out = h })
+  s4 0 init) (λ _. Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2} {α = α} ⦃cα = cα⦄ {β = β} ⦃cβ = cβ⦄
+  {m = m} ⦃cm = cm⦄ ⦃i1 = i1⦄ f xs s3 (Array-is_eqv-proof_1 {ℓu_3} α xs) s4 0 init) (Nat-le_refl-simp_1
+  s3) i2) s2) (coe 0 1 (i2. ◌≡◌ {ℓu_2} {A = s1} (Array-foldl_m-loop {ℓu_3, ℓu_1, ℓu_2} {α = α} ⦃cα = cα⦄
+  {β = β} ⦃cβ = cβ⦄ {m = m} ⦃cm = cm⦄ ⦃i1 = i1⦄ f xs s3 (Nat-le_refl s3) s3 0 init) (List-foldl_m {ℓu_1, ℓu_2, ℓu_3}
+  {m = m} ⦃cm = cm⦄ ⦃i1 = i1⦄ {s = β} ⦃cs = cβ⦄ {α = α} ⦃cα = cα⦄ f init (List-drop-zero {ℓu_3}
+  α cα xs.to_list i2))) (Array-foldl_m-to_list-aux {ℓu_1, ℓu_2, ℓu_3} m cm β cβ α cα i1 f xs s3 0 (record {
+  out = coe 1 0 (i2. El (Nat-le_refl-simp_1 s3 i2)) ⊤ᵖ_intro }) init))) i)) (λ _. s2)
+
+abbrev pub Array-foldl-to_list {ℓu_1 ℓu_2} : (β : Type ℓu_1) → (cβ : Coded {ℓu_1} β) → (α : Type ℓu_2) →
+    (cα : Coded {ℓu_2} α) → (f : β → α → β) → (init : β) → (xs : Array {ℓu_2} α) →
+    let s1 : β = Array-foldl {ℓu_2, ℓu_1} {α = α} ⦃cα = cα⦄ {β = β} ⦃cβ = cβ⦄ f init xs 0 (Array-size {ℓu_2}
+    {α = α} xs) in
+    ◌≡◌ {ℓu_1} {A = β} (List-foldl {ℓu_1, ℓu_2} {α = β} ⦃cα = cβ⦄ {β = α} f init xs.to_list)
+    s1
+Array-foldl-to_list = λ β. λ cβ. λ α. λ cα. λ f. λ init. λ xs.
+  let s1 : β = Array-foldl {ℓu_2, ℓu_1} {α = α} ⦃cα = cα⦄ {β = β} ⦃cβ = cβ⦄ f init xs 0 (Array-size {ℓu_2}
+  {α = α} xs) in
+  coe 1 0 (i. ◌≡◌ {ℓu_1} {A = β} (List-foldl-eq-foldl_m {ℓu_1, ℓu_2} β cβ α cα f init xs.to_list
+  i) s1) (Array-foldl_m-to_list {ℓu_1, ℓu_1, ℓu_2} (λ type. Id' {ℓu_1} type.carrier) (λ type. Id'-coded {ℓu_1}
+  {type = type.carrier} ⦃ctype = type.coded⦄) β cβ α cα (Id-inst_monad {ℓu_1}) f init xs)
+
+abbrev pub Array-to_list-append {ℓu_1} : (α : Type ℓu_1) →
+    let s1 = Array {ℓu_1} α in
+    let s2 = List {ℓu_1} α in
+    (cα : Coded {ℓu_1} α) →
+    let s3 = List-append {ℓu_1} {α = α} ⦃cα = cα⦄ in
+    (xs : s1) → (ys : s1) →
+    let s4 : s2 = s3 xs.to_list ys.to_list in
+    ◌≡◌ {ℓu_1} {A = s2} (Array-append {ℓu_1} {α = α} ⦃cα = cα⦄ xs ys).to_list s4
+Array-to_list-append = λ α.
+  let s1 = Array {ℓu_1} α in
+  let s2 = List {ℓu_1} α in
+  λ cα.
+  let s3 = List-append {ℓu_1} {α = α} ⦃cα = cα⦄ in
+  λ xs. λ ys.
+  let s4 : s2 = s3 xs.to_list ys.to_list in
+  let s5 : Coded {ℓu_1} s1 = Array-coded {ℓu_1} {α = α} ⦃cα = cα⦄ in
+  let s6 : s1 → α → s1 = Array-push {ℓu_1} {α = α} ⦃cα = cα⦄ in
+  coe 0 1 (i. ◌≡◌ {ℓu_1} {A = s2} (Array-append-eq-append {ℓu_1} α cα xs ys i).to_list s4) (coe 0 1 (i. ◌≡◌ {ℓu_1}
+  {A = s2} (Array-foldl-to_list {ℓu_1, ℓu_1} s1 s5 α cα s6 xs ys i).to_list s4) (List-rec {ℓu_1, ℓu_1}
+  {α = α} {motive = λ x. (ys1 : s1) → ◌≡◌ {ℓu_1} {A = s2} (List-foldl {ℓu_1, ℓu_1} {α = s1} ⦃cα = s5⦄
+  {β = α} s6 ys1 x).to_list (s3 ys1.to_list x)} (λ xs1. coe 1 0 (i. ◌≡◌ {ℓu_1} {A = s2} xs1.to_list (List-append-nil {ℓu_1}
+  α cα xs1.to_list i)) (λ _. xs1.to_list)) (λ head tail tail_ih x.
+  let s7 : s2 = s3 x.to_list (List-cons-con head tail) in
+  coe 1 0 (i. ◌≡◌ {ℓu_1} {A = s2} ((coe 1 0 (i1. ◌≡◌ {ℓu_1} {A = s2} (tail_ih (s6 x head) i1) (s3
+  x.to_list (s3 (List-cons-con head List-nil-con) tail))) (coe 0 1 (i1. ◌≡◌ {ℓu_1} {A = s2} (s3 (List-concat {ℓu_1}
+  {α = α} ⦃cα = cα⦄ x.to_list head) tail) (List-append_assoc {ℓu_1} α cα x.to_list (List-cons-con head
+  List-nil-con) tail i1)) (λ i1. s3 (Array-to_list-push {ℓu_1} α cα x head i1) tail))) i) s7) (λ _. s7)) ys.to_list
+  xs))
+
+abbrev pub Array-append_assoc {ℓu_1} : (α : Type ℓu_1) →
+    let s1 = Array {ℓu_1} α in
+    (cα : Coded {ℓu_1} α) →
+    let s2 = Array-append {ℓu_1} {α = α} ⦃cα = cα⦄ in
+    (xs : s1) → (ys : s1) →
+    let s3 : s1 = s2 xs ys in
+    (zs : s1) →
+    let s4 : s1 = s2 s3 zs in
+    let s5 : s1 = s2 ys zs in
+    let s6 : s1 = s2 xs s5 in
+    ◌≡◌ {ℓu_1} {A = s1} s4 s6
+Array-append_assoc = λ α.
+  let s1 = Array {ℓu_1} α in
+  λ cα.
+  let s2 = Array-append {ℓu_1} {α = α} ⦃cα = cα⦄ in
+  λ xs. λ ys.
+  let s3 : s1 = s2 xs ys in
+  λ zs.
+  let s4 : s1 = s2 s3 zs in
+  let s5 : s1 = s2 ys zs in
+  let s6 : s1 = s2 xs s5 in
+  let s7 = List {ℓu_1} α in
+  let s8 = List-append {ℓu_1} {α = α} ⦃cα = cα⦄ in
+  let s9 = λ (xs1 : s1) (ys1 : s1). Array-to_list-append {ℓu_1} α cα xs1 ys1 in
+  let s10 : s7 = s8 xs.to_list (s8 ys.to_list zs.to_list) in
+  Array-ext' {ℓu_1} α s4 s6 (coe 1 0 (i. ◌≡◌ {ℓu_1} {A = s7} ((coe 1 0 (i1. ◌≡◌ {ℓu_1} {A = s7}
+  (s9 s3 zs i1) s10) (coe 0 1 (i1. ◌≡◌ {ℓu_1} {A = s7} (s8 s3.to_list zs.to_list) (List-append_assoc {ℓu_1}
+  α cα xs.to_list ys.to_list zs.to_list i1)) (λ i1. s8 (s9 xs ys i1) zs.to_list))) i) ((coe 0 1 (i1. ◌≡◌ {ℓu_1}
+  {A = s7} s6.to_list (s8 xs.to_list (s9 ys zs i1))) (s9 xs s5)) i)) (λ _. s10))
+
+abbrev pub Array-append-empty {ℓu_1} : (α : Type ℓu_1) →
+    let s1 = Array {ℓu_1} α in
+    let s2 : s1 = List-to_array {ℓu_1} {α = α} List-nil-con in
+    (cα : Coded {ℓu_1} α) → (xs : s1) →
+    let s3 : s1 = Array-append {ℓu_1} {α = α} ⦃cα = cα⦄ xs s2 in
+    ◌≡◌ {ℓu_1} {A = s1} s3 xs
+Array-append-empty = λ α.
+  let s1 = Array {ℓu_1} α in
+  let s2 : s1 = List-to_array {ℓu_1} {α = α} List-nil-con in
+  λ cα. λ xs.
+  let s3 : s1 = Array-append {ℓu_1} {α = α} ⦃cα = cα⦄ xs s2 in
+  Array-ext' {ℓu_1} α s3 xs (coe 1 0 (i. ◌≡◌ {ℓu_1} {A = List {ℓu_1} α} ((coe 0 1 (i1. ◌≡◌ {ℓu_1}
+  {A = List {ℓu_1} α} s3.to_list (List-append-nil {ℓu_1} α cα xs.to_list i1)) (Array-to_list-append {ℓu_1}
+  α cα xs s2)) i) xs.to_list) (λ _. xs.to_list))
+
+abbrev pub Array-empty-append {ℓu_1} : (α : Type ℓu_1) →
+    let s1 = Array {ℓu_1} α in
+    let s2 : s1 = List-to_array {ℓu_1} {α = α} List-nil-con in
+    (cα : Coded {ℓu_1} α) → (xs : s1) →
+    let s3 : s1 = Array-append {ℓu_1} {α = α} ⦃cα = cα⦄ s2 xs in
+    ◌≡◌ {ℓu_1} {A = s1} s3 xs
+Array-empty-append = λ α.
+  let s1 = Array {ℓu_1} α in
+  let s2 : s1 = List-to_array {ℓu_1} {α = α} List-nil-con in
+  λ cα. λ xs.
+  let s3 : s1 = Array-append {ℓu_1} {α = α} ⦃cα = cα⦄ s2 xs in
+  Array-ext' {ℓu_1} α s3 xs (coe 1 0 (i. ◌≡◌ {ℓu_1} {A = List {ℓu_1} α} (Array-to_list-append {ℓu_1}
+  α cα s2 xs i) xs.to_list) (λ _. xs.to_list))

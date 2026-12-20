@@ -1,0 +1,181 @@
+from ml.Base.Cases use by_cases, ex_rec, or_rec
+from ml.Base.Data use false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, False-elim⁰
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Or-inl, Or-inr
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use NoConfusionTypeEnum-ˢ⁰ᵖ, no_confusion_enum-ˢ⁰
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', id, inst_decidable_eq_nat, inst_decidable_not, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_abahu, rabbi_yehudah_b_ilai, rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person, Person-eliezer
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Status : Type 0 where
+  Status-pure-con : Status
+  Status-impure-con : Status
+
+abbrev pub Status-vcode : Status → V⁰ {0}
+Status-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Status-pure-con ↦ ind_tag {0} 0 (ind_nil {0}) | Status-impure-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Status-vinj : (x : Status) → (x1 : Status) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode
+    x) (Status-vcode x1)) → Id {0} Status x x1
+Status-vinj = λ x. elim x as (λ x1. (x2 : Status) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode x1)
+  (Status-vcode x2)) → Id {0} Status x1 x2) [ Status-pure-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Status-vcode Status-pure-con) (Status-vcode x2)) → Id {0} Status Status-pure-con x2) [ Status-pure-con ↦ λ _. same_refl {0}
+  Status Status-pure-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Status-impure-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode Status-impure-con) (Status-vcode x2)) → Id {0} Status Status-impure-con
+  x2) [ Status-impure-con ↦ λ _. same_refl {0} Status Status-impure-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] ]
+
+abbrev pub Status-coded : Coded {0} Status
+Status-coded = record { code = Status-vcode; inj = Status-vinj }
+
+abbrev pub Status-cases_on {ℓu} : {motive : Status → Type ℓu} (t : Status) (pure : motive Status-pure-con)
+    (impure : motive Status-impure-con) → motive t
+Status-cases_on {motive} t pure impure = elim t as (λ t1. motive t1) [ Status-pure-con ↦ pure | Status-impure-con ↦ impure ]
+
+abbrev pub Status-of_nat : (x : ℕ) → Status
+Status-of_nat x = elim (Nat-ble x 0) as (λ _. Status) [ false ↦ Status-impure-con | true ↦ Status-pure-con ]
+
+abbrev pub Status-ctor_idx : (x : Status) → ℕ
+Status-ctor_idx x = elim x as (λ _. ℕ) [ Status-pure-con ↦ 0 | Status-impure-con ↦ 1 ]
+
+abbrev pub inst_decidable_eq_status-proof_2 : (x : Status) →
+    let s1 : ℕ = Status-ctor_idx x in
+    (y : Status) → (h : ◌≡◌ {0} {A = ℕ} s1 (Status-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Status}
+    x y → El Falseᵖ
+inst_decidable_eq_status-proof_2 = λ x.
+  let s1 : ℕ = Status-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Status-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Status-of_nat_ctor_idx : (x : Status) → ◌≡◌ {0} {A = Status} (Status-of_nat (Status-ctor_idx
+    x)) x
+Status-of_nat_ctor_idx = λ x. Status-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Status} (Status-of_nat (Status-ctor_idx
+  x1)) x1} x (λ _. Status-pure-con) (λ _. Status-impure-con)
+
+abbrev pub Firstᵖ : (p : Person) (x y z : Status) → Ω
+Firstᵖ p x y z = Andᵖ (Eqᵖ {0} Person p Person-eliezer) (Andᵖ (Eqᵖ {0} Status z x) (◌≢ᵖ◌ {0} {A = Status}
+  x y))
+
+pub record First (p : Person) (x y z : Status) : Type 0 where
+  pub out : El (Firstᵖ p x y z)
+
+pub incompatible : (x y : Status) → ∥◌∥₁ {0} ((z : Status) × ((First Person-eliezer x y z) × ◌≡◌ {0}
+    {A = Status} z y)) → ⊥
+incompatible x y =
+  let s1 : Ω = ◌≢ᵖ◌ {0} {A = Status} x y in
+  λ a. ex_rec {0, 0, 0} Status (λ z. (First Person-eliezer x y z) × ◌≡◌ {0} {A = Status} z y) ⊥ (λ x1 _ _. x1)
+  a (λ z h.
+  let s2 : Ω = Eqᵖ {0} Status z x in
+  let s3 : Ω = Andᵖ s2 s1 in
+  let s4 : El s3 = ∧ᵖ_right (Eqᵖ {0} Person Person-eliezer Person-eliezer) s3 h.0.out in
+  (coe 0 1 (i. (◌≡◌ {0} {A = Status} (≡ᵖ_elim {0} Status Status-coded z x (∧ᵖ_left s2 s1 s4) i) y →
+  ⊥) → ⊥) (λ h1. h1 h.1)) (λ x1. ¬ᵖ_elim (Eqᵖ {0} Status x y) (∧ᵖ_right s2 s1 s4) (≡ᵖ_intro {0}
+  Status x y x1)))
+
+abbrev pub Status-NoConfusionType-⁰ᵖ : (P : Ω) (x y : Status) → Ω
+Status-NoConfusionType-⁰ᵖ P x y = NoConfusionTypeEnum-ˢ⁰ᵖ {0} {α = Status} Status-ctor_idx P x y
+
+pub record Status-NoConfusionType-⁰ (P : Ω) (x y : Status) : Type 0 where
+  pub out : El (Status-NoConfusionType-⁰ᵖ P x y)
+
+abbrev pub Broadᵖ : (reporter : Person) (bowl vessel : Ω) → Ω
+Broadᵖ reporter bowl vessel = Andᵖ (Eqᵖ {0} Person reporter rabbi_abahu) (Allᵖ {0} (El bowl) (λ _. vessel))
+
+pub record Broad (reporter : Person) (bowl vessel : Ω) : Type 0 where
+  pub out : El (Broadᵖ reporter bowl vessel)
+
+abbrev pub inst_decidable_eq_status : DecidableEq {0} Status
+inst_decidable_eq_status = λ x y.
+  let s1 : ℕ = Status-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Status x y in
+  let s3 : ℕ = Status-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Status = Status-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Status x (Status-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Status (Status-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Status (Status-of_nat s1) s5 (λ i. Status-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_status-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Status Status-coded x y h1))))
+
+abbrev pub Status-no_confusion-⁰ : (P : Ω) (x y : Status) (h : ◌≡◌ {0} {A = Status} x y) → Status-NoConfusionType-⁰
+    P x y
+Status-no_confusion-⁰ P x y h = record { out = (no_confusion_enum-ˢ⁰ {0} Status Status-coded Status-ctor_idx
+  P x y h).out }
+
+pub unordered_fails : ∥◌∥₁ {0} ((rule : Status → Status → Status) × (((x : Status) → (y : Status) →
+    ◌≡◌ {0} {A = Status} (rule x y) (rule y x)) × ((x : Status) → (y : Status) → (◌≡◌ {0} {A = Status}
+    x y → ⊥) → First Person-eliezer x y (rule x y)))) → ⊥
+unordered_fails =
+  let s1 : Ω = ◌≢ᵖ◌ {0} {A = Status} Status-impure-con Status-pure-con in
+  let s2 : Ω = Eqᵖ {0} Person Person-eliezer Person-eliezer in
+  let s3 : Ω = Eqᵖ {0} Status Status-impure-con Status-pure-con in
+  let s4 : Ω = ◌≢ᵖ◌ {0} {A = Status} Status-pure-con Status-impure-con in
+  let s5 : Ω = Eqᵖ {0} Status Status-pure-con Status-impure-con in
+  λ a. ex_rec {0, 0, 0} (Status → Status → Status) (λ rule. ((x : Status) → (y : Status) → ◌≡◌ {0}
+  {A = Status} (rule x y) (rule y x)) × ((x : Status) → (y : Status) → (◌≡◌ {0} {A = Status} x y →
+  ⊥) → First Person-eliezer x y (rule x y))) ⊥ (λ x _ _. x) a (λ f h.
+  let s6 : Status = f Status-impure-con Status-pure-con in
+  let s7 : Ω = Eqᵖ {0} Status s6 Status-impure-con in
+  let s8 : Status = f Status-pure-con Status-impure-con in
+  let s9 : Ω = Eqᵖ {0} Status s8 Status-pure-con in
+  ⊥ᵖ_elim (Status-no_confusion-⁰ Falseᵖ Status-pure-con Status-impure-con (coe 0 1 (i. ◌≡◌ {0} {A = Status}
+  Status-pure-con (≡ᵖ_elim {0} Status Status-coded s6 Status-impure-con (∧ᵖ_left s7 s1 (∧ᵖ_right s2
+  (Andᵖ s7 s1) (h.1 Status-impure-con Status-pure-con (λ x. ¬ᵖ_elim s3 (of_decide-eq_true s1 (inst_decidable_not
+  {p = s3} ⦃dp = inst_decidable_eq_status Status-impure-con Status-pure-con⦄) (λ _. true)) (≡ᵖ_intro {0}
+  Status Status-impure-con Status-pure-con x))).out)) i)) (Eq-symm {0} {α = Status} {a = s6} {b = Status-pure-con}
+  (coe 0 1 (i. ◌≡◌ {0} {A = Status} (h.0 Status-pure-con Status-impure-con i) Status-pure-con) (≡ᵖ_elim {0}
+  Status Status-coded s8 Status-pure-con (∧ᵖ_left s9 s4 (∧ᵖ_right s2 (Andᵖ s9 s4) (h.1 Status-pure-con
+  Status-impure-con (λ x. ¬ᵖ_elim s5 (of_decide-eq_true s4 (inst_decidable_not {p = s5} ⦃dp = inst_decidable_eq_status
+  Status-pure-con Status-impure-con⦄) (λ _. true)) (≡ᵖ_intro {0} Status Status-pure-con Status-impure-con
+  x))).out))))))).out)
+
+abbrev pub Analogyᵖ : (teacher a b : Person) (vessel oil : Ω) → Ω
+Analogyᵖ teacher a b vessel oil = Andᵖ (Eqᵖ {0} Person teacher rabbi_yochanan_b_napacha) (Andᵖ (Eqᵖ {0}
+  Person a rabbi_yehudah_b_ilai) (Andᵖ (Eqᵖ {0} Person b Person-eliezer) (Allᵖ {0} (El vessel) (λ _. oil))))
+
+pub record Analogy (teacher a b : Person) (vessel oil : Ω) : Type 0 where
+  pub out : El (Analogyᵖ teacher a b vessel oil)
+
+pub needs_extension : ((narrow : Ω) → (v : Ω) → (oil : Ω) → El narrow → Analogy rabbi_yochanan_b_napacha
+    rabbi_yehudah_b_ilai Person-eliezer v oil → El oil) → ⊥
+needs_extension =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai in
+  let s2 : Ω = Eqᵖ {0} Person Person-eliezer Person-eliezer in
+  let s3 : Ω = Allᵖ {0} (El Falseᵖ) (λ _. Falseᵖ) in
+  let s4 : Ω = Andᵖ s2 s3 in
+  λ h. ⊥ᵖ_elim (h Trueᵖ Falseᵖ Falseᵖ ⊤ᵖ_intro (record { out = ∧ᵖ_intro (Eqᵖ {0} Person rabbi_yochanan_b_napacha
+  rabbi_yochanan_b_napacha) (Andᵖ s1 s4) (≡ᵖ_intro {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha
+  (λ _. rabbi_yochanan_b_napacha)) (∧ᵖ_intro s1 s4 (≡ᵖ_intro {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai
+  (λ _. rabbi_yehudah_b_ilai)) (∧ᵖ_intro s2 s3 (≡ᵖ_intro {0} Person Person-eliezer Person-eliezer (λ _. Person-eliezer))
+  (∀ᵖ_intro {0} (El Falseᵖ) (λ _. Falseᵖ) (λ a. ⊥ᵖ_intro (id {0} {α = ⊥} (⊥ᵖ_elim a)))))) }))
+
+pub transfer : (bowl oil : Ω) → ◌↔◌ {0, 0} ((v : Ω) → Broad rabbi_abahu bowl v → Analogy rabbi_yochanan_b_napacha
+    rabbi_yehudah_b_ilai Person-eliezer v oil → El oil) (◌∨₁◌ {0, 0} (El bowl) (El oil))
+transfer bowl oil =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_abahu rabbi_abahu in
+  let s2 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai in
+  let s4 : Ω = Eqᵖ {0} Person Person-eliezer Person-eliezer in
+  let s5 : Ω = Allᵖ {0} (El Falseᵖ) (λ _. oil) in
+  let s6 : Ω = Andᵖ s4 s5 in
+  (λ h. by_cases {0, 0} (El bowl) (λ x _ _. x) (◌∨₁◌ {0, 0} (El bowl) (El oil)) (Or-inl {a = bowl} {b = oil})
+  (λ a. Or-inr {a = bowl} {b = oil} (h Falseᵖ (record { out = ∧ᵖ_intro s1 (Allᵖ {0} (El bowl) (λ _. Falseᵖ))
+  (≡ᵖ_intro {0} Person rabbi_abahu rabbi_abahu (λ _. rabbi_abahu)) (¬ᵖ_intro bowl a) }) (record { out = ∧ᵖ_intro
+  s2 (Andᵖ s3 s6) (≡ᵖ_intro {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha (λ _. rabbi_yochanan_b_napacha))
+  (∧ᵖ_intro s3 s6 (≡ᵖ_intro {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai (λ _. rabbi_yehudah_b_ilai))
+  (∧ᵖ_intro s4 s5 (≡ᵖ_intro {0} Person Person-eliezer Person-eliezer (λ _. Person-eliezer)) (∀ᵖ_intro {0}
+  (El Falseᵖ) (λ _. oil) (λ a1. False-elim⁰ {C = oil} (⊥ᵖ_elim a1))))) }))), λ a. or_rec {0, 0, 0} (El
+  bowl) (El oil) ((v : Ω) → Broad rabbi_abahu bowl v → Analogy rabbi_yochanan_b_napacha rabbi_yehudah_b_ilai
+  Person-eliezer v oil → El oil) (λ x _ _. x) a (λ x v c k.
+  let s7 : Ω = Allᵖ {0} (El v) (λ _. oil) in
+  let s8 : Ω = Andᵖ s4 s7 in
+  ∀ᵖ_elim {0} (El v) (λ _. oil) (∧ᵖ_right s4 s7 (∧ᵖ_right s3 s8 (∧ᵖ_right s2 (Andᵖ s3 s8) k.out)))
+  (∀ᵖ_elim {0} (El bowl) (λ _. v) (∧ᵖ_right s1 (Allᵖ {0} (El bowl) (λ _. v)) c.out) x)) (λ o _ _ _. o))

@@ -1,0 +1,171 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-Nodup, List-Nodupᵖ, List-nodup_decidable
+from ml.Init.Data.Option.Basic use Option-decidable_eq_none, Option-inst_decidable_eq
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Bool-not, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-cons-con, List-nil-con, Option, Option-none-con, Option-some-con, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_akiva, rabbi_yishmael_b_elisha
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Extent : Type 0 where
+  Extent-neither-con : Extent
+  Extent-figs-con : Extent
+  Extent-both-con : Extent
+
+abbrev pub Extent-vcode : Extent → V⁰ {0}
+Extent-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Extent-neither-con ↦ ind_tag {0} 0 (ind_nil {0}) | Extent-figs-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Extent-both-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Extent-vinj : (x : Extent) → (x1 : Extent) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Extent-vcode
+    x) (Extent-vcode x1)) → Id {0} Extent x x1
+Extent-vinj = λ x. elim x as (λ x1. (x2 : Extent) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Extent-vcode x1)
+  (Extent-vcode x2)) → Id {0} Extent x1 x2) [ Extent-neither-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Extent-vcode Extent-neither-con) (Extent-vcode x2)) → Id {0} Extent Extent-neither-con x2) [
+  Extent-neither-con ↦ λ _. same_refl {0} Extent Extent-neither-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Extent-figs-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Extent-vcode Extent-figs-con)
+  (Extent-vcode x2)) → Id {0} Extent Extent-figs-con x2) [ Extent-figs-con ↦ λ _. same_refl {0} Extent Extent-figs-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Extent-both-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Extent-vcode Extent-both-con) (Extent-vcode x2)) → Id {0} Extent Extent-both-con x2) [ Extent-both-con ↦ λ _. same_refl {0}
+  Extent Extent-both-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Extent-coded : Coded {0} Extent
+Extent-coded = record { code = Extent-vcode; inj = Extent-vinj }
+
+abbrev pub Extent-of_nat : (x : ℕ) → Extent
+Extent-of_nat x = elim (Nat-ble x 0) as (λ _. Extent) [ false ↦ elim (Nat-ble x 1) as (λ _. Extent) [ false ↦ Extent-both-con
+  | true ↦ Extent-figs-con ] | true ↦ Extent-neither-con ]
+
+abbrev pub Extent-cases_on {ℓu} : {motive : Extent → Type ℓu} (t : Extent) (neither : motive Extent-neither-con)
+    (figs : motive Extent-figs-con) (both : motive Extent-both-con) → motive t
+Extent-cases_on {motive} t neither figs both = elim t as (λ t1. motive t1) [ Extent-neither-con ↦ neither | Extent-figs-con ↦ figs
+  | Extent-both-con ↦ both ]
+
+abbrev pub Extent-ctor_idx : (x : Extent) → ℕ
+Extent-ctor_idx x = elim x as (λ _. ℕ) [ Extent-neither-con ↦ 0 | Extent-figs-con ↦ 1 | Extent-both-con ↦ 2 ]
+
+abbrev pub Extent-of_nat_ctor_idx : (x : Extent) → ◌≡◌ {0} {A = Extent} (Extent-of_nat (Extent-ctor_idx
+    x)) x
+Extent-of_nat_ctor_idx = λ x. Extent-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Extent} (Extent-of_nat (Extent-ctor_idx
+  x1)) x1} x (λ _. Extent-neither-con) (λ _. Extent-figs-con) (λ _. Extent-both-con)
+
+abbrev pub effect : (p : Option {0} Person) (uphold : Bool) → Extent
+effect p uphold =
+  let s1 : Ω = Eqᵖ {0} Bool uphold true in
+  let s2 : Ω = Eqᵖ {0} (Option {0} Person) p (Option-some-con rabbi_akiva) in
+  ite {0} {α = Extent} (Eqᵖ {0} (Option {0} Person) p Option-none-con) ⦃h = Option-decidable_eq_none {0} {α = Person}
+  ⦃cα = Person-coded⦄ p⦄ Extent-figs-con (ite {0} {α = Extent} (Orᵖ s1 s2) ⦃h = inst_decidable_or {p = s1}
+  {q = s2} ⦃dp = inst_decidable_eq_bool uphold true⦄ ⦃dq = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄
+  ⦃i1 = inst_decidable_eq_person⦄ p (Option-some-con rabbi_akiva)⦄⦄ Extent-both-con Extent-neither-con)
+
+abbrev pub inst_decidable_eq_extent-proof_2 : (x : Extent) →
+    let s1 : ℕ = Extent-ctor_idx x in
+    (y : Extent) → (h : ◌≡◌ {0} {A = ℕ} s1 (Extent-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Extent}
+    x y → El Falseᵖ
+inst_decidable_eq_extent-proof_2 = λ x.
+  let s1 : ℕ = Extent-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Extent-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_extent : DecidableEq {0} Extent
+inst_decidable_eq_extent = λ x y.
+  let s1 : ℕ = Extent-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Extent x y in
+  let s3 : ℕ = Extent-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Extent = Extent-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Extent x (Extent-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Extent (Extent-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Extent (Extent-of_nat s1) s5 (λ i. Extent-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_extent-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Extent Extent-coded x y h1))))
+
+pub limited : (u : Bool) → (◌≡◌ {0} {A = Extent} (effect Option-none-con u) (effect (Option-some-con rabbi_yishmael_b_elisha)
+    u) → ⊥) × (◌≡◌ {0} {A = Extent} (effect Option-none-con u) (effect (Option-some-con rabbi_akiva)
+    u) → ⊥)
+limited u =
+  let s1 : Extent = effect Option-none-con u in
+  let s2 : Extent = effect Option-none-con false in
+  let s3 : Extent = effect (Option-some-con rabbi_yishmael_b_elisha) false in
+  let s4 : Ω = Eqᵖ {0} Extent s2 s3 in
+  let s5 = ◌≢ᵖ◌ {0} {A = Extent} in
+  let s6 : Ω = s5 s2 s3 in
+  let s7 : Extent = effect (Option-some-con rabbi_akiva) false in
+  let s8 : Ω = s5 s2 s7 in
+  let s9 : Ω = Andᵖ s6 s8 in
+  let s10 : Decidable s4 = inst_decidable_eq_extent s2 s3 in
+  let s11 : Ω = Eqᵖ {0} Extent s2 s7 in
+  let s12 : Decidable s11 = inst_decidable_eq_extent s2 s7 in
+  let s13 : El s9 = of_decide-eq_true s9 (inst_decidable_and {p = s6} {q = s8} ⦃dp = inst_decidable_not {p = s4}
+  ⦃dp = s10⦄⦄ ⦃dq = inst_decidable_not {p = s11} ⦃dp = s12⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-not
+  s10.decide) (Bool-not s12.decide))) in
+  let s14 : Extent = effect Option-none-con true in
+  let s15 : Extent = effect (Option-some-con rabbi_yishmael_b_elisha) true in
+  let s16 : Ω = Eqᵖ {0} Extent s14 s15 in
+  let s17 : Ω = s5 s14 s15 in
+  let s18 : Extent = effect (Option-some-con rabbi_akiva) true in
+  let s19 : Ω = s5 s14 s18 in
+  let s20 : Ω = Andᵖ s17 s19 in
+  let s21 : Ω = Eqᵖ {0} Extent s14 s18 in
+  let s22 : El s20 = of_decide-eq_true s20 (inst_decidable_and {p = s17} {q = s19} ⦃dp = inst_decidable_not {p = s16}
+  ⦃dp = inst_decidable_eq_extent s14 s15⦄⦄ ⦃dq = inst_decidable_not {p = s21} ⦃dp = inst_decidable_eq_extent
+  s14 s18⦄⦄) (λ _. true) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} u t → (◌≡◌ {0} {A = Extent} s1 (effect (Option-some-con
+  rabbi_yishmael_b_elisha) u) → ⊥) × (◌≡◌ {0} {A = Extent} s1 (effect (Option-some-con rabbi_akiva) u) →
+  ⊥)} u (λ h. coe 1 0 (i.
+  let s23 = effect Option-none-con (h i) in
+  (◌≡◌ {0} {A = Extent} s23 (effect (Option-some-con rabbi_yishmael_b_elisha) (h i)) → ⊥) × (◌≡◌ {0}
+  {A = Extent} s23 (effect (Option-some-con rabbi_akiva) (h i)) → ⊥)) (λ x. ¬ᵖ_elim s4 (∧ᵖ_left s6 s8
+  s13) (≡ᵖ_intro {0} Extent s2 s3 x), λ x. ¬ᵖ_elim s11 (∧ᵖ_right s6 s8 s13) (≡ᵖ_intro {0} Extent
+  s2 s7 x))) (λ h. coe 1 0 (i.
+  let s23 = effect Option-none-con (h i) in
+  (◌≡◌ {0} {A = Extent} s23 (effect (Option-some-con rabbi_yishmael_b_elisha) (h i)) → ⊥) × (◌≡◌ {0}
+  {A = Extent} s23 (effect (Option-some-con rabbi_akiva) (h i)) → ⊥)) (λ x. ¬ᵖ_elim s16 (∧ᵖ_left s17
+  s19 s22) (≡ᵖ_intro {0} Extent s14 s15 x), λ x. ¬ᵖ_elim s21 (∧ᵖ_right s17 s19 s22) (≡ᵖ_intro {0}
+  Extent s14 s18 x))) (λ _. u)
+
+pub annulment : List-Nodup {0} {α = Extent} (List-cons-con (effect (Option-some-con rabbi_yishmael_b_elisha) false)
+    (List-cons-con (effect (Option-some-con rabbi_akiva) false) (List-cons-con (effect Option-none-con false) List-nil-con)))
+annulment =
+  let s1 : List {0} Extent = List-cons-con (effect (Option-some-con rabbi_yishmael_b_elisha) false) (List-cons-con
+  (effect (Option-some-con rabbi_akiva) false) (List-cons-con (effect Option-none-con false) List-nil-con)) in
+  let s2 : Ω = List-Nodupᵖ {0} {α = Extent} s1 in
+  let s3 : Decidable s2 = List-nodup_decidable {0} {α = Extent} ⦃cα = Extent-coded⦄ ⦃i1 = inst_decidable_eq_extent⦄
+  s1 in
+  record { out = of_decide-eq_true s2 s3 (Eq-refl {0} {α = Bool} s3.decide) }
+
+pub alignment : (u : Bool) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Extent} (effect (Option-some-con rabbi_yishmael_b_elisha)
+    u) (effect (Option-some-con rabbi_akiva) u)) (◌≡◌ {0} {A = Bool} u true)
+alignment u =
+  let s1 : Extent = effect (Option-some-con rabbi_yishmael_b_elisha) false in
+  let s2 : Extent = effect (Option-some-con rabbi_akiva) false in
+  let s3 : Ω = Eqᵖ {0} Extent s1 s2 in
+  let s4 : Ω = Eqᵖ {0} Bool false true in
+  let s5 : Ω = Iffᵖ s3 s4 in
+  let s6 : Decidable s3 = inst_decidable_eq_extent s1 s2 in
+  let s7 : El s5 = of_decide-eq_true s5 (inst_decidable_iff {p = s3} {q = s4} ⦃dp = s6⦄ ⦃dq = inst_decidable_eq_bool
+  false true⦄) (Eq-refl {0} {α = Bool} (Bool-beq s6.decide (Bool-beq false true))) in
+  let s8 : Extent = effect (Option-some-con rabbi_yishmael_b_elisha) true in
+  let s9 : Extent = effect (Option-some-con rabbi_akiva) true in
+  let s10 : Ω = Eqᵖ {0} Extent s8 s9 in
+  let s11 : Ω = Eqᵖ {0} Bool true true in
+  let s12 : Ω = Iffᵖ s10 s11 in
+  let s13 : El s12 = of_decide-eq_true s12 (inst_decidable_iff {p = s10} {q = s11} ⦃dp = inst_decidable_eq_extent
+  s8 s9⦄ ⦃dq = inst_decidable_eq_bool true true⦄) (λ _. true) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} u t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Extent}
+  (effect (Option-some-con rabbi_yishmael_b_elisha) u) (effect (Option-some-con rabbi_akiva) u)) (◌≡◌ {0}
+  {A = Bool} u true)} u (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Extent} (effect (Option-some-con
+  rabbi_yishmael_b_elisha) (h i)) (effect (Option-some-con rabbi_akiva) (h i))) (◌≡◌ {0} {A = Bool} (h i)
+  true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mp s3 s4 s7 (≡ᵖ_intro {0} Extent s1 s2 x)),
+  λ x. ≡ᵖ_elim {0} Extent Extent-coded s1 s2 (↔ᵖ_mpr s3 s4 s7 (≡ᵖ_intro {0} Bool false true x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Extent} (effect (Option-some-con rabbi_yishmael_b_elisha) (h i)) (effect (Option-some-con
+  rabbi_akiva) (h i))) (◌≡◌ {0} {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mp
+  s10 s11 s13 (≡ᵖ_intro {0} Extent s8 s9 x)), λ x. ≡ᵖ_elim {0} Extent Extent-coded s8 s9 (↔ᵖ_mpr s10
+  s11 s13 (≡ᵖ_intro {0} Bool true true x)))) (λ _. u)

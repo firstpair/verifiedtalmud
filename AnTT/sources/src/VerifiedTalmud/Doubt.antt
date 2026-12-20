@@ -1,0 +1,755 @@
+from ml.Base.Cases use ex_rec, void
+from ml.Base.Codes use U, U-coded
+from ml.Base.Data use Bool-rec, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, El-coded', Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, Π_coded', Σ_coded', ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∃ᵖ_elim, ∃ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_field, ind_nil, ind_tag, same_apart, same_field, same_refl, same_untag
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, Iff-rfl, no_confusion_of_nat, rfl
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble, Nat-shift_right
+from ml.Base.Primitives use And-intro, Eq-ndrec, Eq-refl, Exists-intro
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∃ᵖ_of
+from ml.Init.Core use Decidable-by_contradiction, iff_of_false, inst_decidable_iff
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Nat-dec_eq, Nat-ne_of_beq-eq_false, PULift, PULift-coded, dite', id, inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_elazar_b_pedat, rabbi_yochanan_b_napacha, rav_yehudah_b_yechezkel, rav_yirmeyah_b_abba, rav_zera
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Wording : Type 0 where
+  Wording-repeat-con : Wording
+  Wording-do_not_pray-con : Wording
+  Wording-does_not_repeat-con : Wording
+  Wording-wish-con : Wording
+  Wording-unaddressed-con : Wording
+
+pub data Judgment : Type 0 where
+  Judgment-obligatory-con : Judgment
+  Judgment-voluntary-con : Judgment
+  Judgment-forbidden-con : Judgment
+
+abbrev pub Judgment-vcode : Judgment → V⁰ {0}
+Judgment-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Judgment-obligatory-con ↦ ind_tag {0} 0 (ind_nil {0}) | Judgment-voluntary-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Judgment-forbidden-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Judgment-vinj : (x : Judgment) → (x1 : Judgment) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Judgment-vcode
+    x) (Judgment-vcode x1)) → Id {0} Judgment x x1
+Judgment-vinj = λ x. elim x as (λ x1. (x2 : Judgment) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Judgment-vcode
+  x1) (Judgment-vcode x2)) → Id {0} Judgment x1 x2) [ Judgment-obligatory-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Judgment-vcode Judgment-obligatory-con) (Judgment-vcode x2)) → Id {0} Judgment
+  Judgment-obligatory-con x2) [ Judgment-obligatory-con ↦ λ _. same_refl {0} Judgment Judgment-obligatory-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Judgment-voluntary-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Judgment-vcode Judgment-voluntary-con) (Judgment-vcode x2)) → Id {0} Judgment Judgment-voluntary-con
+  x2) [ Judgment-voluntary-con ↦ λ _. same_refl {0} Judgment Judgment-voluntary-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Judgment-forbidden-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Judgment-vcode Judgment-forbidden-con) (Judgment-vcode x2)) → Id {0} Judgment Judgment-forbidden-con x2) [
+  Judgment-forbidden-con ↦ λ _. same_refl {0} Judgment Judgment-forbidden-con | _ ↦ λ p. same_apart _ _ _
+  _ _ p tt ] ]
+
+abbrev pub Judgment-coded : Coded {0} Judgment
+Judgment-coded = record { code = Judgment-vcode; inj = Judgment-vinj }
+
+abbrev pub Judgment-cases_on {ℓu} : {motive : Judgment → Type ℓu} (t : Judgment) (obligatory : motive Judgment-obligatory-con)
+    (voluntary : motive Judgment-voluntary-con) (forbidden : motive Judgment-forbidden-con) → motive t
+Judgment-cases_on {motive} t obligatory voluntary forbidden = elim t as (λ t1. motive t1) [ Judgment-obligatory-con ↦ obligatory
+  | Judgment-voluntary-con ↦ voluntary | Judgment-forbidden-con ↦ forbidden ]
+
+abbrev pub Judgment-ctor_idx : (x : Judgment) → ℕ
+Judgment-ctor_idx x = elim x as (λ _. ℕ) [ Judgment-obligatory-con ↦ 0 | Judgment-voluntary-con ↦ 1 | Judgment-forbidden-con ↦ 2 ]
+
+abbrev pub Judgment-of_nat : (x : ℕ) → Judgment
+Judgment-of_nat x = elim (Nat-ble x 0) as (λ _. Judgment) [ false ↦ elim (Nat-ble x 1) as (λ _. Judgment) [
+  false ↦ Judgment-forbidden-con | true ↦ Judgment-voluntary-con ] | true ↦ Judgment-obligatory-con ]
+
+abbrev pub Judgment-of_nat_ctor_idx : (x : Judgment) → ◌≡◌ {0} {A = Judgment} (Judgment-of_nat (Judgment-ctor_idx
+    x)) x
+Judgment-of_nat_ctor_idx = λ x. Judgment-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Judgment} (Judgment-of_nat
+  (Judgment-ctor_idx x1)) x1} x (λ _. Judgment-obligatory-con) (λ _. Judgment-voluntary-con) (λ _. Judgment-forbidden-con)
+
+abbrev pub inst_decidable_eq_judgment-proof_2 : (x : Judgment) →
+    let s1 : ℕ = Judgment-ctor_idx x in
+    (y : Judgment) → (h : ◌≡◌ {0} {A = ℕ} s1 (Judgment-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Judgment}
+    x y → El Falseᵖ
+inst_decidable_eq_judgment-proof_2 = λ x.
+  let s1 : ℕ = Judgment-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Judgment-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+pub data Talmud-Doubt-Work : Type 0 where
+  Work-jerusalem-con : Talmud-Doubt-Work
+  Work-bavli-con : Talmud-Doubt-Work
+
+pub data Voice : Type 0 where
+  Voice-report-con : Person → Person → Voice
+  Voice-direct-con : Person → Voice
+  Voice-inference-con : Voice
+
+abbrev pub Voice-vcode : Voice → V⁰ {0}
+Voice-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Voice-report-con transmitter authority ↦ ind_tag {0} 0 (ind_field {0, 0}
+  (Person × Person) (Σ_coded' {0, 0} Person (λ _. Person) Person-coded (λ _. Person-coded)) (transmitter, authority))
+  | Voice-direct-con authority ↦ ind_tag {0} 1 (ind_field {0, 0} Person Person-coded authority) | Voice-inference-con ↦ ind_tag {0}
+  2 (ind_nil {0}) ]
+
+abbrev pub Voice-vinj : (x : Voice) → (x1 : Voice) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Voice-vcode x) (Voice-vcode
+    x1)) → Id {0} Voice x x1
+Voice-vinj = λ x. elim x as (λ x1. (x2 : Voice) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Voice-vcode x1) (Voice-vcode
+  x2)) → Id {0} Voice x1 x2) [ Voice-report-con transmitter authority ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Voice-vcode (Voice-report-con transmitter authority)) (Voice-vcode x2)) → Id {0} Voice (Voice-report-con
+  transmitter authority) x2) [ Voice-report-con transmitter1 authority1 ↦ λ p.
+  let p1 = same_untag {0} _ _ _ p in J {0, 0} (Person × Person) (transmitter, authority) (λ w _. Id {0} Voice
+  (Voice-report-con transmitter authority) (Voice-report-con w.0 w.1)) (same_refl {0} Voice (Voice-report-con transmitter
+  authority)) (transmitter1, authority1) (same_field {0, 0} (Person × Person) (Σ_coded' {0, 0} Person (λ _. Person)
+  Person-coded (λ _. Person-coded)) (transmitter, authority) (transmitter1, authority1) p1) | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Voice-direct-con authority ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Voice-vcode (Voice-direct-con authority)) (Voice-vcode x2)) → Id {0} Voice (Voice-direct-con authority) x2)
+  [ Voice-direct-con authority1 ↦ λ p. J {0, 0} Person authority (λ w _. Id {0} Voice (Voice-direct-con authority)
+  (Voice-direct-con w)) (same_refl {0} Voice (Voice-direct-con authority)) authority1 (same_field {0, 0} Person
+  Person-coded authority authority1 (same_untag {0} _ _ _ p)) | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Voice-inference-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Voice-vcode Voice-inference-con) (Voice-vcode x2)) → Id {0} Voice
+  Voice-inference-con x2) [ Voice-inference-con ↦ λ _. same_refl {0} Voice Voice-inference-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Voice-coded : Coded {0} Voice
+Voice-coded = record { code = Voice-vcode; inj = Voice-vinj }
+
+abbrev pub Voice-rec {ℓu} : {motive : Voice → Type ℓu} (report : (transmitter : Person) → (authority : Person) →
+    motive (Voice-report-con transmitter authority)) (direct : (transmitter : Person) → motive (Voice-direct-con
+    transmitter)) (inference : motive Voice-inference-con) (t : Voice) → motive t
+Voice-rec {motive} report direct inference t = elim t as (λ t1. motive t1) [ Voice-report-con transmitter authority ↦ report
+  transmitter authority | Voice-direct-con transmitter ↦ direct transmitter | Voice-inference-con ↦ inference ]
+
+pub data Talmud-Doubt-Act : Type 0 where
+  Act-grace-con : Talmud-Doubt-Act
+  Act-amidah-con : Talmud-Doubt-Act
+  Act-shema-con : Talmud-Doubt-Act
+  Act-emet_veyatziv-con : Talmud-Doubt-Act
+
+abbrev pub Talmud-Doubt-Act-vcode : Talmud-Doubt-Act → V⁰ {0}
+Talmud-Doubt-Act-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Act-grace-con ↦ ind_tag {0} 0 (ind_nil {0}) | Act-amidah-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Act-shema-con ↦ ind_tag {0} 2 (ind_nil {0}) | Act-emet_veyatziv-con ↦ ind_tag {0} 3 (ind_nil {0}) ]
+
+abbrev pub Talmud-Doubt-Act-vinj : (x : Talmud-Doubt-Act) → (x1 : Talmud-Doubt-Act) → Prf {1} (◌≡◌ {1}
+    {A = V⁰ {0}} (Talmud-Doubt-Act-vcode x) (Talmud-Doubt-Act-vcode x1)) → Id {0} Talmud-Doubt-Act x x1
+Talmud-Doubt-Act-vinj = λ x. elim x as (λ x1. (x2 : Talmud-Doubt-Act) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Talmud-Doubt-Act-vcode x1) (Talmud-Doubt-Act-vcode x2)) → Id {0} Talmud-Doubt-Act x1 x2) [ Act-grace-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-Doubt-Act-vcode Act-grace-con) (Talmud-Doubt-Act-vcode x2)) →
+  Id {0} Talmud-Doubt-Act Act-grace-con x2) [ Act-grace-con ↦ λ _. same_refl {0} Talmud-Doubt-Act Act-grace-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Act-amidah-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Talmud-Doubt-Act-vcode Act-amidah-con) (Talmud-Doubt-Act-vcode x2)) → Id {0} Talmud-Doubt-Act
+  Act-amidah-con x2) [ Act-amidah-con ↦ λ _. same_refl {0} Talmud-Doubt-Act Act-amidah-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Act-shema-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-Doubt-Act-vcode
+  Act-shema-con) (Talmud-Doubt-Act-vcode x2)) → Id {0} Talmud-Doubt-Act Act-shema-con x2) [ Act-shema-con ↦ λ _. same_refl {0}
+  Talmud-Doubt-Act Act-shema-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Act-emet_veyatziv-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-Doubt-Act-vcode Act-emet_veyatziv-con) (Talmud-Doubt-Act-vcode
+  x2)) → Id {0} Talmud-Doubt-Act Act-emet_veyatziv-con x2) [ Act-emet_veyatziv-con ↦ λ _. same_refl {0} Talmud-Doubt-Act
+  Act-emet_veyatziv-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Talmud-Doubt-Act-coded : Coded {0} Talmud-Doubt-Act
+Talmud-Doubt-Act-coded = record { code = Talmud-Doubt-Act-vcode; inj = Talmud-Doubt-Act-vinj }
+
+abbrev pub Voice-cases_on {ℓu} : {motive : Voice → Type ℓu} (t : Voice) (report : (transmitter : Person) →
+    (authority : Person) → motive (Voice-report-con transmitter authority)) (direct : (transmitter : Person) →
+    motive (Voice-direct-con transmitter)) (inference : motive Voice-inference-con) → motive t
+Voice-cases_on {motive} t report direct inference = elim t as (λ t1. motive t1) [ Voice-report-con transmitter authority ↦ report
+  transmitter authority | Voice-direct-con transmitter ↦ direct transmitter | Voice-inference-con ↦ inference ]
+
+abbrev pub Voice-ctor_idx : (x : Voice) → ℕ
+Voice-ctor_idx x = elim x as (λ _. ℕ) [ Voice-report-con _ _ ↦ 0 | Voice-direct-con _ ↦ 1 | Voice-inference-con ↦ 2 ]
+
+abbrev pub Voice-CtorElimType {ℓu} : {motive : Voice → Type ℓu} ⦃cmotive : (t : Voice) → Coded {ℓu}
+    (motive t)⦄ (ctorIdx : ℕ) → Type ℓu
+Voice-CtorElimType {motive} ⦃cmotive⦄ ctorIdx =
+  let s1 = motive Voice-inference-con in
+  let s2 = (speaker : Person) → motive (Voice-direct-con speaker) in
+  let s3 = (speaker : Person) → (authority : Person) → motive (Voice-report-con speaker authority) in
+  (Bool-rec {ℓu + 1} {motive = λ _. U {ℓu}} (Bool-rec {ℓu + 1} {motive = λ _. U {ℓu}} (record { carrier = PULift {ℓu, ℓu}
+  s1; coded = PULift-coded {ℓu, ℓu} {α = s1} ⦃cα = cmotive Voice-inference-con⦄ }) (record { carrier = PULift {ℓu, ℓu}
+  s2; coded = PULift-coded {ℓu, ℓu} {α = s2} ⦃cα = Π_coded' {0, ℓu} Person (λ speaker. motive (Voice-direct-con
+  speaker)) Person-coded (λ speaker. cmotive (Voice-direct-con speaker))⦄ }) (Nat-ble ctorIdx 1)) (record { carrier = PULift {ℓu, ℓu}
+  s3; coded = PULift-coded {ℓu, ℓu} {α = s3} ⦃cα = Π_coded' {0, ℓu} Person (λ speaker. (authority : Person) →
+  motive (Voice-report-con speaker authority)) Person-coded (λ speaker. Π_coded' {0, ℓu} Person (λ authority. motive
+  (Voice-report-con speaker authority)) Person-coded (λ authority. cmotive (Voice-report-con speaker authority)))⦄ })
+  (Nat-ble ctorIdx 0)).carrier
+
+abbrev pub Voice-ctor_elim {ℓu} : {motive : Voice → Type ℓu} ⦃cmotive : (t : Voice) → Coded {ℓu} (motive
+    t)⦄ (ctorIdx : ℕ) (t : Voice) (h : El (Eqᵖ {0} ℕ ctorIdx (Voice-ctor_idx t))) (k : Voice-CtorElimType {ℓu}
+    {motive = motive} ⦃cmotive = cmotive⦄ ctorIdx) → motive t
+Voice-ctor_elim {motive} ⦃cmotive⦄ ctorIdx t h k =
+  let s1 = Voice-CtorElimType {ℓu} {motive = motive} ⦃cmotive = cmotive⦄ in
+  Voice-cases_on {ℓu} {motive = λ t1. El (Eqᵖ {0} ℕ ctorIdx (Voice-ctor_idx t1)) → motive t1} t (λ transmitter authority h1. (Eq-ndrec {ℓu, 0}
+  {α = ℕ} ⦃cα = ℕ_coded⦄ {a = ctorIdx} {motive = λ ctorIdx1. s1 ctorIdx1} k {b = 0} h1).down transmitter
+  authority) (λ transmitter h1. (Eq-ndrec {ℓu, 0} {α = ℕ} ⦃cα = ℕ_coded⦄ {a = ctorIdx} {motive = λ ctorIdx1. s1
+  ctorIdx1} k {b = 1} h1).down transmitter) (λ h1. (Eq-ndrec {ℓu, 0} {α = ℕ} ⦃cα = ℕ_coded⦄ {a = ctorIdx}
+  {motive = λ ctorIdx1. s1 ctorIdx1} k {b = 2} h1).down) h
+
+abbrev pub Voice-report-elim {ℓu} : {motive : Voice → Type ℓu} ⦃cmotive : (t : Voice) → Coded {ℓu} (motive
+    t)⦄ (t : Voice) (h : El (Eqᵖ {0} ℕ (Voice-ctor_idx t) 0)) (report : (transmitter : Person) → (authority : Person) →
+    motive (Voice-report-con transmitter authority)) → motive t
+Voice-report-elim {motive} ⦃cmotive⦄ t h report = Voice-ctor_elim {ℓu} {motive = motive} ⦃cmotive = cmotive⦄
+  0 t (≡ᵖ_intro {0} ℕ 0 (Voice-ctor_idx t) (Eq-symm {0} {α = ℕ} {a = Voice-ctor_idx t} {b = 0} (≡ᵖ_elim {0}
+  ℕ ℕ_coded (Voice-ctor_idx t) 0 h))) (record { down = report })
+
+abbrev pub Voice-direct-elim {ℓu} : {motive : Voice → Type ℓu} ⦃cmotive : (t : Voice) → Coded {ℓu} (motive
+    t)⦄ (t : Voice) (h : El (Eqᵖ {0} ℕ (Voice-ctor_idx t) 1)) (direct : (speaker : Person) → motive (Voice-direct-con
+    speaker)) → motive t
+Voice-direct-elim {motive} ⦃cmotive⦄ t h direct = Voice-ctor_elim {ℓu} {motive = motive} ⦃cmotive = cmotive⦄
+  1 t (≡ᵖ_intro {0} ℕ 1 (Voice-ctor_idx t) (Eq-symm {0} {α = ℕ} {a = Voice-ctor_idx t} {b = 1} (≡ᵖ_elim {0}
+  ℕ ℕ_coded (Voice-ctor_idx t) 1 h))) (record { down = direct })
+
+abbrev pub Voice-inference-elim {ℓu} : {motive : Voice → Type ℓu} ⦃cmotive : (t : Voice) → Coded {ℓu}
+    (motive t)⦄ (t : Voice) (h : El (Eqᵖ {0} ℕ (Voice-ctor_idx t) 2)) (inference : motive Voice-inference-con) →
+    motive t
+Voice-inference-elim {motive} ⦃cmotive⦄ t h inference = Voice-ctor_elim {ℓu} {motive = motive} ⦃cmotive = cmotive⦄
+  2 t (≡ᵖ_intro {0} ℕ 2 (Voice-ctor_idx t) (Eq-symm {0} {α = ℕ} {a = Voice-ctor_idx t} {b = 2} (≡ᵖ_elim {0}
+  ℕ ℕ_coded (Voice-ctor_idx t) 2 h))) (record { down = inference })
+
+abbrev pub Voice-NoConfusionType {ℓu} : (P : Type ℓu) ⦃cP : Coded {ℓu} P⦄ (t t' : Voice) → Type ℓu
+Voice-NoConfusionType P ⦃cP⦄ t t' =
+  let s1 : ℕ = Voice-ctor_idx t' in
+  (Voice-rec {ℓu + 1} {motive = λ _. U {ℓu}} (λ transmitter authority. dite' {ℓu + 1} {α = U {ℓu}} (Eqᵖ {0}
+  ℕ s1 0) ⦃h = Nat-dec_eq s1 0⦄ (λ h. Voice-report-elim {ℓu + 1} {motive = λ _. U {ℓu}} ⦃cmotive = λ _. U-coded {ℓu}⦄
+  t' h (λ transmitter1 authority1.
+  let s2 : Ω = Eqᵖ {0} Person transmitter transmitter1 in
+  let s3 = El s2 in
+  let s4 : Ω = Eqᵖ {0} Person authority authority1 in
+  let s5 = El s4 in
+  let s6 = s5 → P in
+  let s7 = s3 → s6 in
+  record { carrier = s7 → P; coded = Π_coded' {ℓu, ℓu} s7 (λ _. P) (Π_coded' {0, ℓu} s3 (λ _. s6) (El-coded'
+  s2) (λ _. Π_coded' {0, ℓu} s5 (λ _. P) (El-coded' s4) (λ _. cP))) (λ _. cP) })) (λ _. record { carrier = P;
+  coded = cP })) (λ transmitter. dite' {ℓu + 1} {α = U {ℓu}} (Eqᵖ {0} ℕ s1 1) ⦃h = Nat-dec_eq s1 1⦄
+  (λ h. Voice-direct-elim {ℓu + 1} {motive = λ _. U {ℓu}} ⦃cmotive = λ _. U-coded {ℓu}⦄ t' h (λ authority.
+  let s2 : Ω = Eqᵖ {0} Person transmitter authority in
+  let s3 = El s2 in
+  let s4 = s3 → P in
+  record { carrier = s4 → P; coded = Π_coded' {ℓu, ℓu} s4 (λ _. P) (Π_coded' {0, ℓu} s3 (λ _. P) (El-coded'
+  s2) (λ _. cP)) (λ _. cP) })) (λ _. record { carrier = P; coded = cP })) (dite' {ℓu + 1} {α = U {ℓu}} (Eqᵖ {0}
+  ℕ s1 2) ⦃h = Nat-dec_eq s1 2⦄ (λ h. Voice-inference-elim {ℓu + 1} {motive = λ _. U {ℓu}} ⦃cmotive = λ _. U-coded {ℓu}⦄
+  t' h (record { carrier = P → P; coded = Π_coded' {ℓu, ℓu} P (λ _. P) cP (λ _. cP) })) (λ _. record {
+  carrier = P; coded = cP })) t).carrier
+
+abbrev pub Voice-no_confusion {ℓu} : {P : Type ℓu} ⦃cP : Coded {ℓu} P⦄ {t t' : Voice} (eq' : El (Eqᵖ {0}
+    Voice t t')) → Voice-NoConfusionType {ℓu} P ⦃cP = cP⦄ t t'
+Voice-no_confusion {P} ⦃cP⦄ {t} {t'} eq' =
+  let s1 = Voice-NoConfusionType {ℓu} P ⦃cP = cP⦄ in
+  Eq-ndrec {ℓu, 0} {α = Voice} ⦃cα = Voice-coded⦄ {a = t} {motive = λ t'1. s1 t t'1} (Voice-cases_on {ℓu}
+  {motive = λ t1. s1 t1 t1} t (λ transmitter authority k. k (≡ᵖ_intro {0} Person transmitter transmitter (λ _. transmitter))
+  (≡ᵖ_intro {0} Person authority authority (λ _. authority))) (λ transmitter k. k (≡ᵖ_intro {0} Person
+  transmitter transmitter (λ _. transmitter))) (λ k. k)) {b = t'} eq'
+
+abbrev pub Voice-report-no_confusion {ℓu} : {P : Type ℓu} ⦃cP : Coded {ℓu} P⦄ {transmitter authority transmitter' authority' : Person}
+    (eq' : El (Eqᵖ {0} Voice (Voice-report-con transmitter authority) (Voice-report-con transmitter' authority')))
+    (k : El (Eqᵖ {0} Person transmitter transmitter') → El (Eqᵖ {0} Person authority authority') → P) →
+    P
+Voice-report-no_confusion {P} ⦃cP⦄ {transmitter} {authority} {transmitter'} {authority'} eq' k = id {ℓu} {α = P}
+  (Voice-no_confusion {ℓu} {P = P} ⦃cP = cP⦄ {t = Voice-report-con transmitter authority} {t' = Voice-report-con
+  transmitter' authority'} eq' k)
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_2 : (a : Person) → (a' : Person) → (b : Person) → (h : ◌≡◌ {0}
+    {A = Person} a' b → ⊥) → ◌≡◌ {0} {A = Voice} (Voice-report-con a a') (Voice-report-con a b) →
+    El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_2 = λ a. λ a'. λ b. λ h. λ n. Voice-report-no_confusion {0} {P = El Falseᵖ}
+  ⦃cP = El-coded' Falseᵖ⦄ {transmitter = a} {authority = a'} {transmitter' = a} {authority' = b} (≡ᵖ_intro {0}
+  Voice (Voice-report-con a a') (Voice-report-con a b) n) (λ _ authority_eq. ⊥ᵖ_intro (h (≡ᵖ_elim {0} Person
+  Person-coded a' b authority_eq)))
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_3 : (a : Person) → (a' : Person) → (b : Person) → (b' : Person) →
+    (h : ◌≡◌ {0} {A = Person} a b → ⊥) → ◌≡◌ {0} {A = Voice} (Voice-report-con a a') (Voice-report-con
+    b b') → El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_3 = λ a. λ a'. λ b. λ b'. λ h. λ n. Voice-report-no_confusion {0} {P = El
+  Falseᵖ} ⦃cP = El-coded' Falseᵖ⦄ {transmitter = a} {authority = a'} {transmitter' = b} {authority' = b'}
+  (≡ᵖ_intro {0} Voice (Voice-report-con a a') (Voice-report-con b b') n) (λ transmitter_eq _. ⊥ᵖ_intro
+  (h (≡ᵖ_elim {0} Person Person-coded a b transmitter_eq)))
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_4 : (transmitter : Person) → (authority : Person) → (speaker : Person) →
+    (h : ◌≡◌ {0} {A = Voice} (Voice-report-con transmitter authority) (Voice-direct-con speaker)) → El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_4 = λ transmitter. λ authority. λ speaker. λ h. void {0} (El Falseᵖ)
+  (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Voice} Voice-ctor_idx {a = Voice-report-con transmitter authority}
+  {b = Voice-direct-con speaker} h))
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_5 : (transmitter : Person) → (authority : Person) → (h : ◌≡◌ {0}
+    {A = Voice} (Voice-report-con transmitter authority) Voice-inference-con) → El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_5 = λ transmitter. λ authority. λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = Voice} Voice-ctor_idx {a = Voice-report-con transmitter authority} {b = Voice-inference-con}
+  h))
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_6 : (speaker : Person) → (transmitter : Person) → (authority : Person) →
+    (h : ◌≡◌ {0} {A = Voice} (Voice-direct-con speaker) (Voice-report-con transmitter authority)) → El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_6 = λ speaker. λ transmitter. λ authority. λ h. void {0} (El Falseᵖ)
+  (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Voice} Voice-ctor_idx {a = Voice-direct-con speaker} {b = Voice-report-con
+  transmitter authority} h))
+
+abbrev pub Voice-direct-no_confusion {ℓu} : {P : Type ℓu} ⦃cP : Coded {ℓu} P⦄ {speaker speaker' : Person}
+    (eq' : El (Eqᵖ {0} Voice (Voice-direct-con speaker) (Voice-direct-con speaker'))) (k : El (Eqᵖ {0} Person
+    speaker speaker') → P) → P
+Voice-direct-no_confusion {P} ⦃cP⦄ {speaker} {speaker'} eq' k = id {ℓu} {α = P} (Voice-no_confusion {ℓu}
+  {P = P} ⦃cP = cP⦄ {t = Voice-direct-con speaker} {t' = Voice-direct-con speaker'} eq' k)
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_8 : (a : Person) → (b : Person) → (h : ◌≡◌ {0} {A = Person}
+    a b → ⊥) → ◌≡◌ {0} {A = Voice} (Voice-direct-con a) (Voice-direct-con b) → El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_8 = λ a. λ b. λ h. λ n. Voice-direct-no_confusion {0} {P = El Falseᵖ}
+  ⦃cP = El-coded' Falseᵖ⦄ {speaker = a} {speaker' = b} (≡ᵖ_intro {0} Voice (Voice-direct-con a) (Voice-direct-con
+  b) n) (λ speaker_eq. ⊥ᵖ_intro (h (≡ᵖ_elim {0} Person Person-coded a b speaker_eq)))
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_9 : (speaker : Person) → (h : ◌≡◌ {0} {A = Voice} (Voice-direct-con
+    speaker) Voice-inference-con) → El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_9 = λ speaker. λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Voice} Voice-ctor_idx {a = Voice-direct-con speaker} {b = Voice-inference-con} h))
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_10 : (transmitter : Person) → (authority : Person) → (h : ◌≡◌ {0}
+    {A = Voice} Voice-inference-con (Voice-report-con transmitter authority)) → El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_10 = λ transmitter. λ authority. λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = Voice} Voice-ctor_idx {a = Voice-inference-con} {b = Voice-report-con transmitter
+  authority} h))
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_11 : (speaker : Person) → (h : ◌≡◌ {0} {A = Voice} Voice-inference-con
+    (Voice-direct-con speaker)) → El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_11 = λ speaker. λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Voice} Voice-ctor_idx {a = Voice-inference-con} {b = Voice-direct-con speaker} h))
+
+abbrev pub inst_decidable_eq_voice-dec_eq : (x x' : Voice) → Decidable (Eqᵖ {0} Voice x x')
+inst_decidable_eq_voice-dec_eq x x' = elim x as (λ t. Decidable (Eqᵖ {0} Voice t x')) [ Voice-report-con transmitter authority ↦ elim x' as
+  (λ t. Decidable (Eqᵖ {0} Voice (Voice-report-con transmitter authority) t)) [ Voice-report-con transmitter1 authority1 ↦
+  let s1 : Ω = Eqᵖ {0} Person transmitter transmitter1 in
+  let s2 : Ω = Eqᵖ {0} Voice (Voice-report-con transmitter authority) (Voice-report-con transmitter1 authority1) in
+  let s3 : Ω = Eqᵖ {0} Voice (Voice-report-con transmitter authority) (Voice-report-con transmitter authority1) in
+  let s4 : Ω = Eqᵖ {0} Person authority authority1 in
+  dite' {0} {α = Decidable s2} s1 ⦃h = inst_decidable_eq_person transmitter transmitter1⦄ (Eq-ndrec {0, 0}
+  {α = Person} ⦃cα = Person-coded⦄ {a = transmitter} {motive = λ b. Decidable (Eqᵖ {0} Voice (Voice-report-con
+  transmitter authority) (Voice-report-con b authority1))} (dite' {0} {α = Decidable s3} s4 ⦃h = inst_decidable_eq_person
+  authority authority1⦄ (Eq-ndrec {0, 0} {α = Person} ⦃cα = Person-coded⦄ {a = authority} {motive = λ b. Decidable
+  (Eqᵖ {0} Voice (Voice-report-con transmitter authority) (Voice-report-con transmitter b))} (Decidable-is_true
+  {p = Eqᵖ {0} Voice (Voice-report-con transmitter authority) (Voice-report-con transmitter authority)} (≡ᵖ_intro {0}
+  Voice (Voice-report-con transmitter authority) (Voice-report-con transmitter authority) (λ _. Voice-report-con
+  transmitter authority))) {b = authority1}) (λ h. Decidable-is_false {p = s3} (λ n. ⊥ᵖ_elim (inst_decidable_eq_voice-dec_eq-proof_2
+  transmitter authority authority1 (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} Person authority authority1 x1)) (≡ᵖ_elim {0}
+  Voice Voice-coded (Voice-report-con transmitter authority) (Voice-report-con transmitter authority1) n))))) {b = transmitter1})
+  (λ h. Decidable-is_false {p = s2} (λ n. ⊥ᵖ_elim (inst_decidable_eq_voice-dec_eq-proof_3 transmitter authority
+  transmitter1 authority1 (λ x1. ¬ᵖ_elim s1 h (≡ᵖ_intro {0} Person transmitter transmitter1 x1)) (≡ᵖ_elim {0}
+  Voice Voice-coded (Voice-report-con transmitter authority) (Voice-report-con transmitter1 authority1) n)))) | Voice-direct-con transmitter1 ↦ Decidable-is_false
+  {p = Eqᵖ {0} Voice (Voice-report-con transmitter authority) (Voice-direct-con transmitter1)} (λ h. ⊥ᵖ_elim
+  (inst_decidable_eq_voice-dec_eq-proof_4 transmitter authority transmitter1 (≡ᵖ_elim {0} Voice Voice-coded
+  (Voice-report-con transmitter authority) (Voice-direct-con transmitter1) h))) | Voice-inference-con ↦ Decidable-is_false
+  {p = Eqᵖ {0} Voice (Voice-report-con transmitter authority) Voice-inference-con} (λ h. ⊥ᵖ_elim (inst_decidable_eq_voice-dec_eq-proof_5
+  transmitter authority (≡ᵖ_elim {0} Voice Voice-coded (Voice-report-con transmitter authority) Voice-inference-con
+  h))) ] | Voice-direct-con transmitter ↦ elim x' as (λ t. Decidable (Eqᵖ {0} Voice (Voice-direct-con transmitter)
+  t)) [ Voice-report-con authority transmitter1 ↦ Decidable-is_false {p = Eqᵖ {0} Voice (Voice-direct-con transmitter)
+  (Voice-report-con authority transmitter1)} (λ h. ⊥ᵖ_elim (inst_decidable_eq_voice-dec_eq-proof_6 transmitter
+  authority transmitter1 (≡ᵖ_elim {0} Voice Voice-coded (Voice-direct-con transmitter) (Voice-report-con authority
+  transmitter1) h))) | Voice-direct-con authority ↦
+  let s1 : Ω = Eqᵖ {0} Voice (Voice-direct-con transmitter) (Voice-direct-con authority) in
+  let s2 : Ω = Eqᵖ {0} Person transmitter authority in
+  dite' {0} {α = Decidable s1} s2 ⦃h = inst_decidable_eq_person transmitter authority⦄ (Eq-ndrec {0, 0} {α = Person}
+  ⦃cα = Person-coded⦄ {a = transmitter} {motive = λ authority1. Decidable (Eqᵖ {0} Voice (Voice-direct-con
+  transmitter) (Voice-direct-con authority1))} (Decidable-is_true {p = Eqᵖ {0} Voice (Voice-direct-con transmitter)
+  (Voice-direct-con transmitter)} (≡ᵖ_intro {0} Voice (Voice-direct-con transmitter) (Voice-direct-con transmitter)
+  (λ _. Voice-direct-con transmitter))) {b = authority}) (λ h. Decidable-is_false {p = s1} (λ n. ⊥ᵖ_elim
+  (inst_decidable_eq_voice-dec_eq-proof_8 transmitter authority (λ x1. ¬ᵖ_elim s2 h (≡ᵖ_intro {0} Person
+  transmitter authority x1)) (≡ᵖ_elim {0} Voice Voice-coded (Voice-direct-con transmitter) (Voice-direct-con
+  authority) n)))) | Voice-inference-con ↦ Decidable-is_false {p = Eqᵖ {0} Voice (Voice-direct-con transmitter)
+  Voice-inference-con} (λ h. ⊥ᵖ_elim (inst_decidable_eq_voice-dec_eq-proof_9 transmitter (≡ᵖ_elim {0} Voice
+  Voice-coded (Voice-direct-con transmitter) Voice-inference-con h))) ] | Voice-inference-con ↦ elim x' as (λ t. Decidable
+  (Eqᵖ {0} Voice Voice-inference-con t)) [ Voice-report-con transmitter authority ↦ Decidable-is_false {p = Eqᵖ {0}
+  Voice Voice-inference-con (Voice-report-con transmitter authority)} (λ h. ⊥ᵖ_elim (inst_decidable_eq_voice-dec_eq-proof_10
+  transmitter authority (≡ᵖ_elim {0} Voice Voice-coded Voice-inference-con (Voice-report-con transmitter authority)
+  h))) | Voice-direct-con transmitter ↦ Decidable-is_false {p = Eqᵖ {0} Voice Voice-inference-con (Voice-direct-con
+  transmitter)} (λ h. ⊥ᵖ_elim (inst_decidable_eq_voice-dec_eq-proof_11 transmitter (≡ᵖ_elim {0} Voice Voice-coded
+  Voice-inference-con (Voice-direct-con transmitter) h))) | Voice-inference-con ↦ Decidable-is_true {p = Eqᵖ {0}
+  Voice Voice-inference-con Voice-inference-con} (≡ᵖ_intro {0} Voice Voice-inference-con Voice-inference-con
+  (λ _. Voice-inference-con)) ] ]
+
+abbrev pub inst_decidable_eq_voice : DecidableEq {0} Voice
+inst_decidable_eq_voice = inst_decidable_eq_voice-dec_eq
+
+abbrev pub Talmud-Doubt-Act-cases_on {ℓu} : {motive : Talmud-Doubt-Act → Type ℓu} (t : Talmud-Doubt-Act) (grace : motive
+    Act-grace-con) (amidah : motive Act-amidah-con) (shema : motive Act-shema-con) (emetVeyatziv : motive Act-emet_veyatziv-con) →
+    motive t
+Talmud-Doubt-Act-cases_on {motive} t grace amidah shema emetVeyatziv = elim t as (λ t1. motive t1) [ Act-grace-con ↦ grace
+  | Act-amidah-con ↦ amidah | Act-shema-con ↦ shema | Act-emet_veyatziv-con ↦ emetVeyatziv ]
+
+abbrev pub Talmud-Doubt-Act-ctor_idx : (x : Talmud-Doubt-Act) → ℕ
+Talmud-Doubt-Act-ctor_idx x = elim x as (λ _. ℕ) [ Act-grace-con ↦ 0 | Act-amidah-con ↦ 1 | Act-shema-con ↦ 2
+  | Act-emet_veyatziv-con ↦ 3 ]
+
+abbrev pub Talmud-Doubt-Act-of_nat : (x : ℕ) → Talmud-Doubt-Act
+Talmud-Doubt-Act-of_nat x = elim (Nat-ble x 1) as (λ _. Talmud-Doubt-Act) [ false ↦ elim (Nat-ble x 2) as (λ _. Talmud-Doubt-Act)
+  [ false ↦ Act-emet_veyatziv-con | true ↦ Act-shema-con ] | true ↦ elim (Nat-ble x 0) as (λ _. Talmud-Doubt-Act)
+  [ false ↦ Act-amidah-con | true ↦ Act-grace-con ] ]
+
+abbrev pub Talmud-Doubt-Act-of_nat_ctor_idx : (x : Talmud-Doubt-Act) → ◌≡◌ {0} {A = Talmud-Doubt-Act} (Talmud-Doubt-Act-of_nat
+    (Talmud-Doubt-Act-ctor_idx x)) x
+Talmud-Doubt-Act-of_nat_ctor_idx = λ x. Talmud-Doubt-Act-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Talmud-Doubt-Act}
+  (Talmud-Doubt-Act-of_nat (Talmud-Doubt-Act-ctor_idx x1)) x1} x (λ _. Act-grace-con) (λ _. Act-amidah-con) (λ _. Act-shema-con)
+  (λ _. Act-emet_veyatziv-con)
+
+abbrev pub inst_decidable_eq_act-proof_2 : (x : Talmud-Doubt-Act) →
+    let s1 : ℕ = Talmud-Doubt-Act-ctor_idx x in
+    (y : Talmud-Doubt-Act) → (h : ◌≡◌ {0} {A = ℕ} s1 (Talmud-Doubt-Act-ctor_idx y) → ⊥) → ◌≡◌ {0}
+    {A = Talmud-Doubt-Act} x y → El Falseᵖ
+inst_decidable_eq_act-proof_2 = λ x.
+  let s1 : ℕ = Talmud-Doubt-Act-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Talmud-Doubt-Act-ctor_idx (h1 i)) →
+  ⊥) → ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_act : DecidableEq {0} Talmud-Doubt-Act
+inst_decidable_eq_act = λ x y.
+  let s1 : ℕ = Talmud-Doubt-Act-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Talmud-Doubt-Act x y in
+  let s3 : ℕ = Talmud-Doubt-Act-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Talmud-Doubt-Act = Talmud-Doubt-Act-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Talmud-Doubt-Act x (Talmud-Doubt-Act-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Talmud-Doubt-Act
+  (Talmud-Doubt-Act-of_nat_ctor_idx x i) s5)) (≡ᵖ_intro {0} Talmud-Doubt-Act (Talmud-Doubt-Act-of_nat s1) s5
+  (λ i. Talmud-Doubt-Act-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2}
+  (λ h1. ⊥ᵖ_elim (inst_decidable_eq_act-proof_2 x y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1))
+  (≡ᵖ_elim {0} Talmud-Doubt-Act Talmud-Doubt-Act-coded x y h1))))
+
+pub wording-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 3 (Talmud-Doubt-Act-ctor_idx Act-shema-con))
+unfolding Nat-bitwise
+wording-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 3 2)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 3 2)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  3 2)) 1 x))
+
+pub wording-sparse_cases_on_1-aux2 {ℓu} : El (Nat-HasNotBitᵖ 3 (Talmud-Doubt-Act-ctor_idx Act-emet_veyatziv-con))
+unfolding Nat-bitwise
+wording-sparse_cases_on_1-aux2 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 3 3)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 3 3)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  3 3)) 1 x))
+
+abbrev pub wording-sparse_cases_on_1 {ℓu} : {motive : Talmud-Doubt-Act → Type ℓu} (t : Talmud-Doubt-Act) (grace : motive
+    Act-grace-con) (amidah : motive Act-amidah-con) (else : El (Nat-HasNotBitᵖ 3 (Talmud-Doubt-Act-ctor_idx t)) →
+    motive t) → motive t
+wording-sparse_cases_on_1 {motive} t grace amidah else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 3 (Talmud-Doubt-Act-ctor_idx
+  t1)) → motive t1) → motive t1) [ Act-grace-con ↦ λ _. grace | Act-amidah-con ↦ λ _. amidah | Act-shema-con ↦ λ else1. else1
+  (wording-sparse_cases_on_1-aux1 {ℓu}) | Act-emet_veyatziv-con ↦ λ else1. else1 (wording-sparse_cases_on_1-aux2 {ℓu}) ])
+  else
+
+pub wording-sparse_cases_on_4-aux1 {ℓu} : El (Nat-HasNotBitᵖ 12 (Talmud-Doubt-Act-ctor_idx Act-grace-con))
+unfolding Nat-bitwise
+wording-sparse_cases_on_4-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 12 0)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 12 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  12 0)) 1 x))
+
+pub wording-sparse_cases_on_4-aux2 {ℓu} : El (Nat-HasNotBitᵖ 12 (Talmud-Doubt-Act-ctor_idx Act-amidah-con))
+unfolding Nat-bitwise
+wording-sparse_cases_on_4-aux2 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 12 1)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 12 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  12 1)) 1 x))
+
+abbrev pub wording-sparse_cases_on_4 {ℓu} : {motive : Talmud-Doubt-Act → Type ℓu} (t : Talmud-Doubt-Act) (shema : motive
+    Act-shema-con) (emetVeyatziv : motive Act-emet_veyatziv-con) (else : El (Nat-HasNotBitᵖ 12 (Talmud-Doubt-Act-ctor_idx
+    t)) → motive t) → motive t
+wording-sparse_cases_on_4 {motive} t shema emetVeyatziv else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 12 (Talmud-Doubt-Act-ctor_idx
+  t1)) → motive t1) → motive t1) [ Act-grace-con ↦ λ else1. else1 (wording-sparse_cases_on_4-aux1 {ℓu})
+  | Act-amidah-con ↦ λ else1. else1 (wording-sparse_cases_on_4-aux2 {ℓu}) | Act-shema-con ↦ λ _. shema | Act-emet_veyatziv-con ↦ λ _. emetVeyatziv ])
+  else
+
+pub wording-sparse_cases_on_7-aux1 {ℓu} : El (Nat-HasNotBitᵖ 6 (Talmud-Doubt-Act-ctor_idx Act-grace-con))
+unfolding Nat-bitwise
+wording-sparse_cases_on_7-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 6 0)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 6 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  6 0)) 1 x))
+
+pub wording-sparse_cases_on_7-aux2 {ℓu} : El (Nat-HasNotBitᵖ 6 (Talmud-Doubt-Act-ctor_idx Act-emet_veyatziv-con))
+unfolding Nat-bitwise
+wording-sparse_cases_on_7-aux2 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 6 3)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 6 3)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  6 3)) 1 x))
+
+abbrev pub wording-sparse_cases_on_7 {ℓu} : {motive : Talmud-Doubt-Act → Type ℓu} (t : Talmud-Doubt-Act) (shema : motive
+    Act-shema-con) (amidah : motive Act-amidah-con) (else : El (Nat-HasNotBitᵖ 6 (Talmud-Doubt-Act-ctor_idx t)) →
+    motive t) → motive t
+wording-sparse_cases_on_7 {motive} t shema amidah else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 6 (Talmud-Doubt-Act-ctor_idx
+  t1)) → motive t1) → motive t1) [ Act-grace-con ↦ λ else1. else1 (wording-sparse_cases_on_7-aux1 {ℓu})
+  | Act-amidah-con ↦ λ _. amidah | Act-shema-con ↦ λ _. shema | Act-emet_veyatziv-con ↦ λ else1. else1
+  (wording-sparse_cases_on_7-aux2 {ℓu}) ]) else
+
+abbrev pub wording : (w : Talmud-Doubt-Work) (v : Voice) (a : Talmud-Doubt-Act) → Wording
+wording w v a =
+  let s1 : Ω = Eqᵖ {0} Voice v (Voice-direct-con rabbi_yochanan_b_napacha) in
+  let s2 : Ω = Eqᵖ {0} Talmud-Doubt-Act a Act-amidah-con in
+  let s3 : Ω = Eqᵖ {0} Voice v Voice-inference-con in
+  let s4 : Ω = Eqᵖ {0} Talmud-Doubt-Act a Act-shema-con in
+  ite {0} {α = Wording} (Andᵖ s1 s2) ⦃h = inst_decidable_and {p = s1} {q = s2} ⦃dp = inst_decidable_eq_voice
+  v (Voice-direct-con rabbi_yochanan_b_napacha)⦄ ⦃dq = inst_decidable_eq_act a Act-amidah-con⦄⦄ Wording-wish-con
+  (elim w as (λ _. Wording) [ Work-jerusalem-con ↦ ite {0} {α = Wording} (Eqᵖ {0} Voice v (Voice-report-con
+  rav_zera rav_yirmeyah_b_abba)) ⦃h = inst_decidable_eq_voice v (Voice-report-con rav_zera rav_yirmeyah_b_abba)⦄
+  (wording-sparse_cases_on_1 {0} {motive = λ _. Wording} a Wording-repeat-con Wording-do_not_pray-con (λ _. Wording-unaddressed-con))
+  (ite {0} {α = Wording} (Andᵖ s3 s4) ⦃h = inst_decidable_and {p = s3} {q = s4} ⦃dp = inst_decidable_eq_voice
+  v Voice-inference-con⦄ ⦃dq = inst_decidable_eq_act a Act-shema-con⦄⦄ Wording-repeat-con Wording-unaddressed-con)
+  | Work-bavli-con ↦ ite {0} {α = Wording} (Eqᵖ {0} Voice v (Voice-direct-con rav_yehudah_b_yechezkel)) ⦃h = inst_decidable_eq_voice
+  v (Voice-direct-con rav_yehudah_b_yechezkel)⦄ (wording-sparse_cases_on_4 {0} {motive = λ _. Wording} a Wording-does_not_repeat-con
+  Wording-repeat-con (λ _. Wording-unaddressed-con)) (ite {0} {α = Wording} (Eqᵖ {0} Voice v (Voice-direct-con
+  rabbi_elazar_b_pedat)) ⦃h = inst_decidable_eq_voice v (Voice-direct-con rabbi_elazar_b_pedat)⦄ (wording-sparse_cases_on_7 {0}
+  {motive = λ _. Wording} a Wording-repeat-con Wording-does_not_repeat-con (λ _. Wording-unaddressed-con)) Wording-unaddressed-con) ])
+
+pub shema-inference_separate : (◌≡◌ {0} {A = Wording} (wording Work-jerusalem-con Voice-inference-con Act-shema-con)
+    Wording-repeat-con) × ◌≡◌ {0} {A = Wording} (wording Work-jerusalem-con (Voice-report-con rav_zera rav_yirmeyah_b_abba)
+    Act-shema-con) Wording-unaddressed-con
+shema-inference_separate = (λ _. wording Work-jerusalem-con Voice-inference-con Act-shema-con, Eq-refl {0} {α = Wording}
+  (wording Work-jerusalem-con (Voice-report-con rav_zera rav_yirmeyah_b_abba) Act-shema-con))
+
+abbrev pub Talmud-Doubt-Fitsᵖ : (a : Wording) (a' : Judgment) → Ω
+Talmud-Doubt-Fitsᵖ a a' = elim a as (λ _. Ω) [ Wording-repeat-con ↦ Eqᵖ {0} Judgment a' Judgment-obligatory-con
+  | Wording-do_not_pray-con ↦ Eqᵖ {0} Judgment a' Judgment-forbidden-con | Wording-does_not_repeat-con ↦ ◌≢ᵖ◌ {0}
+  {A = Judgment} a' Judgment-obligatory-con | Wording-wish-con ↦ ◌≢ᵖ◌ {0} {A = Judgment} a' Judgment-forbidden-con
+  | Wording-unaddressed-con ↦ Trueᵖ ]
+
+pub record Talmud-Doubt-Fits (a : Wording) (a' : Judgment) : Type 0 where
+  pub out : El (Talmud-Doubt-Fitsᵖ a a')
+
+abbrev pub inst_decidable_eq_judgment : DecidableEq {0} Judgment
+inst_decidable_eq_judgment = λ x y.
+  let s1 : ℕ = Judgment-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Judgment x y in
+  let s3 : ℕ = Judgment-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Judgment = Judgment-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Judgment x (Judgment-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Judgment (Judgment-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Judgment (Judgment-of_nat s1) s5 (λ i. Judgment-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_judgment-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Judgment Judgment-coded x y h1))))
+
+pub bavli_common_reading : (j : Judgment) → ◌↔◌ {0, 0} ((Talmud-Doubt-Fits (wording Work-bavli-con (Voice-direct-con
+    rabbi_elazar_b_pedat) Act-amidah-con) j) × Talmud-Doubt-Fits (wording Work-bavli-con (Voice-direct-con rabbi_yochanan_b_napacha)
+    Act-amidah-con) j) (◌≡◌ {0} {A = Judgment} j Judgment-voluntary-con)
+bavli_common_reading j =
+  let s1 = ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Judgment} j Judgment-obligatory-con → ⊥) × (◌≡◌ {0}
+  {A = Judgment} j Judgment-forbidden-con → ⊥)) (◌≡◌ {0} {A = Judgment} j Judgment-voluntary-con) in
+  let s2 = ◌≢ᵖ◌ {0} {A = Judgment} in
+  let s3 : Ω = s2 Judgment-obligatory-con Judgment-obligatory-con in
+  let s4 : Ω = s2 Judgment-obligatory-con Judgment-forbidden-con in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 : Ω = Eqᵖ {0} Judgment Judgment-obligatory-con Judgment-voluntary-con in
+  let s7 : Ω = Iffᵖ s5 s6 in
+  let s8 : Ω = Eqᵖ {0} Judgment Judgment-obligatory-con Judgment-obligatory-con in
+  let s9 : Ω = Eqᵖ {0} Judgment Judgment-obligatory-con Judgment-forbidden-con in
+  let s10 : El s7 = of_decide-eq_true s7 (inst_decidable_iff {p = s5} {q = s6} ⦃dp = inst_decidable_and {p = s3}
+  {q = s4} ⦃dp = inst_decidable_not {p = s8} ⦃dp = inst_decidable_eq_judgment Judgment-obligatory-con Judgment-obligatory-con⦄⦄
+  ⦃dq = inst_decidable_not {p = s9} ⦃dp = inst_decidable_eq_judgment Judgment-obligatory-con Judgment-forbidden-con⦄⦄⦄
+  ⦃dq = inst_decidable_eq_judgment Judgment-obligatory-con Judgment-voluntary-con⦄) (λ _. true) in
+  let s11 : Ω = s2 Judgment-voluntary-con Judgment-obligatory-con in
+  let s12 : Ω = s2 Judgment-voluntary-con Judgment-forbidden-con in
+  let s13 : Ω = Andᵖ s11 s12 in
+  let s14 : Ω = Eqᵖ {0} Judgment Judgment-voluntary-con Judgment-voluntary-con in
+  let s15 : Ω = Iffᵖ s13 s14 in
+  let s16 : Ω = Eqᵖ {0} Judgment Judgment-voluntary-con Judgment-obligatory-con in
+  let s17 : Ω = Eqᵖ {0} Judgment Judgment-voluntary-con Judgment-forbidden-con in
+  let s18 : El s15 = of_decide-eq_true s15 (inst_decidable_iff {p = s13} {q = s14} ⦃dp = inst_decidable_and {p = s11}
+  {q = s12} ⦃dp = inst_decidable_not {p = s16} ⦃dp = inst_decidable_eq_judgment Judgment-voluntary-con Judgment-obligatory-con⦄⦄
+  ⦃dq = inst_decidable_not {p = s17} ⦃dp = inst_decidable_eq_judgment Judgment-voluntary-con Judgment-forbidden-con⦄⦄⦄
+  ⦃dq = inst_decidable_eq_judgment Judgment-voluntary-con Judgment-voluntary-con⦄) (λ _. true) in
+  let s19 : Ω = s2 Judgment-forbidden-con Judgment-obligatory-con in
+  let s20 : Ω = s2 Judgment-forbidden-con Judgment-forbidden-con in
+  let s21 : Ω = Andᵖ s19 s20 in
+  let s22 : Ω = Eqᵖ {0} Judgment Judgment-forbidden-con Judgment-voluntary-con in
+  let s23 : Ω = Iffᵖ s21 s22 in
+  let s24 : Ω = Eqᵖ {0} Judgment Judgment-forbidden-con Judgment-obligatory-con in
+  let s25 : Ω = Eqᵖ {0} Judgment Judgment-forbidden-con Judgment-forbidden-con in
+  let s26 : El s23 = of_decide-eq_true s23 (inst_decidable_iff {p = s21} {q = s22} ⦃dp = inst_decidable_and {p = s19}
+  {q = s20} ⦃dp = inst_decidable_not {p = s24} ⦃dp = inst_decidable_eq_judgment Judgment-forbidden-con Judgment-obligatory-con⦄⦄
+  ⦃dq = inst_decidable_not {p = s25} ⦃dp = inst_decidable_eq_judgment Judgment-forbidden-con Judgment-forbidden-con⦄⦄⦄
+  ⦃dq = inst_decidable_eq_judgment Judgment-forbidden-con Judgment-voluntary-con⦄) (λ _. true) in
+  let s27 : s1 = Judgment-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Judgment} j t → s1} j (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Judgment} (h i) Judgment-obligatory-con → ⊥) × (◌≡◌ {0} {A = Judgment} (h i) Judgment-forbidden-con →
+  ⊥)) (◌≡◌ {0} {A = Judgment} (h i) Judgment-voluntary-con)) (λ x. ≡ᵖ_elim {0} Judgment Judgment-coded
+  Judgment-obligatory-con Judgment-voluntary-con (↔ᵖ_mp s5 s6 s10 (∧ᵖ_intro s3 s4 (¬ᵖ_intro s8 (λ x1. x.0
+  (≡ᵖ_elim {0} Judgment Judgment-coded Judgment-obligatory-con Judgment-obligatory-con x1))) (¬ᵖ_intro s9
+  (λ x1. x.1 (≡ᵖ_elim {0} Judgment Judgment-coded Judgment-obligatory-con Judgment-forbidden-con x1))))), λ x.
+  let s28 = ↔ᵖ_mpr s5 s6 s10 (≡ᵖ_intro {0} Judgment Judgment-obligatory-con Judgment-voluntary-con x) in
+  (λ x1. ¬ᵖ_elim s8 (∧ᵖ_left s3 s4 s28) (≡ᵖ_intro {0} Judgment Judgment-obligatory-con Judgment-obligatory-con
+  x1), λ x1. ¬ᵖ_elim s9 (∧ᵖ_right s3 s4 s28) (≡ᵖ_intro {0} Judgment Judgment-obligatory-con Judgment-forbidden-con
+  x1)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Judgment} (h i) Judgment-obligatory-con → ⊥) ×
+  (◌≡◌ {0} {A = Judgment} (h i) Judgment-forbidden-con → ⊥)) (◌≡◌ {0} {A = Judgment} (h i) Judgment-voluntary-con))
+  (λ x. ≡ᵖ_elim {0} Judgment Judgment-coded Judgment-voluntary-con Judgment-voluntary-con (↔ᵖ_mp s13 s14
+  s18 (∧ᵖ_intro s11 s12 (¬ᵖ_intro s16 (λ x1. x.0 (≡ᵖ_elim {0} Judgment Judgment-coded Judgment-voluntary-con
+  Judgment-obligatory-con x1))) (¬ᵖ_intro s17 (λ x1. x.1 (≡ᵖ_elim {0} Judgment Judgment-coded Judgment-voluntary-con
+  Judgment-forbidden-con x1))))), λ x.
+  let s28 = ↔ᵖ_mpr s13 s14 s18 (≡ᵖ_intro {0} Judgment Judgment-voluntary-con Judgment-voluntary-con x) in
+  (λ x1. ¬ᵖ_elim s16 (∧ᵖ_left s11 s12 s28) (≡ᵖ_intro {0} Judgment Judgment-voluntary-con Judgment-obligatory-con
+  x1), λ x1. ¬ᵖ_elim s17 (∧ᵖ_right s11 s12 s28) (≡ᵖ_intro {0} Judgment Judgment-voluntary-con Judgment-forbidden-con
+  x1)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Judgment} (h i) Judgment-obligatory-con → ⊥) ×
+  (◌≡◌ {0} {A = Judgment} (h i) Judgment-forbidden-con → ⊥)) (◌≡◌ {0} {A = Judgment} (h i) Judgment-voluntary-con))
+  (λ x. ≡ᵖ_elim {0} Judgment Judgment-coded Judgment-forbidden-con Judgment-voluntary-con (↔ᵖ_mp s21 s22
+  s26 (∧ᵖ_intro s19 s20 (¬ᵖ_intro s24 (λ x1. x.0 (≡ᵖ_elim {0} Judgment Judgment-coded Judgment-forbidden-con
+  Judgment-obligatory-con x1))) (¬ᵖ_intro s25 (λ x1. x.1 (≡ᵖ_elim {0} Judgment Judgment-coded Judgment-forbidden-con
+  Judgment-forbidden-con x1))))), λ x.
+  let s28 = ↔ᵖ_mpr s21 s22 s26 (≡ᵖ_intro {0} Judgment Judgment-forbidden-con Judgment-voluntary-con x) in
+  (λ x1. ¬ᵖ_elim s24 (∧ᵖ_left s19 s20 s28) (≡ᵖ_intro {0} Judgment Judgment-forbidden-con Judgment-obligatory-con
+  x1), λ x1. ¬ᵖ_elim s25 (∧ᵖ_right s19 s20 s28) (≡ᵖ_intro {0} Judgment Judgment-forbidden-con Judgment-forbidden-con
+  x1)))) (λ _. j) in
+  let s28 : Ω = Eqᵖ {0} Judgment j Judgment-obligatory-con in
+  let s29 : Ω = Eqᵖ {0} Judgment j Judgment-forbidden-con in
+  (λ x. s27.0 (λ x1. ¬ᵖ_elim s28 x.0.out (≡ᵖ_intro {0} Judgment j Judgment-obligatory-con x1), λ x1. ¬ᵖ_elim
+  s29 x.1.out (≡ᵖ_intro {0} Judgment j Judgment-forbidden-con x1)), λ x.
+  let s30 = s27.1 x in
+  (record { out = ¬ᵖ_intro s28 (λ x1. s30.0 (≡ᵖ_elim {0} Judgment Judgment-coded j Judgment-obligatory-con
+  x1)) }, record { out = ¬ᵖ_intro s29 (λ x1. s30.1 (≡ᵖ_elim {0} Judgment Judgment-coded j Judgment-forbidden-con
+  x1)) }))
+
+abbrev pub shema_dispute-match_1_1 :
+    let s1 : Wording = wording Work-bavli-con (Voice-direct-con rav_yehudah_b_yechezkel) Act-shema-con in
+    let s2 : Wording = wording Work-bavli-con (Voice-direct-con rabbi_elazar_b_pedat) Act-shema-con in
+    let s3 : Judgment → Ω = λ j. Andᵖ (Talmud-Doubt-Fitsᵖ s1 j) (Talmud-Doubt-Fitsᵖ s2 j) in
+    (motive : El (Existsᵖ {0} Judgment s3) → Ω) → (x : ∥◌∥₁ {0} ((j : Judgment) × ((Talmud-Doubt-Fits
+    s1 j) × Talmud-Doubt-Fits s2 j))) →
+    let s4 = El (motive (∃ᵖ_intro {0, 0} Judgment s3 (λ j. (Talmud-Doubt-Fits s1 j) × Talmud-Doubt-Fits s2
+    j) (λ j x1. ∧ᵖ_intro (Talmud-Doubt-Fitsᵖ s1 j) (Talmud-Doubt-Fitsᵖ s2 j) x1.0.out x1.1.out) x)) in
+    (h_1 : (w : Judgment) →
+    let s5 : Ω = Talmud-Doubt-Fitsᵖ s1 w in
+    let s6 : Ω = Talmud-Doubt-Fitsᵖ s2 w in
+    (hn : Talmud-Doubt-Fits s1 w) → (h : Talmud-Doubt-Fits s2 w) →
+    let s7 : (El s5) × El s6 = And-intro {a = s5} {b = s6} hn.out h.out in
+    El (motive (∃ᵖ_intro {0, 0} Judgment s3 (λ j. El (Andᵖ (Talmud-Doubt-Fitsᵖ s1 j) (Talmud-Doubt-Fitsᵖ
+    s2 j))) (λ _ x1. x1) (Exists-intro {0} {α = Judgment} {p = s3} w (∧ᵖ_intro s5 s6 s7.0 s7.1))))) → s4
+shema_dispute-match_1_1 =
+  let s1 : Wording = wording Work-bavli-con (Voice-direct-con rav_yehudah_b_yechezkel) Act-shema-con in
+  let s2 : Wording = wording Work-bavli-con (Voice-direct-con rabbi_elazar_b_pedat) Act-shema-con in
+  let s3 : Judgment → Ω = λ j. Andᵖ (Talmud-Doubt-Fitsᵖ s1 j) (Talmud-Doubt-Fitsᵖ s2 j) in
+  λ motive. λ x.
+  let s4 = El (motive (∃ᵖ_intro {0, 0} Judgment s3 (λ j. (Talmud-Doubt-Fits s1 j) × Talmud-Doubt-Fits s2 j)
+  (λ j x1. ∧ᵖ_intro (Talmud-Doubt-Fitsᵖ s1 j) (Talmud-Doubt-Fitsᵖ s2 j) x1.0.out x1.1.out) x)) in
+  λ h_1. ex_rec {0, 0, 0} Judgment (λ j. (Talmud-Doubt-Fits s1 j) × Talmud-Doubt-Fits s2 j) s4 (λ x1 _ _. x1)
+  x (λ w h. h_1 w h.0 h.1)
+
+pub shema_dispute : (a : Talmud-Doubt-Act) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((j : Judgment) × ((Talmud-Doubt-Fits
+    (wording Work-bavli-con (Voice-direct-con rav_yehudah_b_yechezkel) a) j) × Talmud-Doubt-Fits (wording Work-bavli-con
+    (Voice-direct-con rabbi_elazar_b_pedat) a) j)) → ⊥) (◌≡◌ {0} {A = Talmud-Doubt-Act} a Act-shema-con)
+shema_dispute a =
+  let s1 = Judgment → Ω in
+  let s2 : Wording = wording Work-bavli-con (Voice-direct-con rav_yehudah_b_yechezkel) Act-grace-con in
+  let s3 : Wording = wording Work-bavli-con (Voice-direct-con rabbi_elazar_b_pedat) Act-grace-con in
+  let s4 : s1 = λ j. Andᵖ (Talmud-Doubt-Fitsᵖ s2 j) (Talmud-Doubt-Fitsᵖ s3 j) in
+  let s5 : Ω = Existsᵖ {0} Judgment s4 in
+  let s6 : Ω = Notᵖ s5 in
+  let s7 : Ω = Eqᵖ {0} Talmud-Doubt-Act Act-grace-con Act-shema-con in
+  let s8 = λ (a1 : Ω) (b : Ω). iff_of_false a1 b in
+  let s9 : ◌↔◌ {0, 0} (El s6) (El s7) = s8 s6 s7 (λ h. ⊥ᵖ_elim (∀ᵖ_elim {0} (El s5) (λ _. Falseᵖ)
+  h (∃ᵖ_of {0} Judgment s4 Judgment-voluntary-con (∧ᵖ_intro (Talmud-Doubt-Fitsᵖ s2 Judgment-voluntary-con)
+  (Talmud-Doubt-Fitsᵖ s3 Judgment-voluntary-con) ⊤ᵖ_intro ⊤ᵖ_intro)))) (¬ᵖ_elim s7 (of_decide-eq_true
+  (Notᵖ s7) (inst_decidable_not {p = s7} ⦃dp = inst_decidable_eq_act Act-grace-con Act-shema-con⦄) (λ _. true))) in
+  let s10 : Wording = wording Work-bavli-con (Voice-direct-con rav_yehudah_b_yechezkel) Act-amidah-con in
+  let s11 : Wording = wording Work-bavli-con (Voice-direct-con rabbi_elazar_b_pedat) Act-amidah-con in
+  let s12 : s1 = λ j. Andᵖ (Talmud-Doubt-Fitsᵖ s10 j) (Talmud-Doubt-Fitsᵖ s11 j) in
+  let s13 : Ω = Existsᵖ {0} Judgment s12 in
+  let s14 : Ω = Notᵖ s13 in
+  let s15 : Ω = Eqᵖ {0} Talmud-Doubt-Act Act-amidah-con Act-shema-con in
+  let s16 : ◌↔◌ {0, 0} (El s14) (El s15) = s8 s14 s15 (λ h. ⊥ᵖ_elim (∀ᵖ_elim {0} (El s13) (λ _. Falseᵖ)
+  h (∃ᵖ_of {0} Judgment s12 Judgment-voluntary-con (∧ᵖ_intro (Talmud-Doubt-Fitsᵖ s10 Judgment-voluntary-con)
+  (Talmud-Doubt-Fitsᵖ s11 Judgment-voluntary-con) ⊤ᵖ_intro (∀ᵖ_intro {0} (El (Eqᵖ {0} Judgment Judgment-voluntary-con
+  Judgment-obligatory-con)) (λ _. Falseᵖ) (λ h1. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Judgment} Judgment-ctor_idx {a = Judgment-voluntary-con} {b = Judgment-obligatory-con} (≡ᵖ_elim {0}
+  Judgment Judgment-coded Judgment-voluntary-con Judgment-obligatory-con h1))))))))) (¬ᵖ_elim s15 (of_decide-eq_true
+  (Notᵖ s15) (inst_decidable_not {p = s15} ⦃dp = inst_decidable_eq_act Act-amidah-con Act-shema-con⦄) (λ _. true))) in
+  let s17 : Wording = wording Work-bavli-con (Voice-direct-con rav_yehudah_b_yechezkel) Act-emet_veyatziv-con in
+  let s18 : Wording = wording Work-bavli-con (Voice-direct-con rabbi_elazar_b_pedat) Act-emet_veyatziv-con in
+  let s19 : s1 = λ j. Andᵖ (Talmud-Doubt-Fitsᵖ s17 j) (Talmud-Doubt-Fitsᵖ s18 j) in
+  let s20 : Ω = Existsᵖ {0} Judgment s19 in
+  let s21 : Ω = Notᵖ s20 in
+  let s22 : Ω = Eqᵖ {0} Talmud-Doubt-Act Act-emet_veyatziv-con Act-shema-con in
+  let s23 : ◌↔◌ {0, 0} (El s21) (El s22) = s8 s21 s22 (λ h. ⊥ᵖ_elim (∀ᵖ_elim {0} (El s20) (λ _. Falseᵖ)
+  h (∃ᵖ_of {0} Judgment s19 Judgment-obligatory-con (∧ᵖ_intro (Talmud-Doubt-Fitsᵖ s17 Judgment-obligatory-con)
+  (Talmud-Doubt-Fitsᵖ s18 Judgment-obligatory-con) (≡ᵖ_intro {0} Judgment Judgment-obligatory-con Judgment-obligatory-con
+  (rfl {0} {α = Judgment} {a = Judgment-obligatory-con})) ⊤ᵖ_intro)))) (¬ᵖ_elim s22 (of_decide-eq_true (Notᵖ
+  s22) (inst_decidable_not {p = s22} ⦃dp = inst_decidable_eq_act Act-emet_veyatziv-con Act-shema-con⦄) (λ _. true))) in
+  Talmud-Doubt-Act-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-Doubt-Act} a t → ◌↔◌ {0, 0} (∥◌∥₁ {0}
+  ((j : Judgment) × ((Talmud-Doubt-Fits (wording Work-bavli-con (Voice-direct-con rav_yehudah_b_yechezkel) a) j) ×
+  Talmud-Doubt-Fits (wording Work-bavli-con (Voice-direct-con rabbi_elazar_b_pedat) a) j)) → ⊥) (◌≡◌ {0}
+  {A = Talmud-Doubt-Act} a Act-shema-con)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0} ((j : Judgment) ×
+  ((Talmud-Doubt-Fits (wording Work-bavli-con (Voice-direct-con rav_yehudah_b_yechezkel) (h i)) j) × Talmud-Doubt-Fits
+  (wording Work-bavli-con (Voice-direct-con rabbi_elazar_b_pedat) (h i)) j)) → ⊥) (◌≡◌ {0} {A = Talmud-Doubt-Act}
+  (h i) Act-shema-con)) (λ x. ≡ᵖ_elim {0} Talmud-Doubt-Act Talmud-Doubt-Act-coded Act-grace-con Act-shema-con
+  (s9.0 (¬ᵖ_intro s5 (λ x1. x (∃ᵖ_elim {0, 0} Judgment s4 (λ j. (Talmud-Doubt-Fits s2 j) × Talmud-Doubt-Fits
+  s3 j) (λ j x2.
+  let s24 : Ω = Talmud-Doubt-Fitsᵖ s2 j in
+  let s25 : Ω = Talmud-Doubt-Fitsᵖ s3 j in
+  (record { out = ∧ᵖ_left s24 s25 x2 }, record { out = ∧ᵖ_right s24 s25 x2 })) x1)))), λ x x1. ¬ᵖ_elim
+  s5 (s9.1 (≡ᵖ_intro {0} Talmud-Doubt-Act Act-grace-con Act-shema-con x)) (∃ᵖ_intro {0, 0} Judgment s4 (λ j. (Talmud-Doubt-Fits
+  s2 j) × Talmud-Doubt-Fits s3 j) (λ j x2. ∧ᵖ_intro (Talmud-Doubt-Fitsᵖ s2 j) (Talmud-Doubt-Fitsᵖ s3 j)
+  x2.0.out x2.1.out) x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0} ((j : Judgment) × ((Talmud-Doubt-Fits
+  (wording Work-bavli-con (Voice-direct-con rav_yehudah_b_yechezkel) (h i)) j) × Talmud-Doubt-Fits (wording Work-bavli-con
+  (Voice-direct-con rabbi_elazar_b_pedat) (h i)) j)) → ⊥) (◌≡◌ {0} {A = Talmud-Doubt-Act} (h i) Act-shema-con))
+  (λ x. ≡ᵖ_elim {0} Talmud-Doubt-Act Talmud-Doubt-Act-coded Act-amidah-con Act-shema-con (s16.0 (¬ᵖ_intro
+  s13 (λ x1. x (∃ᵖ_elim {0, 0} Judgment s12 (λ j. (Talmud-Doubt-Fits s10 j) × Talmud-Doubt-Fits s11 j) (λ j x2.
+  let s24 : Ω = Talmud-Doubt-Fitsᵖ s10 j in
+  let s25 : Ω = Talmud-Doubt-Fitsᵖ s11 j in
+  (record { out = ∧ᵖ_left s24 s25 x2 }, record { out = ∧ᵖ_right s24 s25 x2 })) x1)))), λ x x1. ¬ᵖ_elim
+  s13 (s16.1 (≡ᵖ_intro {0} Talmud-Doubt-Act Act-amidah-con Act-shema-con x)) (∃ᵖ_intro {0, 0} Judgment s12
+  (λ j. (Talmud-Doubt-Fits s10 j) × Talmud-Doubt-Fits s11 j) (λ j x2. ∧ᵖ_intro (Talmud-Doubt-Fitsᵖ s10
+  j) (Talmud-Doubt-Fitsᵖ s11 j) x2.0.out x2.1.out) x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0}
+  ((j : Judgment) × ((Talmud-Doubt-Fits (wording Work-bavli-con (Voice-direct-con rav_yehudah_b_yechezkel) (h i))
+  j) × Talmud-Doubt-Fits (wording Work-bavli-con (Voice-direct-con rabbi_elazar_b_pedat) (h i)) j)) → ⊥) (◌≡◌ {0}
+  {A = Talmud-Doubt-Act} (h i) Act-shema-con)) (λ _ _. Act-shema-con, λ _ x. ⊥ᵖ_elim (shema_dispute-match_1_1
+  (λ _. Falseᵖ) x (λ j hn h1. ∀ᵖ_elim {0} (El (Talmud-Doubt-Fitsᵖ (wording Work-bavli-con (Voice-direct-con
+  rabbi_elazar_b_pedat) Act-shema-con) j)) (λ _. Falseᵖ) hn.out h1.out)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (∥◌∥₁ {0} ((j : Judgment) × ((Talmud-Doubt-Fits (wording Work-bavli-con (Voice-direct-con rav_yehudah_b_yechezkel)
+  (h i)) j) × Talmud-Doubt-Fits (wording Work-bavli-con (Voice-direct-con rabbi_elazar_b_pedat) (h i)) j)) →
+  ⊥) (◌≡◌ {0} {A = Talmud-Doubt-Act} (h i) Act-shema-con)) (λ x. ≡ᵖ_elim {0} Talmud-Doubt-Act Talmud-Doubt-Act-coded
+  Act-emet_veyatziv-con Act-shema-con (s23.0 (¬ᵖ_intro s20 (λ x1. x (∃ᵖ_elim {0, 0} Judgment s19 (λ j. (Talmud-Doubt-Fits
+  s17 j) × Talmud-Doubt-Fits s18 j) (λ j x2.
+  let s24 : Ω = Talmud-Doubt-Fitsᵖ s17 j in
+  let s25 : Ω = Talmud-Doubt-Fitsᵖ s18 j in
+  (record { out = ∧ᵖ_left s24 s25 x2 }, record { out = ∧ᵖ_right s24 s25 x2 })) x1)))), λ x x1. ¬ᵖ_elim
+  s20 (s23.1 (≡ᵖ_intro {0} Talmud-Doubt-Act Act-emet_veyatziv-con Act-shema-con x)) (∃ᵖ_intro {0, 0} Judgment
+  s19 (λ j. (Talmud-Doubt-Fits s17 j) × Talmud-Doubt-Fits s18 j) (λ j x2. ∧ᵖ_intro (Talmud-Doubt-Fitsᵖ
+  s17 j) (Talmud-Doubt-Fitsᵖ s18 j) x2.0.out x2.1.out) x1))) (λ _. a)
+
+pub zeira_contrast : (j : Judgment) → El (Andᵖ (Iffᵖ (Talmud-Doubt-Fitsᵖ (wording Work-jerusalem-con (Voice-report-con
+    rav_zera rav_yirmeyah_b_abba) Act-grace-con) j) (Eqᵖ {0} Judgment j Judgment-obligatory-con)) (Iffᵖ (Talmud-Doubt-Fitsᵖ
+    (wording Work-jerusalem-con (Voice-report-con rav_zera rav_yirmeyah_b_abba) Act-amidah-con) j) (Eqᵖ {0} Judgment
+    j Judgment-forbidden-con)))
+zeira_contrast j =
+  let s1 : Ω = Talmud-Doubt-Fitsᵖ (wording Work-jerusalem-con (Voice-report-con rav_zera rav_yirmeyah_b_abba)
+  Act-grace-con) j in
+  let s2 : Ω = Talmud-Doubt-Fitsᵖ (wording Work-jerusalem-con (Voice-report-con rav_zera rav_yirmeyah_b_abba)
+  Act-amidah-con) j in
+  ∧ᵖ_intro (Iffᵖ s1 (Eqᵖ {0} Judgment j Judgment-obligatory-con)) (Iffᵖ s2 (Eqᵖ {0} Judgment j Judgment-forbidden-con))
+  (↔ᵖ_intro s1 s1 (Iff-rfl {a = s1}).0 (Iff-rfl {a = s1}).1) (↔ᵖ_intro s2 s2 (Iff-rfl {a = s2}).0 (Iff-rfl
+  {a = s2}).1)
+
+pub yohanan_open_duty : (w : Talmud-Doubt-Work) → El (Andᵖ (Talmud-Doubt-Fitsᵖ (wording w (Voice-direct-con
+    rabbi_yochanan_b_napacha) Act-amidah-con) Judgment-voluntary-con) (Andᵖ (Talmud-Doubt-Fitsᵖ (wording w (Voice-direct-con
+    rabbi_yochanan_b_napacha) Act-amidah-con) Judgment-obligatory-con) (Notᵖ (Talmud-Doubt-Fitsᵖ (wording w
+    (Voice-direct-con rabbi_yochanan_b_napacha) Act-amidah-con) Judgment-forbidden-con))))
+yohanan_open_duty w =
+  let s1 : Wording = wording w (Voice-direct-con rabbi_yochanan_b_napacha) Act-amidah-con in
+  let s2 : Ω = Talmud-Doubt-Fitsᵖ s1 Judgment-obligatory-con in
+  let s3 : Ω = Talmud-Doubt-Fitsᵖ s1 Judgment-forbidden-con in
+  let s4 : Ω = Notᵖ s3 in
+  ∧ᵖ_intro (Talmud-Doubt-Fitsᵖ s1 Judgment-voluntary-con) (Andᵖ s2 s4) (∀ᵖ_intro {0} (El (Eqᵖ {0}
+  Judgment Judgment-voluntary-con Judgment-forbidden-con)) (λ _. Falseᵖ) (λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = Judgment} Judgment-ctor_idx {a = Judgment-voluntary-con} {b = Judgment-forbidden-con}
+  (≡ᵖ_elim {0} Judgment Judgment-coded Judgment-voluntary-con Judgment-forbidden-con h))))) (∧ᵖ_intro s2
+  s4 (∀ᵖ_intro {0} (El (Eqᵖ {0} Judgment Judgment-obligatory-con Judgment-forbidden-con)) (λ _. Falseᵖ)
+  (λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Judgment} Judgment-ctor_idx {a = Judgment-obligatory-con}
+  {b = Judgment-forbidden-con} (≡ᵖ_elim {0} Judgment Judgment-coded Judgment-obligatory-con Judgment-forbidden-con
+  h))))) (∀ᵖ_intro {0} (El s3) (λ _. Falseᵖ) (λ h. ∀ᵖ_elim {0} (El (Eqᵖ {0} Judgment Judgment-forbidden-con
+  Judgment-forbidden-con)) (λ _. Falseᵖ) h (≡ᵖ_intro {0} Judgment Judgment-forbidden-con Judgment-forbidden-con
+  (λ _. Judgment-forbidden-con)))))
+
+pub jerusalem_prayer_conflict : (j : Judgment) → ◌↔◌ {0, 0} (Talmud-Doubt-Fits (wording Work-jerusalem-con
+    (Voice-report-con rav_zera rav_yirmeyah_b_abba) Act-amidah-con) j) (Talmud-Doubt-Fits (wording Work-jerusalem-con
+    (Voice-direct-con rabbi_yochanan_b_napacha) Act-amidah-con) j → ⊥)
+jerusalem_prayer_conflict j =
+  let s1 : Ω = Eqᵖ {0} Judgment j Judgment-forbidden-con in
+  (λ h hn. ⊥ᵖ_elim (∀ᵖ_elim {0} (El s1) (λ _. Falseᵖ) hn.out h.out), λ x. record { out = Decidable-by_contradiction
+  s1 (inst_decidable_eq_judgment j Judgment-forbidden-con) (λ a. x (record { out = ¬ᵖ_intro s1 a })) })
+
+pub rav_yehuda_contrast : (j : Judgment) → El (Iffᵖ (Talmud-Doubt-Fitsᵖ (wording Work-bavli-con (Voice-direct-con
+    rav_yehudah_b_yechezkel) Act-shema-con) j) (Notᵖ (Talmud-Doubt-Fitsᵖ (wording Work-bavli-con (Voice-direct-con
+    rav_yehudah_b_yechezkel) Act-emet_veyatziv-con) j)))
+rav_yehuda_contrast j =
+  let s1 : Ω = Talmud-Doubt-Fitsᵖ (wording Work-bavli-con (Voice-direct-con rav_yehudah_b_yechezkel) Act-shema-con)
+  j in
+  ↔ᵖ_intro s1 s1 (Iff-rfl {a = s1}).0 (Iff-rfl {a = s1}).1
+
+pub shared_shema_conclusion : (j : Judgment) → ◌↔◌ {0, 0} (Talmud-Doubt-Fits (wording Work-jerusalem-con
+    Voice-inference-con Act-shema-con) j) (Talmud-Doubt-Fits (wording Work-bavli-con (Voice-direct-con rabbi_elazar_b_pedat)
+    Act-shema-con) j)
+shared_shema_conclusion j = (λ x. record { out = (Iff-rfl {a = Talmud-Doubt-Fitsᵖ (wording Work-jerusalem-con
+  Voice-inference-con Act-shema-con) j}).0 x.out }, λ x. record { out = (Iff-rfl {a = Talmud-Doubt-Fitsᵖ (wording
+  Work-jerusalem-con Voice-inference-con Act-shema-con) j}).1 x.out })

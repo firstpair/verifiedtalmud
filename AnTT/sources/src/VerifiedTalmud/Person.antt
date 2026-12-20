@@ -1,0 +1,62 @@
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, ¬ᵖ_elim, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_field, same_field, same_refl
+from ml.Base.Iter use Coded
+from ml.Base.Primitives use Eq-ndrec
+from ml.Base.Prop use El, Ω
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, String, String-coded, dite', id, inst_decidable_eq_string
+from std.Path use ◌≡◌
+
+pub record Person : Type 0 where
+  pub slug : String
+
+abbrev pub Person-coded : Coded {0} Person
+Person-coded = record { code = λ s. ind_field {0, 0} String String-coded s.slug; inj = λ s t p. J {0, 0} String
+  s.slug (λ w _. Id {0} Person s (record { slug = w })) (same_refl {0} Person s) t.slug (same_field {0, 0} String
+  String-coded s.slug t.slug p) }
+
+abbrev pub Person-rec {ℓu} : {motive : Person → Type ℓu} (mk : (slug : String) → motive (record { slug = slug }))
+    (t : Person) → motive t
+Person-rec {motive} mk t = mk t.slug
+
+abbrev pub Person-cases_on {ℓu} : {motive : Person → Type ℓu} (t : Person) (mk : (slug : String) → motive
+    (record { slug = slug })) → motive t
+Person-cases_on {motive} t mk = Person-rec {ℓu} {motive = motive} (λ slug. mk slug) t
+
+abbrev pub inst_decidable_eq_person-dec_eq-proof_1 : (a : String) → El (Eqᵖ {0} Person (record { slug = a })
+    (record { slug = a }))
+inst_decidable_eq_person-dec_eq-proof_1 a = ≡ᵖ_intro {0} Person (record { slug = a }) (record { slug = a })
+  (λ _. record { slug = a })
+
+abbrev pub Person-NoConfusionType {ℓu} : (P : Type ℓu) (t t' : Person) → Type ℓu
+Person-NoConfusionType P t t' = (El (Eqᵖ {0} String t.slug t'.slug) → P) → P
+
+abbrev pub Person-no_confusion {ℓu} : {P : Type ℓu} {t t' : Person} (eq' : El (Eqᵖ {0} Person t t')) → Person-NoConfusionType {ℓu}
+    P t t'
+Person-no_confusion {P} {t} {t'} eq' = Eq-ndrec {ℓu, 0} {α = Person} ⦃cα = Person-coded⦄ {a = t} {motive = λ t'1. Person-NoConfusionType {ℓu}
+  P t t'1} (Person-cases_on {ℓu} {motive = λ t1. Person-NoConfusionType {ℓu} P t1 t1} t (λ slug k. k (≡ᵖ_intro {0}
+  String slug slug (λ _. slug)))) {b = t'} eq'
+
+abbrev pub Person-mk-no_confusion {ℓu} : {P : Type ℓu} {slug slug' : String} (eq' : El (Eqᵖ {0} Person (record {
+    slug = slug }) (record { slug = slug' }))) (k : El (Eqᵖ {0} String slug slug') → P) → P
+Person-mk-no_confusion {P} {slug} {slug'} eq' k = id {ℓu} {α = P} (Person-no_confusion {ℓu} {P = P} {t = record {
+  slug = slug }} {t' = record { slug = slug' }} eq' k)
+
+abbrev pub inst_decidable_eq_person-dec_eq-proof_2 : (a : String) → (b : String) → (h : ◌≡◌ {0} {A = String}
+    a b → ⊥) → ◌≡◌ {0} {A = Person} (record { slug = a }) (record { slug = b }) → El Falseᵖ
+inst_decidable_eq_person-dec_eq-proof_2 = λ a. λ b. λ h. λ n. ⊥ᵖ_intro (Person-mk-no_confusion {0} {P = ⊥}
+  {slug = a} {slug' = b} (≡ᵖ_intro {0} Person (record { slug = a }) (record { slug = b }) n) (λ slug_eq. h
+  (≡ᵖ_elim {0} String String-coded a b slug_eq)))
+
+abbrev pub inst_decidable_eq_person-dec_eq : (x x' : Person) → Decidable (Eqᵖ {0} Person x x')
+inst_decidable_eq_person-dec_eq x x' =
+  let s1 : Ω = Eqᵖ {0} Person (record { slug = x.slug }) (record { slug = x'.slug }) in
+  let s2 : Ω = Eqᵖ {0} String x.slug x'.slug in
+  dite' {0} {α = Decidable s1} s2 ⦃h = inst_decidable_eq_string x.slug x'.slug⦄ (Eq-ndrec {0, 0} {α = String}
+  ⦃cα = String-coded⦄ {a = x.slug} {motive = λ b. Decidable (Eqᵖ {0} Person (record { slug = x.slug }) (record {
+  slug = b }))} (Decidable-is_true {p = Eqᵖ {0} Person (record { slug = x.slug }) (record { slug = x.slug })}
+  (inst_decidable_eq_person-dec_eq-proof_1 x.slug)) {b = x'.slug}) (λ h. Decidable-is_false {p = s1} (λ n. ⊥ᵖ_elim
+  (inst_decidable_eq_person-dec_eq-proof_2 x.slug x'.slug (λ x1. ¬ᵖ_elim s2 h (≡ᵖ_intro {0} String x.slug
+  x'.slug x1)) (≡ᵖ_elim {0} Person Person-coded (record { slug = x.slug }) (record { slug = x'.slug }) n))))
+
+abbrev pub inst_decidable_eq_person : DecidableEq {0} Person
+inst_decidable_eq_person = inst_decidable_eq_person-dec_eq

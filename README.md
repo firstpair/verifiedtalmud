@@ -1,5 +1,7 @@
 # Verified Talmud 1.0
 
+[Explore and replay 108,090 AnTT proofs](AnTT/README.md) · [Theorem index](AnTT/theorems.json)
+
 Explore both Talmuds through **108,090 results checked in Lean 4**. Each registered theorem has a source citation, an English title and a note on what it covers. The bilingual index includes 3,300 names, with separate links for people who occur in theorems and people connected to a result by an editor.
 
 [Download the offline index](https://github.com/firstpair/verifiedtalmud/releases/download/v1.0.0/verified-talmud-1.0.0-index.html) · [Release and data files](https://github.com/firstpair/verifiedtalmud/releases/tag/v1.0.0) · [Source editions and counts](index/README.md)

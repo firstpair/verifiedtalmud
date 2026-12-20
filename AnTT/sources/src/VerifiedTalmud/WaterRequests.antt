@@ -1,0 +1,900 @@
+from ml.Base.Cases use by_cases, by_contra, or-prop, or_rec, path-prop
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∃ᵖ_elim, ∃ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Int use ℤ
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, Ne-symm, eq_false, eq_self, eq_true, le_of_le_of_eq, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-add
+from ml.Base.Notation use ◌<◌, ◌>◌
+from ml.Base.Primitives use And-intro, Eq-refl, propext
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Classical use prop_decidable
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Data.Cast use Nat-cast
+from ml.Init.Data.Int.Basic use Int-add, Int-inst_le_int, Int-neg, Int-sub, inst_nat_cast_int
+from ml.Init.Data.Int.Lemmas use Int-sub-eq-zero_of_eq
+from ml.Init.Data.Int.Order use Int-add-one-le_of_lt, Int-nat_cast_nonneg, Int-sub_nonneg_of_le
+from ml.Init.Data.Nat.Basic use Nat-cases_aux_on, Nat-le_of_not_lt, Nat-lt_irrefl-simp_1, Nat-lt_or_gt_of_ne, Nat-succ-ne_self-simp_1, Nat-zero-lt-succ-simp_1
+from ml.Init.Data.Nat.Gcd use Nat-gcd
+from ml.Init.Data.Nat.Lemmas use Nat-add-eq-zero_iff-simp_1
+from ml.Init.Grind.Lemmas use eq_false_of_imp_eq_false, eq_true_of_not_eq_false, imp_eq_of_eq_false_left, not_eq_of_eq_true, or_eq_of_eq_false_right
+from ml.Init.Grind.Norm use Lean-Grind-not_and, Lean-Grind-not_or
+from ml.Init.Omega.Coeffs use Coeffs-of_list
+from ml.Init.Omega.Constraint use Constraint, Constraint-add_equality_sat, Constraint-add_inequality_sat, Constraint-combine-sat', Constraint-is_impossible, Constraint-not_sat'_of_is_impossible, Constraint-sat', combo-sat', tidy-sat
+from ml.Init.Omega.Int use Int-of_nat-le_of_le, Int-of_nat-lt_of_lt
+from ml.Init.Omega.LinearCombo use LinearCombo, LinearCombo-add-eval, LinearCombo-coordinate, LinearCombo-coordinate-eval_0, LinearCombo-coordinate-eval_1, LinearCombo-eval, LinearCombo-sub, LinearCombo-sub-eval
+from ml.Init.Omega.Logic use Decidable-and_not_or_not_and_of_not_iff, Decidable-and_or_not_and_not_of_iff
+from ml.Init.Prelude use Bool-cases_on, Bool-ctor_idx, Bool-not, Decidable, List, List-cons-con, List-nil-con, Option-none-con, Option-some-con, inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, inst_lt_nat, ite, of_decide-eq_true
+from ml.Init.PropLemmas use exists_eq-simp_1, exists_eq_left-simp_1
+from ml.Init.SimpLemmas use Bool-not_eq_false, Bool-not_eq_true, and_false, and_iff_left_iff_imp-simp_1, and_imp-simp_1, and_self, and_true, false_and, false_or, iff_false, iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, ite_congr, not_and-simp_1, or_false, or_self, or_true, true_and, true_iff, true_or
+from ml.VerifiedTalmud.Catalog use issi_b_yehudah, rabbi_eliezer_b_hyrcanus, rabbi_yehoshua_b_hananyah, rav_matenah, rebbi_eleazar_b_matthias
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Choice : Type 0 where
+  Choice-serve_father-con : Choice
+  Choice-equal_claims-con : Choice
+  Choice-perform_other-con : Choice
+
+abbrev pub Choice-vcode : Choice → V⁰ {0}
+Choice-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Choice-serve_father-con ↦ ind_tag {0} 0 (ind_nil {0}) | Choice-equal_claims-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Choice-perform_other-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Choice-vinj : (x : Choice) → (x1 : Choice) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Choice-vcode
+    x) (Choice-vcode x1)) → Id {0} Choice x x1
+Choice-vinj = λ x. elim x as (λ x1. (x2 : Choice) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Choice-vcode x1)
+  (Choice-vcode x2)) → Id {0} Choice x1 x2) [ Choice-serve_father-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Choice-vcode Choice-serve_father-con) (Choice-vcode x2)) → Id {0} Choice Choice-serve_father-con
+  x2) [ Choice-serve_father-con ↦ λ _. same_refl {0} Choice Choice-serve_father-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Choice-equal_claims-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Choice-vcode Choice-equal_claims-con) (Choice-vcode x2)) → Id {0} Choice Choice-equal_claims-con x2) [ Choice-equal_claims-con ↦ λ _. same_refl {0}
+  Choice Choice-equal_claims-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Choice-perform_other-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Choice-vcode Choice-perform_other-con) (Choice-vcode x2)) → Id {0}
+  Choice Choice-perform_other-con x2) [ Choice-perform_other-con ↦ λ _. same_refl {0} Choice Choice-perform_other-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Choice-coded : Coded {0} Choice
+Choice-coded = record { code = Choice-vcode; inj = Choice-vinj }
+
+abbrev pub common-proof_1_2 : (m : Bool) →
+    let s1 = ◌≡◌ {0} {A = Bool} m true in
+    let s2 : Ω = Eqᵖ {0} Bool m true in
+    let s3 : Ω = Eqᵖ {0} Bool m false in
+    (c : Choice) →
+    let s4 = ◌≡◌ {0} {A = Choice} c Choice-serve_father-con in
+    let s5 : Ω = Eqᵖ {0} Choice c Choice-serve_father-con in
+    let s6 : Ω = Andᵖ s2 s5 in
+    let s7 : Ω = Eqᵖ {0} Choice c Choice-equal_claims-con in
+    let s8 : Ω = Andᵖ s3 s7 in
+    let s9 : Ω = Orᵖ s6 s8 in
+    (h : s1) → s4 → El s9
+common-proof_1_2 = λ m.
+  let s1 = ◌≡◌ {0} {A = Bool} m true in
+  let s2 : Ω = Eqᵖ {0} Bool m true in
+  let s3 : Ω = Eqᵖ {0} Bool m false in
+  λ c.
+  let s4 = ◌≡◌ {0} {A = Choice} c Choice-serve_father-con in
+  let s5 : Ω = Eqᵖ {0} Choice c Choice-serve_father-con in
+  let s6 : Ω = Andᵖ s2 s5 in
+  let s7 : Ω = Eqᵖ {0} Choice c Choice-equal_claims-con in
+  let s8 : Ω = Andᵖ s3 s7 in
+  let s9 : Ω = Orᵖ s6 s8 in
+  λ h.
+  let s10 = s1 × s4 in
+  let s11 = (◌≡◌ {0} {A = Bool} m false) × ◌≡◌ {0} {A = Choice} c Choice-equal_claims-con in
+  let s12 : Ω = Notᵖ s5 in
+  let s13 : Ω = Notᵖ s7 in
+  let s14 : Ω = Notᵖ s6 in
+  let s15 : Ω = Notᵖ s8 in
+  λ h_1. ∨ᵖ_intro {0, 0} s6 s8 s10 s11 (λ x. ∧ᵖ_intro s2 s5 (≡ᵖ_intro {0} Bool m true x.0) (≡ᵖ_intro {0}
+  Choice c Choice-serve_father-con x.1)) (λ x. ∧ᵖ_intro s3 s7 (≡ᵖ_intro {0} Bool m false x.0) (≡ᵖ_intro {0}
+  Choice c Choice-equal_claims-con x.1)) (by_contra {0} (◌∨₁◌ {0, 0} s10 s11) (or-prop {0, 0} s10 s11) (λ x.
+  let s16 : El (Andᵖ s14 s15) = coe 0 1 (i. El (Lean-Grind-not_or s6 s8 i)) (¬ᵖ_intro s9 (λ x1. x (∨ᵖ_elim {0, 0}
+  s6 s8 s10 s11 (λ x2. (≡ᵖ_elim {0} Bool Bool-coded m true (∧ᵖ_left s2 s5 x2), ≡ᵖ_elim {0} Choice Choice-coded
+  c Choice-serve_father-con (∧ᵖ_right s2 s5 x2))) (λ x2. (≡ᵖ_elim {0} Bool Bool-coded m false (∧ᵖ_left
+  s3 s7 x2), ≡ᵖ_elim {0} Choice Choice-coded c Choice-equal_claims-con (∧ᵖ_right s3 s7 x2))) x1))) in
+  ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Bool} Bool-ctor_idx {a = true} {b = false} (coe 0 1 (i. ◌≡◌ {0}
+  {A = Bool} true (≡ᵖ_elim {0} Bool Bool-coded m false (coe 0 1 (i1. El (or_eq_of_eq_false_right s3 s12 (not_eq_of_eq_true
+  s5 (eq_true {p = s5} (≡ᵖ_intro {0} Choice c Choice-serve_father-con h_1))) i1)) (And-intro {a = Orᵖ s3 s12}
+  {b = Orᵖ s2 s13} (coe 0 1 (i1. El (Orᵖ (Bool-not_eq_true m i1) s12)) (coe 0 1 (i1. El (Lean-Grind-not_and
+  s2 s5 i1)) (∧ᵖ_left s14 s15 s16))) (coe 0 1 (i1. El (Orᵖ (Bool-not_eq_false m i1) s13)) (coe 0 1 (i1. El
+  (Lean-Grind-not_and s3 s7 i1)) (∧ᵖ_right s14 s15 s16)))).0) i)) (Eq-symm {0} {α = Bool} {a = m} {b = true}
+  h)))))
+
+abbrev pub Parentsᵖ : (speaker : Person) (married : Bool) (priority : Choice) → Ω
+Parentsᵖ speaker married priority =
+  let s1 : Ω = Eqᵖ {0} Person speaker rabbi_yehoshua_b_hananyah in
+  Orᵖ (Andᵖ (Orᵖ (Eqᵖ {0} Person speaker rabbi_eliezer_b_hyrcanus) s1) (Andᵖ (Eqᵖ {0} Bool married true)
+  (Eqᵖ {0} Choice priority Choice-serve_father-con))) (Andᵖ s1 (Andᵖ (Eqᵖ {0} Bool married false) (Eqᵖ {0}
+  Choice priority Choice-equal_claims-con)))
+
+pub record Parents (speaker : Person) (married : Bool) (priority : Choice) : Type 0 where
+  pub out : El (Parentsᵖ speaker married priority)
+
+pub reply : (m : Bool) (c : Choice) → ◌↔◌ {0, 0} (Parents rabbi_yehoshua_b_hananyah m c) (◌≡◌ {0}
+    {A = Choice} c (ite {0} {α = Choice} (Eqᵖ {0} Bool m true) ⦃h = inst_decidable_eq_bool m true⦄ Choice-serve_father-con
+    Choice-equal_claims-con))
+reply m c =
+  let s1 : Ω = Eqᵖ {0} Bool false true in
+  let s2 : Decidable s1 = inst_decidable_eq_bool false true in
+  let s3 : Choice = ite {0} {α = Choice} s1 ⦃h = s2⦄ Choice-serve_father-con Choice-equal_claims-con in
+  let s4 : Ω = Parentsᵖ rabbi_yehoshua_b_hananyah false c in
+  let s5 : Ω = Eqᵖ {0} Choice c s3 in
+  let s6 : Ω = Eqᵖ {0} Person rabbi_yehoshua_b_hananyah rabbi_eliezer_b_hyrcanus in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_yehoshua_b_hananyah rabbi_yehoshua_b_hananyah in
+  let s8 : Ω = Orᵖ s6 s7 in
+  let s9 : Ω = Eqᵖ {0} Choice c Choice-serve_father-con in
+  let s10 : Ω = Andᵖ s1 s9 in
+  let s11 : Ω = Andᵖ s8 s10 in
+  let s12 : Ω = Eqᵖ {0} Choice c Choice-equal_claims-con in
+  let s13 : Ω = Andᵖ (Eqᵖ {0} Bool false false) s12 in
+  let s14 : Ω = Andᵖ s7 s13 in
+  let s15 = eq_self {0} {α = Person} in
+  let s16 : ◌≡◌ {0} {A = Ω} s8 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (or_true s6 i)) (λ i. Orᵖ
+  s6 (s15 rabbi_yehoshua_b_hananyah i)) in
+  let s17 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s11 s14) (false_or s12 i1)) (λ i1. Orᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s11 (and_false Trueᵖ i2)) (λ i2. Andᵖ (s16 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s10 (false_and s9 i3)) (λ i3. Andᵖ (Bool-false_eq_true i3) s9)) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s14 (true_and s12 i2)) (λ i2. Andᵖ (s15 rabbi_yehoshua_b_hananyah i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s13 (true_and s12 i3)) (λ i3. Andᵖ (eq_self {0} {α = Bool} false i3) s12)) i2))) i1))) i) (Eqᵖ {0}
+  Choice c (ite-eq_right_of_eq_false {0} Choice Choice-coded s1 s2 Choice-serve_father-con Choice-equal_claims-con
+  Bool-false_eq_true i)))) (coe 1 0 (i. El (iff_self s12 i)) ⊤ᵖ_intro) in
+  let s18 : Ω = Eqᵖ {0} Bool true true in
+  let s19 : Decidable s18 = inst_decidable_eq_bool true true in
+  let s20 : Choice = ite {0} {α = Choice} s18 ⦃h = s19⦄ Choice-serve_father-con Choice-equal_claims-con in
+  let s21 : Ω = Parentsᵖ rabbi_yehoshua_b_hananyah true c in
+  let s22 : Ω = Eqᵖ {0} Choice c s20 in
+  let s23 : Ω = Andᵖ s18 s9 in
+  let s24 : Ω = Andᵖ s8 s23 in
+  let s25 : Ω = Andᵖ (Eqᵖ {0} Bool true false) s12 in
+  let s26 : Ω = Andᵖ s7 s25 in
+  let s27 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s24 s26) (or_false s9 i1)) (λ i1. Orᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s24 (true_and s9 i2)) (λ i2. Andᵖ (s16 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s23 (true_and s9 i3)) (λ i3. Andᵖ (eq_self {0} {α = Bool} true i3) s9)) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s26 (and_false Trueᵖ i2)) (λ i2. Andᵖ (s15 rabbi_yehoshua_b_hananyah i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s25 (false_and s12 i3)) (λ i3. Andᵖ (Bool-true_eq_false i3) s12)) i2))) i1))) i) (Eqᵖ {0} Choice
+  c (ite-eq_left_of_eq_true {0} Choice Choice-coded s18 s19 Choice-serve_father-con Choice-equal_claims-con (eq_self {0}
+  {α = Bool} true) i)))) (coe 1 0 (i. El (iff_self s9 i)) ⊤ᵖ_intro) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} m t → ◌↔◌ {0, 0} (Parents rabbi_yehoshua_b_hananyah
+  m c) (◌≡◌ {0} {A = Choice} c (ite {0} {α = Choice} (Eqᵖ {0} Bool m true) ⦃h = inst_decidable_eq_bool
+  m true⦄ Choice-serve_father-con Choice-equal_claims-con))} m (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Parents rabbi_yehoshua_b_hananyah
+  (h i) c) (◌≡◌ {0} {A = Choice} c (ite {0} {α = Choice} (Eqᵖ {0} Bool (h i) true) ⦃h = inst_decidable_eq_bool
+  (h i) true⦄ Choice-serve_father-con Choice-equal_claims-con))) (λ x. ≡ᵖ_elim {0} Choice Choice-coded c
+  s3 (↔ᵖ_mp s4 s5 s17 x.out), λ x. record { out = ↔ᵖ_mpr s4 s5 s17 (≡ᵖ_intro {0} Choice c s3 x) }))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Parents rabbi_yehoshua_b_hananyah (h i) c) (◌≡◌ {0} {A = Choice} c
+  (ite {0} {α = Choice} (Eqᵖ {0} Bool (h i) true) ⦃h = inst_decidable_eq_bool (h i) true⦄ Choice-serve_father-con
+  Choice-equal_claims-con))) (λ x. ≡ᵖ_elim {0} Choice Choice-coded c s20 (↔ᵖ_mp s21 s22 s27 x.out), λ x. record {
+  out = ↔ᵖ_mpr s21 s22 s27 (≡ᵖ_intro {0} Choice c s20 x) })) (λ _. m)
+
+pub common : (m : Bool) (c : Choice) → ◌↔◌ {0, 0} ((Parents rabbi_eliezer_b_hyrcanus m c) × Parents rabbi_yehoshua_b_hananyah
+    m c) ((◌≡◌ {0} {A = Bool} m true) × ◌≡◌ {0} {A = Choice} c Choice-serve_father-con)
+common m c =
+  let s1 : Ω = Eqᵖ {0} Bool m true in
+  let s2 : Ω = Eqᵖ {0} Choice c Choice-serve_father-con in
+  let s3 : Ω = Parentsᵖ rabbi_eliezer_b_hyrcanus m c in
+  let s4 : Ω = Parentsᵖ rabbi_yehoshua_b_hananyah m c in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 : Ω = Andᵖ s1 s2 in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_yehoshua_b_hananyah in
+  let s8 : Ω = Orᵖ (Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_eliezer_b_hyrcanus) s7 in
+  let s9 : Ω = Andᵖ s8 s6 in
+  let s10 : Ω = Andᵖ (Eqᵖ {0} Bool m false) (Eqᵖ {0} Choice c Choice-equal_claims-con) in
+  let s11 : Ω = Andᵖ s7 s10 in
+  let s12 = eq_false {p = s7} in
+  let s13 : Decidable s7 = inst_decidable_eq_person rabbi_eliezer_b_hyrcanus rabbi_yehoshua_b_hananyah in
+  let s14 = ¬ᵖ_elim s7 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} rabbi_eliezer_b_hyrcanus rabbi_yehoshua_b_hananyah)
+  (inst_decidable_not {p = s7} ⦃dp = s13⦄) (Eq-refl {0} {α = Bool} (Bool-not s13.decide))) in
+  let s15 : Ω = Eqᵖ {0} Person rabbi_yehoshua_b_hananyah rabbi_eliezer_b_hyrcanus in
+  let s16 : Ω = Eqᵖ {0} Person rabbi_yehoshua_b_hananyah rabbi_yehoshua_b_hananyah in
+  let s17 : Ω = Orᵖ s15 s16 in
+  let s18 : Ω = Orᵖ s6 s10 in
+  let s19 = El s2 in
+  let s20 = coe 1 0 (i. El (Iffᵖ (Andᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s9 s11) (or_false s6 i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s9 (true_and s6 i2)) (λ i2. Andᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s8 (or_false Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Person} rabbi_eliezer_b_hyrcanus i3) (s12
+  s14 i3))) i2) s6)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s11 (false_and s10 i2)) (λ i2. Andᵖ (s12 s14 i2)
+  s10)) i1))) i) (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s17 s6) (true_and s6 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s17 (or_true s15 i2)) (λ i2. Orᵖ s15 (eq_self {0} {α = Person} rabbi_yehoshua_b_hananyah i2))) i1)
+  s6)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s16 s10) (true_and s10 i1)) (λ i1. Andᵖ (eq_self {0}
+  {α = Person} rabbi_yehoshua_b_hananyah i1) s10)) i))) s6)) (coe 1 0 (i. El (and_iff_left_iff_imp-simp_1 s6 s18
+  i)) (coe 1 0 (i. El (and_imp-simp_1 s1 s2 s18 i)) (∀ᵖ_intro {0} (El s1) (λ _. Allᵖ {0} s19 (λ _. s18))
+  (λ a. ∀ᵖ_intro {0} s19 (λ _. s18) (λ a1. common-proof_1_2 m c (≡ᵖ_elim {0} Bool Bool-coded m true a)
+  (≡ᵖ_elim {0} Choice Choice-coded c Choice-serve_father-con a1)))))) in
+  (λ x.
+  let s21 = ↔ᵖ_mp s5 s6 s20 (∧ᵖ_intro s3 s4 x.0.out x.1.out) in
+  (≡ᵖ_elim {0} Bool Bool-coded m true (∧ᵖ_left s1 s2 s21), ≡ᵖ_elim {0} Choice Choice-coded c Choice-serve_father-con
+  (∧ᵖ_right s1 s2 s21)), λ x.
+  let s21 = ↔ᵖ_mpr s5 s6 s20 (∧ᵖ_intro s1 s2 (≡ᵖ_intro {0} Bool m true x.0) (≡ᵖ_intro {0} Choice
+  c Choice-serve_father-con x.1)) in
+  (record { out = ∧ᵖ_left s3 s4 s21 }, record { out = ∧ᵖ_right s3 s4 s21 }))
+
+abbrev pub Dutiesᵖ : (speaker : Person) (helpers : ℕ) (c : Choice) → Ω
+Dutiesᵖ speaker helpers c = Orᵖ (Andᵖ (Eqᵖ {0} Person speaker rebbi_eleazar_b_matthias) (Eqᵖ {0} Choice
+  c Choice-perform_other-con)) (Andᵖ (Orᵖ (Eqᵖ {0} Person speaker issi_b_yehudah) (Eqᵖ {0} Person speaker
+  rav_matenah)) (Eqᵖ {0} Choice c (ite {0} {α = Choice} (Eqᵖ {0} ℕ helpers 0) ⦃h = inst_decidable_eq_nat
+  helpers 0⦄ Choice-perform_other-con Choice-serve_father-con)))
+
+pub record Duties (speaker : Person) (helpers : ℕ) (c : Choice) : Type 0 where
+  pub out : El (Dutiesᵖ speaker helpers c)
+
+abbrev pub agrees_across_questions-simp_1_1 : (m : Bool) →
+    let s1 : Choice = ite {0} {α = Choice} (Eqᵖ {0} Bool m true) ⦃h = inst_decidable_eq_bool m true⦄ Choice-serve_father-con
+    Choice-equal_claims-con in
+    (c : Choice) →
+    let s2 : Ω = Parentsᵖ rabbi_yehoshua_b_hananyah m c in
+    let s3 : Ω = Eqᵖ {0} Choice c s1 in
+    ◌≡◌ {0} {A = Ω} s2 s3
+agrees_across_questions-simp_1_1 = λ m.
+  let s1 : Choice = ite {0} {α = Choice} (Eqᵖ {0} Bool m true) ⦃h = inst_decidable_eq_bool m true⦄ Choice-serve_father-con
+  Choice-equal_claims-con in
+  λ c.
+  let s2 : Ω = Parentsᵖ rabbi_yehoshua_b_hananyah m c in
+  let s3 : Ω = Eqᵖ {0} Choice c s1 in
+  propext {a = s2} {b = s3} (λ x. ≡ᵖ_intro {0} Choice c s1 ((reply m c).0 (record { out = x })), λ x. ((reply
+  m c).1 (≡ᵖ_elim {0} Choice Choice-coded c s1 x)).out)
+
+pub adopted : (n : ℕ) (c : Choice) → ◌↔◌ {0, 0} (Duties rav_matenah n c) (Duties issi_b_yehudah n c)
+adopted n c =
+  let s1 : Ω = Dutiesᵖ rav_matenah n c in
+  let s2 : Ω = Dutiesᵖ issi_b_yehudah n c in
+  let s3 : Ω = Eqᵖ {0} Person rav_matenah rebbi_eleazar_b_matthias in
+  let s4 : Ω = Eqᵖ {0} Choice c Choice-perform_other-con in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 : Ω = Eqᵖ {0} Person rav_matenah issi_b_yehudah in
+  let s7 : Ω = Orᵖ s6 (Eqᵖ {0} Person rav_matenah rav_matenah) in
+  let s8 : Ω = Eqᵖ {0} Choice c (ite {0} {α = Choice} (Eqᵖ {0} ℕ n 0) ⦃h = inst_decidable_eq_nat n 0⦄
+  Choice-perform_other-con Choice-serve_father-con) in
+  let s9 : Ω = Andᵖ s7 s8 in
+  let s10 : Decidable s3 = inst_decidable_eq_person rav_matenah rebbi_eleazar_b_matthias in
+  let s11 = Eq-refl {0} {α = Bool} in
+  let s12 : Ω = Eqᵖ {0} Person issi_b_yehudah rebbi_eleazar_b_matthias in
+  let s13 : Ω = Andᵖ s12 s4 in
+  let s14 : Ω = Eqᵖ {0} Person issi_b_yehudah rav_matenah in
+  let s15 : Ω = Orᵖ (Eqᵖ {0} Person issi_b_yehudah issi_b_yehudah) s14 in
+  let s16 : Ω = Andᵖ s15 s8 in
+  let s17 : Decidable s12 = inst_decidable_eq_person issi_b_yehudah rebbi_eleazar_b_matthias in
+  let s18 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s5 s9) (false_or s8 i1)) (λ i1. Orᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s5 (false_and s4 i2)) (λ i2. Andᵖ (eq_false {p = s3} (¬ᵖ_elim s3 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rav_matenah rebbi_eleazar_b_matthias) (inst_decidable_not {p = s3} ⦃dp = s10⦄)
+  (s11 (Bool-not s10.decide)))) i2) s4)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s9 (true_and s8 i2)) (λ i2. Andᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s7 (or_true s6 i3)) (λ i3. Orᵖ s6 (eq_self {0} {α = Person} rav_matenah
+  i3))) i2) s8)) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s13 s16) (false_or s8 i1)) (λ i1. Orᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s13 (false_and s4 i2)) (λ i2. Andᵖ (eq_false {p = s12} (¬ᵖ_elim s12
+  (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} issi_b_yehudah rebbi_eleazar_b_matthias) (inst_decidable_not
+  {p = s12} ⦃dp = s17⦄) (s11 (Bool-not s17.decide)))) i2) s4)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s16
+  (true_and s8 i2)) (λ i2. Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s15 (true_or s14 i3)) (λ i3. Orᵖ (eq_self {0}
+  {α = Person} issi_b_yehudah i3) s14)) i2) s8)) i1))) i))) (coe 1 0 (i. El (iff_self s8 i)) ⊤ᵖ_intro) in
+  (λ x. record { out = ↔ᵖ_mp s1 s2 s18 x.out }, λ x. record { out = ↔ᵖ_mpr s1 s2 s18 x.out })
+
+abbrev pub agrees_across_questions-simp_1_2 : (n : ℕ) → (c : Choice) →
+    let s1 : Ω = Dutiesᵖ rav_matenah n c in
+    let s2 : Ω = Dutiesᵖ issi_b_yehudah n c in
+    ◌≡◌ {0} {A = Ω} s1 s2
+agrees_across_questions-simp_1_2 = λ n. λ c.
+  let s1 : Ω = Dutiesᵖ rav_matenah n c in
+  let s2 : Ω = Dutiesᵖ issi_b_yehudah n c in
+  propext {a = s1} {b = s2} (λ x. ((adopted n c).0 (record { out = x })).out, λ x. ((adopted n c).1 (record {
+  out = x })).out)
+
+abbrev pub Choice-ctor_idx : (x : Choice) → ℕ
+Choice-ctor_idx x = elim x as (λ _. ℕ) [ Choice-serve_father-con ↦ 0 | Choice-equal_claims-con ↦ 1 | Choice-perform_other-con ↦ 2 ]
+
+pub agrees_across_questions : (m : Bool) (n : ℕ) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((c : Choice) × ((Parents
+    rabbi_yehoshua_b_hananyah m c) × Duties rav_matenah n c))) ((◌≡◌ {0} {A = Bool} m true) × ◌<◌ {0}
+    {α = ℕ} ⦃i = inst_lt_nat⦄ 0 n)
+agrees_across_questions m n =
+  let s1 : Ω = Eqᵖ {0} Bool m true in
+  let s2 : ℕ → ℕ → Ω = (inst_lt_nat).lt in
+  let s3 : Ω = s2 0 n in
+  let s4 = Choice → Ω in
+  let s5 : s4 = λ c. Andᵖ (Parentsᵖ rabbi_yehoshua_b_hananyah m c) (Dutiesᵖ rav_matenah n c) in
+  let s6 : Ω = Existsᵖ {0} Choice s5 in
+  let s7 : Ω = Andᵖ s1 s3 in
+  let s8 : Choice = ite {0} {α = Choice} s1 ⦃h = inst_decidable_eq_bool m true⦄ Choice-serve_father-con Choice-equal_claims-con in
+  let s9 : s4 = λ c. Andᵖ (Eqᵖ {0} Choice c s8) (Dutiesᵖ issi_b_yehudah n c) in
+  let s10 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s11 = s10 0 n in
+  let s12 = ◌↔◌ {0, 0} (∥◌∥₁ {0} ((c : Choice) × ((◌≡◌ {0} {A = Choice} c s8) × Duties issi_b_yehudah
+  n c))) ((◌≡◌ {0} {A = Bool} m true) × s11) in
+  let s13 : Ω = Eqᵖ {0} Bool false true in
+  let s14 : Decidable s13 = inst_decidable_eq_bool false true in
+  let s15 : Choice = ite {0} {α = Choice} s13 ⦃h = s14⦄ Choice-serve_father-con Choice-equal_claims-con in
+  let s16 = ◌≡◌ {0} {A = Bool} false true in
+  let s17 : Ω = s2 0 0 in
+  let s18 : s4 = λ c. Andᵖ (Eqᵖ {0} Choice c s15) (Dutiesᵖ issi_b_yehudah 0 c) in
+  let s19 : Ω = Existsᵖ {0} Choice s18 in
+  let s20 : Ω = Andᵖ s13 s17 in
+  let s21 = λ (p : Ω). eq_false {p = p} in
+  let s22 = λ (f : Choice → ℕ) (c : Choice) (c1 : Choice). no_confusion_of_nat {0} {α = Choice} f {a = c}
+  {b = c1} in
+  let s23 = λ (p : s4) (c : Choice). exists_eq_left-simp_1 {0} Choice Choice-coded p c in
+  let s24 = ite-eq_right_of_eq_false {0} Choice Choice-coded s13 s14 in
+  let s25 : Ω = Eqᵖ {0} Person issi_b_yehudah rebbi_eleazar_b_matthias in
+  let s26 : Ω = Eqᵖ {0} Person issi_b_yehudah rav_matenah in
+  let s27 : Ω = Orᵖ (Eqᵖ {0} Person issi_b_yehudah issi_b_yehudah) s26 in
+  let s28 : Ω = Eqᵖ {0} ℕ 0 0 in
+  let s29 : Decidable s28 = inst_decidable_eq_nat 0 0 in
+  let s30 = ite {0} {α = Choice} s28 ⦃h = s29⦄ Choice-perform_other-con Choice-serve_father-con in
+  let s31 : Decidable s25 = inst_decidable_eq_person issi_b_yehudah rebbi_eleazar_b_matthias in
+  let s32 = ¬ᵖ_elim s25 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} issi_b_yehudah rebbi_eleazar_b_matthias)
+  (inst_decidable_not {p = s25} ⦃dp = s31⦄) (Eq-refl {0} {α = Bool} (Bool-not s31.decide))) in
+  let s33 : ◌≡◌ {0} {A = Ω} s27 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s27 (true_or s26 i)) (λ i. Orᵖ
+  (eq_self {0} {α = Person} issi_b_yehudah i) s26) in
+  let s34 = ite-eq_left_of_eq_true {0} Choice Choice-coded s28 s29 in
+  let s35 = eq_self {0} {α = ℕ} 0 in
+  let s36 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s37 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s19 (s21 (Eqᵖ {0} Choice Choice-equal_claims-con
+  Choice-perform_other-con) (λ h. ⊥ᵖ_elim (s22 Choice-ctor_idx Choice-equal_claims-con Choice-perform_other-con
+  (≡ᵖ_elim {0} Choice Choice-coded Choice-equal_claims-con Choice-perform_other-con h))) i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s19 (s23 (λ c. Eqᵖ {0} Choice c Choice-perform_other-con) Choice-equal_claims-con i1)) (λ i1. Existsᵖ {0}
+  Choice (λ c.
+  let s38 : Ω = Eqᵖ {0} Choice c Choice-perform_other-con in
+  let s39 : Ω = Andᵖ s25 s38 in
+  let s40 : Ω = Andᵖ s27 (Eqᵖ {0} Choice c s30) in
+  Andᵖ (Eqᵖ {0} Choice c (s24 Choice-serve_father-con Choice-equal_claims-con Bool-false_eq_true i1)) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s39 s40) (false_or s38 i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s39 (false_and
+  s38 i3)) (λ i3. Andᵖ (s21 s25 s32 i3) s38)) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s40 (true_and s38 i3))
+  (λ i3. Andᵖ (s33 i3) (Eqᵖ {0} Choice c (s34 Choice-perform_other-con Choice-serve_father-con s35 i3)))) i2)))
+  i1))))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s20 (and_self Falseᵖ i1)) (λ i1. Andᵖ (Bool-false_eq_true
+  i1) (Nat-lt_irrefl-simp_1 0 i1))) i))) s36 in
+  let s38 : Ω = Eqᵖ {0} Bool true true in
+  let s39 : Decidable s38 = inst_decidable_eq_bool true true in
+  let s40 : Choice = ite {0} {α = Choice} s38 ⦃h = s39⦄ Choice-serve_father-con Choice-equal_claims-con in
+  let s41 = ◌≡◌ {0} {A = Bool} true true in
+  let s42 : s4 = λ c. Andᵖ (Eqᵖ {0} Choice c s40) (Dutiesᵖ issi_b_yehudah 0 c) in
+  let s43 : Ω = Existsᵖ {0} Choice s42 in
+  let s44 : Ω = Andᵖ s38 s17 in
+  let s45 = ite-eq_left_of_eq_true {0} Choice Choice-coded s38 s39 in
+  let s46 = eq_self {0} {α = Bool} in
+  let s47 : ◌≡◌ {0} {A = Ω} s38 Trueᵖ = s46 true in
+  let s48 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s43 (s21 (Eqᵖ {0} Choice Choice-serve_father-con
+  Choice-perform_other-con) (λ h. ⊥ᵖ_elim (s22 Choice-ctor_idx Choice-serve_father-con Choice-perform_other-con
+  (≡ᵖ_elim {0} Choice Choice-coded Choice-serve_father-con Choice-perform_other-con h))) i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s43 (s23 (λ c. Eqᵖ {0} Choice c Choice-perform_other-con) Choice-serve_father-con i1)) (λ i1. Existsᵖ {0}
+  Choice (λ c.
+  let s49 : Ω = Eqᵖ {0} Choice c Choice-perform_other-con in
+  let s50 : Ω = Andᵖ s25 s49 in
+  let s51 : Ω = Andᵖ s27 (Eqᵖ {0} Choice c s30) in
+  Andᵖ (Eqᵖ {0} Choice c (s45 Choice-serve_father-con Choice-equal_claims-con s47 i1)) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s50 s51) (false_or s49 i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s50 (false_and
+  s49 i3)) (λ i3. Andᵖ (s21 s25 s32 i3) s49)) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s51 (true_and s49 i3))
+  (λ i3. Andᵖ (s33 i3) (Eqᵖ {0} Choice c (s34 Choice-perform_other-con Choice-serve_father-con s35 i3)))) i2)))
+  i1))))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s44 (and_false Trueᵖ i1)) (λ i1. Andᵖ (s46 true i1) (Nat-lt_irrefl-simp_1
+  0 i1))) i))) s36 in
+  let s49 : s12 = Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} m t → s12} m (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (∥◌∥₁ {0} ((c : Choice) × ((◌≡◌ {0} {A = Choice} c (ite {0} {α = Choice} (Eqᵖ {0} Bool (h i)
+  true) ⦃h = inst_decidable_eq_bool (h i) true⦄ Choice-serve_father-con Choice-equal_claims-con)) × Duties
+  issi_b_yehudah n c))) ((◌≡◌ {0} {A = Bool} (h i) true) × s11)) (Nat-cases_aux_on {0} {motive = λ a. ◌≡◌ {0}
+  {A = ℕ} n a → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((c : Choice) × ((◌≡◌ {0} {A = Choice} c s15) × Duties
+  issi_b_yehudah n c))) (s16 × s11)} n (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0} ((c : Choice) ×
+  ((◌≡◌ {0} {A = Choice} c s15) × Duties issi_b_yehudah (h1 i) c))) (s16 × s10 0 (h1 i))) (λ x.
+  let s50 = ↔ᵖ_mp s19 s20 s37 (∃ᵖ_intro {0, 0} Choice s18 (λ c. (◌≡◌ {0} {A = Choice} c s15) × Duties
+  issi_b_yehudah 0 c) (λ c x1. ∧ᵖ_intro (Eqᵖ {0} Choice c s15) (Dutiesᵖ issi_b_yehudah 0 c) (≡ᵖ_intro {0}
+  Choice c s15 x1.0) x1.1.out) x) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s13 s17 s50), record { out = ∧ᵖ_right s13 s17 s50 }),
+  λ x. ∃ᵖ_elim {0, 0} Choice s18 (λ c. (◌≡◌ {0} {A = Choice} c s15) × Duties issi_b_yehudah 0 c) (λ c x1.
+  let s50 : Ω = Eqᵖ {0} Choice c s15 in
+  let s51 : Ω = Dutiesᵖ issi_b_yehudah 0 c in
+  (≡ᵖ_elim {0} Choice Choice-coded c s15 (∧ᵖ_left s50 s51 x1), record { out = ∧ᵖ_right s50 s51 x1 }))
+  (↔ᵖ_mpr s19 s20 s37 (∧ᵖ_intro s13 s17 (≡ᵖ_intro {0} Bool false true x.0) x.1.out)))) (λ a h1.
+  let s50 : ℕ = Nat-add a 1 in
+  let s51 : Ω = s2 0 s50 in
+  let s52 : s4 = λ c. Andᵖ (Eqᵖ {0} Choice c s15) (Dutiesᵖ issi_b_yehudah s50 c) in
+  let s53 : Ω = Existsᵖ {0} Choice s52 in
+  let s54 : Ω = Andᵖ s13 s51 in
+  let s55 : Ω = Eqᵖ {0} ℕ s50 0 in
+  let s56 : Decidable s55 = inst_decidable_eq_nat s50 0 in
+  let s57 : Ω = Eqᵖ {0} ℕ a 0 in
+  let s58 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s53 (s21 (Eqᵖ {0} Choice Choice-equal_claims-con
+  Choice-serve_father-con) (λ h2. ⊥ᵖ_elim (s22 Choice-ctor_idx Choice-equal_claims-con Choice-serve_father-con
+  (≡ᵖ_elim {0} Choice Choice-coded Choice-equal_claims-con Choice-serve_father-con h2))) i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s53 (s23 (λ c. Eqᵖ {0} Choice c Choice-serve_father-con) Choice-equal_claims-con i1)) (λ i1. Existsᵖ {0}
+  Choice (λ x.
+  let s59 : Ω = Eqᵖ {0} Choice x Choice-perform_other-con in
+  let s60 : Ω = Andᵖ s25 s59 in
+  let s61 : Ω = Andᵖ s27 (Eqᵖ {0} Choice x (ite {0} {α = Choice} s55 ⦃h = s56⦄ Choice-perform_other-con
+  Choice-serve_father-con)) in
+  let s62 : Ω = Eqᵖ {0} Choice x Choice-serve_father-con in
+  Andᵖ (Eqᵖ {0} Choice x (s24 Choice-serve_father-con Choice-equal_claims-con Bool-false_eq_true i1)) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s60 s61) (false_or s62 i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s60 (false_and
+  s59 i3)) (λ i3. Andᵖ (s21 s25 s32 i3) s59)) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s61 (true_and s62 i3))
+  (λ i3. Andᵖ (s33 i3) (Eqᵖ {0} Choice x (ite-eq_right_of_eq_false {0} Choice Choice-coded s55 s56 Choice-perform_other-con
+  Choice-serve_father-con (coe 1 0 (i4. ◌≡◌ {0} {A = Ω} (Nat-add-eq-zero_iff-simp_1 a 1 i4) Falseᵖ) (coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s57 (Eqᵖ {0} ℕ 1 0)) (and_false s57 i4)) (λ i4. Andᵖ s57 (Nat-succ-ne_self-simp_1 0 i4))))
+  i3)))) i2))) i1))))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s54 (and_true Falseᵖ i1)) (λ i1. Andᵖ (Bool-false_eq_true
+  i1) (Nat-zero-lt-succ-simp_1 a i1))) i))) s36 in
+  coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0} ((c : Choice) × ((◌≡◌ {0} {A = Choice} c s15) × Duties
+  issi_b_yehudah (h1 i) c))) (s16 × s10 0 (h1 i))) (λ x.
+  let s59 = ↔ᵖ_mp s53 s54 s58 (∃ᵖ_intro {0, 0} Choice s52 (λ c. (◌≡◌ {0} {A = Choice} c s15) × Duties
+  issi_b_yehudah s50 c) (λ c x1. ∧ᵖ_intro (Eqᵖ {0} Choice c s15) (Dutiesᵖ issi_b_yehudah s50 c) (≡ᵖ_intro {0}
+  Choice c s15 x1.0) x1.1.out) x) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s13 s51 s59), record { out = ∧ᵖ_right s13 s51 s59 }),
+  λ x. ∃ᵖ_elim {0, 0} Choice s52 (λ c. (◌≡◌ {0} {A = Choice} c s15) × Duties issi_b_yehudah s50 c)
+  (λ c x1.
+  let s59 : Ω = Eqᵖ {0} Choice c s15 in
+  let s60 : Ω = Dutiesᵖ issi_b_yehudah s50 c in
+  (≡ᵖ_elim {0} Choice Choice-coded c s15 (∧ᵖ_left s59 s60 x1), record { out = ∧ᵖ_right s59 s60 x1 }))
+  (↔ᵖ_mpr s53 s54 s58 (∧ᵖ_intro s13 s51 (≡ᵖ_intro {0} Bool false true x.0) x.1.out)))) (λ _. n))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (∥◌∥₁ {0} ((c : Choice) × ((◌≡◌ {0} {A = Choice} c (ite {0} {α = Choice} (Eqᵖ {0} Bool (h i)
+  true) ⦃h = inst_decidable_eq_bool (h i) true⦄ Choice-serve_father-con Choice-equal_claims-con)) × Duties
+  issi_b_yehudah n c))) ((◌≡◌ {0} {A = Bool} (h i) true) × s11)) (Nat-cases_aux_on {0} {motive = λ a. ◌≡◌ {0}
+  {A = ℕ} n a → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((c : Choice) × ((◌≡◌ {0} {A = Choice} c s40) × Duties
+  issi_b_yehudah n c))) (s41 × s11)} n (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0} ((c : Choice) ×
+  ((◌≡◌ {0} {A = Choice} c s40) × Duties issi_b_yehudah (h1 i) c))) (s41 × s10 0 (h1 i))) (λ x.
+  let s50 = ↔ᵖ_mp s43 s44 s48 (∃ᵖ_intro {0, 0} Choice s42 (λ c. (◌≡◌ {0} {A = Choice} c s40) × Duties
+  issi_b_yehudah 0 c) (λ c x1. ∧ᵖ_intro (Eqᵖ {0} Choice c s40) (Dutiesᵖ issi_b_yehudah 0 c) (≡ᵖ_intro {0}
+  Choice c s40 x1.0) x1.1.out) x) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s38 s17 s50), record { out = ∧ᵖ_right s38 s17 s50 }),
+  λ x. ∃ᵖ_elim {0, 0} Choice s42 (λ c. (◌≡◌ {0} {A = Choice} c s40) × Duties issi_b_yehudah 0 c) (λ c x1.
+  let s50 : Ω = Eqᵖ {0} Choice c s40 in
+  let s51 : Ω = Dutiesᵖ issi_b_yehudah 0 c in
+  (≡ᵖ_elim {0} Choice Choice-coded c s40 (∧ᵖ_left s50 s51 x1), record { out = ∧ᵖ_right s50 s51 x1 }))
+  (↔ᵖ_mpr s43 s44 s48 (∧ᵖ_intro s38 s17 (≡ᵖ_intro {0} Bool true true x.0) x.1.out)))) (λ a h1.
+  let s50 : ℕ = Nat-add a 1 in
+  let s51 : Ω = s2 0 s50 in
+  let s52 : s4 = λ c. Andᵖ (Eqᵖ {0} Choice c s40) (Dutiesᵖ issi_b_yehudah s50 c) in
+  let s53 : Ω = Existsᵖ {0} Choice s52 in
+  let s54 : Ω = Andᵖ s38 s51 in
+  let s55 : Ω = Eqᵖ {0} ℕ s50 0 in
+  let s56 : Decidable s55 = inst_decidable_eq_nat s50 0 in
+  let s57 : Ω = Eqᵖ {0} ℕ a 0 in
+  let s58 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s53 (exists_eq-simp_1 {0} Choice Choice-serve_father-con
+  i1)) (λ i1. Existsᵖ {0} Choice (λ x.
+  let s59 : Ω = Eqᵖ {0} Choice x Choice-serve_father-con in
+  let s60 : Ω = Eqᵖ {0} Choice x Choice-perform_other-con in
+  let s61 : Ω = Andᵖ s25 s60 in
+  let s62 : Ω = Andᵖ s27 (Eqᵖ {0} Choice x (ite {0} {α = Choice} s55 ⦃h = s56⦄ Choice-perform_other-con
+  Choice-serve_father-con)) in
+  (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} Choice x s40) (Dutiesᵖ issi_b_yehudah s50 x)) (and_self
+  s59 i2)) (λ i2. Andᵖ (Eqᵖ {0} Choice x (s45 Choice-serve_father-con Choice-equal_claims-con s47 i2)) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s61 s62) (false_or s59 i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s61 (false_and
+  s60 i4)) (λ i4. Andᵖ (s21 s25 s32 i4) s60)) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s62 (true_and s59 i4))
+  (λ i4. Andᵖ (s33 i4) (Eqᵖ {0} Choice x (ite-eq_right_of_eq_false {0} Choice Choice-coded s55 s56 Choice-perform_other-con
+  Choice-serve_father-con (coe 1 0 (i5. ◌≡◌ {0} {A = Ω} (Nat-add-eq-zero_iff-simp_1 a 1 i5) Falseᵖ) (coe 0 1 (i5. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s57 (Eqᵖ {0} ℕ 1 0)) (and_false s57 i5)) (λ i5. Andᵖ s57 (Nat-succ-ne_self-simp_1 0 i5))))
+  i4)))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s54 (and_self Trueᵖ i1)) (λ i1. Andᵖ (s46
+  true i1) (Nat-zero-lt-succ-simp_1 a i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0} ((c : Choice) × ((◌≡◌ {0} {A = Choice} c s40) × Duties
+  issi_b_yehudah (h1 i) c))) (s41 × s10 0 (h1 i))) (λ x.
+  let s59 = ↔ᵖ_mp s53 s54 s58 (∃ᵖ_intro {0, 0} Choice s52 (λ c. (◌≡◌ {0} {A = Choice} c s40) × Duties
+  issi_b_yehudah s50 c) (λ c x1. ∧ᵖ_intro (Eqᵖ {0} Choice c s40) (Dutiesᵖ issi_b_yehudah s50 c) (≡ᵖ_intro {0}
+  Choice c s40 x1.0) x1.1.out) x) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s38 s51 s59), record { out = ∧ᵖ_right s38 s51 s59 }),
+  λ x. ∃ᵖ_elim {0, 0} Choice s52 (λ c. (◌≡◌ {0} {A = Choice} c s40) × Duties issi_b_yehudah s50 c)
+  (λ c x1.
+  let s59 : Ω = Eqᵖ {0} Choice c s40 in
+  let s60 : Ω = Dutiesᵖ issi_b_yehudah s50 c in
+  (≡ᵖ_elim {0} Choice Choice-coded c s40 (∧ᵖ_left s59 s60 x1), record { out = ∧ᵖ_right s59 s60 x1 }))
+  (↔ᵖ_mpr s53 s54 s58 (∧ᵖ_intro s38 s51 (≡ᵖ_intro {0} Bool true true x.0) x.1.out)))) (λ _. n))) (λ _. m) in
+  let s50 = coe 1 0 (i. El (Iffᵖ (Existsᵖ {0} Choice (λ c. Andᵖ (agrees_across_questions-simp_1_1 m c i)
+  (agrees_across_questions-simp_1_2 n c i))) s7)) (↔ᵖ_intro (Existsᵖ {0} Choice s9) s7 (λ x.
+  let s51 = s49.0 (∃ᵖ_elim {0, 0} Choice s9 (λ c. (◌≡◌ {0} {A = Choice} c s8) × Duties issi_b_yehudah
+  n c) (λ c x1.
+  let s52 : Ω = Eqᵖ {0} Choice c s8 in
+  let s53 : Ω = Dutiesᵖ issi_b_yehudah n c in
+  (≡ᵖ_elim {0} Choice Choice-coded c s8 (∧ᵖ_left s52 s53 x1), record { out = ∧ᵖ_right s52 s53 x1 }))
+  x) in
+  ∧ᵖ_intro s1 s3 (≡ᵖ_intro {0} Bool m true s51.0) s51.1.out) (λ x. ∃ᵖ_intro {0, 0} Choice s9 (λ c. (◌≡◌ {0}
+  {A = Choice} c s8) × Duties issi_b_yehudah n c) (λ c x1. ∧ᵖ_intro (Eqᵖ {0} Choice c s8) (Dutiesᵖ issi_b_yehudah
+  n c) (≡ᵖ_intro {0} Choice c s8 x1.0) x1.1.out) (s49.1 (≡ᵖ_elim {0} Bool Bool-coded m true (∧ᵖ_left
+  s1 s3 x), record { out = ∧ᵖ_right s1 s3 x })))) in
+  (λ x.
+  let s51 = ↔ᵖ_mp s6 s7 s50 (∃ᵖ_intro {0, 0} Choice s5 (λ c. (Parents rabbi_yehoshua_b_hananyah m c) ×
+  Duties rav_matenah n c) (λ c x1. ∧ᵖ_intro (Parentsᵖ rabbi_yehoshua_b_hananyah m c) (Dutiesᵖ rav_matenah
+  n c) x1.0.out x1.1.out) x) in
+  (≡ᵖ_elim {0} Bool Bool-coded m true (∧ᵖ_left s1 s3 s51), record { out = ∧ᵖ_right s1 s3 s51 }), λ x. ∃ᵖ_elim {0, 0}
+  Choice s5 (λ c. (Parents rabbi_yehoshua_b_hananyah m c) × Duties rav_matenah n c) (λ c x1.
+  let s51 : Ω = Parentsᵖ rabbi_yehoshua_b_hananyah m c in
+  let s52 : Ω = Dutiesᵖ rav_matenah n c in
+  (record { out = ∧ᵖ_left s51 s52 x1 }, record { out = ∧ᵖ_right s51 s52 x1 })) (↔ᵖ_mpr s6 s7 s50 (∧ᵖ_intro
+  s1 s3 (≡ᵖ_intro {0} Bool m true x.0) x.1.out)))
+
+pub delegation-proof_1_2 : (n : ℕ) (h : ◌≡◌ {0} {A = ℕ} n 0 → ⊥) → (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+    0 n → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+delegation-proof_1_2 n h =
+  let s1 = ℤ.of_nat 1 in
+  let s2 = ℤ.of_nat 0 in
+  let s3 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s2 } in
+  let s4 : Bool = Constraint-is_impossible s3 in
+  let s5 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s6 : ℤ = s5 n in
+  let s7 : List {0} ℤ = Coeffs-of_list (List-cons-con s6 List-nil-con) in
+  let s8 = Constraint-not_sat'_of_is_impossible s3 (≡ᵖ_elim {0} Bool Bool-coded s4 true (of_decide-eq_true (Eqᵖ {0}
+  Bool s4 true) (inst_decidable_eq_bool s4 true) (λ _. true))) (List-cons-con s2 List-nil-con) s7 in
+  let s9 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-none-con } in
+  let s10 = tidy-sat s9 (List-cons-con s2 List-nil-con) s7 in
+  let s11 : Constraint = record { lower_bound = Option-some-con s2; upper_bound = Option-some-con s2 } in
+  let s12 : ℤ = Int-neg s1 in
+  let s13 : Constraint = record { lower_bound = Option-some-con s2; upper_bound = Option-none-con } in
+  let s14 = λ (c : ℤ) (x : List {0} ℤ) (y : List {0} ℤ). Constraint-add_inequality_sat c x y in
+  let s15 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s7 in
+  let s16 = Eq-symm {0} {α = ℤ} {a = s15} {b = s6} in
+  let s17 = LinearCombo-coordinate-eval_0 s6 List-nil-con in
+  let s18 : ℤ = s5 0 in
+  let s19 : ℤ = Int-sub s18 s6 in
+  let s20 : LinearCombo = record { const = s2; coeffs = List-cons-con s1 List-nil-con } in
+  let s21 = λ (c : ℤ) (b : ℤ). Int-sub_nonneg_of_le c b in
+  let s22 : ℤ = Int-add s6 s1 in
+  let s23 : ℤ = Int-sub s18 s22 in
+  let s24 : LinearCombo = record { const = s1; coeffs = List-cons-con s1 List-nil-con } in
+  let s25 : ℤ = Int-add s18 s1 in
+  let s26 : ℤ = Int-sub s6 s25 in
+  λ a.
+  let s27 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s11 (List-cons-con s1 List-nil-con) s7) true = Constraint-combine-sat'
+  s13 (record { lower_bound = Option-none-con; upper_bound = Option-some-con s2 }) (List-cons-con s1 List-nil-con)
+  s7 (s14 s2 (List-cons-con s1 List-nil-con) s7 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s2} {b = s6}
+  {c = s15} ⦃i = Int-inst_le_int⦄ (Int-nat_cast_nonneg n) (s16 s17)).out })) (tidy-sat s13 (List-cons-con s12
+  List-nil-con) s7 (s14 s2 (List-cons-con s12 List-nil-con) s7 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s2}
+  {b = s19} {c = LinearCombo-eval (LinearCombo-sub (record { const = s2; coeffs = List-nil-con }) s20) s7} ⦃i = Int-inst_le_int⦄
+  (s21 s18 s6 (Int-of_nat-le_of_le n 0 (Nat-le_of_not_lt 0 n a))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s19 (LinearCombo-sub-eval
+  (record { const = s2; coeffs = List-nil-con }) s20 s7 i)) (λ i. Int-sub s18 (s16 s17 i)))).out }))) in
+  or_rec {0, 0, 0} (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ n 0) (◌>◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+  n 0) (El Falseᵖ) (λ x _ _. x) (Nat-lt_or_gt_of_ne n 0 h) (λ h₁. ⊥ᵖ_intro (s8 (s10 (combo-sat' s11 s9
+  s1 (List-cons-con s1 List-nil-con) s1 (List-cons-con s12 List-nil-con) s7 s27 (s14 s12 (List-cons-con s12 List-nil-con)
+  s7 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s2} {b = s23} {c = LinearCombo-eval (LinearCombo-sub (record {
+  const = s2; coeffs = List-nil-con }) s24) s7} ⦃i = Int-inst_le_int⦄ (s21 s18 s22 (Int-add-one-le_of_lt s6
+  s18 (Int-of_nat-lt_of_lt n 0 h₁))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s23 (LinearCombo-sub-eval (record {
+  const = s2; coeffs = List-nil-con }) s24 s7 i)) (λ i. Int-sub s18 ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s22
+  (LinearCombo-add-eval s20 (record { const = s1; coeffs = List-nil-con }) s7 i1)) (λ i1. Int-add (s16 s17 i1)
+  s1)) i)))).out })))))) (λ h₂. ⊥ᵖ_intro (s8 (s10 (combo-sat' s11 s9 s12 (List-cons-con s1 List-nil-con)
+  s1 (List-cons-con s1 List-nil-con) s7 s27 (s14 s12 (List-cons-con s1 List-nil-con) s7 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s2} {b = s26} {c = LinearCombo-eval (LinearCombo-sub s20 (record { const = s1; coeffs = List-nil-con }))
+  s7} ⦃i = Int-inst_le_int⦄ (s21 s6 s25 (Int-add-one-le_of_lt s18 s6 (Int-of_nat-lt_of_lt 0 n (record { out = h₂.out }))))
+  (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s26 (LinearCombo-sub-eval s20 (record { const = s1; coeffs = List-nil-con })
+  s7 i)) (λ i. Int-sub (s16 s17 i) s25))).out }))))))
+
+pub delegation : (n : ℕ) → ◌↔◌ {0, 0} (Duties issi_b_yehudah n Choice-serve_father-con) (◌<◌ {0} {α = ℕ}
+    ⦃i = inst_lt_nat⦄ 0 n)
+delegation n =
+  let s1 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ 0 n in
+  let s2 : Ω = Dutiesᵖ issi_b_yehudah n Choice-serve_father-con in
+  let s3 : Ω = (inst_lt_nat).lt 0 n in
+  let s4 : Ω = Eqᵖ {0} Person issi_b_yehudah rebbi_eleazar_b_matthias in
+  let s5 : Ω = Eqᵖ {0} Choice Choice-serve_father-con Choice-perform_other-con in
+  let s6 : Ω = Andᵖ s4 s5 in
+  let s7 : Ω = Eqᵖ {0} Person issi_b_yehudah rav_matenah in
+  let s8 : Ω = Orᵖ (Eqᵖ {0} Person issi_b_yehudah issi_b_yehudah) s7 in
+  let s9 : Ω = Eqᵖ {0} ℕ n 0 in
+  let s10 : Decidable s9 = inst_decidable_eq_nat n 0 in
+  let s11 : Ω = Eqᵖ {0} Choice Choice-serve_father-con (ite {0} {α = Choice} s9 ⦃h = s10⦄ Choice-perform_other-con
+  Choice-serve_father-con) in
+  let s12 : Ω = Andᵖ s8 s11 in
+  let s13 : Ω = Orᵖ s6 s12 in
+  let s14 = eq_false {p = s5} in
+  let s15 = no_confusion_of_nat {0} {α = Choice} Choice-ctor_idx {a = Choice-serve_father-con} {b = Choice-perform_other-con} in
+  let s16 : ◌≡◌ {0} {A = Ω} s6 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s6 (and_false s4 i)) (λ i. Andᵖ
+  s4 (s14 (λ h. ⊥ᵖ_elim (s15 (≡ᵖ_elim {0} Choice Choice-coded Choice-serve_father-con Choice-perform_other-con
+  h))) i)) in
+  let s17 : ◌≡◌ {0} {A = Ω} s8 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (true_or s7 i)) (λ i. Orᵖ
+  (eq_self {0} {α = Person} issi_b_yehudah i) s7) in
+  by_cases {0, 0} (◌≡◌ {0} {A = ℕ} n 0) (path-prop {0} ℕ ℕ_coded n 0) (◌↔◌ {0, 0} (Duties issi_b_yehudah
+  n Choice-serve_father-con) s1) (λ h.
+  let s18 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s13 (or_self Falseᵖ i1)) (λ i1. Orᵖ
+  (s16 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s12 (and_false Trueᵖ i2)) (λ i2. Andᵖ (s17 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s11 (s14 (λ h1. ⊥ᵖ_elim (s15 (≡ᵖ_elim {0} Choice Choice-coded Choice-serve_father-con Choice-perform_other-con
+  h1))) i3)) (λ i3. Eqᵖ {0} Choice Choice-serve_father-con (ite-eq_left_of_eq_true {0} Choice Choice-coded s9
+  s10 Choice-perform_other-con Choice-serve_father-con (coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s9 (eq_self {0} {α = ℕ}
+  0 i4)) (λ i4. Eqᵖ {0} ℕ (h i4) 0)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s3 (Nat-lt_irrefl-simp_1
+  0 i1)) (λ i1. (inst_lt_nat).lt 0 (h i1))) i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  (λ x. record { out = ↔ᵖ_mp s2 s3 s18 x.out }, λ x. record { out = ↔ᵖ_mpr s2 s3 s18 x.out })) (λ h.
+  let s18 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s13 (or_true Falseᵖ i1)) (λ i1. Orᵖ
+  (s16 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s12 (and_self Trueᵖ i2)) (λ i2. Andᵖ (s17 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s11 (eq_self {0} {α = Choice} Choice-serve_father-con i3)) (λ i3. Eqᵖ {0} Choice Choice-serve_father-con
+  (ite-eq_right_of_eq_false {0} Choice Choice-coded s9 s10 Choice-perform_other-con Choice-serve_father-con (eq_false
+  {p = s9} (λ x. h (≡ᵖ_elim {0} ℕ ℕ_coded n 0 x))) i3))) i2))) i1))) i) s3)) (coe 1 0 (i. El (true_iff
+  s3 i)) (by_contra {0} s1 (λ x _ _. x) (λ a. ⊥ᵖ_elim (delegation-proof_1_2 n h a))).out) in
+  (λ x. record { out = ↔ᵖ_mp s2 s3 s18 x.out }, λ x. record { out = ↔ᵖ_mpr s2 s3 s18 x.out }))
+
+abbrev pub saturation-simp_1_2 : (n : ℕ) →
+    let s1 : Ω = Dutiesᵖ issi_b_yehudah n Choice-serve_father-con in
+    let s2 : Ω = (inst_lt_nat).lt 0 n in
+    ◌≡◌ {0} {A = Ω} s1 s2
+saturation-simp_1_2 = λ n.
+  let s1 : Ω = Dutiesᵖ issi_b_yehudah n Choice-serve_father-con in
+  let s2 : Ω = (inst_lt_nat).lt 0 n in
+  propext {a = s1} {b = s2} (λ x. ((delegation n).0 (record { out = x })).out, λ x. ((delegation n).1 (record {
+  out = x })).out)
+
+pub saturation-proof_1_3 : (n k : ℕ) (e : El (Iffᵖ ((inst_lt_nat).lt 0 n) ((inst_lt_nat).lt 0 k))) → (◌↔◌ {0, 0}
+    (◌≡◌ {0} {A = ℕ} n 0) (◌≡◌ {0} {A = ℕ} k 0) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+saturation-proof_1_3 n k e =
+  let s1 : Ω = Eqᵖ {0} ℕ n 0 in
+  let s2 = El s1 in
+  let s3 : Ω = Eqᵖ {0} ℕ k 0 in
+  let s4 = El s3 in
+  let s5 = El Falseᵖ in
+  let s6 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s7 = ◌>◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s8 = List {0} ℤ in
+  let s9 = λ (s : Constraint) (h : ◌≡◌ {0} {A = Bool} (Constraint-is_impossible s) true) (y : s8) (y1 : s8). Constraint-not_sat'_of_is_impossible
+  s h y y1 in
+  let s10 = ℤ.of_nat 0 in
+  let s11 = ℤ.of_nat 1 in
+  let s12 : ℤ = Int-neg s11 in
+  let s13 : Constraint = record { lower_bound = Option-some-con s10; upper_bound = Option-some-con s12 } in
+  let s14 : Bool = Constraint-is_impossible s13 in
+  let s15 : ◌≡◌ {0} {A = Bool} s14 true = ≡ᵖ_elim {0} Bool Bool-coded s14 true (of_decide-eq_true (Eqᵖ {0}
+  Bool s14 true) (inst_decidable_eq_bool s14 true) (λ _. true)) in
+  let s16 : s8 = List-cons-con s10 (List-cons-con s11 List-nil-con) in
+  let s17 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s18 : ℤ = s17 n in
+  let s19 : ℤ = s17 k in
+  let s20 : s8 = List-cons-con s19 List-nil-con in
+  let s21 : s8 = Coeffs-of_list (List-cons-con s18 s20) in
+  let s22 = λ (s : Constraint) (t : Constraint) (y : s8) (y1 : s8). Constraint-combine-sat' s t y y1 in
+  let s23 : Constraint = record { lower_bound = Option-some-con s10; upper_bound = Option-none-con } in
+  let s24 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s12 } in
+  let s25 = λ (a : ℤ) (x : s8) (y : s8). Constraint-add_inequality_sat a x y in
+  let s26 : LinearCombo = LinearCombo-coordinate 1 in
+  let s27 : ℤ = LinearCombo-eval s26 s21 in
+  let s28 = λ (a : ℤ) (b : ℤ). Eq-symm {0} {α = ℤ} {a = a} {b = b} in
+  let s29 = LinearCombo-coordinate-eval_1 s18 s19 List-nil-con in
+  let s30 = λ (s : Constraint) (x : s8) (y : s8). tidy-sat s x y in
+  let s31 : Constraint = record { lower_bound = Option-some-con s11; upper_bound = Option-none-con } in
+  let s32 : s8 = List-cons-con s10 (List-cons-con s12 List-nil-con) in
+  let s33 : ℤ = s17 0 in
+  let s34 : ℤ = Int-add s19 s11 in
+  let s35 : ℤ = Int-sub s33 s34 in
+  let s36 : LinearCombo = record { const = s11; coeffs = s16 } in
+  let s37 : LinearCombo = LinearCombo-sub (record { const = s10; coeffs = List-nil-con }) s36 in
+  let s38 = λ (a : ℤ) (b : ℤ). Int-sub_nonneg_of_le a b in
+  let s39 = λ (a : ℤ) (b : ℤ). Int-add-one-le_of_lt a b in
+  let s40 = λ (n1 : ℕ) (k1 : ℕ). Int-of_nat-lt_of_lt n1 k1 in
+  let s41 : LinearCombo = record { const = s10; coeffs = s16 } in
+  let s42 : Ω = (inst_lt_nat).lt 0 n in
+  let s43 = El s42 in
+  let s44 : Ω = (inst_lt_nat).lt 0 k in
+  let s45 = El s44 in
+  let s46 = s43 × s45 in
+  let s47 = (s43 → ⊥) × (s45 → ⊥) in
+  let s48 : ◌∨₁◌ {0, 0} s46 s47 = Decidable-and_or_not_and_not_of_iff s42 s44 (prop_decidable s44) (↔ᵖ_mp
+  s42 s44 e, ↔ᵖ_mpr s42 s44 e) in
+  let s49 : Constraint = record { lower_bound = Option-some-con s11; upper_bound = Option-some-con s10 } in
+  let s50 : Bool = Constraint-is_impossible s49 in
+  let s51 : ◌≡◌ {0} {A = Bool} s50 true = ≡ᵖ_elim {0} Bool Bool-coded s50 true (of_decide-eq_true (Eqᵖ {0}
+  Bool s50 true) (inst_decidable_eq_bool s50 true) (λ _. true)) in
+  let s52 : Constraint = record { lower_bound = Option-some-con s10; upper_bound = Option-some-con s10 } in
+  let s53 : LinearCombo = record { const = s10; coeffs = List-cons-con s11 List-nil-con } in
+  let s54 : LinearCombo = LinearCombo-sub s53 (record { const = s10; coeffs = List-nil-con }) in
+  let s55 : ℤ = LinearCombo-eval s54 s21 in
+  let s56 : ℤ = Int-sub s18 s33 in
+  let s57 : LinearCombo = LinearCombo-coordinate 0 in
+  let s58 : ℤ = LinearCombo-eval s57 s21 in
+  let s59 = LinearCombo-coordinate-eval_0 s18 s20 in
+  let s60 : ℤ = Int-add s33 s11 in
+  let s61 : ℤ = Int-sub s18 s60 in
+  let s62 : LinearCombo = LinearCombo-sub s53 (record { const = s11; coeffs = List-nil-con }) in
+  let s63 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s10 } in
+  let s64 : ℤ = Int-sub s33 s19 in
+  let s65 : LinearCombo = LinearCombo-sub (record { const = s10; coeffs = List-nil-con }) s41 in
+  let s66 : ℤ = Int-sub s19 s60 in
+  let s67 : LinearCombo = LinearCombo-sub s41 (record { const = s11; coeffs = List-nil-con }) in
+  let s68 : s8 = List-cons-con s18 List-nil-con in
+  let s69 : s8 = Coeffs-of_list (List-cons-con s19 s68) in
+  let s70 : ℤ = LinearCombo-eval s26 s69 in
+  let s71 = LinearCombo-coordinate-eval_1 s19 s18 List-nil-con in
+  let s72 : ℤ = Int-add s18 s11 in
+  let s73 : ℤ = Int-sub s33 s72 in
+  let s74 : ℤ = LinearCombo-eval s54 s69 in
+  let s75 : ℤ = Int-sub s19 s33 in
+  let s76 : ℤ = LinearCombo-eval s57 s69 in
+  let s77 = LinearCombo-coordinate-eval_0 s19 s68 in
+  let s78 : ℤ = Int-sub s33 s18 in
+  λ a. or_rec {0, 0, 0} (s2 × (s4 → ⊥)) ((s2 → ⊥) × s4) s5 (λ x _ _. x) (Decidable-and_not_or_not_and_of_not_iff
+  s1 s3 (prop_decidable s1) (prop_decidable s3) (λ x. a (λ x1. ≡ᵖ_elim {0} ℕ ℕ_coded k 0 (x.0 (≡ᵖ_intro {0}
+  ℕ n 0 x1)), λ x1. ≡ᵖ_elim {0} ℕ ℕ_coded n 0 (x.1 (≡ᵖ_intro {0} ℕ k 0 x1))))) (λ h₁. or_rec {0, 0, 0}
+  (s6 k 0) (s7 k 0) s5 (λ x _ _. x) (Nat-lt_or_gt_of_ne k 0 (λ x. h₁.1 (≡ᵖ_intro {0} ℕ k 0 x))) (λ h₁1. ⊥ᵖ_intro
+  (s9 s13 s15 s16 s21 (s22 s23 s24 s16 s21 (s25 s10 s16 s21 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s10}
+  {b = s19} {c = s27} ⦃i = Int-inst_le_int⦄ (Int-nat_cast_nonneg k) (s28 s27 s19 s29)).out })) (s30 s31 s32
+  s21 (s25 s12 s32 s21 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s10} {b = s35} {c = LinearCombo-eval
+  s37 s21} ⦃i = Int-inst_le_int⦄ (s38 s33 s34 (s39 s19 s33 (s40 k 0 h₁1))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ}
+  s35 (LinearCombo-sub-eval (record { const = s10; coeffs = List-nil-con }) s36 s21 i)) (λ i. Int-sub s33 ((coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℤ} s34 (LinearCombo-add-eval s41 (record { const = s11; coeffs = List-nil-con }) s21 i1)) (λ i1. Int-add
+  (s28 s27 s19 s29 i1) s11)) i)))).out })))))) (λ h₂. or_rec {0, 0, 0} s46 s47 s5 (λ x _ _. x) s48 (λ h₁1. ⊥ᵖ_intro
+  (s9 s49 s51 (List-cons-con s10 List-nil-con) s21 (s30 s31 (List-cons-con s10 List-nil-con) s21 (combo-sat' s52
+  s31 s12 (List-cons-con s11 List-nil-con) s11 (List-cons-con s11 List-nil-con) s21 (Constraint-add_equality_sat
+  s10 (List-cons-con s11 List-nil-con) s21 (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s55 (Int-sub-eq-zero_of_eq s18 s33
+  (λ i1. s17 (≡ᵖ_elim {0} ℕ ℕ_coded n 0 h₁.0 i1)) i)) (s28 s56 s55 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ}
+  s56 (LinearCombo-sub-eval s53 (record { const = s10; coeffs = List-nil-con }) s21 i)) (λ i. Int-sub (s28 s58
+  s18 s59 i) s33))))) (s25 s12 (List-cons-con s11 List-nil-con) s21 (record { out = (le_of_le_of_eq {0} {α = ℤ}
+  {a = s10} {b = s61} {c = LinearCombo-eval s62 s21} ⦃i = Int-inst_le_int⦄ (s38 s18 s60 (s39 s33 s18 (s40 0
+  n (record { out = h₁1.0 })))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s61 (LinearCombo-sub-eval s53 (record { const = s11;
+  coeffs = List-nil-con }) s21 i)) (λ i. Int-sub (s28 s58 s18 s59 i) s60))).out })))))) (λ h₂1. ⊥ᵖ_intro
+  (s9 s49 s51 s16 s21 (s22 s63 s31 s16 s21 (s30 s23 s32 s21 (s25 s10 s32 s21 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s10} {b = s64} {c = LinearCombo-eval s65 s21} ⦃i = Int-inst_le_int⦄ (s38 s33 s19 (Int-of_nat-le_of_le
+  k 0 (Nat-le_of_not_lt 0 k (λ x. h₂1.1 x.out)))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s64 (LinearCombo-sub-eval
+  (record { const = s10; coeffs = List-nil-con }) s41 s21 i)) (λ i. Int-sub s33 (s28 s27 s19 s29 i)))).out })))
+  (s25 s12 s16 s21 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s10} {b = s66} {c = LinearCombo-eval s67
+  s21} ⦃i = Int-inst_le_int⦄ (s38 s19 s60 (s39 s33 s19 (s40 0 k (record { out = h₂.out })))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s66 (LinearCombo-sub-eval s41 (record { const = s11; coeffs = List-nil-con }) s21 i)) (λ i. Int-sub
+  (s28 s27 s19 s29 i) s60))).out }))))))) (λ h₂. or_rec {0, 0, 0} (s6 n 0) (s7 n 0) s5 (λ x _ _. x) (Nat-lt_or_gt_of_ne
+  n 0 (λ x. h₂.0 (≡ᵖ_intro {0} ℕ n 0 x))) (λ h₁. ⊥ᵖ_intro (s9 s13 s15 s16 s69 (s22 s23 s24 s16 s69
+  (s25 s10 s16 s69 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s10} {b = s18} {c = s70} ⦃i = Int-inst_le_int⦄
+  (Int-nat_cast_nonneg n) (s28 s70 s18 s71)).out })) (s30 s31 s32 s69 (s25 s12 s32 s69 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s10} {b = s73} {c = LinearCombo-eval s37 s69} ⦃i = Int-inst_le_int⦄ (s38 s33 s72 (s39 s18
+  s33 (s40 n 0 h₁))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s73 (LinearCombo-sub-eval (record { const = s10; coeffs = List-nil-con })
+  s36 s69 i)) (λ i. Int-sub s33 ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s72 (LinearCombo-add-eval s41 (record {
+  const = s11; coeffs = List-nil-con }) s69 i1)) (λ i1. Int-add (s28 s70 s18 s71 i1) s11)) i)))).out })))))) (λ h₂1. or_rec {0, 0, 0}
+  s46 s47 s5 (λ x _ _. x) s48 (λ h₁. ⊥ᵖ_intro (s9 s49 s51 (List-cons-con s10 List-nil-con) s69 (s30 s31
+  (List-cons-con s10 List-nil-con) s69 (combo-sat' s52 s31 s12 (List-cons-con s11 List-nil-con) s11 (List-cons-con
+  s11 List-nil-con) s69 (Constraint-add_equality_sat s10 (List-cons-con s11 List-nil-con) s69 (coe 0 1 (i. ◌≡◌ {0}
+  {A = ℤ} s74 (Int-sub-eq-zero_of_eq s19 s33 (λ i1. s17 (≡ᵖ_elim {0} ℕ ℕ_coded k 0 h₂.1 i1)) i)) (s28
+  s75 s74 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s75 (LinearCombo-sub-eval s53 (record { const = s10; coeffs = List-nil-con })
+  s69 i)) (λ i. Int-sub (s28 s76 s19 s77 i) s33))))) (s25 s12 (List-cons-con s11 List-nil-con) s69 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s10} {b = s66} {c = LinearCombo-eval s62 s69} ⦃i = Int-inst_le_int⦄ (s38 s19 s60 (s39 s33
+  s19 (s40 0 k (record { out = h₁.1 })))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s66 (LinearCombo-sub-eval s53 (record {
+  const = s11; coeffs = List-nil-con }) s69 i)) (λ i. Int-sub (s28 s76 s19 s77 i) s60))).out })))))) (λ h₂2. ⊥ᵖ_intro
+  (s9 s49 s51 s16 s69 (s22 s63 s31 s16 s69 (s30 s23 s32 s69 (s25 s10 s32 s69 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s10} {b = s78} {c = LinearCombo-eval s65 s69} ⦃i = Int-inst_le_int⦄ (s38 s33 s18 (Int-of_nat-le_of_le
+  n 0 (Nat-le_of_not_lt 0 n (λ x. h₂2.0 x.out)))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s78 (LinearCombo-sub-eval
+  (record { const = s10; coeffs = List-nil-con }) s41 s69 i)) (λ i. Int-sub s33 (s28 s70 s18 s71 i)))).out })))
+  (s25 s12 s16 s69 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s10} {b = s61} {c = LinearCombo-eval s67
+  s69} ⦃i = Int-inst_le_int⦄ (s38 s18 s60 (s39 s33 s18 (s40 0 n (record { out = h₂1.out })))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s61 (LinearCombo-sub-eval s41 (record { const = s11; coeffs = List-nil-con }) s69 i)) (λ i. Int-sub
+  (s28 s70 s18 s71 i) s60))).out })))))))
+
+abbrev pub shared_priority-proof_1_2 : (c : Choice) →
+    let s1 = ◌≡◌ {0} {A = Choice} c Choice-perform_other-con → ◌≡◌ {0} {A = Choice} c Choice-serve_father-con →
+    ⊥ in
+    s1
+shared_priority-proof_1_2 = λ c.
+  let s1 = ◌≡◌ {0} {A = Choice} c Choice-perform_other-con → ◌≡◌ {0} {A = Choice} c Choice-serve_father-con →
+  ⊥ in
+  let s2 : Ω = Eqᵖ {0} Choice c Choice-serve_father-con in
+  let s3 : Ω = Eqᵖ {0} Choice c Choice-perform_other-con in
+  let s4 = El s3 in
+  let s5 : Ω = Notᵖ s2 in
+  by_contra {0} s1 (λ x _ _. x) (λ h_1. h_1 (λ a x. ¬ᵖ_elim s2 (∀ᵖ_elim {0} s4 (λ _. s5) (coe 1 0 (i. El
+  (imp_eq_of_eq_false_left s3 s5 (eq_false {p = s3} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Choice} Choice-ctor_idx
+  {a = Choice-serve_father-con} {b = Choice-perform_other-con} (coe 0 1 (i1. ◌≡◌ {0} {A = Choice} Choice-serve_father-con
+  (≡ᵖ_elim {0} Choice Choice-coded c Choice-perform_other-con h i1)) (Eq-symm {0} {α = Choice} {a = c} {b = Choice-serve_father-con}
+  (≡ᵖ_elim {0} Choice Choice-coded c Choice-serve_father-con (coe 1 0 (i1. El (eq_true_of_not_eq_false s2 (eq_false_of_imp_eq_false
+  s3 s5 (eq_false {p = Allᵖ {0} s4 (λ _. s5)} (λ x1. h_1 (λ a1 x2. ¬ᵖ_elim s2 (∀ᵖ_elim {0} s4 (λ _. s5)
+  x1 (≡ᵖ_intro {0} Choice c Choice-perform_other-con a1)) (≡ᵖ_intro {0} Choice c Choice-serve_father-con
+  x2))))) i1)) ⊤ᵖ_intro))))))) i)) ⊤ᵖ_intro) (≡ᵖ_intro {0} Choice c Choice-perform_other-con a)) (≡ᵖ_intro {0}
+  Choice c Choice-serve_father-con x)))
+
+pub shared_priority : (n : ℕ) (c : Choice) → ◌↔◌ {0, 0} ((Duties rebbi_eleazar_b_matthias n c) × Duties
+    issi_b_yehudah n c) ((◌≡◌ {0} {A = ℕ} n 0) × ◌≡◌ {0} {A = Choice} c Choice-perform_other-con)
+shared_priority n c =
+  let s1 : Ω = Eqᵖ {0} Person rebbi_eleazar_b_matthias issi_b_yehudah in
+  let s2 : Decidable s1 = inst_decidable_eq_person rebbi_eleazar_b_matthias issi_b_yehudah in
+  let s3 = Eq-refl {0} {α = Bool} in
+  let s4 : Ω = Eqᵖ {0} Person rebbi_eleazar_b_matthias rav_matenah in
+  let s5 : Decidable s4 = inst_decidable_eq_person rebbi_eleazar_b_matthias rav_matenah in
+  let s6 = ◌≡◌ {0} {A = ℕ} n 0 in
+  let s7 : Ω = Eqᵖ {0} ℕ n 0 in
+  let s8 : Ω = Eqᵖ {0} Choice c Choice-perform_other-con in
+  let s9 : Ω = Dutiesᵖ rebbi_eleazar_b_matthias n c in
+  let s10 : Ω = Dutiesᵖ issi_b_yehudah n c in
+  let s11 : Ω = Andᵖ s9 s10 in
+  let s12 : Ω = Andᵖ s7 s8 in
+  let s13 : Ω = Andᵖ (Eqᵖ {0} Person rebbi_eleazar_b_matthias rebbi_eleazar_b_matthias) s8 in
+  let s14 : Ω = Orᵖ s1 s4 in
+  let s15 : Decidable s7 = inst_decidable_eq_nat n 0 in
+  let s16 : Ω = Eqᵖ {0} Choice c (ite {0} {α = Choice} s7 ⦃h = s15⦄ Choice-perform_other-con Choice-serve_father-con) in
+  let s17 : Ω = Andᵖ s14 s16 in
+  let s18 : Ω = Orᵖ s13 s17 in
+  let s19 : ◌≡◌ {0} {A = Ω} s13 s8 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s13 (true_and s8 i)) (λ i. Andᵖ
+  (eq_self {0} {α = Person} rebbi_eleazar_b_matthias i) s8) in
+  let s20 = λ (p : Ω). eq_false {p = p} in
+  let s21 = ite-eq_left_of_eq_true {0} Choice Choice-coded s7 s15 in
+  let s22 : Ω = Eqᵖ {0} Person issi_b_yehudah rebbi_eleazar_b_matthias in
+  let s23 : Ω = Andᵖ s22 s8 in
+  let s24 : Ω = Eqᵖ {0} Person issi_b_yehudah rav_matenah in
+  let s25 : Ω = Orᵖ (Eqᵖ {0} Person issi_b_yehudah issi_b_yehudah) s24 in
+  let s26 : Ω = Andᵖ s25 s16 in
+  let s27 : Ω = Orᵖ s23 s26 in
+  let s28 : ◌≡◌ {0} {A = Ω} s25 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s25 (true_or s24 i)) (λ i. Orᵖ
+  (eq_self {0} {α = Person} issi_b_yehudah i) s24) in
+  let s29 : Ω = Eqᵖ {0} Choice c Choice-serve_father-con in
+  let s30 = ite-eq_right_of_eq_false {0} Choice Choice-coded s7 s15 in
+  let a : ◌≡◌ {0} {A = Person} rebbi_eleazar_b_matthias issi_b_yehudah → ⊥ = λ x. ¬ᵖ_elim s1 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rebbi_eleazar_b_matthias issi_b_yehudah) (inst_decidable_not {p = s1} ⦃dp = s2⦄)
+  (s3 (Bool-not s2.decide))) (≡ᵖ_intro {0} Person rebbi_eleazar_b_matthias issi_b_yehudah x) in
+  let s31 : ◌≡◌ {0} {A = Ω} s23 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s23 (false_and s8 i)) (λ i. Andᵖ
+  (s20 s22 (λ x. Ne-symm {0} {α = Person} {a = rebbi_eleazar_b_matthias} {b = issi_b_yehudah} a (≡ᵖ_elim {0}
+  Person Person-coded issi_b_yehudah rebbi_eleazar_b_matthias x)) i) s8) in
+  let b : ◌≡◌ {0} {A = Person} rebbi_eleazar_b_matthias rav_matenah → ⊥ = λ x. ¬ᵖ_elim s4 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rebbi_eleazar_b_matthias rav_matenah) (inst_decidable_not {p = s4} ⦃dp = s5⦄)
+  (s3 (Bool-not s5.decide))) (≡ᵖ_intro {0} Person rebbi_eleazar_b_matthias rav_matenah x) in
+  let s32 : ◌≡◌ {0} {A = Ω} s14 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s14 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (s20 s1 (λ x. a (≡ᵖ_elim {0} Person Person-coded rebbi_eleazar_b_matthias issi_b_yehudah x)) i) (s20 s4 (λ x. b
+  (≡ᵖ_elim {0} Person Person-coded rebbi_eleazar_b_matthias rav_matenah x)) i)) in
+  by_cases {0, 0} s6 (path-prop {0} ℕ ℕ_coded n 0) (◌↔◌ {0, 0} ((Duties rebbi_eleazar_b_matthias n c) ×
+  Duties issi_b_yehudah n c) (s6 × ◌≡◌ {0} {A = Choice} c Choice-perform_other-con)) (λ h.
+  let s33 : ◌≡◌ {0} {A = Ω} s7 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s7 (eq_self {0} {α = ℕ} 0
+  i)) (λ i. Eqᵖ {0} ℕ (h i) 0) in
+  let s34 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s11 (and_self s8 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s18 (or_false s8 i2)) (λ i2. Orᵖ (s19 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s17 (false_and s8
+  i3)) (λ i3. Andᵖ (s32 i3) (Eqᵖ {0} Choice c (s21 Choice-perform_other-con Choice-serve_father-con s33 i3))))
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s27 (false_or s8 i2)) (λ i2. Orᵖ (s31 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s26 (true_and s8 i3)) (λ i3. Andᵖ (s28 i3) (Eqᵖ {0} Choice c (s21 Choice-perform_other-con Choice-serve_father-con
+  s33 i3)))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s12 (true_and s8 i1)) (λ i1. Andᵖ (s33 i1)
+  s8)) i))) (coe 1 0 (i. El (iff_self s8 i)) ⊤ᵖ_intro) in
+  (λ x.
+  let s35 = ↔ᵖ_mp s11 s12 s34 (∧ᵖ_intro s9 s10 x.0.out x.1.out) in
+  (≡ᵖ_elim {0} ℕ ℕ_coded n 0 (∧ᵖ_left s7 s8 s35), ≡ᵖ_elim {0} Choice Choice-coded c Choice-perform_other-con
+  (∧ᵖ_right s7 s8 s35)), λ x.
+  let s35 = ↔ᵖ_mpr s11 s12 s34 (∧ᵖ_intro s7 s8 (≡ᵖ_intro {0} ℕ n 0 x.0) (≡ᵖ_intro {0} Choice c
+  Choice-perform_other-con x.1)) in
+  (record { out = ∧ᵖ_left s9 s10 s35 }, record { out = ∧ᵖ_right s9 s10 s35 }))) (λ h.
+  let s33 : ◌≡◌ {0} {A = Ω} s7 Falseᵖ = s20 s7 (λ x. h (≡ᵖ_elim {0} ℕ ℕ_coded n 0 x)) in
+  let s34 = coe 1 0 (i. El (Iffᵖ (Andᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s18 (or_false s8 i1)) (λ i1. Orᵖ
+  (s19 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s17 (false_and s29 i2)) (λ i2. Andᵖ (s32 i2) (Eqᵖ {0} Choice
+  c (s30 Choice-perform_other-con Choice-serve_father-con s33 i2)))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s27 (false_or s29 i1)) (λ i1. Orᵖ (s31 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s26 (true_and s29 i2)) (λ i2. Andᵖ
+  (s28 i2) (Eqᵖ {0} Choice c (s30 Choice-perform_other-con Choice-serve_father-con s33 i2)))) i1))) i)) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s12 (false_and s8 i1)) (λ i1. Andᵖ (s20 s7 (λ x. h (≡ᵖ_elim {0} ℕ ℕ_coded n 0 x)) i1) s8))
+  i))) (coe 1 0 (i. El (iff_false (Andᵖ s8 s29) i)) (coe 1 0 (i. El (not_and-simp_1 s8 s29 i)) (∀ᵖ_intro {0}
+  (El s8) (λ _. Notᵖ s29) (λ a1. ¬ᵖ_intro s29 (λ x. shared_priority-proof_1_2 c (≡ᵖ_elim {0} Choice
+  Choice-coded c Choice-perform_other-con a1) (≡ᵖ_elim {0} Choice Choice-coded c Choice-serve_father-con x)))))) in
+  (λ x.
+  let s35 = ↔ᵖ_mp s11 s12 s34 (∧ᵖ_intro s9 s10 x.0.out x.1.out) in
+  (≡ᵖ_elim {0} ℕ ℕ_coded n 0 (∧ᵖ_left s7 s8 s35), ≡ᵖ_elim {0} Choice Choice-coded c Choice-perform_other-con
+  (∧ᵖ_right s7 s8 s35)), λ x.
+  let s35 = ↔ᵖ_mpr s11 s12 s34 (∧ᵖ_intro s7 s8 (≡ᵖ_intro {0} ℕ n 0 x.0) (≡ᵖ_intro {0} Choice c
+  Choice-perform_other-con x.1)) in
+  (record { out = ∧ᵖ_left s9 s10 s35 }, record { out = ∧ᵖ_right s9 s10 s35 })))
+
+abbrev pub saturation-simp_1_1 : (n : ℕ) → (c : Choice) →
+    let s1 : Ω = Dutiesᵖ rav_matenah n c in
+    let s2 : Ω = Dutiesᵖ issi_b_yehudah n c in
+    ◌≡◌ {0} {A = Ω} s1 s2
+saturation-simp_1_1 = λ n. λ c.
+  let s1 : Ω = Dutiesᵖ rav_matenah n c in
+  let s2 : Ω = Dutiesᵖ issi_b_yehudah n c in
+  propext {a = s1} {b = s2} (λ x. ((adopted n c).0 (record { out = x })).out, λ x. ((adopted n c).1 (record {
+  out = x })).out)
+
+pub saturation : (n k : ℕ) → ◌↔◌ {0, 0} ((c : Choice) → ◌↔◌ {0, 0} (Duties rav_matenah n c) (Duties
+    rav_matenah k c)) (◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} n 0) (◌≡◌ {0} {A = ℕ} k 0))
+saturation n k =
+  let s1 : Ω = Dutiesᵖ rav_matenah n Choice-serve_father-con in
+  let s2 : Ω = Dutiesᵖ rav_matenah k Choice-serve_father-con in
+  let s3 : Ω = Eqᵖ {0} Person rav_matenah issi_b_yehudah in
+  let s4 : Ω = Eqᵖ {0} ℕ k 0 in
+  let s5 : Decidable s4 = inst_decidable_eq_nat k 0 in
+  (λ h. by_contra {0} (◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} n 0) (◌≡◌ {0} {A = ℕ} k 0)) (λ u v i. (λ x. path-prop {0}
+  ℕ ℕ_coded k 0 (u.0 x) (v.0 x) i, λ x. path-prop {0} ℕ ℕ_coded n 0 (u.1 x) (v.1 x) i)) (λ a. ⊥ᵖ_elim
+  (saturation-proof_1_3 n k (coe 0 1 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s1 (saturation-simp_1_2
+  n i1)) (saturation-simp_1_1 n Choice-serve_father-con)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s2 (saturation-simp_1_2
+  k i1)) (saturation-simp_1_1 k Choice-serve_father-con)) i))) (↔ᵖ_intro s1 s2 (λ x. ((h Choice-serve_father-con).0
+  (record { out = x })).out) (λ x. ((h Choice-serve_father-con).1 (record { out = x })).out))) a)), λ h c.
+  let s6 : Ω = Dutiesᵖ rav_matenah n c in
+  let s7 : Ω = Dutiesᵖ rav_matenah k c in
+  let s8 : Ω = Andᵖ (Eqᵖ {0} Person rav_matenah rebbi_eleazar_b_matthias) (Eqᵖ {0} Choice c Choice-perform_other-con) in
+  let s9 : Ω = Eqᵖ {0} Choice c (ite {0} {α = Choice} s4 ⦃h = s5⦄ Choice-perform_other-con Choice-serve_father-con) in
+  let s10 = coe 1 0 (i.
+  let s11 = Orᵖ s3 (eq_self {0} {α = Person} rav_matenah i) in
+  El (Iffᵖ (Orᵖ s8 (Andᵖ s11 (Eqᵖ {0} Choice c (ite_congr {0} Choice Choice-coded (Eqᵖ {0} ℕ n 0) s4
+  Choice-perform_other-con Choice-serve_father-con Choice-perform_other-con Choice-serve_father-con (inst_decidable_eq_nat
+  n 0) s5 (propext {a = Eqᵖ {0} ℕ n 0} {b = s4} (λ x. ≡ᵖ_intro {0} ℕ k 0 (h.0 (≡ᵖ_elim {0} ℕ ℕ_coded
+  n 0 x)), λ x. ≡ᵖ_intro {0} ℕ n 0 (h.1 (≡ᵖ_elim {0} ℕ ℕ_coded k 0 x)))) (λ _ _. Choice-perform_other-con)
+  (λ _ _. Choice-serve_father-con) i)))) (Orᵖ s8 (Andᵖ s11 s9)))) (coe 1 0 (i. El (iff_self (Orᵖ s8 (Andᵖ
+  (Orᵖ s3 Trueᵖ) s9)) i)) ⊤ᵖ_intro) in
+  (λ x. record { out = ↔ᵖ_mp s6 s7 s10 x.out }, λ x. record { out = ↔ᵖ_mpr s6 s7 s10 x.out }))
+
+pub no_answer : (c : Choice) → Parents rabbi_eliezer_b_hyrcanus false c → ⊥
+no_answer c =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_yehoshua_b_hananyah in
+  let s2 : Ω = Orᵖ (Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_eliezer_b_hyrcanus) s1 in
+  let s3 : Ω = Eqᵖ {0} Choice c Choice-serve_father-con in
+  let s4 : Ω = Andᵖ (Eqᵖ {0} Bool false true) s3 in
+  let s5 = eq_false {p = s1} in
+  let s6 : Decidable s1 = inst_decidable_eq_person rabbi_eliezer_b_hyrcanus rabbi_yehoshua_b_hananyah in
+  let s7 = ¬ᵖ_elim s1 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} rabbi_eliezer_b_hyrcanus rabbi_yehoshua_b_hananyah)
+  (inst_decidable_not {p = s1} ⦃dp = s6⦄) (Eq-refl {0} {α = Bool} (Bool-not s6.decide))) in
+  let s8 : Ω = Eqᵖ {0} Choice c Choice-equal_claims-con in
+  let s9 : Ω = Andᵖ (Eqᵖ {0} Bool false false) s8 in
+  λ x. ⊥ᵖ_elim (coe 0 1 (i. El (or_self Falseᵖ i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Andᵖ s2 s4) (and_false Trueᵖ i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s2 (or_false Trueᵖ
+  i2)) (λ i2. Orᵖ (eq_self {0} {α = Person} rabbi_eliezer_b_hyrcanus i2) (s5 s7 i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s4 (false_and s3 i2)) (λ i2. Andᵖ (Bool-false_eq_true i2) s3)) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s1 s9) (false_and s8 i1)) (λ i1. Andᵖ (s5 s7 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s9
+  (true_and s8 i2)) (λ i2. Andᵖ (eq_self {0} {α = Bool} false i2) s8)) i1))) i))) x.out))

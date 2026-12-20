@@ -1,0 +1,191 @@
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.SimpLemmas use and_false, and_self, iff_self, not_false_eq_true, not_true_eq_false
+from ml.VerifiedTalmud.Catalog use rabbi_abahu, rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Formula : Type 0 where
+  Formula-annul-con : Formula
+  Formula-void-con : Formula
+  Formula-no_vow-con : Formula
+  Formula-no_oath-con : Formula
+
+pub data Office : Type 0 where
+  Office-husband-con : Office
+  Office-sage-con : Office
+
+abbrev pub Office-vcode : Office → V⁰ {0}
+Office-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Office-husband-con ↦ ind_tag {0} 0 (ind_nil {0}) | Office-sage-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Office-vinj : (x : Office) → (x1 : Office) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Office-vcode
+    x) (Office-vcode x1)) → Id {0} Office x x1
+Office-vinj = λ x. elim x as (λ x1. (x2 : Office) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Office-vcode x1)
+  (Office-vcode x2)) → Id {0} Office x1 x2) [ Office-husband-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Office-vcode Office-husband-con) (Office-vcode x2)) → Id {0} Office Office-husband-con x2) [
+  Office-husband-con ↦ λ _. same_refl {0} Office Office-husband-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Office-sage-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Office-vcode Office-sage-con)
+  (Office-vcode x2)) → Id {0} Office Office-sage-con x2) [ Office-sage-con ↦ λ _. same_refl {0} Office Office-sage-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Office-coded : Coded {0} Office
+Office-coded = record { code = Office-vcode; inj = Office-vinj }
+
+abbrev pub Formula-cases_on {ℓu} : {motive : Formula → Type ℓu} (t : Formula) (annul : motive Formula-annul-con)
+    (void' : motive Formula-void-con) (noVow : motive Formula-no_vow-con) (noOath : motive Formula-no_oath-con) →
+    motive t
+Formula-cases_on {motive} t annul void' noVow noOath = elim t as (λ t1. motive t1) [ Formula-annul-con ↦ annul
+  | Formula-void-con ↦ void' | Formula-no_vow-con ↦ noVow | Formula-no_oath-con ↦ noOath ]
+
+abbrev pub appropriate : (a : Formula) → Office
+appropriate a = elim a as (λ _. Office) [ Formula-annul-con ↦ Office-husband-con | Formula-void-con ↦ Office-husband-con
+  | Formula-no_vow-con ↦ Office-sage-con | Formula-no_oath-con ↦ Office-sage-con ]
+
+abbrev pub Worksᵖ : (reporter teacher : Person) (o : Office) (f : Formula) → Ω
+Worksᵖ reporter teacher o f = Andᵖ (Eqᵖ {0} Person reporter rabbi_abahu) (Andᵖ (Eqᵖ {0} Person teacher
+  rabbi_yochanan_b_napacha) (Eqᵖ {0} Office (appropriate f) o))
+
+pub record Works (reporter teacher : Person) (o : Office) (f : Formula) : Type 0 where
+  pub out : El (Worksᵖ reporter teacher o f)
+
+pub Talmud-VowOffices-unique : (f : Formula) (a b : Office) (h : Works rabbi_abahu rabbi_yochanan_b_napacha a f)
+    (k : Works rabbi_abahu rabbi_yochanan_b_napacha b f) → ◌≡◌ {0} {A = Office} a b
+Talmud-VowOffices-unique f a b h k =
+  let s1 : Office = appropriate f in
+  let s2 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s3 : Ω = Eqᵖ {0} Office s1 b in
+  let s4 : Ω = Eqᵖ {0} Person rabbi_abahu rabbi_abahu in
+  let s5 : Ω = Eqᵖ {0} Office s1 a in
+  coe 0 1 (i. ◌≡◌ {0} {A = Office} a (≡ᵖ_elim {0} Office Office-coded s1 b (∧ᵖ_right s2 s3 (∧ᵖ_right
+  s4 (Andᵖ s2 s3) k.out)) i)) (Eq-symm {0} {α = Office} {a = s1} {b = a} (≡ᵖ_elim {0} Office Office-coded
+  s1 a (∧ᵖ_right s2 s5 (∧ᵖ_right s4 (Andᵖ s2 s5) h.out))))
+
+abbrev pub Office-cases_on {ℓu} : {motive : Office → Type ℓu} (t : Office) (husband : motive Office-husband-con)
+    (sage : motive Office-sage-con) → motive t
+Office-cases_on {motive} t husband sage = elim t as (λ t1. motive t1) [ Office-husband-con ↦ husband | Office-sage-con ↦ sage ]
+
+abbrev pub Formula-ctor_idx : (x : Formula) → ℕ
+Formula-ctor_idx x = elim x as (λ _. ℕ) [ Formula-annul-con ↦ 0 | Formula-void-con ↦ 1 | Formula-no_vow-con ↦ 2
+  | Formula-no_oath-con ↦ 3 ]
+
+pub Talmud-VowOffices-distinction : (a : Office) → ∥◌∥₁ {0} ((f : Formula) × ∥◌∥₁ {0} ((g : Formula) ×
+    ((◌≡◌ {0} {A = Formula} f g → ⊥) × ((Works rabbi_abahu rabbi_yochanan_b_napacha a f) × Works rabbi_abahu
+    rabbi_yochanan_b_napacha a g))))
+Talmud-VowOffices-distinction a =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_abahu rabbi_abahu in
+  let s2 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s3 : Office = appropriate Formula-annul-con in
+  let s4 : Ω = Eqᵖ {0} Office s3 Office-husband-con in
+  let s5 : El s1 = ≡ᵖ_intro {0} Person rabbi_abahu rabbi_abahu (λ _. rabbi_abahu) in
+  let s6 : El s2 = ≡ᵖ_intro {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha (λ _. rabbi_yochanan_b_napacha) in
+  let s7 : Office = appropriate Formula-void-con in
+  let s8 : Ω = Eqᵖ {0} Office s7 Office-husband-con in
+  let s9 : Office = appropriate Formula-no_vow-con in
+  let s10 : Ω = Eqᵖ {0} Office s9 Office-sage-con in
+  let s11 : Office = appropriate Formula-no_oath-con in
+  let s12 : Ω = Eqᵖ {0} Office s11 Office-sage-con in
+  Office-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Office} a t → ∥◌∥₁ {0} ((f : Formula) × ∥◌∥₁ {0}
+  ((g : Formula) × ((◌≡◌ {0} {A = Formula} f g → ⊥) × ((Works rabbi_abahu rabbi_yochanan_b_napacha a
+  f) × Works rabbi_abahu rabbi_yochanan_b_napacha a g))))} a (λ h. coe 1 0 (i. ∥◌∥₁ {0} ((f : Formula) ×
+  ∥◌∥₁ {0} ((g : Formula) × ((◌≡◌ {0} {A = Formula} f g → ⊥) × ((Works rabbi_abahu rabbi_yochanan_b_napacha
+  (h i) f) × Works rabbi_abahu rabbi_yochanan_b_napacha (h i) g))))) (∣◌∣₁ (Formula-annul-con, ∣◌∣₁
+  (Formula-void-con, (λ x. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Formula} Formula-ctor_idx {a = Formula-annul-con}
+  {b = Formula-void-con} x), (record { out = ∧ᵖ_intro s1 (Andᵖ s2 s4) s5 (∧ᵖ_intro s2 s4 s6 (≡ᵖ_intro {0}
+  Office s3 Office-husband-con (λ _. Office-husband-con))) }, record { out = ∧ᵖ_intro s1 (Andᵖ s2 s8) s5
+  (∧ᵖ_intro s2 s8 s6 (≡ᵖ_intro {0} Office s7 Office-husband-con (λ _. Office-husband-con))) })))))) (λ h. coe 1 0 (i. ∥◌∥₁ {0}
+  ((f : Formula) × ∥◌∥₁ {0} ((g : Formula) × ((◌≡◌ {0} {A = Formula} f g → ⊥) × ((Works rabbi_abahu
+  rabbi_yochanan_b_napacha (h i) f) × Works rabbi_abahu rabbi_yochanan_b_napacha (h i) g))))) (∣◌∣₁ (Formula-no_vow-con,
+  ∣◌∣₁ (Formula-no_oath-con, (λ x. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Formula} Formula-ctor_idx
+  {a = Formula-no_vow-con} {b = Formula-no_oath-con} x), (record { out = ∧ᵖ_intro s1 (Andᵖ s2 s10) s5 (∧ᵖ_intro
+  s2 s10 s6 (≡ᵖ_intro {0} Office s9 Office-sage-con (λ _. Office-sage-con))) }, record { out = ∧ᵖ_intro
+  s1 (Andᵖ s2 s12) s5 (∧ᵖ_intro s2 s12 s6 (≡ᵖ_intro {0} Office s11 Office-sage-con (λ _. Office-sage-con))) }))))))
+  (λ _. a)
+
+abbrev pub Office-ctor_idx : (x : Office) → ℕ
+Office-ctor_idx x = elim x as (λ _. ℕ) [ Office-husband-con ↦ 0 | Office-sage-con ↦ 1 ]
+
+pub divide : (f : Formula) → ◌↔◌ {0, 0} (Works rabbi_abahu rabbi_yochanan_b_napacha Office-husband-con f)
+    (Works rabbi_abahu rabbi_yochanan_b_napacha Office-sage-con f → ⊥)
+divide f =
+  let s1 : Ω = Worksᵖ rabbi_abahu rabbi_yochanan_b_napacha Office-sage-con Formula-annul-con in
+  let s2 : Ω = Worksᵖ rabbi_abahu rabbi_yochanan_b_napacha Office-husband-con Formula-annul-con in
+  let s3 : Ω = Notᵖ s1 in
+  let s4 : Ω = Eqᵖ {0} Person rabbi_abahu rabbi_abahu in
+  let s5 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s6 : Office = appropriate Formula-annul-con in
+  let s7 : Ω = Andᵖ s5 (Eqᵖ {0} Office s6 Office-husband-con) in
+  let s8 = Andᵖ Trueᵖ Trueᵖ in
+  let s9 : ◌≡◌ {0} {A = Ω} s7 s8 = λ i. Andᵖ (eq_self {0} {α = Person} rabbi_yochanan_b_napacha i) (eq_self {0}
+  {α = Office} Office-husband-con i) in
+  let s10 : Ω = Andᵖ s5 (Eqᵖ {0} Office s6 Office-sage-con) in
+  let s11 = Andᵖ Trueᵖ Falseᵖ in
+  let s12 : ◌≡◌ {0} {A = Ω} s10 s11 = λ i. Andᵖ (eq_self {0} {α = Person} rabbi_yochanan_b_napacha i)
+  (eq_false {p = Eqᵖ {0} Office Office-husband-con Office-sage-con} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Office} Office-ctor_idx {a = Office-husband-con} {b = Office-sage-con} (≡ᵖ_elim {0} Office Office-coded
+  Office-husband-con Office-sage-con h))) i) in
+  let s13 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s14 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s4 s7) (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Person} rabbi_abahu i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s7 (and_self Trueᵖ i2)) s9)
+  i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s3 (not_false_eq_true i1)) (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s4 s10) (and_false Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} rabbi_abahu i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s10 (and_false Trueᵖ i3)) s12) i2))) i1))) i))) s13 in
+  let s15 : Ω = Worksᵖ rabbi_abahu rabbi_yochanan_b_napacha Office-sage-con Formula-void-con in
+  let s16 : Ω = Worksᵖ rabbi_abahu rabbi_yochanan_b_napacha Office-husband-con Formula-void-con in
+  let s17 : Ω = Notᵖ s15 in
+  let s18 : Office = appropriate Formula-void-con in
+  let s19 : Ω = Andᵖ s5 (Eqᵖ {0} Office s18 Office-husband-con) in
+  let s20 : Ω = Andᵖ s5 (Eqᵖ {0} Office s18 Office-sage-con) in
+  let s21 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s4 s19) (and_self Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_abahu i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s19 (and_self
+  Trueᵖ i2)) s9) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s17 (not_false_eq_true i1)) (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s4 s20) (and_false Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} rabbi_abahu i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s20 (and_false Trueᵖ i3)) s12) i2))) i1))) i))) s13 in
+  let s22 : Ω = Worksᵖ rabbi_abahu rabbi_yochanan_b_napacha Office-sage-con Formula-no_vow-con in
+  let s23 : Ω = Worksᵖ rabbi_abahu rabbi_yochanan_b_napacha Office-husband-con Formula-no_vow-con in
+  let s24 : Ω = Notᵖ s22 in
+  let s25 : Office = appropriate Formula-no_vow-con in
+  let s26 : Ω = Andᵖ s5 (Eqᵖ {0} Office s25 Office-husband-con) in
+  let s27 : ◌≡◌ {0} {A = Ω} s26 s11 = λ i. Andᵖ (eq_self {0} {α = Person} rabbi_yochanan_b_napacha i)
+  (eq_false {p = Eqᵖ {0} Office Office-sage-con Office-husband-con} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Office} Office-ctor_idx {a = Office-sage-con} {b = Office-husband-con} (≡ᵖ_elim {0} Office Office-coded
+  Office-sage-con Office-husband-con h))) i) in
+  let s28 : Ω = Andᵖ s5 (Eqᵖ {0} Office s25 Office-sage-con) in
+  let s29 : ◌≡◌ {0} {A = Ω} s28 s8 = λ i. Andᵖ (eq_self {0} {α = Person} rabbi_yochanan_b_napacha i)
+  (eq_self {0} {α = Office} Office-sage-con i) in
+  let s30 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s31 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s4 s26) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_abahu i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s26 (and_false
+  Trueᵖ i2)) s27) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s24 (not_true_eq_false i1)) (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s4 s28) (and_self Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} rabbi_abahu i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s28 (and_self Trueᵖ i3)) s29) i2))) i1))) i))) s30 in
+  let s32 : Ω = Worksᵖ rabbi_abahu rabbi_yochanan_b_napacha Office-sage-con Formula-no_oath-con in
+  let s33 : Ω = Worksᵖ rabbi_abahu rabbi_yochanan_b_napacha Office-husband-con Formula-no_oath-con in
+  let s34 : Ω = Notᵖ s32 in
+  let s35 : Office = appropriate Formula-no_oath-con in
+  let s36 : Ω = Andᵖ s5 (Eqᵖ {0} Office s35 Office-husband-con) in
+  let s37 : Ω = Andᵖ s5 (Eqᵖ {0} Office s35 Office-sage-con) in
+  let s38 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s4 s36) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_abahu i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s36 (and_false
+  Trueᵖ i2)) s27) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s34 (not_true_eq_false i1)) (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s4 s37) (and_self Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} rabbi_abahu i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s37 (and_self Trueᵖ i3)) s29) i2))) i1))) i))) s30 in
+  Formula-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Formula} f t → ◌↔◌ {0, 0} (Works rabbi_abahu rabbi_yochanan_b_napacha
+  Office-husband-con f) (Works rabbi_abahu rabbi_yochanan_b_napacha Office-sage-con f → ⊥)} f (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Works rabbi_abahu rabbi_yochanan_b_napacha Office-husband-con (h i)) (Works rabbi_abahu rabbi_yochanan_b_napacha
+  Office-sage-con (h i) → ⊥)) (λ x x1. ¬ᵖ_elim s1 (↔ᵖ_mp s2 s3 s14 x.out) x1.out, λ x. record { out = ↔ᵖ_mpr
+  s2 s3 s14 (¬ᵖ_intro s1 (λ x1. x (record { out = x1 }))) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Works rabbi_abahu
+  rabbi_yochanan_b_napacha Office-husband-con (h i)) (Works rabbi_abahu rabbi_yochanan_b_napacha Office-sage-con
+  (h i) → ⊥)) (λ x x1. ¬ᵖ_elim s15 (↔ᵖ_mp s16 s17 s21 x.out) x1.out, λ x. record { out = ↔ᵖ_mpr
+  s16 s17 s21 (¬ᵖ_intro s15 (λ x1. x (record { out = x1 }))) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Works
+  rabbi_abahu rabbi_yochanan_b_napacha Office-husband-con (h i)) (Works rabbi_abahu rabbi_yochanan_b_napacha Office-sage-con
+  (h i) → ⊥)) (λ x x1. ¬ᵖ_elim s22 (↔ᵖ_mp s23 s24 s31 x.out) x1.out, λ x. record { out = ↔ᵖ_mpr
+  s23 s24 s31 (¬ᵖ_intro s22 (λ x1. x (record { out = x1 }))) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Works
+  rabbi_abahu rabbi_yochanan_b_napacha Office-husband-con (h i)) (Works rabbi_abahu rabbi_yochanan_b_napacha Office-sage-con
+  (h i) → ⊥)) (λ x x1. ¬ᵖ_elim s32 (↔ᵖ_mp s33 s34 s38 x.out) x1.out, λ x. record { out = ↔ᵖ_mpr
+  s33 s34 s38 (¬ᵖ_intro s32 (λ x1. x (record { out = x1 }))) })) (λ _. f)

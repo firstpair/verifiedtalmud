@@ -1,0 +1,380 @@
+from ml.Base.Cases use by_cases, or_rec, path-prop
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Ne-symm, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∃ᵖ_of
+from ml.Init.Classical use not_forall-simp_1
+from ml.Init.Core use inst_decidable_iff, inst_decidable_ite
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.Prelude use Bool-beq, Bool-not, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Option, Option-coded, Option-none-con, Option-some-con, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, ite, of_decide-eq_true
+from ml.Init.PropLemmas use forall_eq-simp_1
+from ml.Init.SimpLemmas use and_false, and_self, and_true, iff_false, iff_self, iff_true, implies_true, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rava, abaye, rebbi_tavyome
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Clause : Type 0 where
+  Clause-building-con : Clause
+  Clause-offering-con : Clause
+
+abbrev pub Clause-vcode : Clause → V⁰ {0}
+Clause-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Clause-building-con ↦ ind_tag {0} 0 (ind_nil {0}) | Clause-offering-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Clause-vinj : (x : Clause) → (x1 : Clause) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Clause-vcode
+    x) (Clause-vcode x1)) → Id {0} Clause x x1
+Clause-vinj = λ x. elim x as (λ x1. (x2 : Clause) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Clause-vcode x1)
+  (Clause-vcode x2)) → Id {0} Clause x1 x2) [ Clause-building-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Clause-vcode Clause-building-con) (Clause-vcode x2)) → Id {0} Clause Clause-building-con x2)
+  [ Clause-building-con ↦ λ _. same_refl {0} Clause Clause-building-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] | Clause-offering-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Clause-vcode Clause-offering-con)
+  (Clause-vcode x2)) → Id {0} Clause Clause-offering-con x2) [ Clause-offering-con ↦ λ _. same_refl {0} Clause
+  Clause-offering-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Clause-coded : Coded {0} Clause
+Clause-coded = record { code = Clause-vcode; inj = Clause-vinj }
+
+abbrev pub Clause-cases_on {ℓu} : {motive : Clause → Type ℓu} (t : Clause) (building : motive Clause-building-con)
+    (offering : motive Clause-offering-con) → motive t
+Clause-cases_on {motive} t building offering = elim t as (λ t1. motive t1) [ Clause-building-con ↦ building | Clause-offering-con ↦ offering ]
+
+abbrev pub Clause-ctor_idx : (x : Clause) → ℕ
+Clause-ctor_idx x = elim x as (λ _. ℕ) [ Clause-building-con ↦ 0 | Clause-offering-con ↦ 1 ]
+
+abbrev pub inst_decidable_eq_clause-proof_2 : (x : Clause) →
+    let s1 : ℕ = Clause-ctor_idx x in
+    (y : Clause) → (h : ◌≡◌ {0} {A = ℕ} s1 (Clause-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Clause}
+    x y → El Falseᵖ
+inst_decidable_eq_clause-proof_2 = λ x.
+  let s1 : ℕ = Clause-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Clause-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Opensᵖ : (version : Option {0} Person) (p : Person) (c : Clause) → Ω
+Opensᵖ version p c =
+  let s1 : Ω = Eqᵖ {0} Clause c Clause-building-con in
+  let s2 : Ω = Eqᵖ {0} Person p abaye in
+  ite {0} {α = Ω} (Eqᵖ {0} (Option {0} Person) version (Option-some-con rebbi_tavyome)) ⦃h = Option-inst_decidable_eq {0}
+  {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ version (Option-some-con rebbi_tavyome)⦄
+  (Andᵖ s1 s2) (Orᵖ s1 s2)
+
+pub record Opens (version : Option {0} Person) (p : Person) (c : Clause) : Type 0 where
+  pub out : El (Opensᵖ version p c)
+
+pub final_rule : (v : Option {0} Person) (p : Person) (hp : ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} p abaye)
+    (◌≡◌ {0} {A = Person} p Talmud-Catalog-rava)) → ◌↔◌ {0, 0} ((c : Clause) → Opens v p c → ⊥)
+    ((◌≡◌ {0} {A = Option {0} Person} v (Option-some-con rebbi_tavyome)) × ◌≡◌ {0} {A = Person} p Talmud-Catalog-rava)
+final_rule v p hp =
+  let s1 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava abaye in
+  let s2 : Decidable s1 = inst_decidable_eq_person Talmud-Catalog-rava abaye in
+  let s3 = ◌≡◌ {0} {A = Person} p Talmud-Catalog-rava in
+  let s4 = Option {0} Person in
+  let s5 = ◌≡◌ {0} {A = s4} v (Option-some-con rebbi_tavyome) in
+  let s6 : Coded {0} s4 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s7 = path-prop {0} s4 s6 v (Option-some-con rebbi_tavyome) in
+  let s8 : Ω = Eqᵖ {0} s4 v (Option-some-con rebbi_tavyome) in
+  let s9 : Ω = Eqᵖ {0} Person abaye Talmud-Catalog-rava in
+  let s10 : Ω = Allᵖ {0} Clause (λ c. Notᵖ (Opensᵖ v abaye c)) in
+  let s11 : Ω = Andᵖ s8 s9 in
+  let s12 : Decidable s8 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄
+  v (Option-some-con rebbi_tavyome) in
+  let s13 : Ω = Eqᵖ {0} Person abaye abaye in
+  let s14 = ◌≡◌ {0} {A = Ω} s8 Trueᵖ in
+  let s15 = eq_self {0} {α = s4} in
+  let s16 = eq_self {0} {α = Person} in
+  let s17 = λ (p1 : Ω). eq_false {p = p1} in
+  let s18 = Ne-symm {0} {α = Person} {a = Talmud-Catalog-rava} {b = abaye} in
+  let s19 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s20 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava Talmud-Catalog-rava in
+  let s21 : Ω = Allᵖ {0} Clause (λ c. Notᵖ (Opensᵖ v Talmud-Catalog-rava c)) in
+  let s22 : Ω = Andᵖ s8 s20 in
+  let ne : ◌≡◌ {0} {A = Person} Talmud-Catalog-rava abaye → ⊥ = λ x. ¬ᵖ_elim s1 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} Talmud-Catalog-rava abaye) (inst_decidable_not {p = s1} ⦃dp = s2⦄) (Eq-refl {0}
+  {α = Bool} (Bool-not s2.decide))) (≡ᵖ_intro {0} Person Talmud-Catalog-rava abaye x) in or_rec {0, 0, 0} (◌≡◌ {0}
+  {A = Person} p abaye) s3 (◌↔◌ {0, 0} ((c : Clause) → Opens v p c → ⊥) (s5 × s3)) (λ u v1 i. (λ x. (path-prop {0}
+  s4 s6 v (Option-some-con rebbi_tavyome) (u.0 x).0 (v1.0 x).0 i, path-prop {0} Person Person-coded p Talmud-Catalog-rava
+  (u.0 x).1 (v1.0 x).1 i), u.1)) hp (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((c : Clause) → Opens v (h i) c → ⊥)
+  (s5 × ◌≡◌ {0} {A = Person} (h i) Talmud-Catalog-rava)) (by_cases {0, 0} s5 s7 (◌↔◌ {0, 0} ((c : Clause) →
+  Opens v abaye c → ⊥) (s5 × ◌≡◌ {0} {A = Person} abaye Talmud-Catalog-rava)) (λ h1.
+  let s23 : s14 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (s15 (Option-some-con rebbi_tavyome) i)) (λ i. Eqᵖ {0}
+  s4 (h1 i) (Option-some-con rebbi_tavyome)) in
+  let s24 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s10 (forall_eq-simp_1 {0} Clause Clause-coded
+  (λ _. Falseᵖ) Clause-building-con i1)) (λ i1. Allᵖ {0} Clause (λ c.
+  let s25 : Ω = Eqᵖ {0} Clause c Clause-building-con in
+  let s26 : Ω = Andᵖ s25 s13 in
+  Notᵖ ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (ite-eq_left_of_eq_true {0} Ω Ω-coded s8 s12 s26 (Orᵖ s25 s13)
+  s23 i2) s25) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s26 (and_true s25 i2)) (λ i2. Andᵖ s25 (s16 abaye i2))))
+  i1)))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s11 (and_false Trueᵖ i1)) (λ i1. Andᵖ (s23 i1) (s17 s9 (λ x. s18
+  ne (≡ᵖ_elim {0} Person Person-coded abaye Talmud-Catalog-rava x)) i1))) i))) s19 in
+  (λ x.
+  let s25 = ↔ᵖ_mp s10 s11 s24 (∀ᵖ_intro {0} Clause (λ c. Notᵖ (Opensᵖ v abaye c)) (λ c. ¬ᵖ_intro
+  (Opensᵖ v abaye c) (λ x1. x c (record { out = x1 })))) in
+  (≡ᵖ_elim {0} s4 s6 v (Option-some-con rebbi_tavyome) (∧ᵖ_left s8 s9 s25), ≡ᵖ_elim {0} Person Person-coded
+  abaye Talmud-Catalog-rava (∧ᵖ_right s8 s9 s25)), λ x c x1. ¬ᵖ_elim (Opensᵖ v abaye c) (∀ᵖ_elim {0}
+  Clause (λ c1. Notᵖ (Opensᵖ v abaye c1)) (↔ᵖ_mpr s10 s11 s24 (∧ᵖ_intro s8 s9 (≡ᵖ_intro {0} s4
+  v (Option-some-con rebbi_tavyome) x.0) (≡ᵖ_intro {0} Person abaye Talmud-Catalog-rava x.1))) c) x1.out)) (λ h1.
+  let s23 = coe 1 0 (i. El (Iffᵖ (Allᵖ {0} Clause (λ c.
+  let s24 : Ω = Eqᵖ {0} Clause c Clause-building-con in
+  let s25 : Ω = Orᵖ s24 s13 in
+  (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ (Opensᵖ v abaye c)) (not_true_eq_false i1)) (λ i1. Notᵖ ((coe 1 0 (i2. ◌≡◌ {0}
+  {A = Ω} (ite-eq_right_of_eq_false {0} Ω Ω-coded s8 s12 (Andᵖ s24 s13) s25 (s17 s8 (λ x. h1 (≡ᵖ_elim {0}
+  s4 s6 v (Option-some-con rebbi_tavyome) x))) i2) Trueᵖ) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s25 (or_true s24
+  i2)) (λ i2. Orᵖ s24 (s16 abaye i2)))) i1))) i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s11 (and_self Falseᵖ
+  i1)) (λ i1. Andᵖ (s17 s8 (λ x. h1 (≡ᵖ_elim {0} s4 s6 v (Option-some-con rebbi_tavyome) x)) i1) (s17 s9
+  (λ x. s18 ne (≡ᵖ_elim {0} Person Person-coded abaye Talmud-Catalog-rava x)) i1))) i))) (coe 1 0 (i. El (iff_false
+  (Allᵖ {0} Clause (λ _. Falseᵖ)) i)) (coe 1 0 (i. El (not_forall-simp_1 {0} Clause (λ _. Falseᵖ) i)) (coe 1 0 (i. El
+  (Existsᵖ {0} Clause (λ _. not_false_eq_true i))) (∃ᵖ_of {0} Clause (λ _. Trueᵖ) Clause-building-con
+  ⊤ᵖ_intro)))) in
+  (λ x.
+  let s24 = ↔ᵖ_mp s10 s11 s23 (∀ᵖ_intro {0} Clause (λ c. Notᵖ (Opensᵖ v abaye c)) (λ c. ¬ᵖ_intro
+  (Opensᵖ v abaye c) (λ x1. x c (record { out = x1 })))) in
+  (≡ᵖ_elim {0} s4 s6 v (Option-some-con rebbi_tavyome) (∧ᵖ_left s8 s9 s24), ≡ᵖ_elim {0} Person Person-coded
+  abaye Talmud-Catalog-rava (∧ᵖ_right s8 s9 s24)), λ x c x1. ¬ᵖ_elim (Opensᵖ v abaye c) (∀ᵖ_elim {0}
+  Clause (λ c1. Notᵖ (Opensᵖ v abaye c1)) (↔ᵖ_mpr s10 s11 s23 (∧ᵖ_intro s8 s9 (≡ᵖ_intro {0} s4
+  v (Option-some-con rebbi_tavyome) x.0) (≡ᵖ_intro {0} Person abaye Talmud-Catalog-rava x.1))) c) x1.out))))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((c : Clause) → Opens v (h i) c → ⊥) (s5 × ◌≡◌ {0} {A = Person}
+  (h i) Talmud-Catalog-rava)) (by_cases {0, 0} s5 s7 (◌↔◌ {0, 0} ((c : Clause) → Opens v Talmud-Catalog-rava
+  c → ⊥) (s5 × ◌≡◌ {0} {A = Person} Talmud-Catalog-rava Talmud-Catalog-rava)) (λ h1.
+  let s23 : s14 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (s15 (Option-some-con rebbi_tavyome) i)) (λ i. Eqᵖ {0}
+  s4 (h1 i) (Option-some-con rebbi_tavyome)) in
+  let s24 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s21 (implies_true {0} Clause i1)) (λ i1. Allᵖ {0}
+  Clause (λ c.
+  let s25 : Ω = Eqᵖ {0} Clause c Clause-building-con in
+  let s26 : Ω = Andᵖ s25 s1 in
+  (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ (Opensᵖ v Talmud-Catalog-rava c)) (not_false_eq_true i2)) (λ i2. Notᵖ
+  ((coe 1 0 (i3. ◌≡◌ {0} {A = Ω} (ite-eq_left_of_eq_true {0} Ω Ω-coded s8 s12 s26 (Orᵖ s25 s1) s23 i3)
+  Falseᵖ) (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s26 (and_false s25 i3)) (λ i3. Andᵖ s25 (s17 s1 (λ x. ne (≡ᵖ_elim {0}
+  Person Person-coded Talmud-Catalog-rava abaye x)) i3)))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s22 (and_self Trueᵖ i1)) (λ i1. Andᵖ (s23 i1) (s16 Talmud-Catalog-rava i1))) i))) (coe 1 0 (i. El (iff_self
+  Trueᵖ i)) ⊤ᵖ_intro) in
+  (λ x.
+  let s25 = ↔ᵖ_mp s21 s22 s24 (∀ᵖ_intro {0} Clause (λ c. Notᵖ (Opensᵖ v Talmud-Catalog-rava c)) (λ c. ¬ᵖ_intro
+  (Opensᵖ v Talmud-Catalog-rava c) (λ x1. x c (record { out = x1 })))) in
+  (≡ᵖ_elim {0} s4 s6 v (Option-some-con rebbi_tavyome) (∧ᵖ_left s8 s20 s25), ≡ᵖ_elim {0} Person Person-coded
+  Talmud-Catalog-rava Talmud-Catalog-rava (∧ᵖ_right s8 s20 s25)), λ x c x1. ¬ᵖ_elim (Opensᵖ v Talmud-Catalog-rava
+  c) (∀ᵖ_elim {0} Clause (λ c1. Notᵖ (Opensᵖ v Talmud-Catalog-rava c1)) (↔ᵖ_mpr s21 s22 s24 (∧ᵖ_intro
+  s8 s20 (≡ᵖ_intro {0} s4 v (Option-some-con rebbi_tavyome) x.0) (≡ᵖ_intro {0} Person Talmud-Catalog-rava
+  Talmud-Catalog-rava x.1))) c) x1.out)) (λ h1.
+  let s23 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s21 (forall_eq-simp_1 {0} Clause Clause-coded
+  (λ _. Falseᵖ) Clause-building-con i1)) (λ i1. Allᵖ {0} Clause (λ c.
+  let s24 : Ω = Eqᵖ {0} Clause c Clause-building-con in
+  let s25 : Ω = Orᵖ s24 s1 in
+  Notᵖ ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (ite-eq_right_of_eq_false {0} Ω Ω-coded s8 s12 (Andᵖ s24 s1)
+  s25 (s17 s8 (λ x. h1 (≡ᵖ_elim {0} s4 s6 v (Option-some-con rebbi_tavyome) x))) i2) s24) (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s25 (or_false s24 i2)) (λ i2. Orᵖ s24 (s17 s1 (λ x. ne (≡ᵖ_elim {0} Person Person-coded Talmud-Catalog-rava
+  abaye x)) i2)))) i1)))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s22 (and_true Falseᵖ i1)) (λ i1. Andᵖ (s17
+  s8 (λ x. h1 (≡ᵖ_elim {0} s4 s6 v (Option-some-con rebbi_tavyome) x)) i1) (s16 Talmud-Catalog-rava i1))) i)))
+  s19 in
+  (λ x.
+  let s24 = ↔ᵖ_mp s21 s22 s23 (∀ᵖ_intro {0} Clause (λ c. Notᵖ (Opensᵖ v Talmud-Catalog-rava c)) (λ c. ¬ᵖ_intro
+  (Opensᵖ v Talmud-Catalog-rava c) (λ x1. x c (record { out = x1 })))) in
+  (≡ᵖ_elim {0} s4 s6 v (Option-some-con rebbi_tavyome) (∧ᵖ_left s8 s20 s24), ≡ᵖ_elim {0} Person Person-coded
+  Talmud-Catalog-rava Talmud-Catalog-rava (∧ᵖ_right s8 s20 s24)), λ x c x1. ¬ᵖ_elim (Opensᵖ v Talmud-Catalog-rava
+  c) (∀ᵖ_elim {0} Clause (λ c1. Notᵖ (Opensᵖ v Talmud-Catalog-rava c1)) (↔ᵖ_mpr s21 s22 s23 (∧ᵖ_intro
+  s8 s20 (≡ᵖ_intro {0} s4 v (Option-some-con rebbi_tavyome) x.0) (≡ᵖ_intro {0} Person Talmud-Catalog-rava
+  Talmud-Catalog-rava x.1))) c) x1.out))))
+
+abbrev pub Clause-of_nat : (x : ℕ) → Clause
+Clause-of_nat x = elim (Nat-ble x 0) as (λ _. Clause) [ false ↦ Clause-offering-con | true ↦ Clause-building-con ]
+
+abbrev pub Clause-of_nat_ctor_idx : (x : Clause) → ◌≡◌ {0} {A = Clause} (Clause-of_nat (Clause-ctor_idx
+    x)) x
+Clause-of_nat_ctor_idx = λ x. Clause-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Clause} (Clause-of_nat (Clause-ctor_idx
+  x1)) x1} x (λ _. Clause-building-con) (λ _. Clause-offering-con)
+
+abbrev pub inst_decidable_eq_clause : DecidableEq {0} Clause
+inst_decidable_eq_clause = λ x y.
+  let s1 : ℕ = Clause-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Clause x y in
+  let s3 : ℕ = Clause-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Clause = Clause-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Clause x (Clause-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Clause (Clause-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Clause (Clause-of_nat s1) s5 (λ i. Clause-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_clause-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Clause Clause-coded x y h1))))
+
+pub coincidence : (c : Clause) → ◌↔◌ {0, 0} (Opens Option-none-con Talmud-Catalog-rava c) (Opens (Option-some-con
+    rebbi_tavyome) abaye c)
+coincidence c =
+  let s1 : Ω = Opensᵖ Option-none-con Talmud-Catalog-rava Clause-building-con in
+  let s2 : Ω = Opensᵖ (Option-some-con rebbi_tavyome) abaye Clause-building-con in
+  let s3 : Ω = Iffᵖ s1 s2 in
+  let s4 : Ω = Eqᵖ {0} (Option {0} Person) Option-none-con (Option-some-con rebbi_tavyome) in
+  let s5 : Ω = Eqᵖ {0} Clause Clause-building-con Clause-building-con in
+  let s6 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava abaye in
+  let s7 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ in
+  let s8 : Decidable s4 = s7 Option-none-con (Option-some-con rebbi_tavyome) in
+  let s9 : Decidable s5 = inst_decidable_eq_clause Clause-building-con Clause-building-con in
+  let s10 : Decidable s6 = inst_decidable_eq_person Talmud-Catalog-rava abaye in
+  let s11 : Decidable s1 = inst_decidable_ite {c = s4} {t = Andᵖ s5 s6} {e = Orᵖ s5 s6} ⦃dC = s8⦄ ⦃dT = inst_decidable_and
+  {p = s5} {q = s6} ⦃dp = s9⦄ ⦃dq = s10⦄⦄ ⦃dE = inst_decidable_or {p = s5} {q = s6} ⦃dp = s9⦄ ⦃dq = s10⦄⦄ in
+  let s12 : Ω = Eqᵖ {0} (Option {0} Person) (Option-some-con rebbi_tavyome) (Option-some-con rebbi_tavyome) in
+  let s13 : Ω = Eqᵖ {0} Person abaye abaye in
+  let s14 : Decidable s12 = s7 (Option-some-con rebbi_tavyome) (Option-some-con rebbi_tavyome) in
+  let s15 : Decidable s13 = inst_decidable_eq_person abaye abaye in
+  let s16 : Decidable s2 = inst_decidable_ite {c = s12} {t = Andᵖ s5 s13} {e = Orᵖ s5 s13} ⦃dC = s14⦄ ⦃dT = inst_decidable_and
+  {p = s5} {q = s13} ⦃dp = s9⦄ ⦃dq = s15⦄⦄ ⦃dE = inst_decidable_or {p = s5} {q = s13} ⦃dp = s9⦄
+  ⦃dq = s15⦄⦄ in
+  let s17 = Eq-refl {0} {α = Bool} in
+  let s18 : El s3 = of_decide-eq_true s3 (inst_decidable_iff {p = s1} {q = s2} ⦃dp = s11⦄ ⦃dq = s16⦄) (s17
+  (Bool-beq s11.decide s16.decide)) in
+  let s19 : Ω = Opensᵖ Option-none-con Talmud-Catalog-rava Clause-offering-con in
+  let s20 : Ω = Opensᵖ (Option-some-con rebbi_tavyome) abaye Clause-offering-con in
+  let s21 : Ω = Iffᵖ s19 s20 in
+  let s22 : Ω = Eqᵖ {0} Clause Clause-offering-con Clause-building-con in
+  let s23 : Decidable s22 = inst_decidable_eq_clause Clause-offering-con Clause-building-con in
+  let s24 : Decidable s19 = inst_decidable_ite {c = s4} {t = Andᵖ s22 s6} {e = Orᵖ s22 s6} ⦃dC = s8⦄ ⦃dT = inst_decidable_and
+  {p = s22} {q = s6} ⦃dp = s23⦄ ⦃dq = s10⦄⦄ ⦃dE = inst_decidable_or {p = s22} {q = s6} ⦃dp = s23⦄
+  ⦃dq = s10⦄⦄ in
+  let s25 : Decidable s20 = inst_decidable_ite {c = s12} {t = Andᵖ s22 s13} {e = Orᵖ s22 s13} ⦃dC = s14⦄
+  ⦃dT = inst_decidable_and {p = s22} {q = s13} ⦃dp = s23⦄ ⦃dq = s15⦄⦄ ⦃dE = inst_decidable_or {p = s22}
+  {q = s13} ⦃dp = s23⦄ ⦃dq = s15⦄⦄ in
+  let s26 : El s21 = of_decide-eq_true s21 (inst_decidable_iff {p = s19} {q = s20} ⦃dp = s24⦄ ⦃dq = s25⦄)
+  (s17 (Bool-beq s24.decide s25.decide)) in
+  Clause-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Clause} c t → ◌↔◌ {0, 0} (Opens Option-none-con
+  Talmud-Catalog-rava c) (Opens (Option-some-con rebbi_tavyome) abaye c)} c (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Opens Option-none-con Talmud-Catalog-rava (h i)) (Opens (Option-some-con rebbi_tavyome) abaye (h i))) (λ x. record {
+  out = ↔ᵖ_mp s1 s2 s18 x.out }, λ x. record { out = ↔ᵖ_mpr s1 s2 s18 x.out })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Opens Option-none-con Talmud-Catalog-rava (h i)) (Opens (Option-some-con rebbi_tavyome) abaye (h i))) (λ x. record {
+  out = ↔ᵖ_mp s19 s20 s26 x.out }, λ x. record { out = ↔ᵖ_mpr s19 s20 s26 x.out })) (λ _. c)
+
+pub switch : (v : Option {0} Person) (c : Clause) → ◌↔◌ {0, 0} ((Opens v abaye c) × (Opens v Talmud-Catalog-rava
+    c → ⊥)) (◌↔◌ {0, 0} (◌≡◌ {0} {A = Clause} c Clause-building-con) (◌≡◌ {0} {A = Option {0}
+    Person} v (Option-some-con rebbi_tavyome)))
+switch v c =
+  let s1 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava abaye in
+  let s2 : Decidable s1 = inst_decidable_eq_person Talmud-Catalog-rava abaye in
+  let s3 = Option {0} Person in
+  let s4 = ◌≡◌ {0} {A = s3} v (Option-some-con rebbi_tavyome) in
+  let s5 : Coded {0} s3 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s6 = ◌↔◌ {0, 0} ((Opens v abaye c) × (Opens v Talmud-Catalog-rava c → ⊥)) (◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Clause} c Clause-building-con) s4) in
+  let s7 : Ω = Eqᵖ {0} Clause Clause-building-con Clause-building-con in
+  let s8 : Ω = Eqᵖ {0} s3 v (Option-some-con rebbi_tavyome) in
+  let s9 : Ω = Opensᵖ v abaye Clause-building-con in
+  let s10 : Ω = Opensᵖ v Talmud-Catalog-rava Clause-building-con in
+  let s11 : Ω = Notᵖ s10 in
+  let s12 : Ω = Andᵖ s9 s11 in
+  let s13 : Ω = Iffᵖ s7 s8 in
+  let s14 : Decidable s8 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄
+  v (Option-some-con rebbi_tavyome) in
+  let s15 = ite-eq_left_of_eq_true {0} Ω Ω-coded s8 s14 in
+  let s16 : Ω = Eqᵖ {0} Person abaye abaye in
+  let s17 : Ω = Andᵖ s7 s16 in
+  let s18 : Ω = Orᵖ s7 s16 in
+  let s19 = eq_self {0} {α = Clause} in
+  let s20 = eq_self {0} {α = Person} in
+  let s21 : Ω = Andᵖ s7 s1 in
+  let s22 : Ω = Orᵖ s7 s1 in
+  let s23 = λ (p : Ω). eq_false {p = p} in
+  let s24 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s25 : Ω = Eqᵖ {0} Clause Clause-offering-con Clause-building-con in
+  let s26 : Ω = Opensᵖ v abaye Clause-offering-con in
+  let s27 : Ω = Opensᵖ v Talmud-Catalog-rava Clause-offering-con in
+  let s28 : Ω = Notᵖ s27 in
+  let s29 : Ω = Andᵖ s26 s28 in
+  let s30 : Ω = Iffᵖ s25 s8 in
+  let s31 : Ω = Andᵖ s25 s16 in
+  let s32 : Ω = Orᵖ s25 s16 in
+  let s33 = no_confusion_of_nat {0} {α = Clause} Clause-ctor_idx {a = Clause-offering-con} {b = Clause-building-con} in
+  let s34 : Ω = Andᵖ s25 s1 in
+  let s35 : Ω = Orᵖ s25 s1 in
+  let s36 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s37 = ite-eq_right_of_eq_false {0} Ω Ω-coded s8 s14 in
+  let ne : ◌≡◌ {0} {A = Person} Talmud-Catalog-rava abaye → ⊥ = λ x. ¬ᵖ_elim s1 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} Talmud-Catalog-rava abaye) (inst_decidable_not {p = s1} ⦃dp = s2⦄) (Eq-refl {0}
+  {α = Bool} (Bool-not s2.decide))) (≡ᵖ_intro {0} Person Talmud-Catalog-rava abaye x) in by_cases {0, 0} s4
+  (path-prop {0} s3 s5 v (Option-some-con rebbi_tavyome)) s6 (λ h.
+  let s38 : ◌≡◌ {0} {A = Ω} s8 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (eq_self {0} {α = s3} (Option-some-con
+  rebbi_tavyome) i)) (λ i. Eqᵖ {0} s3 (h i) (Option-some-con rebbi_tavyome)) in
+  let s39 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s12 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (s15 s17 s18 s38 i2) Trueᵖ) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s17 (and_self
+  Trueᵖ i2)) (λ i2. Andᵖ (s19 Clause-building-con i2) (s20 abaye i2)))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s11 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 1 0 (i3. ◌≡◌ {0} {A = Ω} (s15 s21 s22 s38 i3) Falseᵖ)
+  (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s21 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s19 Clause-building-con i3) (s23
+  s1 (λ x. ne (≡ᵖ_elim {0} Person Person-coded Talmud-Catalog-rava abaye x)) i3)))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s13 (iff_self Trueᵖ i1)) (λ i1. Iffᵖ (s19 Clause-building-con i1) (s38 i1))) i))) s24 in
+  let s40 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s29 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (s15 s31 s32 s38 i2) Falseᵖ) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s31
+  (and_true Falseᵖ i2)) (λ i2. Andᵖ (s23 s25 (λ h1. ⊥ᵖ_elim (s33 (≡ᵖ_elim {0} Clause Clause-coded
+  Clause-offering-con Clause-building-con h1))) i2) (s20 abaye i2)))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s28 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 1 0 (i3. ◌≡◌ {0} {A = Ω} (s15 s34 s35 s38 i3) Falseᵖ)
+  (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s34 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s23 s25 (λ h1. ⊥ᵖ_elim (s33
+  (≡ᵖ_elim {0} Clause Clause-coded Clause-offering-con Clause-building-con h1))) i3) (s23 s1 (λ x. ne (≡ᵖ_elim {0}
+  Person Person-coded Talmud-Catalog-rava abaye x)) i3)))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s30 (iff_true Falseᵖ i1)) (λ i1. Iffᵖ (s23 s25 (λ h1. ⊥ᵖ_elim (s33 (≡ᵖ_elim {0} Clause Clause-coded
+  Clause-offering-con Clause-building-con h1))) i1) (s38 i1))) i))) s36 in
+  Clause-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Clause} c t → s6} c (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Opens v abaye (h1 i)) × (Opens v Talmud-Catalog-rava (h1 i) → ⊥)) (◌↔◌ {0, 0} (◌≡◌ {0} {A = Clause}
+  (h1 i) Clause-building-con) s4)) (λ x.
+  let s41 = ↔ᵖ_mp s12 s13 s39 (∧ᵖ_intro s9 s11 x.0.out (¬ᵖ_intro s10 (λ x1. x.1 (record { out = x1 })))) in
+  (λ x1. ≡ᵖ_elim {0} s3 s5 v (Option-some-con rebbi_tavyome) (↔ᵖ_mp s7 s8 s41 (≡ᵖ_intro {0} Clause
+  Clause-building-con Clause-building-con x1)), λ x1. ≡ᵖ_elim {0} Clause Clause-coded Clause-building-con Clause-building-con
+  (↔ᵖ_mpr s7 s8 s41 (≡ᵖ_intro {0} s3 v (Option-some-con rebbi_tavyome) x1))), λ x.
+  let s41 = ↔ᵖ_mpr s12 s13 s39 (↔ᵖ_intro s7 s8 (λ x1. ≡ᵖ_intro {0} s3 v (Option-some-con rebbi_tavyome)
+  (x.0 (≡ᵖ_elim {0} Clause Clause-coded Clause-building-con Clause-building-con x1))) (λ x1. ≡ᵖ_intro {0}
+  Clause Clause-building-con Clause-building-con (x.1 (≡ᵖ_elim {0} s3 s5 v (Option-some-con rebbi_tavyome) x1)))) in
+  (record { out = ∧ᵖ_left s9 s11 s41 }, λ x1. ¬ᵖ_elim s10 (∧ᵖ_right s9 s11 s41) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Opens v abaye (h1 i)) × (Opens v Talmud-Catalog-rava (h1 i) → ⊥)) (◌↔◌ {0, 0} (◌≡◌ {0} {A = Clause}
+  (h1 i) Clause-building-con) s4)) (λ x.
+  let s41 = ↔ᵖ_mp s29 s30 s40 (∧ᵖ_intro s26 s28 x.0.out (¬ᵖ_intro s27 (λ x1. x.1 (record { out = x1 })))) in
+  (λ x1. ≡ᵖ_elim {0} s3 s5 v (Option-some-con rebbi_tavyome) (↔ᵖ_mp s25 s8 s41 (≡ᵖ_intro {0} Clause
+  Clause-offering-con Clause-building-con x1)), λ x1. ≡ᵖ_elim {0} Clause Clause-coded Clause-offering-con Clause-building-con
+  (↔ᵖ_mpr s25 s8 s41 (≡ᵖ_intro {0} s3 v (Option-some-con rebbi_tavyome) x1))), λ x.
+  let s41 = ↔ᵖ_mpr s29 s30 s40 (↔ᵖ_intro s25 s8 (λ x1. ≡ᵖ_intro {0} s3 v (Option-some-con rebbi_tavyome)
+  (x.0 (≡ᵖ_elim {0} Clause Clause-coded Clause-offering-con Clause-building-con x1))) (λ x1. ≡ᵖ_intro {0}
+  Clause Clause-offering-con Clause-building-con (x.1 (≡ᵖ_elim {0} s3 s5 v (Option-some-con rebbi_tavyome) x1)))) in
+  (record { out = ∧ᵖ_left s26 s28 s41 }, λ x1. ¬ᵖ_elim s27 (∧ᵖ_right s26 s28 s41) x1.out))) (λ _. c))
+  (λ h.
+  let s38 : ◌≡◌ {0} {A = Ω} s8 Falseᵖ = s23 s8 (λ x. h (≡ᵖ_elim {0} s3 s5 v (Option-some-con rebbi_tavyome)
+  x)) in
+  let s39 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s12 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (s37 s17 s18 s38 i2) Trueᵖ) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s18 (or_self
+  Trueᵖ i2)) (λ i2. Orᵖ (s19 Clause-building-con i2) (s20 abaye i2)))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s11 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 1 0 (i3. ◌≡◌ {0} {A = Ω} (s37 s21 s22 s38 i3) Trueᵖ)
+  (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s22 (or_false Trueᵖ i3)) (λ i3. Orᵖ (s19 Clause-building-con i3) (s23
+  s1 (λ x. ne (≡ᵖ_elim {0} Person Person-coded Talmud-Catalog-rava abaye x)) i3)))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s13 (not_true_eq_false i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s13 (iff_false Trueᵖ i1)) (λ i1. Iffᵖ
+  (s19 Clause-building-con i1) (s23 s8 (λ x. h (≡ᵖ_elim {0} s3 s5 v (Option-some-con rebbi_tavyome) x)) i1))))
+  i))) s36 in
+  let s40 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s29 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (s37 s31 s32 s38 i2) Trueᵖ) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s32 (or_true
+  Falseᵖ i2)) (λ i2. Orᵖ (s23 s25 (λ h1. ⊥ᵖ_elim (s33 (≡ᵖ_elim {0} Clause Clause-coded Clause-offering-con
+  Clause-building-con h1))) i2) (s20 abaye i2)))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s28 (not_false_eq_true
+  i2)) (λ i2. Notᵖ ((coe 1 0 (i3. ◌≡◌ {0} {A = Ω} (s37 s34 s35 s38 i3) Falseᵖ) (coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s35 (or_self Falseᵖ i3)) (λ i3. Orᵖ (s23 s25 (λ h1. ⊥ᵖ_elim (s33 (≡ᵖ_elim {0} Clause Clause-coded
+  Clause-offering-con Clause-building-con h1))) i3) (s23 s1 (λ x. ne (≡ᵖ_elim {0} Person Person-coded Talmud-Catalog-rava
+  abaye x)) i3)))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s30 (iff_self Falseᵖ i1)) (λ i1. Iffᵖ
+  (s23 s25 (λ h1. ⊥ᵖ_elim (s33 (≡ᵖ_elim {0} Clause Clause-coded Clause-offering-con Clause-building-con
+  h1))) i1) (s23 s8 (λ x. h (≡ᵖ_elim {0} s3 s5 v (Option-some-con rebbi_tavyome) x)) i1))) i))) s24 in
+  Clause-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Clause} c t → s6} c (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Opens v abaye (h1 i)) × (Opens v Talmud-Catalog-rava (h1 i) → ⊥)) (◌↔◌ {0, 0} (◌≡◌ {0} {A = Clause}
+  (h1 i) Clause-building-con) s4)) (λ x.
+  let s41 = ↔ᵖ_mp s12 s13 s39 (∧ᵖ_intro s9 s11 x.0.out (¬ᵖ_intro s10 (λ x1. x.1 (record { out = x1 })))) in
+  (λ x1. ≡ᵖ_elim {0} s3 s5 v (Option-some-con rebbi_tavyome) (↔ᵖ_mp s7 s8 s41 (≡ᵖ_intro {0} Clause
+  Clause-building-con Clause-building-con x1)), λ x1. ≡ᵖ_elim {0} Clause Clause-coded Clause-building-con Clause-building-con
+  (↔ᵖ_mpr s7 s8 s41 (≡ᵖ_intro {0} s3 v (Option-some-con rebbi_tavyome) x1))), λ x.
+  let s41 = ↔ᵖ_mpr s12 s13 s39 (↔ᵖ_intro s7 s8 (λ x1. ≡ᵖ_intro {0} s3 v (Option-some-con rebbi_tavyome)
+  (x.0 (≡ᵖ_elim {0} Clause Clause-coded Clause-building-con Clause-building-con x1))) (λ x1. ≡ᵖ_intro {0}
+  Clause Clause-building-con Clause-building-con (x.1 (≡ᵖ_elim {0} s3 s5 v (Option-some-con rebbi_tavyome) x1)))) in
+  (record { out = ∧ᵖ_left s9 s11 s41 }, λ x1. ¬ᵖ_elim s10 (∧ᵖ_right s9 s11 s41) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Opens v abaye (h1 i)) × (Opens v Talmud-Catalog-rava (h1 i) → ⊥)) (◌↔◌ {0, 0} (◌≡◌ {0} {A = Clause}
+  (h1 i) Clause-building-con) s4)) (λ x.
+  let s41 = ↔ᵖ_mp s29 s30 s40 (∧ᵖ_intro s26 s28 x.0.out (¬ᵖ_intro s27 (λ x1. x.1 (record { out = x1 })))) in
+  (λ x1. ≡ᵖ_elim {0} s3 s5 v (Option-some-con rebbi_tavyome) (↔ᵖ_mp s25 s8 s41 (≡ᵖ_intro {0} Clause
+  Clause-offering-con Clause-building-con x1)), λ x1. ≡ᵖ_elim {0} Clause Clause-coded Clause-offering-con Clause-building-con
+  (↔ᵖ_mpr s25 s8 s41 (≡ᵖ_intro {0} s3 v (Option-some-con rebbi_tavyome) x1))), λ x.
+  let s41 = ↔ᵖ_mpr s29 s30 s40 (↔ᵖ_intro s25 s8 (λ x1. ≡ᵖ_intro {0} s3 v (Option-some-con rebbi_tavyome)
+  (x.0 (≡ᵖ_elim {0} Clause Clause-coded Clause-offering-con Clause-building-con x1))) (λ x1. ≡ᵖ_intro {0}
+  Clause Clause-offering-con Clause-building-con (x.1 (≡ᵖ_elim {0} s3 s5 v (Option-some-con rebbi_tavyome) x1)))) in
+  (record { out = ∧ᵖ_left s26 s28 s41 }, λ x1. ¬ᵖ_elim s27 (∧ᵖ_right s26 s28 s41) x1.out))) (λ _. c))

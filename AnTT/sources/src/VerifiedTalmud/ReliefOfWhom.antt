@@ -1,0 +1,145 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, ¬ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Option.Basic use Option-decidable_eq_none, Option-inst_decidable_eq
+from ml.Init.Prelude use Bool-and, Bool-not, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Option, Option-none-con, Option-some-con, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_ila_jerusalem, rabbi_natan_habavli, rav_zera
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Path use ◌≡◌
+
+pub data Reason : Type 0 where
+  Reason-no_power-con : Reason
+  Reason-his-con : Reason
+  Reason-hers-con : Reason
+
+abbrev pub Reason-vcode : Reason → V⁰ {0}
+Reason-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Reason-no_power-con ↦ ind_tag {0} 0 (ind_nil {0}) | Reason-his-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Reason-hers-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Reason-vinj : (x : Reason) → (x1 : Reason) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reason-vcode
+    x) (Reason-vcode x1)) → Id {0} Reason x x1
+Reason-vinj = λ x. elim x as (λ x1. (x2 : Reason) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reason-vcode x1)
+  (Reason-vcode x2)) → Id {0} Reason x1 x2) [ Reason-no_power-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Reason-vcode Reason-no_power-con) (Reason-vcode x2)) → Id {0} Reason Reason-no_power-con x2)
+  [ Reason-no_power-con ↦ λ _. same_refl {0} Reason Reason-no_power-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] | Reason-his-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reason-vcode Reason-his-con)
+  (Reason-vcode x2)) → Id {0} Reason Reason-his-con x2) [ Reason-his-con ↦ λ _. same_refl {0} Reason Reason-his-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Reason-hers-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Reason-vcode Reason-hers-con) (Reason-vcode x2)) → Id {0} Reason Reason-hers-con x2) [ Reason-hers-con ↦ λ _. same_refl {0}
+  Reason Reason-hers-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Reason-coded : Coded {0} Reason
+Reason-coded = record { code = Reason-vcode; inj = Reason-vinj }
+
+abbrev pub Reason-cases_on {ℓu} : {motive : Reason → Type ℓu} (t : Reason) (noPower : motive Reason-no_power-con)
+    (his : motive Reason-his-con) (hers : motive Reason-hers-con) → motive t
+Reason-cases_on {motive} t noPower his hers = elim t as (λ t1. motive t1) [ Reason-no_power-con ↦ noPower | Reason-his-con ↦ his
+  | Reason-hers-con ↦ hers ]
+
+abbrev pub Reason-ctor_idx : (x : Reason) → ℕ
+Reason-ctor_idx x = elim x as (λ _. ℕ) [ Reason-no_power-con ↦ 0 | Reason-his-con ↦ 1 | Reason-hers-con ↦ 2 ]
+
+abbrev pub Reason-of_nat : (x : ℕ) → Reason
+Reason-of_nat x = elim (Nat-ble x 0) as (λ _. Reason) [ false ↦ elim (Nat-ble x 1) as (λ _. Reason) [ false ↦ Reason-hers-con
+  | true ↦ Reason-his-con ] | true ↦ Reason-no_power-con ]
+
+abbrev pub Reason-of_nat_ctor_idx : (x : Reason) → ◌≡◌ {0} {A = Reason} (Reason-of_nat (Reason-ctor_idx
+    x)) x
+Reason-of_nat_ctor_idx = λ x. Reason-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Reason} (Reason-of_nat (Reason-ctor_idx
+  x1)) x1} x (λ _. Reason-no_power-con) (λ _. Reason-his-con) (λ _. Reason-hers-con)
+
+abbrev pub inst_decidable_eq_reason-proof_2 : (x : Reason) →
+    let s1 : ℕ = Reason-ctor_idx x in
+    (y : Reason) → (h : ◌≡◌ {0} {A = ℕ} s1 (Reason-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Reason}
+    x y → El Falseᵖ
+inst_decidable_eq_reason-proof_2 = λ x.
+  let s1 : ℕ = Reason-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Reason-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_reason : DecidableEq {0} Reason
+inst_decidable_eq_reason = λ x y.
+  let s1 : ℕ = Reason-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Reason x y in
+  let s3 : ℕ = Reason-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Reason = Reason-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Reason x (Reason-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Reason (Reason-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Reason (Reason-of_nat s1) s5 (λ i. Reason-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_reason-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Reason Reason-coded x y h1))))
+
+abbrev pub reports : (p : Option {0} Person) → Reason
+reports p = ite {0} {α = Reason} (Eqᵖ {0} (Option {0} Person) p (Option-some-con rabbi_natan_habavli)) ⦃h = Option-inst_decidable_eq {0}
+  {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ p (Option-some-con rabbi_natan_habavli)⦄
+  Reason-no_power-con (ite {0} {α = Reason} (Eqᵖ {0} (Option {0} Person) p Option-none-con) ⦃h = Option-decidable_eq_none {0}
+  {α = Person} ⦃cα = Person-coded⦄ p⦄ Reason-his-con Reason-hers-con)
+
+pub distinction : (◌≡◌ {0} {A = Reason} (reports (Option-some-con rav_zera)) (reports (Option-some-con rabbi_ila_jerusalem))) ×
+    ((◌≡◌ {0} {A = Reason} (reports (Option-some-con rav_zera)) (reports Option-none-con) → ⊥) × (◌≡◌ {0}
+    {A = Reason} (reports Option-none-con) (reports (Option-some-con rabbi_natan_habavli)) → ⊥))
+distinction =
+  let s1 : Reason = reports (Option-some-con rav_zera) in
+  let s2 : Reason = reports (Option-some-con rabbi_ila_jerusalem) in
+  let s3 : Ω = Eqᵖ {0} Reason s1 s2 in
+  let s4 : Reason = reports Option-none-con in
+  let s5 : Ω = ◌≢ᵖ◌ {0} {A = Reason} s1 s4 in
+  let s6 : Reason = reports (Option-some-con rabbi_natan_habavli) in
+  let s7 : Ω = ◌≢ᵖ◌ {0} {A = Reason} s4 s6 in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 : Ω = Andᵖ s3 s8 in
+  let s10 : Decidable s3 = inst_decidable_eq_reason s1 s2 in
+  let s11 : Ω = Eqᵖ {0} Reason s1 s4 in
+  let s12 : Decidable s11 = inst_decidable_eq_reason s1 s4 in
+  let s13 : Ω = Eqᵖ {0} Reason s4 s6 in
+  let s14 : Decidable s13 = inst_decidable_eq_reason s4 s6 in
+  let s15 : El s9 = of_decide-eq_true s9 (inst_decidable_and {p = s3} {q = s8} ⦃dp = s10⦄ ⦃dq = inst_decidable_and
+  {p = s5} {q = s7} ⦃dp = inst_decidable_not {p = s11} ⦃dp = s12⦄⦄ ⦃dq = inst_decidable_not {p = s13}
+  ⦃dp = s14⦄⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and s10.decide (Bool-and (Bool-not s12.decide) (Bool-not
+  s14.decide)))) in
+  let s16 = ∧ᵖ_right s3 s8 s15 in
+  (≡ᵖ_elim {0} Reason Reason-coded s1 s2 (∧ᵖ_left s3 s8 s15), (λ x. ¬ᵖ_elim s11 (∧ᵖ_left s5 s7 s16)
+  (≡ᵖ_intro {0} Reason s1 s4 x), λ x. ¬ᵖ_elim s13 (∧ᵖ_right s5 s7 s16) (≡ᵖ_intro {0} Reason s4 s6
+  x)))
+
+pub permission : (◌≡◌ {0} {A = Reason} (reports (Option-some-con rav_zera)) Reason-no_power-con → ⊥) ×
+    ((◌≡◌ {0} {A = Reason} (reports (Option-some-con rabbi_ila_jerusalem)) Reason-no_power-con → ⊥) ×
+    ((◌≡◌ {0} {A = Reason} (reports Option-none-con) Reason-no_power-con → ⊥) × ◌≡◌ {0} {A = Reason}
+    (reports (Option-some-con rabbi_natan_habavli)) Reason-no_power-con))
+permission =
+  let s1 : Reason = reports (Option-some-con rav_zera) in
+  let s2 : Ω = Eqᵖ {0} Reason s1 Reason-no_power-con in
+  let s3 = ◌≢ᵖ◌ {0} {A = Reason} in
+  let s4 : Ω = s3 s1 Reason-no_power-con in
+  let s5 : Reason = reports (Option-some-con rabbi_ila_jerusalem) in
+  let s6 : Ω = s3 s5 Reason-no_power-con in
+  let s7 : Reason = reports Option-none-con in
+  let s8 : Ω = s3 s7 Reason-no_power-con in
+  let s9 : Reason = reports (Option-some-con rabbi_natan_habavli) in
+  let s10 : Ω = Eqᵖ {0} Reason s9 Reason-no_power-con in
+  let s11 : Ω = Andᵖ s8 s10 in
+  let s12 : Ω = Andᵖ s6 s11 in
+  let s13 : Ω = Andᵖ s4 s12 in
+  let s14 : Decidable s2 = inst_decidable_eq_reason s1 Reason-no_power-con in
+  let s15 : Ω = Eqᵖ {0} Reason s5 Reason-no_power-con in
+  let s16 : Decidable s15 = inst_decidable_eq_reason s5 Reason-no_power-con in
+  let s17 : Ω = Eqᵖ {0} Reason s7 Reason-no_power-con in
+  let s18 : Decidable s17 = inst_decidable_eq_reason s7 Reason-no_power-con in
+  let s19 : Decidable s10 = inst_decidable_eq_reason s9 Reason-no_power-con in
+  let s20 : El s13 = of_decide-eq_true s13 (inst_decidable_and {p = s4} {q = s12} ⦃dp = inst_decidable_not {p = s2}
+  ⦃dp = s14⦄⦄ ⦃dq = inst_decidable_and {p = s6} {q = s11} ⦃dp = inst_decidable_not {p = s15} ⦃dp = s16⦄⦄
+  ⦃dq = inst_decidable_and {p = s8} {q = s10} ⦃dp = inst_decidable_not {p = s17} ⦃dp = s18⦄⦄ ⦃dq = s19⦄⦄⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and (Bool-not s14.decide) (Bool-and (Bool-not s16.decide) (Bool-and (Bool-not s18.decide)
+  s19.decide)))) in
+  let s21 = ∧ᵖ_right s4 s12 s20 in
+  let s22 = ∧ᵖ_right s6 s11 s21 in
+  (λ x. ¬ᵖ_elim s2 (∧ᵖ_left s4 s12 s20) (≡ᵖ_intro {0} Reason s1 Reason-no_power-con x), (λ x. ¬ᵖ_elim
+  s15 (∧ᵖ_left s6 s11 s21) (≡ᵖ_intro {0} Reason s5 Reason-no_power-con x), (λ x. ¬ᵖ_elim s17 (∧ᵖ_left
+  s8 s10 s22) (≡ᵖ_intro {0} Reason s7 Reason-no_power-con x), ≡ᵖ_elim {0} Reason Reason-coded s9 Reason-no_power-con
+  (∧ᵖ_right s8 s10 s22))))

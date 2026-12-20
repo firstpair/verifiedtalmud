@@ -1,0 +1,91 @@
+from ml.Base.Cases use void
+from ml.Base.Data use false, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, Trueᵖ, ¬ᵖ_intro, ≡ᵖ_elim, ⊥ᵖ_elim
+from ml.Base.Nat use Nat-shift_right
+from ml.Base.Prop use El, Ω
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Prelude use Nat-ne_of_beq-eq_false
+from std.Path use ◌≡◌
+
+pub data Capacity : Type 0 where
+  Capacity-husband-con : Capacity
+  Capacity-sage-con : Capacity
+
+abbrev pub Capacity-cases_on {ℓu} : {motive : Capacity → Type ℓu} (t : Capacity) (husband : motive Capacity-husband-con)
+    (sage : motive Capacity-sage-con) → motive t
+Capacity-cases_on {motive} t husband sage = elim t as (λ t1. motive t1) [ Capacity-husband-con ↦ husband | Capacity-sage-con ↦ sage ]
+
+abbrev pub Capacity-ctor_idx : (x : Capacity) → ℕ
+Capacity-ctor_idx x = elim x as (λ _. ℕ) [ Capacity-husband-con ↦ 0 | Capacity-sage-con ↦ 1 ]
+
+pub data Words : Type 0 where
+  Words-nullify-con : Words
+  Words-dissolve-con : Words
+
+abbrev pub Words-cases_on {ℓu} : {motive : Words → Type ℓu} (t : Words) (nullify : motive Words-nullify-con)
+    (dissolve : motive Words-dissolve-con) → motive t
+Words-cases_on {motive} t nullify dissolve = elim t as (λ t1. motive t1) [ Words-nullify-con ↦ nullify | Words-dissolve-con ↦ dissolve ]
+
+abbrev pub Words-ctor_idx : (x : Words) → ℕ
+Words-ctor_idx x = elim x as (λ _. ℕ) [ Words-nullify-con ↦ 0 | Words-dissolve-con ↦ 1 ]
+
+pub Authorized-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 1 (Words-ctor_idx Words-dissolve-con))
+unfolding Nat-bitwise
+Authorized-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 1 1)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 1 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  1 1)) 1 x))
+
+abbrev pub Authorized-sparse_cases_on_1 {ℓu} : {motive : Words → Type ℓu} (t : Words) (nullify : motive Words-nullify-con)
+    (else : El (Nat-HasNotBitᵖ 1 (Words-ctor_idx t)) → motive t) → motive t
+Authorized-sparse_cases_on_1 {motive} t nullify else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 1 (Words-ctor_idx
+  t1)) → motive t1) → motive t1) [ Words-nullify-con ↦ λ _. nullify | Words-dissolve-con ↦ λ else1. else1
+  (Authorized-sparse_cases_on_1-aux1 {ℓu}) ]) else
+
+pub Authorized-sparse_cases_on_2-aux1 {ℓu} : El (Nat-HasNotBitᵖ 2 (Words-ctor_idx Words-nullify-con))
+unfolding Nat-bitwise
+Authorized-sparse_cases_on_2-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 2 0)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 2 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  2 0)) 1 x))
+
+abbrev pub Authorized-sparse_cases_on_2 {ℓu} : {motive : Words → Type ℓu} (t : Words) (dissolve : motive Words-dissolve-con)
+    (else : El (Nat-HasNotBitᵖ 2 (Words-ctor_idx t)) → motive t) → motive t
+Authorized-sparse_cases_on_2 {motive} t dissolve else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 2 (Words-ctor_idx
+  t1)) → motive t1) → motive t1) [ Words-nullify-con ↦ λ else1. else1 (Authorized-sparse_cases_on_2-aux1 {ℓu})
+  | Words-dissolve-con ↦ λ _. dissolve ]) else
+
+abbrev pub Authorizedᵖ : (a : Capacity) (a' : Words) → Ω
+Authorizedᵖ a a' = elim a as (λ _. Ω) [ Capacity-husband-con ↦ Authorized-sparse_cases_on_1 {0} {motive = λ _. Ω}
+  a' Trueᵖ (λ _. Falseᵖ) | Capacity-sage-con ↦ Authorized-sparse_cases_on_2 {0} {motive = λ _. Ω} a' Trueᵖ
+  (λ _. Falseᵖ) ]
+
+pub record Authorized (a : Capacity) (a' : Words) : Type 0 where
+  pub out : El (Authorizedᵖ a a')
+
+abbrev pub matching_unique : (c : Capacity) → (d : Capacity) →
+    let s1 = ◌≡◌ {0} {A = Capacity} c d in
+    (w : Words) → (a : Authorized c w) → (b : Authorized d w) → s1
+matching_unique = λ c. λ d.
+  let s1 = ◌≡◌ {0} {A = Capacity} c d in
+  λ w. λ a. λ b.
+  let s2 = ◌≡◌ {0} {A = Capacity} Capacity-husband-con Capacity-husband-con in
+  let s3 = ◌≡◌ {0} {A = Capacity} Capacity-husband-con Capacity-sage-con in
+  let s4 = ◌≡◌ {0} {A = Capacity} Capacity-sage-con Capacity-husband-con in
+  let s5 = ◌≡◌ {0} {A = Capacity} Capacity-sage-con Capacity-sage-con in
+  Capacity-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Capacity} c t → s1} c (λ h. (coe 1 0 (i. Authorized
+  (h i) w → ◌≡◌ {0} {A = Capacity} (h i) d) (λ a1. Capacity-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Capacity} d t → ◌≡◌ {0} {A = Capacity} Capacity-husband-con d} d (λ h1. (coe 1 0 (i. Authorized
+  (h1 i) w → ◌≡◌ {0} {A = Capacity} Capacity-husband-con (h1 i)) (λ _. Words-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Words} w t → s2} w (λ _. coe 1 0 (_. s2) (λ _. Capacity-husband-con)) (λ h2. (coe 1 0 (i. Authorized
+  Capacity-husband-con (h2 i) → s2) (λ x. void {0} s2 (⊥ᵖ_elim x.out))) a1) (λ _. w))) b) (λ h1. (coe 1 0 (i. Authorized
+  (h1 i) w → ◌≡◌ {0} {A = Capacity} Capacity-husband-con (h1 i)) (λ b1. Words-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Words} w t → s3} w (λ h2. (coe 1 0 (i. Authorized Capacity-sage-con (h2 i) → s3) (λ b2. void {0} s3
+  (⊥ᵖ_elim b2.out))) b1) (λ h2. (coe 1 0 (i. Authorized Capacity-husband-con (h2 i) → s3) (λ x. void {0}
+  s3 (⊥ᵖ_elim x.out))) a1) (λ _. w))) b) (λ _. d))) a) (λ h. (coe 1 0 (i. Authorized (h i) w → ◌≡◌ {0}
+  {A = Capacity} (h i) d) (λ a1. Capacity-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Capacity} d t → ◌≡◌ {0}
+  {A = Capacity} Capacity-sage-con d} d (λ h1. (coe 1 0 (i. Authorized (h1 i) w → ◌≡◌ {0} {A = Capacity}
+  Capacity-sage-con (h1 i)) (λ b1. Words-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Words} w t → s4} w (λ h2. (coe 1 0 (i. Authorized
+  Capacity-sage-con (h2 i) → s4) (λ b2. void {0} s4 (⊥ᵖ_elim b2.out))) a1) (λ h2. (coe 1 0 (i. Authorized
+  Capacity-husband-con (h2 i) → s4) (λ x. void {0} s4 (⊥ᵖ_elim x.out))) b1) (λ _. w))) b) (λ h1. (coe 1 0 (i. Authorized
+  (h1 i) w → ◌≡◌ {0} {A = Capacity} Capacity-sage-con (h1 i)) (λ _. Words-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Words} w t → s5} w (λ h2. (coe 1 0 (i. Authorized Capacity-sage-con (h2 i) → s5) (λ b1. void {0} s5
+  (⊥ᵖ_elim b1.out))) a1) (λ _. coe 1 0 (_. s5) (λ _. Capacity-sage-con)) (λ _. w))) b) (λ _. d))) a) (λ _. c)

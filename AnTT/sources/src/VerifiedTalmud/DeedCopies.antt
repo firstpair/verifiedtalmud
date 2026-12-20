@@ -1,0 +1,329 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rav, rabbah_b_nachmani, rav_yosef_b_chiyya
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Paper : Type 0 where
+  Paper-gift-con : Paper
+  Paper-recourse-con : Paper
+  Paper-no_recourse-con : Paper
+
+abbrev pub Paper-vcode : Paper → V⁰ {0}
+Paper-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Paper-gift-con ↦ ind_tag {0} 0 (ind_nil {0}) | Paper-recourse-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Paper-no_recourse-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Paper-vinj : (x : Paper) → (x1 : Paper) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Paper-vcode x) (Paper-vcode
+    x1)) → Id {0} Paper x x1
+Paper-vinj = λ x. elim x as (λ x1. (x2 : Paper) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Paper-vcode x1) (Paper-vcode
+  x2)) → Id {0} Paper x1 x2) [ Paper-gift-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Paper-vcode Paper-gift-con) (Paper-vcode x2)) → Id {0} Paper Paper-gift-con x2) [ Paper-gift-con ↦ λ _. same_refl {0}
+  Paper Paper-gift-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Paper-recourse-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Paper-vcode Paper-recourse-con) (Paper-vcode x2)) → Id {0} Paper Paper-recourse-con
+  x2) [ Paper-recourse-con ↦ λ _. same_refl {0} Paper Paper-recourse-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] | Paper-no_recourse-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Paper-vcode
+  Paper-no_recourse-con) (Paper-vcode x2)) → Id {0} Paper Paper-no_recourse-con x2) [ Paper-no_recourse-con ↦ λ _. same_refl {0}
+  Paper Paper-no_recourse-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Paper-coded : Coded {0} Paper
+Paper-coded = record { code = Paper-vcode; inj = Paper-vinj }
+
+abbrev pub Paper-of_nat : (x : ℕ) → Paper
+Paper-of_nat x = elim (Nat-ble x 0) as (λ _. Paper) [ false ↦ elim (Nat-ble x 1) as (λ _. Paper) [ false ↦ Paper-no_recourse-con
+  | true ↦ Paper-recourse-con ] | true ↦ Paper-gift-con ]
+
+abbrev pub Paper-cases_on {ℓu} : {motive : Paper → Type ℓu} (t : Paper) (gift : motive Paper-gift-con) (recourse : motive
+    Paper-recourse-con) (noRecourse : motive Paper-no_recourse-con) → motive t
+Paper-cases_on {motive} t gift recourse noRecourse = elim t as (λ t1. motive t1) [ Paper-gift-con ↦ gift | Paper-recourse-con ↦ recourse
+  | Paper-no_recourse-con ↦ noRecourse ]
+
+abbrev pub Paper-ctor_idx : (x : Paper) → ℕ
+Paper-ctor_idx x = elim x as (λ _. ℕ) [ Paper-gift-con ↦ 0 | Paper-recourse-con ↦ 1 | Paper-no_recourse-con ↦ 2 ]
+
+abbrev pub Paper-of_nat_ctor_idx : (x : Paper) → ◌≡◌ {0} {A = Paper} (Paper-of_nat (Paper-ctor_idx x)) x
+Paper-of_nat_ctor_idx = λ x. Paper-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Paper} (Paper-of_nat (Paper-ctor_idx
+  x1)) x1} x (λ _. Paper-gift-con) (λ _. Paper-recourse-con) (λ _. Paper-no_recourse-con)
+
+abbrev pub inst_decidable_eq_paper-proof_2 : (x : Paper) →
+    let s1 : ℕ = Paper-ctor_idx x in
+    (y : Paper) → (h : ◌≡◌ {0} {A = ℕ} s1 (Paper-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Paper} x
+    y → El Falseᵖ
+inst_decidable_eq_paper-proof_2 = λ x.
+  let s1 : ℕ = Paper-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Paper-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Talmud-DeedCopies-Fitsᵖ : (reader source : Person) (d : Paper) → Ω
+Talmud-DeedCopies-Fitsᵖ reader source d = Andᵖ (Eqᵖ {0} Person source Talmud-Catalog-rav) (Orᵖ (Eqᵖ {0}
+  Paper d Paper-gift-con) (Andᵖ (Eqᵖ {0} Person reader rabbah_b_nachmani) (Eqᵖ {0} Paper d Paper-no_recourse-con)))
+
+pub record Talmud-DeedCopies-Fits (reader source : Person) (d : Paper) : Type 0 where
+  pub out : El (Talmud-DeedCopies-Fitsᵖ reader source d)
+
+abbrev pub inst_decidable_eq_paper : DecidableEq {0} Paper
+inst_decidable_eq_paper = λ x y.
+  let s1 : ℕ = Paper-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Paper x y in
+  let s3 : ℕ = Paper-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Paper = Paper-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Paper x (Paper-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Paper (Paper-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Paper (Paper-of_nat s1) s5 (λ i. Paper-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_paper-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Paper Paper-coded x y h1))))
+
+pub Talmud-DeedCopies-common : (d : Paper) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Talmud-DeedCopies-Fits rabbah_b_nachmani
+    Talmud-Catalog-rav d) (Talmud-DeedCopies-Fits rav_yosef_b_chiyya Talmud-Catalog-rav d)) (◌∨₁◌ {0, 0}
+    (◌≡◌ {0} {A = Paper} d Paper-gift-con) (◌≡◌ {0} {A = Paper} d Paper-recourse-con))
+Talmud-DeedCopies-common d =
+  let s1 : Ω = Eqᵖ {0} Paper Paper-gift-con Paper-gift-con in
+  let s2 : Ω = Eqᵖ {0} Paper Paper-gift-con Paper-recourse-con in
+  let s3 = ◌≡◌ {0} {A = Paper} Paper-gift-con Paper-gift-con in
+  let s4 = ◌≡◌ {0} {A = Paper} Paper-gift-con Paper-recourse-con in
+  let s5 : Ω = Talmud-DeedCopies-Fitsᵖ rabbah_b_nachmani Talmud-Catalog-rav Paper-gift-con in
+  let s6 : Ω = Talmud-DeedCopies-Fitsᵖ rav_yosef_b_chiyya Talmud-Catalog-rav Paper-gift-con in
+  let s7 : Ω = Iffᵖ s5 s6 in
+  let s8 : Ω = Orᵖ s1 s2 in
+  let s9 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav in
+  let s10 : Ω = Eqᵖ {0} Person rabbah_b_nachmani rabbah_b_nachmani in
+  let s11 : Ω = Eqᵖ {0} Paper Paper-gift-con Paper-no_recourse-con in
+  let s12 : Ω = Andᵖ s10 s11 in
+  let s13 : Ω = Orᵖ s1 s12 in
+  let s14 : Ω = Andᵖ s9 s13 in
+  let s15 : Ω = Eqᵖ {0} Person rav_yosef_b_chiyya rabbah_b_nachmani in
+  let s16 : Ω = Andᵖ s15 s11 in
+  let s17 : Ω = Orᵖ s1 s16 in
+  let s18 : Ω = Andᵖ s9 s17 in
+  let s19 : Ω = Iffᵖ s14 s18 in
+  let s20 : Ω = Iffᵖ s19 s8 in
+  let s21 : Decidable s9 = inst_decidable_eq_person Talmud-Catalog-rav Talmud-Catalog-rav in
+  let s22 : Decidable s1 = inst_decidable_eq_paper Paper-gift-con Paper-gift-con in
+  let s23 : Decidable s10 = inst_decidable_eq_person rabbah_b_nachmani rabbah_b_nachmani in
+  let s24 : Decidable s11 = inst_decidable_eq_paper Paper-gift-con Paper-no_recourse-con in
+  let s25 : Decidable s15 = inst_decidable_eq_person rav_yosef_b_chiyya rabbah_b_nachmani in
+  let s26 : Decidable s2 = inst_decidable_eq_paper Paper-gift-con Paper-recourse-con in
+  let s27 = Eq-refl {0} {α = Bool} in
+  let s28 : Bool = s21.decide in
+  let s29 : Bool = s22.decide in
+  let s30 : Bool = s23.decide in
+  let s31 : Bool = s24.decide in
+  let s32 : Bool = s25.decide in
+  let s33 : El s20 = of_decide-eq_true s20 (inst_decidable_iff {p = s19} {q = s8} ⦃dp = inst_decidable_iff {p = s14}
+  {q = s18} ⦃dp = inst_decidable_and {p = s9} {q = s13} ⦃dp = s21⦄ ⦃dq = inst_decidable_or {p = s1} {q = s12}
+  ⦃dp = s22⦄ ⦃dq = inst_decidable_and {p = s10} {q = s11} ⦃dp = s23⦄ ⦃dq = s24⦄⦄⦄⦄ ⦃dq = inst_decidable_and
+  {p = s9} {q = s17} ⦃dp = s21⦄ ⦃dq = inst_decidable_or {p = s1} {q = s16} ⦃dp = s22⦄ ⦃dq = inst_decidable_and
+  {p = s15} {q = s11} ⦃dp = s25⦄ ⦃dq = s24⦄⦄⦄⦄⦄ ⦃dq = inst_decidable_or {p = s1} {q = s2} ⦃dp = s22⦄
+  ⦃dq = s26⦄⦄) (s27 (Bool-beq (Bool-beq (Bool-and s28 (Bool-or s29 (Bool-and s30 s31))) (Bool-and s28 (Bool-or
+  s29 (Bool-and s32 s31)))) (Bool-or s29 s26.decide))) in
+  let s34 : Ω = Eqᵖ {0} Paper Paper-recourse-con Paper-gift-con in
+  let s35 : Ω = Eqᵖ {0} Paper Paper-recourse-con Paper-recourse-con in
+  let s36 = ◌≡◌ {0} {A = Paper} Paper-recourse-con Paper-gift-con in
+  let s37 = ◌≡◌ {0} {A = Paper} Paper-recourse-con Paper-recourse-con in
+  let s38 : Ω = Talmud-DeedCopies-Fitsᵖ rabbah_b_nachmani Talmud-Catalog-rav Paper-recourse-con in
+  let s39 : Ω = Talmud-DeedCopies-Fitsᵖ rav_yosef_b_chiyya Talmud-Catalog-rav Paper-recourse-con in
+  let s40 : Ω = Iffᵖ s38 s39 in
+  let s41 : Ω = Orᵖ s34 s35 in
+  let s42 : Ω = Eqᵖ {0} Paper Paper-recourse-con Paper-no_recourse-con in
+  let s43 : Ω = Andᵖ s10 s42 in
+  let s44 : Ω = Orᵖ s34 s43 in
+  let s45 : Ω = Andᵖ s9 s44 in
+  let s46 : Ω = Andᵖ s15 s42 in
+  let s47 : Ω = Orᵖ s34 s46 in
+  let s48 : Ω = Andᵖ s9 s47 in
+  let s49 : Ω = Iffᵖ s45 s48 in
+  let s50 : Ω = Iffᵖ s49 s41 in
+  let s51 : Decidable s34 = inst_decidable_eq_paper Paper-recourse-con Paper-gift-con in
+  let s52 : Decidable s42 = inst_decidable_eq_paper Paper-recourse-con Paper-no_recourse-con in
+  let s53 : Decidable s35 = inst_decidable_eq_paper Paper-recourse-con Paper-recourse-con in
+  let s54 : Bool = s51.decide in
+  let s55 : Bool = s52.decide in
+  let s56 : El s50 = of_decide-eq_true s50 (inst_decidable_iff {p = s49} {q = s41} ⦃dp = inst_decidable_iff {p = s45}
+  {q = s48} ⦃dp = inst_decidable_and {p = s9} {q = s44} ⦃dp = s21⦄ ⦃dq = inst_decidable_or {p = s34} {q = s43}
+  ⦃dp = s51⦄ ⦃dq = inst_decidable_and {p = s10} {q = s42} ⦃dp = s23⦄ ⦃dq = s52⦄⦄⦄⦄ ⦃dq = inst_decidable_and
+  {p = s9} {q = s47} ⦃dp = s21⦄ ⦃dq = inst_decidable_or {p = s34} {q = s46} ⦃dp = s51⦄ ⦃dq = inst_decidable_and
+  {p = s15} {q = s42} ⦃dp = s25⦄ ⦃dq = s52⦄⦄⦄⦄⦄ ⦃dq = inst_decidable_or {p = s34} {q = s35} ⦃dp = s51⦄
+  ⦃dq = s53⦄⦄) (s27 (Bool-beq (Bool-beq (Bool-and s28 (Bool-or s54 (Bool-and s30 s55))) (Bool-and s28 (Bool-or
+  s54 (Bool-and s32 s55)))) (Bool-or s54 s53.decide))) in
+  let s57 : Ω = Eqᵖ {0} Paper Paper-no_recourse-con Paper-gift-con in
+  let s58 : Ω = Eqᵖ {0} Paper Paper-no_recourse-con Paper-recourse-con in
+  let s59 = ◌≡◌ {0} {A = Paper} Paper-no_recourse-con Paper-gift-con in
+  let s60 = ◌≡◌ {0} {A = Paper} Paper-no_recourse-con Paper-recourse-con in
+  let s61 : Ω = Talmud-DeedCopies-Fitsᵖ rabbah_b_nachmani Talmud-Catalog-rav Paper-no_recourse-con in
+  let s62 : Ω = Talmud-DeedCopies-Fitsᵖ rav_yosef_b_chiyya Talmud-Catalog-rav Paper-no_recourse-con in
+  let s63 : Ω = Iffᵖ s61 s62 in
+  let s64 : Ω = Orᵖ s57 s58 in
+  let s65 : Ω = Eqᵖ {0} Paper Paper-no_recourse-con Paper-no_recourse-con in
+  let s66 : Ω = Andᵖ s10 s65 in
+  let s67 : Ω = Orᵖ s57 s66 in
+  let s68 : Ω = Andᵖ s9 s67 in
+  let s69 : Ω = Andᵖ s15 s65 in
+  let s70 : Ω = Orᵖ s57 s69 in
+  let s71 : Ω = Andᵖ s9 s70 in
+  let s72 : Ω = Iffᵖ s68 s71 in
+  let s73 : Ω = Iffᵖ s72 s64 in
+  let s74 : Decidable s57 = inst_decidable_eq_paper Paper-no_recourse-con Paper-gift-con in
+  let s75 : Decidable s65 = inst_decidable_eq_paper Paper-no_recourse-con Paper-no_recourse-con in
+  let s76 : Decidable s58 = inst_decidable_eq_paper Paper-no_recourse-con Paper-recourse-con in
+  let s77 : Bool = s74.decide in
+  let s78 : Bool = s75.decide in
+  let s79 : El s73 = of_decide-eq_true s73 (inst_decidable_iff {p = s72} {q = s64} ⦃dp = inst_decidable_iff {p = s68}
+  {q = s71} ⦃dp = inst_decidable_and {p = s9} {q = s67} ⦃dp = s21⦄ ⦃dq = inst_decidable_or {p = s57} {q = s66}
+  ⦃dp = s74⦄ ⦃dq = inst_decidable_and {p = s10} {q = s65} ⦃dp = s23⦄ ⦃dq = s75⦄⦄⦄⦄ ⦃dq = inst_decidable_and
+  {p = s9} {q = s70} ⦃dp = s21⦄ ⦃dq = inst_decidable_or {p = s57} {q = s69} ⦃dp = s74⦄ ⦃dq = inst_decidable_and
+  {p = s15} {q = s65} ⦃dp = s25⦄ ⦃dq = s75⦄⦄⦄⦄⦄ ⦃dq = inst_decidable_or {p = s57} {q = s58} ⦃dp = s74⦄
+  ⦃dq = s76⦄⦄) (s27 (Bool-beq (Bool-beq (Bool-and s28 (Bool-or s77 (Bool-and s30 s78))) (Bool-and s28 (Bool-or
+  s77 (Bool-and s32 s78)))) (Bool-or s77 s76.decide))) in
+  Paper-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Paper} d t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Talmud-DeedCopies-Fits
+  rabbah_b_nachmani Talmud-Catalog-rav d) (Talmud-DeedCopies-Fits rav_yosef_b_chiyya Talmud-Catalog-rav d)) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Paper} d Paper-gift-con) (◌≡◌ {0} {A = Paper} d Paper-recourse-con))} d (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (Talmud-DeedCopies-Fits rabbah_b_nachmani Talmud-Catalog-rav (h i)) (Talmud-DeedCopies-Fits
+  rav_yosef_b_chiyya Talmud-Catalog-rav (h i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Paper} (h i) Paper-gift-con)
+  (◌≡◌ {0} {A = Paper} (h i) Paper-recourse-con))) (λ x. ∨ᵖ_elim {0, 0} s1 s2 s3 s4 (≡ᵖ_elim {0}
+  Paper Paper-coded Paper-gift-con Paper-gift-con) (≡ᵖ_elim {0} Paper Paper-coded Paper-gift-con Paper-recourse-con)
+  (↔ᵖ_mp s7 s8 s33 (↔ᵖ_intro s5 s6 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))),
+  λ x.
+  let s80 = ↔ᵖ_mpr s7 s8 s33 (∨ᵖ_intro {0, 0} s1 s2 s3 s4 (≡ᵖ_intro {0} Paper Paper-gift-con Paper-gift-con)
+  (≡ᵖ_intro {0} Paper Paper-gift-con Paper-recourse-con) x) in
+  (λ x1. record { out = ↔ᵖ_mp s5 s6 s80 x1.out }, λ x1. record { out = ↔ᵖ_mpr s5 s6 s80 x1.out }))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (Talmud-DeedCopies-Fits rabbah_b_nachmani Talmud-Catalog-rav (h i)) (Talmud-DeedCopies-Fits
+  rav_yosef_b_chiyya Talmud-Catalog-rav (h i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Paper} (h i) Paper-gift-con)
+  (◌≡◌ {0} {A = Paper} (h i) Paper-recourse-con))) (λ x. ∨ᵖ_elim {0, 0} s34 s35 s36 s37 (≡ᵖ_elim {0}
+  Paper Paper-coded Paper-recourse-con Paper-gift-con) (≡ᵖ_elim {0} Paper Paper-coded Paper-recourse-con Paper-recourse-con)
+  (↔ᵖ_mp s40 s41 s56 (↔ᵖ_intro s38 s39 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))),
+  λ x.
+  let s80 = ↔ᵖ_mpr s40 s41 s56 (∨ᵖ_intro {0, 0} s34 s35 s36 s37 (≡ᵖ_intro {0} Paper Paper-recourse-con
+  Paper-gift-con) (≡ᵖ_intro {0} Paper Paper-recourse-con Paper-recourse-con) x) in
+  (λ x1. record { out = ↔ᵖ_mp s38 s39 s80 x1.out }, λ x1. record { out = ↔ᵖ_mpr s38 s39 s80 x1.out })))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Talmud-DeedCopies-Fits rabbah_b_nachmani Talmud-Catalog-rav
+  (h i)) (Talmud-DeedCopies-Fits rav_yosef_b_chiyya Talmud-Catalog-rav (h i))) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Paper} (h i) Paper-gift-con) (◌≡◌ {0} {A = Paper} (h i) Paper-recourse-con))) (λ x. ∨ᵖ_elim {0, 0}
+  s57 s58 s59 s60 (≡ᵖ_elim {0} Paper Paper-coded Paper-no_recourse-con Paper-gift-con) (≡ᵖ_elim {0} Paper
+  Paper-coded Paper-no_recourse-con Paper-recourse-con) (↔ᵖ_mp s63 s64 s79 (↔ᵖ_intro s61 s62 (λ x1. (x.0
+  (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))), λ x.
+  let s80 = ↔ᵖ_mpr s63 s64 s79 (∨ᵖ_intro {0, 0} s57 s58 s59 s60 (≡ᵖ_intro {0} Paper Paper-no_recourse-con
+  Paper-gift-con) (≡ᵖ_intro {0} Paper Paper-no_recourse-con Paper-recourse-con) x) in
+  (λ x1. record { out = ↔ᵖ_mp s61 s62 s80 x1.out }, λ x1. record { out = ↔ᵖ_mpr s61 s62 s80 x1.out })))
+  (λ _. d)
+
+pub enlargement : (d : Paper) → ◌↔◌ {0, 0} ((Talmud-DeedCopies-Fits rabbah_b_nachmani Talmud-Catalog-rav
+    d) × (Talmud-DeedCopies-Fits rav_yosef_b_chiyya Talmud-Catalog-rav d → ⊥)) (◌≡◌ {0} {A = Paper} d
+    Paper-no_recourse-con)
+enlargement d =
+  let s1 : Ω = Talmud-DeedCopies-Fitsᵖ rabbah_b_nachmani Talmud-Catalog-rav Paper-gift-con in
+  let s2 : Ω = Talmud-DeedCopies-Fitsᵖ rav_yosef_b_chiyya Talmud-Catalog-rav Paper-gift-con in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Eqᵖ {0} Paper Paper-gift-con Paper-no_recourse-con in
+  let s6 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav in
+  let s7 : Ω = Eqᵖ {0} Paper Paper-gift-con Paper-gift-con in
+  let s8 : Ω = Eqᵖ {0} Person rabbah_b_nachmani rabbah_b_nachmani in
+  let s9 : Ω = Andᵖ s8 s5 in
+  let s10 : Ω = Orᵖ s7 s9 in
+  let s11 : Ω = Andᵖ s6 s10 in
+  let s12 : Ω = Eqᵖ {0} Person rav_yosef_b_chiyya rabbah_b_nachmani in
+  let s13 : Ω = Andᵖ s12 s5 in
+  let s14 : Ω = Orᵖ s7 s13 in
+  let s15 : Ω = Andᵖ s6 s14 in
+  let s16 : Ω = Notᵖ s15 in
+  let s17 : Ω = Andᵖ s11 s16 in
+  let s18 : Ω = Iffᵖ s17 s5 in
+  let s19 : Decidable s6 = inst_decidable_eq_person Talmud-Catalog-rav Talmud-Catalog-rav in
+  let s20 : Decidable s7 = inst_decidable_eq_paper Paper-gift-con Paper-gift-con in
+  let s21 : Decidable s8 = inst_decidable_eq_person rabbah_b_nachmani rabbah_b_nachmani in
+  let s22 : Decidable s5 = inst_decidable_eq_paper Paper-gift-con Paper-no_recourse-con in
+  let s23 : Decidable s12 = inst_decidable_eq_person rav_yosef_b_chiyya rabbah_b_nachmani in
+  let s24 = Eq-refl {0} {α = Bool} in
+  let s25 : Bool = s19.decide in
+  let s26 : Bool = s20.decide in
+  let s27 : Bool = s21.decide in
+  let s28 : Bool = s22.decide in
+  let s29 : Bool = s23.decide in
+  let s30 : El s18 = of_decide-eq_true s18 (inst_decidable_iff {p = s17} {q = s5} ⦃dp = inst_decidable_and {p = s11}
+  {q = s16} ⦃dp = inst_decidable_and {p = s6} {q = s10} ⦃dp = s19⦄ ⦃dq = inst_decidable_or {p = s7} {q = s9}
+  ⦃dp = s20⦄ ⦃dq = inst_decidable_and {p = s8} {q = s5} ⦃dp = s21⦄ ⦃dq = s22⦄⦄⦄⦄ ⦃dq = inst_decidable_not
+  {p = s15} ⦃dp = inst_decidable_and {p = s6} {q = s14} ⦃dp = s19⦄ ⦃dq = inst_decidable_or {p = s7} {q = s13}
+  ⦃dp = s20⦄ ⦃dq = inst_decidable_and {p = s12} {q = s5} ⦃dp = s23⦄ ⦃dq = s22⦄⦄⦄⦄⦄⦄ ⦃dq = s22⦄)
+  (s24 (Bool-beq (Bool-and (Bool-and s25 (Bool-or s26 (Bool-and s27 s28))) (Bool-not (Bool-and s25 (Bool-or s26
+  (Bool-and s29 s28))))) s28)) in
+  let s31 : Ω = Talmud-DeedCopies-Fitsᵖ rabbah_b_nachmani Talmud-Catalog-rav Paper-recourse-con in
+  let s32 : Ω = Talmud-DeedCopies-Fitsᵖ rav_yosef_b_chiyya Talmud-Catalog-rav Paper-recourse-con in
+  let s33 : Ω = Notᵖ s32 in
+  let s34 : Ω = Andᵖ s31 s33 in
+  let s35 : Ω = Eqᵖ {0} Paper Paper-recourse-con Paper-no_recourse-con in
+  let s36 : Ω = Eqᵖ {0} Paper Paper-recourse-con Paper-gift-con in
+  let s37 : Ω = Andᵖ s8 s35 in
+  let s38 : Ω = Orᵖ s36 s37 in
+  let s39 : Ω = Andᵖ s6 s38 in
+  let s40 : Ω = Andᵖ s12 s35 in
+  let s41 : Ω = Orᵖ s36 s40 in
+  let s42 : Ω = Andᵖ s6 s41 in
+  let s43 : Ω = Notᵖ s42 in
+  let s44 : Ω = Andᵖ s39 s43 in
+  let s45 : Ω = Iffᵖ s44 s35 in
+  let s46 : Decidable s36 = inst_decidable_eq_paper Paper-recourse-con Paper-gift-con in
+  let s47 : Decidable s35 = inst_decidable_eq_paper Paper-recourse-con Paper-no_recourse-con in
+  let s48 : Bool = s46.decide in
+  let s49 : Bool = s47.decide in
+  let s50 : El s45 = of_decide-eq_true s45 (inst_decidable_iff {p = s44} {q = s35} ⦃dp = inst_decidable_and {p = s39}
+  {q = s43} ⦃dp = inst_decidable_and {p = s6} {q = s38} ⦃dp = s19⦄ ⦃dq = inst_decidable_or {p = s36} {q = s37}
+  ⦃dp = s46⦄ ⦃dq = inst_decidable_and {p = s8} {q = s35} ⦃dp = s21⦄ ⦃dq = s47⦄⦄⦄⦄ ⦃dq = inst_decidable_not
+  {p = s42} ⦃dp = inst_decidable_and {p = s6} {q = s41} ⦃dp = s19⦄ ⦃dq = inst_decidable_or {p = s36} {q = s40}
+  ⦃dp = s46⦄ ⦃dq = inst_decidable_and {p = s12} {q = s35} ⦃dp = s23⦄ ⦃dq = s47⦄⦄⦄⦄⦄⦄ ⦃dq = s47⦄)
+  (s24 (Bool-beq (Bool-and (Bool-and s25 (Bool-or s48 (Bool-and s27 s49))) (Bool-not (Bool-and s25 (Bool-or s48
+  (Bool-and s29 s49))))) s49)) in
+  let s51 : Ω = Talmud-DeedCopies-Fitsᵖ rabbah_b_nachmani Talmud-Catalog-rav Paper-no_recourse-con in
+  let s52 : Ω = Talmud-DeedCopies-Fitsᵖ rav_yosef_b_chiyya Talmud-Catalog-rav Paper-no_recourse-con in
+  let s53 : Ω = Notᵖ s52 in
+  let s54 : Ω = Andᵖ s51 s53 in
+  let s55 : Ω = Eqᵖ {0} Paper Paper-no_recourse-con Paper-no_recourse-con in
+  let s56 : Ω = Eqᵖ {0} Paper Paper-no_recourse-con Paper-gift-con in
+  let s57 : Ω = Andᵖ s8 s55 in
+  let s58 : Ω = Orᵖ s56 s57 in
+  let s59 : Ω = Andᵖ s6 s58 in
+  let s60 : Ω = Andᵖ s12 s55 in
+  let s61 : Ω = Orᵖ s56 s60 in
+  let s62 : Ω = Andᵖ s6 s61 in
+  let s63 : Ω = Notᵖ s62 in
+  let s64 : Ω = Andᵖ s59 s63 in
+  let s65 : Ω = Iffᵖ s64 s55 in
+  let s66 : Decidable s56 = inst_decidable_eq_paper Paper-no_recourse-con Paper-gift-con in
+  let s67 : Decidable s55 = inst_decidable_eq_paper Paper-no_recourse-con Paper-no_recourse-con in
+  let s68 : Bool = s66.decide in
+  let s69 : Bool = s67.decide in
+  let s70 : El s65 = of_decide-eq_true s65 (inst_decidable_iff {p = s64} {q = s55} ⦃dp = inst_decidable_and {p = s59}
+  {q = s63} ⦃dp = inst_decidable_and {p = s6} {q = s58} ⦃dp = s19⦄ ⦃dq = inst_decidable_or {p = s56} {q = s57}
+  ⦃dp = s66⦄ ⦃dq = inst_decidable_and {p = s8} {q = s55} ⦃dp = s21⦄ ⦃dq = s67⦄⦄⦄⦄ ⦃dq = inst_decidable_not
+  {p = s62} ⦃dp = inst_decidable_and {p = s6} {q = s61} ⦃dp = s19⦄ ⦃dq = inst_decidable_or {p = s56} {q = s60}
+  ⦃dp = s66⦄ ⦃dq = inst_decidable_and {p = s12} {q = s55} ⦃dp = s23⦄ ⦃dq = s67⦄⦄⦄⦄⦄⦄ ⦃dq = s67⦄)
+  (s24 (Bool-beq (Bool-and (Bool-and s25 (Bool-or s68 (Bool-and s27 s69))) (Bool-not (Bool-and s25 (Bool-or s68
+  (Bool-and s29 s69))))) s69)) in
+  Paper-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Paper} d t → ◌↔◌ {0, 0} ((Talmud-DeedCopies-Fits
+  rabbah_b_nachmani Talmud-Catalog-rav d) × (Talmud-DeedCopies-Fits rav_yosef_b_chiyya Talmud-Catalog-rav d →
+  ⊥)) (◌≡◌ {0} {A = Paper} d Paper-no_recourse-con)} d (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-DeedCopies-Fits
+  rabbah_b_nachmani Talmud-Catalog-rav (h i)) × (Talmud-DeedCopies-Fits rav_yosef_b_chiyya Talmud-Catalog-rav (h
+  i) → ⊥)) (◌≡◌ {0} {A = Paper} (h i) Paper-no_recourse-con)) (λ x. ≡ᵖ_elim {0} Paper Paper-coded
+  Paper-gift-con Paper-no_recourse-con (↔ᵖ_mp s4 s5 s30 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 (λ x1. x.1
+  (record { out = x1 }))))), λ x.
+  let s71 = ↔ᵖ_mpr s4 s5 s30 (≡ᵖ_intro {0} Paper Paper-gift-con Paper-no_recourse-con x) in
+  (record { out = ∧ᵖ_left s1 s3 s71 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s71) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-DeedCopies-Fits rabbah_b_nachmani Talmud-Catalog-rav (h i)) × (Talmud-DeedCopies-Fits rav_yosef_b_chiyya
+  Talmud-Catalog-rav (h i) → ⊥)) (◌≡◌ {0} {A = Paper} (h i) Paper-no_recourse-con)) (λ x. ≡ᵖ_elim {0}
+  Paper Paper-coded Paper-recourse-con Paper-no_recourse-con (↔ᵖ_mp s34 s35 s50 (∧ᵖ_intro s31 s33 x.0.out
+  (¬ᵖ_intro s32 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s71 = ↔ᵖ_mpr s34 s35 s50 (≡ᵖ_intro {0} Paper Paper-recourse-con Paper-no_recourse-con x) in
+  (record { out = ∧ᵖ_left s31 s33 s71 }, λ x1. ¬ᵖ_elim s32 (∧ᵖ_right s31 s33 s71) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-DeedCopies-Fits rabbah_b_nachmani Talmud-Catalog-rav (h i)) × (Talmud-DeedCopies-Fits rav_yosef_b_chiyya
+  Talmud-Catalog-rav (h i) → ⊥)) (◌≡◌ {0} {A = Paper} (h i) Paper-no_recourse-con)) (λ x. ≡ᵖ_elim {0}
+  Paper Paper-coded Paper-no_recourse-con Paper-no_recourse-con (↔ᵖ_mp s54 s55 s70 (∧ᵖ_intro s51 s53 x.0.out
+  (¬ᵖ_intro s52 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s71 = ↔ᵖ_mpr s54 s55 s70 (≡ᵖ_intro {0} Paper Paper-no_recourse-con Paper-no_recourse-con x) in
+  (record { out = ∧ᵖ_left s51 s53 s71 }, λ x1. ¬ᵖ_elim s52 (∧ᵖ_right s51 s53 s71) x1.out))) (λ _. d)

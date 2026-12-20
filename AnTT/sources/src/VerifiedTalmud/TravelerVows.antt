@@ -1,0 +1,287 @@
+from ml.Base.Cases use by_contra, ex_rec, or_rec, void
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∃ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, eq_true, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ
+from ml.Base.Primitives use And-intro
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use BEq-rfl, ReflBEq, inst_lawful_b_eq_bool
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-forall_bool-simp_1, Bool-true_eq_false
+from ml.Init.Data.Ord.Basic use Ordering', inst_ord_bool
+from ml.Init.Data.Order.Ord use Bool-inst_lawful_eq_ord, Bool-inst_trans_ord, LawfulBEqCmp-enc, LawfulBEqOrd-EquivBEq, LawfulEqCmp-dec, inst_lawful_b_eq_cmp_of_lawful_eq_cmp_of_lawful_b_eq
+from ml.Init.Grind.Lemmas use not_eq_of_eq_false, not_eq_of_eq_true
+from ml.Init.Grind.Norm use Lean-Grind-not_and, Lean-Grind-not_not, iff_eq
+from ml.Init.Prelude use BEq, Bool-beq, Bool-cases_on, Decidable, inst_b_eq_of_decidable_eq, inst_decidable_eq_bool, ite
+from ml.Init.SimpLemmas use Bool-not_true, and_false, beq_false, beq_true, iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, not_false_eq_true, not_true_eq_false, true_and
+from ml.VerifiedTalmud.Catalog use rabbi_tarfon, shimon_bar_yochai
+from ml.VerifiedTalmud.Person use Person, Person-coded
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Ground : Type 0 where
+  Ground-obligatory-con : Ground
+  Ground-voluntary-con : Ground
+
+abbrev pub Ground-vcode : Ground → V⁰ {0}
+Ground-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Ground-obligatory-con ↦ ind_tag {0} 0 (ind_nil {0}) | Ground-voluntary-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Ground-vinj : (x : Ground) → (x1 : Ground) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ground-vcode
+    x) (Ground-vcode x1)) → Id {0} Ground x x1
+Ground-vinj = λ x. elim x as (λ x1. (x2 : Ground) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ground-vcode x1)
+  (Ground-vcode x2)) → Id {0} Ground x1 x2) [ Ground-obligatory-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Ground-vcode Ground-obligatory-con) (Ground-vcode x2)) → Id {0} Ground Ground-obligatory-con
+  x2) [ Ground-obligatory-con ↦ λ _. same_refl {0} Ground Ground-obligatory-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] | Ground-voluntary-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ground-vcode
+  Ground-voluntary-con) (Ground-vcode x2)) → Id {0} Ground Ground-voluntary-con x2) [ Ground-voluntary-con ↦ λ _. same_refl {0}
+  Ground Ground-voluntary-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Ground-coded : Coded {0} Ground
+Ground-coded = record { code = Ground-vcode; inj = Ground-vinj }
+
+abbrev pub Fallbackᵖ : (p : Person) (matchesClaim : Bool) (g : Ground) → Ω
+Fallbackᵖ p matchesClaim g = Andᵖ (Eqᵖ {0} Person p shimon_bar_yochai) (Eqᵖ {0} Ground g (ite {0} {α = Ground}
+  (Eqᵖ {0} Bool matchesClaim true) ⦃h = inst_decidable_eq_bool matchesClaim true⦄ Ground-obligatory-con Ground-voluntary-con))
+
+pub record Fallback (p : Person) (matchesClaim : Bool) (g : Ground) : Type 0 where
+  pub out : El (Fallbackᵖ p matchesClaim g)
+
+abbrev pub NoneBoundᵖ : (p : Person) (test : Bool → Ω) → Ω
+NoneBoundᵖ p test = Andᵖ (Eqᵖ {0} Person p rabbi_tarfon) (Allᵖ {0} Bool (λ claim. Notᵖ (test claim)))
+
+pub record NoneBound (p : Person) (test : Bool → Ω) : Type 0 where
+  pub out : El (NoneBoundᵖ p test)
+
+abbrev pub Selectsᵖ : (correct actual claim : Bool) → Ω
+Selectsᵖ correct actual claim = Eqᵖ {0} Bool (Bool-beq actual claim) correct
+
+pub record Selects (correct actual claim : Bool) : Type 0 where
+  pub out : El (Selectsᵖ correct actual claim)
+
+pub exactly_one : (c a : Bool) → ◌↔◌ {0, 0} (Selects c a true) (Selects c a false → ⊥)
+exactly_one c a =
+  let s1 : Ω = Selectsᵖ false false false in
+  let s2 : Ω = Selectsᵖ false false true in
+  let s3 : Ω = Notᵖ s1 in
+  let s4 = eq_self {0} {α = Bool} in
+  let s5 : Bool = Bool-beq false false in
+  let s6 : BEq {0} Bool = inst_b_eq_of_decidable_eq {0} {α = Bool} ⦃i1 = inst_decidable_eq_bool⦄ in
+  let s7 : Bool → Bool → Ordering' = (inst_ord_bool).compare in
+  let s8 : ReflBEq {0} Bool ⦃i1 = s6⦄ = (LawfulBEqOrd-EquivBEq {0} Bool s6 inst_ord_bool (record { out = LawfulBEqCmp-enc {0}
+  {α = Bool} ⦃i1 = s6⦄ s7 (inst_lawful_b_eq_cmp_of_lawful_eq_cmp_of_lawful_b_eq {0} Bool Bool-coded s6 s7 (LawfulEqCmp-dec {0}
+  {α = Bool} s7 (Bool-inst_lawful_eq_ord).out) inst_lawful_b_eq_bool) }) Bool-inst_trans_ord).to_refl_b_eq in
+  let s9 : ◌≡◌ {0} {A = Bool} s5 true = BEq-rfl {0} Bool s6 s8 false in
+  let s10 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s11 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool (Bool-beq false true) false)
+  (s4 false i1)) (λ i1. Eqᵖ {0} Bool (beq_true false i1) false)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s3
+  (not_false_eq_true i1)) (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool s5 false) (Bool-true_eq_false
+  i2)) (λ i2. Eqᵖ {0} Bool (s9 i2) false)) i1))) i))) s10 in
+  let s12 : Ω = Selectsᵖ false true false in
+  let s13 : Ω = Selectsᵖ false true true in
+  let s14 : Ω = Notᵖ s12 in
+  let s15 : Bool = Bool-beq true true in
+  let s16 : ◌≡◌ {0} {A = Bool} s15 true = BEq-rfl {0} Bool s6 s8 true in
+  let s17 : Bool = Bool-beq true false in
+  let s18 : ◌≡◌ {0} {A = Bool} s17 false = coe 0 1 (i. ◌≡◌ {0} {A = Bool} s17 (Bool-not_true i)) (beq_false
+  true) in
+  let s19 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s20 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool s15 false) (Bool-true_eq_false
+  i1)) (λ i1. Eqᵖ {0} Bool (s16 i1) false)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s14 (not_true_eq_false i1))
+  (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool s17 false) (s4 false i2)) (λ i2. Eqᵖ {0}
+  Bool (s18 i2) false)) i1))) i))) s19 in
+  let s21 : Ω = Selectsᵖ true false false in
+  let s22 : Ω = Selectsᵖ true false true in
+  let s23 : Ω = Notᵖ s21 in
+  let s24 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool (Bool-beq false true) true)
+  (Bool-false_eq_true i1)) (λ i1. Eqᵖ {0} Bool (beq_true false i1) true)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s23 (not_true_eq_false i1)) (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool s5 true) (s4
+  true i2)) (λ i2. Eqᵖ {0} Bool (s9 i2) true)) i1))) i))) s19 in
+  let s25 : Ω = Selectsᵖ true true false in
+  let s26 : Ω = Selectsᵖ true true true in
+  let s27 : Ω = Notᵖ s25 in
+  let s28 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool s15 true) (s4 true i1))
+  (λ i1. Eqᵖ {0} Bool (s16 i1) true)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s27 (not_false_eq_true i1)) (λ i1. Notᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool s17 true) (Bool-false_eq_true i2)) (λ i2. Eqᵖ {0} Bool
+  (s18 i2) true)) i1))) i))) s10 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} c t → ◌↔◌ {0, 0} (Selects c a true) (Selects
+  c a false → ⊥)} c (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Selects (h i) a true) (Selects (h i) a false → ⊥))
+  (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} a t → ◌↔◌ {0, 0} (Selects false a true) (Selects
+  false a false → ⊥)} a (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Selects false (h1 i) true) (Selects false (h1
+  i) false → ⊥)) (λ x x1. ¬ᵖ_elim s1 (↔ᵖ_mp s2 s3 s11 x.out) x1.out, λ x. record { out = ↔ᵖ_mpr
+  s2 s3 s11 (¬ᵖ_intro s1 (λ x1. x (record { out = x1 }))) })) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Selects
+  false (h1 i) true) (Selects false (h1 i) false → ⊥)) (λ x x1. ¬ᵖ_elim s12 (↔ᵖ_mp s13 s14 s20 x.out)
+  x1.out, λ x. record { out = ↔ᵖ_mpr s13 s14 s20 (¬ᵖ_intro s12 (λ x1. x (record { out = x1 }))) })) (λ _. a)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Selects (h i) a true) (Selects (h i) a false → ⊥)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} a t → ◌↔◌ {0, 0} (Selects true a true) (Selects true a false →
+  ⊥)} a (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Selects true (h1 i) true) (Selects true (h1 i) false → ⊥)) (λ x x1. ¬ᵖ_elim
+  s21 (↔ᵖ_mp s22 s23 s24 x.out) x1.out, λ x. record { out = ↔ᵖ_mpr s22 s23 s24 (¬ᵖ_intro s21 (λ x1. x
+  (record { out = x1 }))) })) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Selects true (h1 i) true) (Selects true (h1
+  i) false → ⊥)) (λ x x1. ¬ᵖ_elim s25 (↔ᵖ_mp s26 s27 s28 x.out) x1.out, λ x. record { out = ↔ᵖ_mpr
+  s26 s27 s28 (¬ᵖ_intro s25 (λ x1. x (record { out = x1 }))) })) (λ _. a))) (λ _. c)
+
+abbrev pub neither_extreme-proof_1_1 : (c : Bool) → (a : Bool) →
+    let s1 : Ω = Selectsᵖ c a true in
+    let s2 : Ω = Selectsᵖ c a false in
+    let s3 : Ω = Notᵖ s2 in
+    let s4 = (((◌≡◌ {0} {A = Person} rabbi_tarfon rabbi_tarfon) × ((claim : Bool) → Selects c a claim →
+    ⊥)) → ⊥) × (((claim : Bool) → Selects c a claim) → ⊥) in
+    (h : El (Iffᵖ s1 s3)) → s4
+neither_extreme-proof_1_1 = λ c. λ a.
+  let s1 : Ω = Selectsᵖ c a true in
+  let s2 : Ω = Selectsᵖ c a false in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 = (((◌≡◌ {0} {A = Person} rabbi_tarfon rabbi_tarfon) × ((claim : Bool) → Selects c a claim →
+  ⊥)) → ⊥) × (((claim : Bool) → Selects c a claim) → ⊥) in
+  λ h.
+  let s5 : Ω = Eqᵖ {0} Person rabbi_tarfon rabbi_tarfon in
+  let s6 : Ω = Allᵖ {0} Bool (λ claim. Notᵖ (Selectsᵖ c a claim)) in
+  let s7 = Selectsᵖ c a in
+  let s8 : Ω = Allᵖ {0} Bool s7 in
+  let s9 : Ω = Andᵖ s5 s6 in
+  let s10 : Ω = Notᵖ s9 in
+  let s11 : Ω = Notᵖ s10 in
+  let s12 : Ω = Notᵖ s8 in
+  let s13 : Ω = Notᵖ s12 in
+  let s14 : El (Eqᵖ {0} Ω s1 s3) = coe 0 1 (i. El (iff_eq s1 s3 i)) h in
+  by_contra {0} s4 (λ x _ _. x) (λ x. or_rec {0, 0, 0} (El s6) (El s8) ⊥ (λ x1 _ _. x1) (coe 0 1 (i. ◌∨₁◌ {0, 0}
+  (El ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} (Lean-Grind-not_not s9 i1) s6) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s9 (true_and s6 i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_tarfon i1) s6))) i)) (El (Lean-Grind-not_not
+  s8 i))) (∨ᵖ_elim {0, 0} s11 s13 (El s11) (El s13) (λ x1. x1) (λ x1. x1) (coe 0 1 (i. El (Lean-Grind-not_and
+  s10 s12 i)) (¬ᵖ_intro (Andᵖ s10 s12) (λ x1. x (λ x2. ¬ᵖ_elim s9 (∧ᵖ_left s10 s12 x1) (∧ᵖ_intro
+  s5 s6 (≡ᵖ_intro {0} Person rabbi_tarfon rabbi_tarfon x2.0) (∀ᵖ_intro {0} Bool (λ claim. Notᵖ (Selectsᵖ
+  c a claim)) (λ claim. ¬ᵖ_intro (Selectsᵖ c a claim) (λ x3. x2.1 claim (record { out = x3 }))))), λ x2. ¬ᵖ_elim
+  s8 (∧ᵖ_right s10 s12 x1) (∀ᵖ_intro {0} Bool s7 (λ claim. (x2 claim).out)))))))) (λ h_2. ⊥ᵖ_elim
+  (∀ᵖ_elim {0} (El s1) (λ _. Falseᵖ) (∀ᵖ_elim {0} Bool (λ claim. Notᵖ (Selectsᵖ c a claim)) h_2
+  true) (coe 1 0 (i. El (≡ᵖ_elim {0} Ω Ω-coded s1 s3 s14 i)) (coe 1 0 (i. El (not_eq_of_eq_false s2 (eq_false
+  {p = s2} (¬ᵖ_elim s2 (∀ᵖ_elim {0} Bool (λ claim. Notᵖ (Selectsᵖ c a claim)) h_2 false))) i)) ⊤ᵖ_intro))))
+  (λ h_2. ⊥ᵖ_elim (coe 0 1 (i. El (not_eq_of_eq_true s2 (eq_true {p = s2} (∀ᵖ_elim {0} Bool s7 h_2 false))
+  i)) (coe 0 1 (i. El (≡ᵖ_elim {0} Ω Ω-coded s1 s3 s14 i)) (∀ᵖ_elim {0} Bool s7 h_2 true)))))
+
+pub neither_extreme : (c a : Bool) → (NoneBound rabbi_tarfon (Selectsᵖ c a) → ⊥) × (((claim : Bool) →
+    Selects c a claim) → ⊥)
+neither_extreme c a =
+  let s1 : Ω = Selectsᵖ c a false in
+  let s2 : (((◌≡◌ {0} {A = Person} rabbi_tarfon rabbi_tarfon) × ((claim : Bool) → Selects c a claim →
+  ⊥)) → ⊥) × (((claim : Bool) → Selects c a claim) → ⊥) = neither_extreme-proof_1_1 c a (↔ᵖ_intro
+  (Selectsᵖ c a true) (Notᵖ s1) (λ x. ¬ᵖ_intro s1 (λ x1. (exactly_one c a).0 (record { out = x }) (record {
+  out = x1 }))) (λ x. ((exactly_one c a).1 (λ x1. ¬ᵖ_elim s1 x x1.out)).out)) in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_tarfon rabbi_tarfon in
+  let s4 : Ω = Allᵖ {0} Bool (λ claim. Notᵖ (Selectsᵖ c a claim)) in
+  (λ x. s2.0 (≡ᵖ_elim {0} Person Person-coded rabbi_tarfon rabbi_tarfon (∧ᵖ_left s3 s4 x.out), λ claim x1. ¬ᵖ_elim
+  (Selectsᵖ c a claim) (∀ᵖ_elim {0} Bool (λ claim1. Notᵖ (Selectsᵖ c a claim1)) (∧ᵖ_right s3 s4 x.out)
+  claim) x1.out), s2.1)
+
+pub fixed_commitment : (a : Bool) → ((claim : Bool) → ∥◌∥₁ {0} ((g : Ground) × Fallback shimon_bar_yochai
+    (Bool-beq a claim) g)) × (NoneBound rabbi_tarfon (λ claim. Existsᵖ {0} Ground (λ g. Fallbackᵖ shimon_bar_yochai
+    (Bool-beq a claim) g)) → ⊥)
+fixed_commitment a =
+  let s1 : Ground → Ω = Fallbackᵖ shimon_bar_yochai (Bool-beq a true) in
+  let h : (claim : Bool) → ∥◌∥₁ {0} ((g : Ground) × Fallback shimon_bar_yochai (Bool-beq a claim) g) = λ claim.
+  let s2 : Ground = ite {0} {α = Ground} (Eqᵖ {0} Bool (Bool-beq a claim) true) ⦃h = inst_decidable_eq_bool
+  (Bool-beq a claim) true⦄ Ground-obligatory-con Ground-voluntary-con in
+  ∣◌∣₁ (s2, record { out = ∧ᵖ_intro (Eqᵖ {0} Person shimon_bar_yochai shimon_bar_yochai) (Eqᵖ {0}
+  Ground s2 s2) (≡ᵖ_intro {0} Person shimon_bar_yochai shimon_bar_yochai (λ _. shimon_bar_yochai)) (≡ᵖ_intro {0}
+  Ground s2 s2 (λ _. s2)) }) in (h, λ k. ⊥ᵖ_elim (∀ᵖ_elim {0} (El (Existsᵖ {0} Ground s1)) (λ _. Falseᵖ)
+  (∀ᵖ_elim {0} Bool (λ claim. Notᵖ (Existsᵖ {0} Ground (Fallbackᵖ shimon_bar_yochai (Bool-beq a claim))))
+  (∧ᵖ_right (Eqᵖ {0} Person rabbi_tarfon rabbi_tarfon) (Allᵖ {0} Bool (λ claim. Notᵖ (Existsᵖ {0} Ground
+  (Fallbackᵖ shimon_bar_yochai (Bool-beq a claim))))) k.out) true) (∃ᵖ_intro {0, 0} Ground s1 (λ g. Fallback
+  shimon_bar_yochai (Bool-beq a true) g) (λ _ x. x.out) (h true))))
+
+pub switched : (a claim : Bool) → ◌↔◌ {0, 0} (Selects true a claim) (Selects false a claim → ⊥)
+switched a claim =
+  let s1 : Ω = Selectsᵖ false false false in
+  let s2 : Ω = Selectsᵖ true false false in
+  let s3 : Ω = Notᵖ s1 in
+  let s4 : Bool = Bool-beq false false in
+  let s5 = eq_self {0} {α = Bool} in
+  let s6 : BEq {0} Bool = inst_b_eq_of_decidable_eq {0} {α = Bool} ⦃i1 = inst_decidable_eq_bool⦄ in
+  let s7 : Bool → Bool → Ordering' = (inst_ord_bool).compare in
+  let s8 : ReflBEq {0} Bool ⦃i1 = s6⦄ = (LawfulBEqOrd-EquivBEq {0} Bool s6 inst_ord_bool (record { out = LawfulBEqCmp-enc {0}
+  {α = Bool} ⦃i1 = s6⦄ s7 (inst_lawful_b_eq_cmp_of_lawful_eq_cmp_of_lawful_b_eq {0} Bool Bool-coded s6 s7 (LawfulEqCmp-dec {0}
+  {α = Bool} s7 (Bool-inst_lawful_eq_ord).out) inst_lawful_b_eq_bool) }) Bool-inst_trans_ord).to_refl_b_eq in
+  let s9 : ◌≡◌ {0} {A = Bool} s4 true = BEq-rfl {0} Bool s6 s8 false in
+  let s10 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s11 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool s4 true) (s5 true i1))
+  (λ i1. Eqᵖ {0} Bool (s9 i1) true)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s3 (not_false_eq_true i1)) (λ i1. Notᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool s4 false) (Bool-true_eq_false i2)) (λ i2. Eqᵖ {0} Bool
+  (s9 i2) false)) i1))) i))) s10 in
+  let s12 : Ω = Selectsᵖ false false true in
+  let s13 : Ω = Selectsᵖ true false true in
+  let s14 : Ω = Notᵖ s12 in
+  let s15 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s16 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool (Bool-beq false true) true)
+  (Bool-false_eq_true i1)) (λ i1. Eqᵖ {0} Bool (beq_true false i1) true)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s14 (not_true_eq_false i1)) (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool (Bool-beq false
+  true) false) (s5 false i2)) (λ i2. Eqᵖ {0} Bool (beq_true false i2) false)) i1))) i))) s15 in
+  let s17 : Ω = Selectsᵖ false true false in
+  let s18 : Ω = Selectsᵖ true true false in
+  let s19 : Ω = Notᵖ s17 in
+  let s20 : Bool = Bool-beq true false in
+  let s21 : ◌≡◌ {0} {A = Bool} s20 false = coe 0 1 (i. ◌≡◌ {0} {A = Bool} s20 (Bool-not_true i)) (beq_false
+  true) in
+  let s22 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool s20 true) (Bool-false_eq_true
+  i1)) (λ i1. Eqᵖ {0} Bool (s21 i1) true)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s19 (not_true_eq_false i1))
+  (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool s20 false) (s5 false i2)) (λ i2. Eqᵖ {0}
+  Bool (s21 i2) false)) i1))) i))) s15 in
+  let s23 : Ω = Selectsᵖ false true true in
+  let s24 : Ω = Selectsᵖ true true true in
+  let s25 : Ω = Notᵖ s23 in
+  let s26 : Bool = Bool-beq true true in
+  let s27 : ◌≡◌ {0} {A = Bool} s26 true = BEq-rfl {0} Bool s6 s8 true in
+  let s28 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool s26 true) (s5 true i1))
+  (λ i1. Eqᵖ {0} Bool (s27 i1) true)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s25 (not_false_eq_true i1)) (λ i1. Notᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool s26 false) (Bool-true_eq_false i2)) (λ i2. Eqᵖ {0} Bool
+  (s27 i2) false)) i1))) i))) s10 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} a t → ◌↔◌ {0, 0} (Selects true a claim) (Selects
+  false a claim → ⊥)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Selects true (h i) claim) (Selects false (h i)
+  claim → ⊥)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} claim t → ◌↔◌ {0, 0} (Selects
+  true false claim) (Selects false false claim → ⊥)} claim (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Selects true
+  false (h1 i)) (Selects false false (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s1 (↔ᵖ_mp s2 s3 s11 x.out) x1.out,
+  λ x. record { out = ↔ᵖ_mpr s2 s3 s11 (¬ᵖ_intro s1 (λ x1. x (record { out = x1 }))) })) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Selects true false (h1 i)) (Selects false false (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s12 (↔ᵖ_mp s13 s14
+  s16 x.out) x1.out, λ x. record { out = ↔ᵖ_mpr s13 s14 s16 (¬ᵖ_intro s12 (λ x1. x (record { out = x1 }))) }))
+  (λ _. claim))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Selects true (h i) claim) (Selects false (h i) claim →
+  ⊥)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} claim t → ◌↔◌ {0, 0} (Selects true true
+  claim) (Selects false true claim → ⊥)} claim (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Selects true true (h1 i))
+  (Selects false true (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s17 (↔ᵖ_mp s18 s19 s22 x.out) x1.out, λ x. record {
+  out = ↔ᵖ_mpr s18 s19 s22 (¬ᵖ_intro s17 (λ x1. x (record { out = x1 }))) })) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Selects true true (h1 i)) (Selects false true (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s23 (↔ᵖ_mp s24 s25 s28
+  x.out) x1.out, λ x. record { out = ↔ᵖ_mpr s24 s25 s28 (¬ᵖ_intro s23 (λ x1. x (record { out = x1 }))) }))
+  (λ _. claim))) (λ _. a)
+
+abbrev pub Ground-ctor_idx : (x : Ground) → ℕ
+Ground-ctor_idx x = elim x as (λ _. ℕ) [ Ground-obligatory-con ↦ 0 | Ground-voluntary-con ↦ 1 ]
+
+pub no_fixed_ground : ∥◌∥₁ {0} ((g : Ground) × ((b : Bool) → Fallback shimon_bar_yochai b g)) → ⊥
+no_fixed_ground =
+  let s1 = eq_self {0} {α = Person} in
+  let s2 : Ω = Eqᵖ {0} Person shimon_bar_yochai shimon_bar_yochai in
+  let s3 : Ω = Eqᵖ {0} Bool true true in
+  let s4 : Decidable s3 = inst_decidable_eq_bool true true in
+  let s5 : Ground = ite {0} {α = Ground} s3 ⦃h = s4⦄ Ground-obligatory-con Ground-voluntary-con in
+  let s6 : Ω = Eqᵖ {0} Bool false true in
+  let s7 : Decidable s6 = inst_decidable_eq_bool false true in
+  let s8 = ite-eq_left_of_eq_true {0} Ground Ground-coded s3 s4 in
+  let s9 = eq_self {0} {α = Bool} true in
+  λ a. ex_rec {0, 0, 0} Ground (λ g. (b : Bool) → Fallback shimon_bar_yochai b g) ⊥ (λ x _ _. x) a (λ g h.
+  let s10 : Ω = Eqᵖ {0} Ground g s5 in
+  let s11 : Ω = Eqᵖ {0} Ground g (ite {0} {α = Ground} s6 ⦃h = s7⦄ Ground-obligatory-con Ground-voluntary-con) in
+  let s12 : Bool → Ω = λ a1. Eqᵖ {0} Ground g (ite {0} {α = Ground} (Eqᵖ {0} Bool a1 true) ⦃h = inst_decidable_eq_bool
+  a1 true⦄ Ground-obligatory-con Ground-voluntary-con) in
+  let s13 : El (Andᵖ s11 s10) = coe 0 1 (i. El (Bool-forall_bool-simp_1 s12 i)) (∀ᵖ_intro {0} Bool s12 (λ b.
+  let s14 : Ω = Eqᵖ {0} Ground g (ite {0} {α = Ground} (Eqᵖ {0} Bool b true) ⦃h = inst_decidable_eq_bool
+  b true⦄ Ground-obligatory-con Ground-voluntary-con) in
+  coe 0 1 (i. El (true_and s14 i)) (∧ᵖ_intro Trueᵖ s14 (coe 0 1 (i. El (s1 shimon_bar_yochai i)) (∧ᵖ_left
+  s2 s14 (h b).out)) (∧ᵖ_right s2 s14 (h b).out)))) in
+  ⊥ᵖ_elim (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (s1 shimon_bar_yochai
+  i)) (∧ᵖ_left s2 s10 (h true).out)) (void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Ground}
+  Ground-ctor_idx {a = Ground-voluntary-con} {b = Ground-obligatory-con} (coe 0 1 (i. ◌≡◌ {0} {A = Ground}
+  (≡ᵖ_elim {0} Ground Ground-coded g Ground-voluntary-con (And-intro {a = Eqᵖ {0} Ground g Ground-voluntary-con}
+  {b = Eqᵖ {0} Ground g Ground-obligatory-con} (coe 0 1 (i1. El (Eqᵖ {0} Ground g (ite-eq_right_of_eq_false {0}
+  Ground Ground-coded s6 s7 Ground-obligatory-con Ground-voluntary-con Bool-false_eq_true i1))) (∧ᵖ_left s11
+  s10 s13)) (coe 0 1 (i1. El (Eqᵖ {0} Ground g (s8 Ground-obligatory-con Ground-voluntary-con s9 i1))) (∧ᵖ_right
+  s11 s10 s13))).0 i) (s8 Ground-obligatory-con Ground-voluntary-con s9 i)) (≡ᵖ_elim {0} Ground Ground-coded
+  g s5 (∧ᵖ_right s2 s10 (h true).out)))))))))

@@ -1,0 +1,226 @@
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_iff, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_iff
+from ml.VerifiedTalmud.Catalog use pappos_b_yehudah, rabbi_meir
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Response : Type 0 where
+  Response-ordinary-con : Response
+  Response-pour-con : Response
+  Response-leave-con : Response
+  Response-taste-con : Response
+
+abbrev pub Response-vcode : Response → V⁰ {0}
+Response-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Response-ordinary-con ↦ ind_tag {0} 0 (ind_nil {0}) | Response-pour-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Response-leave-con ↦ ind_tag {0} 2 (ind_nil {0}) | Response-taste-con ↦ ind_tag {0} 3 (ind_nil {0}) ]
+
+abbrev pub Response-vinj : (x : Response) → (x1 : Response) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Response-vcode
+    x) (Response-vcode x1)) → Id {0} Response x x1
+Response-vinj = λ x. elim x as (λ x1. (x2 : Response) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Response-vcode
+  x1) (Response-vcode x2)) → Id {0} Response x1 x2) [ Response-ordinary-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Response-vcode Response-ordinary-con) (Response-vcode x2)) → Id {0} Response
+  Response-ordinary-con x2) [ Response-ordinary-con ↦ λ _. same_refl {0} Response Response-ordinary-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Response-pour-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Response-vcode
+  Response-pour-con) (Response-vcode x2)) → Id {0} Response Response-pour-con x2) [ Response-pour-con ↦ λ _. same_refl {0}
+  Response Response-pour-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Response-leave-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Response-vcode Response-leave-con) (Response-vcode x2)) → Id {0}
+  Response Response-leave-con x2) [ Response-leave-con ↦ λ _. same_refl {0} Response Response-leave-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Response-taste-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Response-vcode
+  Response-taste-con) (Response-vcode x2)) → Id {0} Response Response-taste-con x2) [ Response-taste-con ↦ λ _. same_refl {0}
+  Response Response-taste-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Response-coded : Coded {0} Response
+Response-coded = record { code = Response-vcode; inj = Response-vinj }
+
+abbrev pub Response-cases_on {ℓu} : {motive : Response → Type ℓu} (t : Response) (ordinary : motive Response-ordinary-con)
+    (pour : motive Response-pour-con) (leave : motive Response-leave-con) (taste : motive Response-taste-con) →
+    motive t
+Response-cases_on {motive} t ordinary pour leave taste = elim t as (λ t1. motive t1) [ Response-ordinary-con ↦ ordinary
+  | Response-pour-con ↦ pour | Response-leave-con ↦ leave | Response-taste-con ↦ taste ]
+
+abbrev pub Response-ctor_idx : (x : Response) → ℕ
+Response-ctor_idx x = elim x as (λ _. ℕ) [ Response-ordinary-con ↦ 0 | Response-pour-con ↦ 1 | Response-leave-con ↦ 2
+  | Response-taste-con ↦ 3 ]
+
+abbrev pub Identifiesᵖ : (author subject : Person) (r : Response) → Ω
+Identifiesᵖ author subject r = Andᵖ (Eqᵖ {0} Person author rabbi_meir) (Andᵖ (Eqᵖ {0} Person subject pappos_b_yehudah)
+  (Eqᵖ {0} Response r Response-leave-con))
+
+pub record Identifies (author subject : Person) (r : Response) : Type 0 where
+  pub out : El (Identifiesᵖ author subject r)
+
+abbrev pub Drinksᵖ : (r : Response) → Ω
+Drinksᵖ r = Orᵖ (Eqᵖ {0} Response r Response-ordinary-con) (Eqᵖ {0} Response r Response-taste-con)
+
+pub record Drinks (r : Response) : Type 0 where
+  pub out : El (Drinksᵖ r)
+
+pub distinguish : (r : Response) → ◌↔◌ {0, 0} (Identifies rabbi_meir pappos_b_yehudah r) ((Drinks r →
+    ⊥) × (◌≡◌ {0} {A = Response} r Response-pour-con → ⊥))
+distinguish r =
+  let s1 : Ω = Drinksᵖ Response-ordinary-con in
+  let s2 : Ω = Notᵖ s1 in
+  let s3 = ◌≢ᵖ◌ {0} {A = Response} in
+  let s4 : Ω = s3 Response-ordinary-con Response-pour-con in
+  let s5 : Ω = Identifiesᵖ rabbi_meir pappos_b_yehudah Response-ordinary-con in
+  let s6 : Ω = Andᵖ s2 s4 in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_meir in
+  let s8 : Ω = Eqᵖ {0} Person pappos_b_yehudah pappos_b_yehudah in
+  let s9 : Ω = Eqᵖ {0} Response Response-ordinary-con Response-leave-con in
+  let s10 : Ω = Andᵖ s8 s9 in
+  let s11 = λ (p : Ω). eq_false {p = p} in
+  let s12 = λ (f : Response → ℕ) (t : Response) (b : Response). no_confusion_of_nat {0} {α = Response} f {a = t}
+  {b = b} in
+  let s13 : Ω = Eqᵖ {0} Response Response-ordinary-con Response-taste-con in
+  let s14 = eq_self {0} {α = Response} in
+  let s15 : Ω = Eqᵖ {0} Response Response-ordinary-con Response-pour-con in
+  let s16 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s17 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s10) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_meir i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} pappos_b_yehudah i2) (s11 s9 (λ h. ⊥ᵖ_elim (s12 Response-ctor_idx
+  Response-ordinary-con Response-leave-con (≡ᵖ_elim {0} Response Response-coded Response-ordinary-con Response-leave-con
+  h))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (and_true Falseᵖ i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s2 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ (Eqᵖ {0} Response
+  Response-ordinary-con Response-ordinary-con) s13) (or_false Trueᵖ i3)) (λ i3. Orᵖ (s14 Response-ordinary-con
+  i3) (s11 s13 (λ h. ⊥ᵖ_elim (s12 Response-ctor_idx Response-ordinary-con Response-taste-con (≡ᵖ_elim {0}
+  Response Response-coded Response-ordinary-con Response-taste-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s15) (not_false_eq_true i2)) (λ i2. Notᵖ (s11 s15 (λ h. ⊥ᵖ_elim (s12 Response-ctor_idx
+  Response-ordinary-con Response-pour-con (≡ᵖ_elim {0} Response Response-coded Response-ordinary-con Response-pour-con
+  h))) i2))) i1))) i))) s16 in
+  let s18 : Ω = Drinksᵖ Response-pour-con in
+  let s19 : Ω = Notᵖ s18 in
+  let s20 : Ω = s3 Response-pour-con Response-pour-con in
+  let s21 : Ω = Identifiesᵖ rabbi_meir pappos_b_yehudah Response-pour-con in
+  let s22 : Ω = Andᵖ s19 s20 in
+  let s23 : Ω = Eqᵖ {0} Response Response-pour-con Response-leave-con in
+  let s24 : Ω = Andᵖ s8 s23 in
+  let s25 : Ω = Eqᵖ {0} Response Response-pour-con Response-ordinary-con in
+  let s26 : Ω = Eqᵖ {0} Response Response-pour-con Response-taste-con in
+  let s27 : Ω = Eqᵖ {0} Response Response-pour-con Response-pour-con in
+  let s28 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s24) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_meir i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s24 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} pappos_b_yehudah i2) (s11 s23 (λ h. ⊥ᵖ_elim (s12 Response-ctor_idx
+  Response-pour-con Response-leave-con (≡ᵖ_elim {0} Response Response-coded Response-pour-con Response-leave-con
+  h))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s22 (and_false Trueᵖ i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s19 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s25 s26) (or_self
+  Falseᵖ i3)) (λ i3. Orᵖ (s11 s25 (λ h. ⊥ᵖ_elim (s12 Response-ctor_idx Response-pour-con Response-ordinary-con
+  (≡ᵖ_elim {0} Response Response-coded Response-pour-con Response-ordinary-con h))) i3) (s11 s26 (λ h. ⊥ᵖ_elim
+  (s12 Response-ctor_idx Response-pour-con Response-taste-con (≡ᵖ_elim {0} Response Response-coded Response-pour-con
+  Response-taste-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s27) (not_true_eq_false
+  i2)) (λ i2. Notᵖ (s14 Response-pour-con i2))) i1))) i))) s16 in
+  let s29 : Ω = Drinksᵖ Response-leave-con in
+  let s30 : Ω = Notᵖ s29 in
+  let s31 : Ω = s3 Response-leave-con Response-pour-con in
+  let s32 : Ω = Identifiesᵖ rabbi_meir pappos_b_yehudah Response-leave-con in
+  let s33 : Ω = Andᵖ s30 s31 in
+  let s34 : Ω = Andᵖ s8 (Eqᵖ {0} Response Response-leave-con Response-leave-con) in
+  let s35 : Ω = Eqᵖ {0} Response Response-leave-con Response-ordinary-con in
+  let s36 : Ω = Eqᵖ {0} Response Response-leave-con Response-taste-con in
+  let s37 : Ω = Eqᵖ {0} Response Response-leave-con Response-pour-con in
+  let s38 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s34) (and_self Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_meir i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s34 (and_self Trueᵖ
+  i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} pappos_b_yehudah i2) (s14 Response-leave-con i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s33 (and_self Trueᵖ i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s30 (not_false_eq_true
+  i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s35 s36) (or_self Falseᵖ i3)) (λ i3. Orᵖ
+  (s11 s35 (λ h. ⊥ᵖ_elim (s12 Response-ctor_idx Response-leave-con Response-ordinary-con (≡ᵖ_elim {0} Response
+  Response-coded Response-leave-con Response-ordinary-con h))) i3) (s11 s36 (λ h. ⊥ᵖ_elim (s12 Response-ctor_idx
+  Response-leave-con Response-taste-con (≡ᵖ_elim {0} Response Response-coded Response-leave-con Response-taste-con
+  h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s37) (not_false_eq_true i2)) (λ i2. Notᵖ
+  (s11 s37 (λ h. ⊥ᵖ_elim (s12 Response-ctor_idx Response-leave-con Response-pour-con (≡ᵖ_elim {0} Response
+  Response-coded Response-leave-con Response-pour-con h))) i2))) i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i))
+  ⊤ᵖ_intro) in
+  let s39 : Ω = Drinksᵖ Response-taste-con in
+  let s40 : Ω = Notᵖ s39 in
+  let s41 : Ω = s3 Response-taste-con Response-pour-con in
+  let s42 : Ω = Identifiesᵖ rabbi_meir pappos_b_yehudah Response-taste-con in
+  let s43 : Ω = Andᵖ s40 s41 in
+  let s44 : Ω = Eqᵖ {0} Response Response-taste-con Response-leave-con in
+  let s45 : Ω = Andᵖ s8 s44 in
+  let s46 : Ω = Eqᵖ {0} Response Response-taste-con Response-ordinary-con in
+  let s47 : Ω = Eqᵖ {0} Response Response-taste-con Response-pour-con in
+  let s48 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s45) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_meir i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s45 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} pappos_b_yehudah i2) (s11 s44 (λ h. ⊥ᵖ_elim (s12 Response-ctor_idx
+  Response-taste-con Response-leave-con (≡ᵖ_elim {0} Response Response-coded Response-taste-con Response-leave-con
+  h))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s43 (and_true Falseᵖ i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s40 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s46 (Eqᵖ {0}
+  Response Response-taste-con Response-taste-con)) (or_true Falseᵖ i3)) (λ i3. Orᵖ (s11 s46 (λ h. ⊥ᵖ_elim
+  (s12 Response-ctor_idx Response-taste-con Response-ordinary-con (≡ᵖ_elim {0} Response Response-coded Response-taste-con
+  Response-ordinary-con h))) i3) (s14 Response-taste-con i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ
+  s47) (not_false_eq_true i2)) (λ i2. Notᵖ (s11 s47 (λ h. ⊥ᵖ_elim (s12 Response-ctor_idx Response-taste-con
+  Response-pour-con (≡ᵖ_elim {0} Response Response-coded Response-taste-con Response-pour-con h))) i2))) i1)))
+  i))) s16 in
+  Response-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Response} r t → ◌↔◌ {0, 0} (Identifies rabbi_meir
+  pappos_b_yehudah r) ((Drinks r → ⊥) × (◌≡◌ {0} {A = Response} r Response-pour-con → ⊥))} r (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Identifies rabbi_meir pappos_b_yehudah (h i)) ((Drinks (h i) → ⊥) × (◌≡◌ {0} {A = Response} (h i)
+  Response-pour-con → ⊥))) (λ x.
+  let s49 = ↔ᵖ_mp s5 s6 s17 x.out in
+  (λ x1. ¬ᵖ_elim s1 (∧ᵖ_left s2 s4 s49) x1.out, λ x1. ¬ᵖ_elim s15 (∧ᵖ_right s2 s4 s49) (≡ᵖ_intro {0}
+  Response Response-ordinary-con Response-pour-con x1)), λ x. record { out = ↔ᵖ_mpr s5 s6 s17 (∧ᵖ_intro
+  s2 s4 (¬ᵖ_intro s1 (λ x1. x.0 (record { out = x1 }))) (¬ᵖ_intro s15 (λ x1. x.1 (≡ᵖ_elim {0} Response
+  Response-coded Response-ordinary-con Response-pour-con x1)))) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Identifies
+  rabbi_meir pappos_b_yehudah (h i)) ((Drinks (h i) → ⊥) × (◌≡◌ {0} {A = Response} (h i) Response-pour-con →
+  ⊥))) (λ x.
+  let s49 = ↔ᵖ_mp s21 s22 s28 x.out in
+  (λ x1. ¬ᵖ_elim s18 (∧ᵖ_left s19 s20 s49) x1.out, λ x1. ¬ᵖ_elim s27 (∧ᵖ_right s19 s20 s49) (≡ᵖ_intro {0}
+  Response Response-pour-con Response-pour-con x1)), λ x. record { out = ↔ᵖ_mpr s21 s22 s28 (∧ᵖ_intro s19
+  s20 (¬ᵖ_intro s18 (λ x1. x.0 (record { out = x1 }))) (¬ᵖ_intro s27 (λ x1. x.1 (≡ᵖ_elim {0} Response
+  Response-coded Response-pour-con Response-pour-con x1)))) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Identifies
+  rabbi_meir pappos_b_yehudah (h i)) ((Drinks (h i) → ⊥) × (◌≡◌ {0} {A = Response} (h i) Response-pour-con →
+  ⊥))) (λ x.
+  let s49 = ↔ᵖ_mp s32 s33 s38 x.out in
+  (λ x1. ¬ᵖ_elim s29 (∧ᵖ_left s30 s31 s49) x1.out, λ x1. ¬ᵖ_elim s37 (∧ᵖ_right s30 s31 s49) (≡ᵖ_intro {0}
+  Response Response-leave-con Response-pour-con x1)), λ x. record { out = ↔ᵖ_mpr s32 s33 s38 (∧ᵖ_intro
+  s30 s31 (¬ᵖ_intro s29 (λ x1. x.0 (record { out = x1 }))) (¬ᵖ_intro s37 (λ x1. x.1 (≡ᵖ_elim {0} Response
+  Response-coded Response-leave-con Response-pour-con x1)))) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Identifies
+  rabbi_meir pappos_b_yehudah (h i)) ((Drinks (h i) → ⊥) × (◌≡◌ {0} {A = Response} (h i) Response-pour-con →
+  ⊥))) (λ x.
+  let s49 = ↔ᵖ_mp s42 s43 s48 x.out in
+  (λ x1. ¬ᵖ_elim s39 (∧ᵖ_left s40 s41 s49) x1.out, λ x1. ¬ᵖ_elim s47 (∧ᵖ_right s40 s41 s49) (≡ᵖ_intro {0}
+  Response Response-taste-con Response-pour-con x1)), λ x. record { out = ↔ᵖ_mpr s42 s43 s48 (∧ᵖ_intro
+  s40 s41 (¬ᵖ_intro s39 (λ x1. x.0 (record { out = x1 }))) (¬ᵖ_intro s47 (λ x1. x.1 (≡ᵖ_elim {0} Response
+  Response-coded Response-taste-con Response-pour-con x1)))) })) (λ _. r)
+
+pub insufficient : (f : Ω → Ω) → ((r : Response) → ◌↔◌ {0, 0} (Identifies rabbi_meir pappos_b_yehudah
+    r) (El (f (Drinksᵖ r)))) → ⊥
+insufficient f =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_meir in
+  let s2 : Ω = Eqᵖ {0} Person pappos_b_yehudah pappos_b_yehudah in
+  let s3 : Ω = Eqᵖ {0} Response Response-pour-con Response-leave-con in
+  let s4 : Ω = Andᵖ s2 s3 in
+  let s5 = eq_self {0} {α = Person} in
+  let s6 = λ (b : Ω). eq_false {p = b} in
+  let s7 = λ (f1 : Response → ℕ) (r : Response) (b : Response). no_confusion_of_nat {0} {α = Response} f1
+  {a = r} {b = b} in
+  let s8 : Ω = Eqᵖ {0} Response Response-pour-con Response-ordinary-con in
+  let s9 : Ω = Eqᵖ {0} Response Response-pour-con Response-taste-con in
+  let s10 : Ω = Andᵖ s2 (Eqᵖ {0} Response Response-leave-con Response-leave-con) in
+  let s11 : Ω = Eqᵖ {0} Response Response-leave-con Response-ordinary-con in
+  let s12 : Ω = Eqᵖ {0} Response Response-leave-con Response-taste-con in
+  λ h. ⊥ᵖ_elim (∀ᵖ_elim {0} (El (f Falseᵖ)) (λ _. Falseᵖ) (coe 0 1 (i. El (false_iff (f Falseᵖ)
+  i)) (coe 0 1 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s4) (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (s5 rabbi_meir i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s4 (and_false Trueᵖ i2)) (λ i2. Andᵖ (s5 pappos_b_yehudah
+  i2) (s6 s3 (λ h1. ⊥ᵖ_elim (s7 Response-ctor_idx Response-pour-con Response-leave-con (≡ᵖ_elim {0} Response
+  Response-coded Response-pour-con Response-leave-con h1))) i2))) i1))) i) (f ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Orᵖ s8 s9) (or_self Falseᵖ i1)) (λ i1. Orᵖ (s6 s8 (λ h1. ⊥ᵖ_elim (s7 Response-ctor_idx Response-pour-con
+  Response-ordinary-con (≡ᵖ_elim {0} Response Response-coded Response-pour-con Response-ordinary-con h1))) i1)
+  (s6 s9 (λ h1. ⊥ᵖ_elim (s7 Response-ctor_idx Response-pour-con Response-taste-con (≡ᵖ_elim {0} Response
+  Response-coded Response-pour-con Response-taste-con h1))) i1))) i)))) (↔ᵖ_intro (Identifiesᵖ rabbi_meir
+  pappos_b_yehudah Response-pour-con) (f (Drinksᵖ Response-pour-con)) (λ x. (h Response-pour-con).0 (record {
+  out = x })) (λ x. ((h Response-pour-con).1 x).out)))) (coe 0 1 (i. El (true_iff (f Falseᵖ) i)) (coe 0 1 (i. El
+  (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s10) (and_self Trueᵖ i1)) (λ i1. Andᵖ (s5 rabbi_meir
+  i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10 (and_self Trueᵖ i2)) (λ i2. Andᵖ (s5 pappos_b_yehudah i2) (eq_self {0}
+  {α = Response} Response-leave-con i2))) i1))) i) (f ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s11 s12) (or_self
+  Falseᵖ i1)) (λ i1. Orᵖ (s6 s11 (λ h1. ⊥ᵖ_elim (s7 Response-ctor_idx Response-leave-con Response-ordinary-con
+  (≡ᵖ_elim {0} Response Response-coded Response-leave-con Response-ordinary-con h1))) i1) (s6 s12 (λ h1. ⊥ᵖ_elim
+  (s7 Response-ctor_idx Response-leave-con Response-taste-con (≡ᵖ_elim {0} Response Response-coded Response-leave-con
+  Response-taste-con h1))) i1))) i)))) (↔ᵖ_intro (Identifiesᵖ rabbi_meir pappos_b_yehudah Response-leave-con)
+  (f (Drinksᵖ Response-leave-con)) (λ x. (h Response-leave-con).0 (record { out = x })) (λ x. ((h Response-leave-con).1
+  x).out)))))

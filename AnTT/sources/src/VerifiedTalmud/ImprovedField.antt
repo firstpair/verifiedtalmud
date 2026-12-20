@@ -1,0 +1,245 @@
+from ml.Base.Cases use by_cases, ex_rec, void
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, eq_true, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∨ᵖ_right
+from ml.Init.Classical use by_contradiction
+from ml.Init.Core use imp_false-simp_1, imp_self-simp_1
+from ml.Init.Grind.Lemmas use eq_true_of_and_eq_true_right
+from ml.Init.SimpLemmas use and_false, and_self, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true
+from ml.VerifiedTalmud.Catalog use rabbi_yirmeyah
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Transfer : Type 0 where
+  Transfer-inherited-con : Transfer
+  Transfer-bought-con : Transfer
+
+abbrev pub Transfer-vcode : Transfer → V⁰ {0}
+Transfer-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Transfer-inherited-con ↦ ind_tag {0} 0 (ind_nil {0}) | Transfer-bought-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Transfer-vinj : (x : Transfer) → (x1 : Transfer) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode
+    x) (Transfer-vcode x1)) → Id {0} Transfer x x1
+Transfer-vinj = λ x. elim x as (λ x1. (x2 : Transfer) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode
+  x1) (Transfer-vcode x2)) → Id {0} Transfer x1 x2) [ Transfer-inherited-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode Transfer-inherited-con) (Transfer-vcode x2)) → Id {0} Transfer
+  Transfer-inherited-con x2) [ Transfer-inherited-con ↦ λ _. same_refl {0} Transfer Transfer-inherited-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Transfer-bought-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode
+  Transfer-bought-con) (Transfer-vcode x2)) → Id {0} Transfer Transfer-bought-con x2) [ Transfer-bought-con ↦ λ _. same_refl {0}
+  Transfer Transfer-bought-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Transfer-coded : Coded {0} Transfer
+Transfer-coded = record { code = Transfer-vcode; inj = Transfer-vinj }
+
+pub data Stage : Type 0 where
+  Stage-before-con : Stage
+  Stage-after-con : Stage
+
+abbrev pub Stage-vcode : Stage → V⁰ {0}
+Stage-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Stage-before-con ↦ ind_tag {0} 0 (ind_nil {0}) | Stage-after-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Stage-vinj : (x : Stage) → (x1 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x) (Stage-vcode
+    x1)) → Id {0} Stage x x1
+Stage-vinj = λ x. elim x as (λ x1. (x2 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x1) (Stage-vcode
+  x2)) → Id {0} Stage x1 x2) [ Stage-before-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Stage-vcode Stage-before-con) (Stage-vcode x2)) → Id {0} Stage Stage-before-con x2) [ Stage-before-con ↦ λ _. same_refl {0}
+  Stage Stage-before-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Stage-after-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode Stage-after-con) (Stage-vcode x2)) → Id {0} Stage Stage-after-con
+  x2) [ Stage-after-con ↦ λ _. same_refl {0} Stage Stage-after-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Stage-coded : Coded {0} Stage
+Stage-coded = record { code = Stage-vcode; inj = Stage-vinj }
+
+abbrev pub Allowedᵖ : (k : Transfer) (s : Stage) → Ω
+Allowedᵖ k s = Orᵖ (Eqᵖ {0} Transfer k Transfer-inherited-con) (Eqᵖ {0} Stage s Stage-after-con)
+
+pub record Allowed (k : Transfer) (s : Stage) : Type 0 where
+  pub out : El (Allowedᵖ k s)
+
+abbrev pub Transfer-cases_on {ℓu} : {motive : Transfer → Type ℓu} (t : Transfer) (inherited : motive Transfer-inherited-con)
+    (bought : motive Transfer-bought-con) → motive t
+Transfer-cases_on {motive} t inherited bought = elim t as (λ t1. motive t1) [ Transfer-inherited-con ↦ inherited
+  | Transfer-bought-con ↦ bought ]
+
+abbrev pub Stage-cases_on {ℓu} : {motive : Stage → Type ℓu} (t : Stage) (before : motive Stage-before-con)
+    (after : motive Stage-after-con) → motive t
+Stage-cases_on {motive} t before after = elim t as (λ t1. motive t1) [ Stage-before-con ↦ before | Stage-after-con ↦ after ]
+
+abbrev pub Stage-ctor_idx : (x : Stage) → ℕ
+Stage-ctor_idx x = elim x as (λ _. ℕ) [ Stage-before-con ↦ 0 | Stage-after-con ↦ 1 ]
+
+abbrev pub Transfer-ctor_idx : (x : Transfer) → ℕ
+Transfer-ctor_idx x = elim x as (λ _. ℕ) [ Transfer-inherited-con ↦ 0 | Transfer-bought-con ↦ 1 ]
+
+pub stage_sensitive : (k : Transfer) → ◌↔◌ {0, 0} ((Allowed k Stage-after-con) × (Allowed k Stage-before-con →
+    ⊥)) (◌≡◌ {0} {A = Transfer} k Transfer-bought-con)
+stage_sensitive k =
+  let s1 : Ω = Allowedᵖ Transfer-inherited-con Stage-after-con in
+  let s2 : Ω = Allowedᵖ Transfer-inherited-con Stage-before-con in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Eqᵖ {0} Transfer Transfer-inherited-con Transfer-bought-con in
+  let s6 : Ω = Eqᵖ {0} Transfer Transfer-inherited-con Transfer-inherited-con in
+  let s7 : Ω = Eqᵖ {0} Stage Stage-after-con Stage-after-con in
+  let s8 = eq_self {0} {α = Stage} in
+  let s9 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-after-con in
+  let s10 = λ (p : Ω). eq_false {p = p} in
+  let s11 = no_confusion_of_nat {0} {α = Stage} Stage-ctor_idx {a = Stage-before-con} {b = Stage-after-con} in
+  let s12 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s6 s7) (or_self Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Transfer}
+  Transfer-inherited-con i2) (s8 Stage-after-con i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s3 (not_true_eq_false
+  i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s6 s9) (or_false Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0}
+  {α = Transfer} Transfer-inherited-con i3) (s10 s9 (λ h. ⊥ᵖ_elim (s11 (≡ᵖ_elim {0} Stage Stage-coded
+  Stage-before-con Stage-after-con h))) i3))) i2))) i1))) i) (s10 s5 (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Transfer} Transfer-ctor_idx {a = Transfer-inherited-con} {b = Transfer-bought-con} (≡ᵖ_elim {0} Transfer
+  Transfer-coded Transfer-inherited-con Transfer-bought-con h))) i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s13 : Ω = Allowedᵖ Transfer-bought-con Stage-after-con in
+  let s14 : Ω = Allowedᵖ Transfer-bought-con Stage-before-con in
+  let s15 : Ω = Notᵖ s14 in
+  let s16 : Ω = Andᵖ s13 s15 in
+  let s17 : Ω = Eqᵖ {0} Transfer Transfer-bought-con Transfer-bought-con in
+  let s18 : Ω = Eqᵖ {0} Transfer Transfer-bought-con Transfer-inherited-con in
+  let s19 = no_confusion_of_nat {0} {α = Transfer} Transfer-ctor_idx {a = Transfer-bought-con} {b = Transfer-inherited-con} in
+  let s20 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s16 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s18 s7) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s10 s18 (λ h. ⊥ᵖ_elim
+  (s19 (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-bought-con Transfer-inherited-con h))) i2) (s8 Stage-after-con
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s15 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s18 s9) (or_self Falseᵖ i3)) (λ i3. Orᵖ (s10 s18 (λ h. ⊥ᵖ_elim (s19 (≡ᵖ_elim {0}
+  Transfer Transfer-coded Transfer-bought-con Transfer-inherited-con h))) i3) (s10 s9 (λ h. ⊥ᵖ_elim (s11 (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-before-con Stage-after-con h))) i3))) i2))) i1))) i) (eq_self {0} {α = Transfer} Transfer-bought-con
+  i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Transfer-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Transfer} k t → ◌↔◌ {0, 0} ((Allowed k Stage-after-con) ×
+  (Allowed k Stage-before-con → ⊥)) (◌≡◌ {0} {A = Transfer} k Transfer-bought-con)} k (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Allowed (h i) Stage-after-con) × (Allowed (h i) Stage-before-con → ⊥)) (◌≡◌ {0} {A = Transfer} (h
+  i) Transfer-bought-con)) (λ x. ≡ᵖ_elim {0} Transfer Transfer-coded Transfer-inherited-con Transfer-bought-con
+  (↔ᵖ_mp s4 s5 s12 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s21 = ↔ᵖ_mpr s4 s5 s12 (≡ᵖ_intro {0} Transfer Transfer-inherited-con Transfer-bought-con x) in
+  (record { out = ∧ᵖ_left s1 s3 s21 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s21) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Allowed (h i) Stage-after-con) × (Allowed (h i) Stage-before-con → ⊥)) (◌≡◌ {0} {A = Transfer} (h
+  i) Transfer-bought-con)) (λ x. ≡ᵖ_elim {0} Transfer Transfer-coded Transfer-bought-con Transfer-bought-con
+  (↔ᵖ_mp s16 s17 s20 (∧ᵖ_intro s13 s15 x.0.out (¬ᵖ_intro s14 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s21 = ↔ᵖ_mpr s16 s17 s20 (≡ᵖ_intro {0} Transfer Transfer-bought-con Transfer-bought-con x) in
+  (record { out = ∧ᵖ_left s13 s15 s21 }, λ x1. ¬ᵖ_elim s14 (∧ᵖ_right s13 s15 s21) x1.out))) (λ _. k)
+
+pub no_single_rule : ∥◌∥₁ {0} ((f : Transfer → Ω) × ((k : Transfer) → (s : Stage) → ◌↔◌ {0, 0}
+    (El (f k)) (Allowed k s))) → ⊥
+no_single_rule = λ a. ex_rec {0, 0, 0} (Transfer → Ω) (λ f. (k : Transfer) → (s : Stage) → ◌↔◌ {0, 0}
+  (El (f k)) (Allowed k s)) ⊥ (λ x _ _. x) a (λ _ h. ((stage_sensitive Transfer-bought-con).1 (λ _. Transfer-bought-con)).1
+  ((h Transfer-bought-con Stage-before-con).0 ((h Transfer-bought-con Stage-after-con).1 (record { out = ∨ᵖ_right
+  (Eqᵖ {0} Transfer Transfer-bought-con Transfer-inherited-con) (Eqᵖ {0} Stage Stage-after-con Stage-after-con)
+  (≡ᵖ_intro {0} Stage Stage-after-con Stage-after-con (λ _. Stage-after-con)) }))))
+
+pub data Reading : Type 0 where
+  Reading-unaware-con : Reading
+  Reading-questioning-con : Reading
+
+abbrev pub Reading-cases_on {ℓu} : {motive : Reading → Type ℓu} (t : Reading) (unaware : motive Reading-unaware-con)
+    (questioning : motive Reading-questioning-con) → motive t
+Reading-cases_on {motive} t unaware questioning = elim t as (λ t1. motive t1) [ Reading-unaware-con ↦ unaware
+  | Reading-questioning-con ↦ questioning ]
+
+abbrev pub Explainsᵖ : (r : Reading) (k q : Person → Ω) (p : Person) → Ω
+Explainsᵖ r k q p = elim r as (λ _. Ω) [ Reading-unaware-con ↦ Notᵖ (k p) | Reading-questioning-con ↦ Andᵖ
+  (k p) (q p) ]
+
+pub record Explains (r : Reading) (k q : Person → Ω) (p : Person) : Type 0 where
+  pub out : El (Explainsᵖ r k q p)
+
+abbrev pub hearing-proof_1_5 : (k : Person → Ω) →
+    let s1 : Ω = k rabbi_yirmeyah in
+    (q : Person → Ω) →
+    let s2 : Ω = q rabbi_yirmeyah in
+    (h : (El s1) × El s2) → El s1 → El s2
+hearing-proof_1_5 = λ k.
+  let s1 : Ω = k rabbi_yirmeyah in
+  λ q.
+  let s2 : Ω = q rabbi_yirmeyah in
+  λ h. λ _. by_contradiction s2 (λ h_2. h_2 (coe 1 0 (i. El (eq_true_of_and_eq_true_right s1 s2 (eq_true {p = Andᵖ
+  s1 s2} (∧ᵖ_intro s1 s2 h.0 h.1)) i)) ⊤ᵖ_intro))
+
+abbrev pub hearing-proof_1_4 : (k q : Person → Ω) (h : El (k rabbi_yirmeyah) → ⊥) → El (k rabbi_yirmeyah) →
+    El (q rabbi_yirmeyah)
+hearing-proof_1_4 k q h = λ h_1. void {0} (El (q rabbi_yirmeyah)) (h h_1)
+
+pub hearing : (k q : Person → Ω) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((r : Reading) × Explains r k q rabbi_yirmeyah))
+    (El (k rabbi_yirmeyah) → El (q rabbi_yirmeyah))
+hearing k q =
+  let s1 : Ω = k rabbi_yirmeyah in
+  let s2 : Ω = q rabbi_yirmeyah in
+  let s3 = El s1 → El s2 in
+  (λ a. ex_rec {0, 0, 0} Reading (λ r. Explains r k q rabbi_yirmeyah) s3 (λ x _ _. x) a (λ r h. Reading-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Reading} r t → s3} r (λ h1. (coe 1 0 (i. Explains (h1 i) k q rabbi_yirmeyah →
+  s3) (λ h2. hearing-proof_1_4 k q (¬ᵖ_elim s1 h2.out))) h) (λ h1. (coe 1 0 (i. Explains (h1 i) k q rabbi_yirmeyah →
+  s3) (λ h2. hearing-proof_1_5 k q (∧ᵖ_left s1 s2 h2.out, ∧ᵖ_right s1 s2 h2.out))) h) (λ _. r)), λ h. by_cases {0, 0}
+  (El s1) (λ x _ _. x) (∥◌∥₁ {0} ((r : Reading) × Explains r k q rabbi_yirmeyah)) (λ e. ∣◌∣₁
+  (Reading-questioning-con, record { out = ∧ᵖ_intro s1 s2 e (h e) })) (λ x. ∣◌∣₁ (Reading-unaware-con,
+  record { out = ¬ᵖ_intro s1 x })))
+
+pub Talmud-ImprovedField-order : (s : Stage) → (Allowed Transfer-bought-con s → Allowed Transfer-inherited-con
+    s) × ◌↔◌ {0, 0} (Allowed Transfer-inherited-con s → Allowed Transfer-bought-con s) (◌≡◌ {0} {A = Stage}
+    s Stage-after-con)
+Talmud-ImprovedField-order s =
+  let s2 = Allowed Transfer-bought-con s in
+  let s3 = Allowed Transfer-inherited-con s in
+  let s4 = eq_self {0} {α = Transfer} in
+  let s5 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-after-con in
+  let s6 = eq_false {p = s5} in
+  let s7 = no_confusion_of_nat {0} {α = Stage} Stage-ctor_idx {a = Stage-before-con} {b = Stage-after-con} in
+  let s8 = El (Allowedᵖ Transfer-inherited-con Stage-before-con) in
+  let s9 : Ω = Allowedᵖ Transfer-bought-con Stage-before-con in
+  let s10 : Ω = Allᵖ {0} s8 (λ _. s9) in
+  let s11 : Ω = Eqᵖ {0} Transfer Transfer-inherited-con Transfer-inherited-con in
+  let s12 : Ω = Orᵖ s11 s5 in
+  let s13 : Ω = Eqᵖ {0} Transfer Transfer-bought-con Transfer-inherited-con in
+  let s14 : Ω = Orᵖ s13 s5 in
+  let s15 : Ω = Allᵖ {0} (El s12) (λ _. s14) in
+  let s16 = eq_false {p = s13} in
+  let s17 = no_confusion_of_nat {0} {α = Transfer} Transfer-ctor_idx {a = Transfer-bought-con} {b = Transfer-inherited-con} in
+  let s18 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s15 (not_true_eq_false i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s15 (imp_false-simp_1 Trueᵖ i1)) (λ i1. Allᵖ {0} (El ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s12 (or_false
+  Trueᵖ i2)) (λ i2. Orᵖ (s4 Transfer-inherited-con i2) (s6 (λ h. ⊥ᵖ_elim (s7 (≡ᵖ_elim {0} Stage Stage-coded
+  Stage-before-con Stage-after-con h))) i2))) i1)) (λ _. (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s14 (or_self Falseᵖ
+  i2)) (λ i2. Orᵖ (s16 (λ h. ⊥ᵖ_elim (s17 (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-bought-con Transfer-inherited-con
+  h))) i2) (s6 (λ h. ⊥ᵖ_elim (s7 (≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-after-con h))) i2)))
+  i1)))) i) (s6 (λ h. ⊥ᵖ_elim (s7 (≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-after-con h)))
+  i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s19 = eq_self {0} {α = Stage} in
+  let s20 = El (Allowedᵖ Transfer-inherited-con Stage-after-con) in
+  let s21 : Ω = Allowedᵖ Transfer-bought-con Stage-after-con in
+  let s22 : Ω = Allᵖ {0} s20 (λ _. s21) in
+  let s23 : Ω = Eqᵖ {0} Stage Stage-after-con Stage-after-con in
+  let s24 : Ω = Orᵖ s11 s23 in
+  let s25 : Ω = Orᵖ s13 s23 in
+  let s26 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Allᵖ {0} (El s24) (λ _. s25)) (imp_self-simp_1
+  Trueᵖ i1)) (λ i1. Allᵖ {0} (El ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s24 (or_self Trueᵖ i2)) (λ i2. Orᵖ
+  (s4 Transfer-inherited-con i2) (s19 Stage-after-con i2))) i1)) (λ _. (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s25
+  (or_true Falseᵖ i2)) (λ i2. Orᵖ (s16 (λ h. ⊥ᵖ_elim (s17 (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-bought-con
+  Transfer-inherited-con h))) i2) (s19 Stage-after-con i2))) i1))) i) (s19 Stage-after-con i))) (coe 1 0 (i. El
+  (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Stage-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Stage} s t → (s2 → s3) × ◌↔◌ {0, 0} (s3 → s2)
+  (◌≡◌ {0} {A = Stage} s Stage-after-con)} s (λ h. coe 1 0 (i.
+  let s27 = Allowed Transfer-bought-con (h i) in
+  let s28 = Allowed Transfer-inherited-con (h i) in
+  (s27 → s28) × ◌↔◌ {0, 0} (s28 → s27) (◌≡◌ {0} {A = Stage} (h i) Stage-after-con)) (λ _. record {
+  out = coe 1 0 (i. El (Orᵖ (s4 Transfer-inherited-con i) (s6 (λ h1. ⊥ᵖ_elim (s7 (≡ᵖ_elim {0} Stage Stage-coded
+  Stage-before-con Stage-after-con h1))) i))) (coe 1 0 (i. El (or_false Trueᵖ i)) ⊤ᵖ_intro) }, (λ x. ≡ᵖ_elim {0}
+  Stage Stage-coded Stage-before-con Stage-after-con (↔ᵖ_mp s10 s5 s18 (∀ᵖ_intro {0} s8 (λ _. s9) (λ a. (x
+  (record { out = a })).out))), λ x a. record { out = ∀ᵖ_elim {0} s8 (λ _. s9) (↔ᵖ_mpr s10 s5 s18 (≡ᵖ_intro {0}
+  Stage Stage-before-con Stage-after-con x)) a.out }))) (λ h. coe 1 0 (i.
+  let s27 = Allowed Transfer-bought-con (h i) in
+  let s28 = Allowed Transfer-inherited-con (h i) in
+  (s27 → s28) × ◌↔◌ {0, 0} (s28 → s27) (◌≡◌ {0} {A = Stage} (h i) Stage-after-con)) (λ x. record {
+  out = coe 1 0 (i. El (Orᵖ (s4 Transfer-inherited-con i) (s19 Stage-after-con i))) (coe 1 0 (i. El (or_self Trueᵖ
+  i)) (∀ᵖ_elim {0} (El Trueᵖ) (λ _. Trueᵖ) (coe 1 0 (i. El (imp_self-simp_1 Trueᵖ i)) ⊤ᵖ_intro) (coe 0 1 (i. El
+  (or_true Falseᵖ i)) (coe 0 1 (i. El (Orᵖ (s16 (λ h1. ⊥ᵖ_elim (s17 (≡ᵖ_elim {0} Transfer Transfer-coded
+  Transfer-bought-con Transfer-inherited-con h1))) i) (s19 Stage-after-con i))) x.out)))) }, (λ x. ≡ᵖ_elim {0}
+  Stage Stage-coded Stage-after-con Stage-after-con (↔ᵖ_mp s22 s23 s26 (∀ᵖ_intro {0} s20 (λ _. s21) (λ a. (x
+  (record { out = a })).out))), λ x a. record { out = ∀ᵖ_elim {0} s20 (λ _. s21) (↔ᵖ_mpr s22 s23 s26 (≡ᵖ_intro {0}
+  Stage Stage-after-con Stage-after-con x)) a.out }))) (λ _. s)

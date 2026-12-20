@@ -1,0 +1,66 @@
+from ml.Base.Data use false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, ¬ᵖ_elim, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_eq_nat
+from std.Path use ◌≡◌
+
+pub data MuadRule : Type 0 where
+  MuadRule-meir-con : MuadRule
+  MuadRule-yehuda-con : MuadRule
+
+abbrev pub MuadRule-vcode : MuadRule → V⁰ {0}
+MuadRule-vcode = λ x. elim x as (λ _. V⁰ {0}) [ MuadRule-meir-con ↦ ind_tag {0} 0 (ind_nil {0}) | MuadRule-yehuda-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub MuadRule-vinj : (x : MuadRule) → (x1 : MuadRule) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (MuadRule-vcode
+    x) (MuadRule-vcode x1)) → Id {0} MuadRule x x1
+MuadRule-vinj = λ x. elim x as (λ x1. (x2 : MuadRule) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (MuadRule-vcode
+  x1) (MuadRule-vcode x2)) → Id {0} MuadRule x1 x2) [ MuadRule-meir-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (MuadRule-vcode MuadRule-meir-con) (MuadRule-vcode x2)) → Id {0} MuadRule MuadRule-meir-con
+  x2) [ MuadRule-meir-con ↦ λ _. same_refl {0} MuadRule MuadRule-meir-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] | MuadRule-yehuda-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (MuadRule-vcode
+  MuadRule-yehuda-con) (MuadRule-vcode x2)) → Id {0} MuadRule MuadRule-yehuda-con x2) [ MuadRule-yehuda-con ↦ λ _. same_refl {0}
+  MuadRule MuadRule-yehuda-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub MuadRule-coded : Coded {0} MuadRule
+MuadRule-coded = record { code = MuadRule-vcode; inj = MuadRule-vinj }
+
+abbrev pub MuadRule-cases_on {ℓu} : {motive : MuadRule → Type ℓu} (t : MuadRule) (meir : motive MuadRule-meir-con)
+    (yehuda : motive MuadRule-yehuda-con) → motive t
+MuadRule-cases_on {motive} t meir yehuda = elim t as (λ t1. motive t1) [ MuadRule-meir-con ↦ meir | MuadRule-yehuda-con ↦ yehuda ]
+
+abbrev pub MuadRule-ctor_idx : (x : MuadRule) → ℕ
+MuadRule-ctor_idx x = elim x as (λ _. ℕ) [ MuadRule-meir-con ↦ 0 | MuadRule-yehuda-con ↦ 1 ]
+
+abbrev pub MuadRule-of_nat : (x : ℕ) → MuadRule
+MuadRule-of_nat x = elim (Nat-ble x 0) as (λ _. MuadRule) [ false ↦ MuadRule-yehuda-con | true ↦ MuadRule-meir-con ]
+
+abbrev pub MuadRule-of_nat_ctor_idx : (x : MuadRule) → ◌≡◌ {0} {A = MuadRule} (MuadRule-of_nat (MuadRule-ctor_idx
+    x)) x
+MuadRule-of_nat_ctor_idx = λ x. MuadRule-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = MuadRule} (MuadRule-of_nat
+  (MuadRule-ctor_idx x1)) x1} x (λ _. MuadRule-meir-con) (λ _. MuadRule-yehuda-con)
+
+abbrev pub inst_decidable_eq_muad_rule-proof_2 : (x : MuadRule) →
+    let s1 : ℕ = MuadRule-ctor_idx x in
+    (y : MuadRule) → (h : ◌≡◌ {0} {A = ℕ} s1 (MuadRule-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = MuadRule}
+    x y → El Falseᵖ
+inst_decidable_eq_muad_rule-proof_2 = λ x.
+  let s1 : ℕ = MuadRule-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (MuadRule-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_muad_rule : DecidableEq {0} MuadRule
+inst_decidable_eq_muad_rule = λ x y.
+  let s1 : ℕ = MuadRule-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} MuadRule x y in
+  let s3 : ℕ = MuadRule-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : MuadRule = MuadRule-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} MuadRule x (MuadRule-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} MuadRule (MuadRule-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} MuadRule (MuadRule-of_nat s1) s5 (λ i. MuadRule-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_muad_rule-proof_2 x
+  y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} MuadRule MuadRule-coded x y h1))))

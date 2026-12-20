@@ -1,0 +1,419 @@
+from ml.Base.Cases use by_contra, ex_rec, or-prop, void
+from ml.Base.Data use Bool, false, suc, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use congr_arg, eq_false, eq_self, no_confusion_of_nat, rfl
+from ml.Base.Logic use Allᵖ
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use imp_false-simp_1, mt
+from ml.Init.Data.Bool use Bool-exists_bool-simp_1, Bool-false_eq_true
+from ml.Init.Data.Char.Basic use Char-inst_inhabited, Char-to_nat
+from ml.Init.Data.Nat.Basic use Nat-succ-ne_self-simp_1
+from ml.Init.Data.String.Basic use String-of_list_injective
+from ml.Init.GetElem use List-get!internal
+from ml.Init.Grind.Norm use Lean-Grind-not_and, Lean-Grind-not_false, Lean-Grind-not_or, iff_eq, not_true
+from ml.Init.Prelude use Char, Char-coded, Char-of_nat, Decidable, List, List-coded, List-cons-con, List-nil-con, Nat-ne_of_beq-eq_false, String, String-coded, String-of_list, inst_decidable_eq_bool, inst_decidable_eq_nat, ite
+from ml.Init.PropLemmas use exists_eq-simp_1, ite-eq_left_iff-simp_1, ite-eq_right_iff-simp_1
+from ml.Init.SimpLemmas use Bool-not_eq_false, Bool-not_eq_true, and_false, and_self, and_true, eq_false_of_decide, false_and, iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, not_false_eq_true, or_self, or_true, true_and, true_or
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rabi, rabbi_yochanan_b_napacha, rebbi_marinus
+from ml.VerifiedTalmud.Person use Person, Person-mk-inj_eq
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Terms : Type 0 where
+  Terms-no_witnesses_required-con : Terms
+  Terms-specified_pair-con : Terms
+
+abbrev pub Terms-vcode : Terms → V⁰ {0}
+Terms-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Terms-no_witnesses_required-con ↦ ind_tag {0} 0 (ind_nil {0})
+  | Terms-specified_pair-con ↦ ind_tag {0} 1 (ind_nil {0}) ]
+
+abbrev pub Terms-vinj : (x : Terms) → (x1 : Terms) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Terms-vcode x) (Terms-vcode
+    x1)) → Id {0} Terms x x1
+Terms-vinj = λ x. elim x as (λ x1. (x2 : Terms) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Terms-vcode x1) (Terms-vcode
+  x2)) → Id {0} Terms x1 x2) [ Terms-no_witnesses_required-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Terms-vcode Terms-no_witnesses_required-con) (Terms-vcode x2)) → Id {0} Terms Terms-no_witnesses_required-con
+  x2) [ Terms-no_witnesses_required-con ↦ λ _. same_refl {0} Terms Terms-no_witnesses_required-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Terms-specified_pair-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Terms-vcode Terms-specified_pair-con) (Terms-vcode x2)) → Id {0} Terms Terms-specified_pair-con x2) [ Terms-specified_pair-con ↦ λ _. same_refl {0}
+  Terms Terms-specified_pair-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Terms-coded : Coded {0} Terms
+Terms-coded = record { code = Terms-vcode; inj = Terms-vinj }
+
+abbrev pub Sufficientᵖ : {α : Type 0} (t : Terms) (x y : α) (present : α → Ω) → Ω
+Sufficientᵖ {α} t x y present = Orᵖ (Eqᵖ {0} Terms t Terms-no_witnesses_required-con) (Andᵖ (present x)
+  (present y))
+
+pub record Sufficient {α : Type 0} (t : Terms) (x y : α) (present : α → Ω) : Type 0 where
+  pub out : El (Sufficientᵖ {α = α} t x y present)
+
+abbrev pub Terms-ctor_idx : (x : Terms) → ℕ
+Terms-ctor_idx x = elim x as (λ _. ℕ) [ Terms-no_witnesses_required-con ↦ 0 | Terms-specified_pair-con ↦ 1 ]
+
+abbrev pub unmet_term-proof_1_1 :
+    let s1 : Ω = Eqᵖ {0} Terms Terms-no_witnesses_required-con Terms-no_witnesses_required-con in
+    let s2 : Ω = Eqᵖ {0} Terms Terms-specified_pair-con Terms-no_witnesses_required-con in
+    (α : Type 0) → (x : α) → (y : α) → (present : α → Ω) →
+    let s3 : Ω = Andᵖ (present x) (present y) in
+    let s4 : Ω = Orᵖ s1 s3 in
+    let s5 : Ω = Orᵖ s2 s3 in
+    let s6 : Ω = Notᵖ s5 in
+    let s7 : Ω = Andᵖ s4 s6 in
+    let s8 : Ω = Notᵖ (present x) in
+    let s9 : Ω = Notᵖ (present y) in
+    let s10 : Ω = Orᵖ s8 s9 in
+    El (Iffᵖ s7 s10)
+unmet_term-proof_1_1 =
+  let s1 : Ω = Eqᵖ {0} Terms Terms-no_witnesses_required-con Terms-no_witnesses_required-con in
+  let s2 : Ω = Eqᵖ {0} Terms Terms-specified_pair-con Terms-no_witnesses_required-con in
+  λ α. λ x. λ y. λ present.
+  let s3 : Ω = Andᵖ (present x) (present y) in
+  let s4 : Ω = Orᵖ s1 s3 in
+  let s5 : Ω = Orᵖ s2 s3 in
+  let s6 : Ω = Notᵖ s5 in
+  let s7 : Ω = Andᵖ s4 s6 in
+  let s8 : Ω = Notᵖ (present x) in
+  let s9 : Ω = Notᵖ (present y) in
+  let s10 : Ω = Orᵖ s8 s9 in
+  let s11 = ◌≡◌ {0} {A = Terms} Terms-no_witnesses_required-con Terms-no_witnesses_required-con in
+  let s12 = ◌≡◌ {0} {A = Terms} Terms-specified_pair-con Terms-no_witnesses_required-con in
+  let s13 : Ω = Notᵖ s2 in
+  let s14 = ≡ᵖ_intro {0} Terms Terms-no_witnesses_required-con Terms-no_witnesses_required-con in
+  let s15 = ≡ᵖ_elim {0} Terms Terms-coded Terms-specified_pair-con Terms-no_witnesses_required-con in
+  let s16 = ≡ᵖ_elim {0} Terms Terms-coded Terms-no_witnesses_required-con Terms-no_witnesses_required-con in
+  let s17 = ≡ᵖ_intro {0} Terms Terms-specified_pair-con Terms-no_witnesses_required-con in
+  let s18 = El (present x) → ⊥ in
+  let s19 = El (present y) → ⊥ in
+  let s20 = (El (present x)) × El (present y) in
+  let s21 = ◌↔◌ {0, 0} ((◌∨₁◌ {0, 0} s11 s20) × (◌∨₁◌ {0, 0} s12 s20 → ⊥)) (◌∨₁◌ {0, 0}
+  s18 s19) in
+  let s22 : s21 = by_contra {0} s21 (λ u v i. (λ x1. or-prop {0, 0} s18 s19 (u.0 x1) (v.0 x1) i, λ x1. (or-prop {0, 0}
+  s11 s20 (u.1 x1).0 (v.1 x1).0 i, (u.1 x1).1))) (λ x1. ⊥ᵖ_elim (coe 0 1 (i. El (not_true i)) (∀ᵖ_intro {0}
+  (El Trueᵖ) (λ _. Falseᵖ) (λ x2.
+  let s23 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s7 (true_and s10 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s4 (true_or s3 i2)) (λ i2. Orᵖ (eq_self {0} {α = Terms} Terms-no_witnesses_required-con i2) s3))
+  i1) ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (Lean-Grind-not_or s2 s3 i2) s10) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  (Andᵖ s13 (Notᵖ s3)) (true_and s10 i2)) (λ i2. Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s13 (Lean-Grind-not_false
+  i3)) (λ i3. Notᵖ (eq_false {p = s2} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Terms} Terms-ctor_idx
+  {a = Terms-specified_pair-con} {b = Terms-no_witnesses_required-con} (≡ᵖ_elim {0} Terms Terms-coded Terms-specified_pair-con
+  Terms-no_witnesses_required-con h))) i3))) i2) (Lean-Grind-not_and (present x) (present y) i2)))) i1))) i) s10))
+  (coe 1 0 (i. El (iff_eq s10 s10 i)) (coe 1 0 (i. El (eq_self {0} {α = Ω} s10 i)) x2)) in
+  ⊥ᵖ_intro (x1 (λ x3. ∨ᵖ_elim {0, 0} s8 s9 s18 s19 (¬ᵖ_elim (present x)) (¬ᵖ_elim (present y)) (↔ᵖ_mp
+  s7 s10 s23 (∧ᵖ_intro s4 s6 (∨ᵖ_intro {0, 0} s1 s3 s11 s20 s14 (λ x4. ∧ᵖ_intro (present x) (present
+  y) x4.0 x4.1) x3.0) (¬ᵖ_intro s5 (λ x4. x3.1 (∨ᵖ_elim {0, 0} s2 s3 s12 s20 s15 (λ x5. (∧ᵖ_left (present
+  x) (present y) x5, ∧ᵖ_right (present x) (present y) x5)) x4))))), λ x3.
+  let s24 = ↔ᵖ_mpr s7 s10 s23 (∨ᵖ_intro {0, 0} s8 s9 s18 s19 (¬ᵖ_intro (present x)) (¬ᵖ_intro (present
+  y)) x3) in
+  (∨ᵖ_elim {0, 0} s1 s3 s11 s20 s16 (λ x4. (∧ᵖ_left (present x) (present y) x4, ∧ᵖ_right (present x)
+  (present y) x4)) (∧ᵖ_left s4 s6 s24), λ x4. ¬ᵖ_elim s5 (∧ᵖ_right s4 s6 s24) (∨ᵖ_intro {0, 0} s2
+  s3 s12 s20 s17 (λ x5. ∧ᵖ_intro (present x) (present y) x5.0 x5.1) x4)))))))) in
+  ↔ᵖ_intro s7 s10 (λ x1. ∨ᵖ_intro {0, 0} s8 s9 s18 s19 (¬ᵖ_intro (present x)) (¬ᵖ_intro (present
+  y)) (s22.0 (∨ᵖ_elim {0, 0} s1 s3 s11 s20 s16 (λ x2. (∧ᵖ_left (present x) (present y) x2, ∧ᵖ_right
+  (present x) (present y) x2)) (∧ᵖ_left s4 s6 x1), λ x2. ¬ᵖ_elim s5 (∧ᵖ_right s4 s6 x1) (∨ᵖ_intro {0, 0}
+  s2 s3 s12 s20 s17 (λ x3. ∧ᵖ_intro (present x) (present y) x3.0 x3.1) x2)))) (λ x1.
+  let s23 = s22.1 (∨ᵖ_elim {0, 0} s8 s9 s18 s19 (¬ᵖ_elim (present x)) (¬ᵖ_elim (present y)) x1) in
+  ∧ᵖ_intro s4 s6 (∨ᵖ_intro {0, 0} s1 s3 s11 s20 s14 (λ x2. ∧ᵖ_intro (present x) (present y) x2.0 x2.1)
+  s23.0) (¬ᵖ_intro s5 (λ x2. s23.1 (∨ᵖ_elim {0, 0} s2 s3 s12 s20 s15 (λ x3. (∧ᵖ_left (present x) (present
+  y) x3, ∧ᵖ_right (present x) (present y) x3)) x2))))
+
+pub unmet_term : {α : Type 0} ⦃cα : Coded {0} α⦄ (x y : α) (present : α → Ω) → ◌↔◌ {0, 0} ((Sufficient
+    {α = α} Terms-no_witnesses_required-con x y present) × (Sufficient {α = α} Terms-specified_pair-con x y
+    present → ⊥)) (◌∨₁◌ {0, 0} (El (present x) → ⊥) (El (present y) → ⊥))
+unmet_term {α} ⦃cα⦄ x y present =
+  let s1 : Ω = Notᵖ (present x) in
+  let s2 : Ω = Notᵖ (present y) in
+  let s3 : Ω = Sufficientᵖ {α = α} Terms-no_witnesses_required-con x y present in
+  let s4 : Ω = Sufficientᵖ {α = α} Terms-specified_pair-con x y present in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = Orᵖ s1 s2 in
+  (λ x1. ∨ᵖ_elim {0, 0} s1 s2 (El (present x) → ⊥) (El (present y) → ⊥) (¬ᵖ_elim (present x)) (¬ᵖ_elim
+  (present y)) (↔ᵖ_mp s6 s7 (unmet_term-proof_1_1 α x y present) (∧ᵖ_intro s3 s5 x1.0.out (¬ᵖ_intro
+  s4 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s8 = ↔ᵖ_mpr s6 s7 (unmet_term-proof_1_1 α x y present) (∨ᵖ_intro {0, 0} s1 s2 (El (present x) →
+  ⊥) (El (present y) → ⊥) (¬ᵖ_intro (present x)) (¬ᵖ_intro (present y)) x1) in
+  (record { out = ∧ᵖ_left s3 s5 s8 }, λ x2. ¬ᵖ_elim s4 (∧ᵖ_right s3 s5 s8) x2.out))
+
+pub data Interpretation : Type 0 where
+  Interpretation-absolute-con : Interpretation
+  Interpretation-qualified-con : Interpretation
+
+abbrev pub Interpretation-vcode : Interpretation → V⁰ {0}
+Interpretation-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Interpretation-absolute-con ↦ ind_tag {0} 0 (ind_nil {0})
+  | Interpretation-qualified-con ↦ ind_tag {0} 1 (ind_nil {0}) ]
+
+abbrev pub Interpretation-vinj : (x : Interpretation) → (x1 : Interpretation) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+    (Interpretation-vcode x) (Interpretation-vcode x1)) → Id {0} Interpretation x x1
+Interpretation-vinj = λ x. elim x as (λ x1. (x2 : Interpretation) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Interpretation-vcode
+  x1) (Interpretation-vcode x2)) → Id {0} Interpretation x1 x2) [ Interpretation-absolute-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Interpretation-vcode Interpretation-absolute-con) (Interpretation-vcode
+  x2)) → Id {0} Interpretation Interpretation-absolute-con x2) [ Interpretation-absolute-con ↦ λ _. same_refl {0}
+  Interpretation Interpretation-absolute-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Interpretation-qualified-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Interpretation-vcode Interpretation-qualified-con) (Interpretation-vcode
+  x2)) → Id {0} Interpretation Interpretation-qualified-con x2) [ Interpretation-qualified-con ↦ λ _. same_refl {0}
+  Interpretation Interpretation-qualified-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Interpretation-coded : Coded {0} Interpretation
+Interpretation-coded = record { code = Interpretation-vcode; inj = Interpretation-vinj }
+
+abbrev pub Interpretation-cases_on {ℓu} : {motive : Interpretation → Type ℓu} (t : Interpretation) (absolute : motive
+    Interpretation-absolute-con) (qualified : motive Interpretation-qualified-con) → motive t
+Interpretation-cases_on {motive} t absolute qualified = elim t as (λ t1. motive t1) [ Interpretation-absolute-con ↦ absolute
+  | Interpretation-qualified-con ↦ qualified ]
+
+abbrev pub transmitted : (a : Interpretation) → Person
+transmitted a = elim a as (λ _. Person) [ Interpretation-absolute-con ↦ Talmud-Catalog-rabi | Interpretation-qualified-con ↦ rabbi_yochanan_b_napacha ]
+
+pub data Action : Type 0 where
+  Action-pay-con : Action
+  Action-swear-con : Action
+
+abbrev pub Action-vcode : Action → V⁰ {0}
+Action-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Action-pay-con ↦ ind_tag {0} 0 (ind_nil {0}) | Action-swear-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Action-vinj : (x : Action) → (x1 : Action) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Action-vcode
+    x) (Action-vcode x1)) → Id {0} Action x x1
+Action-vinj = λ x. elim x as (λ x1. (x2 : Action) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Action-vcode x1)
+  (Action-vcode x2)) → Id {0} Action x1 x2) [ Action-pay-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Action-vcode Action-pay-con) (Action-vcode x2)) → Id {0} Action Action-pay-con x2) [ Action-pay-con ↦ λ _. same_refl {0}
+  Action Action-pay-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Action-swear-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Action-vcode Action-swear-con) (Action-vcode x2)) → Id {0} Action Action-swear-con
+  x2) [ Action-swear-con ↦ λ _. same_refl {0} Action Action-swear-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Action-coded : Coded {0} Action
+Action-coded = record { code = Action-vcode; inj = Action-vinj }
+
+abbrev pub Credibleᵖ : (v : Interpretation) (a : Action) (voluntary : Action → Ω) → Ω
+Credibleᵖ v a voluntary = Andᵖ (Eqᵖ {0} Interpretation v Interpretation-qualified-con) (voluntary a)
+
+pub record Credible (v : Interpretation) (a : Action) (voluntary : Action → Ω) : Type 0 where
+  pub out : El (Credibleᵖ v a voluntary)
+
+pub parallel : (v : Action → Ω) (j : Interpretation) (k : ◌≡◌ {0} {A = Person} (transmitted j) rabbi_yochanan_b_napacha) →
+    ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Credible j Action-pay-con v) (Credible j Action-swear-con v)) (◌↔◌ {0, 0}
+    (El (v Action-pay-con)) (El (v Action-swear-con)))
+parallel v j k =
+  let s1 : Ω = v Action-pay-con in
+  let s2 : Ω = v Action-swear-con in
+  let s3 = ◌↔◌ {0, 0} (El s1) (El s2) in
+  let s4 = List {0} Char in
+  let s5 : Char = Char-of_nat 97 in
+  let s6 : Char = Char-of_nat 98 in
+  let s7 : s4 = List-cons-con (Char-of_nat 114) (List-cons-con s5 (List-cons-con s6 (List-cons-con (Char-of_nat
+  105) List-nil-con))) in
+  let s8 : String = String-of_list s7 in
+  let s9 : Char = Char-of_nat 45 in
+  let s10 : Char = Char-of_nat 110 in
+  let s11 : s4 = List-cons-con (Char-of_nat 114) (List-cons-con s5 (List-cons-con s6 (List-cons-con s6 (List-cons-con
+  (Char-of_nat 105) (List-cons-con s9 (List-cons-con (Char-of_nat 121) (List-cons-con (Char-of_nat 111) (List-cons-con
+  (Char-of_nat 99) (List-cons-con (Char-of_nat 104) (List-cons-con s5 (List-cons-con s10 (List-cons-con s5 (List-cons-con
+  s10 (List-cons-con s9 (List-cons-con s6 (List-cons-con s9 (List-cons-con s10 (List-cons-con s5 (List-cons-con
+  (Char-of_nat 112) (List-cons-con s5 (List-cons-con (Char-of_nat 99) (List-cons-con (Char-of_nat 104) (List-cons-con
+  s5 List-nil-con))))))))))))))))))))))) in
+  let s12 : String = String-of_list s11 in
+  let s13 : Ω = Eqᵖ {0} s4 s7 s11 in
+  let s14 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s15 : ℕ = Char-to_nat (s14 s7 3) in
+  let s16 : ℕ = Char-to_nat (s14 s11 3) in
+  let s17 : Ω = Credibleᵖ Interpretation-qualified-con Action-pay-con v in
+  let s18 : Ω = Credibleᵖ Interpretation-qualified-con Action-swear-con v in
+  let s19 : Ω = Iffᵖ s17 s18 in
+  let s20 : Ω = Iffᵖ s1 s2 in
+  let s21 : Ω = Eqᵖ {0} Interpretation Interpretation-qualified-con Interpretation-qualified-con in
+  let s22 = eq_self {0} {α = Interpretation} in
+  let s23 = coe 1 0 (i. El (Iffᵖ (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s21 s1) (true_and s1 i1))
+  (λ i1. Andᵖ (s22 Interpretation-qualified-con i1) s1)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s21
+  s2) (true_and s2 i1)) (λ i1. Andᵖ (s22 Interpretation-qualified-con i1) s2)) i)) s20)) (coe 1 0 (i. El (iff_self
+  s20 i)) ⊤ᵖ_intro) in
+  Interpretation-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Interpretation} j t → ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  (Credible j Action-pay-con v) (Credible j Action-swear-con v)) s3} j (λ h. (coe 1 0 (i. ◌≡◌ {0} {A = Person}
+  (transmitted (h i)) rabbi_yochanan_b_napacha → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Credible (h i) Action-pay-con
+  v) (Credible (h i) Action-swear-con v)) s3) (λ k1. void {0} (◌↔◌ {0, 0} (◌↔◌ {0, 0} (Credible Interpretation-absolute-con
+  Action-pay-con v) (Credible Interpretation-absolute-con Action-swear-con v)) s3) (mt (Eqᵖ {0} String s8 s12)
+  s13 (λ a. ≡ᵖ_intro {0} s4 s7 s11 (String-of_list_injective s7 s11 (≡ᵖ_elim {0} String String-coded s8
+  s12 a))) (mt s13 (Eqᵖ {0} ℕ s15 s16) (λ a. ≡ᵖ_intro {0} ℕ s15 s16 (congr_arg {0, 0} {α = s4} {β = ℕ}
+  {a₁ = s7} {a₂ = s11} (λ l. Char-to_nat (s14 l 3)) (≡ᵖ_elim {0} s4 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄)
+  s7 s11 a))) (λ x. Nat-ne_of_beq-eq_false s15 s16 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s15 s16 x))) (coe 0 1 (i. El
+  (Person-mk-inj_eq s8 s12 i)) (≡ᵖ_intro {0} Person (transmitted Interpretation-absolute-con) rabbi_yochanan_b_napacha
+  k1))))) k) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Credible (h i) Action-pay-con v) (Credible (h
+  i) Action-swear-con v)) s3) (λ x.
+  let s24 = ↔ᵖ_mp s19 s20 s23 (↔ᵖ_intro s17 s18 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record {
+  out = x1 })).out)) in
+  (↔ᵖ_mp s1 s2 s24, ↔ᵖ_mpr s1 s2 s24), λ x.
+  let s24 = ↔ᵖ_mpr s19 s20 s23 (↔ᵖ_intro s1 s2 x.0 x.1) in
+  (λ x1. record { out = ↔ᵖ_mp s17 s18 s24 x1.out }, λ x1. record { out = ↔ᵖ_mpr s17 s18 s24 x1.out })))
+  (λ _. j)
+
+abbrev pub PaymentCaseᵖ : (p : Person) (initiative : Person → Action → Ω) → Ω
+PaymentCaseᵖ p initiative = Credibleᵖ Interpretation-qualified-con Action-pay-con (initiative p)
+
+pub record PaymentCase (p : Person) (initiative : Person → Action → Ω) : Type 0 where
+  pub out : El (PaymentCaseᵖ p initiative)
+
+abbrev pub Interpretation-ctor_idx : (x : Interpretation) → ℕ
+Interpretation-ctor_idx x = elim x as (λ _. ℕ) [ Interpretation-absolute-con ↦ 0 | Interpretation-qualified-con ↦ 1 ]
+
+pub qualification : (i j : Interpretation) (h : ◌≡◌ {0} {A = Person} (transmitted i) Talmud-Catalog-rabi)
+    (k : ◌≡◌ {0} {A = Person} (transmitted j) rabbi_yochanan_b_napacha) (v : Action → Ω) → ◌↔◌ {0, 0}
+    ((Credible j Action-pay-con v) × (Credible i Action-pay-con v → ⊥)) (El (v Action-pay-con))
+qualification i j h k v =
+  let s1 = Credible j Action-pay-con v in
+  let s2 : Ω = v Action-pay-con in
+  let s3 = El s2 in
+  let s4 = Credible Interpretation-absolute-con Action-pay-con v in
+  let s5 = s4 → ⊥ in
+  let s6 = λ (a : Ω) (b : Ω). mt a b in
+  let s7 = List {0} Char in
+  let s8 : Char = Char-of_nat 97 in
+  let s9 : Char = Char-of_nat 98 in
+  let s10 : s7 = List-cons-con (Char-of_nat 114) (List-cons-con s8 (List-cons-con s9 (List-cons-con (Char-of_nat
+  105) List-nil-con))) in
+  let s11 : String = String-of_list s10 in
+  let s12 : Char = Char-of_nat 45 in
+  let s13 : Char = Char-of_nat 110 in
+  let s14 : s7 = List-cons-con (Char-of_nat 114) (List-cons-con s8 (List-cons-con s9 (List-cons-con s9 (List-cons-con
+  (Char-of_nat 105) (List-cons-con s12 (List-cons-con (Char-of_nat 121) (List-cons-con (Char-of_nat 111) (List-cons-con
+  (Char-of_nat 99) (List-cons-con (Char-of_nat 104) (List-cons-con s8 (List-cons-con s13 (List-cons-con s8 (List-cons-con
+  s13 (List-cons-con s12 (List-cons-con s9 (List-cons-con s12 (List-cons-con s13 (List-cons-con s8 (List-cons-con
+  (Char-of_nat 112) (List-cons-con s8 (List-cons-con (Char-of_nat 99) (List-cons-con (Char-of_nat 104) (List-cons-con
+  s8 List-nil-con))))))))))))))))))))))) in
+  let s15 : String = String-of_list s14 in
+  let s16 : Ω = Eqᵖ {0} s7 s10 s14 in
+  let s17 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s18 : ℕ = Char-to_nat (s17 s10 3) in
+  let s19 : ℕ = Char-to_nat (s17 s14 3) in
+  let s20 : s7 → ℕ = λ l. Char-to_nat (s17 l 3) in
+  let s21 : Coded {0} s7 = List-coded {0} {α = Char} ⦃cα = Char-coded⦄ in
+  let s22 : Ω = Credibleᵖ Interpretation-qualified-con Action-pay-con v in
+  let s23 : Ω = Credibleᵖ Interpretation-absolute-con Action-pay-con v in
+  let s24 : Ω = Notᵖ s23 in
+  let s25 : Ω = Andᵖ s22 s24 in
+  let s26 : Ω = Eqᵖ {0} Interpretation Interpretation-absolute-con Interpretation-qualified-con in
+  let s27 = coe 1 0 (i1. El (Iffᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s25 (and_true s2 i2)) (λ i2. Andᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ (Eqᵖ {0} Interpretation Interpretation-qualified-con Interpretation-qualified-con) s2) (true_and
+  s2 i3)) (λ i3. Andᵖ (eq_self {0} {α = Interpretation} Interpretation-qualified-con i3) s2)) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s24 (not_false_eq_true i3)) (λ i3. Notᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Andᵖ s26 s2) (false_and
+  s2 i4)) (λ i4. Andᵖ (eq_false {p = s26} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Interpretation}
+  Interpretation-ctor_idx {a = Interpretation-absolute-con} {b = Interpretation-qualified-con} (≡ᵖ_elim {0}
+  Interpretation Interpretation-coded Interpretation-absolute-con Interpretation-qualified-con h1))) i4) s2)) i3)))
+  i2))) i1) s2)) (coe 1 0 (i1. El (iff_self s2 i1)) ⊤ᵖ_intro) in
+  let s28 = Credible Interpretation-qualified-con Action-pay-con v in
+  let s29 = s28 → ⊥ in
+  let s30 : Ω = Eqᵖ {0} s7 s14 s10 in
+  Interpretation-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Interpretation} i t → ◌↔◌ {0, 0} (s1 ×
+  (Credible i Action-pay-con v → ⊥)) s3} i (λ h1. coe 1 0 (i1. ◌↔◌ {0, 0} (s1 × (Credible (h1 i1) Action-pay-con
+  v → ⊥)) s3) (Interpretation-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Interpretation} j t → ◌↔◌ {0, 0}
+  (s1 × s5) s3} j (λ h2. (coe 1 0 (i1. ◌≡◌ {0} {A = Person} (transmitted (h2 i1)) rabbi_yochanan_b_napacha →
+  ◌↔◌ {0, 0} ((Credible (h2 i1) Action-pay-con v) × s5) s3) (λ k1. void {0} (◌↔◌ {0, 0} (s4 × s5)
+  s3) (s6 (Eqᵖ {0} String s11 s15) s16 (λ a. ≡ᵖ_intro {0} s7 s10 s14 (String-of_list_injective s10 s14 (≡ᵖ_elim {0}
+  String String-coded s11 s15 a))) (s6 s16 (Eqᵖ {0} ℕ s18 s19) (λ a. ≡ᵖ_intro {0} ℕ s18 s19 (congr_arg {0, 0}
+  {α = s7} {β = ℕ} {a₁ = s10} {a₂ = s14} s20 (≡ᵖ_elim {0} s7 s21 s10 s14 a))) (λ x. Nat-ne_of_beq-eq_false
+  s18 s19 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s18 s19 x))) (coe 0 1 (i1. El (Person-mk-inj_eq s11 s15 i1))
+  (≡ᵖ_intro {0} Person (transmitted Interpretation-absolute-con) rabbi_yochanan_b_napacha k1))))) k) (λ h2. coe 1 0 (i1. ◌↔◌ {0, 0}
+  ((Credible (h2 i1) Action-pay-con v) × s5) s3) (λ x. ↔ᵖ_mp s25 s2 s27 (∧ᵖ_intro s22 s24 x.0.out (¬ᵖ_intro
+  s23 (λ x1. x.1 (record { out = x1 })))), λ x.
+  let s31 = ↔ᵖ_mpr s25 s2 s27 x in
+  (record { out = ∧ᵖ_left s22 s24 s31 }, λ x1. ¬ᵖ_elim s23 (∧ᵖ_right s22 s24 s31) x1.out))) (λ _. j)))
+  (λ h1. (coe 1 0 (i1. ◌≡◌ {0} {A = Person} (transmitted (h1 i1)) Talmud-Catalog-rabi → ◌↔◌ {0, 0}
+  (s1 × (Credible (h1 i1) Action-pay-con v → ⊥)) s3) (λ h2.
+  let s31 : ⊥ = s6 (Eqᵖ {0} String s15 s11) s30 (λ a. ≡ᵖ_intro {0} s7 s14 s10 (String-of_list_injective
+  s14 s10 (≡ᵖ_elim {0} String String-coded s15 s11 a))) (s6 s30 (Eqᵖ {0} ℕ s19 s18) (λ a. ≡ᵖ_intro {0}
+  ℕ s19 s18 (congr_arg {0, 0} {α = s7} {β = ℕ} {a₁ = s14} {a₂ = s10} s20 (≡ᵖ_elim {0} s7 s21 s14 s10
+  a))) (λ x. Nat-ne_of_beq-eq_false s19 s18 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s19 s18 x))) (coe 0 1 (i1. El
+  (Person-mk-inj_eq s15 s11 i1)) (≡ᵖ_intro {0} Person (transmitted Interpretation-qualified-con) Talmud-Catalog-rabi
+  h2)) in
+  Interpretation-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Interpretation} j t → ◌↔◌ {0, 0} (s1 ×
+  s29) s3} j (λ h3. coe 1 0 (i1. ◌↔◌ {0, 0} ((Credible (h3 i1) Action-pay-con v) × s29) s3) (void {0} (◌↔◌ {0, 0}
+  (s4 × s29) s3) s31)) (λ h3. coe 1 0 (i1. ◌↔◌ {0, 0} ((Credible (h3 i1) Action-pay-con v) × s29) s3) (void {0}
+  (◌↔◌ {0, 0} (s28 × s29) s3) s31)) (λ _. j))) h) (λ _. i)
+
+pub missing_initiative : ∥◌∥₁ {0} ((infer : Person → Ω) × ((v : Person → Action → Ω) → ◌↔◌ {0, 0}
+    (El (infer rebbi_marinus)) (PaymentCase rebbi_marinus v))) → ⊥
+missing_initiative =
+  let s1 : Ω = Eqᵖ {0} Interpretation Interpretation-qualified-con Interpretation-qualified-con in
+  λ a. ex_rec {0, 0, 0} (Person → Ω) (λ infer. (v : Person → Action → Ω) → ◌↔◌ {0, 0} (El (infer
+  rebbi_marinus)) (PaymentCase rebbi_marinus v)) ⊥ (λ x _ _. x) a (λ _ k. ⊥ᵖ_elim (∧ᵖ_right s1 Falseᵖ
+  ((k (λ _ _. Falseᵖ)).0 ((k (λ _ _. Trueᵖ)).1 (record { out = ∧ᵖ_intro s1 Trueᵖ (≡ᵖ_intro {0} Interpretation
+  Interpretation-qualified-con Interpretation-qualified-con (λ _. Interpretation-qualified-con)) ⊤ᵖ_intro }))).out))
+
+abbrev pub Action-ctor_idx : (x : Action) → ℕ
+Action-ctor_idx x = elim x as (λ _. ℕ) [ Action-pay-con ↦ 0 | Action-swear-con ↦ 1 ]
+
+pub independent_oath : ∥◌∥₁ {0} ((v : Person → Action → Ω) × ((PaymentCase rebbi_marinus v) × (Credible
+    Interpretation-qualified-con Action-swear-con (v rebbi_marinus) → ⊥)))
+independent_oath =
+  let s1 : Ω = Eqᵖ {0} Interpretation Interpretation-qualified-con Interpretation-qualified-con in
+  let s2 : Ω = Eqᵖ {0} Action Action-swear-con Action-pay-con in
+  ∣◌∣₁ (λ _ a. Eqᵖ {0} Action a Action-pay-con, (record { out = ∧ᵖ_intro s1 (Eqᵖ {0} Action Action-pay-con
+  Action-pay-con) (≡ᵖ_intro {0} Interpretation Interpretation-qualified-con Interpretation-qualified-con (λ _. Interpretation-qualified-con))
+  (≡ᵖ_intro {0} Action Action-pay-con Action-pay-con (rfl {0} {α = Action} {a = Action-pay-con})) }, λ x. ⊥ᵖ_elim
+  (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (eq_self {0} {α = Interpretation}
+  Interpretation-qualified-con i)) (∧ᵖ_left s1 s2 x.out)) (void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Action} Action-ctor_idx {a = Action-swear-con} {b = Action-pay-con} (≡ᵖ_elim {0} Action Action-coded
+  Action-swear-con Action-pay-con (∧ᵖ_right s1 s2 x.out)))))))))
+
+pub number_not_identity : ∥◌∥₁ {0} ((p : Bool → ℕ) × ∥◌∥₁ {0} ((q : Bool → ℕ) × ((◌≡◌ {0}
+    {A = ℕ} (p false) (p true) → ⊥) × ((◌≡◌ {0} {A = ℕ} (q false) (q true) → ⊥) × ((Sufficient
+    {α = ℕ} Terms-specified_pair-con 1 2 (λ x. Existsᵖ {0} Bool (λ i. Eqᵖ {0} ℕ (p i) x))) × (Sufficient
+    {α = ℕ} Terms-specified_pair-con 1 2 (λ x. Existsᵖ {0} Bool (λ i. Eqᵖ {0} ℕ (q i) x)) → ⊥))))))
+number_not_identity =
+  let s1 : Ω = Eqᵖ {0} Bool false true in
+  let s2 : Decidable s1 = inst_decidable_eq_bool false true in
+  let s3 : Ω = Eqᵖ {0} Bool true true in
+  let s4 : Decidable s3 = inst_decidable_eq_bool true true in
+  let s5 : ◌≡◌ {0} {A = Ω} s3 Trueᵖ = eq_self {0} {α = Bool} true in
+  let s6 = eq_false_of_decide (Eqᵖ {0} ℕ 3 1) (inst_decidable_eq_nat 3 1) in
+  let s7 = eq_false {p = Eqᵖ {0} Terms Terms-specified_pair-con Terms-no_witnesses_required-con} in
+  let s8 = no_confusion_of_nat {0} {α = Terms} Terms-ctor_idx {a = Terms-specified_pair-con} {b = Terms-no_witnesses_required-con} in
+  let s9 : Ω = Existsᵖ {0} Bool (λ a. Eqᵖ {0} ℕ (ite {0} {α = ℕ} (Eqᵖ {0} Bool a true) ⦃h = inst_decidable_eq_bool
+  a true⦄ 1 2) 1) in
+  let s10 : Ω = Existsᵖ {0} Bool (λ a. Eqᵖ {0} ℕ (ite {0} {α = ℕ} (Eqᵖ {0} Bool a true) ⦃h = inst_decidable_eq_bool
+  a true⦄ 1 2) 2) in
+  let s11 = eq_false_of_decide (Eqᵖ {0} ℕ 1 2) (inst_decidable_eq_nat 1 2) in
+  let s12 : Ω = Existsᵖ {0} Bool (λ a. Eqᵖ {0} ℕ (ite {0} {α = ℕ} (Eqᵖ {0} Bool a true) ⦃h = inst_decidable_eq_bool
+  a true⦄ 1 3) 1) in
+  let s13 : Bool → Ω = λ a. Eqᵖ {0} ℕ (ite {0} {α = ℕ} (Eqᵖ {0} Bool a true) ⦃h = inst_decidable_eq_bool
+  a true⦄ 1 3) 2 in
+  let s14 : Ω = Eqᵖ {0} ℕ (ite {0} {α = ℕ} s1 ⦃h = s2⦄ 1 3) 2 in
+  let s15 : Ω = Eqᵖ {0} ℕ (ite {0} {α = ℕ} s3 ⦃h = s4⦄ 1 3) 2 in
+  ∣◌∣₁ (λ a. ite {0} {α = ℕ} (Eqᵖ {0} Bool a true) ⦃h = inst_decidable_eq_bool a true⦄ 1 2, ∣◌∣₁
+  (λ a. ite {0} {α = ℕ} (Eqᵖ {0} Bool a true) ⦃h = inst_decidable_eq_bool a true⦄ 1 3, (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℕ} (ite-eq_right_of_eq_false {0} ℕ ℕ_coded s1 s2 1 2 Bool-false_eq_true i) (ite-eq_left_of_eq_true {0}
+  ℕ ℕ_coded s3 s4 1 2 s5 i) → ⊥) (λ x. ⊥ᵖ_elim (coe 0 1 (i. El (Nat-succ-ne_self-simp_1 1 i)) (≡ᵖ_intro {0}
+  ℕ 2 1 x))), (coe 1 0 (i. ◌≡◌ {0} {A = ℕ} (ite-eq_right_of_eq_false {0} ℕ ℕ_coded s1 s2 1 3 Bool-false_eq_true
+  i) (ite-eq_left_of_eq_true {0} ℕ ℕ_coded s3 s4 1 3 s5 i) → ⊥) (λ x. ⊥ᵖ_elim (coe 0 1 (i. El (s6 (λ _. false)
+  i)) (≡ᵖ_intro {0} ℕ 3 1 x))), (record { out = coe 1 0 (i. El (Orᵖ (s7 (λ h. ⊥ᵖ_elim (s8 (≡ᵖ_elim {0}
+  Terms Terms-coded Terms-specified_pair-con Terms-no_witnesses_required-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s9 s10) (and_self Trueᵖ i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s9 (exists_eq-simp_1 {0}
+  Bool true i2)) (λ i2. Existsᵖ {0} Bool (λ i3.
+  let s16 : Ω = Eqᵖ {0} Bool i3 true in
+  let s17 : Ω = Allᵖ {0} (El (Notᵖ s16)) (λ _. Eqᵖ {0} ℕ (suc 1) 1) in
+  (coe 1 0 (i4. ◌≡◌ {0} {A = Ω} (ite-eq_left_iff-simp_1 {0} ℕ ℕ_coded s16 (inst_decidable_eq_bool i3
+  true) 1 2 i4) s16) (coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s17 (Bool-not_eq_false i3 i4)) (coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s17 (imp_false-simp_1 (Eqᵖ {0} Bool i3 false) i4)) (λ i4. Allᵖ {0} (El (Bool-not_eq_true i3 i4))
+  (λ _. Nat-succ-ne_self-simp_1 1 i4))))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10 (exists_eq-simp_1 {0}
+  Bool false i2)) (λ i2. Existsᵖ {0} Bool (λ i3.
+  let s16 : Ω = Eqᵖ {0} Bool i3 true in
+  let s17 = El s16 in
+  let s18 : Ω = Allᵖ {0} s17 (λ _. Eqᵖ {0} ℕ 1 2) in
+  (coe 1 0 (i4. ◌≡◌ {0} {A = Ω} (ite-eq_right_iff-simp_1 {0} ℕ ℕ_coded s16 (inst_decidable_eq_bool i3
+  true) 1 2 i4) (Eqᵖ {0} Bool i3 false)) (coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s18 (Bool-not_eq_true i3 i4)) (coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s18 (imp_false-simp_1 s16 i4)) (λ i4. Allᵖ {0} s17 (λ _. s11 (λ _. false) i4))))) i2))) i1))) i)))
+  (coe 1 0 (i. El (or_true Falseᵖ i)) ⊤ᵖ_intro) }, λ x. ⊥ᵖ_elim (coe 0 1 (i. El (or_self Falseᵖ i))
+  (coe 0 1 (i. El (Orᵖ (s7 (λ h. ⊥ᵖ_elim (s8 (≡ᵖ_elim {0} Terms Terms-coded Terms-specified_pair-con
+  Terms-no_witnesses_required-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s12 (Existsᵖ {0} Bool
+  s13)) (and_false Trueᵖ i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s12 (exists_eq-simp_1 {0} Bool
+  true i2)) (λ i2. Existsᵖ {0} Bool (λ i3.
+  let s16 : Ω = Eqᵖ {0} Bool i3 true in
+  let s17 : Ω = Allᵖ {0} (El (Notᵖ s16)) (λ _. Eqᵖ {0} ℕ 3 1) in
+  (coe 1 0 (i4. ◌≡◌ {0} {A = Ω} (ite-eq_left_iff-simp_1 {0} ℕ ℕ_coded s16 (inst_decidable_eq_bool i3
+  true) 1 3 i4) s16) (coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s17 (Bool-not_eq_false i3 i4)) (coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s17 (imp_false-simp_1 (Eqᵖ {0} Bool i3 false) i4)) (λ i4. Allᵖ {0} (El (Bool-not_eq_true i3 i4))
+  (λ _. s6 (λ _. false) i4))))) i2))) i1) ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (Bool-exists_bool-simp_1 s13 i2)
+  Falseᵖ) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s14 s15) (or_self Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s14 (Nat-succ-ne_self-simp_1 2 i3)) (λ i3. Eqᵖ {0} ℕ (ite-eq_right_of_eq_false {0} ℕ ℕ_coded
+  s1 s2 1 3 Bool-false_eq_true i3) 2)) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s15 (s11 (λ _. false) i3)) (λ i3. Eqᵖ {0}
+  ℕ (ite-eq_left_of_eq_true {0} ℕ ℕ_coded s3 s4 1 3 s5 i3) 2)) i2)))) i1))) i))) x.out)))))))

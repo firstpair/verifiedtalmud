@@ -1,0 +1,117 @@
+from ml.Base.Data use Bool, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Iff-rfl, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl, propext
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Bool-not, Decidable, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use false_and, false_or, iff_self, or_false, true_and
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-leah, dinah, jacob
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Entry : Type 0 where
+  Entry-sons-con : Entry
+  Entry-daughter-con : Entry
+
+abbrev pub Entry-vcode : Entry → V⁰ {0}
+Entry-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Entry-sons-con ↦ ind_tag {0} 0 (ind_nil {0}) | Entry-daughter-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Entry-vinj : (x : Entry) → (x1 : Entry) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Entry-vcode x) (Entry-vcode
+    x1)) → Id {0} Entry x x1
+Entry-vinj = λ x. elim x as (λ x1. (x2 : Entry) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Entry-vcode x1) (Entry-vcode
+  x2)) → Id {0} Entry x1 x2) [ Entry-sons-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Entry-vcode Entry-sons-con) (Entry-vcode x2)) → Id {0} Entry Entry-sons-con x2) [ Entry-sons-con ↦ λ _. same_refl {0}
+  Entry Entry-sons-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Entry-daughter-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Entry-vcode Entry-daughter-con) (Entry-vcode x2)) → Id {0} Entry Entry-daughter-con
+  x2) [ Entry-daughter-con ↦ λ _. same_refl {0} Entry Entry-daughter-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] ]
+
+abbrev pub Entry-coded : Coded {0} Entry
+Entry-coded = record { code = Entry-vcode; inj = Entry-vinj }
+
+abbrev pub Wordingᵖ : (e : Entry) (parent : Person) → Ω
+Wordingᵖ e parent = Orᵖ (Andᵖ (Eqᵖ {0} Entry e Entry-sons-con) (Eqᵖ {0} Person parent Talmud-Catalog-leah))
+  (Andᵖ (Eqᵖ {0} Entry e Entry-daughter-con) (Eqᵖ {0} Person parent jacob))
+
+pub record Wording (e : Entry) (parent : Person) : Type 0 where
+  pub out : El (Wordingᵖ e parent)
+
+abbrev pub Namedᵖ : (e : Entry) (p : Person) → Ω
+Namedᵖ e p = Andᵖ (Eqᵖ {0} Entry e Entry-daughter-con) (Eqᵖ {0} Person p dinah)
+
+pub record Named (e : Entry) (p : Person) : Type 0 where
+  pub out : El (Namedᵖ e p)
+
+abbrev pub Entry-ctor_idx : (x : Entry) → ℕ
+Entry-ctor_idx x = elim x as (λ _. ℕ) [ Entry-sons-con ↦ 0 | Entry-daughter-con ↦ 1 ]
+
+pub paternal : (p : Person) → ◌↔◌ {0, 0} (Wording Entry-daughter-con p) (◌≡◌ {0} {A = Person} p jacob)
+paternal p =
+  let s1 : Ω = Wordingᵖ Entry-daughter-con p in
+  let s2 : Ω = Eqᵖ {0} Person p jacob in
+  let s3 : Ω = Eqᵖ {0} Entry Entry-daughter-con Entry-sons-con in
+  let s4 : Ω = Eqᵖ {0} Person p Talmud-Catalog-leah in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 : Ω = Andᵖ (Eqᵖ {0} Entry Entry-daughter-con Entry-daughter-con) s2 in
+  let s7 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s5 s6) (false_or s2 i1)) (λ i1. Orᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s5 (false_and s4 i2)) (λ i2. Andᵖ (eq_false {p = s3} (λ h. ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = Entry} Entry-ctor_idx {a = Entry-daughter-con} {b = Entry-sons-con} (≡ᵖ_elim {0}
+  Entry Entry-coded Entry-daughter-con Entry-sons-con h))) i2) s4)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s6
+  (true_and s2 i2)) (λ i2. Andᵖ (eq_self {0} {α = Entry} Entry-daughter-con i2) s2)) i1))) i) s2)) (coe 1 0 (i. El
+  (iff_self s2 i)) ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} Person Person-coded p jacob (↔ᵖ_mp s1 s2 s7 x.out), λ x. record { out = ↔ᵖ_mpr
+  s1 s2 s7 (≡ᵖ_intro {0} Person p jacob x) })
+
+pub pronoun : (e : Entry) (p : Person) (h : Named e dinah) → ◌↔◌ {0, 0} (Wording e p) (◌≡◌ {0} {A = Person}
+    p jacob)
+pronoun e p h =
+  let s1 : Ω = Wordingᵖ Entry-daughter-con p in
+  let s2 : Ω = Eqᵖ {0} Person p jacob in
+  let s3 = coe 1 0 (i. El (Iffᵖ (propext {a = s1} {b = s2} (λ x. ≡ᵖ_intro {0} Person p jacob ((paternal p).0
+  (record { out = x })), λ x. ((paternal p).1 (≡ᵖ_elim {0} Person Person-coded p jacob x)).out) i) s2)) (↔ᵖ_intro
+  s2 s2 (Iff-rfl {a = s2}).0 (Iff-rfl {a = s2}).1) in
+  coe 1 0 (i. ◌↔◌ {0, 0} (Wording (≡ᵖ_elim {0} Entry Entry-coded e Entry-daughter-con (∧ᵖ_left (Eqᵖ {0}
+  Entry e Entry-daughter-con) (Eqᵖ {0} Person dinah dinah) h.out) i) p) (◌≡◌ {0} {A = Person} p jacob))
+  (λ x. ≡ᵖ_elim {0} Person Person-coded p jacob (↔ᵖ_mp s1 s2 s3 x.out), λ x. record { out = ↔ᵖ_mpr
+  s1 s2 s3 (≡ᵖ_intro {0} Person p jacob x) })
+
+pub maternal : (p : Person) → ◌↔◌ {0, 0} (Wording Entry-sons-con p) (◌≡◌ {0} {A = Person} p Talmud-Catalog-leah)
+maternal p =
+  let s1 : Ω = Wordingᵖ Entry-sons-con p in
+  let s2 : Ω = Eqᵖ {0} Person p Talmud-Catalog-leah in
+  let s3 : Ω = Andᵖ (Eqᵖ {0} Entry Entry-sons-con Entry-sons-con) s2 in
+  let s4 : Ω = Eqᵖ {0} Entry Entry-sons-con Entry-daughter-con in
+  let s5 : Ω = Eqᵖ {0} Person p jacob in
+  let s6 : Ω = Andᵖ s4 s5 in
+  let s7 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s3 s6) (or_false s2 i1)) (λ i1. Orᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s3 (true_and s2 i2)) (λ i2. Andᵖ (eq_self {0} {α = Entry} Entry-sons-con
+  i2) s2)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s6 (false_and s5 i2)) (λ i2. Andᵖ (eq_false {p = s4} (λ h. ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = Entry} Entry-ctor_idx {a = Entry-sons-con} {b = Entry-daughter-con} (≡ᵖ_elim {0}
+  Entry Entry-coded Entry-sons-con Entry-daughter-con h))) i2) s5)) i1))) i) s2)) (coe 1 0 (i. El (iff_self s2 i))
+  ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} Person Person-coded p Talmud-Catalog-leah (↔ᵖ_mp s1 s2 s7 x.out), λ x. record { out = ↔ᵖ_mpr
+  s1 s2 s7 (≡ᵖ_intro {0} Person p Talmud-Catalog-leah x) })
+
+pub split : (p : Person) → ((Wording Entry-sons-con p) × Wording Entry-daughter-con p) → ⊥
+split p =
+  let s1 : Ω = Wordingᵖ Entry-sons-con p in
+  let s2 : Ω = Wordingᵖ Entry-daughter-con p in
+  let s3 : Ω = Eqᵖ {0} Person p Talmud-Catalog-leah in
+  let s4 : Ω = Eqᵖ {0} Person p jacob in
+  let s5 : Ω = Eqᵖ {0} Person Talmud-Catalog-leah jacob in
+  let s6 : Decidable s5 = inst_decidable_eq_person Talmud-Catalog-leah jacob in
+  λ x. ¬ᵖ_elim (Andᵖ s1 s2) (coe 1 0 (i. El (Notᵖ (Andᵖ (propext {a = s1} {b = s3} (λ x1. ≡ᵖ_intro {0}
+  Person p Talmud-Catalog-leah ((maternal p).0 (record { out = x1 })), λ x1. ((maternal p).1 (≡ᵖ_elim {0} Person
+  Person-coded p Talmud-Catalog-leah x1)).out) i) s2))) (coe 1 0 (i. El (Notᵖ (Andᵖ s3 (propext {a = s2} {b = s4}
+  (λ x1. ≡ᵖ_intro {0} Person p jacob ((paternal p).0 (record { out = x1 })), λ x1. ((paternal p).1 (≡ᵖ_elim {0}
+  Person Person-coded p jacob x1)).out) i)))) (∀ᵖ_intro {0} (El (Andᵖ s3 s4)) (λ _. Falseᵖ) (λ a. ⊥ᵖ_intro
+  ((coe 1 0 (i. ◌≡◌ {0} {A = Person} (≡ᵖ_elim {0} Person Person-coded p Talmud-Catalog-leah (∧ᵖ_left
+  s3 s4 a) i) jacob → ⊥) (λ h. ⊥ᵖ_elim (∀ᵖ_elim {0} (El s5) (λ _. Falseᵖ) (of_decide-eq_true (◌≢ᵖ◌ {0}
+  {A = Person} Talmud-Catalog-leah jacob) (inst_decidable_not {p = s5} ⦃dp = s6⦄) (Eq-refl {0} {α = Bool} (Bool-not
+  s6.decide))) (≡ᵖ_intro {0} Person Talmud-Catalog-leah jacob h)))) (≡ᵖ_elim {0} Person Person-coded p jacob
+  (∧ᵖ_right s3 s4 a))))))) (∧ᵖ_intro s1 s2 x.0.out x.1.out)

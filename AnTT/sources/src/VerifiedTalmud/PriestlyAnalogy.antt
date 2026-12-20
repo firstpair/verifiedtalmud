@@ -1,0 +1,52 @@
+from ml.Base.Cases use ex_rec, or_rec, void
+from ml.Base.Data use Bool, false, true, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Notᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ∃ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro
+from ml.Base.Primitives use Or-inr
+from ml.Base.Prop use El, Ω
+from ml.Init.Prelude use Bool-cases_on
+from ml.VerifiedTalmud.Catalog use rabbi_meir
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+abbrev pub Alternativesᵖ : (strict : Person) (divorce returnLater : Bool → Ω) → Ω
+Alternativesᵖ strict divorce returnLater = Andᵖ (Eqᵖ {0} Person strict rabbi_meir) (Andᵖ (divorce true)
+  (Andᵖ (Notᵖ (returnLater true)) (divorce false)))
+
+pub record Alternatives (strict : Person) (divorce returnLater : Bool → Ω) : Type 0 where
+  pub out : El (Alternativesᵖ strict divorce returnLater)
+
+pub priest : (d r : Bool → Ω) (a : Alternatives rabbi_meir d r) (constraint : (b : Bool) → El (d b) → El
+    (r b) → ⊥) (b : Bool) → El (r b) → ⊥
+priest d r a constraint b =
+  let s1 : Ω = Notᵖ (r true) in
+  let s2 : Ω = Andᵖ s1 (d false) in
+  let s3 : El s2 = ∧ᵖ_right (d true) s2 (∧ᵖ_right (Eqᵖ {0} Person rabbi_meir rabbi_meir) (Andᵖ (d true)
+  s2) a.out) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → El (r b) → ⊥} b (λ h. coe 1 0 (i. El (r
+  (h i)) → ⊥) (constraint false (∧ᵖ_right s1 (d false) s3))) (λ h. coe 1 0 (i. El (r (h i)) → ⊥) (¬ᵖ_elim
+  (r true) (∧ᵖ_left s1 (d false) s3))) (λ _. b)
+
+pub no_selection : (d r : Bool → Ω) (a : Alternatives rabbi_meir d r) (choice : ℕ → Bool) → ∥◌∥₁ {0}
+    ((n : ℕ) × (El (d (choice n)) → ⊥)) → ⊥
+no_selection d r a choice =
+  let s1 : Ω = Andᵖ (Notᵖ (r true)) (d false) in
+  let s2 : Ω = Andᵖ (d true) s1 in
+  let s3 : El s2 = ∧ᵖ_right (Eqᵖ {0} Person rabbi_meir rabbi_meir) s2 a.out in
+  λ a1. ex_rec {0, 0, 0} ℕ (λ n. El (d (choice n)) → ⊥) ⊥ (λ x _ _. x) a1 (λ n h. Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} (choice n) t → ⊥} (choice n) (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Bool}
+  (choice n) (h1 i) → ⊥) (λ h2. h (coe 1 0 (i. El (d (h2 i))) (∧ᵖ_right (Notᵖ (r true)) (d false) (∧ᵖ_right
+  (d true) s1 s3))))) (λ _. choice n)) (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Bool} (choice n) (h1 i) → ⊥)
+  (λ h2. h (coe 1 0 (i. El (d (h2 i))) (∧ᵖ_left (d true) s1 s3)))) (λ _. choice n)) (λ _. choice n))
+
+pub new_premise : (d r : Bool → Ω) (a : Alternatives rabbi_meir d r) (extra : Ω) → ◌↔◌ {0, 0} (◌∨₁◌ {0, 0}
+    (∥◌∥₁ {0} ((b : Bool) × (El (d b) → ⊥))) (El extra → ⊥)) (El extra → ⊥)
+new_premise d r a extra =
+  let s1 = ∥◌∥₁ {0} ((b : Bool) × (El (d b) → ⊥)) in
+  let s2 = El extra → ⊥ in
+  let s3 : Ω = Existsᵖ {0} Bool (λ b. Notᵖ (d b)) in
+  (λ a1. or_rec {0, 0, 0} s1 s2 s2 (λ x _ _. x) a1 (λ h. ex_rec {0, 0, 0} Bool (λ b. El (d b) → ⊥) s2 (λ x _ _. x)
+  h (λ b h1. void {0} s2 (no_selection d r a (λ _. b) (∣◌∣₁ (0, h1))))) (λ he. he), λ h. ∨ᵖ_elim {0, 0}
+  s3 (Notᵖ extra) s1 s2 (∃ᵖ_elim {0, 0} Bool (λ b. Notᵖ (d b)) (λ b. El (d b) → ⊥) (λ b. ¬ᵖ_elim
+  (d b))) (¬ᵖ_elim extra) (∨ᵖ_intro {0, 0} s3 (Notᵖ extra) (El s3) (El (Notᵖ extra)) (λ x. x) (λ x. x)
+  (Or-inr {a = s3} {b = Notᵖ extra} (¬ᵖ_intro extra h))))

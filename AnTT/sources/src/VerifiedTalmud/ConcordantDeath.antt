@@ -1,0 +1,934 @@
+from ml.Base.Cases use by_contra, ex_rec, or-prop, or_rec
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_false, eq_self, eq_true, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use And-intro, Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Grind.Lemmas use and_eq_of_eq_true_left, and_eq_of_eq_true_right, eq_congr', eq_false_of_not_eq_true, eq_true_of_and_eq_true_right, not_eq_of_eq_false, not_eq_of_eq_true, of_eq-eq_true, or_eq_of_eq_false_left, or_eq_of_eq_false_right
+from ml.Init.Grind.Norm use Lean-Grind-not_and, Lean-Grind-not_not, Lean-Grind-not_or, Lean-Grind-simp_1, iff_eq, not_eq_prop
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, iff_false, iff_true, not_false_eq_true, or_false, or_self
+from ml.VerifiedTalmud.Catalog use rabbi_meir, rabbi_yehudah_b_ilai, shimon_bar_yochai
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Report : Type 0 where
+  Report-natural-con : Report
+  Report-killed-con : Report
+  Report-alive-con : Report
+
+abbrev pub Report-vcode : Report → V⁰ {0}
+Report-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Report-natural-con ↦ ind_tag {0} 0 (ind_nil {0}) | Report-killed-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Report-alive-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Report-vinj : (x : Report) → (x1 : Report) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Report-vcode
+    x) (Report-vcode x1)) → Id {0} Report x x1
+Report-vinj = λ x. elim x as (λ x1. (x2 : Report) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Report-vcode x1)
+  (Report-vcode x2)) → Id {0} Report x1 x2) [ Report-natural-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Report-vcode Report-natural-con) (Report-vcode x2)) → Id {0} Report Report-natural-con x2) [
+  Report-natural-con ↦ λ _. same_refl {0} Report Report-natural-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Report-killed-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Report-vcode Report-killed-con)
+  (Report-vcode x2)) → Id {0} Report Report-killed-con x2) [ Report-killed-con ↦ λ _. same_refl {0} Report
+  Report-killed-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Report-alive-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Report-vcode Report-alive-con) (Report-vcode x2)) → Id {0} Report Report-alive-con
+  x2) [ Report-alive-con ↦ λ _. same_refl {0} Report Report-alive-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Report-coded : Coded {0} Report
+Report-coded = record { code = Report-vcode; inj = Report-vinj }
+
+abbrev pub Report-of_nat : (x : ℕ) → Report
+Report-of_nat x = elim (Nat-ble x 0) as (λ _. Report) [ false ↦ elim (Nat-ble x 1) as (λ _. Report) [ false ↦ Report-alive-con
+  | true ↦ Report-killed-con ] | true ↦ Report-natural-con ]
+
+abbrev pub Report-cases_on {ℓu} : {motive : Report → Type ℓu} (t : Report) (natural : motive Report-natural-con)
+    (killed : motive Report-killed-con) (alive : motive Report-alive-con) → motive t
+Report-cases_on {motive} t natural killed alive = elim t as (λ t1. motive t1) [ Report-natural-con ↦ natural
+  | Report-killed-con ↦ killed | Report-alive-con ↦ alive ]
+
+abbrev pub Report-ctor_idx : (x : Report) → ℕ
+Report-ctor_idx x = elim x as (λ _. ℕ) [ Report-natural-con ↦ 0 | Report-killed-con ↦ 1 | Report-alive-con ↦ 2 ]
+
+abbrev pub Report-of_nat_ctor_idx : (x : Report) → ◌≡◌ {0} {A = Report} (Report-of_nat (Report-ctor_idx
+    x)) x
+Report-of_nat_ctor_idx = λ x. Report-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Report} (Report-of_nat (Report-ctor_idx
+  x1)) x1} x (λ _. Report-natural-con) (λ _. Report-killed-con) (λ _. Report-alive-con)
+
+abbrev pub Acceptedᵖ : (p : Person) (a b : Report) → Ω
+Acceptedᵖ p a b = Andᵖ (◌≢ᵖ◌ {0} {A = Report} a Report-alive-con) (Andᵖ (◌≢ᵖ◌ {0} {A = Report}
+  b Report-alive-con) (Orᵖ (Eqᵖ {0} Report a b) (Orᵖ (Eqᵖ {0} Person p rabbi_yehudah_b_ilai) (Eqᵖ {0}
+  Person p shimon_bar_yochai))))
+
+pub record Accepted (p : Person) (a b : Report) : Type 0 where
+  pub out : El (Acceptedᵖ p a b)
+
+pub lost_detail : ∥◌∥₁ {0} ((f : Ω → Ω → Ω) × ((a : Report) → (b : Report) → ◌↔◌ {0, 0}
+    (El (f (◌≢ᵖ◌ {0} {A = Report} a Report-alive-con) (◌≢ᵖ◌ {0} {A = Report} b Report-alive-con)))
+    (Accepted rabbi_meir a b))) → ⊥
+lost_detail =
+  let s1 = ◌≢ᵖ◌ {0} {A = Report} in
+  let s2 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_yehudah_b_ilai in
+  let s3 : Decidable s2 = inst_decidable_eq_person rabbi_meir rabbi_yehudah_b_ilai in
+  let s4 = Eq-refl {0} {α = Bool} in
+  let s5 : Ω = Eqᵖ {0} Person rabbi_meir shimon_bar_yochai in
+  let s6 : Decidable s5 = inst_decidable_eq_person rabbi_meir shimon_bar_yochai in
+  let s7 : Ω = Eqᵖ {0} Report Report-natural-con Report-alive-con in
+  let s8 : Ω = Notᵖ s7 in
+  let s9 = λ (a : Ω). eq_false {p = a} in
+  let s10 = λ (f : Report → ℕ) (a : Report) (b : Report). no_confusion_of_nat {0} {α = Report} f {a = a} {b = b} in
+  let s11 : ◌≡◌ {0} {A = Ω} s8 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (not_false_eq_true i)) (λ i. Notᵖ
+  (s9 s7 (λ h. ⊥ᵖ_elim (s10 Report-ctor_idx Report-natural-con Report-alive-con (≡ᵖ_elim {0} Report Report-coded
+  Report-natural-con Report-alive-con h))) i)) in
+  let s12 : Ω = Eqᵖ {0} Report Report-killed-con Report-alive-con in
+  let s13 : Ω = Notᵖ s12 in
+  let s14 : ◌≡◌ {0} {A = Ω} s13 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s13 (not_false_eq_true i)) (λ i. Notᵖ
+  (s9 s12 (λ h. ⊥ᵖ_elim (s10 Report-ctor_idx Report-killed-con Report-alive-con (≡ᵖ_elim {0} Report Report-coded
+  Report-killed-con Report-alive-con h))) i)) in
+  let s15 : Ω = s1 Report-natural-con Report-alive-con in
+  let s16 : Ω = s1 Report-killed-con Report-alive-con in
+  let s17 : Ω = Eqᵖ {0} Report Report-natural-con Report-killed-con in
+  let s18 : Ω = Orᵖ s2 s5 in
+  let s19 : Ω = Orᵖ s17 s18 in
+  let s20 : Ω = Andᵖ s16 s19 in
+  let s21 : Ω = Orᵖ (Eqᵖ {0} Report Report-natural-con Report-natural-con) s18 in
+  let s22 : Ω = Andᵖ s15 s21 in
+  λ a. ex_rec {0, 0, 0} (Ω → Ω → Ω) (λ f. (a1 : Report) → (b : Report) → ◌↔◌ {0, 0} (El (f (s1
+  a1 Report-alive-con) (s1 b Report-alive-con))) (Accepted rabbi_meir a1 b)) ⊥ (λ x _ _. x) a (λ f h.
+  let s23 : Ω = f Trueᵖ Trueᵖ in
+  let s24 : Ω = f s15 s16 in
+  let s25 : Ω = f s15 s15 in
+  let s26 : ◌↔◌ {0, 0} (El s24) (Accepted rabbi_meir Report-natural-con Report-killed-con) = h Report-natural-con
+  Report-killed-con in
+  let s27 : ◌↔◌ {0, 0} (El s25) (Accepted rabbi_meir Report-natural-con Report-natural-con) = h Report-natural-con
+  Report-natural-con in
+  let j : ◌≡◌ {0} {A = Person} rabbi_meir rabbi_yehudah_b_ilai → ⊥ = λ x. ¬ᵖ_elim s2 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rabbi_meir rabbi_yehudah_b_ilai) (inst_decidable_not {p = s2} ⦃dp = s3⦄) (s4
+  (Bool-not s3.decide))) (≡ᵖ_intro {0} Person rabbi_meir rabbi_yehudah_b_ilai x) in
+  let s : ◌≡◌ {0} {A = Person} rabbi_meir shimon_bar_yochai → ⊥ = λ x. ¬ᵖ_elim s5 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rabbi_meir shimon_bar_yochai) (inst_decidable_not {p = s5} ⦃dp = s6⦄) (s4 (Bool-not
+  s6.decide))) (≡ᵖ_intro {0} Person rabbi_meir shimon_bar_yochai x) in
+  let s29 : ◌≡◌ {0} {A = Ω} s18 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s18 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (s9 s2 (λ x. j (≡ᵖ_elim {0} Person Person-coded rabbi_meir rabbi_yehudah_b_ilai x)) i) (s9 s5 (λ x. s (≡ᵖ_elim {0}
+  Person Person-coded rabbi_meir shimon_bar_yochai x)) i)) in
+  ⊥ᵖ_elim (∀ᵖ_elim {0} (El s23) (λ _. Falseᵖ) (coe 0 1 (i. El (iff_false s23 i)) (coe 0 1 (i. El (Iffᵖ
+  (f (s11 i) (s14 i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s15 s20) (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (s11 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s20 (and_false Trueᵖ i2)) (λ i2. Andᵖ (s14 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s19 (or_self Falseᵖ i3)) (λ i3. Orᵖ (s9 s17 (λ h1. ⊥ᵖ_elim (s10 Report-ctor_idx Report-natural-con
+  Report-killed-con (≡ᵖ_elim {0} Report Report-coded Report-natural-con Report-killed-con h1))) i3) (s29 i3)))
+  i2))) i1))) i))) (↔ᵖ_intro s24 (Acceptedᵖ rabbi_meir Report-natural-con Report-killed-con) (λ x. (s26.0
+  x).out) (λ x. s26.1 (record { out = x }))))) (coe 0 1 (i. El (iff_true s23 i)) (coe 0 1 (i.
+  let s30 = s11 i in
+  El (Iffᵖ (f s30 s30) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s15 s22) (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  (s11 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s22 (and_self Trueᵖ i2)) (λ i2. Andᵖ (s11 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s21 (or_false Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Report} Report-natural-con i3) (s29 i3)))
+  i2))) i1))) i))) (↔ᵖ_intro s25 (Acceptedᵖ rabbi_meir Report-natural-con Report-natural-con) (λ x. (s27.0
+  x).out) (λ x. s27.1 (record { out = x })))))))
+
+abbrev pub inst_decidable_eq_report-proof_2 : (x : Report) →
+    let s1 : ℕ = Report-ctor_idx x in
+    (y : Report) → (h : ◌≡◌ {0} {A = ℕ} s1 (Report-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Report}
+    x y → El Falseᵖ
+inst_decidable_eq_report-proof_2 = λ x.
+  let s1 : ℕ = Report-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Report-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_report : DecidableEq {0} Report
+inst_decidable_eq_report = λ x y.
+  let s1 : ℕ = Report-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Report x y in
+  let s3 : ℕ = Report-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Report = Report-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Report x (Report-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Report (Report-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Report (Report-of_nat s1) s5 (λ i. Report-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_report-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Report Report-coded x y h1))))
+
+pub split : (x y : Report) → ◌↔◌ {0, 0} ((Accepted rabbi_yehudah_b_ilai x y) × (Accepted rabbi_meir x y →
+    ⊥)) (◌∨₁◌ {0, 0} ((◌≡◌ {0} {A = Report} x Report-natural-con) × ◌≡◌ {0} {A = Report}
+    y Report-killed-con) ((◌≡◌ {0} {A = Report} x Report-killed-con) × ◌≡◌ {0} {A = Report} y Report-natural-con))
+split x y =
+  let s1 = ◌≡◌ {0} {A = Report} x Report-alive-con → ⊥ in
+  let s2 = ◌≡◌ {0} {A = Report} y Report-alive-con → ⊥ in
+  let s3 = ◌≡◌ {0} {A = Report} x y in
+  let s4 = ◌≡◌ {0} {A = Person} rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai in
+  let s5 = ◌≡◌ {0} {A = Person} rabbi_yehudah_b_ilai shimon_bar_yochai in
+  let s6 = ◌∨₁◌ {0, 0} s4 s5 in
+  let s7 = ◌≡◌ {0} {A = Person} rabbi_meir rabbi_yehudah_b_ilai in
+  let s8 = ◌≡◌ {0} {A = Person} rabbi_meir shimon_bar_yochai in
+  let s9 = ◌∨₁◌ {0, 0} s7 s8 in
+  let s10 = ◌≡◌ {0} {A = Report} y Report-killed-con in
+  let s11 = ◌≡◌ {0} {A = Report} y Report-natural-con in
+  let s12 = ◌≡◌ {0} {A = Report} Report-natural-con Report-alive-con in
+  let s13 = s12 → ⊥ in
+  let s14 = ◌≡◌ {0} {A = Report} Report-natural-con y in
+  let s15 = ◌≡◌ {0} {A = Report} Report-natural-con Report-natural-con in
+  let s16 = ◌≡◌ {0} {A = Report} Report-natural-con Report-killed-con in
+  let s17 : Ω = Eqᵖ {0} Report Report-natural-con Report-natural-con in
+  let s18 : Ω = Eqᵖ {0} Report Report-natural-con Report-killed-con in
+  let s19 : Ω = Andᵖ s17 s18 in
+  let s20 : Ω = Andᵖ s18 s17 in
+  let s21 = s15 × s16 in
+  let s22 = s16 × s15 in
+  let s23 = ◌≢ᵖ◌ {0} {A = Report} in
+  let s24 : Ω = s23 Report-natural-con Report-alive-con in
+  let s25 : Ω = Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai in
+  let s26 : Ω = Eqᵖ {0} Person rabbi_yehudah_b_ilai shimon_bar_yochai in
+  let s27 : Ω = Orᵖ s25 s26 in
+  let s28 : Ω = Orᵖ s17 s27 in
+  let s29 : Ω = Andᵖ s24 s28 in
+  let s30 : Ω = Andᵖ s24 s29 in
+  let s31 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_yehudah_b_ilai in
+  let s32 : Ω = Eqᵖ {0} Person rabbi_meir shimon_bar_yochai in
+  let s33 : Ω = Orᵖ s31 s32 in
+  let s34 : Ω = Orᵖ s17 s33 in
+  let s35 : Ω = Andᵖ s24 s34 in
+  let s36 : Ω = Andᵖ s24 s35 in
+  let s37 : Ω = Notᵖ s36 in
+  let s38 : Ω = Andᵖ s30 s37 in
+  let s39 : Ω = Orᵖ s19 s20 in
+  let s40 : Ω = Iffᵖ s38 s39 in
+  let s41 : Ω = Eqᵖ {0} Report Report-natural-con Report-alive-con in
+  let s42 : Decidable s41 = inst_decidable_eq_report Report-natural-con Report-alive-con in
+  let s43 : Decidable s24 = inst_decidable_not {p = s41} ⦃dp = s42⦄ in
+  let s44 : Decidable s17 = inst_decidable_eq_report Report-natural-con Report-natural-con in
+  let s45 : Decidable s25 = inst_decidable_eq_person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai in
+  let s46 : Decidable s26 = inst_decidable_eq_person rabbi_yehudah_b_ilai shimon_bar_yochai in
+  let s47 : Decidable s27 = inst_decidable_or {p = s25} {q = s26} ⦃dp = s45⦄ ⦃dq = s46⦄ in
+  let s48 : Decidable s31 = inst_decidable_eq_person rabbi_meir rabbi_yehudah_b_ilai in
+  let s49 : Decidable s32 = inst_decidable_eq_person rabbi_meir shimon_bar_yochai in
+  let s50 : Decidable s33 = inst_decidable_or {p = s31} {q = s32} ⦃dp = s48⦄ ⦃dq = s49⦄ in
+  let s51 : Decidable s18 = inst_decidable_eq_report Report-natural-con Report-killed-con in
+  let s52 : El s40 = of_decide-eq_true s40 (inst_decidable_iff {p = s38} {q = s39} ⦃dp = inst_decidable_and {p = s30}
+  {q = s37} ⦃dp = inst_decidable_and {p = s24} {q = s29} ⦃dp = s43⦄ ⦃dq = inst_decidable_and {p = s24} {q = s28}
+  ⦃dp = s43⦄ ⦃dq = inst_decidable_or {p = s17} {q = s27} ⦃dp = s44⦄ ⦃dq = s47⦄⦄⦄⦄ ⦃dq = inst_decidable_not
+  {p = s36} ⦃dp = inst_decidable_and {p = s24} {q = s35} ⦃dp = s43⦄ ⦃dq = inst_decidable_and {p = s24} {q = s34}
+  ⦃dp = s43⦄ ⦃dq = inst_decidable_or {p = s17} {q = s33} ⦃dp = s44⦄ ⦃dq = s50⦄⦄⦄⦄⦄⦄ ⦃dq = inst_decidable_or
+  {p = s19} {q = s20} ⦃dp = inst_decidable_and {p = s17} {q = s18} ⦃dp = s44⦄ ⦃dq = s51⦄⦄ ⦃dq = inst_decidable_and
+  {p = s18} {q = s17} ⦃dp = s51⦄ ⦃dq = s44⦄⦄⦄) (λ _. true) in
+  let s53 = ≡ᵖ_intro {0} Report Report-natural-con Report-natural-con in
+  let s54 = ∨ᵖ_intro {0, 0} s25 s26 s4 s5 (≡ᵖ_intro {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai)
+  (≡ᵖ_intro {0} Person rabbi_yehudah_b_ilai shimon_bar_yochai) in
+  let s55 = ≡ᵖ_elim {0} Report Report-coded Report-natural-con Report-natural-con in
+  let s56 = ∨ᵖ_elim {0, 0} s31 s32 s7 s8 (≡ᵖ_elim {0} Person Person-coded rabbi_meir rabbi_yehudah_b_ilai)
+  (≡ᵖ_elim {0} Person Person-coded rabbi_meir shimon_bar_yochai) in
+  let s57 = ∨ᵖ_elim {0, 0} s25 s26 s4 s5 (≡ᵖ_elim {0} Person Person-coded rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai)
+  (≡ᵖ_elim {0} Person Person-coded rabbi_yehudah_b_ilai shimon_bar_yochai) in
+  let s58 = ∨ᵖ_intro {0, 0} s31 s32 s7 s8 (≡ᵖ_intro {0} Person rabbi_meir rabbi_yehudah_b_ilai) (≡ᵖ_intro {0}
+  Person rabbi_meir shimon_bar_yochai) in
+  let s59 : Ω = Eqᵖ {0} Report Report-killed-con Report-killed-con in
+  let s60 : Ω = Andᵖ s17 s59 in
+  let s61 : Ω = Eqᵖ {0} Report Report-killed-con Report-natural-con in
+  let s62 : Ω = Andᵖ s18 s61 in
+  let s63 = ◌≡◌ {0} {A = Report} Report-killed-con Report-killed-con in
+  let s64 = s15 × s63 in
+  let s65 = ◌≡◌ {0} {A = Report} Report-killed-con Report-natural-con in
+  let s66 = s16 × s65 in
+  let s67 : Ω = s23 Report-killed-con Report-alive-con in
+  let s68 : Ω = Orᵖ s18 s27 in
+  let s69 : Ω = Andᵖ s67 s68 in
+  let s70 : Ω = Andᵖ s24 s69 in
+  let s71 : Ω = Orᵖ s18 s33 in
+  let s72 : Ω = Andᵖ s67 s71 in
+  let s73 : Ω = Andᵖ s24 s72 in
+  let s74 : Ω = Notᵖ s73 in
+  let s75 : Ω = Andᵖ s70 s74 in
+  let s76 : Ω = Orᵖ s60 s62 in
+  let s77 : Ω = Iffᵖ s75 s76 in
+  let s78 : Ω = Eqᵖ {0} Report Report-killed-con Report-alive-con in
+  let s79 : Decidable s78 = inst_decidable_eq_report Report-killed-con Report-alive-con in
+  let s80 : Decidable s67 = inst_decidable_not {p = s78} ⦃dp = s79⦄ in
+  let s81 : Decidable s59 = inst_decidable_eq_report Report-killed-con Report-killed-con in
+  let s82 : Decidable s61 = inst_decidable_eq_report Report-killed-con Report-natural-con in
+  let s83 = Eq-refl {0} {α = Bool} in
+  let s84 : Bool = Bool-not s42.decide in
+  let s85 : Bool = Bool-not s79.decide in
+  let s86 : Bool = s51.decide in
+  let s87 : Bool = Bool-or s45.decide s46.decide in
+  let s88 : Bool = Bool-or s48.decide s49.decide in
+  let s89 : Bool = s44.decide in
+  let s90 : Bool = s81.decide in
+  let s91 : Bool = s82.decide in
+  let s92 : El s77 = of_decide-eq_true s77 (inst_decidable_iff {p = s75} {q = s76} ⦃dp = inst_decidable_and {p = s70}
+  {q = s74} ⦃dp = inst_decidable_and {p = s24} {q = s69} ⦃dp = s43⦄ ⦃dq = inst_decidable_and {p = s67} {q = s68}
+  ⦃dp = s80⦄ ⦃dq = inst_decidable_or {p = s18} {q = s27} ⦃dp = s51⦄ ⦃dq = s47⦄⦄⦄⦄ ⦃dq = inst_decidable_not
+  {p = s73} ⦃dp = inst_decidable_and {p = s24} {q = s72} ⦃dp = s43⦄ ⦃dq = inst_decidable_and {p = s67} {q = s71}
+  ⦃dp = s80⦄ ⦃dq = inst_decidable_or {p = s18} {q = s33} ⦃dp = s51⦄ ⦃dq = s50⦄⦄⦄⦄⦄⦄ ⦃dq = inst_decidable_or
+  {p = s60} {q = s62} ⦃dp = inst_decidable_and {p = s17} {q = s59} ⦃dp = s44⦄ ⦃dq = s81⦄⦄ ⦃dq = inst_decidable_and
+  {p = s18} {q = s61} ⦃dp = s51⦄ ⦃dq = s82⦄⦄⦄) (s83 (Bool-beq (Bool-and (Bool-and s84 (Bool-and s85
+  (Bool-or s86 s87))) (Bool-not (Bool-and s84 (Bool-and s85 (Bool-or s86 s88))))) (Bool-or (Bool-and s89 s90) (Bool-and
+  s86 s91)))) in
+  let s93 = ≡ᵖ_intro {0} Report Report-natural-con Report-killed-con in
+  let s94 = ≡ᵖ_elim {0} Report Report-coded Report-natural-con Report-killed-con in
+  let s95 : Ω = Eqᵖ {0} Report Report-alive-con Report-killed-con in
+  let s96 : Ω = Andᵖ s17 s95 in
+  let s97 : Ω = Eqᵖ {0} Report Report-alive-con Report-natural-con in
+  let s98 : Ω = Andᵖ s18 s97 in
+  let s99 = ◌≡◌ {0} {A = Report} Report-alive-con Report-killed-con in
+  let s100 = s15 × s99 in
+  let s101 = ◌≡◌ {0} {A = Report} Report-alive-con Report-natural-con in
+  let s102 = s16 × s101 in
+  let s103 : Ω = s23 Report-alive-con Report-alive-con in
+  let s104 : Ω = Orᵖ s41 s27 in
+  let s105 : Ω = Andᵖ s103 s104 in
+  let s106 : Ω = Andᵖ s24 s105 in
+  let s107 : Ω = Orᵖ s41 s33 in
+  let s108 : Ω = Andᵖ s103 s107 in
+  let s109 : Ω = Andᵖ s24 s108 in
+  let s110 : Ω = Notᵖ s109 in
+  let s111 : Ω = Andᵖ s106 s110 in
+  let s112 : Ω = Orᵖ s96 s98 in
+  let s113 : Ω = Iffᵖ s111 s112 in
+  let s114 : Ω = Eqᵖ {0} Report Report-alive-con Report-alive-con in
+  let s115 : Decidable s114 = inst_decidable_eq_report Report-alive-con Report-alive-con in
+  let s116 : Decidable s103 = inst_decidable_not {p = s114} ⦃dp = s115⦄ in
+  let s117 : Decidable s95 = inst_decidable_eq_report Report-alive-con Report-killed-con in
+  let s118 : Decidable s97 = inst_decidable_eq_report Report-alive-con Report-natural-con in
+  let s119 : El s113 = of_decide-eq_true s113 (inst_decidable_iff {p = s111} {q = s112} ⦃dp = inst_decidable_and
+  {p = s106} {q = s110} ⦃dp = inst_decidable_and {p = s24} {q = s105} ⦃dp = s43⦄ ⦃dq = inst_decidable_and
+  {p = s103} {q = s104} ⦃dp = s116⦄ ⦃dq = inst_decidable_or {p = s41} {q = s27} ⦃dp = s42⦄ ⦃dq = s47⦄⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s109} ⦃dp = inst_decidable_and {p = s24} {q = s108} ⦃dp = s43⦄ ⦃dq = inst_decidable_and
+  {p = s103} {q = s107} ⦃dp = s116⦄ ⦃dq = inst_decidable_or {p = s41} {q = s33} ⦃dp = s42⦄ ⦃dq = s50⦄⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_or {p = s96} {q = s98} ⦃dp = inst_decidable_and {p = s17} {q = s95} ⦃dp = s44⦄ ⦃dq = s117⦄⦄
+  ⦃dq = inst_decidable_and {p = s18} {q = s97} ⦃dp = s51⦄ ⦃dq = s118⦄⦄⦄) (λ _. true) in
+  let s120 = ≡ᵖ_intro {0} Report Report-natural-con Report-alive-con in
+  let s121 = ≡ᵖ_elim {0} Report Report-coded Report-natural-con Report-alive-con in
+  let s122 = ◌≡◌ {0} {A = Report} Report-killed-con Report-alive-con in
+  let s123 = s122 → ⊥ in
+  let s124 = ◌≡◌ {0} {A = Report} Report-killed-con y in
+  let s125 : Ω = Andᵖ s61 s18 in
+  let s126 : Ω = Andᵖ s59 s17 in
+  let s127 = s65 × s16 in
+  let s128 = s63 × s15 in
+  let s129 : Ω = Orᵖ s61 s27 in
+  let s130 : Ω = Andᵖ s24 s129 in
+  let s131 : Ω = Andᵖ s67 s130 in
+  let s132 : Ω = Orᵖ s61 s33 in
+  let s133 : Ω = Andᵖ s24 s132 in
+  let s134 : Ω = Andᵖ s67 s133 in
+  let s135 : Ω = Notᵖ s134 in
+  let s136 : Ω = Andᵖ s131 s135 in
+  let s137 : Ω = Orᵖ s125 s126 in
+  let s138 : Ω = Iffᵖ s136 s137 in
+  let s139 : El s138 = of_decide-eq_true s138 (inst_decidable_iff {p = s136} {q = s137} ⦃dp = inst_decidable_and
+  {p = s131} {q = s135} ⦃dp = inst_decidable_and {p = s67} {q = s130} ⦃dp = s80⦄ ⦃dq = inst_decidable_and
+  {p = s24} {q = s129} ⦃dp = s43⦄ ⦃dq = inst_decidable_or {p = s61} {q = s27} ⦃dp = s82⦄ ⦃dq = s47⦄⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s134} ⦃dp = inst_decidable_and {p = s67} {q = s133} ⦃dp = s80⦄ ⦃dq = inst_decidable_and
+  {p = s24} {q = s132} ⦃dp = s43⦄ ⦃dq = inst_decidable_or {p = s61} {q = s33} ⦃dp = s82⦄ ⦃dq = s50⦄⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_or {p = s125} {q = s126} ⦃dp = inst_decidable_and {p = s61} {q = s18} ⦃dp = s82⦄
+  ⦃dq = s51⦄⦄ ⦃dq = inst_decidable_and {p = s59} {q = s17} ⦃dp = s81⦄ ⦃dq = s44⦄⦄⦄) (s83 (Bool-beq
+  (Bool-and (Bool-and s85 (Bool-and s84 (Bool-or s91 s87))) (Bool-not (Bool-and s85 (Bool-and s84 (Bool-or s91 s88)))))
+  (Bool-or (Bool-and s91 s86) (Bool-and s90 s89)))) in
+  let s140 = ≡ᵖ_intro {0} Report Report-killed-con Report-natural-con in
+  let s141 = ≡ᵖ_elim {0} Report Report-coded Report-killed-con Report-natural-con in
+  let s142 : Ω = Andᵖ s61 s59 in
+  let s143 : Ω = Andᵖ s59 s61 in
+  let s144 = s65 × s63 in
+  let s145 = s63 × s65 in
+  let s146 : Ω = Orᵖ s59 s27 in
+  let s147 : Ω = Andᵖ s67 s146 in
+  let s148 : Ω = Andᵖ s67 s147 in
+  let s149 : Ω = Orᵖ s59 s33 in
+  let s150 : Ω = Andᵖ s67 s149 in
+  let s151 : Ω = Andᵖ s67 s150 in
+  let s152 : Ω = Notᵖ s151 in
+  let s153 : Ω = Andᵖ s148 s152 in
+  let s154 : Ω = Orᵖ s142 s143 in
+  let s155 : Ω = Iffᵖ s153 s154 in
+  let s156 : El s155 = of_decide-eq_true s155 (inst_decidable_iff {p = s153} {q = s154} ⦃dp = inst_decidable_and
+  {p = s148} {q = s152} ⦃dp = inst_decidable_and {p = s67} {q = s147} ⦃dp = s80⦄ ⦃dq = inst_decidable_and
+  {p = s67} {q = s146} ⦃dp = s80⦄ ⦃dq = inst_decidable_or {p = s59} {q = s27} ⦃dp = s81⦄ ⦃dq = s47⦄⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s151} ⦃dp = inst_decidable_and {p = s67} {q = s150} ⦃dp = s80⦄ ⦃dq = inst_decidable_and
+  {p = s67} {q = s149} ⦃dp = s80⦄ ⦃dq = inst_decidable_or {p = s59} {q = s33} ⦃dp = s81⦄ ⦃dq = s50⦄⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_or {p = s142} {q = s143} ⦃dp = inst_decidable_and {p = s61} {q = s59} ⦃dp = s82⦄
+  ⦃dq = s81⦄⦄ ⦃dq = inst_decidable_and {p = s59} {q = s61} ⦃dp = s81⦄ ⦃dq = s82⦄⦄⦄) (λ _. true) in
+  let s157 = ≡ᵖ_intro {0} Report Report-killed-con Report-killed-con in
+  let s158 = ≡ᵖ_elim {0} Report Report-coded Report-killed-con Report-killed-con in
+  let s159 : Ω = Andᵖ s61 s95 in
+  let s160 : Ω = Andᵖ s59 s97 in
+  let s161 = s65 × s99 in
+  let s162 = s63 × s101 in
+  let s163 : Ω = Orᵖ s78 s27 in
+  let s164 : Ω = Andᵖ s103 s163 in
+  let s165 : Ω = Andᵖ s67 s164 in
+  let s166 : Ω = Orᵖ s78 s33 in
+  let s167 : Ω = Andᵖ s103 s166 in
+  let s168 : Ω = Andᵖ s67 s167 in
+  let s169 : Ω = Notᵖ s168 in
+  let s170 : Ω = Andᵖ s165 s169 in
+  let s171 : Ω = Orᵖ s159 s160 in
+  let s172 : Ω = Iffᵖ s170 s171 in
+  let s173 : El s172 = of_decide-eq_true s172 (inst_decidable_iff {p = s170} {q = s171} ⦃dp = inst_decidable_and
+  {p = s165} {q = s169} ⦃dp = inst_decidable_and {p = s67} {q = s164} ⦃dp = s80⦄ ⦃dq = inst_decidable_and
+  {p = s103} {q = s163} ⦃dp = s116⦄ ⦃dq = inst_decidable_or {p = s78} {q = s27} ⦃dp = s79⦄ ⦃dq = s47⦄⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s168} ⦃dp = inst_decidable_and {p = s67} {q = s167} ⦃dp = s80⦄ ⦃dq = inst_decidable_and
+  {p = s103} {q = s166} ⦃dp = s116⦄ ⦃dq = inst_decidable_or {p = s78} {q = s33} ⦃dp = s79⦄ ⦃dq = s50⦄⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_or {p = s159} {q = s160} ⦃dp = inst_decidable_and {p = s61} {q = s95} ⦃dp = s82⦄
+  ⦃dq = s117⦄⦄ ⦃dq = inst_decidable_and {p = s59} {q = s97} ⦃dp = s81⦄ ⦃dq = s118⦄⦄⦄) (λ _. true) in
+  let s174 = ≡ᵖ_intro {0} Report Report-killed-con Report-alive-con in
+  let s175 = ≡ᵖ_elim {0} Report Report-coded Report-killed-con Report-alive-con in
+  let s176 = ◌≡◌ {0} {A = Report} Report-alive-con Report-alive-con in
+  let s177 = s176 → ⊥ in
+  let s178 = ◌≡◌ {0} {A = Report} Report-alive-con y in
+  let s179 : Ω = Andᵖ s97 s18 in
+  let s180 : Ω = Andᵖ s95 s17 in
+  let s181 = s101 × s16 in
+  let s182 = s99 × s15 in
+  let s183 : Ω = Orᵖ s97 s27 in
+  let s184 : Ω = Andᵖ s24 s183 in
+  let s185 : Ω = Andᵖ s103 s184 in
+  let s186 : Ω = Orᵖ s97 s33 in
+  let s187 : Ω = Andᵖ s24 s186 in
+  let s188 : Ω = Andᵖ s103 s187 in
+  let s189 : Ω = Notᵖ s188 in
+  let s190 : Ω = Andᵖ s185 s189 in
+  let s191 : Ω = Orᵖ s179 s180 in
+  let s192 : Ω = Iffᵖ s190 s191 in
+  let s193 : El s192 = of_decide-eq_true s192 (inst_decidable_iff {p = s190} {q = s191} ⦃dp = inst_decidable_and
+  {p = s185} {q = s189} ⦃dp = inst_decidable_and {p = s103} {q = s184} ⦃dp = s116⦄ ⦃dq = inst_decidable_and
+  {p = s24} {q = s183} ⦃dp = s43⦄ ⦃dq = inst_decidable_or {p = s97} {q = s27} ⦃dp = s118⦄ ⦃dq = s47⦄⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s188} ⦃dp = inst_decidable_and {p = s103} {q = s187} ⦃dp = s116⦄ ⦃dq = inst_decidable_and
+  {p = s24} {q = s186} ⦃dp = s43⦄ ⦃dq = inst_decidable_or {p = s97} {q = s33} ⦃dp = s118⦄ ⦃dq = s50⦄⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_or {p = s179} {q = s180} ⦃dp = inst_decidable_and {p = s97} {q = s18} ⦃dp = s118⦄
+  ⦃dq = s51⦄⦄ ⦃dq = inst_decidable_and {p = s95} {q = s17} ⦃dp = s117⦄ ⦃dq = s44⦄⦄⦄) (λ _. true) in
+  let s194 = ≡ᵖ_intro {0} Report Report-alive-con Report-natural-con in
+  let s195 = ≡ᵖ_elim {0} Report Report-coded Report-alive-con Report-natural-con in
+  let s196 : Ω = Andᵖ s97 s59 in
+  let s197 : Ω = Andᵖ s95 s61 in
+  let s198 = s101 × s63 in
+  let s199 = s99 × s65 in
+  let s200 : Ω = Orᵖ s95 s27 in
+  let s201 : Ω = Andᵖ s67 s200 in
+  let s202 : Ω = Andᵖ s103 s201 in
+  let s203 : Ω = Orᵖ s95 s33 in
+  let s204 : Ω = Andᵖ s67 s203 in
+  let s205 : Ω = Andᵖ s103 s204 in
+  let s206 : Ω = Notᵖ s205 in
+  let s207 : Ω = Andᵖ s202 s206 in
+  let s208 : Ω = Orᵖ s196 s197 in
+  let s209 : Ω = Iffᵖ s207 s208 in
+  let s210 : El s209 = of_decide-eq_true s209 (inst_decidable_iff {p = s207} {q = s208} ⦃dp = inst_decidable_and
+  {p = s202} {q = s206} ⦃dp = inst_decidable_and {p = s103} {q = s201} ⦃dp = s116⦄ ⦃dq = inst_decidable_and
+  {p = s67} {q = s200} ⦃dp = s80⦄ ⦃dq = inst_decidable_or {p = s95} {q = s27} ⦃dp = s117⦄ ⦃dq = s47⦄⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s205} ⦃dp = inst_decidable_and {p = s103} {q = s204} ⦃dp = s116⦄ ⦃dq = inst_decidable_and
+  {p = s67} {q = s203} ⦃dp = s80⦄ ⦃dq = inst_decidable_or {p = s95} {q = s33} ⦃dp = s117⦄ ⦃dq = s50⦄⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_or {p = s196} {q = s197} ⦃dp = inst_decidable_and {p = s97} {q = s59} ⦃dp = s118⦄
+  ⦃dq = s81⦄⦄ ⦃dq = inst_decidable_and {p = s95} {q = s61} ⦃dp = s117⦄ ⦃dq = s82⦄⦄⦄) (λ _. true) in
+  let s211 = ≡ᵖ_intro {0} Report Report-alive-con Report-killed-con in
+  let s212 = ≡ᵖ_elim {0} Report Report-coded Report-alive-con Report-killed-con in
+  let s213 : Ω = Andᵖ s97 s95 in
+  let s214 : Ω = Andᵖ s95 s97 in
+  let s215 = s101 × s99 in
+  let s216 = s99 × s101 in
+  let s217 : Ω = Orᵖ s114 s27 in
+  let s218 : Ω = Andᵖ s103 s217 in
+  let s219 : Ω = Andᵖ s103 s218 in
+  let s220 : Ω = Orᵖ s114 s33 in
+  let s221 : Ω = Andᵖ s103 s220 in
+  let s222 : Ω = Andᵖ s103 s221 in
+  let s223 : Ω = Notᵖ s222 in
+  let s224 : Ω = Andᵖ s219 s223 in
+  let s225 : Ω = Orᵖ s213 s214 in
+  let s226 : Ω = Iffᵖ s224 s225 in
+  let s227 : El s226 = of_decide-eq_true s226 (inst_decidable_iff {p = s224} {q = s225} ⦃dp = inst_decidable_and
+  {p = s219} {q = s223} ⦃dp = inst_decidable_and {p = s103} {q = s218} ⦃dp = s116⦄ ⦃dq = inst_decidable_and
+  {p = s103} {q = s217} ⦃dp = s116⦄ ⦃dq = inst_decidable_or {p = s114} {q = s27} ⦃dp = s115⦄ ⦃dq = s47⦄⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s222} ⦃dp = inst_decidable_and {p = s103} {q = s221} ⦃dp = s116⦄ ⦃dq = inst_decidable_and
+  {p = s103} {q = s220} ⦃dp = s116⦄ ⦃dq = inst_decidable_or {p = s114} {q = s33} ⦃dp = s115⦄ ⦃dq = s50⦄⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_or {p = s213} {q = s214} ⦃dp = inst_decidable_and {p = s97} {q = s95} ⦃dp = s118⦄
+  ⦃dq = s117⦄⦄ ⦃dq = inst_decidable_and {p = s95} {q = s97} ⦃dp = s117⦄ ⦃dq = s118⦄⦄⦄) (λ _. true) in
+  let s228 = ≡ᵖ_intro {0} Report Report-alive-con Report-alive-con in
+  let s229 = ≡ᵖ_elim {0} Report Report-coded Report-alive-con Report-alive-con in
+  let s230 = Report-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Report} x t → ◌↔◌ {0, 0} ((s1 × (s2 ×
+  ◌∨₁◌ {0, 0} s3 s6)) × ((s1 × (s2 × ◌∨₁◌ {0, 0} s3 s9)) → ⊥)) (◌∨₁◌ {0, 0} ((◌≡◌ {0}
+  {A = Report} x Report-natural-con) × s10) ((◌≡◌ {0} {A = Report} x Report-killed-con) × s11))} x (λ h. coe 1 0 (i.
+  let s231 = ◌≡◌ {0} {A = Report} (h i) Report-alive-con → ⊥ in
+  let s232 = ◌≡◌ {0} {A = Report} (h i) y in
+  ◌↔◌ {0, 0} ((s231 × (s2 × ◌∨₁◌ {0, 0} s232 s6)) × ((s231 × (s2 × ◌∨₁◌ {0, 0} s232 s9)) →
+  ⊥)) (◌∨₁◌ {0, 0} ((◌≡◌ {0} {A = Report} (h i) Report-natural-con) × s10) ((◌≡◌ {0} {A = Report}
+  (h i) Report-killed-con) × s11))) (Report-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Report} y t → ◌↔◌ {0, 0}
+  ((s13 × (s2 × ◌∨₁◌ {0, 0} s14 s6)) × ((s13 × (s2 × ◌∨₁◌ {0, 0} s14 s9)) → ⊥)) (◌∨₁◌ {0, 0}
+  (s15 × s10) (s16 × s11))} y (λ h1. coe 1 0 (i.
+  let s231 = ◌≡◌ {0} {A = Report} (h1 i) Report-alive-con → ⊥ in
+  let s232 = ◌≡◌ {0} {A = Report} Report-natural-con (h1 i) in
+  ◌↔◌ {0, 0} ((s13 × (s231 × ◌∨₁◌ {0, 0} s232 s6)) × ((s13 × (s231 × ◌∨₁◌ {0, 0} s232
+  s9)) → ⊥)) (◌∨₁◌ {0, 0} (s15 × ◌≡◌ {0} {A = Report} (h1 i) Report-killed-con) (s16 × ◌≡◌ {0}
+  {A = Report} (h1 i) Report-natural-con))) (λ x1. ∨ᵖ_elim {0, 0} s19 s20 s21 s22 (λ x2. (≡ᵖ_elim {0}
+  Report Report-coded Report-natural-con Report-natural-con (∧ᵖ_left s17 s18 x2), ≡ᵖ_elim {0} Report Report-coded
+  Report-natural-con Report-killed-con (∧ᵖ_right s17 s18 x2))) (λ x2. (≡ᵖ_elim {0} Report Report-coded
+  Report-natural-con Report-killed-con (∧ᵖ_left s18 s17 x2), ≡ᵖ_elim {0} Report Report-coded Report-natural-con
+  Report-natural-con (∧ᵖ_right s18 s17 x2))) (↔ᵖ_mp s38 s39 s52 (∧ᵖ_intro s30 s37 (∧ᵖ_intro s24
+  s29 (¬ᵖ_intro s41 (λ x2. x1.0.0 (≡ᵖ_elim {0} Report Report-coded Report-natural-con Report-alive-con x2)))
+  (∧ᵖ_intro s24 s28 (¬ᵖ_intro s41 (λ x2. x1.0.1.0 (≡ᵖ_elim {0} Report Report-coded Report-natural-con
+  Report-alive-con x2))) (∨ᵖ_intro {0, 0} s17 s27 s15 s6 s53 s54 x1.0.1.1))) (¬ᵖ_intro s36 (λ x2.
+  let s231 = ∧ᵖ_right s24 s35 x2 in
+  x1.1 (λ x3. ¬ᵖ_elim s41 (∧ᵖ_left s24 s35 x2) (≡ᵖ_intro {0} Report Report-natural-con Report-alive-con
+  x3), (λ x3. ¬ᵖ_elim s41 (∧ᵖ_left s24 s34 s231) (≡ᵖ_intro {0} Report Report-natural-con Report-alive-con
+  x3), ∨ᵖ_elim {0, 0} s17 s33 s15 s9 s55 s56 (∧ᵖ_right s24 s34 s231))))))), λ x1.
+  let s231 = ↔ᵖ_mpr s38 s39 s52 (∨ᵖ_intro {0, 0} s19 s20 s21 s22 (λ x2. ∧ᵖ_intro s17 s18 (≡ᵖ_intro {0}
+  Report Report-natural-con Report-natural-con x2.0) (≡ᵖ_intro {0} Report Report-natural-con Report-killed-con
+  x2.1)) (λ x2. ∧ᵖ_intro s18 s17 (≡ᵖ_intro {0} Report Report-natural-con Report-killed-con x2.0) (≡ᵖ_intro {0}
+  Report Report-natural-con Report-natural-con x2.1)) x1) in
+  let s232 = ∧ᵖ_left s30 s37 s231 in
+  let s233 = ∧ᵖ_right s24 s29 s232 in
+  ((λ x2. ¬ᵖ_elim s41 (∧ᵖ_left s24 s29 s232) (≡ᵖ_intro {0} Report Report-natural-con Report-alive-con
+  x2), (λ x2. ¬ᵖ_elim s41 (∧ᵖ_left s24 s28 s233) (≡ᵖ_intro {0} Report Report-natural-con Report-alive-con
+  x2), ∨ᵖ_elim {0, 0} s17 s27 s15 s6 s55 s57 (∧ᵖ_right s24 s28 s233))), λ x2. ¬ᵖ_elim s36 (∧ᵖ_right
+  s30 s37 s231) (∧ᵖ_intro s24 s35 (¬ᵖ_intro s41 (λ x3. x2.0 (≡ᵖ_elim {0} Report Report-coded Report-natural-con
+  Report-alive-con x3))) (∧ᵖ_intro s24 s34 (¬ᵖ_intro s41 (λ x3. x2.1.0 (≡ᵖ_elim {0} Report Report-coded
+  Report-natural-con Report-alive-con x3))) (∨ᵖ_intro {0, 0} s17 s33 s15 s9 s53 s58 x2.1.1)))))) (λ h1. coe 1 0 (i.
+  let s231 = ◌≡◌ {0} {A = Report} (h1 i) Report-alive-con → ⊥ in
+  let s232 = ◌≡◌ {0} {A = Report} Report-natural-con (h1 i) in
+  ◌↔◌ {0, 0} ((s13 × (s231 × ◌∨₁◌ {0, 0} s232 s6)) × ((s13 × (s231 × ◌∨₁◌ {0, 0} s232
+  s9)) → ⊥)) (◌∨₁◌ {0, 0} (s15 × ◌≡◌ {0} {A = Report} (h1 i) Report-killed-con) (s16 × ◌≡◌ {0}
+  {A = Report} (h1 i) Report-natural-con))) (λ x1. ∨ᵖ_elim {0, 0} s60 s62 s64 s66 (λ x2. (≡ᵖ_elim {0}
+  Report Report-coded Report-natural-con Report-natural-con (∧ᵖ_left s17 s59 x2), ≡ᵖ_elim {0} Report Report-coded
+  Report-killed-con Report-killed-con (∧ᵖ_right s17 s59 x2))) (λ x2. (≡ᵖ_elim {0} Report Report-coded Report-natural-con
+  Report-killed-con (∧ᵖ_left s18 s61 x2), ≡ᵖ_elim {0} Report Report-coded Report-killed-con Report-natural-con
+  (∧ᵖ_right s18 s61 x2))) (↔ᵖ_mp s75 s76 s92 (∧ᵖ_intro s70 s74 (∧ᵖ_intro s24 s69 (¬ᵖ_intro s41
+  (λ x2. x1.0.0 (≡ᵖ_elim {0} Report Report-coded Report-natural-con Report-alive-con x2))) (∧ᵖ_intro s67
+  s68 (¬ᵖ_intro s78 (λ x2. x1.0.1.0 (≡ᵖ_elim {0} Report Report-coded Report-killed-con Report-alive-con
+  x2))) (∨ᵖ_intro {0, 0} s18 s27 s16 s6 s93 s54 x1.0.1.1))) (¬ᵖ_intro s73 (λ x2.
+  let s231 = ∧ᵖ_right s24 s72 x2 in
+  x1.1 (λ x3. ¬ᵖ_elim s41 (∧ᵖ_left s24 s72 x2) (≡ᵖ_intro {0} Report Report-natural-con Report-alive-con
+  x3), (λ x3. ¬ᵖ_elim s78 (∧ᵖ_left s67 s71 s231) (≡ᵖ_intro {0} Report Report-killed-con Report-alive-con
+  x3), ∨ᵖ_elim {0, 0} s18 s33 s16 s9 s94 s56 (∧ᵖ_right s67 s71 s231))))))), λ x1.
+  let s231 = ↔ᵖ_mpr s75 s76 s92 (∨ᵖ_intro {0, 0} s60 s62 s64 s66 (λ x2. ∧ᵖ_intro s17 s59 (≡ᵖ_intro {0}
+  Report Report-natural-con Report-natural-con x2.0) (≡ᵖ_intro {0} Report Report-killed-con Report-killed-con
+  x2.1)) (λ x2. ∧ᵖ_intro s18 s61 (≡ᵖ_intro {0} Report Report-natural-con Report-killed-con x2.0) (≡ᵖ_intro {0}
+  Report Report-killed-con Report-natural-con x2.1)) x1) in
+  let s232 = ∧ᵖ_left s70 s74 s231 in
+  let s233 = ∧ᵖ_right s24 s69 s232 in
+  ((λ x2. ¬ᵖ_elim s41 (∧ᵖ_left s24 s69 s232) (≡ᵖ_intro {0} Report Report-natural-con Report-alive-con
+  x2), (λ x2. ¬ᵖ_elim s78 (∧ᵖ_left s67 s68 s233) (≡ᵖ_intro {0} Report Report-killed-con Report-alive-con
+  x2), ∨ᵖ_elim {0, 0} s18 s27 s16 s6 s94 s57 (∧ᵖ_right s67 s68 s233))), λ x2. ¬ᵖ_elim s73 (∧ᵖ_right
+  s70 s74 s231) (∧ᵖ_intro s24 s72 (¬ᵖ_intro s41 (λ x3. x2.0 (≡ᵖ_elim {0} Report Report-coded Report-natural-con
+  Report-alive-con x3))) (∧ᵖ_intro s67 s71 (¬ᵖ_intro s78 (λ x3. x2.1.0 (≡ᵖ_elim {0} Report Report-coded
+  Report-killed-con Report-alive-con x3))) (∨ᵖ_intro {0, 0} s18 s33 s16 s9 s93 s58 x2.1.1)))))) (λ h1. coe 1 0 (i.
+  let s231 = ◌≡◌ {0} {A = Report} (h1 i) Report-alive-con → ⊥ in
+  let s232 = ◌≡◌ {0} {A = Report} Report-natural-con (h1 i) in
+  ◌↔◌ {0, 0} ((s13 × (s231 × ◌∨₁◌ {0, 0} s232 s6)) × ((s13 × (s231 × ◌∨₁◌ {0, 0} s232
+  s9)) → ⊥)) (◌∨₁◌ {0, 0} (s15 × ◌≡◌ {0} {A = Report} (h1 i) Report-killed-con) (s16 × ◌≡◌ {0}
+  {A = Report} (h1 i) Report-natural-con))) (λ x1. ∨ᵖ_elim {0, 0} s96 s98 s100 s102 (λ x2. (≡ᵖ_elim {0}
+  Report Report-coded Report-natural-con Report-natural-con (∧ᵖ_left s17 s95 x2), ≡ᵖ_elim {0} Report Report-coded
+  Report-alive-con Report-killed-con (∧ᵖ_right s17 s95 x2))) (λ x2. (≡ᵖ_elim {0} Report Report-coded Report-natural-con
+  Report-killed-con (∧ᵖ_left s18 s97 x2), ≡ᵖ_elim {0} Report Report-coded Report-alive-con Report-natural-con
+  (∧ᵖ_right s18 s97 x2))) (↔ᵖ_mp s111 s112 s119 (∧ᵖ_intro s106 s110 (∧ᵖ_intro s24 s105 (¬ᵖ_intro
+  s41 (λ x2. x1.0.0 (≡ᵖ_elim {0} Report Report-coded Report-natural-con Report-alive-con x2))) (∧ᵖ_intro
+  s103 s104 (¬ᵖ_intro s114 (λ x2. x1.0.1.0 (≡ᵖ_elim {0} Report Report-coded Report-alive-con Report-alive-con
+  x2))) (∨ᵖ_intro {0, 0} s41 s27 s12 s6 s120 s54 x1.0.1.1))) (¬ᵖ_intro s109 (λ x2.
+  let s231 = ∧ᵖ_right s24 s108 x2 in
+  x1.1 (λ x3. ¬ᵖ_elim s41 (∧ᵖ_left s24 s108 x2) (≡ᵖ_intro {0} Report Report-natural-con Report-alive-con
+  x3), (λ x3. ¬ᵖ_elim s114 (∧ᵖ_left s103 s107 s231) (≡ᵖ_intro {0} Report Report-alive-con Report-alive-con
+  x3), ∨ᵖ_elim {0, 0} s41 s33 s12 s9 s121 s56 (∧ᵖ_right s103 s107 s231))))))), λ x1.
+  let s231 = ↔ᵖ_mpr s111 s112 s119 (∨ᵖ_intro {0, 0} s96 s98 s100 s102 (λ x2. ∧ᵖ_intro s17 s95 (≡ᵖ_intro {0}
+  Report Report-natural-con Report-natural-con x2.0) (≡ᵖ_intro {0} Report Report-alive-con Report-killed-con
+  x2.1)) (λ x2. ∧ᵖ_intro s18 s97 (≡ᵖ_intro {0} Report Report-natural-con Report-killed-con x2.0) (≡ᵖ_intro {0}
+  Report Report-alive-con Report-natural-con x2.1)) x1) in
+  let s232 = ∧ᵖ_left s106 s110 s231 in
+  let s233 = ∧ᵖ_right s24 s105 s232 in
+  ((λ x2. ¬ᵖ_elim s41 (∧ᵖ_left s24 s105 s232) (≡ᵖ_intro {0} Report Report-natural-con Report-alive-con
+  x2), (λ x2. ¬ᵖ_elim s114 (∧ᵖ_left s103 s104 s233) (≡ᵖ_intro {0} Report Report-alive-con Report-alive-con
+  x2), ∨ᵖ_elim {0, 0} s41 s27 s12 s6 s121 s57 (∧ᵖ_right s103 s104 s233))), λ x2. ¬ᵖ_elim s109 (∧ᵖ_right
+  s106 s110 s231) (∧ᵖ_intro s24 s108 (¬ᵖ_intro s41 (λ x3. x2.0 (≡ᵖ_elim {0} Report Report-coded Report-natural-con
+  Report-alive-con x3))) (∧ᵖ_intro s103 s107 (¬ᵖ_intro s114 (λ x3. x2.1.0 (≡ᵖ_elim {0} Report Report-coded
+  Report-alive-con Report-alive-con x3))) (∨ᵖ_intro {0, 0} s41 s33 s12 s9 s120 s58 x2.1.1)))))) (λ _. y)))
+  (λ h. coe 1 0 (i.
+  let s231 = ◌≡◌ {0} {A = Report} (h i) Report-alive-con → ⊥ in
+  let s232 = ◌≡◌ {0} {A = Report} (h i) y in
+  ◌↔◌ {0, 0} ((s231 × (s2 × ◌∨₁◌ {0, 0} s232 s6)) × ((s231 × (s2 × ◌∨₁◌ {0, 0} s232 s9)) →
+  ⊥)) (◌∨₁◌ {0, 0} ((◌≡◌ {0} {A = Report} (h i) Report-natural-con) × s10) ((◌≡◌ {0} {A = Report}
+  (h i) Report-killed-con) × s11))) (Report-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Report} y t → ◌↔◌ {0, 0}
+  ((s123 × (s2 × ◌∨₁◌ {0, 0} s124 s6)) × ((s123 × (s2 × ◌∨₁◌ {0, 0} s124 s9)) → ⊥)) (◌∨₁◌ {0, 0}
+  (s65 × s10) (s63 × s11))} y (λ h1. coe 1 0 (i.
+  let s231 = ◌≡◌ {0} {A = Report} (h1 i) Report-alive-con → ⊥ in
+  let s232 = ◌≡◌ {0} {A = Report} Report-killed-con (h1 i) in
+  ◌↔◌ {0, 0} ((s123 × (s231 × ◌∨₁◌ {0, 0} s232 s6)) × ((s123 × (s231 × ◌∨₁◌ {0, 0} s232
+  s9)) → ⊥)) (◌∨₁◌ {0, 0} (s65 × ◌≡◌ {0} {A = Report} (h1 i) Report-killed-con) (s63 × ◌≡◌ {0}
+  {A = Report} (h1 i) Report-natural-con))) (λ x1. ∨ᵖ_elim {0, 0} s125 s126 s127 s128 (λ x2. (≡ᵖ_elim {0}
+  Report Report-coded Report-killed-con Report-natural-con (∧ᵖ_left s61 s18 x2), ≡ᵖ_elim {0} Report Report-coded
+  Report-natural-con Report-killed-con (∧ᵖ_right s61 s18 x2))) (λ x2. (≡ᵖ_elim {0} Report Report-coded
+  Report-killed-con Report-killed-con (∧ᵖ_left s59 s17 x2), ≡ᵖ_elim {0} Report Report-coded Report-natural-con
+  Report-natural-con (∧ᵖ_right s59 s17 x2))) (↔ᵖ_mp s136 s137 s139 (∧ᵖ_intro s131 s135 (∧ᵖ_intro
+  s67 s130 (¬ᵖ_intro s78 (λ x2. x1.0.0 (≡ᵖ_elim {0} Report Report-coded Report-killed-con Report-alive-con
+  x2))) (∧ᵖ_intro s24 s129 (¬ᵖ_intro s41 (λ x2. x1.0.1.0 (≡ᵖ_elim {0} Report Report-coded Report-natural-con
+  Report-alive-con x2))) (∨ᵖ_intro {0, 0} s61 s27 s65 s6 s140 s54 x1.0.1.1))) (¬ᵖ_intro s134 (λ x2.
+  let s231 = ∧ᵖ_right s67 s133 x2 in
+  x1.1 (λ x3. ¬ᵖ_elim s78 (∧ᵖ_left s67 s133 x2) (≡ᵖ_intro {0} Report Report-killed-con Report-alive-con
+  x3), (λ x3. ¬ᵖ_elim s41 (∧ᵖ_left s24 s132 s231) (≡ᵖ_intro {0} Report Report-natural-con Report-alive-con
+  x3), ∨ᵖ_elim {0, 0} s61 s33 s65 s9 s141 s56 (∧ᵖ_right s24 s132 s231))))))), λ x1.
+  let s231 = ↔ᵖ_mpr s136 s137 s139 (∨ᵖ_intro {0, 0} s125 s126 s127 s128 (λ x2. ∧ᵖ_intro s61 s18 (≡ᵖ_intro {0}
+  Report Report-killed-con Report-natural-con x2.0) (≡ᵖ_intro {0} Report Report-natural-con Report-killed-con
+  x2.1)) (λ x2. ∧ᵖ_intro s59 s17 (≡ᵖ_intro {0} Report Report-killed-con Report-killed-con x2.0) (≡ᵖ_intro {0}
+  Report Report-natural-con Report-natural-con x2.1)) x1) in
+  let s232 = ∧ᵖ_left s131 s135 s231 in
+  let s233 = ∧ᵖ_right s67 s130 s232 in
+  ((λ x2. ¬ᵖ_elim s78 (∧ᵖ_left s67 s130 s232) (≡ᵖ_intro {0} Report Report-killed-con Report-alive-con
+  x2), (λ x2. ¬ᵖ_elim s41 (∧ᵖ_left s24 s129 s233) (≡ᵖ_intro {0} Report Report-natural-con Report-alive-con
+  x2), ∨ᵖ_elim {0, 0} s61 s27 s65 s6 s141 s57 (∧ᵖ_right s24 s129 s233))), λ x2. ¬ᵖ_elim s134 (∧ᵖ_right
+  s131 s135 s231) (∧ᵖ_intro s67 s133 (¬ᵖ_intro s78 (λ x3. x2.0 (≡ᵖ_elim {0} Report Report-coded Report-killed-con
+  Report-alive-con x3))) (∧ᵖ_intro s24 s132 (¬ᵖ_intro s41 (λ x3. x2.1.0 (≡ᵖ_elim {0} Report Report-coded
+  Report-natural-con Report-alive-con x3))) (∨ᵖ_intro {0, 0} s61 s33 s65 s9 s140 s58 x2.1.1)))))) (λ h1. coe 1 0 (i.
+  let s231 = ◌≡◌ {0} {A = Report} (h1 i) Report-alive-con → ⊥ in
+  let s232 = ◌≡◌ {0} {A = Report} Report-killed-con (h1 i) in
+  ◌↔◌ {0, 0} ((s123 × (s231 × ◌∨₁◌ {0, 0} s232 s6)) × ((s123 × (s231 × ◌∨₁◌ {0, 0} s232
+  s9)) → ⊥)) (◌∨₁◌ {0, 0} (s65 × ◌≡◌ {0} {A = Report} (h1 i) Report-killed-con) (s63 × ◌≡◌ {0}
+  {A = Report} (h1 i) Report-natural-con))) (λ x1. ∨ᵖ_elim {0, 0} s142 s143 s144 s145 (λ x2. (≡ᵖ_elim {0}
+  Report Report-coded Report-killed-con Report-natural-con (∧ᵖ_left s61 s59 x2), ≡ᵖ_elim {0} Report Report-coded
+  Report-killed-con Report-killed-con (∧ᵖ_right s61 s59 x2))) (λ x2. (≡ᵖ_elim {0} Report Report-coded Report-killed-con
+  Report-killed-con (∧ᵖ_left s59 s61 x2), ≡ᵖ_elim {0} Report Report-coded Report-killed-con Report-natural-con
+  (∧ᵖ_right s59 s61 x2))) (↔ᵖ_mp s153 s154 s156 (∧ᵖ_intro s148 s152 (∧ᵖ_intro s67 s147 (¬ᵖ_intro
+  s78 (λ x2. x1.0.0 (≡ᵖ_elim {0} Report Report-coded Report-killed-con Report-alive-con x2))) (∧ᵖ_intro
+  s67 s146 (¬ᵖ_intro s78 (λ x2. x1.0.1.0 (≡ᵖ_elim {0} Report Report-coded Report-killed-con Report-alive-con
+  x2))) (∨ᵖ_intro {0, 0} s59 s27 s63 s6 s157 s54 x1.0.1.1))) (¬ᵖ_intro s151 (λ x2.
+  let s231 = ∧ᵖ_right s67 s150 x2 in
+  x1.1 (λ x3. ¬ᵖ_elim s78 (∧ᵖ_left s67 s150 x2) (≡ᵖ_intro {0} Report Report-killed-con Report-alive-con
+  x3), (λ x3. ¬ᵖ_elim s78 (∧ᵖ_left s67 s149 s231) (≡ᵖ_intro {0} Report Report-killed-con Report-alive-con
+  x3), ∨ᵖ_elim {0, 0} s59 s33 s63 s9 s158 s56 (∧ᵖ_right s67 s149 s231))))))), λ x1.
+  let s231 = ↔ᵖ_mpr s153 s154 s156 (∨ᵖ_intro {0, 0} s142 s143 s144 s145 (λ x2. ∧ᵖ_intro s61 s59 (≡ᵖ_intro {0}
+  Report Report-killed-con Report-natural-con x2.0) (≡ᵖ_intro {0} Report Report-killed-con Report-killed-con
+  x2.1)) (λ x2. ∧ᵖ_intro s59 s61 (≡ᵖ_intro {0} Report Report-killed-con Report-killed-con x2.0) (≡ᵖ_intro {0}
+  Report Report-killed-con Report-natural-con x2.1)) x1) in
+  let s232 = ∧ᵖ_left s148 s152 s231 in
+  let s233 = ∧ᵖ_right s67 s147 s232 in
+  ((λ x2. ¬ᵖ_elim s78 (∧ᵖ_left s67 s147 s232) (≡ᵖ_intro {0} Report Report-killed-con Report-alive-con
+  x2), (λ x2. ¬ᵖ_elim s78 (∧ᵖ_left s67 s146 s233) (≡ᵖ_intro {0} Report Report-killed-con Report-alive-con
+  x2), ∨ᵖ_elim {0, 0} s59 s27 s63 s6 s158 s57 (∧ᵖ_right s67 s146 s233))), λ x2. ¬ᵖ_elim s151 (∧ᵖ_right
+  s148 s152 s231) (∧ᵖ_intro s67 s150 (¬ᵖ_intro s78 (λ x3. x2.0 (≡ᵖ_elim {0} Report Report-coded Report-killed-con
+  Report-alive-con x3))) (∧ᵖ_intro s67 s149 (¬ᵖ_intro s78 (λ x3. x2.1.0 (≡ᵖ_elim {0} Report Report-coded
+  Report-killed-con Report-alive-con x3))) (∨ᵖ_intro {0, 0} s59 s33 s63 s9 s157 s58 x2.1.1)))))) (λ h1. coe 1 0 (i.
+  let s231 = ◌≡◌ {0} {A = Report} (h1 i) Report-alive-con → ⊥ in
+  let s232 = ◌≡◌ {0} {A = Report} Report-killed-con (h1 i) in
+  ◌↔◌ {0, 0} ((s123 × (s231 × ◌∨₁◌ {0, 0} s232 s6)) × ((s123 × (s231 × ◌∨₁◌ {0, 0} s232
+  s9)) → ⊥)) (◌∨₁◌ {0, 0} (s65 × ◌≡◌ {0} {A = Report} (h1 i) Report-killed-con) (s63 × ◌≡◌ {0}
+  {A = Report} (h1 i) Report-natural-con))) (λ x1. ∨ᵖ_elim {0, 0} s159 s160 s161 s162 (λ x2. (≡ᵖ_elim {0}
+  Report Report-coded Report-killed-con Report-natural-con (∧ᵖ_left s61 s95 x2), ≡ᵖ_elim {0} Report Report-coded
+  Report-alive-con Report-killed-con (∧ᵖ_right s61 s95 x2))) (λ x2. (≡ᵖ_elim {0} Report Report-coded Report-killed-con
+  Report-killed-con (∧ᵖ_left s59 s97 x2), ≡ᵖ_elim {0} Report Report-coded Report-alive-con Report-natural-con
+  (∧ᵖ_right s59 s97 x2))) (↔ᵖ_mp s170 s171 s173 (∧ᵖ_intro s165 s169 (∧ᵖ_intro s67 s164 (¬ᵖ_intro
+  s78 (λ x2. x1.0.0 (≡ᵖ_elim {0} Report Report-coded Report-killed-con Report-alive-con x2))) (∧ᵖ_intro
+  s103 s163 (¬ᵖ_intro s114 (λ x2. x1.0.1.0 (≡ᵖ_elim {0} Report Report-coded Report-alive-con Report-alive-con
+  x2))) (∨ᵖ_intro {0, 0} s78 s27 s122 s6 s174 s54 x1.0.1.1))) (¬ᵖ_intro s168 (λ x2.
+  let s231 = ∧ᵖ_right s67 s167 x2 in
+  x1.1 (λ x3. ¬ᵖ_elim s78 (∧ᵖ_left s67 s167 x2) (≡ᵖ_intro {0} Report Report-killed-con Report-alive-con
+  x3), (λ x3. ¬ᵖ_elim s114 (∧ᵖ_left s103 s166 s231) (≡ᵖ_intro {0} Report Report-alive-con Report-alive-con
+  x3), ∨ᵖ_elim {0, 0} s78 s33 s122 s9 s175 s56 (∧ᵖ_right s103 s166 s231))))))), λ x1.
+  let s231 = ↔ᵖ_mpr s170 s171 s173 (∨ᵖ_intro {0, 0} s159 s160 s161 s162 (λ x2. ∧ᵖ_intro s61 s95 (≡ᵖ_intro {0}
+  Report Report-killed-con Report-natural-con x2.0) (≡ᵖ_intro {0} Report Report-alive-con Report-killed-con
+  x2.1)) (λ x2. ∧ᵖ_intro s59 s97 (≡ᵖ_intro {0} Report Report-killed-con Report-killed-con x2.0) (≡ᵖ_intro {0}
+  Report Report-alive-con Report-natural-con x2.1)) x1) in
+  let s232 = ∧ᵖ_left s165 s169 s231 in
+  let s233 = ∧ᵖ_right s67 s164 s232 in
+  ((λ x2. ¬ᵖ_elim s78 (∧ᵖ_left s67 s164 s232) (≡ᵖ_intro {0} Report Report-killed-con Report-alive-con
+  x2), (λ x2. ¬ᵖ_elim s114 (∧ᵖ_left s103 s163 s233) (≡ᵖ_intro {0} Report Report-alive-con Report-alive-con
+  x2), ∨ᵖ_elim {0, 0} s78 s27 s122 s6 s175 s57 (∧ᵖ_right s103 s163 s233))), λ x2. ¬ᵖ_elim s168 (∧ᵖ_right
+  s165 s169 s231) (∧ᵖ_intro s67 s167 (¬ᵖ_intro s78 (λ x3. x2.0 (≡ᵖ_elim {0} Report Report-coded Report-killed-con
+  Report-alive-con x3))) (∧ᵖ_intro s103 s166 (¬ᵖ_intro s114 (λ x3. x2.1.0 (≡ᵖ_elim {0} Report Report-coded
+  Report-alive-con Report-alive-con x3))) (∨ᵖ_intro {0, 0} s78 s33 s122 s9 s174 s58 x2.1.1)))))) (λ _. y)))
+  (λ h. coe 1 0 (i.
+  let s231 = ◌≡◌ {0} {A = Report} (h i) Report-alive-con → ⊥ in
+  let s232 = ◌≡◌ {0} {A = Report} (h i) y in
+  ◌↔◌ {0, 0} ((s231 × (s2 × ◌∨₁◌ {0, 0} s232 s6)) × ((s231 × (s2 × ◌∨₁◌ {0, 0} s232 s9)) →
+  ⊥)) (◌∨₁◌ {0, 0} ((◌≡◌ {0} {A = Report} (h i) Report-natural-con) × s10) ((◌≡◌ {0} {A = Report}
+  (h i) Report-killed-con) × s11))) (Report-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Report} y t → ◌↔◌ {0, 0}
+  ((s177 × (s2 × ◌∨₁◌ {0, 0} s178 s6)) × ((s177 × (s2 × ◌∨₁◌ {0, 0} s178 s9)) → ⊥)) (◌∨₁◌ {0, 0}
+  (s101 × s10) (s99 × s11))} y (λ h1. coe 1 0 (i.
+  let s231 = ◌≡◌ {0} {A = Report} (h1 i) Report-alive-con → ⊥ in
+  let s232 = ◌≡◌ {0} {A = Report} Report-alive-con (h1 i) in
+  ◌↔◌ {0, 0} ((s177 × (s231 × ◌∨₁◌ {0, 0} s232 s6)) × ((s177 × (s231 × ◌∨₁◌ {0, 0} s232
+  s9)) → ⊥)) (◌∨₁◌ {0, 0} (s101 × ◌≡◌ {0} {A = Report} (h1 i) Report-killed-con) (s99 × ◌≡◌ {0}
+  {A = Report} (h1 i) Report-natural-con))) (λ x1. ∨ᵖ_elim {0, 0} s179 s180 s181 s182 (λ x2. (≡ᵖ_elim {0}
+  Report Report-coded Report-alive-con Report-natural-con (∧ᵖ_left s97 s18 x2), ≡ᵖ_elim {0} Report Report-coded
+  Report-natural-con Report-killed-con (∧ᵖ_right s97 s18 x2))) (λ x2. (≡ᵖ_elim {0} Report Report-coded
+  Report-alive-con Report-killed-con (∧ᵖ_left s95 s17 x2), ≡ᵖ_elim {0} Report Report-coded Report-natural-con
+  Report-natural-con (∧ᵖ_right s95 s17 x2))) (↔ᵖ_mp s190 s191 s193 (∧ᵖ_intro s185 s189 (∧ᵖ_intro
+  s103 s184 (¬ᵖ_intro s114 (λ x2. x1.0.0 (≡ᵖ_elim {0} Report Report-coded Report-alive-con Report-alive-con
+  x2))) (∧ᵖ_intro s24 s183 (¬ᵖ_intro s41 (λ x2. x1.0.1.0 (≡ᵖ_elim {0} Report Report-coded Report-natural-con
+  Report-alive-con x2))) (∨ᵖ_intro {0, 0} s97 s27 s101 s6 s194 s54 x1.0.1.1))) (¬ᵖ_intro s188 (λ x2.
+  let s231 = ∧ᵖ_right s103 s187 x2 in
+  x1.1 (λ x3. ¬ᵖ_elim s114 (∧ᵖ_left s103 s187 x2) (≡ᵖ_intro {0} Report Report-alive-con Report-alive-con
+  x3), (λ x3. ¬ᵖ_elim s41 (∧ᵖ_left s24 s186 s231) (≡ᵖ_intro {0} Report Report-natural-con Report-alive-con
+  x3), ∨ᵖ_elim {0, 0} s97 s33 s101 s9 s195 s56 (∧ᵖ_right s24 s186 s231))))))), λ x1.
+  let s231 = ↔ᵖ_mpr s190 s191 s193 (∨ᵖ_intro {0, 0} s179 s180 s181 s182 (λ x2. ∧ᵖ_intro s97 s18 (≡ᵖ_intro {0}
+  Report Report-alive-con Report-natural-con x2.0) (≡ᵖ_intro {0} Report Report-natural-con Report-killed-con
+  x2.1)) (λ x2. ∧ᵖ_intro s95 s17 (≡ᵖ_intro {0} Report Report-alive-con Report-killed-con x2.0) (≡ᵖ_intro {0}
+  Report Report-natural-con Report-natural-con x2.1)) x1) in
+  let s232 = ∧ᵖ_left s185 s189 s231 in
+  let s233 = ∧ᵖ_right s103 s184 s232 in
+  ((λ x2. ¬ᵖ_elim s114 (∧ᵖ_left s103 s184 s232) (≡ᵖ_intro {0} Report Report-alive-con Report-alive-con
+  x2), (λ x2. ¬ᵖ_elim s41 (∧ᵖ_left s24 s183 s233) (≡ᵖ_intro {0} Report Report-natural-con Report-alive-con
+  x2), ∨ᵖ_elim {0, 0} s97 s27 s101 s6 s195 s57 (∧ᵖ_right s24 s183 s233))), λ x2. ¬ᵖ_elim s188 (∧ᵖ_right
+  s185 s189 s231) (∧ᵖ_intro s103 s187 (¬ᵖ_intro s114 (λ x3. x2.0 (≡ᵖ_elim {0} Report Report-coded Report-alive-con
+  Report-alive-con x3))) (∧ᵖ_intro s24 s186 (¬ᵖ_intro s41 (λ x3. x2.1.0 (≡ᵖ_elim {0} Report Report-coded
+  Report-natural-con Report-alive-con x3))) (∨ᵖ_intro {0, 0} s97 s33 s101 s9 s194 s58 x2.1.1)))))) (λ h1. coe 1 0 (i.
+  let s231 = ◌≡◌ {0} {A = Report} (h1 i) Report-alive-con → ⊥ in
+  let s232 = ◌≡◌ {0} {A = Report} Report-alive-con (h1 i) in
+  ◌↔◌ {0, 0} ((s177 × (s231 × ◌∨₁◌ {0, 0} s232 s6)) × ((s177 × (s231 × ◌∨₁◌ {0, 0} s232
+  s9)) → ⊥)) (◌∨₁◌ {0, 0} (s101 × ◌≡◌ {0} {A = Report} (h1 i) Report-killed-con) (s99 × ◌≡◌ {0}
+  {A = Report} (h1 i) Report-natural-con))) (λ x1. ∨ᵖ_elim {0, 0} s196 s197 s198 s199 (λ x2. (≡ᵖ_elim {0}
+  Report Report-coded Report-alive-con Report-natural-con (∧ᵖ_left s97 s59 x2), ≡ᵖ_elim {0} Report Report-coded
+  Report-killed-con Report-killed-con (∧ᵖ_right s97 s59 x2))) (λ x2. (≡ᵖ_elim {0} Report Report-coded Report-alive-con
+  Report-killed-con (∧ᵖ_left s95 s61 x2), ≡ᵖ_elim {0} Report Report-coded Report-killed-con Report-natural-con
+  (∧ᵖ_right s95 s61 x2))) (↔ᵖ_mp s207 s208 s210 (∧ᵖ_intro s202 s206 (∧ᵖ_intro s103 s201 (¬ᵖ_intro
+  s114 (λ x2. x1.0.0 (≡ᵖ_elim {0} Report Report-coded Report-alive-con Report-alive-con x2))) (∧ᵖ_intro
+  s67 s200 (¬ᵖ_intro s78 (λ x2. x1.0.1.0 (≡ᵖ_elim {0} Report Report-coded Report-killed-con Report-alive-con
+  x2))) (∨ᵖ_intro {0, 0} s95 s27 s99 s6 s211 s54 x1.0.1.1))) (¬ᵖ_intro s205 (λ x2.
+  let s231 = ∧ᵖ_right s103 s204 x2 in
+  x1.1 (λ x3. ¬ᵖ_elim s114 (∧ᵖ_left s103 s204 x2) (≡ᵖ_intro {0} Report Report-alive-con Report-alive-con
+  x3), (λ x3. ¬ᵖ_elim s78 (∧ᵖ_left s67 s203 s231) (≡ᵖ_intro {0} Report Report-killed-con Report-alive-con
+  x3), ∨ᵖ_elim {0, 0} s95 s33 s99 s9 s212 s56 (∧ᵖ_right s67 s203 s231))))))), λ x1.
+  let s231 = ↔ᵖ_mpr s207 s208 s210 (∨ᵖ_intro {0, 0} s196 s197 s198 s199 (λ x2. ∧ᵖ_intro s97 s59 (≡ᵖ_intro {0}
+  Report Report-alive-con Report-natural-con x2.0) (≡ᵖ_intro {0} Report Report-killed-con Report-killed-con
+  x2.1)) (λ x2. ∧ᵖ_intro s95 s61 (≡ᵖ_intro {0} Report Report-alive-con Report-killed-con x2.0) (≡ᵖ_intro {0}
+  Report Report-killed-con Report-natural-con x2.1)) x1) in
+  let s232 = ∧ᵖ_left s202 s206 s231 in
+  let s233 = ∧ᵖ_right s103 s201 s232 in
+  ((λ x2. ¬ᵖ_elim s114 (∧ᵖ_left s103 s201 s232) (≡ᵖ_intro {0} Report Report-alive-con Report-alive-con
+  x2), (λ x2. ¬ᵖ_elim s78 (∧ᵖ_left s67 s200 s233) (≡ᵖ_intro {0} Report Report-killed-con Report-alive-con
+  x2), ∨ᵖ_elim {0, 0} s95 s27 s99 s6 s212 s57 (∧ᵖ_right s67 s200 s233))), λ x2. ¬ᵖ_elim s205 (∧ᵖ_right
+  s202 s206 s231) (∧ᵖ_intro s103 s204 (¬ᵖ_intro s114 (λ x3. x2.0 (≡ᵖ_elim {0} Report Report-coded Report-alive-con
+  Report-alive-con x3))) (∧ᵖ_intro s67 s203 (¬ᵖ_intro s78 (λ x3. x2.1.0 (≡ᵖ_elim {0} Report Report-coded
+  Report-killed-con Report-alive-con x3))) (∨ᵖ_intro {0, 0} s95 s33 s99 s9 s211 s58 x2.1.1)))))) (λ h1. coe 1 0 (i.
+  let s231 = ◌≡◌ {0} {A = Report} (h1 i) Report-alive-con → ⊥ in
+  let s232 = ◌≡◌ {0} {A = Report} Report-alive-con (h1 i) in
+  ◌↔◌ {0, 0} ((s177 × (s231 × ◌∨₁◌ {0, 0} s232 s6)) × ((s177 × (s231 × ◌∨₁◌ {0, 0} s232
+  s9)) → ⊥)) (◌∨₁◌ {0, 0} (s101 × ◌≡◌ {0} {A = Report} (h1 i) Report-killed-con) (s99 × ◌≡◌ {0}
+  {A = Report} (h1 i) Report-natural-con))) (λ x1. ∨ᵖ_elim {0, 0} s213 s214 s215 s216 (λ x2. (≡ᵖ_elim {0}
+  Report Report-coded Report-alive-con Report-natural-con (∧ᵖ_left s97 s95 x2), ≡ᵖ_elim {0} Report Report-coded
+  Report-alive-con Report-killed-con (∧ᵖ_right s97 s95 x2))) (λ x2. (≡ᵖ_elim {0} Report Report-coded Report-alive-con
+  Report-killed-con (∧ᵖ_left s95 s97 x2), ≡ᵖ_elim {0} Report Report-coded Report-alive-con Report-natural-con
+  (∧ᵖ_right s95 s97 x2))) (↔ᵖ_mp s224 s225 s227 (∧ᵖ_intro s219 s223 (∧ᵖ_intro s103 s218 (¬ᵖ_intro
+  s114 (λ x2. x1.0.0 (≡ᵖ_elim {0} Report Report-coded Report-alive-con Report-alive-con x2))) (∧ᵖ_intro
+  s103 s217 (¬ᵖ_intro s114 (λ x2. x1.0.1.0 (≡ᵖ_elim {0} Report Report-coded Report-alive-con Report-alive-con
+  x2))) (∨ᵖ_intro {0, 0} s114 s27 s176 s6 s228 s54 x1.0.1.1))) (¬ᵖ_intro s222 (λ x2.
+  let s231 = ∧ᵖ_right s103 s221 x2 in
+  x1.1 (λ x3. ¬ᵖ_elim s114 (∧ᵖ_left s103 s221 x2) (≡ᵖ_intro {0} Report Report-alive-con Report-alive-con
+  x3), (λ x3. ¬ᵖ_elim s114 (∧ᵖ_left s103 s220 s231) (≡ᵖ_intro {0} Report Report-alive-con Report-alive-con
+  x3), ∨ᵖ_elim {0, 0} s114 s33 s176 s9 s229 s56 (∧ᵖ_right s103 s220 s231))))))), λ x1.
+  let s231 = ↔ᵖ_mpr s224 s225 s227 (∨ᵖ_intro {0, 0} s213 s214 s215 s216 (λ x2. ∧ᵖ_intro s97 s95 (≡ᵖ_intro {0}
+  Report Report-alive-con Report-natural-con x2.0) (≡ᵖ_intro {0} Report Report-alive-con Report-killed-con x2.1))
+  (λ x2. ∧ᵖ_intro s95 s97 (≡ᵖ_intro {0} Report Report-alive-con Report-killed-con x2.0) (≡ᵖ_intro {0}
+  Report Report-alive-con Report-natural-con x2.1)) x1) in
+  let s232 = ∧ᵖ_left s219 s223 s231 in
+  let s233 = ∧ᵖ_right s103 s218 s232 in
+  ((λ x2. ¬ᵖ_elim s114 (∧ᵖ_left s103 s218 s232) (≡ᵖ_intro {0} Report Report-alive-con Report-alive-con
+  x2), (λ x2. ¬ᵖ_elim s114 (∧ᵖ_left s103 s217 s233) (≡ᵖ_intro {0} Report Report-alive-con Report-alive-con
+  x2), ∨ᵖ_elim {0, 0} s114 s27 s176 s6 s229 s57 (∧ᵖ_right s103 s217 s233))), λ x2. ¬ᵖ_elim s222 (∧ᵖ_right
+  s219 s223 s231) (∧ᵖ_intro s103 s221 (¬ᵖ_intro s114 (λ x3. x2.0 (≡ᵖ_elim {0} Report Report-coded Report-alive-con
+  Report-alive-con x3))) (∧ᵖ_intro s103 s220 (¬ᵖ_intro s114 (λ x3. x2.1.0 (≡ᵖ_elim {0} Report Report-coded
+  Report-alive-con Report-alive-con x3))) (∨ᵖ_intro {0, 0} s114 s33 s176 s9 s228 s58 x2.1.1)))))) (λ _. y)))
+  (λ _. x) in
+  let s231 : Ω = Eqᵖ {0} Report x Report-alive-con in
+  let s232 : Ω = s23 x Report-alive-con in
+  let s233 : Ω = s23 y Report-alive-con in
+  let s234 : Ω = Eqᵖ {0} Report x y in
+  let s235 : Ω = Orᵖ s234 s27 in
+  let s236 : Ω = Andᵖ s233 s235 in
+  let s237 : Ω = Eqᵖ {0} Report y Report-alive-con in
+  let s238 = ≡ᵖ_elim {0} Report Report-coded x y in
+  let s239 : Ω = Orᵖ s234 s33 in
+  let s240 : Ω = Andᵖ s233 s239 in
+  let s241 = ≡ᵖ_intro {0} Report x y in
+  (λ x1.
+  let s242 = ∧ᵖ_right s232 s236 x1.0.out in
+  s230.0 ((λ x2. ¬ᵖ_elim s231 (∧ᵖ_left s232 s236 x1.0.out) (≡ᵖ_intro {0} Report x Report-alive-con x2),
+  (λ x2. ¬ᵖ_elim s237 (∧ᵖ_left s233 s235 s242) (≡ᵖ_intro {0} Report y Report-alive-con x2), ∨ᵖ_elim {0, 0}
+  s234 s27 s3 s6 s238 s57 (∧ᵖ_right s233 s235 s242))), λ x2. x1.1 (record { out = ∧ᵖ_intro s232 s240 (¬ᵖ_intro
+  s231 (λ x3. x2.0 (≡ᵖ_elim {0} Report Report-coded x Report-alive-con x3))) (∧ᵖ_intro s233 s239 (¬ᵖ_intro
+  s237 (λ x3. x2.1.0 (≡ᵖ_elim {0} Report Report-coded y Report-alive-con x3))) (∨ᵖ_intro {0, 0} s234 s33
+  s3 s9 s241 s58 x2.1.1)) })), λ x1.
+  let s242 = s230.1 x1 in
+  let s243 = s242.0 in
+  let s244 = s243.1 in
+  (record { out = ∧ᵖ_intro s232 s236 (¬ᵖ_intro s231 (λ x2. s243.0 (≡ᵖ_elim {0} Report Report-coded x
+  Report-alive-con x2))) (∧ᵖ_intro s233 s235 (¬ᵖ_intro s237 (λ x2. s244.0 (≡ᵖ_elim {0} Report Report-coded
+  y Report-alive-con x2))) (∨ᵖ_intro {0, 0} s234 s27 s3 s6 s241 s54 s244.1)) }, λ x2.
+  let s245 = ∧ᵖ_right s232 s240 x2.out in
+  s242.1 (λ x3. ¬ᵖ_elim s231 (∧ᵖ_left s232 s240 x2.out) (≡ᵖ_intro {0} Report x Report-alive-con x3),
+  (λ x3. ¬ᵖ_elim s237 (∧ᵖ_left s233 s239 s245) (≡ᵖ_intro {0} Report y Report-alive-con x3), ∨ᵖ_elim {0, 0}
+  s234 s33 s3 s9 s238 s56 (∧ᵖ_right s233 s239 s245)))))
+
+pub symmetric : (p : Person) (x y : Report) → ◌↔◌ {0, 0} (Accepted p x y) (Accepted p y x)
+symmetric p x y =
+  let s1 : Ω = Acceptedᵖ p x y in
+  let s2 : Ω = Acceptedᵖ p y x in
+  let s3 : Ω = Eqᵖ {0} Report x Report-alive-con in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Eqᵖ {0} Report y Report-alive-con in
+  let s6 : Ω = Notᵖ s5 in
+  let s7 : Ω = Eqᵖ {0} Report x y in
+  let s8 : Ω = Eqᵖ {0} Person p rabbi_yehudah_b_ilai in
+  let s9 : Ω = Eqᵖ {0} Person p shimon_bar_yochai in
+  let s10 : Ω = Orᵖ s8 s9 in
+  let s11 : Ω = Orᵖ s7 s10 in
+  let s12 : Ω = Andᵖ s6 s11 in
+  let s13 : Ω = Andᵖ s4 s12 in
+  let s14 : Ω = Eqᵖ {0} Report y x in
+  let s15 : Ω = Orᵖ s14 s10 in
+  let s16 : Ω = Andᵖ s4 s15 in
+  let s17 : Ω = Andᵖ s6 s16 in
+  let s18 = ◌≡◌ {0} {A = Report} x Report-alive-con → ⊥ in
+  let s19 = ◌≡◌ {0} {A = Report} y Report-alive-con → ⊥ in
+  let s20 = ◌≡◌ {0} {A = Report} x y in
+  let s21 = ◌≡◌ {0} {A = Person} p rabbi_yehudah_b_ilai in
+  let s22 = ◌≡◌ {0} {A = Person} p shimon_bar_yochai in
+  let s23 = ◌∨₁◌ {0, 0} s21 s22 in
+  let s24 = ◌≡◌ {0} {A = Report} y x in
+  let s25 = ◌↔◌ {0, 0} (s18 × (s19 × ◌∨₁◌ {0, 0} s20 s23)) (s19 × (s18 × ◌∨₁◌ {0, 0} s24
+  s23)) in
+  let s26 : Ω = Notᵖ s14 in
+  let s27 : Ω = Notᵖ s8 in
+  let s28 : Ω = Notᵖ s9 in
+  let s29 : Ω = Andᵖ s27 s28 in
+  let s30 : Ω = Andᵖ s26 s29 in
+  let s31 : Ω = Orᵖ s3 s30 in
+  let s32 : Ω = Orᵖ s5 s31 in
+  let s33 : Ω = Notᵖ s17 in
+  let s34 = ≡ᵖ_intro {0} Report x y in
+  let s35 = ∨ᵖ_intro {0, 0} s8 s9 s21 s22 (≡ᵖ_intro {0} Person p rabbi_yehudah_b_ilai) (≡ᵖ_intro {0}
+  Person p shimon_bar_yochai) in
+  let s36 = ≡ᵖ_elim {0} Report Report-coded y x in
+  let s37 = ∨ᵖ_elim {0, 0} s8 s9 s21 s22 (≡ᵖ_elim {0} Person Person-coded p rabbi_yehudah_b_ilai) (≡ᵖ_elim {0}
+  Person Person-coded p shimon_bar_yochai) in
+  let s38 = ≡ᵖ_intro {0} Report y x in
+  let s39 = ≡ᵖ_elim {0} Report Report-coded x y in
+  let s40 = El s13 in
+  let s41 = El s32 in
+  let s42 = λ (a : Ω). eq_true {p = a} in
+  let s43 : Ω = Andᵖ s11 s32 in
+  let s44 : Ω = Andᵖ s6 s43 in
+  let s45 : Ω = Andᵖ s12 s32 in
+  let s46 = λ (a : Ω). eq_false_of_not_eq_true a in
+  let s47 = λ (a : Ω) (b : Ω). eq_true_of_and_eq_true_right a b in
+  let s48 = ◌≡◌ {0} {A = Ω} s5 Falseᵖ in
+  let s49 = and_eq_of_eq_true_left s4 s12 in
+  let s50 = λ (a : Ω) (b : Ω). or_eq_of_eq_false_left a b in
+  let s51 = λ (a : Ω) (b : Ω). Eq-symm {0} {α = Ω} {a = a} {b = b} in
+  let s52 = λ (a : Ω) (b : Ω). and_eq_of_eq_true_right a b in
+  let s53 = ◌≡◌ {0} {A = Ω} s29 Trueᵖ in
+  let s54 = eq_congr' {0} Report Report-coded y x x y in
+  let s55 : ◌≡◌ {0} {A = Ω} s14 s7 = s54 (λ _. y) (λ _. x) in
+  let s56 : Ω = Notᵖ s7 in
+  let s57 : Ω = Andᵖ s56 s29 in
+  let s58 : Ω = Orᵖ s5 s57 in
+  let s59 : Ω = Orᵖ s3 s58 in
+  let s60 = El s59 in
+  let s61 : Ω = Notᵖ s31 in
+  let s62 : Ω = Notᵖ s30 in
+  let s63 = eq_congr' {0} Report Report-coded x y y x in
+  let s64 : s25 = by_contra {0} s25 (λ u v i. (λ x1. ((u.0 x1).0, ((u.0 x1).1.0, or-prop {0, 0} s24 s23 (u.0 x1).1.1
+  (v.0 x1).1.1 i)), λ x1. ((u.1 x1).0, ((u.1 x1).1.0, or-prop {0, 0} s20 s23 (u.1 x1).1.1 (v.1 x1).1.1 i)))) (λ x1.
+  let h : ◌≡◌ {0} {A = Ω} s13 s32 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s13 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s33 (Orᵖ (Lean-Grind-not_not s5 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s16) (Orᵖ (Lean-Grind-not_not
+  s3 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ s15) (Andᵖ s26 (Lean-Grind-not_or s8 s9 i3))) (Lean-Grind-not_or
+  s14 s10)) i2))) (Lean-Grind-not_and s4 s15)) i1))) (Lean-Grind-not_and s6 s16)) i)) (≡ᵖ_elim {0} Ω Ω-coded
+  s13 s33 (coe 0 1 (i. El (not_eq_prop s13 s17 i)) (∀ᵖ_intro {0} (El (Eqᵖ {0} Ω s13 s17)) (λ _. Falseᵖ)
+  (λ x2.
+  let s65 = coe 1 0 (i. El (iff_eq s13 s17 i)) x2 in
+  ⊥ᵖ_intro (x1 (λ x3.
+  let s66 = ↔ᵖ_mp s13 s17 s65 (∧ᵖ_intro s4 s12 (¬ᵖ_intro s3 (λ x4. x3.0 (≡ᵖ_elim {0} Report Report-coded
+  x Report-alive-con x4))) (∧ᵖ_intro s6 s11 (¬ᵖ_intro s5 (λ x4. x3.1.0 (≡ᵖ_elim {0} Report Report-coded
+  y Report-alive-con x4))) (∨ᵖ_intro {0, 0} s7 s10 s20 s23 s34 s35 x3.1.1))) in
+  let s67 = ∧ᵖ_right s6 s16 s66 in
+  (λ x4. ¬ᵖ_elim s5 (∧ᵖ_left s6 s16 s66) (≡ᵖ_intro {0} Report y Report-alive-con x4), (λ x4. ¬ᵖ_elim
+  s3 (∧ᵖ_left s4 s15 s67) (≡ᵖ_intro {0} Report x Report-alive-con x4), ∨ᵖ_elim {0, 0} s14 s10 s24 s23
+  s36 s37 (∧ᵖ_right s4 s15 s67))), λ x3.
+  let s66 = ↔ᵖ_mpr s13 s17 s65 (∧ᵖ_intro s6 s16 (¬ᵖ_intro s5 (λ x4. x3.0 (≡ᵖ_elim {0} Report Report-coded
+  y Report-alive-con x4))) (∧ᵖ_intro s4 s15 (¬ᵖ_intro s3 (λ x4. x3.1.0 (≡ᵖ_elim {0} Report Report-coded
+  x Report-alive-con x4))) (∨ᵖ_intro {0, 0} s14 s10 s24 s23 s38 s35 x3.1.1))) in
+  let s67 = ∧ᵖ_right s4 s12 s66 in
+  (λ x4. ¬ᵖ_elim s3 (∧ᵖ_left s4 s12 s66) (≡ᵖ_intro {0} Report x Report-alive-con x4), (λ x4. ¬ᵖ_elim
+  s5 (∧ᵖ_left s6 s11 s67) (≡ᵖ_intro {0} Report y Report-alive-con x4), ∨ᵖ_elim {0, 0} s7 s10 s20 s23
+  s39 s37 (∧ᵖ_right s6 s11 s67))))))))) in or_rec {0, 0, 0} (s40 × s41) ((s40 → ⊥) × (s41 → ⊥)) ⊥
+  (λ x2 _ _. x2) (of_eq-eq_true s13 s32 (s42 (Eqᵖ {0} Ω s13 s32) (≡ᵖ_intro {0} Ω s13 s32 h))) (λ x2.
+  let s65 : El (Andᵖ s4 s45) = coe 0 1 (i. El (Lean-Grind-simp_1 s4 s12 s32 i)) (∧ᵖ_intro s13 s32 x2.0 x2.1) in
+  let s66 : (El s4) × El s44 = And-intro {a = s4} {b = s44} (∧ᵖ_left s4 s45 s65) (coe 0 1 (i. El (Lean-Grind-simp_1
+  s6 s11 s32 i)) (∧ᵖ_right s4 s45 s65)) in
+  let s67 : El s11 = ∧ᵖ_left s11 s32 (∧ᵖ_right s6 s43 s66.1) in
+  let s68 : s48 = eq_false {p = s5} (¬ᵖ_elim s5 (∧ᵖ_left s6 s43 s66.1)) in
+  let s69 : ◌≡◌ {0} {A = Ω} s3 Falseᵖ = eq_false {p = s3} (¬ᵖ_elim s3 s66.0) in
+  let s70 = not_eq_of_eq_false s3 s69 in
+  let s71 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s30 (s42 s11 s67 i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s30 (and_eq_of_eq_true_left
+  s6 s11 (not_eq_of_eq_false s5 s68) i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s30 (s49 s70 i)) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Ω} s30 (h i)) (coe 1 0 (i. ◌≡◌ {0} {A = Ω} s30 (s50 s5 s31 s68 i)) (s51 s31 s30 (s50 s3 s30 s69)))))) in
+  let s72 : s53 = s47 s26 s29 s71 in
+  ⊥ᵖ_elim (coe 0 1 (i. El (not_eq_of_eq_true s14 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s14 (s42 s11 s67 i1))
+  (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} s14 (or_eq_of_eq_false_right s7 s10 (coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s10 (s46 s8 (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s27 (s47 s26 s29 s71 i3)) (s51 s29 s27 (s52 s27 s28 (s47 s27
+  s28 s72)))) i2)) (or_eq_of_eq_false_right s8 s9 (s46 s9 (s47 s27 s28 s72)))) i1)) s55)) i)) (coe 0 1 (i. El (s52
+  s26 s29 s72 i)) (coe 0 1 (i. El (s50 s3 s30 s69 i)) (coe 0 1 (i. El (s50 s5 s31 s68 i)) (coe 0 1 (i. El (h i))
+  (coe 1 0 (i. El (s49 s70 i)) (coe 1 0 (i. El (and_eq_of_eq_true_left s6 s11 (not_eq_of_eq_false s5 s68) i)) s67))))))))
+  (λ x2.
+  let s65 : El (Andᵖ s6 s61) = coe 0 1 (i. El (Lean-Grind-not_or s5 s31 i)) (¬ᵖ_intro s32 x2.1) in
+  let s66 : El (Andᵖ s4 s62) = coe 0 1 (i. El (Lean-Grind-not_or s3 s30 i)) (∧ᵖ_right s6 s61 s65) in
+  let s67 : s60 × El s17 = And-intro {a = s59} {b = s17} (coe 0 1 (i. El (Orᵖ (Lean-Grind-not_not s3 i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s12) (Orᵖ (Lean-Grind-not_not s5 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s11) (Andᵖ
+  s56 (Lean-Grind-not_or s8 s9 i2))) (Lean-Grind-not_or s7 s10)) i1))) (Lean-Grind-not_and s6 s11)) i))) (coe 0 1 (i. El
+  (Lean-Grind-not_and s4 s12 i)) (¬ᵖ_intro s13 x2.0))) (∧ᵖ_intro s6 s16 (∧ᵖ_left s6 s61 s65) (∧ᵖ_intro
+  s4 s15 (∧ᵖ_left s4 s62 s66) (coe 0 1 (i. El (Orᵖ (Lean-Grind-not_not s14 i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s29) (Orᵖ (Lean-Grind-not_not s8 i1) (Lean-Grind-not_not s9 i1))) (Lean-Grind-not_and s27 s28))
+  i))) (coe 0 1 (i. El (Lean-Grind-not_and s26 s29 i)) (∧ᵖ_right s4 s62 s66))))) in
+  let s68 : s60 = s67.0 in
+  let s69 : s48 = eq_false {p = s5} (¬ᵖ_elim s5 (∧ᵖ_left s6 s16 s67.1)) in
+  let s70 : ◌≡◌ {0} {A = Ω} s30 s58 = coe 1 0 (i. ◌≡◌ {0} {A = Ω} s30 (s50 s5 s57 s69 i)) (λ i. Andᵖ
+  (Notᵖ (s54 (λ _. y) (λ _. x) i)) s29) in
+  let s71 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s13 (s42 s59 s68 i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s13 (Orᵖ
+  s3 (s70 i))) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s13 (s50 s5 s31 s69 i)) h)) in
+  let s72 = s46 s3 (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s4 (s42 s59 s68 i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s4
+  (Orᵖ s3 (s70 i))) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s4 (s50 s5 s31 s69 i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω}
+  s4 (h i)) (s51 s13 s4 (s52 s4 s12 (s47 s4 s12 s71))))))) in
+  let s73 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s57 (s42 s59 s68 i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s57 (Orᵖ
+  s3 (s70 i))) (coe 1 0 (i. ◌≡◌ {0} {A = Ω} s57 (s50 s3 s30 s72 i)) (λ i. Andᵖ (Notᵖ (s63 (λ _. x)
+  (λ _. y) i)) s29))) in
+  let s74 : s53 = s47 s56 s29 s73 in
+  ⊥ᵖ_elim (coe 0 1 (i. El (not_eq_of_eq_true s14 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s14 (s47 s4 s12 s71 i1))
+  (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} s14 (and_eq_of_eq_true_left s6 s11 (not_eq_of_eq_false s5 s69) i1)) (coe 1 0 (i1. ◌≡◌ {0}
+  {A = Ω} s14 (or_eq_of_eq_false_right s7 s10 (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10 (s46 s8 (coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s27 (s47 s56 s29 s73 i3)) (s51 s29 s27 (s52 s27 s28 (s47 s27 s28 s74)))) i2)) (or_eq_of_eq_false_right
+  s8 s9 (s46 s9 (s47 s27 s28 s74)))) i1)) s55))) i)) (coe 0 1 (i. El (s52 s26 s29 s74 i)) (coe 0 1 (i. El (s50 s3
+  s30 s72 i)) (coe 0 1 (i. El (Orᵖ s3 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s58 (Andᵖ (Notᵖ (s63 (λ _. x)
+  (λ _. y) i1)) s29)) (s50 s5 s57 s69)) i))) s68)))))) in
+  let s65 = s64.0 in
+  let s66 = s64.1 in
+  (λ x1. record { out = ↔ᵖ_mp s1 s2 (↔ᵖ_intro s13 s17 (λ x2.
+  let s67 = ∧ᵖ_right s4 s12 x2 in
+  let s68 = s65 (λ x3. ¬ᵖ_elim s3 (∧ᵖ_left s4 s12 x2) (≡ᵖ_intro {0} Report x Report-alive-con x3), (λ x3. ¬ᵖ_elim
+  s5 (∧ᵖ_left s6 s11 s67) (≡ᵖ_intro {0} Report y Report-alive-con x3), ∨ᵖ_elim {0, 0} s7 s10 s20 s23
+  s39 s37 (∧ᵖ_right s6 s11 s67))) in
+  let s69 = s68.1 in
+  ∧ᵖ_intro s6 s16 (¬ᵖ_intro s5 (λ x3. s68.0 (≡ᵖ_elim {0} Report Report-coded y Report-alive-con x3)))
+  (∧ᵖ_intro s4 s15 (¬ᵖ_intro s3 (λ x3. s69.0 (≡ᵖ_elim {0} Report Report-coded x Report-alive-con x3)))
+  (∨ᵖ_intro {0, 0} s14 s10 s24 s23 s38 s35 s69.1))) (λ x2.
+  let s67 = ∧ᵖ_right s6 s16 x2 in
+  let s68 = s66 (λ x3. ¬ᵖ_elim s5 (∧ᵖ_left s6 s16 x2) (≡ᵖ_intro {0} Report y Report-alive-con x3), (λ x3. ¬ᵖ_elim
+  s3 (∧ᵖ_left s4 s15 s67) (≡ᵖ_intro {0} Report x Report-alive-con x3), ∨ᵖ_elim {0, 0} s14 s10 s24 s23
+  s36 s37 (∧ᵖ_right s4 s15 s67))) in
+  let s69 = s68.1 in
+  ∧ᵖ_intro s4 s12 (¬ᵖ_intro s3 (λ x3. s68.0 (≡ᵖ_elim {0} Report Report-coded x Report-alive-con x3)))
+  (∧ᵖ_intro s6 s11 (¬ᵖ_intro s5 (λ x3. s69.0 (≡ᵖ_elim {0} Report Report-coded y Report-alive-con x3)))
+  (∨ᵖ_intro {0, 0} s7 s10 s20 s23 s34 s35 s69.1)))) x1.out }, λ x1. record { out = ↔ᵖ_mpr s1 s2 (↔ᵖ_intro
+  s13 s17 (λ x2.
+  let s67 = ∧ᵖ_right s4 s12 x2 in
+  let s68 = s65 (λ x3. ¬ᵖ_elim s3 (∧ᵖ_left s4 s12 x2) (≡ᵖ_intro {0} Report x Report-alive-con x3), (λ x3. ¬ᵖ_elim
+  s5 (∧ᵖ_left s6 s11 s67) (≡ᵖ_intro {0} Report y Report-alive-con x3), ∨ᵖ_elim {0, 0} s7 s10 s20 s23
+  s39 s37 (∧ᵖ_right s6 s11 s67))) in
+  let s69 = s68.1 in
+  ∧ᵖ_intro s6 s16 (¬ᵖ_intro s5 (λ x3. s68.0 (≡ᵖ_elim {0} Report Report-coded y Report-alive-con x3)))
+  (∧ᵖ_intro s4 s15 (¬ᵖ_intro s3 (λ x3. s69.0 (≡ᵖ_elim {0} Report Report-coded x Report-alive-con x3)))
+  (∨ᵖ_intro {0, 0} s14 s10 s24 s23 s38 s35 s69.1))) (λ x2.
+  let s67 = ∧ᵖ_right s6 s16 x2 in
+  let s68 = s66 (λ x3. ¬ᵖ_elim s5 (∧ᵖ_left s6 s16 x2) (≡ᵖ_intro {0} Report y Report-alive-con x3), (λ x3. ¬ᵖ_elim
+  s3 (∧ᵖ_left s4 s15 s67) (≡ᵖ_intro {0} Report x Report-alive-con x3), ∨ᵖ_elim {0, 0} s14 s10 s24 s23
+  s36 s37 (∧ᵖ_right s4 s15 s67))) in
+  let s69 = s68.1 in
+  ∧ᵖ_intro s4 s12 (¬ᵖ_intro s3 (λ x3. s68.0 (≡ᵖ_elim {0} Report Report-coded x Report-alive-con x3)))
+  (∧ᵖ_intro s6 s11 (¬ᵖ_intro s5 (λ x3. s69.0 (≡ᵖ_elim {0} Report Report-coded y Report-alive-con x3)))
+  (∨ᵖ_intro {0, 0} s7 s10 s20 s23 s34 s35 s69.1)))) x1.out })

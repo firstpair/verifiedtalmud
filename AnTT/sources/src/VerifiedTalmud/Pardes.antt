@@ -1,0 +1,1315 @@
+from ml.Base.Cases use ex_rec, or-prop, or_rec, path-prop, trunc-prop, void
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble, Nat-shift_right
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Nat-ne_of_beq-eq_false, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use not_true_eq_false
+from ml.VerifiedTalmud.Catalog use elisha_ben_abuya, rabbi_akiva, shimon_b_azzai, shimon_b_zoma
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Witness : Type 0 where
+  Witness-bavli-con : Witness
+  Witness-yerushalmi-con : Witness
+
+abbrev pub Witness-vcode : Witness → V⁰ {0}
+Witness-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Witness-bavli-con ↦ ind_tag {0} 0 (ind_nil {0}) | Witness-yerushalmi-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Witness-vinj : (x : Witness) → (x1 : Witness) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Witness-vcode
+    x) (Witness-vcode x1)) → Id {0} Witness x x1
+Witness-vinj = λ x. elim x as (λ x1. (x2 : Witness) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Witness-vcode x1)
+  (Witness-vcode x2)) → Id {0} Witness x1 x2) [ Witness-bavli-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Witness-vcode Witness-bavli-con) (Witness-vcode x2)) → Id {0} Witness Witness-bavli-con x2)
+  [ Witness-bavli-con ↦ λ _. same_refl {0} Witness Witness-bavli-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Witness-yerushalmi-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Witness-vcode Witness-yerushalmi-con)
+  (Witness-vcode x2)) → Id {0} Witness Witness-yerushalmi-con x2) [ Witness-yerushalmi-con ↦ λ _. same_refl {0}
+  Witness Witness-yerushalmi-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Witness-coded : Coded {0} Witness
+Witness-coded = record { code = Witness-vcode; inj = Witness-vinj }
+
+abbrev pub Witness-cases_on {ℓu} : {motive : Witness → Type ℓu} (t : Witness) (bavli : motive Witness-bavli-con)
+    (yerushalmi : motive Witness-yerushalmi-con) → motive t
+Witness-cases_on {motive} t bavli yerushalmi = elim t as (λ t1. motive t1) [ Witness-bavli-con ↦ bavli | Witness-yerushalmi-con ↦ yerushalmi ]
+
+abbrev pub Witness-ctor_idx : (x : Witness) → ℕ
+Witness-ctor_idx x = elim x as (λ _. ℕ) [ Witness-bavli-con ↦ 0 | Witness-yerushalmi-con ↦ 1 ]
+
+abbrev pub Witness-of_nat : (x : ℕ) → Witness
+Witness-of_nat x = elim (Nat-ble x 0) as (λ _. Witness) [ false ↦ Witness-yerushalmi-con | true ↦ Witness-bavli-con ]
+
+abbrev pub Witness-of_nat_ctor_idx : (x : Witness) → ◌≡◌ {0} {A = Witness} (Witness-of_nat (Witness-ctor_idx
+    x)) x
+Witness-of_nat_ctor_idx = λ x. Witness-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Witness} (Witness-of_nat
+  (Witness-ctor_idx x1)) x1} x (λ _. Witness-bavli-con) (λ _. Witness-yerushalmi-con)
+
+abbrev pub inst_decidable_eq_witness-proof_2 : (x : Witness) →
+    let s1 : ℕ = Witness-ctor_idx x in
+    (y : Witness) → (h : ◌≡◌ {0} {A = ℕ} s1 (Witness-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Witness}
+    x y → El Falseᵖ
+inst_decidable_eq_witness-proof_2 = λ x.
+  let s1 : ℕ = Witness-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Witness-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_witness : DecidableEq {0} Witness
+inst_decidable_eq_witness = λ x y.
+  let s1 : ℕ = Witness-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Witness x y in
+  let s3 : ℕ = Witness-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Witness = Witness-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Witness x (Witness-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Witness (Witness-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Witness (Witness-of_nat s1) s5 (λ i. Witness-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_witness-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Witness Witness-coded x y h1))))
+
+pub data Outcome : Type 0 where
+  Outcome-died-con : Outcome
+  Outcome-hurt-con : Outcome
+  Outcome-saplings-con : Outcome
+  Outcome-peace-con : Outcome
+
+abbrev pub Outcome-vcode : Outcome → V⁰ {0}
+Outcome-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Outcome-died-con ↦ ind_tag {0} 0 (ind_nil {0}) | Outcome-hurt-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Outcome-saplings-con ↦ ind_tag {0} 2 (ind_nil {0}) | Outcome-peace-con ↦ ind_tag {0} 3 (ind_nil {0}) ]
+
+abbrev pub Outcome-vinj : (x : Outcome) → (x1 : Outcome) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Outcome-vcode
+    x) (Outcome-vcode x1)) → Id {0} Outcome x x1
+Outcome-vinj = λ x. elim x as (λ x1. (x2 : Outcome) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Outcome-vcode x1)
+  (Outcome-vcode x2)) → Id {0} Outcome x1 x2) [ Outcome-died-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Outcome-vcode Outcome-died-con) (Outcome-vcode x2)) → Id {0} Outcome Outcome-died-con x2) [
+  Outcome-died-con ↦ λ _. same_refl {0} Outcome Outcome-died-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Outcome-hurt-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Outcome-vcode Outcome-hurt-con) (Outcome-vcode x2)) → Id {0}
+  Outcome Outcome-hurt-con x2) [ Outcome-hurt-con ↦ λ _. same_refl {0} Outcome Outcome-hurt-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Outcome-saplings-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Outcome-vcode
+  Outcome-saplings-con) (Outcome-vcode x2)) → Id {0} Outcome Outcome-saplings-con x2) [ Outcome-saplings-con ↦ λ _. same_refl {0}
+  Outcome Outcome-saplings-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Outcome-peace-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Outcome-vcode Outcome-peace-con) (Outcome-vcode x2)) → Id {0}
+  Outcome Outcome-peace-con x2) [ Outcome-peace-con ↦ λ _. same_refl {0} Outcome Outcome-peace-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Outcome-coded : Coded {0} Outcome
+Outcome-coded = record { code = Outcome-vcode; inj = Outcome-vinj }
+
+abbrev pub Outcome-cases_on {ℓu} : {motive : Outcome → Type ℓu} (t : Outcome) (died : motive Outcome-died-con)
+    (hurt : motive Outcome-hurt-con) (saplings : motive Outcome-saplings-con) (peace : motive Outcome-peace-con) →
+    motive t
+Outcome-cases_on {motive} t died hurt saplings peace = elim t as (λ t1. motive t1) [ Outcome-died-con ↦ died
+  | Outcome-hurt-con ↦ hurt | Outcome-saplings-con ↦ saplings | Outcome-peace-con ↦ peace ]
+
+abbrev pub Outcome-ctor_idx : (x : Outcome) → ℕ
+Outcome-ctor_idx x = elim x as (λ _. ℕ) [ Outcome-died-con ↦ 0 | Outcome-hurt-con ↦ 1 | Outcome-saplings-con ↦ 2
+  | Outcome-peace-con ↦ 3 ]
+
+abbrev pub Outcome-of_nat : (x : ℕ) → Outcome
+Outcome-of_nat x = elim (Nat-ble x 1) as (λ _. Outcome) [ false ↦ elim (Nat-ble x 2) as (λ _. Outcome) [ false ↦ Outcome-peace-con
+  | true ↦ Outcome-saplings-con ] | true ↦ elim (Nat-ble x 0) as (λ _. Outcome) [ false ↦ Outcome-hurt-con
+  | true ↦ Outcome-died-con ] ]
+
+abbrev pub Outcome-of_nat_ctor_idx : (x : Outcome) → ◌≡◌ {0} {A = Outcome} (Outcome-of_nat (Outcome-ctor_idx
+    x)) x
+Outcome-of_nat_ctor_idx = λ x. Outcome-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Outcome} (Outcome-of_nat
+  (Outcome-ctor_idx x1)) x1} x (λ _. Outcome-died-con) (λ _. Outcome-hurt-con) (λ _. Outcome-saplings-con) (λ _. Outcome-peace-con)
+
+pub exchange-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 3 (Outcome-ctor_idx Outcome-saplings-con))
+unfolding Nat-bitwise
+exchange-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 3 2)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 3 2)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  3 2)) 1 x))
+
+pub exchange-sparse_cases_on_1-aux2 {ℓu} : El (Nat-HasNotBitᵖ 3 (Outcome-ctor_idx Outcome-peace-con))
+unfolding Nat-bitwise
+exchange-sparse_cases_on_1-aux2 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 3 3)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 3 3)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  3 3)) 1 x))
+
+abbrev pub exchange-sparse_cases_on_1 {ℓu} : {motive : Outcome → Type ℓu} (t : Outcome) (died : motive Outcome-died-con)
+    (hurt : motive Outcome-hurt-con) (else : El (Nat-HasNotBitᵖ 3 (Outcome-ctor_idx t)) → motive t) → motive
+    t
+exchange-sparse_cases_on_1 {motive} t died hurt else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 3 (Outcome-ctor_idx
+  t1)) → motive t1) → motive t1) [ Outcome-died-con ↦ λ _. died | Outcome-hurt-con ↦ λ _. hurt | Outcome-saplings-con ↦ λ else1. else1
+  (exchange-sparse_cases_on_1-aux1 {ℓu}) | Outcome-peace-con ↦ λ else1. else1 (exchange-sparse_cases_on_1-aux2 {ℓu}) ])
+  else
+
+abbrev pub subject : (a : Witness) (a' : Outcome) → Person
+subject a a' = elim a as (λ _. Person) [ Witness-bavli-con ↦ elim a' as (λ _. Person) [ Outcome-died-con ↦ shimon_b_azzai
+  | Outcome-hurt-con ↦ shimon_b_zoma | Outcome-saplings-con ↦ elisha_ben_abuya | Outcome-peace-con ↦ rabbi_akiva ]
+  | Witness-yerushalmi-con ↦ elim a' as (λ _. Person) [ Outcome-died-con ↦ shimon_b_zoma | Outcome-hurt-con ↦ shimon_b_azzai
+  | Outcome-saplings-con ↦ elisha_ben_abuya | Outcome-peace-con ↦ rabbi_akiva ] ]
+
+pub identify_version : (w : Witness) → (◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} (subject w Outcome-died-con)
+    shimon_b_azzai) (◌≡◌ {0} {A = Witness} w Witness-bavli-con)) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+    (subject w Outcome-died-con) shimon_b_zoma) (◌≡◌ {0} {A = Witness} w Witness-yerushalmi-con)
+identify_version w =
+  let s1 : Person = subject w Outcome-died-con in
+  let s2 : Person = subject Witness-bavli-con Outcome-died-con in
+  let s3 : Ω = Eqᵖ {0} Person s2 shimon_b_azzai in
+  let s4 : Ω = Eqᵖ {0} Witness Witness-bavli-con Witness-bavli-con in
+  let s5 : Ω = Iffᵖ s3 s4 in
+  let s6 : Ω = Eqᵖ {0} Person s2 shimon_b_zoma in
+  let s7 : Ω = Eqᵖ {0} Witness Witness-bavli-con Witness-yerushalmi-con in
+  let s8 : Ω = Iffᵖ s6 s7 in
+  let s9 : Ω = Andᵖ s5 s8 in
+  let s10 : Decidable s3 = inst_decidable_eq_person s2 shimon_b_azzai in
+  let s11 : Decidable s4 = inst_decidable_eq_witness Witness-bavli-con Witness-bavli-con in
+  let s12 : Decidable s6 = inst_decidable_eq_person s2 shimon_b_zoma in
+  let s13 : Decidable s7 = inst_decidable_eq_witness Witness-bavli-con Witness-yerushalmi-con in
+  let s14 = Eq-refl {0} {α = Bool} in
+  let s15 : El s9 = of_decide-eq_true s9 (inst_decidable_and {p = s5} {q = s8} ⦃dp = inst_decidable_iff {p = s3}
+  {q = s4} ⦃dp = s10⦄ ⦃dq = s11⦄⦄ ⦃dq = inst_decidable_iff {p = s6} {q = s7} ⦃dp = s12⦄ ⦃dq = s13⦄⦄)
+  (s14 (Bool-and (Bool-beq s10.decide s11.decide) (Bool-beq s12.decide s13.decide))) in
+  let s16 = ∧ᵖ_left s5 s8 s15 in
+  let s17 = ∧ᵖ_right s5 s8 s15 in
+  let s18 : Person = subject Witness-yerushalmi-con Outcome-died-con in
+  let s19 : Ω = Eqᵖ {0} Person s18 shimon_b_azzai in
+  let s20 : Ω = Eqᵖ {0} Witness Witness-yerushalmi-con Witness-bavli-con in
+  let s21 : Ω = Iffᵖ s19 s20 in
+  let s22 : Ω = Eqᵖ {0} Person s18 shimon_b_zoma in
+  let s23 : Ω = Eqᵖ {0} Witness Witness-yerushalmi-con Witness-yerushalmi-con in
+  let s24 : Ω = Iffᵖ s22 s23 in
+  let s25 : Ω = Andᵖ s21 s24 in
+  let s26 : Decidable s19 = inst_decidable_eq_person s18 shimon_b_azzai in
+  let s27 : Decidable s20 = inst_decidable_eq_witness Witness-yerushalmi-con Witness-bavli-con in
+  let s28 : Decidable s22 = inst_decidable_eq_person s18 shimon_b_zoma in
+  let s29 : Decidable s23 = inst_decidable_eq_witness Witness-yerushalmi-con Witness-yerushalmi-con in
+  let s30 : El s25 = of_decide-eq_true s25 (inst_decidable_and {p = s21} {q = s24} ⦃dp = inst_decidable_iff {p = s19}
+  {q = s20} ⦃dp = s26⦄ ⦃dq = s27⦄⦄ ⦃dq = inst_decidable_iff {p = s22} {q = s23} ⦃dp = s28⦄ ⦃dq = s29⦄⦄)
+  (s14 (Bool-and (Bool-beq s26.decide s27.decide) (Bool-beq s28.decide s29.decide))) in
+  let s31 = ∧ᵖ_left s21 s24 s30 in
+  let s32 = ∧ᵖ_right s21 s24 s30 in
+  Witness-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Witness} w t → (◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s1 shimon_b_azzai) (◌≡◌ {0} {A = Witness} w Witness-bavli-con)) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s1 shimon_b_zoma) (◌≡◌ {0} {A = Witness} w Witness-yerushalmi-con)} w (λ h. coe 1 0 (i.
+  let s33 = subject (h i) Outcome-died-con in
+  (◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s33 shimon_b_azzai) (◌≡◌ {0} {A = Witness} (h i) Witness-bavli-con)) ×
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s33 shimon_b_zoma) (◌≡◌ {0} {A = Witness} (h i) Witness-yerushalmi-con))
+  ((λ x. ≡ᵖ_elim {0} Witness Witness-coded Witness-bavli-con Witness-bavli-con (↔ᵖ_mp s3 s4 s16 (≡ᵖ_intro {0}
+  Person s2 shimon_b_azzai x)), λ x. ≡ᵖ_elim {0} Person Person-coded s2 shimon_b_azzai (↔ᵖ_mpr s3 s4 s16
+  (≡ᵖ_intro {0} Witness Witness-bavli-con Witness-bavli-con x))), (λ x. ≡ᵖ_elim {0} Witness Witness-coded
+  Witness-bavli-con Witness-yerushalmi-con (↔ᵖ_mp s6 s7 s17 (≡ᵖ_intro {0} Person s2 shimon_b_zoma x)), λ x. ≡ᵖ_elim {0}
+  Person Person-coded s2 shimon_b_zoma (↔ᵖ_mpr s6 s7 s17 (≡ᵖ_intro {0} Witness Witness-bavli-con Witness-yerushalmi-con
+  x))))) (λ h. coe 1 0 (i.
+  let s33 = subject (h i) Outcome-died-con in
+  (◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s33 shimon_b_azzai) (◌≡◌ {0} {A = Witness} (h i) Witness-bavli-con)) ×
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s33 shimon_b_zoma) (◌≡◌ {0} {A = Witness} (h i) Witness-yerushalmi-con))
+  ((λ x. ≡ᵖ_elim {0} Witness Witness-coded Witness-yerushalmi-con Witness-bavli-con (↔ᵖ_mp s19 s20 s31
+  (≡ᵖ_intro {0} Person s18 shimon_b_azzai x)), λ x. ≡ᵖ_elim {0} Person Person-coded s18 shimon_b_azzai
+  (↔ᵖ_mpr s19 s20 s31 (≡ᵖ_intro {0} Witness Witness-yerushalmi-con Witness-bavli-con x))), (λ x. ≡ᵖ_elim {0}
+  Witness Witness-coded Witness-yerushalmi-con Witness-yerushalmi-con (↔ᵖ_mp s22 s23 s32 (≡ᵖ_intro {0} Person
+  s18 shimon_b_zoma x)), λ x. ≡ᵖ_elim {0} Person Person-coded s18 shimon_b_zoma (↔ᵖ_mpr s22 s23 s32 (≡ᵖ_intro {0}
+  Witness Witness-yerushalmi-con Witness-yerushalmi-con x))))) (λ _. w)
+
+pub common_classification : {α : Type 0} ⦃cα : Coded {0} α⦄ (classify : Outcome → α) → ◌↔◌ {0, 0}
+    (∥◌∥₁ {0} ((f : Person → α) × ((w : Witness) → (x : Outcome) → ◌≡◌ {0} {A = α} (f (subject
+    w x)) (classify x)))) (◌≡◌ {0} {A = α} (classify Outcome-died-con) (classify Outcome-hurt-con))
+common_classification {α} ⦃cα⦄ classify =
+  let s1 : α = classify Outcome-died-con in
+  let s2 : Person = subject Witness-bavli-con Outcome-died-con in
+  let s3 : α = classify Outcome-peace-con in
+  let s4 : α = classify Outcome-saplings-con in
+  let s5 : Person = subject Witness-bavli-con Outcome-saplings-con in
+  let s6 : Person = subject Witness-bavli-con Outcome-peace-con in
+  let s7 : Person = subject Witness-yerushalmi-con Outcome-died-con in
+  let s8 : Person = subject Witness-yerushalmi-con Outcome-saplings-con in
+  let s9 : Person = subject Witness-yerushalmi-con Outcome-peace-con in
+  (λ a. ex_rec {0, 0, 0} (Person → α) (λ f. (w : Witness) → (x : Outcome) → ◌≡◌ {0} {A = α} (f (subject
+  w x)) (classify x)) (◌≡◌ {0} {A = α} s1 (classify Outcome-hurt-con)) (path-prop {0} α cα s1 (classify
+  Outcome-hurt-con)) a (λ f h. coe 0 1 (i. ◌≡◌ {0} {A = α} s1 (h Witness-yerushalmi-con Outcome-hurt-con
+  i)) (Eq-symm {0} {α = α} {a = f s2} {b = s1} (h Witness-bavli-con Outcome-died-con))), λ eq'. ∣◌∣₁
+  (λ p. ite {0} {α = α} (Eqᵖ {0} Person p rabbi_akiva) ⦃h = inst_decidable_eq_person p rabbi_akiva⦄ s3
+  (ite {0} {α = α} (Eqᵖ {0} Person p elisha_ben_abuya) ⦃h = inst_decidable_eq_person p elisha_ben_abuya⦄
+  s4 s1), λ w x.
+  let s10 : Person = subject w x in
+  let s11 : Person = subject Witness-bavli-con x in
+  let s12 : Person = subject Witness-yerushalmi-con x in
+  Witness-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Witness} w t → ◌≡◌ {0} {A = α} (ite {0} {α = α}
+  (Eqᵖ {0} Person s10 rabbi_akiva) ⦃h = inst_decidable_eq_person s10 rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0}
+  Person s10 elisha_ben_abuya) ⦃h = inst_decidable_eq_person s10 elisha_ben_abuya⦄ s4 s1)) (classify x)} w (λ h. coe 1 0 (i.
+  let s13 = subject (h i) x in
+  ◌≡◌ {0} {A = α} (ite {0} {α = α} (Eqᵖ {0} Person s13 rabbi_akiva) ⦃h = inst_decidable_eq_person s13
+  rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s13 elisha_ben_abuya) ⦃h = inst_decidable_eq_person s13
+  elisha_ben_abuya⦄ s4 s1)) (classify x)) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome} x
+  t → ◌≡◌ {0} {A = α} (ite {0} {α = α} (Eqᵖ {0} Person s11 rabbi_akiva) ⦃h = inst_decidable_eq_person
+  s11 rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s11 elisha_ben_abuya) ⦃h = inst_decidable_eq_person
+  s11 elisha_ben_abuya⦄ s4 s1)) (classify x)} x (λ h1. coe 1 0 (i.
+  let s13 = subject Witness-bavli-con (h1 i) in
+  ◌≡◌ {0} {A = α} (ite {0} {α = α} (Eqᵖ {0} Person s13 rabbi_akiva) ⦃h = inst_decidable_eq_person s13
+  rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s13 elisha_ben_abuya) ⦃h = inst_decidable_eq_person s13
+  elisha_ben_abuya⦄ s4 s1)) (classify (h1 i))) (λ _. ite {0} {α = α} (Eqᵖ {0} Person s2 rabbi_akiva) ⦃h = inst_decidable_eq_person
+  s2 rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s2 elisha_ben_abuya) ⦃h = inst_decidable_eq_person
+  s2 elisha_ben_abuya⦄ s4 s1))) (λ h1. coe 1 0 (i.
+  let s13 = subject Witness-bavli-con (h1 i) in
+  ◌≡◌ {0} {A = α} (ite {0} {α = α} (Eqᵖ {0} Person s13 rabbi_akiva) ⦃h = inst_decidable_eq_person s13
+  rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s13 elisha_ben_abuya) ⦃h = inst_decidable_eq_person s13
+  elisha_ben_abuya⦄ s4 s1)) (classify (h1 i))) eq') (λ h1. coe 1 0 (i.
+  let s13 = subject Witness-bavli-con (h1 i) in
+  ◌≡◌ {0} {A = α} (ite {0} {α = α} (Eqᵖ {0} Person s13 rabbi_akiva) ⦃h = inst_decidable_eq_person s13
+  rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s13 elisha_ben_abuya) ⦃h = inst_decidable_eq_person s13
+  elisha_ben_abuya⦄ s4 s1)) (classify (h1 i))) (λ _. ite {0} {α = α} (Eqᵖ {0} Person s5 rabbi_akiva) ⦃h = inst_decidable_eq_person
+  s5 rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s5 elisha_ben_abuya) ⦃h = inst_decidable_eq_person
+  s5 elisha_ben_abuya⦄ s4 s1))) (λ h1. coe 1 0 (i.
+  let s13 = subject Witness-bavli-con (h1 i) in
+  ◌≡◌ {0} {A = α} (ite {0} {α = α} (Eqᵖ {0} Person s13 rabbi_akiva) ⦃h = inst_decidable_eq_person s13
+  rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s13 elisha_ben_abuya) ⦃h = inst_decidable_eq_person s13
+  elisha_ben_abuya⦄ s4 s1)) (classify (h1 i))) (λ _. ite {0} {α = α} (Eqᵖ {0} Person s6 rabbi_akiva) ⦃h = inst_decidable_eq_person
+  s6 rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s6 elisha_ben_abuya) ⦃h = inst_decidable_eq_person
+  s6 elisha_ben_abuya⦄ s4 s1))) (λ _. x))) (λ h. coe 1 0 (i.
+  let s13 = subject (h i) x in
+  ◌≡◌ {0} {A = α} (ite {0} {α = α} (Eqᵖ {0} Person s13 rabbi_akiva) ⦃h = inst_decidable_eq_person s13
+  rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s13 elisha_ben_abuya) ⦃h = inst_decidable_eq_person s13
+  elisha_ben_abuya⦄ s4 s1)) (classify x)) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome} x
+  t → ◌≡◌ {0} {A = α} (ite {0} {α = α} (Eqᵖ {0} Person s12 rabbi_akiva) ⦃h = inst_decidable_eq_person
+  s12 rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s12 elisha_ben_abuya) ⦃h = inst_decidable_eq_person
+  s12 elisha_ben_abuya⦄ s4 s1)) (classify x)} x (λ h1. coe 1 0 (i.
+  let s13 = subject Witness-yerushalmi-con (h1 i) in
+  ◌≡◌ {0} {A = α} (ite {0} {α = α} (Eqᵖ {0} Person s13 rabbi_akiva) ⦃h = inst_decidable_eq_person s13
+  rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s13 elisha_ben_abuya) ⦃h = inst_decidable_eq_person s13
+  elisha_ben_abuya⦄ s4 s1)) (classify (h1 i))) (λ _. ite {0} {α = α} (Eqᵖ {0} Person s7 rabbi_akiva) ⦃h = inst_decidable_eq_person
+  s7 rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s7 elisha_ben_abuya) ⦃h = inst_decidable_eq_person
+  s7 elisha_ben_abuya⦄ s4 s1))) (λ h1. coe 1 0 (i.
+  let s13 = subject Witness-yerushalmi-con (h1 i) in
+  ◌≡◌ {0} {A = α} (ite {0} {α = α} (Eqᵖ {0} Person s13 rabbi_akiva) ⦃h = inst_decidable_eq_person s13
+  rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s13 elisha_ben_abuya) ⦃h = inst_decidable_eq_person s13
+  elisha_ben_abuya⦄ s4 s1)) (classify (h1 i))) eq') (λ h1. coe 1 0 (i.
+  let s13 = subject Witness-yerushalmi-con (h1 i) in
+  ◌≡◌ {0} {A = α} (ite {0} {α = α} (Eqᵖ {0} Person s13 rabbi_akiva) ⦃h = inst_decidable_eq_person s13
+  rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s13 elisha_ben_abuya) ⦃h = inst_decidable_eq_person s13
+  elisha_ben_abuya⦄ s4 s1)) (classify (h1 i))) (λ _. ite {0} {α = α} (Eqᵖ {0} Person s8 rabbi_akiva) ⦃h = inst_decidable_eq_person
+  s8 rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s8 elisha_ben_abuya) ⦃h = inst_decidable_eq_person
+  s8 elisha_ben_abuya⦄ s4 s1))) (λ h1. coe 1 0 (i.
+  let s13 = subject Witness-yerushalmi-con (h1 i) in
+  ◌≡◌ {0} {A = α} (ite {0} {α = α} (Eqᵖ {0} Person s13 rabbi_akiva) ⦃h = inst_decidable_eq_person s13
+  rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s13 elisha_ben_abuya) ⦃h = inst_decidable_eq_person s13
+  elisha_ben_abuya⦄ s4 s1)) (classify (h1 i))) (λ _. ite {0} {α = α} (Eqᵖ {0} Person s9 rabbi_akiva) ⦃h = inst_decidable_eq_person
+  s9 rabbi_akiva⦄ s3 (ite {0} {α = α} (Eqᵖ {0} Person s9 elisha_ben_abuya) ⦃h = inst_decidable_eq_person
+  s9 elisha_ben_abuya⦄ s4 s1))) (λ _. x))) (λ _. w)))
+
+abbrev pub inst_decidable_eq_outcome-proof_2 : (x : Outcome) →
+    let s1 : ℕ = Outcome-ctor_idx x in
+    (y : Outcome) → (h : ◌≡◌ {0} {A = ℕ} s1 (Outcome-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Outcome}
+    x y → El Falseᵖ
+inst_decidable_eq_outcome-proof_2 = λ x.
+  let s1 : ℕ = Outcome-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Outcome-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_outcome : DecidableEq {0} Outcome
+inst_decidable_eq_outcome = λ x y.
+  let s1 : ℕ = Outcome-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Outcome x y in
+  let s3 : ℕ = Outcome-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Outcome = Outcome-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Outcome x (Outcome-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Outcome (Outcome-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Outcome (Outcome-of_nat s1) s5 (λ i. Outcome-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_outcome-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Outcome Outcome-coded x y h1))))
+
+abbrev pub exchange : (a : Outcome) → Outcome
+exchange a = exchange-sparse_cases_on_1 {0} {motive = λ _. Outcome} a Outcome-hurt-con Outcome-died-con (λ _. a)
+
+pub match_across : (x y : Outcome) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} (subject Witness-bavli-con x)
+    (subject Witness-yerushalmi-con y)) (◌≡◌ {0} {A = Outcome} (exchange x) y)
+match_across x y =
+  let s1 : Person = subject Witness-yerushalmi-con y in
+  let s2 : Person = subject Witness-bavli-con Outcome-died-con in
+  let s3 : Outcome = exchange Outcome-died-con in
+  let s4 : Person = subject Witness-yerushalmi-con Outcome-died-con in
+  let s5 : Ω = Eqᵖ {0} Person s2 s4 in
+  let s6 : Ω = Eqᵖ {0} Outcome s3 Outcome-died-con in
+  let s7 : Ω = Iffᵖ s5 s6 in
+  let s8 : Decidable s5 = inst_decidable_eq_person s2 s4 in
+  let s9 : Decidable s6 = inst_decidable_eq_outcome s3 Outcome-died-con in
+  let s10 = Eq-refl {0} {α = Bool} in
+  let s11 : El s7 = of_decide-eq_true s7 (inst_decidable_iff {p = s5} {q = s6} ⦃dp = s8⦄ ⦃dq = s9⦄) (s10
+  (Bool-beq s8.decide s9.decide)) in
+  let s12 : Person = subject Witness-yerushalmi-con Outcome-hurt-con in
+  let s13 : Ω = Eqᵖ {0} Person s2 s12 in
+  let s14 : Ω = Eqᵖ {0} Outcome s3 Outcome-hurt-con in
+  let s15 : Ω = Iffᵖ s13 s14 in
+  let s16 : Decidable s13 = inst_decidable_eq_person s2 s12 in
+  let s17 : Decidable s14 = inst_decidable_eq_outcome s3 Outcome-hurt-con in
+  let s18 : El s15 = of_decide-eq_true s15 (inst_decidable_iff {p = s13} {q = s14} ⦃dp = s16⦄ ⦃dq = s17⦄)
+  (s10 (Bool-beq s16.decide s17.decide)) in
+  let s19 : Person = subject Witness-yerushalmi-con Outcome-saplings-con in
+  let s20 : Ω = Eqᵖ {0} Person s2 s19 in
+  let s21 : Ω = Eqᵖ {0} Outcome s3 Outcome-saplings-con in
+  let s22 : Ω = Iffᵖ s20 s21 in
+  let s23 : Decidable s20 = inst_decidable_eq_person s2 s19 in
+  let s24 : Decidable s21 = inst_decidable_eq_outcome s3 Outcome-saplings-con in
+  let s25 : El s22 = of_decide-eq_true s22 (inst_decidable_iff {p = s20} {q = s21} ⦃dp = s23⦄ ⦃dq = s24⦄)
+  (s10 (Bool-beq s23.decide s24.decide)) in
+  let s26 : Person = subject Witness-yerushalmi-con Outcome-peace-con in
+  let s27 : Ω = Eqᵖ {0} Person s2 s26 in
+  let s28 : Ω = Eqᵖ {0} Outcome s3 Outcome-peace-con in
+  let s29 : Ω = Iffᵖ s27 s28 in
+  let s30 : Decidable s27 = inst_decidable_eq_person s2 s26 in
+  let s31 : Decidable s28 = inst_decidable_eq_outcome s3 Outcome-peace-con in
+  let s32 : El s29 = of_decide-eq_true s29 (inst_decidable_iff {p = s27} {q = s28} ⦃dp = s30⦄ ⦃dq = s31⦄)
+  (s10 (Bool-beq s30.decide s31.decide)) in
+  let s33 : Person = subject Witness-bavli-con Outcome-hurt-con in
+  let s34 : Outcome = exchange Outcome-hurt-con in
+  let s35 : Ω = Eqᵖ {0} Person s33 s4 in
+  let s36 : Ω = Eqᵖ {0} Outcome s34 Outcome-died-con in
+  let s37 : Ω = Iffᵖ s35 s36 in
+  let s38 : Decidable s35 = inst_decidable_eq_person s33 s4 in
+  let s39 : Decidable s36 = inst_decidable_eq_outcome s34 Outcome-died-con in
+  let s40 : El s37 = of_decide-eq_true s37 (inst_decidable_iff {p = s35} {q = s36} ⦃dp = s38⦄ ⦃dq = s39⦄)
+  (s10 (Bool-beq s38.decide s39.decide)) in
+  let s41 : Ω = Eqᵖ {0} Person s33 s12 in
+  let s42 : Ω = Eqᵖ {0} Outcome s34 Outcome-hurt-con in
+  let s43 : Ω = Iffᵖ s41 s42 in
+  let s44 : Decidable s41 = inst_decidable_eq_person s33 s12 in
+  let s45 : Decidable s42 = inst_decidable_eq_outcome s34 Outcome-hurt-con in
+  let s46 : El s43 = of_decide-eq_true s43 (inst_decidable_iff {p = s41} {q = s42} ⦃dp = s44⦄ ⦃dq = s45⦄)
+  (s10 (Bool-beq s44.decide s45.decide)) in
+  let s47 : Ω = Eqᵖ {0} Person s33 s19 in
+  let s48 : Ω = Eqᵖ {0} Outcome s34 Outcome-saplings-con in
+  let s49 : Ω = Iffᵖ s47 s48 in
+  let s50 : Decidable s47 = inst_decidable_eq_person s33 s19 in
+  let s51 : Decidable s48 = inst_decidable_eq_outcome s34 Outcome-saplings-con in
+  let s52 : El s49 = of_decide-eq_true s49 (inst_decidable_iff {p = s47} {q = s48} ⦃dp = s50⦄ ⦃dq = s51⦄)
+  (s10 (Bool-beq s50.decide s51.decide)) in
+  let s53 : Ω = Eqᵖ {0} Person s33 s26 in
+  let s54 : Ω = Eqᵖ {0} Outcome s34 Outcome-peace-con in
+  let s55 : Ω = Iffᵖ s53 s54 in
+  let s56 : Decidable s53 = inst_decidable_eq_person s33 s26 in
+  let s57 : Decidable s54 = inst_decidable_eq_outcome s34 Outcome-peace-con in
+  let s58 : El s55 = of_decide-eq_true s55 (inst_decidable_iff {p = s53} {q = s54} ⦃dp = s56⦄ ⦃dq = s57⦄)
+  (s10 (Bool-beq s56.decide s57.decide)) in
+  let s59 : Person = subject Witness-bavli-con Outcome-saplings-con in
+  let s60 : Outcome = exchange Outcome-saplings-con in
+  let s61 : Ω = Eqᵖ {0} Person s59 s4 in
+  let s62 : Ω = Eqᵖ {0} Outcome s60 Outcome-died-con in
+  let s63 : Ω = Iffᵖ s61 s62 in
+  let s64 : Decidable s61 = inst_decidable_eq_person s59 s4 in
+  let s65 : Decidable s62 = inst_decidable_eq_outcome s60 Outcome-died-con in
+  let s66 : El s63 = of_decide-eq_true s63 (inst_decidable_iff {p = s61} {q = s62} ⦃dp = s64⦄ ⦃dq = s65⦄)
+  (s10 (Bool-beq s64.decide s65.decide)) in
+  let s67 : Ω = Eqᵖ {0} Person s59 s12 in
+  let s68 : Ω = Eqᵖ {0} Outcome s60 Outcome-hurt-con in
+  let s69 : Ω = Iffᵖ s67 s68 in
+  let s70 : Decidable s67 = inst_decidable_eq_person s59 s12 in
+  let s71 : Decidable s68 = inst_decidable_eq_outcome s60 Outcome-hurt-con in
+  let s72 : El s69 = of_decide-eq_true s69 (inst_decidable_iff {p = s67} {q = s68} ⦃dp = s70⦄ ⦃dq = s71⦄)
+  (s10 (Bool-beq s70.decide s71.decide)) in
+  let s73 : Ω = Eqᵖ {0} Person s59 s19 in
+  let s74 : Ω = Eqᵖ {0} Outcome s60 Outcome-saplings-con in
+  let s75 : Ω = Iffᵖ s73 s74 in
+  let s76 : Decidable s73 = inst_decidable_eq_person s59 s19 in
+  let s77 : Decidable s74 = inst_decidable_eq_outcome s60 Outcome-saplings-con in
+  let s78 : El s75 = of_decide-eq_true s75 (inst_decidable_iff {p = s73} {q = s74} ⦃dp = s76⦄ ⦃dq = s77⦄)
+  (s10 (Bool-beq s76.decide s77.decide)) in
+  let s79 : Ω = Eqᵖ {0} Person s59 s26 in
+  let s80 : Ω = Eqᵖ {0} Outcome s60 Outcome-peace-con in
+  let s81 : Ω = Iffᵖ s79 s80 in
+  let s82 : Decidable s79 = inst_decidable_eq_person s59 s26 in
+  let s83 : Decidable s80 = inst_decidable_eq_outcome s60 Outcome-peace-con in
+  let s84 : El s81 = of_decide-eq_true s81 (inst_decidable_iff {p = s79} {q = s80} ⦃dp = s82⦄ ⦃dq = s83⦄)
+  (s10 (Bool-beq s82.decide s83.decide)) in
+  let s85 : Person = subject Witness-bavli-con Outcome-peace-con in
+  let s86 : Outcome = exchange Outcome-peace-con in
+  let s87 : Ω = Eqᵖ {0} Person s85 s4 in
+  let s88 : Ω = Eqᵖ {0} Outcome s86 Outcome-died-con in
+  let s89 : Ω = Iffᵖ s87 s88 in
+  let s90 : Decidable s87 = inst_decidable_eq_person s85 s4 in
+  let s91 : Decidable s88 = inst_decidable_eq_outcome s86 Outcome-died-con in
+  let s92 : El s89 = of_decide-eq_true s89 (inst_decidable_iff {p = s87} {q = s88} ⦃dp = s90⦄ ⦃dq = s91⦄)
+  (s10 (Bool-beq s90.decide s91.decide)) in
+  let s93 : Ω = Eqᵖ {0} Person s85 s12 in
+  let s94 : Ω = Eqᵖ {0} Outcome s86 Outcome-hurt-con in
+  let s95 : Ω = Iffᵖ s93 s94 in
+  let s96 : Decidable s93 = inst_decidable_eq_person s85 s12 in
+  let s97 : Decidable s94 = inst_decidable_eq_outcome s86 Outcome-hurt-con in
+  let s98 : El s95 = of_decide-eq_true s95 (inst_decidable_iff {p = s93} {q = s94} ⦃dp = s96⦄ ⦃dq = s97⦄)
+  (s10 (Bool-beq s96.decide s97.decide)) in
+  let s99 : Ω = Eqᵖ {0} Person s85 s19 in
+  let s100 : Ω = Eqᵖ {0} Outcome s86 Outcome-saplings-con in
+  let s101 : Ω = Iffᵖ s99 s100 in
+  let s102 : Decidable s99 = inst_decidable_eq_person s85 s19 in
+  let s103 : Decidable s100 = inst_decidable_eq_outcome s86 Outcome-saplings-con in
+  let s104 : El s101 = of_decide-eq_true s101 (inst_decidable_iff {p = s99} {q = s100} ⦃dp = s102⦄ ⦃dq = s103⦄)
+  (s10 (Bool-beq s102.decide s103.decide)) in
+  let s105 : Ω = Eqᵖ {0} Person s85 s26 in
+  let s106 : Ω = Eqᵖ {0} Outcome s86 Outcome-peace-con in
+  let s107 : Ω = Iffᵖ s105 s106 in
+  let s108 : Decidable s105 = inst_decidable_eq_person s85 s26 in
+  let s109 : Decidable s106 = inst_decidable_eq_outcome s86 Outcome-peace-con in
+  let s110 : El s107 = of_decide-eq_true s107 (inst_decidable_iff {p = s105} {q = s106} ⦃dp = s108⦄ ⦃dq = s109⦄)
+  (s10 (Bool-beq s108.decide s109.decide)) in
+  Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome} x t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  (subject Witness-bavli-con x) s1) (◌≡◌ {0} {A = Outcome} (exchange x) y)} x (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} (subject Witness-bavli-con (h i)) s1) (◌≡◌ {0} {A = Outcome} (exchange (h i))
+  y)) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome} y t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Person} s2 s1) (◌≡◌ {0} {A = Outcome} s3 y)} y (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Person} s2 (subject Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s3 (h1 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded s3 Outcome-died-con (↔ᵖ_mp s5 s6 s11 (≡ᵖ_intro {0} Person s2 s4 x1)), λ x1. ≡ᵖ_elim {0}
+  Person Person-coded s2 s4 (↔ᵖ_mpr s5 s6 s11 (≡ᵖ_intro {0} Outcome s3 Outcome-died-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s2 (subject Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s3 (h1 i)))
+  (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded s3 Outcome-hurt-con (↔ᵖ_mp s13 s14 s18 (≡ᵖ_intro {0} Person
+  s2 s12 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s2 s12 (↔ᵖ_mpr s13 s14 s18 (≡ᵖ_intro {0} Outcome
+  s3 Outcome-hurt-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s2 (subject Witness-yerushalmi-con
+  (h1 i))) (◌≡◌ {0} {A = Outcome} s3 (h1 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded s3 Outcome-saplings-con
+  (↔ᵖ_mp s20 s21 s25 (≡ᵖ_intro {0} Person s2 s19 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s2 s19
+  (↔ᵖ_mpr s20 s21 s25 (≡ᵖ_intro {0} Outcome s3 Outcome-saplings-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s2 (subject Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s3 (h1 i)))
+  (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded s3 Outcome-peace-con (↔ᵖ_mp s27 s28 s32 (≡ᵖ_intro {0} Person
+  s2 s26 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s2 s26 (↔ᵖ_mpr s27 s28 s32 (≡ᵖ_intro {0} Outcome
+  s3 Outcome-peace-con x1)))) (λ _. y))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} (subject
+  Witness-bavli-con (h i)) s1) (◌≡◌ {0} {A = Outcome} (exchange (h i)) y)) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Outcome} y t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s33 s1) (◌≡◌ {0} {A = Outcome} s34 y)}
+  y (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s33 (subject Witness-yerushalmi-con (h1 i)))
+  (◌≡◌ {0} {A = Outcome} s34 (h1 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded s34 Outcome-died-con (↔ᵖ_mp
+  s35 s36 s40 (≡ᵖ_intro {0} Person s33 s4 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s33 s4 (↔ᵖ_mpr
+  s35 s36 s40 (≡ᵖ_intro {0} Outcome s34 Outcome-died-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Person} s33 (subject Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s34 (h1 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded s34 Outcome-hurt-con (↔ᵖ_mp s41 s42 s46 (≡ᵖ_intro {0} Person s33 s12 x1)), λ x1. ≡ᵖ_elim {0}
+  Person Person-coded s33 s12 (↔ᵖ_mpr s41 s42 s46 (≡ᵖ_intro {0} Outcome s34 Outcome-hurt-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s33 (subject Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s34 (h1
+  i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded s34 Outcome-saplings-con (↔ᵖ_mp s47 s48 s52 (≡ᵖ_intro {0}
+  Person s33 s19 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s33 s19 (↔ᵖ_mpr s47 s48 s52 (≡ᵖ_intro {0}
+  Outcome s34 Outcome-saplings-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s33 (subject
+  Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s34 (h1 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded
+  s34 Outcome-peace-con (↔ᵖ_mp s53 s54 s58 (≡ᵖ_intro {0} Person s33 s26 x1)), λ x1. ≡ᵖ_elim {0} Person
+  Person-coded s33 s26 (↔ᵖ_mpr s53 s54 s58 (≡ᵖ_intro {0} Outcome s34 Outcome-peace-con x1)))) (λ _. y)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} (subject Witness-bavli-con (h i)) s1) (◌≡◌ {0}
+  {A = Outcome} (exchange (h i)) y)) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome} y t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s59 s1) (◌≡◌ {0} {A = Outcome} s60 y)} y (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s59 (subject Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s60 (h1
+  i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded s60 Outcome-died-con (↔ᵖ_mp s61 s62 s66 (≡ᵖ_intro {0}
+  Person s59 s4 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s59 s4 (↔ᵖ_mpr s61 s62 s66 (≡ᵖ_intro {0}
+  Outcome s60 Outcome-died-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s59 (subject
+  Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s60 (h1 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded
+  s60 Outcome-hurt-con (↔ᵖ_mp s67 s68 s72 (≡ᵖ_intro {0} Person s59 s12 x1)), λ x1. ≡ᵖ_elim {0} Person
+  Person-coded s59 s12 (↔ᵖ_mpr s67 s68 s72 (≡ᵖ_intro {0} Outcome s60 Outcome-hurt-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s59 (subject Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s60 (h1
+  i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded s60 Outcome-saplings-con (↔ᵖ_mp s73 s74 s78 (≡ᵖ_intro {0}
+  Person s59 s19 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s59 s19 (↔ᵖ_mpr s73 s74 s78 (≡ᵖ_intro {0}
+  Outcome s60 Outcome-saplings-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s59 (subject
+  Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s60 (h1 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded
+  s60 Outcome-peace-con (↔ᵖ_mp s79 s80 s84 (≡ᵖ_intro {0} Person s59 s26 x1)), λ x1. ≡ᵖ_elim {0} Person
+  Person-coded s59 s26 (↔ᵖ_mpr s79 s80 s84 (≡ᵖ_intro {0} Outcome s60 Outcome-peace-con x1)))) (λ _. y)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} (subject Witness-bavli-con (h i)) s1) (◌≡◌ {0}
+  {A = Outcome} (exchange (h i)) y)) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome} y t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s85 s1) (◌≡◌ {0} {A = Outcome} s86 y)} y (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s85 (subject Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s86 (h1
+  i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded s86 Outcome-died-con (↔ᵖ_mp s87 s88 s92 (≡ᵖ_intro {0}
+  Person s85 s4 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s85 s4 (↔ᵖ_mpr s87 s88 s92 (≡ᵖ_intro {0}
+  Outcome s86 Outcome-died-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s85 (subject
+  Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s86 (h1 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded
+  s86 Outcome-hurt-con (↔ᵖ_mp s93 s94 s98 (≡ᵖ_intro {0} Person s85 s12 x1)), λ x1. ≡ᵖ_elim {0} Person
+  Person-coded s85 s12 (↔ᵖ_mpr s93 s94 s98 (≡ᵖ_intro {0} Outcome s86 Outcome-hurt-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s85 (subject Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s86 (h1
+  i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded s86 Outcome-saplings-con (↔ᵖ_mp s99 s100 s104 (≡ᵖ_intro {0}
+  Person s85 s19 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s85 s19 (↔ᵖ_mpr s99 s100 s104 (≡ᵖ_intro {0}
+  Outcome s86 Outcome-saplings-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s85 (subject
+  Witness-yerushalmi-con (h1 i))) (◌≡◌ {0} {A = Outcome} s86 (h1 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded
+  s86 Outcome-peace-con (↔ᵖ_mp s105 s106 s110 (≡ᵖ_intro {0} Person s85 s26 x1)), λ x1. ≡ᵖ_elim {0}
+  Person Person-coded s85 s26 (↔ᵖ_mpr s105 s106 s110 (≡ᵖ_intro {0} Outcome s86 Outcome-peace-con x1))))
+  (λ _. y))) (λ _. x)
+
+pub same_outcome : (p : Person) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((x : Outcome) × ((◌≡◌ {0} {A = Person}
+    (subject Witness-bavli-con x) p) × ◌≡◌ {0} {A = Person} (subject Witness-yerushalmi-con x) p))) (◌∨₁◌ {0, 0}
+    (◌≡◌ {0} {A = Person} p elisha_ben_abuya) (◌≡◌ {0} {A = Person} p rabbi_akiva))
+same_outcome p =
+  let s1 = ◌≡◌ {0} {A = Person} p elisha_ben_abuya in
+  let s2 = ◌≡◌ {0} {A = Person} p rabbi_akiva in
+  let s3 : Person = subject Witness-bavli-con Outcome-died-con in
+  let s4 : Person = subject Witness-bavli-con Outcome-hurt-con in
+  let s5 : Person = subject Witness-bavli-con Outcome-saplings-con in
+  let s6 : Ω = Eqᵖ {0} Person s5 elisha_ben_abuya in
+  let s7 : Ω = Eqᵖ {0} Person s5 rabbi_akiva in
+  let s8 : Decidable s6 = inst_decidable_eq_person s5 elisha_ben_abuya in
+  let s9 : Decidable s7 = inst_decidable_eq_person s5 rabbi_akiva in
+  let s10 = Eq-refl {0} {α = Bool} in
+  let s11 : Person = subject Witness-bavli-con Outcome-peace-con in
+  let s12 : Ω = Eqᵖ {0} Person s11 elisha_ben_abuya in
+  let s13 : Ω = Eqᵖ {0} Person s11 rabbi_akiva in
+  let s14 : Decidable s12 = inst_decidable_eq_person s11 elisha_ben_abuya in
+  let s15 : Decidable s13 = inst_decidable_eq_person s11 rabbi_akiva in
+  let s16 = (x : Outcome) × ((◌≡◌ {0} {A = Person} (subject Witness-bavli-con x) p) × ◌≡◌ {0} {A = Person}
+  (subject Witness-yerushalmi-con x) p) in
+  (λ a. ex_rec {0, 0, 0} Outcome (λ x. (◌≡◌ {0} {A = Person} (subject Witness-bavli-con x) p) × ◌≡◌ {0}
+  {A = Person} (subject Witness-yerushalmi-con x) p) (◌∨₁◌ {0, 0} s1 s2) (or-prop {0, 0} s1 s2) a (λ x h.
+  let s17 : Person = subject Witness-yerushalmi-con x in
+  let s18 : Person = subject Witness-bavli-con x in
+  (coe 0 1 (i. ◌≡◌ {0} {A = Person} s17 (h.0 i) → ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} (h.0 i)
+  elisha_ben_abuya) (◌≡◌ {0} {A = Person} (h.0 i) rabbi_akiva)) (λ h1.
+  let e : ◌≡◌ {0} {A = Outcome} (exchange x) x = (match_across x x).0 (Eq-symm {0} {α = Person} {a = s17}
+  {b = s18} h1) in Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome} x t → ◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s18 elisha_ben_abuya) (◌≡◌ {0} {A = Person} s18 rabbi_akiva)} x (λ h2. (coe 1 0 (i.
+  let s19 = subject Witness-bavli-con (h2 i) in
+  ◌≡◌ {0} {A = Outcome} (exchange (h2 i)) (h2 i) → ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s19 elisha_ben_abuya)
+  (◌≡◌ {0} {A = Person} s19 rabbi_akiva)) (λ e1. void {0} (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s3 elisha_ben_abuya) (◌≡◌ {0} {A = Person} s3 rabbi_akiva)) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Outcome}
+  Outcome-ctor_idx {a = Outcome-hurt-con} {b = Outcome-died-con} e1)))) e) (λ h2. (coe 1 0 (i.
+  let s19 = subject Witness-bavli-con (h2 i) in
+  ◌≡◌ {0} {A = Outcome} (exchange (h2 i)) (h2 i) → ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s19 elisha_ben_abuya)
+  (◌≡◌ {0} {A = Person} s19 rabbi_akiva)) (λ e1. void {0} (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s4 elisha_ben_abuya) (◌≡◌ {0} {A = Person} s4 rabbi_akiva)) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Outcome}
+  Outcome-ctor_idx {a = Outcome-died-con} {b = Outcome-hurt-con} e1)))) e) (λ h2. coe 1 0 (i.
+  let s19 = subject Witness-bavli-con (h2 i) in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s19 elisha_ben_abuya) (◌≡◌ {0} {A = Person} s19 rabbi_akiva))
+  (∨ᵖ_elim {0, 0} s6 s7 (◌≡◌ {0} {A = Person} s5 elisha_ben_abuya) (◌≡◌ {0} {A = Person} s5 rabbi_akiva)
+  (≡ᵖ_elim {0} Person Person-coded s5 elisha_ben_abuya) (≡ᵖ_elim {0} Person Person-coded s5 rabbi_akiva)
+  (of_decide-eq_true (Orᵖ s6 s7) (inst_decidable_or {p = s6} {q = s7} ⦃dp = s8⦄ ⦃dq = s9⦄) (s10 (Bool-or
+  s8.decide s9.decide))))) (λ h2. coe 1 0 (i.
+  let s19 = subject Witness-bavli-con (h2 i) in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s19 elisha_ben_abuya) (◌≡◌ {0} {A = Person} s19 rabbi_akiva))
+  (∨ᵖ_elim {0, 0} s12 s13 (◌≡◌ {0} {A = Person} s11 elisha_ben_abuya) (◌≡◌ {0} {A = Person} s11
+  rabbi_akiva) (≡ᵖ_elim {0} Person Person-coded s11 elisha_ben_abuya) (≡ᵖ_elim {0} Person Person-coded s11
+  rabbi_akiva) (of_decide-eq_true (Orᵖ s12 s13) (inst_decidable_or {p = s12} {q = s13} ⦃dp = s14⦄ ⦃dq = s15⦄)
+  (s10 (Bool-or s14.decide s15.decide))))) (λ _. x))) h.1), λ a. or_rec {0, 0, 0} s1 s2 (∥◌∥₁ {0} s16)
+  (trunc-prop {0} s16) a (λ h. coe 1 0 (i. ∥◌∥₁ {0} ((x : Outcome) × ((◌≡◌ {0} {A = Person} (subject
+  Witness-bavli-con x) (h i)) × ◌≡◌ {0} {A = Person} (subject Witness-yerushalmi-con x) (h i)))) (∣◌∣₁
+  (Outcome-saplings-con, (λ _. s5, λ _. subject Witness-yerushalmi-con Outcome-saplings-con)))) (λ h. coe 1 0 (i. ∥◌∥₁ {0}
+  ((x : Outcome) × ((◌≡◌ {0} {A = Person} (subject Witness-bavli-con x) (h i)) × ◌≡◌ {0} {A = Person}
+  (subject Witness-yerushalmi-con x) (h i)))) (∣◌∣₁ (Outcome-peace-con, (λ _. s11, λ _. subject Witness-yerushalmi-con
+  Outcome-peace-con)))))
+
+pub incompatible : (f : Outcome → Person) (a : ◌≡◌ {0} {A = Person} (f Outcome-died-con) shimon_b_azzai)
+    (b : ◌≡◌ {0} {A = Person} (f Outcome-died-con) shimon_b_zoma) → ⊥
+incompatible f a b =
+  let s1 : Ω = Eqᵖ {0} Person shimon_b_azzai shimon_b_zoma in
+  let s2 : Decidable s1 = inst_decidable_eq_person shimon_b_azzai shimon_b_zoma in
+  ⊥ᵖ_elim (∀ᵖ_elim {0} (El s1) (λ _. Falseᵖ) (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} shimon_b_azzai
+  shimon_b_zoma) (inst_decidable_not {p = s1} ⦃dp = s2⦄) (Eq-refl {0} {α = Bool} (Bool-not s2.decide))) (coe 0 1 (i. El
+  (Eqᵖ {0} Person shimon_b_azzai (b i))) (≡ᵖ_intro {0} Person shimon_b_azzai (f Outcome-died-con) (Eq-symm {0}
+  {α = Person} {a = f Outcome-died-con} {b = shimon_b_azzai} a))))
+
+pub recover : (w : Witness) (x y : Outcome) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} (subject w x) (subject
+    w y)) (◌≡◌ {0} {A = Outcome} x y)
+recover w x y =
+  let s1 = ◌≡◌ {0} {A = Outcome} x y in
+  let s2 : Person = subject Witness-bavli-con y in
+  let s3 : Person = subject Witness-bavli-con Outcome-died-con in
+  let s4 = ◌≡◌ {0} {A = Outcome} Outcome-died-con y in
+  let s5 : Ω = Eqᵖ {0} Person s3 s3 in
+  let s6 : Ω = Eqᵖ {0} Outcome Outcome-died-con Outcome-died-con in
+  let s7 : Ω = Iffᵖ s5 s6 in
+  let s8 : Decidable s5 = inst_decidable_eq_person s3 s3 in
+  let s9 : Decidable s6 = inst_decidable_eq_outcome Outcome-died-con Outcome-died-con in
+  let s10 = Eq-refl {0} {α = Bool} in
+  let s11 : Bool = s9.decide in
+  let s12 : El s7 = of_decide-eq_true s7 (inst_decidable_iff {p = s5} {q = s6} ⦃dp = s8⦄ ⦃dq = s9⦄) (s10
+  (Bool-beq s8.decide s11)) in
+  let s13 : Person = subject Witness-bavli-con Outcome-hurt-con in
+  let s14 : Ω = Eqᵖ {0} Person s3 s13 in
+  let s15 : Ω = Eqᵖ {0} Outcome Outcome-died-con Outcome-hurt-con in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : Decidable s14 = inst_decidable_eq_person s3 s13 in
+  let s18 : Decidable s15 = inst_decidable_eq_outcome Outcome-died-con Outcome-hurt-con in
+  let s19 : Bool = s18.decide in
+  let s20 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s14} {q = s15} ⦃dp = s17⦄ ⦃dq = s18⦄)
+  (s10 (Bool-beq s17.decide s19)) in
+  let s21 : Person = subject Witness-bavli-con Outcome-saplings-con in
+  let s22 : Ω = Eqᵖ {0} Person s3 s21 in
+  let s23 : Ω = Eqᵖ {0} Outcome Outcome-died-con Outcome-saplings-con in
+  let s24 : Ω = Iffᵖ s22 s23 in
+  let s25 : Decidable s22 = inst_decidable_eq_person s3 s21 in
+  let s26 : Decidable s23 = inst_decidable_eq_outcome Outcome-died-con Outcome-saplings-con in
+  let s27 : Bool = s26.decide in
+  let s28 : El s24 = of_decide-eq_true s24 (inst_decidable_iff {p = s22} {q = s23} ⦃dp = s25⦄ ⦃dq = s26⦄)
+  (s10 (Bool-beq s25.decide s27)) in
+  let s29 : Person = subject Witness-bavli-con Outcome-peace-con in
+  let s30 : Ω = Eqᵖ {0} Person s3 s29 in
+  let s31 : Ω = Eqᵖ {0} Outcome Outcome-died-con Outcome-peace-con in
+  let s32 : Ω = Iffᵖ s30 s31 in
+  let s33 : Decidable s30 = inst_decidable_eq_person s3 s29 in
+  let s34 : Decidable s31 = inst_decidable_eq_outcome Outcome-died-con Outcome-peace-con in
+  let s35 : Bool = s34.decide in
+  let s36 : El s32 = of_decide-eq_true s32 (inst_decidable_iff {p = s30} {q = s31} ⦃dp = s33⦄ ⦃dq = s34⦄)
+  (s10 (Bool-beq s33.decide s35)) in
+  let s37 = ◌≡◌ {0} {A = Outcome} Outcome-hurt-con y in
+  let s38 : Ω = Eqᵖ {0} Person s13 s3 in
+  let s39 : Ω = Eqᵖ {0} Outcome Outcome-hurt-con Outcome-died-con in
+  let s40 : Ω = Iffᵖ s38 s39 in
+  let s41 : Decidable s38 = inst_decidable_eq_person s13 s3 in
+  let s42 : Decidable s39 = inst_decidable_eq_outcome Outcome-hurt-con Outcome-died-con in
+  let s43 : Bool = s42.decide in
+  let s44 : El s40 = of_decide-eq_true s40 (inst_decidable_iff {p = s38} {q = s39} ⦃dp = s41⦄ ⦃dq = s42⦄)
+  (s10 (Bool-beq s41.decide s43)) in
+  let s45 : Ω = Eqᵖ {0} Person s13 s13 in
+  let s46 : Ω = Eqᵖ {0} Outcome Outcome-hurt-con Outcome-hurt-con in
+  let s47 : Ω = Iffᵖ s45 s46 in
+  let s48 : Decidable s45 = inst_decidable_eq_person s13 s13 in
+  let s49 : Decidable s46 = inst_decidable_eq_outcome Outcome-hurt-con Outcome-hurt-con in
+  let s50 : Bool = s49.decide in
+  let s51 : El s47 = of_decide-eq_true s47 (inst_decidable_iff {p = s45} {q = s46} ⦃dp = s48⦄ ⦃dq = s49⦄)
+  (s10 (Bool-beq s48.decide s50)) in
+  let s52 : Ω = Eqᵖ {0} Person s13 s21 in
+  let s53 : Ω = Eqᵖ {0} Outcome Outcome-hurt-con Outcome-saplings-con in
+  let s54 : Ω = Iffᵖ s52 s53 in
+  let s55 : Decidable s52 = inst_decidable_eq_person s13 s21 in
+  let s56 : Decidable s53 = inst_decidable_eq_outcome Outcome-hurt-con Outcome-saplings-con in
+  let s57 : Bool = s56.decide in
+  let s58 : El s54 = of_decide-eq_true s54 (inst_decidable_iff {p = s52} {q = s53} ⦃dp = s55⦄ ⦃dq = s56⦄)
+  (s10 (Bool-beq s55.decide s57)) in
+  let s59 : Ω = Eqᵖ {0} Person s13 s29 in
+  let s60 : Ω = Eqᵖ {0} Outcome Outcome-hurt-con Outcome-peace-con in
+  let s61 : Ω = Iffᵖ s59 s60 in
+  let s62 : Decidable s59 = inst_decidable_eq_person s13 s29 in
+  let s63 : Decidable s60 = inst_decidable_eq_outcome Outcome-hurt-con Outcome-peace-con in
+  let s64 : Bool = s63.decide in
+  let s65 : El s61 = of_decide-eq_true s61 (inst_decidable_iff {p = s59} {q = s60} ⦃dp = s62⦄ ⦃dq = s63⦄)
+  (s10 (Bool-beq s62.decide s64)) in
+  let s66 = ◌≡◌ {0} {A = Outcome} Outcome-saplings-con y in
+  let s67 : Ω = Eqᵖ {0} Person s21 s3 in
+  let s68 : Ω = Eqᵖ {0} Outcome Outcome-saplings-con Outcome-died-con in
+  let s69 : Ω = Iffᵖ s67 s68 in
+  let s70 : Decidable s67 = inst_decidable_eq_person s21 s3 in
+  let s71 : Decidable s68 = inst_decidable_eq_outcome Outcome-saplings-con Outcome-died-con in
+  let s72 : Bool = s71.decide in
+  let s73 : El s69 = of_decide-eq_true s69 (inst_decidable_iff {p = s67} {q = s68} ⦃dp = s70⦄ ⦃dq = s71⦄)
+  (s10 (Bool-beq s70.decide s72)) in
+  let s74 : Ω = Eqᵖ {0} Person s21 s13 in
+  let s75 : Ω = Eqᵖ {0} Outcome Outcome-saplings-con Outcome-hurt-con in
+  let s76 : Ω = Iffᵖ s74 s75 in
+  let s77 : Decidable s74 = inst_decidable_eq_person s21 s13 in
+  let s78 : Decidable s75 = inst_decidable_eq_outcome Outcome-saplings-con Outcome-hurt-con in
+  let s79 : Bool = s78.decide in
+  let s80 : El s76 = of_decide-eq_true s76 (inst_decidable_iff {p = s74} {q = s75} ⦃dp = s77⦄ ⦃dq = s78⦄)
+  (s10 (Bool-beq s77.decide s79)) in
+  let s81 : Ω = Eqᵖ {0} Person s21 s21 in
+  let s82 : Ω = Eqᵖ {0} Outcome Outcome-saplings-con Outcome-saplings-con in
+  let s83 : Ω = Iffᵖ s81 s82 in
+  let s84 : Decidable s81 = inst_decidable_eq_person s21 s21 in
+  let s85 : Decidable s82 = inst_decidable_eq_outcome Outcome-saplings-con Outcome-saplings-con in
+  let s86 : Bool = s85.decide in
+  let s87 : El s83 = of_decide-eq_true s83 (inst_decidable_iff {p = s81} {q = s82} ⦃dp = s84⦄ ⦃dq = s85⦄)
+  (s10 (Bool-beq s84.decide s86)) in
+  let s88 : Ω = Eqᵖ {0} Person s21 s29 in
+  let s89 : Ω = Eqᵖ {0} Outcome Outcome-saplings-con Outcome-peace-con in
+  let s90 : Ω = Iffᵖ s88 s89 in
+  let s91 : Decidable s88 = inst_decidable_eq_person s21 s29 in
+  let s92 : Decidable s89 = inst_decidable_eq_outcome Outcome-saplings-con Outcome-peace-con in
+  let s93 : Bool = s92.decide in
+  let s94 : El s90 = of_decide-eq_true s90 (inst_decidable_iff {p = s88} {q = s89} ⦃dp = s91⦄ ⦃dq = s92⦄)
+  (s10 (Bool-beq s91.decide s93)) in
+  let s95 = ◌≡◌ {0} {A = Outcome} Outcome-peace-con y in
+  let s96 : Ω = Eqᵖ {0} Person s29 s3 in
+  let s97 : Ω = Eqᵖ {0} Outcome Outcome-peace-con Outcome-died-con in
+  let s98 : Ω = Iffᵖ s96 s97 in
+  let s99 : Decidable s96 = inst_decidable_eq_person s29 s3 in
+  let s100 : Decidable s97 = inst_decidable_eq_outcome Outcome-peace-con Outcome-died-con in
+  let s101 : Bool = s100.decide in
+  let s102 : El s98 = of_decide-eq_true s98 (inst_decidable_iff {p = s96} {q = s97} ⦃dp = s99⦄ ⦃dq = s100⦄)
+  (s10 (Bool-beq s99.decide s101)) in
+  let s103 : Ω = Eqᵖ {0} Person s29 s13 in
+  let s104 : Ω = Eqᵖ {0} Outcome Outcome-peace-con Outcome-hurt-con in
+  let s105 : Ω = Iffᵖ s103 s104 in
+  let s106 : Decidable s103 = inst_decidable_eq_person s29 s13 in
+  let s107 : Decidable s104 = inst_decidable_eq_outcome Outcome-peace-con Outcome-hurt-con in
+  let s108 : Bool = s107.decide in
+  let s109 : El s105 = of_decide-eq_true s105 (inst_decidable_iff {p = s103} {q = s104} ⦃dp = s106⦄ ⦃dq = s107⦄)
+  (s10 (Bool-beq s106.decide s108)) in
+  let s110 : Ω = Eqᵖ {0} Person s29 s21 in
+  let s111 : Ω = Eqᵖ {0} Outcome Outcome-peace-con Outcome-saplings-con in
+  let s112 : Ω = Iffᵖ s110 s111 in
+  let s113 : Decidable s110 = inst_decidable_eq_person s29 s21 in
+  let s114 : Decidable s111 = inst_decidable_eq_outcome Outcome-peace-con Outcome-saplings-con in
+  let s115 : Bool = s114.decide in
+  let s116 : El s112 = of_decide-eq_true s112 (inst_decidable_iff {p = s110} {q = s111} ⦃dp = s113⦄ ⦃dq = s114⦄)
+  (s10 (Bool-beq s113.decide s115)) in
+  let s117 : Ω = Eqᵖ {0} Person s29 s29 in
+  let s118 : Ω = Eqᵖ {0} Outcome Outcome-peace-con Outcome-peace-con in
+  let s119 : Ω = Iffᵖ s117 s118 in
+  let s120 : Decidable s117 = inst_decidable_eq_person s29 s29 in
+  let s121 : Decidable s118 = inst_decidable_eq_outcome Outcome-peace-con Outcome-peace-con in
+  let s122 : Bool = s121.decide in
+  let s123 : El s119 = of_decide-eq_true s119 (inst_decidable_iff {p = s117} {q = s118} ⦃dp = s120⦄ ⦃dq = s121⦄)
+  (s10 (Bool-beq s120.decide s122)) in
+  let s124 : Person = subject Witness-yerushalmi-con y in
+  let s125 : Person = subject Witness-yerushalmi-con Outcome-died-con in
+  let s126 : Ω = Eqᵖ {0} Person s125 s125 in
+  let s127 : Ω = Iffᵖ s126 s6 in
+  let s128 : Decidable s126 = inst_decidable_eq_person s125 s125 in
+  let s129 : El s127 = of_decide-eq_true s127 (inst_decidable_iff {p = s126} {q = s6} ⦃dp = s128⦄ ⦃dq = s9⦄)
+  (s10 (Bool-beq s128.decide s11)) in
+  let s130 : Person = subject Witness-yerushalmi-con Outcome-hurt-con in
+  let s131 : Ω = Eqᵖ {0} Person s125 s130 in
+  let s132 : Ω = Iffᵖ s131 s15 in
+  let s133 : Decidable s131 = inst_decidable_eq_person s125 s130 in
+  let s134 : El s132 = of_decide-eq_true s132 (inst_decidable_iff {p = s131} {q = s15} ⦃dp = s133⦄ ⦃dq = s18⦄)
+  (s10 (Bool-beq s133.decide s19)) in
+  let s135 : Person = subject Witness-yerushalmi-con Outcome-saplings-con in
+  let s136 : Ω = Eqᵖ {0} Person s125 s135 in
+  let s137 : Ω = Iffᵖ s136 s23 in
+  let s138 : Decidable s136 = inst_decidable_eq_person s125 s135 in
+  let s139 : El s137 = of_decide-eq_true s137 (inst_decidable_iff {p = s136} {q = s23} ⦃dp = s138⦄ ⦃dq = s26⦄)
+  (s10 (Bool-beq s138.decide s27)) in
+  let s140 : Person = subject Witness-yerushalmi-con Outcome-peace-con in
+  let s141 : Ω = Eqᵖ {0} Person s125 s140 in
+  let s142 : Ω = Iffᵖ s141 s31 in
+  let s143 : Decidable s141 = inst_decidable_eq_person s125 s140 in
+  let s144 : El s142 = of_decide-eq_true s142 (inst_decidable_iff {p = s141} {q = s31} ⦃dp = s143⦄ ⦃dq = s34⦄)
+  (s10 (Bool-beq s143.decide s35)) in
+  let s145 : Ω = Eqᵖ {0} Person s130 s125 in
+  let s146 : Ω = Iffᵖ s145 s39 in
+  let s147 : Decidable s145 = inst_decidable_eq_person s130 s125 in
+  let s148 : El s146 = of_decide-eq_true s146 (inst_decidable_iff {p = s145} {q = s39} ⦃dp = s147⦄ ⦃dq = s42⦄)
+  (s10 (Bool-beq s147.decide s43)) in
+  let s149 : Ω = Eqᵖ {0} Person s130 s130 in
+  let s150 : Ω = Iffᵖ s149 s46 in
+  let s151 : Decidable s149 = inst_decidable_eq_person s130 s130 in
+  let s152 : El s150 = of_decide-eq_true s150 (inst_decidable_iff {p = s149} {q = s46} ⦃dp = s151⦄ ⦃dq = s49⦄)
+  (s10 (Bool-beq s151.decide s50)) in
+  let s153 : Ω = Eqᵖ {0} Person s130 s135 in
+  let s154 : Ω = Iffᵖ s153 s53 in
+  let s155 : Decidable s153 = inst_decidable_eq_person s130 s135 in
+  let s156 : El s154 = of_decide-eq_true s154 (inst_decidable_iff {p = s153} {q = s53} ⦃dp = s155⦄ ⦃dq = s56⦄)
+  (s10 (Bool-beq s155.decide s57)) in
+  let s157 : Ω = Eqᵖ {0} Person s130 s140 in
+  let s158 : Ω = Iffᵖ s157 s60 in
+  let s159 : Decidable s157 = inst_decidable_eq_person s130 s140 in
+  let s160 : El s158 = of_decide-eq_true s158 (inst_decidable_iff {p = s157} {q = s60} ⦃dp = s159⦄ ⦃dq = s63⦄)
+  (s10 (Bool-beq s159.decide s64)) in
+  let s161 : Ω = Eqᵖ {0} Person s135 s125 in
+  let s162 : Ω = Iffᵖ s161 s68 in
+  let s163 : Decidable s161 = inst_decidable_eq_person s135 s125 in
+  let s164 : El s162 = of_decide-eq_true s162 (inst_decidable_iff {p = s161} {q = s68} ⦃dp = s163⦄ ⦃dq = s71⦄)
+  (s10 (Bool-beq s163.decide s72)) in
+  let s165 : Ω = Eqᵖ {0} Person s135 s130 in
+  let s166 : Ω = Iffᵖ s165 s75 in
+  let s167 : Decidable s165 = inst_decidable_eq_person s135 s130 in
+  let s168 : El s166 = of_decide-eq_true s166 (inst_decidable_iff {p = s165} {q = s75} ⦃dp = s167⦄ ⦃dq = s78⦄)
+  (s10 (Bool-beq s167.decide s79)) in
+  let s169 : Ω = Eqᵖ {0} Person s135 s135 in
+  let s170 : Ω = Iffᵖ s169 s82 in
+  let s171 : Decidable s169 = inst_decidable_eq_person s135 s135 in
+  let s172 : El s170 = of_decide-eq_true s170 (inst_decidable_iff {p = s169} {q = s82} ⦃dp = s171⦄ ⦃dq = s85⦄)
+  (s10 (Bool-beq s171.decide s86)) in
+  let s173 : Ω = Eqᵖ {0} Person s135 s140 in
+  let s174 : Ω = Iffᵖ s173 s89 in
+  let s175 : Decidable s173 = inst_decidable_eq_person s135 s140 in
+  let s176 : El s174 = of_decide-eq_true s174 (inst_decidable_iff {p = s173} {q = s89} ⦃dp = s175⦄ ⦃dq = s92⦄)
+  (s10 (Bool-beq s175.decide s93)) in
+  let s177 : Ω = Eqᵖ {0} Person s140 s125 in
+  let s178 : Ω = Iffᵖ s177 s97 in
+  let s179 : Decidable s177 = inst_decidable_eq_person s140 s125 in
+  let s180 : El s178 = of_decide-eq_true s178 (inst_decidable_iff {p = s177} {q = s97} ⦃dp = s179⦄ ⦃dq = s100⦄)
+  (s10 (Bool-beq s179.decide s101)) in
+  let s181 : Ω = Eqᵖ {0} Person s140 s130 in
+  let s182 : Ω = Iffᵖ s181 s104 in
+  let s183 : Decidable s181 = inst_decidable_eq_person s140 s130 in
+  let s184 : El s182 = of_decide-eq_true s182 (inst_decidable_iff {p = s181} {q = s104} ⦃dp = s183⦄ ⦃dq = s107⦄)
+  (s10 (Bool-beq s183.decide s108)) in
+  let s185 : Ω = Eqᵖ {0} Person s140 s135 in
+  let s186 : Ω = Iffᵖ s185 s111 in
+  let s187 : Decidable s185 = inst_decidable_eq_person s140 s135 in
+  let s188 : El s186 = of_decide-eq_true s186 (inst_decidable_iff {p = s185} {q = s111} ⦃dp = s187⦄ ⦃dq = s114⦄)
+  (s10 (Bool-beq s187.decide s115)) in
+  let s189 : Ω = Eqᵖ {0} Person s140 s140 in
+  let s190 : Ω = Iffᵖ s189 s118 in
+  let s191 : Decidable s189 = inst_decidable_eq_person s140 s140 in
+  let s192 : El s190 = of_decide-eq_true s190 (inst_decidable_iff {p = s189} {q = s118} ⦃dp = s191⦄ ⦃dq = s121⦄)
+  (s10 (Bool-beq s191.decide s122)) in
+  Witness-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Witness} w t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  (subject w x) (subject w y)) s1} w (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} (subject (h
+  i) x) (subject (h i) y)) s1) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome} x t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} (subject Witness-bavli-con x) s2) s1} x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Person} (subject Witness-bavli-con (h1 i)) s2) (◌≡◌ {0} {A = Outcome} (h1 i) y)) (Outcome-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Outcome} y t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s3 s2) s4} y
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s3 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0}
+  {A = Outcome} Outcome-died-con (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-died-con Outcome-died-con
+  (↔ᵖ_mp s5 s6 s12 (≡ᵖ_intro {0} Person s3 s3 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s3 s3 (↔ᵖ_mpr
+  s5 s6 s12 (≡ᵖ_intro {0} Outcome Outcome-died-con Outcome-died-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s3 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-died-con
+  (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-died-con Outcome-hurt-con (↔ᵖ_mp s14 s15 s20
+  (≡ᵖ_intro {0} Person s3 s13 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s3 s13 (↔ᵖ_mpr s14 s15 s20
+  (≡ᵖ_intro {0} Outcome Outcome-died-con Outcome-hurt-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Person} s3 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-died-con (h2 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-died-con Outcome-saplings-con (↔ᵖ_mp s22 s23 s28 (≡ᵖ_intro {0} Person s3
+  s21 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s3 s21 (↔ᵖ_mpr s22 s23 s28 (≡ᵖ_intro {0} Outcome
+  Outcome-died-con Outcome-saplings-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s3 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-died-con (h2 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-died-con Outcome-peace-con (↔ᵖ_mp s30 s31 s36 (≡ᵖ_intro {0} Person s3 s29
+  x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s3 s29 (↔ᵖ_mpr s30 s31 s36 (≡ᵖ_intro {0} Outcome Outcome-died-con
+  Outcome-peace-con x1)))) (λ _. y))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} (subject
+  Witness-bavli-con (h1 i)) s2) (◌≡◌ {0} {A = Outcome} (h1 i) y)) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Outcome} y t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s13 s2) s37} y (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s13 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-hurt-con
+  (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-hurt-con Outcome-died-con (↔ᵖ_mp s38 s39 s44
+  (≡ᵖ_intro {0} Person s13 s3 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s13 s3 (↔ᵖ_mpr s38 s39 s44
+  (≡ᵖ_intro {0} Outcome Outcome-hurt-con Outcome-died-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Person} s13 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-hurt-con (h2 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-hurt-con Outcome-hurt-con (↔ᵖ_mp s45 s46 s51 (≡ᵖ_intro {0} Person s13 s13
+  x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s13 s13 (↔ᵖ_mpr s45 s46 s51 (≡ᵖ_intro {0} Outcome Outcome-hurt-con
+  Outcome-hurt-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s13 (subject Witness-bavli-con
+  (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-hurt-con (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded
+  Outcome-hurt-con Outcome-saplings-con (↔ᵖ_mp s52 s53 s58 (≡ᵖ_intro {0} Person s13 s21 x1)), λ x1. ≡ᵖ_elim {0}
+  Person Person-coded s13 s21 (↔ᵖ_mpr s52 s53 s58 (≡ᵖ_intro {0} Outcome Outcome-hurt-con Outcome-saplings-con
+  x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s13 (subject Witness-bavli-con (h2 i)))
+  (◌≡◌ {0} {A = Outcome} Outcome-hurt-con (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-hurt-con
+  Outcome-peace-con (↔ᵖ_mp s59 s60 s65 (≡ᵖ_intro {0} Person s13 s29 x1)), λ x1. ≡ᵖ_elim {0} Person
+  Person-coded s13 s29 (↔ᵖ_mpr s59 s60 s65 (≡ᵖ_intro {0} Outcome Outcome-hurt-con Outcome-peace-con x1))))
+  (λ _. y))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} (subject Witness-bavli-con (h1 i))
+  s2) (◌≡◌ {0} {A = Outcome} (h1 i) y)) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome}
+  y t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s21 s2) s66} y (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Person} s21 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-saplings-con (h2 i)))
+  (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-saplings-con Outcome-died-con (↔ᵖ_mp s67 s68 s73 (≡ᵖ_intro {0}
+  Person s21 s3 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s21 s3 (↔ᵖ_mpr s67 s68 s73 (≡ᵖ_intro {0}
+  Outcome Outcome-saplings-con Outcome-died-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s21 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-saplings-con (h2 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-saplings-con Outcome-hurt-con (↔ᵖ_mp s74 s75 s80 (≡ᵖ_intro {0} Person s21
+  s13 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s21 s13 (↔ᵖ_mpr s74 s75 s80 (≡ᵖ_intro {0} Outcome
+  Outcome-saplings-con Outcome-hurt-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s21 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-saplings-con (h2 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-saplings-con Outcome-saplings-con (↔ᵖ_mp s81 s82 s87 (≡ᵖ_intro {0} Person
+  s21 s21 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s21 s21 (↔ᵖ_mpr s81 s82 s87 (≡ᵖ_intro {0} Outcome
+  Outcome-saplings-con Outcome-saplings-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s21 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-saplings-con (h2 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-saplings-con Outcome-peace-con (↔ᵖ_mp s88 s89 s94 (≡ᵖ_intro {0} Person s21
+  s29 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s21 s29 (↔ᵖ_mpr s88 s89 s94 (≡ᵖ_intro {0} Outcome
+  Outcome-saplings-con Outcome-peace-con x1)))) (λ _. y))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Person} (subject Witness-bavli-con (h1 i)) s2) (◌≡◌ {0} {A = Outcome} (h1 i) y)) (Outcome-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Outcome} y t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s29 s2) s95}
+  y (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s29 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0}
+  {A = Outcome} Outcome-peace-con (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-peace-con Outcome-died-con
+  (↔ᵖ_mp s96 s97 s102 (≡ᵖ_intro {0} Person s29 s3 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s29 s3
+  (↔ᵖ_mpr s96 s97 s102 (≡ᵖ_intro {0} Outcome Outcome-peace-con Outcome-died-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s29 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-peace-con
+  (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-peace-con Outcome-hurt-con (↔ᵖ_mp s103 s104
+  s109 (≡ᵖ_intro {0} Person s29 s13 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s29 s13 (↔ᵖ_mpr s103
+  s104 s109 (≡ᵖ_intro {0} Outcome Outcome-peace-con Outcome-hurt-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s29 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-peace-con
+  (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-peace-con Outcome-saplings-con (↔ᵖ_mp s110
+  s111 s116 (≡ᵖ_intro {0} Person s29 s21 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s29 s21 (↔ᵖ_mpr
+  s110 s111 s116 (≡ᵖ_intro {0} Outcome Outcome-peace-con Outcome-saplings-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s29 (subject Witness-bavli-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-peace-con
+  (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-peace-con Outcome-peace-con (↔ᵖ_mp s117 s118
+  s123 (≡ᵖ_intro {0} Person s29 s29 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s29 s29 (↔ᵖ_mpr s117
+  s118 s123 (≡ᵖ_intro {0} Outcome Outcome-peace-con Outcome-peace-con x1)))) (λ _. y))) (λ _. x))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} (subject (h i) x) (subject (h i) y)) s1) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Outcome} x t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} (subject Witness-yerushalmi-con x) s124) s1}
+  x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} (subject Witness-yerushalmi-con (h1 i)) s124)
+  (◌≡◌ {0} {A = Outcome} (h1 i) y)) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome} y t →
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s125 s124) s4} y (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Person} s125 (subject Witness-yerushalmi-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-died-con (h2 i)))
+  (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-died-con Outcome-died-con (↔ᵖ_mp s126 s6 s129 (≡ᵖ_intro {0}
+  Person s125 s125 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s125 s125 (↔ᵖ_mpr s126 s6 s129 (≡ᵖ_intro {0}
+  Outcome Outcome-died-con Outcome-died-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s125 (subject Witness-yerushalmi-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-died-con (h2 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-died-con Outcome-hurt-con (↔ᵖ_mp s131 s15 s134 (≡ᵖ_intro {0} Person s125
+  s130 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s125 s130 (↔ᵖ_mpr s131 s15 s134 (≡ᵖ_intro {0} Outcome
+  Outcome-died-con Outcome-hurt-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s125
+  (subject Witness-yerushalmi-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-died-con (h2 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-died-con Outcome-saplings-con (↔ᵖ_mp s136 s23 s139 (≡ᵖ_intro {0} Person
+  s125 s135 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s125 s135 (↔ᵖ_mpr s136 s23 s139 (≡ᵖ_intro {0}
+  Outcome Outcome-died-con Outcome-saplings-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s125 (subject Witness-yerushalmi-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-died-con (h2 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-died-con Outcome-peace-con (↔ᵖ_mp s141 s31 s144 (≡ᵖ_intro {0} Person s125
+  s140 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s125 s140 (↔ᵖ_mpr s141 s31 s144 (≡ᵖ_intro {0} Outcome
+  Outcome-died-con Outcome-peace-con x1)))) (λ _. y))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  (subject Witness-yerushalmi-con (h1 i)) s124) (◌≡◌ {0} {A = Outcome} (h1 i) y)) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Outcome} y t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s130 s124) s37} y (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s130 (subject Witness-yerushalmi-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-hurt-con
+  (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-hurt-con Outcome-died-con (↔ᵖ_mp s145 s39 s148
+  (≡ᵖ_intro {0} Person s130 s125 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s130 s125 (↔ᵖ_mpr s145
+  s39 s148 (≡ᵖ_intro {0} Outcome Outcome-hurt-con Outcome-died-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s130 (subject Witness-yerushalmi-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-hurt-con
+  (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-hurt-con Outcome-hurt-con (↔ᵖ_mp s149 s46 s152
+  (≡ᵖ_intro {0} Person s130 s130 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s130 s130 (↔ᵖ_mpr s149
+  s46 s152 (≡ᵖ_intro {0} Outcome Outcome-hurt-con Outcome-hurt-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s130 (subject Witness-yerushalmi-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-hurt-con
+  (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-hurt-con Outcome-saplings-con (↔ᵖ_mp s153 s53
+  s156 (≡ᵖ_intro {0} Person s130 s135 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s130 s135 (↔ᵖ_mpr
+  s153 s53 s156 (≡ᵖ_intro {0} Outcome Outcome-hurt-con Outcome-saplings-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s130 (subject Witness-yerushalmi-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-hurt-con
+  (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-hurt-con Outcome-peace-con (↔ᵖ_mp s157 s60
+  s160 (≡ᵖ_intro {0} Person s130 s140 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s130 s140 (↔ᵖ_mpr
+  s157 s60 s160 (≡ᵖ_intro {0} Outcome Outcome-hurt-con Outcome-peace-con x1)))) (λ _. y))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Person} (subject Witness-yerushalmi-con (h1 i)) s124) (◌≡◌ {0} {A = Outcome} (h1 i)
+  y)) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome} y t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Person} s135 s124) s66} y (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s135 (subject
+  Witness-yerushalmi-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-saplings-con (h2 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-saplings-con Outcome-died-con (↔ᵖ_mp s161 s68 s164 (≡ᵖ_intro {0} Person
+  s135 s125 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s135 s125 (↔ᵖ_mpr s161 s68 s164 (≡ᵖ_intro {0}
+  Outcome Outcome-saplings-con Outcome-died-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s135 (subject Witness-yerushalmi-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-saplings-con (h2 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-saplings-con Outcome-hurt-con (↔ᵖ_mp s165 s75 s168 (≡ᵖ_intro {0} Person
+  s135 s130 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s135 s130 (↔ᵖ_mpr s165 s75 s168 (≡ᵖ_intro {0}
+  Outcome Outcome-saplings-con Outcome-hurt-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s135 (subject Witness-yerushalmi-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-saplings-con (h2 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-saplings-con Outcome-saplings-con (↔ᵖ_mp s169 s82 s172 (≡ᵖ_intro {0} Person
+  s135 s135 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s135 s135 (↔ᵖ_mpr s169 s82 s172 (≡ᵖ_intro {0}
+  Outcome Outcome-saplings-con Outcome-saplings-con x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s135 (subject Witness-yerushalmi-con (h2 i))) (◌≡◌ {0} {A = Outcome} Outcome-saplings-con (h2 i))) (λ x1. ≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-saplings-con Outcome-peace-con (↔ᵖ_mp s173 s89 s176 (≡ᵖ_intro {0} Person
+  s135 s140 x1)), λ x1. ≡ᵖ_elim {0} Person Person-coded s135 s140 (↔ᵖ_mpr s173 s89 s176 (≡ᵖ_intro {0}
+  Outcome Outcome-saplings-con Outcome-peace-con x1)))) (λ _. y))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Person} (subject Witness-yerushalmi-con (h1 i)) s124) (◌≡◌ {0} {A = Outcome} (h1 i) y)) (Outcome-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Outcome} y t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s140 s124) s95}
+  y (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s140 (subject Witness-yerushalmi-con (h2 i)))
+  (◌≡◌ {0} {A = Outcome} Outcome-peace-con (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-peace-con
+  Outcome-died-con (↔ᵖ_mp s177 s97 s180 (≡ᵖ_intro {0} Person s140 s125 x1)), λ x1. ≡ᵖ_elim {0} Person
+  Person-coded s140 s125 (↔ᵖ_mpr s177 s97 s180 (≡ᵖ_intro {0} Outcome Outcome-peace-con Outcome-died-con
+  x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s140 (subject Witness-yerushalmi-con (h2
+  i))) (◌≡◌ {0} {A = Outcome} Outcome-peace-con (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-peace-con
+  Outcome-hurt-con (↔ᵖ_mp s181 s104 s184 (≡ᵖ_intro {0} Person s140 s130 x1)), λ x1. ≡ᵖ_elim {0} Person
+  Person-coded s140 s130 (↔ᵖ_mpr s181 s104 s184 (≡ᵖ_intro {0} Outcome Outcome-peace-con Outcome-hurt-con
+  x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s140 (subject Witness-yerushalmi-con (h2
+  i))) (◌≡◌ {0} {A = Outcome} Outcome-peace-con (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-peace-con
+  Outcome-saplings-con (↔ᵖ_mp s185 s111 s188 (≡ᵖ_intro {0} Person s140 s135 x1)), λ x1. ≡ᵖ_elim {0}
+  Person Person-coded s140 s135 (↔ᵖ_mpr s185 s111 s188 (≡ᵖ_intro {0} Outcome Outcome-peace-con Outcome-saplings-con
+  x1)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Person} s140 (subject Witness-yerushalmi-con (h2
+  i))) (◌≡◌ {0} {A = Outcome} Outcome-peace-con (h2 i))) (λ x1. ≡ᵖ_elim {0} Outcome Outcome-coded Outcome-peace-con
+  Outcome-peace-con (↔ᵖ_mp s189 s118 s192 (≡ᵖ_intro {0} Person s140 s140 x1)), λ x1. ≡ᵖ_elim {0} Person
+  Person-coded s140 s140 (↔ᵖ_mpr s189 s118 s192 (≡ᵖ_intro {0} Outcome Outcome-peace-con Outcome-peace-con
+  x1)))) (λ _. y))) (λ _. x))) (λ _. w)
+
+pub roster : (w : Witness) (p : Person) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((x : Outcome) × ◌≡◌ {0} {A = Person}
+    (subject w x) p)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} p shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+    {A = Person} p shimon_b_zoma) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} p elisha_ben_abuya) (◌≡◌ {0}
+    {A = Person} p rabbi_akiva))))
+roster w p =
+  let s1 = ◌≡◌ {0} {A = Person} p shimon_b_azzai in
+  let s2 = ◌≡◌ {0} {A = Person} p shimon_b_zoma in
+  let s3 = ◌≡◌ {0} {A = Person} p elisha_ben_abuya in
+  let s4 = ◌≡◌ {0} {A = Person} p rabbi_akiva in
+  let s5 = ◌∨₁◌ {0, 0} s3 s4 in
+  let s6 = ◌∨₁◌ {0, 0} s2 s5 in
+  let s7 : Person = subject Witness-bavli-con Outcome-died-con in
+  let s8 : Ω = Eqᵖ {0} Person s7 shimon_b_azzai in
+  let s9 : Ω = Eqᵖ {0} Person s7 shimon_b_zoma in
+  let s10 : Ω = Eqᵖ {0} Person s7 elisha_ben_abuya in
+  let s11 : Ω = Eqᵖ {0} Person s7 rabbi_akiva in
+  let s12 : Ω = Orᵖ s10 s11 in
+  let s13 : Ω = Orᵖ s9 s12 in
+  let s14 = ◌≡◌ {0} {A = Person} s7 shimon_b_zoma in
+  let s15 = ◌≡◌ {0} {A = Person} s7 elisha_ben_abuya in
+  let s16 = ◌≡◌ {0} {A = Person} s7 rabbi_akiva in
+  let s17 = ◌∨₁◌ {0, 0} s15 s16 in
+  let s18 : Decidable s8 = inst_decidable_eq_person s7 shimon_b_azzai in
+  let s19 : Decidable s9 = inst_decidable_eq_person s7 shimon_b_zoma in
+  let s20 : Decidable s10 = inst_decidable_eq_person s7 elisha_ben_abuya in
+  let s21 : Decidable s11 = inst_decidable_eq_person s7 rabbi_akiva in
+  let s22 = Eq-refl {0} {α = Bool} in
+  let s23 : Person = subject Witness-bavli-con Outcome-hurt-con in
+  let s24 : Ω = Eqᵖ {0} Person s23 shimon_b_azzai in
+  let s25 : Ω = Eqᵖ {0} Person s23 shimon_b_zoma in
+  let s26 : Ω = Eqᵖ {0} Person s23 elisha_ben_abuya in
+  let s27 : Ω = Eqᵖ {0} Person s23 rabbi_akiva in
+  let s28 : Ω = Orᵖ s26 s27 in
+  let s29 : Ω = Orᵖ s25 s28 in
+  let s30 = ◌≡◌ {0} {A = Person} s23 shimon_b_zoma in
+  let s31 = ◌≡◌ {0} {A = Person} s23 elisha_ben_abuya in
+  let s32 = ◌≡◌ {0} {A = Person} s23 rabbi_akiva in
+  let s33 = ◌∨₁◌ {0, 0} s31 s32 in
+  let s34 : Decidable s24 = inst_decidable_eq_person s23 shimon_b_azzai in
+  let s35 : Decidable s25 = inst_decidable_eq_person s23 shimon_b_zoma in
+  let s36 : Decidable s26 = inst_decidable_eq_person s23 elisha_ben_abuya in
+  let s37 : Decidable s27 = inst_decidable_eq_person s23 rabbi_akiva in
+  let s38 : Person = subject Witness-bavli-con Outcome-saplings-con in
+  let s39 : Ω = Eqᵖ {0} Person s38 shimon_b_azzai in
+  let s40 : Ω = Eqᵖ {0} Person s38 shimon_b_zoma in
+  let s41 : Ω = Eqᵖ {0} Person s38 elisha_ben_abuya in
+  let s42 : Ω = Eqᵖ {0} Person s38 rabbi_akiva in
+  let s43 : Ω = Orᵖ s41 s42 in
+  let s44 : Ω = Orᵖ s40 s43 in
+  let s45 = ◌≡◌ {0} {A = Person} s38 shimon_b_zoma in
+  let s46 = ◌≡◌ {0} {A = Person} s38 elisha_ben_abuya in
+  let s47 = ◌≡◌ {0} {A = Person} s38 rabbi_akiva in
+  let s48 = ◌∨₁◌ {0, 0} s46 s47 in
+  let s49 : Decidable s39 = inst_decidable_eq_person s38 shimon_b_azzai in
+  let s50 : Decidable s40 = inst_decidable_eq_person s38 shimon_b_zoma in
+  let s51 : Decidable s41 = inst_decidable_eq_person s38 elisha_ben_abuya in
+  let s52 : Decidable s42 = inst_decidable_eq_person s38 rabbi_akiva in
+  let s53 : Person = subject Witness-bavli-con Outcome-peace-con in
+  let s54 : Ω = Eqᵖ {0} Person s53 shimon_b_azzai in
+  let s55 : Ω = Eqᵖ {0} Person s53 shimon_b_zoma in
+  let s56 : Ω = Eqᵖ {0} Person s53 elisha_ben_abuya in
+  let s57 : Ω = Eqᵖ {0} Person s53 rabbi_akiva in
+  let s58 : Ω = Orᵖ s56 s57 in
+  let s59 : Ω = Orᵖ s55 s58 in
+  let s60 = ◌≡◌ {0} {A = Person} s53 shimon_b_zoma in
+  let s61 = ◌≡◌ {0} {A = Person} s53 elisha_ben_abuya in
+  let s62 = ◌≡◌ {0} {A = Person} s53 rabbi_akiva in
+  let s63 = ◌∨₁◌ {0, 0} s61 s62 in
+  let s64 : Decidable s54 = inst_decidable_eq_person s53 shimon_b_azzai in
+  let s65 : Decidable s55 = inst_decidable_eq_person s53 shimon_b_zoma in
+  let s66 : Decidable s56 = inst_decidable_eq_person s53 elisha_ben_abuya in
+  let s67 : Decidable s57 = inst_decidable_eq_person s53 rabbi_akiva in
+  let s68 : Person = subject Witness-yerushalmi-con Outcome-died-con in
+  let s69 : Ω = Eqᵖ {0} Person s68 shimon_b_azzai in
+  let s70 : Ω = Eqᵖ {0} Person s68 shimon_b_zoma in
+  let s71 : Ω = Eqᵖ {0} Person s68 elisha_ben_abuya in
+  let s72 : Ω = Eqᵖ {0} Person s68 rabbi_akiva in
+  let s73 : Ω = Orᵖ s71 s72 in
+  let s74 : Ω = Orᵖ s70 s73 in
+  let s75 = ◌≡◌ {0} {A = Person} s68 shimon_b_zoma in
+  let s76 = ◌≡◌ {0} {A = Person} s68 elisha_ben_abuya in
+  let s77 = ◌≡◌ {0} {A = Person} s68 rabbi_akiva in
+  let s78 = ◌∨₁◌ {0, 0} s76 s77 in
+  let s79 : Decidable s69 = inst_decidable_eq_person s68 shimon_b_azzai in
+  let s80 : Decidable s70 = inst_decidable_eq_person s68 shimon_b_zoma in
+  let s81 : Decidable s71 = inst_decidable_eq_person s68 elisha_ben_abuya in
+  let s82 : Decidable s72 = inst_decidable_eq_person s68 rabbi_akiva in
+  let s83 : Person = subject Witness-yerushalmi-con Outcome-hurt-con in
+  let s84 : Ω = Eqᵖ {0} Person s83 shimon_b_azzai in
+  let s85 : Ω = Eqᵖ {0} Person s83 shimon_b_zoma in
+  let s86 : Ω = Eqᵖ {0} Person s83 elisha_ben_abuya in
+  let s87 : Ω = Eqᵖ {0} Person s83 rabbi_akiva in
+  let s88 : Ω = Orᵖ s86 s87 in
+  let s89 : Ω = Orᵖ s85 s88 in
+  let s90 = ◌≡◌ {0} {A = Person} s83 shimon_b_zoma in
+  let s91 = ◌≡◌ {0} {A = Person} s83 elisha_ben_abuya in
+  let s92 = ◌≡◌ {0} {A = Person} s83 rabbi_akiva in
+  let s93 = ◌∨₁◌ {0, 0} s91 s92 in
+  let s94 : Decidable s84 = inst_decidable_eq_person s83 shimon_b_azzai in
+  let s95 : Decidable s85 = inst_decidable_eq_person s83 shimon_b_zoma in
+  let s96 : Decidable s86 = inst_decidable_eq_person s83 elisha_ben_abuya in
+  let s97 : Decidable s87 = inst_decidable_eq_person s83 rabbi_akiva in
+  let s98 : Person = subject Witness-yerushalmi-con Outcome-saplings-con in
+  let s99 : Ω = Eqᵖ {0} Person s98 shimon_b_azzai in
+  let s100 : Ω = Eqᵖ {0} Person s98 shimon_b_zoma in
+  let s101 : Ω = Eqᵖ {0} Person s98 elisha_ben_abuya in
+  let s102 : Ω = Eqᵖ {0} Person s98 rabbi_akiva in
+  let s103 : Ω = Orᵖ s101 s102 in
+  let s104 : Ω = Orᵖ s100 s103 in
+  let s105 = ◌≡◌ {0} {A = Person} s98 shimon_b_zoma in
+  let s106 = ◌≡◌ {0} {A = Person} s98 elisha_ben_abuya in
+  let s107 = ◌≡◌ {0} {A = Person} s98 rabbi_akiva in
+  let s108 = ◌∨₁◌ {0, 0} s106 s107 in
+  let s109 : Decidable s99 = inst_decidable_eq_person s98 shimon_b_azzai in
+  let s110 : Decidable s100 = inst_decidable_eq_person s98 shimon_b_zoma in
+  let s111 : Decidable s101 = inst_decidable_eq_person s98 elisha_ben_abuya in
+  let s112 : Decidable s102 = inst_decidable_eq_person s98 rabbi_akiva in
+  let s113 : Person = subject Witness-yerushalmi-con Outcome-peace-con in
+  let s114 : Ω = Eqᵖ {0} Person s113 shimon_b_azzai in
+  let s115 : Ω = Eqᵖ {0} Person s113 shimon_b_zoma in
+  let s116 : Ω = Eqᵖ {0} Person s113 elisha_ben_abuya in
+  let s117 : Ω = Eqᵖ {0} Person s113 rabbi_akiva in
+  let s118 : Ω = Orᵖ s116 s117 in
+  let s119 : Ω = Orᵖ s115 s118 in
+  let s120 = ◌≡◌ {0} {A = Person} s113 shimon_b_zoma in
+  let s121 = ◌≡◌ {0} {A = Person} s113 elisha_ben_abuya in
+  let s122 = ◌≡◌ {0} {A = Person} s113 rabbi_akiva in
+  let s123 = ◌∨₁◌ {0, 0} s121 s122 in
+  let s124 : Decidable s114 = inst_decidable_eq_person s113 shimon_b_azzai in
+  let s125 : Decidable s115 = inst_decidable_eq_person s113 shimon_b_zoma in
+  let s126 : Decidable s116 = inst_decidable_eq_person s113 elisha_ben_abuya in
+  let s127 : Decidable s117 = inst_decidable_eq_person s113 rabbi_akiva in
+  let s128 = (x : Outcome) × ◌≡◌ {0} {A = Person} (subject w x) p in
+  let s129 = ∥◌∥₁ {0} s128 in
+  let s130 = trunc-prop {0} s128 in
+  (λ a. ex_rec {0, 0, 0} Outcome (λ x. ◌≡◌ {0} {A = Person} (subject w x) p) (◌∨₁◌ {0, 0} s1 s6)
+  (or-prop {0, 0} s1 s6) a (λ x h.
+  let s131 : Person = subject w x in
+  let s132 : Person = subject Witness-bavli-con x in
+  let s133 : Person = subject Witness-yerushalmi-con x in
+  coe 0 1 (i. ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} (h i) shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Person} (h i) shimon_b_zoma) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} (h i) elisha_ben_abuya) (◌≡◌ {0}
+  {A = Person} (h i) rabbi_akiva)))) (Witness-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Witness} w t → ◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s131 shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s131 shimon_b_zoma)
+  (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s131 elisha_ben_abuya) (◌≡◌ {0} {A = Person} s131 rabbi_akiva)))}
+  w (λ h1. coe 1 0 (i.
+  let s134 = subject (h1 i) x in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s134 shimon_b_zoma) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 elisha_ben_abuya) (◌≡◌ {0} {A = Person}
+  s134 rabbi_akiva)))) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome} x t → ◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s132 shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s132 shimon_b_zoma)
+  (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s132 elisha_ben_abuya) (◌≡◌ {0} {A = Person} s132 rabbi_akiva)))}
+  x (λ h2. coe 1 0 (i.
+  let s134 = subject Witness-bavli-con (h2 i) in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s134 shimon_b_zoma) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 elisha_ben_abuya) (◌≡◌ {0} {A = Person}
+  s134 rabbi_akiva)))) (∨ᵖ_elim {0, 0} s8 s13 (◌≡◌ {0} {A = Person} s7 shimon_b_azzai) (◌∨₁◌ {0, 0}
+  s14 s17) (≡ᵖ_elim {0} Person Person-coded s7 shimon_b_azzai) (∨ᵖ_elim {0, 0} s9 s12 s14 s17 (≡ᵖ_elim {0}
+  Person Person-coded s7 shimon_b_zoma) (∨ᵖ_elim {0, 0} s10 s11 s15 s16 (≡ᵖ_elim {0} Person Person-coded
+  s7 elisha_ben_abuya) (≡ᵖ_elim {0} Person Person-coded s7 rabbi_akiva))) (of_decide-eq_true (Orᵖ s8 s13)
+  (inst_decidable_or {p = s8} {q = s13} ⦃dp = s18⦄ ⦃dq = inst_decidable_or {p = s9} {q = s12} ⦃dp = s19⦄
+  ⦃dq = inst_decidable_or {p = s10} {q = s11} ⦃dp = s20⦄ ⦃dq = s21⦄⦄⦄) (s22 (Bool-or s18.decide (Bool-or
+  s19.decide (Bool-or s20.decide s21.decide))))))) (λ h2. coe 1 0 (i.
+  let s134 = subject Witness-bavli-con (h2 i) in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s134 shimon_b_zoma) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 elisha_ben_abuya) (◌≡◌ {0} {A = Person}
+  s134 rabbi_akiva)))) (∨ᵖ_elim {0, 0} s24 s29 (◌≡◌ {0} {A = Person} s23 shimon_b_azzai) (◌∨₁◌ {0, 0}
+  s30 s33) (≡ᵖ_elim {0} Person Person-coded s23 shimon_b_azzai) (∨ᵖ_elim {0, 0} s25 s28 s30 s33 (≡ᵖ_elim {0}
+  Person Person-coded s23 shimon_b_zoma) (∨ᵖ_elim {0, 0} s26 s27 s31 s32 (≡ᵖ_elim {0} Person Person-coded
+  s23 elisha_ben_abuya) (≡ᵖ_elim {0} Person Person-coded s23 rabbi_akiva))) (of_decide-eq_true (Orᵖ s24 s29)
+  (inst_decidable_or {p = s24} {q = s29} ⦃dp = s34⦄ ⦃dq = inst_decidable_or {p = s25} {q = s28} ⦃dp = s35⦄
+  ⦃dq = inst_decidable_or {p = s26} {q = s27} ⦃dp = s36⦄ ⦃dq = s37⦄⦄⦄) (s22 (Bool-or s34.decide (Bool-or
+  s35.decide (Bool-or s36.decide s37.decide))))))) (λ h2. coe 1 0 (i.
+  let s134 = subject Witness-bavli-con (h2 i) in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s134 shimon_b_zoma) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 elisha_ben_abuya) (◌≡◌ {0} {A = Person}
+  s134 rabbi_akiva)))) (∨ᵖ_elim {0, 0} s39 s44 (◌≡◌ {0} {A = Person} s38 shimon_b_azzai) (◌∨₁◌ {0, 0}
+  s45 s48) (≡ᵖ_elim {0} Person Person-coded s38 shimon_b_azzai) (∨ᵖ_elim {0, 0} s40 s43 s45 s48 (≡ᵖ_elim {0}
+  Person Person-coded s38 shimon_b_zoma) (∨ᵖ_elim {0, 0} s41 s42 s46 s47 (≡ᵖ_elim {0} Person Person-coded
+  s38 elisha_ben_abuya) (≡ᵖ_elim {0} Person Person-coded s38 rabbi_akiva))) (of_decide-eq_true (Orᵖ s39 s44)
+  (inst_decidable_or {p = s39} {q = s44} ⦃dp = s49⦄ ⦃dq = inst_decidable_or {p = s40} {q = s43} ⦃dp = s50⦄
+  ⦃dq = inst_decidable_or {p = s41} {q = s42} ⦃dp = s51⦄ ⦃dq = s52⦄⦄⦄) (s22 (Bool-or s49.decide (Bool-or
+  s50.decide (Bool-or s51.decide s52.decide))))))) (λ h2. coe 1 0 (i.
+  let s134 = subject Witness-bavli-con (h2 i) in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s134 shimon_b_zoma) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 elisha_ben_abuya) (◌≡◌ {0} {A = Person}
+  s134 rabbi_akiva)))) (∨ᵖ_elim {0, 0} s54 s59 (◌≡◌ {0} {A = Person} s53 shimon_b_azzai) (◌∨₁◌ {0, 0}
+  s60 s63) (≡ᵖ_elim {0} Person Person-coded s53 shimon_b_azzai) (∨ᵖ_elim {0, 0} s55 s58 s60 s63 (≡ᵖ_elim {0}
+  Person Person-coded s53 shimon_b_zoma) (∨ᵖ_elim {0, 0} s56 s57 s61 s62 (≡ᵖ_elim {0} Person Person-coded
+  s53 elisha_ben_abuya) (≡ᵖ_elim {0} Person Person-coded s53 rabbi_akiva))) (of_decide-eq_true (Orᵖ s54 s59)
+  (inst_decidable_or {p = s54} {q = s59} ⦃dp = s64⦄ ⦃dq = inst_decidable_or {p = s55} {q = s58} ⦃dp = s65⦄
+  ⦃dq = inst_decidable_or {p = s56} {q = s57} ⦃dp = s66⦄ ⦃dq = s67⦄⦄⦄) (s22 (Bool-or s64.decide (Bool-or
+  s65.decide (Bool-or s66.decide s67.decide))))))) (λ _. x))) (λ h1. coe 1 0 (i.
+  let s134 = subject (h1 i) x in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s134 shimon_b_zoma) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 elisha_ben_abuya) (◌≡◌ {0} {A = Person}
+  s134 rabbi_akiva)))) (Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome} x t → ◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s133 shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s133 shimon_b_zoma)
+  (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s133 elisha_ben_abuya) (◌≡◌ {0} {A = Person} s133 rabbi_akiva)))}
+  x (λ h2. coe 1 0 (i.
+  let s134 = subject Witness-yerushalmi-con (h2 i) in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s134 shimon_b_zoma) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 elisha_ben_abuya) (◌≡◌ {0} {A = Person}
+  s134 rabbi_akiva)))) (∨ᵖ_elim {0, 0} s69 s74 (◌≡◌ {0} {A = Person} s68 shimon_b_azzai) (◌∨₁◌ {0, 0}
+  s75 s78) (≡ᵖ_elim {0} Person Person-coded s68 shimon_b_azzai) (∨ᵖ_elim {0, 0} s70 s73 s75 s78 (≡ᵖ_elim {0}
+  Person Person-coded s68 shimon_b_zoma) (∨ᵖ_elim {0, 0} s71 s72 s76 s77 (≡ᵖ_elim {0} Person Person-coded
+  s68 elisha_ben_abuya) (≡ᵖ_elim {0} Person Person-coded s68 rabbi_akiva))) (of_decide-eq_true (Orᵖ s69 s74)
+  (inst_decidable_or {p = s69} {q = s74} ⦃dp = s79⦄ ⦃dq = inst_decidable_or {p = s70} {q = s73} ⦃dp = s80⦄
+  ⦃dq = inst_decidable_or {p = s71} {q = s72} ⦃dp = s81⦄ ⦃dq = s82⦄⦄⦄) (s22 (Bool-or s79.decide (Bool-or
+  s80.decide (Bool-or s81.decide s82.decide))))))) (λ h2. coe 1 0 (i.
+  let s134 = subject Witness-yerushalmi-con (h2 i) in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s134 shimon_b_zoma) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 elisha_ben_abuya) (◌≡◌ {0} {A = Person}
+  s134 rabbi_akiva)))) (∨ᵖ_elim {0, 0} s84 s89 (◌≡◌ {0} {A = Person} s83 shimon_b_azzai) (◌∨₁◌ {0, 0}
+  s90 s93) (≡ᵖ_elim {0} Person Person-coded s83 shimon_b_azzai) (∨ᵖ_elim {0, 0} s85 s88 s90 s93 (≡ᵖ_elim {0}
+  Person Person-coded s83 shimon_b_zoma) (∨ᵖ_elim {0, 0} s86 s87 s91 s92 (≡ᵖ_elim {0} Person Person-coded
+  s83 elisha_ben_abuya) (≡ᵖ_elim {0} Person Person-coded s83 rabbi_akiva))) (of_decide-eq_true (Orᵖ s84 s89)
+  (inst_decidable_or {p = s84} {q = s89} ⦃dp = s94⦄ ⦃dq = inst_decidable_or {p = s85} {q = s88} ⦃dp = s95⦄
+  ⦃dq = inst_decidable_or {p = s86} {q = s87} ⦃dp = s96⦄ ⦃dq = s97⦄⦄⦄) (s22 (Bool-or s94.decide (Bool-or
+  s95.decide (Bool-or s96.decide s97.decide))))))) (λ h2. coe 1 0 (i.
+  let s134 = subject Witness-yerushalmi-con (h2 i) in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s134 shimon_b_zoma) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 elisha_ben_abuya) (◌≡◌ {0} {A = Person}
+  s134 rabbi_akiva)))) (∨ᵖ_elim {0, 0} s99 s104 (◌≡◌ {0} {A = Person} s98 shimon_b_azzai) (◌∨₁◌ {0, 0}
+  s105 s108) (≡ᵖ_elim {0} Person Person-coded s98 shimon_b_azzai) (∨ᵖ_elim {0, 0} s100 s103 s105 s108 (≡ᵖ_elim {0}
+  Person Person-coded s98 shimon_b_zoma) (∨ᵖ_elim {0, 0} s101 s102 s106 s107 (≡ᵖ_elim {0} Person Person-coded
+  s98 elisha_ben_abuya) (≡ᵖ_elim {0} Person Person-coded s98 rabbi_akiva))) (of_decide-eq_true (Orᵖ s99 s104)
+  (inst_decidable_or {p = s99} {q = s104} ⦃dp = s109⦄ ⦃dq = inst_decidable_or {p = s100} {q = s103} ⦃dp = s110⦄
+  ⦃dq = inst_decidable_or {p = s101} {q = s102} ⦃dp = s111⦄ ⦃dq = s112⦄⦄⦄) (s22 (Bool-or s109.decide
+  (Bool-or s110.decide (Bool-or s111.decide s112.decide))))))) (λ h2. coe 1 0 (i.
+  let s134 = subject Witness-yerushalmi-con (h2 i) in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 shimon_b_azzai) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s134 shimon_b_zoma) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s134 elisha_ben_abuya) (◌≡◌ {0} {A = Person}
+  s134 rabbi_akiva)))) (∨ᵖ_elim {0, 0} s114 s119 (◌≡◌ {0} {A = Person} s113 shimon_b_azzai) (◌∨₁◌ {0, 0}
+  s120 s123) (≡ᵖ_elim {0} Person Person-coded s113 shimon_b_azzai) (∨ᵖ_elim {0, 0} s115 s118 s120 s123 (≡ᵖ_elim {0}
+  Person Person-coded s113 shimon_b_zoma) (∨ᵖ_elim {0, 0} s116 s117 s121 s122 (≡ᵖ_elim {0} Person Person-coded
+  s113 elisha_ben_abuya) (≡ᵖ_elim {0} Person Person-coded s113 rabbi_akiva))) (of_decide-eq_true (Orᵖ s114
+  s119) (inst_decidable_or {p = s114} {q = s119} ⦃dp = s124⦄ ⦃dq = inst_decidable_or {p = s115} {q = s118}
+  ⦃dp = s125⦄ ⦃dq = inst_decidable_or {p = s116} {q = s117} ⦃dp = s126⦄ ⦃dq = s127⦄⦄⦄) (s22 (Bool-or
+  s124.decide (Bool-or s125.decide (Bool-or s126.decide s127.decide))))))) (λ _. x))) (λ _. w))), λ a. or_rec {0, 0, 0}
+  s1 s6 s129 s130 a (λ h. coe 1 0 (i. ∥◌∥₁ {0} ((x : Outcome) × ◌≡◌ {0} {A = Person} (subject w
+  x) (h i))) (Witness-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Witness} w t → ∥◌∥₁ {0} ((x : Outcome) ×
+  ◌≡◌ {0} {A = Person} (subject w x) shimon_b_azzai)} w (λ h1. coe 1 0 (i. ∥◌∥₁ {0} ((t : Outcome) ×
+  ◌≡◌ {0} {A = Person} (subject (h1 i) t) shimon_b_azzai)) (∣◌∣₁ (Outcome-died-con, λ _. s7))) (λ h1. coe 1 0 (i. ∥◌∥₁ {0}
+  ((t : Outcome) × ◌≡◌ {0} {A = Person} (subject (h1 i) t) shimon_b_azzai)) (∣◌∣₁ (Outcome-hurt-con,
+  λ _. s83))) (λ _. w))) (λ h. or_rec {0, 0, 0} s2 s5 s129 s130 h (λ h1. coe 1 0 (i. ∥◌∥₁ {0} ((x : Outcome) ×
+  ◌≡◌ {0} {A = Person} (subject w x) (h1 i))) (Witness-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Witness}
+  w t → ∥◌∥₁ {0} ((x : Outcome) × ◌≡◌ {0} {A = Person} (subject w x) shimon_b_zoma)} w (λ h2. coe 1 0 (i. ∥◌∥₁ {0}
+  ((t : Outcome) × ◌≡◌ {0} {A = Person} (subject (h2 i) t) shimon_b_zoma)) (∣◌∣₁ (Outcome-hurt-con,
+  λ _. s23))) (λ h2. coe 1 0 (i. ∥◌∥₁ {0} ((t : Outcome) × ◌≡◌ {0} {A = Person} (subject (h2 i)
+  t) shimon_b_zoma)) (∣◌∣₁ (Outcome-died-con, λ _. s68))) (λ _. w))) (λ h1. or_rec {0, 0, 0} s3 s4 s129
+  s130 h1 (λ h2. coe 1 0 (i. ∥◌∥₁ {0} ((x : Outcome) × ◌≡◌ {0} {A = Person} (subject w x) (h2 i)))
+  (Witness-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Witness} w t → ∥◌∥₁ {0} ((x : Outcome) × ◌≡◌ {0}
+  {A = Person} (subject w x) elisha_ben_abuya)} w (λ h3. coe 1 0 (i. ∥◌∥₁ {0} ((t : Outcome) × ◌≡◌ {0}
+  {A = Person} (subject (h3 i) t) elisha_ben_abuya)) (∣◌∣₁ (Outcome-saplings-con, λ _. s38))) (λ h3. coe 1 0 (i. ∥◌∥₁ {0}
+  ((t : Outcome) × ◌≡◌ {0} {A = Person} (subject (h3 i) t) elisha_ben_abuya)) (∣◌∣₁ (Outcome-saplings-con,
+  λ _. s98))) (λ _. w))) (λ h2. coe 1 0 (i. ∥◌∥₁ {0} ((x : Outcome) × ◌≡◌ {0} {A = Person} (subject
+  w x) (h2 i))) (Witness-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Witness} w t → ∥◌∥₁ {0} ((x : Outcome) ×
+  ◌≡◌ {0} {A = Person} (subject w x) rabbi_akiva)} w (λ h3. coe 1 0 (i. ∥◌∥₁ {0} ((t : Outcome) ×
+  ◌≡◌ {0} {A = Person} (subject (h3 i) t) rabbi_akiva)) (∣◌∣₁ (Outcome-peace-con, λ _. s53))) (λ h3. coe 1 0 (i. ∥◌∥₁ {0}
+  ((t : Outcome) × ◌≡◌ {0} {A = Person} (subject (h3 i) t) rabbi_akiva)) (∣◌∣₁ (Outcome-peace-con,
+  λ _. s113))) (λ _. w))))))
+
+pub distinct_outcomes : (p : Person) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((x : Outcome) × ∥◌∥₁ {0} ((y : Outcome) ×
+    ((◌≡◌ {0} {A = Person} (subject Witness-bavli-con x) p) × ((◌≡◌ {0} {A = Person} (subject Witness-yerushalmi-con
+    y) p) × (◌≡◌ {0} {A = Outcome} x y → ⊥)))))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} p shimon_b_azzai)
+    (◌≡◌ {0} {A = Person} p shimon_b_zoma))
+distinct_outcomes p =
+  let s1 = ◌≡◌ {0} {A = Person} p shimon_b_azzai in
+  let s2 = ◌≡◌ {0} {A = Person} p shimon_b_zoma in
+  let s3 = ◌∨₁◌ {0, 0} s1 s2 in
+  let s4 = or-prop {0, 0} s1 s2 in
+  let s5 : Person = subject Witness-bavli-con Outcome-died-con in
+  let s6 : Ω = Eqᵖ {0} Person s5 shimon_b_azzai in
+  let s7 : Ω = Eqᵖ {0} Person s5 shimon_b_zoma in
+  let s8 : Decidable s6 = inst_decidable_eq_person s5 shimon_b_azzai in
+  let s9 : Decidable s7 = inst_decidable_eq_person s5 shimon_b_zoma in
+  let s10 = Eq-refl {0} {α = Bool} in
+  let s11 : Person = subject Witness-bavli-con Outcome-hurt-con in
+  let s12 : Ω = Eqᵖ {0} Person s11 shimon_b_azzai in
+  let s13 : Ω = Eqᵖ {0} Person s11 shimon_b_zoma in
+  let s14 : Decidable s12 = inst_decidable_eq_person s11 shimon_b_azzai in
+  let s15 : Decidable s13 = inst_decidable_eq_person s11 shimon_b_zoma in
+  let s16 : Person = subject Witness-bavli-con Outcome-saplings-con in
+  let s17 : Person = subject Witness-bavli-con Outcome-peace-con in
+  let s18 = (x : Outcome) × ∥◌∥₁ {0} ((y : Outcome) × ((◌≡◌ {0} {A = Person} (subject Witness-bavli-con
+  x) p) × ((◌≡◌ {0} {A = Person} (subject Witness-yerushalmi-con y) p) × (◌≡◌ {0} {A = Outcome} x
+  y → ⊥)))) in
+  let s19 : Ω = Eqᵖ {0} Outcome Outcome-died-con Outcome-hurt-con in
+  let s20 : Ω = Eqᵖ {0} Outcome Outcome-hurt-con Outcome-died-con in
+  (λ a. ex_rec {0, 0, 0} Outcome (λ x. ∥◌∥₁ {0} ((y : Outcome) × ((◌≡◌ {0} {A = Person} (subject
+  Witness-bavli-con x) p) × ((◌≡◌ {0} {A = Person} (subject Witness-yerushalmi-con y) p) × (◌≡◌ {0}
+  {A = Outcome} x y → ⊥))))) s3 s4 a (λ y h.
+  let s21 : Person = subject Witness-bavli-con y in
+  ex_rec {0, 0, 0} Outcome (λ t. (◌≡◌ {0} {A = Person} s21 p) × ((◌≡◌ {0} {A = Person} (subject Witness-yerushalmi-con
+  t) p) × (◌≡◌ {0} {A = Outcome} y t → ⊥))) s3 s4 h (λ y1 h1.
+  let s22 : Person = subject Witness-yerushalmi-con y1 in
+  (coe 0 1 (i. ((◌≡◌ {0} {A = Person} s22 (h1.0 i)) × (◌≡◌ {0} {A = Outcome} y y1 → ⊥)) → ◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Person} (h1.0 i) shimon_b_azzai) (◌≡◌ {0} {A = Person} (h1.0 i) shimon_b_zoma)) (λ right.
+  let s23 : ◌≡◌ {0} {A = Outcome} y (exchange y) → ⊥ = coe 1 0 (i. ◌≡◌ {0} {A = Outcome} y ((match_across
+  y y1).0 (Eq-symm {0} {α = Person} {a = s22} {b = s21} right.0) i) → ⊥) right.1 in
+  Outcome-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Outcome} y t → ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s21 shimon_b_azzai) (◌≡◌ {0} {A = Person} s21 shimon_b_zoma)} y (λ h2. coe 1 0 (i.
+  let s24 = subject Witness-bavli-con (h2 i) in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s24 shimon_b_azzai) (◌≡◌ {0} {A = Person} s24 shimon_b_zoma))
+  (∨ᵖ_elim {0, 0} s6 s7 (◌≡◌ {0} {A = Person} s5 shimon_b_azzai) (◌≡◌ {0} {A = Person} s5 shimon_b_zoma)
+  (≡ᵖ_elim {0} Person Person-coded s5 shimon_b_azzai) (≡ᵖ_elim {0} Person Person-coded s5 shimon_b_zoma)
+  (of_decide-eq_true (Orᵖ s6 s7) (inst_decidable_or {p = s6} {q = s7} ⦃dp = s8⦄ ⦃dq = s9⦄) (s10 (Bool-or
+  s8.decide s9.decide))))) (λ h2. coe 1 0 (i.
+  let s24 = subject Witness-bavli-con (h2 i) in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s24 shimon_b_azzai) (◌≡◌ {0} {A = Person} s24 shimon_b_zoma))
+  (∨ᵖ_elim {0, 0} s12 s13 (◌≡◌ {0} {A = Person} s11 shimon_b_azzai) (◌≡◌ {0} {A = Person} s11 shimon_b_zoma)
+  (≡ᵖ_elim {0} Person Person-coded s11 shimon_b_azzai) (≡ᵖ_elim {0} Person Person-coded s11 shimon_b_zoma)
+  (of_decide-eq_true (Orᵖ s12 s13) (inst_decidable_or {p = s12} {q = s13} ⦃dp = s14⦄ ⦃dq = s15⦄) (s10
+  (Bool-or s14.decide s15.decide))))) (λ h2. (coe 1 0 (i.
+  let s24 = subject Witness-bavli-con (h2 i) in
+  (◌≡◌ {0} {A = Outcome} (h2 i) (exchange (h2 i)) → ⊥) → ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s24 shimon_b_azzai) (◌≡◌ {0} {A = Person} s24 shimon_b_zoma)) (λ n. void {0} (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Person} s16 shimon_b_azzai) (◌≡◌ {0} {A = Person} s16 shimon_b_zoma)) (⊥ᵖ_elim (coe 0 1 (i. El
+  (not_true_eq_false i)) (∀ᵖ_intro {0} (El Trueᵖ) (λ _. Falseᵖ) (λ x. ⊥ᵖ_intro (n (≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-saplings-con (exchange Outcome-saplings-con) (coe 1 0 (i. El (eq_self {0} {α = Outcome}
+  Outcome-saplings-con i)) x))))))))) s23) (λ h2. (coe 1 0 (i.
+  let s24 = subject Witness-bavli-con (h2 i) in
+  (◌≡◌ {0} {A = Outcome} (h2 i) (exchange (h2 i)) → ⊥) → ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s24 shimon_b_azzai) (◌≡◌ {0} {A = Person} s24 shimon_b_zoma)) (λ n. void {0} (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Person} s17 shimon_b_azzai) (◌≡◌ {0} {A = Person} s17 shimon_b_zoma)) (⊥ᵖ_elim (coe 0 1 (i. El
+  (not_true_eq_false i)) (∀ᵖ_intro {0} (El Trueᵖ) (λ _. Falseᵖ) (λ x. ⊥ᵖ_intro (n (≡ᵖ_elim {0}
+  Outcome Outcome-coded Outcome-peace-con (exchange Outcome-peace-con) (coe 1 0 (i. El (eq_self {0} {α = Outcome}
+  Outcome-peace-con i)) x))))))))) s23) (λ _. y))) h1.1)), λ a. or_rec {0, 0, 0} s1 s2 (∥◌∥₁ {0} s18)
+  (trunc-prop {0} s18) a (λ h. coe 1 0 (i. ∥◌∥₁ {0} ((x : Outcome) × ∥◌∥₁ {0} ((y : Outcome) ×
+  ((◌≡◌ {0} {A = Person} (subject Witness-bavli-con x) (h i)) × ((◌≡◌ {0} {A = Person} (subject Witness-yerushalmi-con
+  y) (h i)) × (◌≡◌ {0} {A = Outcome} x y → ⊥)))))) (∣◌∣₁ (Outcome-died-con, ∣◌∣₁ (Outcome-hurt-con,
+  (λ _. s5, (λ _. subject Witness-yerushalmi-con Outcome-hurt-con, λ x. ¬ᵖ_elim s19 (of_decide-eq_true (◌≢ᵖ◌ {0}
+  {A = Outcome} Outcome-died-con Outcome-hurt-con) (inst_decidable_not {p = s19} ⦃dp = inst_decidable_eq_outcome
+  Outcome-died-con Outcome-hurt-con⦄) (λ _. true)) (≡ᵖ_intro {0} Outcome Outcome-died-con Outcome-hurt-con
+  x))))))) (λ h. coe 1 0 (i. ∥◌∥₁ {0} ((x : Outcome) × ∥◌∥₁ {0} ((y : Outcome) × ((◌≡◌ {0}
+  {A = Person} (subject Witness-bavli-con x) (h i)) × ((◌≡◌ {0} {A = Person} (subject Witness-yerushalmi-con
+  y) (h i)) × (◌≡◌ {0} {A = Outcome} x y → ⊥)))))) (∣◌∣₁ (Outcome-hurt-con, ∣◌∣₁ (Outcome-died-con,
+  (λ _. s11, (λ _. subject Witness-yerushalmi-con Outcome-died-con, λ x. ¬ᵖ_elim s20 (of_decide-eq_true (◌≢ᵖ◌ {0}
+  {A = Outcome} Outcome-hurt-con Outcome-died-con) (inst_decidable_not {p = s20} ⦃dp = inst_decidable_eq_outcome
+  Outcome-hurt-con Outcome-died-con⦄) (λ _. true)) (≡ᵖ_intro {0} Outcome Outcome-hurt-con Outcome-died-con
+  x))))))))

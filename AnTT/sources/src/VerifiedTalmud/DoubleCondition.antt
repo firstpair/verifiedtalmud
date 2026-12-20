@@ -1,0 +1,1309 @@
+from ml.Base.Cases use or_rec, path-prop
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∃ᵖ_elim, ∃ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-beq, Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.Bool use Bool-inst_decidable_exists_of_decidable_pred, Bool-inst_decidable_forall_of_decidable_pred
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from ml.Init.PropLemmas use forall_prop_decidable
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-cain, abraham, rabbi_hanina_b_gamliel, rabbi_meir
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Wording : Type 0 where
+  Wording-positive_only-con : Wording
+  Wording-among_you-con : Wording
+  Wording-explicit_canaan-con : Wording
+
+abbrev pub Wording-vcode : Wording → V⁰ {0}
+Wording-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Wording-positive_only-con ↦ ind_tag {0} 0 (ind_nil {0}) | Wording-among_you-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Wording-explicit_canaan-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Wording-vinj : (x : Wording) → (x1 : Wording) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Wording-vcode
+    x) (Wording-vcode x1)) → Id {0} Wording x x1
+Wording-vinj = λ x. elim x as (λ x1. (x2 : Wording) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Wording-vcode x1)
+  (Wording-vcode x2)) → Id {0} Wording x1 x2) [ Wording-positive_only-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Wording-vcode Wording-positive_only-con) (Wording-vcode x2)) → Id {0} Wording
+  Wording-positive_only-con x2) [ Wording-positive_only-con ↦ λ _. same_refl {0} Wording Wording-positive_only-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Wording-among_you-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Wording-vcode Wording-among_you-con) (Wording-vcode x2)) → Id {0} Wording Wording-among_you-con
+  x2) [ Wording-among_you-con ↦ λ _. same_refl {0} Wording Wording-among_you-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] | Wording-explicit_canaan-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Wording-vcode Wording-explicit_canaan-con) (Wording-vcode x2)) → Id {0} Wording Wording-explicit_canaan-con
+  x2) [ Wording-explicit_canaan-con ↦ λ _. same_refl {0} Wording Wording-explicit_canaan-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Wording-coded : Coded {0} Wording
+Wording-coded = record { code = Wording-vcode; inj = Wording-vinj }
+
+abbrev pub Effectiveᵖ : (sage : Person) (words : Wording) → Ω
+Effectiveᵖ sage words = Orᵖ (Andᵖ (Eqᵖ {0} Person sage rabbi_meir) (◌≢ᵖ◌ {0} {A = Wording} words
+  Wording-positive_only-con)) (Eqᵖ {0} Person sage rabbi_hanina_b_gamliel)
+
+pub record Effective (sage : Person) (words : Wording) : Type 0 where
+  pub out : El (Effectiveᵖ sage words)
+
+abbrev pub Wording-cases_on {ℓu} : {motive : Wording → Type ℓu} (t : Wording) (positiveOnly : motive Wording-positive_only-con)
+    (amongYou : motive Wording-among_you-con) (explicitCanaan : motive Wording-explicit_canaan-con) → motive t
+Wording-cases_on {motive} t positiveOnly amongYou explicitCanaan = elim t as (λ t1. motive t1) [ Wording-positive_only-con ↦ positiveOnly
+  | Wording-among_you-con ↦ amongYou | Wording-explicit_canaan-con ↦ explicitCanaan ]
+
+abbrev pub Wording-ctor_idx : (x : Wording) → ℕ
+Wording-ctor_idx x = elim x as (λ _. ℕ) [ Wording-positive_only-con ↦ 0 | Wording-among_you-con ↦ 1 | Wording-explicit_canaan-con ↦ 2 ]
+
+abbrev pub Wording-of_nat : (x : ℕ) → Wording
+Wording-of_nat x = elim (Nat-ble x 0) as (λ _. Wording) [ false ↦ elim (Nat-ble x 1) as (λ _. Wording) [ false ↦ Wording-explicit_canaan-con
+  | true ↦ Wording-among_you-con ] | true ↦ Wording-positive_only-con ]
+
+abbrev pub Wording-of_nat_ctor_idx : (x : Wording) → ◌≡◌ {0} {A = Wording} (Wording-of_nat (Wording-ctor_idx
+    x)) x
+Wording-of_nat_ctor_idx = λ x. Wording-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Wording} (Wording-of_nat
+  (Wording-ctor_idx x1)) x1} x (λ _. Wording-positive_only-con) (λ _. Wording-among_you-con) (λ _. Wording-explicit_canaan-con)
+
+abbrev pub inst_decidable_eq_wording-proof_2 : (x : Wording) →
+    let s1 : ℕ = Wording-ctor_idx x in
+    (y : Wording) → (h : ◌≡◌ {0} {A = ℕ} s1 (Wording-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Wording}
+    x y → El Falseᵖ
+inst_decidable_eq_wording-proof_2 = λ x.
+  let s1 : ℕ = Wording-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Wording-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_wording : DecidableEq {0} Wording
+inst_decidable_eq_wording = λ x y.
+  let s1 : ℕ = Wording-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Wording x y in
+  let s3 : ℕ = Wording-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Wording = Wording-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Wording x (Wording-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Wording (Wording-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Wording (Wording-of_nat s1) s5 (λ i. Wording-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_wording-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Wording Wording-coded x y h1))))
+
+pub separate_tests : (w : Wording) → ◌↔◌ {0, 0} ((Effective rabbi_hanina_b_gamliel w) × (Effective rabbi_meir
+    w → ⊥)) (◌≡◌ {0} {A = Wording} w Wording-positive_only-con)
+separate_tests w =
+  let s1 : Ω = Effectiveᵖ rabbi_hanina_b_gamliel Wording-positive_only-con in
+  let s2 : Ω = Effectiveᵖ rabbi_meir Wording-positive_only-con in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Eqᵖ {0} Wording Wording-positive_only-con Wording-positive_only-con in
+  let s6 : Ω = Iffᵖ s4 s5 in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_hanina_b_gamliel rabbi_meir in
+  let s8 = ◌≢ᵖ◌ {0} {A = Wording} in
+  let s9 : Ω = s8 Wording-positive_only-con Wording-positive_only-con in
+  let s10 : Ω = Eqᵖ {0} Person rabbi_hanina_b_gamliel rabbi_hanina_b_gamliel in
+  let s11 : Decidable s7 = inst_decidable_eq_person rabbi_hanina_b_gamliel rabbi_meir in
+  let s12 : Decidable s5 = inst_decidable_eq_wording Wording-positive_only-con Wording-positive_only-con in
+  let s13 : Decidable s9 = inst_decidable_not {p = s5} ⦃dp = s12⦄ in
+  let s14 : Decidable s10 = inst_decidable_eq_person rabbi_hanina_b_gamliel rabbi_hanina_b_gamliel in
+  let s15 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_meir in
+  let s16 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_hanina_b_gamliel in
+  let s17 : Decidable s15 = inst_decidable_eq_person rabbi_meir rabbi_meir in
+  let s18 : Decidable s16 = inst_decidable_eq_person rabbi_meir rabbi_hanina_b_gamliel in
+  let s19 = Eq-refl {0} {α = Bool} in
+  let s20 : Bool = s11.decide in
+  let s21 : Bool = s12.decide in
+  let s22 : Bool = Bool-not s21 in
+  let s23 : Bool = s14.decide in
+  let s24 : Bool = s17.decide in
+  let s25 : Bool = s18.decide in
+  let s26 : El s6 = of_decide-eq_true s6 (inst_decidable_iff {p = s4} {q = s5} ⦃dp = inst_decidable_and {p = s1}
+  {q = s3} ⦃dp = inst_decidable_or {p = Andᵖ s7 s9} {q = s10} ⦃dp = inst_decidable_and {p = s7} {q = s9} ⦃dp = s11⦄
+  ⦃dq = s13⦄⦄ ⦃dq = s14⦄⦄ ⦃dq = inst_decidable_not {p = s2} ⦃dp = inst_decidable_or {p = Andᵖ
+  s15 s9} {q = s16} ⦃dp = inst_decidable_and {p = s15} {q = s9} ⦃dp = s17⦄ ⦃dq = s13⦄⦄ ⦃dq = s18⦄⦄⦄⦄
+  ⦃dq = s12⦄) (s19 (Bool-beq (Bool-and (Bool-or (Bool-and s20 s22) s23) (Bool-not (Bool-or (Bool-and s24 s22)
+  s25))) s21)) in
+  let s27 : Ω = Effectiveᵖ rabbi_hanina_b_gamliel Wording-among_you-con in
+  let s28 : Ω = Effectiveᵖ rabbi_meir Wording-among_you-con in
+  let s29 : Ω = Notᵖ s28 in
+  let s30 : Ω = Andᵖ s27 s29 in
+  let s31 : Ω = Eqᵖ {0} Wording Wording-among_you-con Wording-positive_only-con in
+  let s32 : Ω = Iffᵖ s30 s31 in
+  let s33 : Ω = s8 Wording-among_you-con Wording-positive_only-con in
+  let s34 : Decidable s31 = inst_decidable_eq_wording Wording-among_you-con Wording-positive_only-con in
+  let s35 : Decidable s33 = inst_decidable_not {p = s31} ⦃dp = s34⦄ in
+  let s36 : Bool = s34.decide in
+  let s37 : Bool = Bool-not s36 in
+  let s38 : El s32 = of_decide-eq_true s32 (inst_decidable_iff {p = s30} {q = s31} ⦃dp = inst_decidable_and {p = s27}
+  {q = s29} ⦃dp = inst_decidable_or {p = Andᵖ s7 s33} {q = s10} ⦃dp = inst_decidable_and {p = s7} {q = s33}
+  ⦃dp = s11⦄ ⦃dq = s35⦄⦄ ⦃dq = s14⦄⦄ ⦃dq = inst_decidable_not {p = s28} ⦃dp = inst_decidable_or
+  {p = Andᵖ s15 s33} {q = s16} ⦃dp = inst_decidable_and {p = s15} {q = s33} ⦃dp = s17⦄ ⦃dq = s35⦄⦄
+  ⦃dq = s18⦄⦄⦄⦄ ⦃dq = s34⦄) (s19 (Bool-beq (Bool-and (Bool-or (Bool-and s20 s37) s23) (Bool-not (Bool-or
+  (Bool-and s24 s37) s25))) s36)) in
+  let s39 : Ω = Effectiveᵖ rabbi_hanina_b_gamliel Wording-explicit_canaan-con in
+  let s40 : Ω = Effectiveᵖ rabbi_meir Wording-explicit_canaan-con in
+  let s41 : Ω = Notᵖ s40 in
+  let s42 : Ω = Andᵖ s39 s41 in
+  let s43 : Ω = Eqᵖ {0} Wording Wording-explicit_canaan-con Wording-positive_only-con in
+  let s44 : Ω = Iffᵖ s42 s43 in
+  let s45 : Ω = s8 Wording-explicit_canaan-con Wording-positive_only-con in
+  let s46 : Decidable s43 = inst_decidable_eq_wording Wording-explicit_canaan-con Wording-positive_only-con in
+  let s47 : Decidable s45 = inst_decidable_not {p = s43} ⦃dp = s46⦄ in
+  let s48 : Bool = s46.decide in
+  let s49 : Bool = Bool-not s48 in
+  let s50 : El s44 = of_decide-eq_true s44 (inst_decidable_iff {p = s42} {q = s43} ⦃dp = inst_decidable_and {p = s39}
+  {q = s41} ⦃dp = inst_decidable_or {p = Andᵖ s7 s45} {q = s10} ⦃dp = inst_decidable_and {p = s7} {q = s45}
+  ⦃dp = s11⦄ ⦃dq = s47⦄⦄ ⦃dq = s14⦄⦄ ⦃dq = inst_decidable_not {p = s40} ⦃dp = inst_decidable_or
+  {p = Andᵖ s15 s45} {q = s16} ⦃dp = inst_decidable_and {p = s15} {q = s45} ⦃dp = s17⦄ ⦃dq = s47⦄⦄
+  ⦃dq = s18⦄⦄⦄⦄ ⦃dq = s46⦄) (s19 (Bool-beq (Bool-and (Bool-or (Bool-and s20 s49) s23) (Bool-not (Bool-or
+  (Bool-and s24 s49) s25))) s48)) in
+  Wording-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Wording} w t → ◌↔◌ {0, 0} ((Effective rabbi_hanina_b_gamliel
+  w) × (Effective rabbi_meir w → ⊥)) (◌≡◌ {0} {A = Wording} w Wording-positive_only-con)} w (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Effective rabbi_hanina_b_gamliel (h i)) × (Effective rabbi_meir (h i) → ⊥)) (◌≡◌ {0} {A = Wording}
+  (h i) Wording-positive_only-con)) (λ x. ≡ᵖ_elim {0} Wording Wording-coded Wording-positive_only-con Wording-positive_only-con
+  (↔ᵖ_mp s4 s5 s26 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s51 = ↔ᵖ_mpr s4 s5 s26 (≡ᵖ_intro {0} Wording Wording-positive_only-con Wording-positive_only-con x) in
+  (record { out = ∧ᵖ_left s1 s3 s51 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s51) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Effective rabbi_hanina_b_gamliel (h i)) × (Effective rabbi_meir (h i) → ⊥)) (◌≡◌ {0} {A = Wording}
+  (h i) Wording-positive_only-con)) (λ x. ≡ᵖ_elim {0} Wording Wording-coded Wording-among_you-con Wording-positive_only-con
+  (↔ᵖ_mp s30 s31 s38 (∧ᵖ_intro s27 s29 x.0.out (¬ᵖ_intro s28 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s51 = ↔ᵖ_mpr s30 s31 s38 (≡ᵖ_intro {0} Wording Wording-among_you-con Wording-positive_only-con x) in
+  (record { out = ∧ᵖ_left s27 s29 s51 }, λ x1. ¬ᵖ_elim s28 (∧ᵖ_right s27 s29 s51) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Effective rabbi_hanina_b_gamliel (h i)) × (Effective rabbi_meir (h i) → ⊥)) (◌≡◌ {0} {A = Wording}
+  (h i) Wording-positive_only-con)) (λ x. ≡ᵖ_elim {0} Wording Wording-coded Wording-explicit_canaan-con Wording-positive_only-con
+  (↔ᵖ_mp s42 s43 s50 (∧ᵖ_intro s39 s41 x.0.out (¬ᵖ_intro s40 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s51 = ↔ᵖ_mpr s42 s43 s50 (≡ᵖ_intro {0} Wording Wording-explicit_canaan-con Wording-positive_only-con
+  x) in
+  (record { out = ∧ᵖ_left s39 s41 s51 }, λ x1. ¬ᵖ_elim s40 (∧ᵖ_right s39 s41 s51) x1.out))) (λ _. w)
+
+abbrev pub Compatibleᵖ : (sage subject : Person) (clarified punished : Bool) → Ω
+Compatibleᵖ sage subject clarified punished = Andᵖ (Eqᵖ {0} Person sage rabbi_hanina_b_gamliel) (Andᵖ (Eqᵖ {0}
+  Person subject Talmud-Catalog-cain) (Allᵖ {0} (El (Eqᵖ {0} Bool clarified true)) (λ _. Eqᵖ {0} Bool punished
+  true)))
+
+pub record Compatible (sage subject : Person) (clarified punished : Bool) : Type 0 where
+  pub out : El (Compatibleᵖ sage subject clarified punished)
+
+pub neutral_alternative : (clarified : Bool) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((p : Bool) × ∥◌∥₁ {0}
+    ((q : Bool) × ((Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain clarified p) × ((Compatible rabbi_hanina_b_gamliel
+    Talmud-Catalog-cain clarified q) × (◌≡◌ {0} {A = Bool} p q → ⊥)))))) (◌≡◌ {0} {A = Bool} clarified
+    false)
+neutral_alternative clarified =
+  let s1 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s2 : Bool → Ω = λ clarified1. Existsᵖ {0} Bool (λ p. Andᵖ (Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain
+  false clarified1) (Andᵖ (Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain false p) (s1 clarified1 p))) in
+  let s3 : Ω = Existsᵖ {0} Bool s2 in
+  let s4 : Ω = Eqᵖ {0} Bool false false in
+  let s5 : Ω = Iffᵖ s3 s4 in
+  let s6 : Ω = Eqᵖ {0} Person rabbi_hanina_b_gamliel rabbi_hanina_b_gamliel in
+  let s7 : Ω = Eqᵖ {0} Person Talmud-Catalog-cain Talmud-Catalog-cain in
+  let s8 : Ω = Eqᵖ {0} Bool false true in
+  let s9 = El s8 in
+  let s10 : Decidable s6 = inst_decidable_eq_person rabbi_hanina_b_gamliel rabbi_hanina_b_gamliel in
+  let s11 : Decidable s7 = inst_decidable_eq_person Talmud-Catalog-cain Talmud-Catalog-cain in
+  let s12 : Decidable s8 = inst_decidable_eq_bool false true in
+  let s13 : Decidable s3 = Bool-inst_decidable_exists_of_decidable_pred s2 ⦃i1 = λ clarified1.
+  let s14 : Ω = Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain false clarified1 in
+  let s15 : Ω = Eqᵖ {0} Bool clarified1 true in
+  let s16 : Ω = Allᵖ {0} s9 (λ _. s15) in
+  Bool-inst_decidable_exists_of_decidable_pred (λ p. Andᵖ s14 (Andᵖ (Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain
+  false p) (s1 clarified1 p))) ⦃i1 = λ p.
+  let s17 : Ω = Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain false p in
+  let s18 : Ω = s1 clarified1 p in
+  let s19 : Ω = Eqᵖ {0} Bool p true in
+  let s20 : Ω = Allᵖ {0} s9 (λ _. s19) in
+  inst_decidable_and {p = s14} {q = Andᵖ s17 s18} ⦃dp = inst_decidable_and {p = s6} {q = Andᵖ s7 s16} ⦃dp = s10⦄
+  ⦃dq = inst_decidable_and {p = s7} {q = s16} ⦃dp = s11⦄ ⦃dq = forall_prop_decidable {p = s8} (λ _. s15)
+  ⦃hp = s12⦄ ⦃hP = λ _. inst_decidable_eq_bool clarified1 true⦄⦄⦄⦄ ⦃dq = inst_decidable_and {p = s17}
+  {q = s18} ⦃dp = inst_decidable_and {p = s6} {q = Andᵖ s7 s20} ⦃dp = s10⦄ ⦃dq = inst_decidable_and {p = s7}
+  {q = s20} ⦃dp = s11⦄ ⦃dq = forall_prop_decidable {p = s8} (λ _. s19) ⦃hp = s12⦄ ⦃hP = λ _. inst_decidable_eq_bool
+  p true⦄⦄⦄⦄ ⦃dq = inst_decidable_not {p = Eqᵖ {0} Bool clarified1 p} ⦃dp = inst_decidable_eq_bool
+  clarified1 p⦄⦄⦄⦄⦄ in
+  let s14 = Eq-refl {0} {α = Bool} in
+  let s15 : El s5 = of_decide-eq_true s5 (inst_decidable_iff {p = s3} {q = s4} ⦃dp = s13⦄ ⦃dq = inst_decidable_eq_bool
+  false false⦄) (s14 (Bool-beq s13.decide (Bool-beq false false))) in
+  let s16 : Bool → Ω = λ clarified1. Existsᵖ {0} Bool (λ p. Andᵖ (Compatibleᵖ rabbi_hanina_b_gamliel
+  Talmud-Catalog-cain true clarified1) (Andᵖ (Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain true p)
+  (s1 clarified1 p))) in
+  let s17 : Ω = Existsᵖ {0} Bool s16 in
+  let s18 : Ω = Eqᵖ {0} Bool true false in
+  let s19 : Ω = Iffᵖ s17 s18 in
+  let s20 : Ω = Eqᵖ {0} Bool true true in
+  let s21 = El s20 in
+  let s22 : Decidable s20 = inst_decidable_eq_bool true true in
+  let s23 : Decidable s17 = Bool-inst_decidable_exists_of_decidable_pred s16 ⦃i1 = λ clarified1.
+  let s24 : Ω = Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain true clarified1 in
+  let s25 : Ω = Eqᵖ {0} Bool clarified1 true in
+  let s26 : Ω = Allᵖ {0} s21 (λ _. s25) in
+  Bool-inst_decidable_exists_of_decidable_pred (λ p. Andᵖ s24 (Andᵖ (Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain
+  true p) (s1 clarified1 p))) ⦃i1 = λ p.
+  let s27 : Ω = Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain true p in
+  let s28 : Ω = s1 clarified1 p in
+  let s29 : Ω = Eqᵖ {0} Bool p true in
+  let s30 : Ω = Allᵖ {0} s21 (λ _. s29) in
+  inst_decidable_and {p = s24} {q = Andᵖ s27 s28} ⦃dp = inst_decidable_and {p = s6} {q = Andᵖ s7 s26} ⦃dp = s10⦄
+  ⦃dq = inst_decidable_and {p = s7} {q = s26} ⦃dp = s11⦄ ⦃dq = forall_prop_decidable {p = s20} (λ _. s25)
+  ⦃hp = s22⦄ ⦃hP = λ _. inst_decidable_eq_bool clarified1 true⦄⦄⦄⦄ ⦃dq = inst_decidable_and {p = s27}
+  {q = s28} ⦃dp = inst_decidable_and {p = s6} {q = Andᵖ s7 s30} ⦃dp = s10⦄ ⦃dq = inst_decidable_and {p = s7}
+  {q = s30} ⦃dp = s11⦄ ⦃dq = forall_prop_decidable {p = s20} (λ _. s29) ⦃hp = s22⦄ ⦃hP = λ _. inst_decidable_eq_bool
+  p true⦄⦄⦄⦄ ⦃dq = inst_decidable_not {p = Eqᵖ {0} Bool clarified1 p} ⦃dp = inst_decidable_eq_bool
+  clarified1 p⦄⦄⦄⦄⦄ in
+  let s24 : El s19 = of_decide-eq_true s19 (inst_decidable_iff {p = s17} {q = s18} ⦃dp = s23⦄ ⦃dq = inst_decidable_eq_bool
+  true false⦄) (s14 (Bool-beq s23.decide (Bool-beq true false))) in
+  Bool-cases_on {0} {motive = λ p. ◌≡◌ {0} {A = Bool} clarified p → ◌↔◌ {0, 0} (∥◌∥₁ {0}
+  ((p1 : Bool) × ∥◌∥₁ {0} ((q : Bool) × ((Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain clarified
+  p1) × ((Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain clarified q) × (◌≡◌ {0} {A = Bool} p1 q →
+  ⊥)))))) (◌≡◌ {0} {A = Bool} clarified false)} clarified (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0}
+  ((p : Bool) × ∥◌∥₁ {0} ((q : Bool) × ((Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain (h i) p) ×
+  ((Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain (h i) q) × (◌≡◌ {0} {A = Bool} p q → ⊥))))))
+  (◌≡◌ {0} {A = Bool} (h i) false)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded false false (↔ᵖ_mp s3 s4 s15
+  (∃ᵖ_intro {0, 0} Bool s2 (λ clarified1. ∥◌∥₁ {0} ((p : Bool) × ((Compatible rabbi_hanina_b_gamliel
+  Talmud-Catalog-cain false clarified1) × ((Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain false p) × (◌≡◌ {0}
+  {A = Bool} clarified1 p → ⊥))))) (λ clarified1 x1.
+  let s25 : Ω = Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain false clarified1 in
+  ∃ᵖ_intro {0, 0} Bool (λ p. Andᵖ s25 (Andᵖ (Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain false
+  p) (s1 clarified1 p))) (λ p. (Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain false clarified1) × ((Compatible
+  rabbi_hanina_b_gamliel Talmud-Catalog-cain false p) × (◌≡◌ {0} {A = Bool} clarified1 p → ⊥))) (λ p x2.
+  let s26 : Ω = Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain false p in
+  let s27 : Ω = s1 clarified1 p in
+  ∧ᵖ_intro s25 (Andᵖ s26 s27) x2.0.out (∧ᵖ_intro s26 s27 x2.1.0.out (¬ᵖ_intro (Eqᵖ {0} Bool clarified1
+  p) (λ x3. x2.1.1 (≡ᵖ_elim {0} Bool Bool-coded clarified1 p x3))))) x1) x)), λ x. ∃ᵖ_elim {0, 0} Bool
+  s2 (λ clarified1. ∥◌∥₁ {0} ((p : Bool) × ((Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain false
+  clarified1) × ((Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain false p) × (◌≡◌ {0} {A = Bool} clarified1
+  p → ⊥))))) (λ clarified1 x1.
+  let s25 : Ω = Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain false clarified1 in
+  ∃ᵖ_elim {0, 0} Bool (λ p. Andᵖ s25 (Andᵖ (Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain false
+  p) (s1 clarified1 p))) (λ p. (Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain false clarified1) × ((Compatible
+  rabbi_hanina_b_gamliel Talmud-Catalog-cain false p) × (◌≡◌ {0} {A = Bool} clarified1 p → ⊥))) (λ p x2.
+  let s26 : Ω = Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain false p in
+  let s27 : Ω = s1 clarified1 p in
+  let s28 : Ω = Andᵖ s26 s27 in
+  let s29 = ∧ᵖ_right s25 s28 x2 in
+  (record { out = ∧ᵖ_left s25 s28 x2 }, (record { out = ∧ᵖ_left s26 s27 s29 }, λ x3. ¬ᵖ_elim (Eqᵖ {0}
+  Bool clarified1 p) (∧ᵖ_right s26 s27 s29) (≡ᵖ_intro {0} Bool clarified1 p x3)))) x1) (↔ᵖ_mpr s3 s4
+  s15 (≡ᵖ_intro {0} Bool false false x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (∥◌∥₁ {0} ((p : Bool) ×
+  ∥◌∥₁ {0} ((q : Bool) × ((Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain (h i) p) × ((Compatible
+  rabbi_hanina_b_gamliel Talmud-Catalog-cain (h i) q) × (◌≡◌ {0} {A = Bool} p q → ⊥)))))) (◌≡◌ {0}
+  {A = Bool} (h i) false)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded true false (↔ᵖ_mp s17 s18 s24 (∃ᵖ_intro {0, 0}
+  Bool s16 (λ clarified1. ∥◌∥₁ {0} ((p : Bool) × ((Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain
+  true clarified1) × ((Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain true p) × (◌≡◌ {0} {A = Bool}
+  clarified1 p → ⊥))))) (λ clarified1 x1.
+  let s25 : Ω = Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain true clarified1 in
+  ∃ᵖ_intro {0, 0} Bool (λ p. Andᵖ s25 (Andᵖ (Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain true
+  p) (s1 clarified1 p))) (λ p. (Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain true clarified1) × ((Compatible
+  rabbi_hanina_b_gamliel Talmud-Catalog-cain true p) × (◌≡◌ {0} {A = Bool} clarified1 p → ⊥))) (λ p x2.
+  let s26 : Ω = Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain true p in
+  let s27 : Ω = s1 clarified1 p in
+  ∧ᵖ_intro s25 (Andᵖ s26 s27) x2.0.out (∧ᵖ_intro s26 s27 x2.1.0.out (¬ᵖ_intro (Eqᵖ {0} Bool clarified1
+  p) (λ x3. x2.1.1 (≡ᵖ_elim {0} Bool Bool-coded clarified1 p x3))))) x1) x)), λ x. ∃ᵖ_elim {0, 0} Bool
+  s16 (λ clarified1. ∥◌∥₁ {0} ((p : Bool) × ((Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain true
+  clarified1) × ((Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain true p) × (◌≡◌ {0} {A = Bool} clarified1
+  p → ⊥))))) (λ clarified1 x1.
+  let s25 : Ω = Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain true clarified1 in
+  ∃ᵖ_elim {0, 0} Bool (λ p. Andᵖ s25 (Andᵖ (Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain true
+  p) (s1 clarified1 p))) (λ p. (Compatible rabbi_hanina_b_gamliel Talmud-Catalog-cain true clarified1) × ((Compatible
+  rabbi_hanina_b_gamliel Talmud-Catalog-cain true p) × (◌≡◌ {0} {A = Bool} clarified1 p → ⊥))) (λ p x2.
+  let s26 : Ω = Compatibleᵖ rabbi_hanina_b_gamliel Talmud-Catalog-cain true p in
+  let s27 : Ω = s1 clarified1 p in
+  let s28 : Ω = Andᵖ s26 s27 in
+  let s29 = ∧ᵖ_right s25 s28 x2 in
+  (record { out = ∧ᵖ_left s25 s28 x2 }, (record { out = ∧ᵖ_left s26 s27 s29 }, λ x3. ¬ᵖ_elim (Eqᵖ {0}
+  Bool clarified1 p) (∧ᵖ_right s26 s27 s29) (≡ᵖ_intro {0} Bool clarified1 p x3)))) x1) (↔ᵖ_mpr s17 s18
+  s24 (≡ᵖ_intro {0} Bool true false x)))) (λ _. clarified)
+
+abbrev pub Canaanᵖ : (sage : Person) (words : Wording) → Ω
+Canaanᵖ sage words = Orᵖ (Andᵖ (Eqᵖ {0} Person sage rabbi_meir) (◌≢ᵖ◌ {0} {A = Wording} words Wording-positive_only-con))
+  (Andᵖ (Eqᵖ {0} Person sage rabbi_hanina_b_gamliel) (Eqᵖ {0} Wording words Wording-explicit_canaan-con))
+
+pub record Canaan (sage : Person) (words : Wording) : Type 0 where
+  pub out : El (Canaanᵖ sage words)
+
+pub two_gaps : (w : Wording) → ◌↔◌ {0, 0} ((◌↔◌ {0, 0} (Effective rabbi_meir w) (Effective rabbi_hanina_b_gamliel
+    w)) × ◌↔◌ {0, 0} (Canaan rabbi_meir w) (Canaan rabbi_hanina_b_gamliel w)) (◌≡◌ {0} {A = Wording}
+    w Wording-explicit_canaan-con)
+two_gaps w =
+  let s1 : Ω = Effectiveᵖ rabbi_meir Wording-positive_only-con in
+  let s2 : Ω = Effectiveᵖ rabbi_hanina_b_gamliel Wording-positive_only-con in
+  let s3 : Ω = Iffᵖ s1 s2 in
+  let s4 : Ω = Canaanᵖ rabbi_meir Wording-positive_only-con in
+  let s5 : Ω = Canaanᵖ rabbi_hanina_b_gamliel Wording-positive_only-con in
+  let s6 : Ω = Iffᵖ s4 s5 in
+  let s7 : Ω = Andᵖ s3 s6 in
+  let s8 : Ω = Eqᵖ {0} Wording Wording-positive_only-con Wording-explicit_canaan-con in
+  let s9 : Ω = Iffᵖ s7 s8 in
+  let s10 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_meir in
+  let s11 = ◌≢ᵖ◌ {0} {A = Wording} in
+  let s12 : Ω = s11 Wording-positive_only-con Wording-positive_only-con in
+  let s13 : Ω = Andᵖ s10 s12 in
+  let s14 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_hanina_b_gamliel in
+  let s15 : Decidable s10 = inst_decidable_eq_person rabbi_meir rabbi_meir in
+  let s16 : Ω = Eqᵖ {0} Wording Wording-positive_only-con Wording-positive_only-con in
+  let s17 : Decidable s16 = inst_decidable_eq_wording Wording-positive_only-con Wording-positive_only-con in
+  let s18 : Decidable s12 = inst_decidable_not {p = s16} ⦃dp = s17⦄ in
+  let s19 : Decidable s13 = inst_decidable_and {p = s10} {q = s12} ⦃dp = s15⦄ ⦃dq = s18⦄ in
+  let s20 : Decidable s14 = inst_decidable_eq_person rabbi_meir rabbi_hanina_b_gamliel in
+  let s21 : Ω = Eqᵖ {0} Person rabbi_hanina_b_gamliel rabbi_meir in
+  let s22 : Ω = Andᵖ s21 s12 in
+  let s23 : Ω = Eqᵖ {0} Person rabbi_hanina_b_gamliel rabbi_hanina_b_gamliel in
+  let s24 : Decidable s21 = inst_decidable_eq_person rabbi_hanina_b_gamliel rabbi_meir in
+  let s25 : Decidable s22 = inst_decidable_and {p = s21} {q = s12} ⦃dp = s24⦄ ⦃dq = s18⦄ in
+  let s26 : Decidable s23 = inst_decidable_eq_person rabbi_hanina_b_gamliel rabbi_hanina_b_gamliel in
+  let s27 : Decidable s8 = inst_decidable_eq_wording Wording-positive_only-con Wording-explicit_canaan-con in
+  let s28 = Eq-refl {0} {α = Bool} in
+  let s29 : Bool = s15.decide in
+  let s30 : Bool = Bool-not s17.decide in
+  let s31 : Bool = Bool-and s29 s30 in
+  let s32 : Bool = s20.decide in
+  let s33 : Bool = s24.decide in
+  let s34 : Bool = Bool-and s33 s30 in
+  let s35 : Bool = s26.decide in
+  let s36 : Bool = s27.decide in
+  let s37 : El s9 = of_decide-eq_true s9 (inst_decidable_iff {p = s7} {q = s8} ⦃dp = inst_decidable_and {p = s3}
+  {q = s6} ⦃dp = inst_decidable_iff {p = s1} {q = s2} ⦃dp = inst_decidable_or {p = s13} {q = s14} ⦃dp = s19⦄
+  ⦃dq = s20⦄⦄ ⦃dq = inst_decidable_or {p = s22} {q = s23} ⦃dp = s25⦄ ⦃dq = s26⦄⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s4} {q = s5} ⦃dp = inst_decidable_or {p = s13} {q = Andᵖ s14 s8} ⦃dp = s19⦄ ⦃dq = inst_decidable_and
+  {p = s14} {q = s8} ⦃dp = s20⦄ ⦃dq = s27⦄⦄⦄ ⦃dq = inst_decidable_or {p = s22} {q = Andᵖ s23 s8}
+  ⦃dp = s25⦄ ⦃dq = inst_decidable_and {p = s23} {q = s8} ⦃dp = s26⦄ ⦃dq = s27⦄⦄⦄⦄⦄ ⦃dq = s27⦄)
+  (s28 (Bool-beq (Bool-and (Bool-beq (Bool-or s31 s32) (Bool-or s34 s35)) (Bool-beq (Bool-or s31 (Bool-and s32 s36))
+  (Bool-or s34 (Bool-and s35 s36)))) s36)) in
+  let s38 : Ω = Effectiveᵖ rabbi_meir Wording-among_you-con in
+  let s39 : Ω = Effectiveᵖ rabbi_hanina_b_gamliel Wording-among_you-con in
+  let s40 : Ω = Iffᵖ s38 s39 in
+  let s41 : Ω = Canaanᵖ rabbi_meir Wording-among_you-con in
+  let s42 : Ω = Canaanᵖ rabbi_hanina_b_gamliel Wording-among_you-con in
+  let s43 : Ω = Iffᵖ s41 s42 in
+  let s44 : Ω = Andᵖ s40 s43 in
+  let s45 : Ω = Eqᵖ {0} Wording Wording-among_you-con Wording-explicit_canaan-con in
+  let s46 : Ω = Iffᵖ s44 s45 in
+  let s47 : Ω = s11 Wording-among_you-con Wording-positive_only-con in
+  let s48 : Ω = Andᵖ s10 s47 in
+  let s49 : Ω = Eqᵖ {0} Wording Wording-among_you-con Wording-positive_only-con in
+  let s50 : Decidable s49 = inst_decidable_eq_wording Wording-among_you-con Wording-positive_only-con in
+  let s51 : Decidable s47 = inst_decidable_not {p = s49} ⦃dp = s50⦄ in
+  let s52 : Decidable s48 = inst_decidable_and {p = s10} {q = s47} ⦃dp = s15⦄ ⦃dq = s51⦄ in
+  let s53 : Ω = Andᵖ s21 s47 in
+  let s54 : Decidable s53 = inst_decidable_and {p = s21} {q = s47} ⦃dp = s24⦄ ⦃dq = s51⦄ in
+  let s55 : Decidable s45 = inst_decidable_eq_wording Wording-among_you-con Wording-explicit_canaan-con in
+  let s56 : Bool = Bool-not s50.decide in
+  let s57 : Bool = Bool-and s29 s56 in
+  let s58 : Bool = Bool-and s33 s56 in
+  let s59 : Bool = s55.decide in
+  let s60 : El s46 = of_decide-eq_true s46 (inst_decidable_iff {p = s44} {q = s45} ⦃dp = inst_decidable_and {p = s40}
+  {q = s43} ⦃dp = inst_decidable_iff {p = s38} {q = s39} ⦃dp = inst_decidable_or {p = s48} {q = s14} ⦃dp = s52⦄
+  ⦃dq = s20⦄⦄ ⦃dq = inst_decidable_or {p = s53} {q = s23} ⦃dp = s54⦄ ⦃dq = s26⦄⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s41} {q = s42} ⦃dp = inst_decidable_or {p = s48} {q = Andᵖ s14 s45} ⦃dp = s52⦄ ⦃dq = inst_decidable_and
+  {p = s14} {q = s45} ⦃dp = s20⦄ ⦃dq = s55⦄⦄⦄ ⦃dq = inst_decidable_or {p = s53} {q = Andᵖ s23 s45}
+  ⦃dp = s54⦄ ⦃dq = inst_decidable_and {p = s23} {q = s45} ⦃dp = s26⦄ ⦃dq = s55⦄⦄⦄⦄⦄ ⦃dq = s55⦄)
+  (s28 (Bool-beq (Bool-and (Bool-beq (Bool-or s57 s32) (Bool-or s58 s35)) (Bool-beq (Bool-or s57 (Bool-and s32 s59))
+  (Bool-or s58 (Bool-and s35 s59)))) s59)) in
+  let s61 : Ω = Effectiveᵖ rabbi_meir Wording-explicit_canaan-con in
+  let s62 : Ω = Effectiveᵖ rabbi_hanina_b_gamliel Wording-explicit_canaan-con in
+  let s63 : Ω = Iffᵖ s61 s62 in
+  let s64 : Ω = Canaanᵖ rabbi_meir Wording-explicit_canaan-con in
+  let s65 : Ω = Canaanᵖ rabbi_hanina_b_gamliel Wording-explicit_canaan-con in
+  let s66 : Ω = Iffᵖ s64 s65 in
+  let s67 : Ω = Andᵖ s63 s66 in
+  let s68 : Ω = Eqᵖ {0} Wording Wording-explicit_canaan-con Wording-explicit_canaan-con in
+  let s69 : Ω = Iffᵖ s67 s68 in
+  let s70 : Ω = s11 Wording-explicit_canaan-con Wording-positive_only-con in
+  let s71 : Ω = Andᵖ s10 s70 in
+  let s72 : Ω = Eqᵖ {0} Wording Wording-explicit_canaan-con Wording-positive_only-con in
+  let s73 : Decidable s72 = inst_decidable_eq_wording Wording-explicit_canaan-con Wording-positive_only-con in
+  let s74 : Decidable s70 = inst_decidable_not {p = s72} ⦃dp = s73⦄ in
+  let s75 : Decidable s71 = inst_decidable_and {p = s10} {q = s70} ⦃dp = s15⦄ ⦃dq = s74⦄ in
+  let s76 : Ω = Andᵖ s21 s70 in
+  let s77 : Decidable s76 = inst_decidable_and {p = s21} {q = s70} ⦃dp = s24⦄ ⦃dq = s74⦄ in
+  let s78 : Decidable s68 = inst_decidable_eq_wording Wording-explicit_canaan-con Wording-explicit_canaan-con in
+  let s79 : Bool = Bool-not s73.decide in
+  let s80 : Bool = Bool-and s29 s79 in
+  let s81 : Bool = Bool-and s33 s79 in
+  let s82 : Bool = s78.decide in
+  let s83 : El s69 = of_decide-eq_true s69 (inst_decidable_iff {p = s67} {q = s68} ⦃dp = inst_decidable_and {p = s63}
+  {q = s66} ⦃dp = inst_decidable_iff {p = s61} {q = s62} ⦃dp = inst_decidable_or {p = s71} {q = s14} ⦃dp = s75⦄
+  ⦃dq = s20⦄⦄ ⦃dq = inst_decidable_or {p = s76} {q = s23} ⦃dp = s77⦄ ⦃dq = s26⦄⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s64} {q = s65} ⦃dp = inst_decidable_or {p = s71} {q = Andᵖ s14 s68} ⦃dp = s75⦄ ⦃dq = inst_decidable_and
+  {p = s14} {q = s68} ⦃dp = s20⦄ ⦃dq = s78⦄⦄⦄ ⦃dq = inst_decidable_or {p = s76} {q = Andᵖ s23 s68}
+  ⦃dp = s77⦄ ⦃dq = inst_decidable_and {p = s23} {q = s68} ⦃dp = s26⦄ ⦃dq = s78⦄⦄⦄⦄⦄ ⦃dq = s78⦄)
+  (s28 (Bool-beq (Bool-and (Bool-beq (Bool-or s80 s32) (Bool-or s81 s35)) (Bool-beq (Bool-or s80 (Bool-and s32 s82))
+  (Bool-or s81 (Bool-and s35 s82)))) s82)) in
+  Wording-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Wording} w t → ◌↔◌ {0, 0} ((◌↔◌ {0, 0} (Effective
+  rabbi_meir w) (Effective rabbi_hanina_b_gamliel w)) × ◌↔◌ {0, 0} (Canaan rabbi_meir w) (Canaan rabbi_hanina_b_gamliel
+  w)) (◌≡◌ {0} {A = Wording} w Wording-explicit_canaan-con)} w (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0}
+  (Effective rabbi_meir (h i)) (Effective rabbi_hanina_b_gamliel (h i))) × ◌↔◌ {0, 0} (Canaan rabbi_meir
+  (h i)) (Canaan rabbi_hanina_b_gamliel (h i))) (◌≡◌ {0} {A = Wording} (h i) Wording-explicit_canaan-con))
+  (λ x. ≡ᵖ_elim {0} Wording Wording-coded Wording-positive_only-con Wording-explicit_canaan-con (↔ᵖ_mp
+  s7 s8 s37 (∧ᵖ_intro s3 s6 (↔ᵖ_intro s1 s2 (λ x1. (x.0.0 (record { out = x1 })).out) (λ x1. (x.0.1 (record {
+  out = x1 })).out)) (↔ᵖ_intro s4 s5 (λ x1. (x.1.0 (record { out = x1 })).out) (λ x1. (x.1.1 (record { out = x1 })).out)))),
+  λ x.
+  let s84 = ↔ᵖ_mpr s7 s8 s37 (≡ᵖ_intro {0} Wording Wording-positive_only-con Wording-explicit_canaan-con
+  x) in
+  let s85 = ∧ᵖ_left s3 s6 s84 in
+  let s86 = ∧ᵖ_right s3 s6 s84 in
+  ((λ x1. record { out = ↔ᵖ_mp s1 s2 s85 x1.out }, λ x1. record { out = ↔ᵖ_mpr s1 s2 s85 x1.out }), (λ x1. record {
+  out = ↔ᵖ_mp s4 s5 s86 x1.out }, λ x1. record { out = ↔ᵖ_mpr s4 s5 s86 x1.out })))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌↔◌ {0, 0} (Effective rabbi_meir (h i)) (Effective rabbi_hanina_b_gamliel (h i))) × ◌↔◌ {0, 0}
+  (Canaan rabbi_meir (h i)) (Canaan rabbi_hanina_b_gamliel (h i))) (◌≡◌ {0} {A = Wording} (h i) Wording-explicit_canaan-con))
+  (λ x. ≡ᵖ_elim {0} Wording Wording-coded Wording-among_you-con Wording-explicit_canaan-con (↔ᵖ_mp s44
+  s45 s60 (∧ᵖ_intro s40 s43 (↔ᵖ_intro s38 s39 (λ x1. (x.0.0 (record { out = x1 })).out) (λ x1. (x.0.1
+  (record { out = x1 })).out)) (↔ᵖ_intro s41 s42 (λ x1. (x.1.0 (record { out = x1 })).out) (λ x1. (x.1.1 (record {
+  out = x1 })).out)))), λ x.
+  let s84 = ↔ᵖ_mpr s44 s45 s60 (≡ᵖ_intro {0} Wording Wording-among_you-con Wording-explicit_canaan-con x) in
+  let s85 = ∧ᵖ_left s40 s43 s84 in
+  let s86 = ∧ᵖ_right s40 s43 s84 in
+  ((λ x1. record { out = ↔ᵖ_mp s38 s39 s85 x1.out }, λ x1. record { out = ↔ᵖ_mpr s38 s39 s85 x1.out }),
+  (λ x1. record { out = ↔ᵖ_mp s41 s42 s86 x1.out }, λ x1. record { out = ↔ᵖ_mpr s41 s42 s86 x1.out }))))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} (Effective rabbi_meir (h i)) (Effective rabbi_hanina_b_gamliel
+  (h i))) × ◌↔◌ {0, 0} (Canaan rabbi_meir (h i)) (Canaan rabbi_hanina_b_gamliel (h i))) (◌≡◌ {0} {A = Wording}
+  (h i) Wording-explicit_canaan-con)) (λ x. ≡ᵖ_elim {0} Wording Wording-coded Wording-explicit_canaan-con Wording-explicit_canaan-con
+  (↔ᵖ_mp s67 s68 s83 (∧ᵖ_intro s63 s66 (↔ᵖ_intro s61 s62 (λ x1. (x.0.0 (record { out = x1 })).out)
+  (λ x1. (x.0.1 (record { out = x1 })).out)) (↔ᵖ_intro s64 s65 (λ x1. (x.1.0 (record { out = x1 })).out) (λ x1. (x.1.1
+  (record { out = x1 })).out)))), λ x.
+  let s84 = ↔ᵖ_mpr s67 s68 s83 (≡ᵖ_intro {0} Wording Wording-explicit_canaan-con Wording-explicit_canaan-con
+  x) in
+  let s85 = ∧ᵖ_left s63 s66 s84 in
+  let s86 = ∧ᵖ_right s63 s66 s84 in
+  ((λ x1. record { out = ↔ᵖ_mp s61 s62 s85 x1.out }, λ x1. record { out = ↔ᵖ_mpr s61 s62 s85 x1.out }),
+  (λ x1. record { out = ↔ᵖ_mp s64 s65 s86 x1.out }, λ x1. record { out = ↔ᵖ_mpr s64 s65 s86 x1.out }))))
+  (λ _. w)
+
+pub unique_text : (w : Wording) → ◌↔◌ {0, 0} ((Canaan rabbi_meir w) × (Canaan rabbi_hanina_b_gamliel w →
+    ⊥)) (◌≡◌ {0} {A = Wording} w Wording-among_you-con)
+unique_text w =
+  let s1 : Ω = Canaanᵖ rabbi_meir Wording-positive_only-con in
+  let s2 : Ω = Canaanᵖ rabbi_hanina_b_gamliel Wording-positive_only-con in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Eqᵖ {0} Wording Wording-positive_only-con Wording-among_you-con in
+  let s6 : Ω = Iffᵖ s4 s5 in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_meir in
+  let s8 = ◌≢ᵖ◌ {0} {A = Wording} in
+  let s9 : Ω = s8 Wording-positive_only-con Wording-positive_only-con in
+  let s10 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_hanina_b_gamliel in
+  let s11 : Ω = Eqᵖ {0} Wording Wording-positive_only-con Wording-explicit_canaan-con in
+  let s12 : Decidable s7 = inst_decidable_eq_person rabbi_meir rabbi_meir in
+  let s13 : Ω = Eqᵖ {0} Wording Wording-positive_only-con Wording-positive_only-con in
+  let s14 : Decidable s13 = inst_decidable_eq_wording Wording-positive_only-con Wording-positive_only-con in
+  let s15 : Decidable s9 = inst_decidable_not {p = s13} ⦃dp = s14⦄ in
+  let s16 : Decidable s10 = inst_decidable_eq_person rabbi_meir rabbi_hanina_b_gamliel in
+  let s17 : Decidable s11 = inst_decidable_eq_wording Wording-positive_only-con Wording-explicit_canaan-con in
+  let s18 : Ω = Eqᵖ {0} Person rabbi_hanina_b_gamliel rabbi_meir in
+  let s19 : Ω = Eqᵖ {0} Person rabbi_hanina_b_gamliel rabbi_hanina_b_gamliel in
+  let s20 : Decidable s18 = inst_decidable_eq_person rabbi_hanina_b_gamliel rabbi_meir in
+  let s21 : Decidable s19 = inst_decidable_eq_person rabbi_hanina_b_gamliel rabbi_hanina_b_gamliel in
+  let s22 : Decidable s5 = inst_decidable_eq_wording Wording-positive_only-con Wording-among_you-con in
+  let s23 = Eq-refl {0} {α = Bool} in
+  let s24 : Bool = s12.decide in
+  let s25 : Bool = Bool-not s14.decide in
+  let s26 : Bool = s16.decide in
+  let s27 : Bool = s17.decide in
+  let s28 : Bool = s20.decide in
+  let s29 : Bool = s21.decide in
+  let s30 : El s6 = of_decide-eq_true s6 (inst_decidable_iff {p = s4} {q = s5} ⦃dp = inst_decidable_and {p = s1}
+  {q = s3} ⦃dp = inst_decidable_or {p = Andᵖ s7 s9} {q = Andᵖ s10 s11} ⦃dp = inst_decidable_and {p = s7}
+  {q = s9} ⦃dp = s12⦄ ⦃dq = s15⦄⦄ ⦃dq = inst_decidable_and {p = s10} {q = s11} ⦃dp = s16⦄ ⦃dq = s17⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s2} ⦃dp = inst_decidable_or {p = Andᵖ s18 s9} {q = Andᵖ s19 s11} ⦃dp = inst_decidable_and
+  {p = s18} {q = s9} ⦃dp = s20⦄ ⦃dq = s15⦄⦄ ⦃dq = inst_decidable_and {p = s19} {q = s11} ⦃dp = s21⦄
+  ⦃dq = s17⦄⦄⦄⦄⦄ ⦃dq = s22⦄) (s23 (Bool-beq (Bool-and (Bool-or (Bool-and s24 s25) (Bool-and s26
+  s27)) (Bool-not (Bool-or (Bool-and s28 s25) (Bool-and s29 s27)))) s22.decide)) in
+  let s31 : Ω = Canaanᵖ rabbi_meir Wording-among_you-con in
+  let s32 : Ω = Canaanᵖ rabbi_hanina_b_gamliel Wording-among_you-con in
+  let s33 : Ω = Notᵖ s32 in
+  let s34 : Ω = Andᵖ s31 s33 in
+  let s35 : Ω = Eqᵖ {0} Wording Wording-among_you-con Wording-among_you-con in
+  let s36 : Ω = Iffᵖ s34 s35 in
+  let s37 : Ω = s8 Wording-among_you-con Wording-positive_only-con in
+  let s38 : Ω = Eqᵖ {0} Wording Wording-among_you-con Wording-explicit_canaan-con in
+  let s39 : Ω = Eqᵖ {0} Wording Wording-among_you-con Wording-positive_only-con in
+  let s40 : Decidable s39 = inst_decidable_eq_wording Wording-among_you-con Wording-positive_only-con in
+  let s41 : Decidable s37 = inst_decidable_not {p = s39} ⦃dp = s40⦄ in
+  let s42 : Decidable s38 = inst_decidable_eq_wording Wording-among_you-con Wording-explicit_canaan-con in
+  let s43 : Decidable s35 = inst_decidable_eq_wording Wording-among_you-con Wording-among_you-con in
+  let s44 : Bool = Bool-not s40.decide in
+  let s45 : Bool = s42.decide in
+  let s46 : El s36 = of_decide-eq_true s36 (inst_decidable_iff {p = s34} {q = s35} ⦃dp = inst_decidable_and {p = s31}
+  {q = s33} ⦃dp = inst_decidable_or {p = Andᵖ s7 s37} {q = Andᵖ s10 s38} ⦃dp = inst_decidable_and {p = s7}
+  {q = s37} ⦃dp = s12⦄ ⦃dq = s41⦄⦄ ⦃dq = inst_decidable_and {p = s10} {q = s38} ⦃dp = s16⦄ ⦃dq = s42⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s32} ⦃dp = inst_decidable_or {p = Andᵖ s18 s37} {q = Andᵖ s19 s38} ⦃dp = inst_decidable_and
+  {p = s18} {q = s37} ⦃dp = s20⦄ ⦃dq = s41⦄⦄ ⦃dq = inst_decidable_and {p = s19} {q = s38} ⦃dp = s21⦄
+  ⦃dq = s42⦄⦄⦄⦄⦄ ⦃dq = s43⦄) (s23 (Bool-beq (Bool-and (Bool-or (Bool-and s24 s44) (Bool-and s26
+  s45)) (Bool-not (Bool-or (Bool-and s28 s44) (Bool-and s29 s45)))) s43.decide)) in
+  let s47 : Ω = Canaanᵖ rabbi_meir Wording-explicit_canaan-con in
+  let s48 : Ω = Canaanᵖ rabbi_hanina_b_gamliel Wording-explicit_canaan-con in
+  let s49 : Ω = Notᵖ s48 in
+  let s50 : Ω = Andᵖ s47 s49 in
+  let s51 : Ω = Eqᵖ {0} Wording Wording-explicit_canaan-con Wording-among_you-con in
+  let s52 : Ω = Iffᵖ s50 s51 in
+  let s53 : Ω = s8 Wording-explicit_canaan-con Wording-positive_only-con in
+  let s54 : Ω = Eqᵖ {0} Wording Wording-explicit_canaan-con Wording-explicit_canaan-con in
+  let s55 : Ω = Eqᵖ {0} Wording Wording-explicit_canaan-con Wording-positive_only-con in
+  let s56 : Decidable s55 = inst_decidable_eq_wording Wording-explicit_canaan-con Wording-positive_only-con in
+  let s57 : Decidable s53 = inst_decidable_not {p = s55} ⦃dp = s56⦄ in
+  let s58 : Decidable s54 = inst_decidable_eq_wording Wording-explicit_canaan-con Wording-explicit_canaan-con in
+  let s59 : Decidable s51 = inst_decidable_eq_wording Wording-explicit_canaan-con Wording-among_you-con in
+  let s60 : Bool = Bool-not s56.decide in
+  let s61 : Bool = s58.decide in
+  let s62 : El s52 = of_decide-eq_true s52 (inst_decidable_iff {p = s50} {q = s51} ⦃dp = inst_decidable_and {p = s47}
+  {q = s49} ⦃dp = inst_decidable_or {p = Andᵖ s7 s53} {q = Andᵖ s10 s54} ⦃dp = inst_decidable_and {p = s7}
+  {q = s53} ⦃dp = s12⦄ ⦃dq = s57⦄⦄ ⦃dq = inst_decidable_and {p = s10} {q = s54} ⦃dp = s16⦄ ⦃dq = s58⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s48} ⦃dp = inst_decidable_or {p = Andᵖ s18 s53} {q = Andᵖ s19 s54} ⦃dp = inst_decidable_and
+  {p = s18} {q = s53} ⦃dp = s20⦄ ⦃dq = s57⦄⦄ ⦃dq = inst_decidable_and {p = s19} {q = s54} ⦃dp = s21⦄
+  ⦃dq = s58⦄⦄⦄⦄⦄ ⦃dq = s59⦄) (s23 (Bool-beq (Bool-and (Bool-or (Bool-and s24 s60) (Bool-and s26
+  s61)) (Bool-not (Bool-or (Bool-and s28 s60) (Bool-and s29 s61)))) s59.decide)) in
+  Wording-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Wording} w t → ◌↔◌ {0, 0} ((Canaan rabbi_meir
+  w) × (Canaan rabbi_hanina_b_gamliel w → ⊥)) (◌≡◌ {0} {A = Wording} w Wording-among_you-con)} w (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Canaan rabbi_meir (h i)) × (Canaan rabbi_hanina_b_gamliel (h i) → ⊥)) (◌≡◌ {0} {A = Wording} (h i)
+  Wording-among_you-con)) (λ x. ≡ᵖ_elim {0} Wording Wording-coded Wording-positive_only-con Wording-among_you-con
+  (↔ᵖ_mp s4 s5 s30 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s63 = ↔ᵖ_mpr s4 s5 s30 (≡ᵖ_intro {0} Wording Wording-positive_only-con Wording-among_you-con x) in
+  (record { out = ∧ᵖ_left s1 s3 s63 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s63) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Canaan rabbi_meir (h i)) × (Canaan rabbi_hanina_b_gamliel (h i) → ⊥)) (◌≡◌ {0} {A = Wording} (h i)
+  Wording-among_you-con)) (λ x. ≡ᵖ_elim {0} Wording Wording-coded Wording-among_you-con Wording-among_you-con
+  (↔ᵖ_mp s34 s35 s46 (∧ᵖ_intro s31 s33 x.0.out (¬ᵖ_intro s32 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s63 = ↔ᵖ_mpr s34 s35 s46 (≡ᵖ_intro {0} Wording Wording-among_you-con Wording-among_you-con x) in
+  (record { out = ∧ᵖ_left s31 s33 s63 }, λ x1. ¬ᵖ_elim s32 (∧ᵖ_right s31 s33 s63) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Canaan rabbi_meir (h i)) × (Canaan rabbi_hanina_b_gamliel (h i) → ⊥)) (◌≡◌ {0} {A = Wording} (h i)
+  Wording-among_you-con)) (λ x. ≡ᵖ_elim {0} Wording Wording-coded Wording-explicit_canaan-con Wording-among_you-con
+  (↔ᵖ_mp s50 s51 s62 (∧ᵖ_intro s47 s49 x.0.out (¬ᵖ_intro s48 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s63 = ↔ᵖ_mpr s50 s51 s62 (≡ᵖ_intro {0} Wording Wording-explicit_canaan-con Wording-among_you-con x) in
+  (record { out = ∧ᵖ_left s47 s49 s63 }, λ x1. ¬ᵖ_elim s48 (∧ᵖ_right s47 s49 s63) x1.out))) (λ _. w)
+
+pub counterexample : (w : Wording) → ◌↔◌ {0, 0} ((Effective rabbi_hanina_b_gamliel w) × (Canaan rabbi_hanina_b_gamliel
+    w → ⊥)) (◌≡◌ {0} {A = Wording} w Wording-explicit_canaan-con → ⊥)
+counterexample w =
+  let s1 : Ω = Eqᵖ {0} Wording Wording-positive_only-con Wording-explicit_canaan-con in
+  let s2 : Ω = Effectiveᵖ rabbi_hanina_b_gamliel Wording-positive_only-con in
+  let s3 : Ω = Canaanᵖ rabbi_hanina_b_gamliel Wording-positive_only-con in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 = ◌≢ᵖ◌ {0} {A = Wording} in
+  let s7 : Ω = s6 Wording-positive_only-con Wording-explicit_canaan-con in
+  let s8 : Ω = Iffᵖ s5 s7 in
+  let s9 : Ω = Eqᵖ {0} Person rabbi_hanina_b_gamliel rabbi_meir in
+  let s10 : Ω = s6 Wording-positive_only-con Wording-positive_only-con in
+  let s11 : Ω = Andᵖ s9 s10 in
+  let s12 : Ω = Eqᵖ {0} Person rabbi_hanina_b_gamliel rabbi_hanina_b_gamliel in
+  let s13 : Decidable s9 = inst_decidable_eq_person rabbi_hanina_b_gamliel rabbi_meir in
+  let s14 : Ω = Eqᵖ {0} Wording Wording-positive_only-con Wording-positive_only-con in
+  let s15 : Decidable s14 = inst_decidable_eq_wording Wording-positive_only-con Wording-positive_only-con in
+  let s16 : Decidable s11 = inst_decidable_and {p = s9} {q = s10} ⦃dp = s13⦄ ⦃dq = inst_decidable_not {p = s14}
+  ⦃dp = s15⦄⦄ in
+  let s17 : Decidable s12 = inst_decidable_eq_person rabbi_hanina_b_gamliel rabbi_hanina_b_gamliel in
+  let s18 : Decidable s1 = inst_decidable_eq_wording Wording-positive_only-con Wording-explicit_canaan-con in
+  let s19 = Eq-refl {0} {α = Bool} in
+  let s20 : Bool = s13.decide in
+  let s21 : Bool = Bool-and s20 (Bool-not s15.decide) in
+  let s22 : Bool = s17.decide in
+  let s23 : Bool = s18.decide in
+  let s24 : El s8 = of_decide-eq_true s8 (inst_decidable_iff {p = s5} {q = s7} ⦃dp = inst_decidable_and {p = s2}
+  {q = s4} ⦃dp = inst_decidable_or {p = s11} {q = s12} ⦃dp = s16⦄ ⦃dq = s17⦄⦄ ⦃dq = inst_decidable_not
+  {p = s3} ⦃dp = inst_decidable_or {p = s11} {q = Andᵖ s12 s1} ⦃dp = s16⦄ ⦃dq = inst_decidable_and {p = s12}
+  {q = s1} ⦃dp = s17⦄ ⦃dq = s18⦄⦄⦄⦄⦄ ⦃dq = inst_decidable_not {p = s1} ⦃dp = s18⦄⦄) (s19
+  (Bool-beq (Bool-and (Bool-or s21 s22) (Bool-not (Bool-or s21 (Bool-and s22 s23)))) (Bool-not s23))) in
+  let s25 : Ω = Eqᵖ {0} Wording Wording-among_you-con Wording-explicit_canaan-con in
+  let s26 : Ω = Effectiveᵖ rabbi_hanina_b_gamliel Wording-among_you-con in
+  let s27 : Ω = Canaanᵖ rabbi_hanina_b_gamliel Wording-among_you-con in
+  let s28 : Ω = Notᵖ s27 in
+  let s29 : Ω = Andᵖ s26 s28 in
+  let s30 : Ω = s6 Wording-among_you-con Wording-explicit_canaan-con in
+  let s31 : Ω = Iffᵖ s29 s30 in
+  let s32 : Ω = s6 Wording-among_you-con Wording-positive_only-con in
+  let s33 : Ω = Andᵖ s9 s32 in
+  let s34 : Ω = Eqᵖ {0} Wording Wording-among_you-con Wording-positive_only-con in
+  let s35 : Decidable s34 = inst_decidable_eq_wording Wording-among_you-con Wording-positive_only-con in
+  let s36 : Decidable s33 = inst_decidable_and {p = s9} {q = s32} ⦃dp = s13⦄ ⦃dq = inst_decidable_not {p = s34}
+  ⦃dp = s35⦄⦄ in
+  let s37 : Decidable s25 = inst_decidable_eq_wording Wording-among_you-con Wording-explicit_canaan-con in
+  let s38 : Bool = Bool-and s20 (Bool-not s35.decide) in
+  let s39 : Bool = s37.decide in
+  let s40 : El s31 = of_decide-eq_true s31 (inst_decidable_iff {p = s29} {q = s30} ⦃dp = inst_decidable_and {p = s26}
+  {q = s28} ⦃dp = inst_decidable_or {p = s33} {q = s12} ⦃dp = s36⦄ ⦃dq = s17⦄⦄ ⦃dq = inst_decidable_not
+  {p = s27} ⦃dp = inst_decidable_or {p = s33} {q = Andᵖ s12 s25} ⦃dp = s36⦄ ⦃dq = inst_decidable_and {p = s12}
+  {q = s25} ⦃dp = s17⦄ ⦃dq = s37⦄⦄⦄⦄⦄ ⦃dq = inst_decidable_not {p = s25} ⦃dp = s37⦄⦄) (s19
+  (Bool-beq (Bool-and (Bool-or s38 s22) (Bool-not (Bool-or s38 (Bool-and s22 s39)))) (Bool-not s39))) in
+  let s41 : Ω = Eqᵖ {0} Wording Wording-explicit_canaan-con Wording-explicit_canaan-con in
+  let s42 : Ω = Effectiveᵖ rabbi_hanina_b_gamliel Wording-explicit_canaan-con in
+  let s43 : Ω = Canaanᵖ rabbi_hanina_b_gamliel Wording-explicit_canaan-con in
+  let s44 : Ω = Notᵖ s43 in
+  let s45 : Ω = Andᵖ s42 s44 in
+  let s46 : Ω = s6 Wording-explicit_canaan-con Wording-explicit_canaan-con in
+  let s47 : Ω = Iffᵖ s45 s46 in
+  let s48 : Ω = s6 Wording-explicit_canaan-con Wording-positive_only-con in
+  let s49 : Ω = Andᵖ s9 s48 in
+  let s50 : Ω = Eqᵖ {0} Wording Wording-explicit_canaan-con Wording-positive_only-con in
+  let s51 : Decidable s50 = inst_decidable_eq_wording Wording-explicit_canaan-con Wording-positive_only-con in
+  let s52 : Decidable s49 = inst_decidable_and {p = s9} {q = s48} ⦃dp = s13⦄ ⦃dq = inst_decidable_not {p = s50}
+  ⦃dp = s51⦄⦄ in
+  let s53 : Decidable s41 = inst_decidable_eq_wording Wording-explicit_canaan-con Wording-explicit_canaan-con in
+  let s54 : Bool = Bool-and s20 (Bool-not s51.decide) in
+  let s55 : Bool = s53.decide in
+  let s56 : El s47 = of_decide-eq_true s47 (inst_decidable_iff {p = s45} {q = s46} ⦃dp = inst_decidable_and {p = s42}
+  {q = s44} ⦃dp = inst_decidable_or {p = s49} {q = s12} ⦃dp = s52⦄ ⦃dq = s17⦄⦄ ⦃dq = inst_decidable_not
+  {p = s43} ⦃dp = inst_decidable_or {p = s49} {q = Andᵖ s12 s41} ⦃dp = s52⦄ ⦃dq = inst_decidable_and {p = s12}
+  {q = s41} ⦃dp = s17⦄ ⦃dq = s53⦄⦄⦄⦄⦄ ⦃dq = inst_decidable_not {p = s41} ⦃dp = s53⦄⦄) (s19
+  (Bool-beq (Bool-and (Bool-or s54 s22) (Bool-not (Bool-or s54 (Bool-and s22 s55)))) (Bool-not s55))) in
+  Wording-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Wording} w t → ◌↔◌ {0, 0} ((Effective rabbi_hanina_b_gamliel
+  w) × (Canaan rabbi_hanina_b_gamliel w → ⊥)) (◌≡◌ {0} {A = Wording} w Wording-explicit_canaan-con →
+  ⊥)} w (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Effective rabbi_hanina_b_gamliel (h i)) × (Canaan rabbi_hanina_b_gamliel
+  (h i) → ⊥)) (◌≡◌ {0} {A = Wording} (h i) Wording-explicit_canaan-con → ⊥)) (λ x x1. ¬ᵖ_elim
+  s1 (↔ᵖ_mp s5 s7 s24 (∧ᵖ_intro s2 s4 x.0.out (¬ᵖ_intro s3 (λ x2. x.1 (record { out = x2 }))))) (≡ᵖ_intro {0}
+  Wording Wording-positive_only-con Wording-explicit_canaan-con x1), λ x.
+  let s57 = ↔ᵖ_mpr s5 s7 s24 (¬ᵖ_intro s1 (λ x1. x (≡ᵖ_elim {0} Wording Wording-coded Wording-positive_only-con
+  Wording-explicit_canaan-con x1))) in
+  (record { out = ∧ᵖ_left s2 s4 s57 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s57) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Effective rabbi_hanina_b_gamliel (h i)) × (Canaan rabbi_hanina_b_gamliel (h i) → ⊥)) (◌≡◌ {0} {A = Wording}
+  (h i) Wording-explicit_canaan-con → ⊥)) (λ x x1. ¬ᵖ_elim s25 (↔ᵖ_mp s29 s30 s40 (∧ᵖ_intro s26
+  s28 x.0.out (¬ᵖ_intro s27 (λ x2. x.1 (record { out = x2 }))))) (≡ᵖ_intro {0} Wording Wording-among_you-con
+  Wording-explicit_canaan-con x1), λ x.
+  let s57 = ↔ᵖ_mpr s29 s30 s40 (¬ᵖ_intro s25 (λ x1. x (≡ᵖ_elim {0} Wording Wording-coded Wording-among_you-con
+  Wording-explicit_canaan-con x1))) in
+  (record { out = ∧ᵖ_left s26 s28 s57 }, λ x1. ¬ᵖ_elim s27 (∧ᵖ_right s26 s28 s57) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Effective rabbi_hanina_b_gamliel (h i)) × (Canaan rabbi_hanina_b_gamliel (h i) → ⊥)) (◌≡◌ {0} {A = Wording}
+  (h i) Wording-explicit_canaan-con → ⊥)) (λ x x1. ¬ᵖ_elim s41 (↔ᵖ_mp s45 s46 s56 (∧ᵖ_intro s42
+  s44 x.0.out (¬ᵖ_intro s43 (λ x2. x.1 (record { out = x2 }))))) (≡ᵖ_intro {0} Wording Wording-explicit_canaan-con
+  Wording-explicit_canaan-con x1), λ x.
+  let s57 = ↔ᵖ_mpr s45 s46 s56 (¬ᵖ_intro s41 (λ x1. x (≡ᵖ_elim {0} Wording Wording-coded Wording-explicit_canaan-con
+  Wording-explicit_canaan-con x1))) in
+  (record { out = ∧ᵖ_left s42 s44 s57 }, λ x1. ¬ᵖ_elim s43 (∧ᵖ_right s42 s44 s57) x1.out))) (λ _. w)
+
+abbrev pub Releasedᵖ : (speaker : Person) (familyClause womanClause familyAgrees womanAgrees : Bool) → Ω
+Releasedᵖ speaker familyClause womanClause familyAgrees womanAgrees = Andᵖ (Eqᵖ {0} Person speaker abraham)
+  (Orᵖ (Andᵖ (Eqᵖ {0} Bool familyClause true) (Eqᵖ {0} Bool familyAgrees false)) (Andᵖ (Eqᵖ {0} Bool
+  womanClause true) (Eqᵖ {0} Bool womanAgrees false)))
+
+pub record Released (speaker : Person) (familyClause womanClause familyAgrees womanAgrees : Bool) : Type 0 where
+  pub out : El (Releasedᵖ speaker familyClause womanClause familyAgrees womanAgrees)
+
+pub family_exception : (f w : Bool) → ◌↔◌ {0, 0} ((Released abraham true true f w) × (Released abraham
+    false true f w → ⊥)) ((◌≡◌ {0} {A = Bool} f false) × ◌≡◌ {0} {A = Bool} w true)
+family_exception f w =
+  let s1 = ◌≡◌ {0} {A = Bool} w true in
+  let s2 = ◌≡◌ {0} {A = Bool} false false in
+  let s3 : Ω = Eqᵖ {0} Bool false false in
+  let s4 : Ω = Eqᵖ {0} Bool false true in
+  let s5 : Ω = Releasedᵖ abraham true true false false in
+  let s6 : Ω = Releasedᵖ abraham false true false false in
+  let s7 : Ω = Notᵖ s6 in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 : Ω = Andᵖ s3 s4 in
+  let s10 : Ω = Iffᵖ s8 s9 in
+  let s11 : Ω = Eqᵖ {0} Person abraham abraham in
+  let s12 : Ω = Eqᵖ {0} Bool true true in
+  let s13 : Ω = Andᵖ s12 s3 in
+  let s14 : Decidable s11 = inst_decidable_eq_person abraham abraham in
+  let s15 : Decidable s12 = inst_decidable_eq_bool true true in
+  let s16 : Decidable s3 = inst_decidable_eq_bool false false in
+  let s17 : Decidable s13 = inst_decidable_and {p = s12} {q = s3} ⦃dp = s15⦄ ⦃dq = s16⦄ in
+  let s18 : Ω = Andᵖ s4 s3 in
+  let s19 : Decidable s4 = inst_decidable_eq_bool false true in
+  let s20 : Decidable s18 = inst_decidable_and {p = s4} {q = s3} ⦃dp = s19⦄ ⦃dq = s16⦄ in
+  let s21 = Eq-refl {0} {α = Bool} in
+  let s22 : Bool = s14.decide in
+  let s23 : Bool = Bool-beq true true in
+  let s24 : Bool = Bool-beq false false in
+  let s25 : Bool = Bool-and s23 s24 in
+  let s26 : Bool = Bool-beq false true in
+  let s27 : Bool = Bool-and s26 s24 in
+  let s28 : El s10 = of_decide-eq_true s10 (inst_decidable_iff {p = s8} {q = s9} ⦃dp = inst_decidable_and {p = s5}
+  {q = s7} ⦃dp = inst_decidable_and {p = s11} {q = Orᵖ s13 s13} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s13}
+  {q = s13} ⦃dp = s17⦄ ⦃dq = s17⦄⦄⦄ ⦃dq = inst_decidable_not {p = s6} ⦃dp = inst_decidable_and {p = s11}
+  {q = Orᵖ s18 s13} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s18} {q = s13} ⦃dp = s20⦄ ⦃dq = s17⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s3} {q = s4} ⦃dp = s16⦄ ⦃dq = s19⦄⦄) (s21 (Bool-beq (Bool-and (Bool-and
+  s22 (Bool-or s25 s25)) (Bool-not (Bool-and s22 (Bool-or s27 s25)))) (Bool-and s24 s26))) in
+  let s29 : Ω = Releasedᵖ abraham true true false true in
+  let s30 : Ω = Releasedᵖ abraham false true false true in
+  let s31 : Ω = Notᵖ s30 in
+  let s32 : Ω = Andᵖ s29 s31 in
+  let s33 : Ω = Andᵖ s3 s12 in
+  let s34 : Ω = Iffᵖ s32 s33 in
+  let s35 : Ω = Eqᵖ {0} Bool true false in
+  let s36 : Ω = Andᵖ s12 s35 in
+  let s37 : Decidable s35 = inst_decidable_eq_bool true false in
+  let s38 : Decidable s36 = inst_decidable_and {p = s12} {q = s35} ⦃dp = s15⦄ ⦃dq = s37⦄ in
+  let s39 : Bool = Bool-beq true false in
+  let s40 : Bool = Bool-and s23 s39 in
+  let s41 : El s34 = of_decide-eq_true s34 (inst_decidable_iff {p = s32} {q = s33} ⦃dp = inst_decidable_and {p = s29}
+  {q = s31} ⦃dp = inst_decidable_and {p = s11} {q = Orᵖ s13 s36} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s13}
+  {q = s36} ⦃dp = s17⦄ ⦃dq = s38⦄⦄⦄ ⦃dq = inst_decidable_not {p = s30} ⦃dp = inst_decidable_and
+  {p = s11} {q = Orᵖ s18 s36} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s18} {q = s36} ⦃dp = s20⦄ ⦃dq = s38⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s3} {q = s12} ⦃dp = s16⦄ ⦃dq = s15⦄⦄) (s21 (Bool-beq (Bool-and (Bool-and
+  s22 (Bool-or s25 s40)) (Bool-not (Bool-and s22 (Bool-or s27 s40)))) (Bool-and s24 s23))) in
+  let s42 = ◌≡◌ {0} {A = Bool} true false in
+  let s43 : Ω = Releasedᵖ abraham true true true false in
+  let s44 : Ω = Releasedᵖ abraham false true true false in
+  let s45 : Ω = Notᵖ s44 in
+  let s46 : Ω = Andᵖ s43 s45 in
+  let s47 : Ω = Andᵖ s35 s4 in
+  let s48 : Ω = Iffᵖ s46 s47 in
+  let s49 : Ω = Andᵖ s4 s35 in
+  let s50 : Decidable s49 = inst_decidable_and {p = s4} {q = s35} ⦃dp = s19⦄ ⦃dq = s37⦄ in
+  let s51 : Bool = Bool-and s26 s39 in
+  let s52 : El s48 = of_decide-eq_true s48 (inst_decidable_iff {p = s46} {q = s47} ⦃dp = inst_decidable_and {p = s43}
+  {q = s45} ⦃dp = inst_decidable_and {p = s11} {q = Orᵖ s36 s13} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s36}
+  {q = s13} ⦃dp = s38⦄ ⦃dq = s17⦄⦄⦄ ⦃dq = inst_decidable_not {p = s44} ⦃dp = inst_decidable_and
+  {p = s11} {q = Orᵖ s49 s13} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s49} {q = s13} ⦃dp = s50⦄ ⦃dq = s17⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s35} {q = s4} ⦃dp = s37⦄ ⦃dq = s19⦄⦄) (s21 (Bool-beq (Bool-and (Bool-and
+  s22 (Bool-or s40 s25)) (Bool-not (Bool-and s22 (Bool-or s51 s25)))) (Bool-and s39 s26))) in
+  let s53 : Ω = Releasedᵖ abraham true true true true in
+  let s54 : Ω = Releasedᵖ abraham false true true true in
+  let s55 : Ω = Notᵖ s54 in
+  let s56 : Ω = Andᵖ s53 s55 in
+  let s57 : Ω = Andᵖ s35 s12 in
+  let s58 : Ω = Iffᵖ s56 s57 in
+  let s59 : El s58 = of_decide-eq_true s58 (inst_decidable_iff {p = s56} {q = s57} ⦃dp = inst_decidable_and {p = s53}
+  {q = s55} ⦃dp = inst_decidable_and {p = s11} {q = Orᵖ s36 s36} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s36}
+  {q = s36} ⦃dp = s38⦄ ⦃dq = s38⦄⦄⦄ ⦃dq = inst_decidable_not {p = s54} ⦃dp = inst_decidable_and
+  {p = s11} {q = Orᵖ s49 s36} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s49} {q = s36} ⦃dp = s50⦄ ⦃dq = s38⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s35} {q = s12} ⦃dp = s37⦄ ⦃dq = s15⦄⦄) (s21 (Bool-beq (Bool-and (Bool-and
+  s22 (Bool-or s40 s40)) (Bool-not (Bool-and s22 (Bool-or s51 s40)))) (Bool-and s39 s23))) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} f t → ◌↔◌ {0, 0} ((Released abraham true true
+  f w) × (Released abraham false true f w → ⊥)) ((◌≡◌ {0} {A = Bool} f false) × s1)} f (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Released abraham true true (h i) w) × (Released abraham false true (h i) w → ⊥)) ((◌≡◌ {0} {A = Bool}
+  (h i) false) × s1)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} w t → ◌↔◌ {0, 0} ((Released
+  abraham true true false w) × (Released abraham false true false w → ⊥)) (s2 × s1)} w (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Released abraham true true false (h1 i)) × (Released abraham false true false (h1 i) → ⊥)) (s2 × ◌≡◌ {0}
+  {A = Bool} (h1 i) true)) (λ x.
+  let s60 = ↔ᵖ_mp s8 s9 s28 (∧ᵖ_intro s5 s7 x.0.out (¬ᵖ_intro s6 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s3 s4 s60), ≡ᵖ_elim {0} Bool Bool-coded false true
+  (∧ᵖ_right s3 s4 s60)), λ x.
+  let s60 = ↔ᵖ_mpr s8 s9 s28 (∧ᵖ_intro s3 s4 (≡ᵖ_intro {0} Bool false false x.0) (≡ᵖ_intro {0} Bool
+  false true x.1)) in
+  (record { out = ∧ᵖ_left s5 s7 s60 }, λ x1. ¬ᵖ_elim s6 (∧ᵖ_right s5 s7 s60) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Released abraham true true false (h1 i)) × (Released abraham false true false (h1 i) → ⊥)) (s2 × ◌≡◌ {0}
+  {A = Bool} (h1 i) true)) (λ x.
+  let s60 = ↔ᵖ_mp s32 s33 s41 (∧ᵖ_intro s29 s31 x.0.out (¬ᵖ_intro s30 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s3 s12 s60), ≡ᵖ_elim {0} Bool Bool-coded true true
+  (∧ᵖ_right s3 s12 s60)), λ x.
+  let s60 = ↔ᵖ_mpr s32 s33 s41 (∧ᵖ_intro s3 s12 (≡ᵖ_intro {0} Bool false false x.0) (≡ᵖ_intro {0}
+  Bool true true x.1)) in
+  (record { out = ∧ᵖ_left s29 s31 s60 }, λ x1. ¬ᵖ_elim s30 (∧ᵖ_right s29 s31 s60) x1.out))) (λ _. w)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Released abraham true true (h i) w) × (Released abraham false true (h i)
+  w → ⊥)) ((◌≡◌ {0} {A = Bool} (h i) false) × s1)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  w t → ◌↔◌ {0, 0} ((Released abraham true true true w) × (Released abraham false true true w → ⊥))
+  (s42 × s1)} w (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Released abraham true true true (h1 i)) × (Released abraham
+  false true true (h1 i) → ⊥)) (s42 × ◌≡◌ {0} {A = Bool} (h1 i) true)) (λ x.
+  let s60 = ↔ᵖ_mp s46 s47 s52 (∧ᵖ_intro s43 s45 x.0.out (¬ᵖ_intro s44 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s35 s4 s60), ≡ᵖ_elim {0} Bool Bool-coded false true
+  (∧ᵖ_right s35 s4 s60)), λ x.
+  let s60 = ↔ᵖ_mpr s46 s47 s52 (∧ᵖ_intro s35 s4 (≡ᵖ_intro {0} Bool true false x.0) (≡ᵖ_intro {0}
+  Bool false true x.1)) in
+  (record { out = ∧ᵖ_left s43 s45 s60 }, λ x1. ¬ᵖ_elim s44 (∧ᵖ_right s43 s45 s60) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Released abraham true true true (h1 i)) × (Released abraham false true true (h1 i) → ⊥)) (s42 × ◌≡◌ {0}
+  {A = Bool} (h1 i) true)) (λ x.
+  let s60 = ↔ᵖ_mp s56 s57 s59 (∧ᵖ_intro s53 s55 x.0.out (¬ᵖ_intro s54 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s35 s12 s60), ≡ᵖ_elim {0} Bool Bool-coded true true
+  (∧ᵖ_right s35 s12 s60)), λ x.
+  let s60 = ↔ᵖ_mpr s56 s57 s59 (∧ᵖ_intro s35 s12 (≡ᵖ_intro {0} Bool true false x.0) (≡ᵖ_intro {0}
+  Bool true true x.1)) in
+  (record { out = ∧ᵖ_left s53 s55 s60 }, λ x1. ¬ᵖ_elim s54 (∧ᵖ_right s53 s55 s60) x1.out))) (λ _. w)))
+  (λ _. f)
+
+abbrev pub Fallbackᵖ : (sage : Person) (hasClause : Bool) (paid : ℕ) → Ω
+Fallbackᵖ sage hasClause paid = Andᵖ (Eqᵖ {0} Person sage rabbi_hanina_b_gamliel) (Andᵖ (Eqᵖ {0} Bool
+  hasClause true) (◌≢ᵖ◌ {0} {A = ℕ} paid 200))
+
+pub record Fallback (sage : Person) (hasClause : Bool) (paid : ℕ) : Type 0 where
+  pub out : El (Fallbackᵖ sage hasClause paid)
+
+pub parable_matches : (paid : ℕ) (h : ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ℕ} paid 0) (◌≡◌ {0} {A = ℕ}
+    paid 200)) (w : Wording) → ◌↔◌ {0, 0} (Fallback rabbi_hanina_b_gamliel (inst_decidable_eq_wording w
+    Wording-explicit_canaan-con).decide paid) ((◌≡◌ {0} {A = ℕ} paid 0) × Canaan rabbi_hanina_b_gamliel
+    w)
+parable_matches paid h w =
+  let s1 = ◌≡◌ {0} {A = ℕ} paid 0 in
+  let s2 : Bool = (inst_decidable_eq_wording w Wording-explicit_canaan-con).decide in
+  let s3 = Canaan rabbi_hanina_b_gamliel w in
+  let s4 = ◌≡◌ {0} {A = ℕ} 0 0 in
+  let s5 : Ω = Eqᵖ {0} ℕ 0 0 in
+  let s6 : Ω = Canaanᵖ rabbi_hanina_b_gamliel Wording-positive_only-con in
+  let s7 : Ω = Eqᵖ {0} Wording Wording-positive_only-con Wording-explicit_canaan-con in
+  let s8 : Decidable s7 = inst_decidable_eq_wording Wording-positive_only-con Wording-explicit_canaan-con in
+  let s9 : Bool = s8.decide in
+  let s10 : Ω = Fallbackᵖ rabbi_hanina_b_gamliel s9 0 in
+  let s11 : Ω = Andᵖ s5 s6 in
+  let s12 : Ω = Iffᵖ s10 s11 in
+  let s13 : Ω = Eqᵖ {0} Person rabbi_hanina_b_gamliel rabbi_hanina_b_gamliel in
+  let s14 : Ω = Eqᵖ {0} Bool s9 true in
+  let s15 : Ω = ◌≢ᵖ◌ {0} {A = ℕ} 0 200 in
+  let s16 : Decidable s13 = inst_decidable_eq_person rabbi_hanina_b_gamliel rabbi_hanina_b_gamliel in
+  let s17 : Decidable s14 = inst_decidable_eq_bool s9 true in
+  let s18 : Decidable s15 = inst_decidable_not {p = Eqᵖ {0} ℕ 0 200} ⦃dp = inst_decidable_eq_nat 0 200⦄ in
+  let s19 : Decidable s5 = inst_decidable_eq_nat 0 0 in
+  let s20 : Ω = Eqᵖ {0} Person rabbi_hanina_b_gamliel rabbi_meir in
+  let s21 = ◌≢ᵖ◌ {0} {A = Wording} in
+  let s22 : Ω = s21 Wording-positive_only-con Wording-positive_only-con in
+  let s23 : Decidable s20 = inst_decidable_eq_person rabbi_hanina_b_gamliel rabbi_meir in
+  let s24 : Ω = Eqᵖ {0} Wording Wording-positive_only-con Wording-positive_only-con in
+  let s25 : Decidable s24 = inst_decidable_eq_wording Wording-positive_only-con Wording-positive_only-con in
+  let s26 : Decidable s6 = inst_decidable_or {p = Andᵖ s20 s22} {q = Andᵖ s13 s7} ⦃dp = inst_decidable_and
+  {p = s20} {q = s22} ⦃dp = s23⦄ ⦃dq = inst_decidable_not {p = s24} ⦃dp = s25⦄⦄⦄ ⦃dq = inst_decidable_and
+  {p = s13} {q = s7} ⦃dp = s16⦄ ⦃dq = s8⦄⦄ in
+  let s27 = Eq-refl {0} {α = Bool} in
+  let s28 : Bool = s16.decide in
+  let s29 : Bool = Bool-beq s9 true in
+  let s30 : Bool = Bool-not (Nat-beq 0 200) in
+  let s31 : Bool = Nat-beq 0 0 in
+  let s32 : Bool = s23.decide in
+  let s33 : Bool = Bool-or (Bool-and s32 (Bool-not s25.decide)) (Bool-and s28 s9) in
+  let s34 : El s12 = of_decide-eq_true s12 (inst_decidable_iff {p = s10} {q = s11} ⦃dp = inst_decidable_and {p = s13}
+  {q = Andᵖ s14 s15} ⦃dp = s16⦄ ⦃dq = inst_decidable_and {p = s14} {q = s15} ⦃dp = s17⦄ ⦃dq = s18⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s5} {q = s6} ⦃dp = s19⦄ ⦃dq = s26⦄⦄) (s27 (Bool-beq (Bool-and s28 (Bool-and
+  s29 s30)) (Bool-and s31 s33))) in
+  let s35 : Ω = Canaanᵖ rabbi_hanina_b_gamliel Wording-among_you-con in
+  let s36 : Ω = Eqᵖ {0} Wording Wording-among_you-con Wording-explicit_canaan-con in
+  let s37 : Decidable s36 = inst_decidable_eq_wording Wording-among_you-con Wording-explicit_canaan-con in
+  let s38 : Bool = s37.decide in
+  let s39 : Ω = Fallbackᵖ rabbi_hanina_b_gamliel s38 0 in
+  let s40 : Ω = Andᵖ s5 s35 in
+  let s41 : Ω = Iffᵖ s39 s40 in
+  let s42 : Ω = Eqᵖ {0} Bool s38 true in
+  let s43 : Decidable s42 = inst_decidable_eq_bool s38 true in
+  let s44 : Ω = s21 Wording-among_you-con Wording-positive_only-con in
+  let s45 : Ω = Eqᵖ {0} Wording Wording-among_you-con Wording-positive_only-con in
+  let s46 : Decidable s45 = inst_decidable_eq_wording Wording-among_you-con Wording-positive_only-con in
+  let s47 : Decidable s35 = inst_decidable_or {p = Andᵖ s20 s44} {q = Andᵖ s13 s36} ⦃dp = inst_decidable_and
+  {p = s20} {q = s44} ⦃dp = s23⦄ ⦃dq = inst_decidable_not {p = s45} ⦃dp = s46⦄⦄⦄ ⦃dq = inst_decidable_and
+  {p = s13} {q = s36} ⦃dp = s16⦄ ⦃dq = s37⦄⦄ in
+  let s48 : Bool = Bool-beq s38 true in
+  let s49 : Bool = Bool-or (Bool-and s32 (Bool-not s46.decide)) (Bool-and s28 s38) in
+  let s50 : El s41 = of_decide-eq_true s41 (inst_decidable_iff {p = s39} {q = s40} ⦃dp = inst_decidable_and {p = s13}
+  {q = Andᵖ s42 s15} ⦃dp = s16⦄ ⦃dq = inst_decidable_and {p = s42} {q = s15} ⦃dp = s43⦄ ⦃dq = s18⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s5} {q = s35} ⦃dp = s19⦄ ⦃dq = s47⦄⦄) (s27 (Bool-beq (Bool-and s28 (Bool-and
+  s48 s30)) (Bool-and s31 s49))) in
+  let s51 : Ω = Canaanᵖ rabbi_hanina_b_gamliel Wording-explicit_canaan-con in
+  let s52 : Ω = Eqᵖ {0} Wording Wording-explicit_canaan-con Wording-explicit_canaan-con in
+  let s53 : Decidable s52 = inst_decidable_eq_wording Wording-explicit_canaan-con Wording-explicit_canaan-con in
+  let s54 : Bool = s53.decide in
+  let s55 : Ω = Fallbackᵖ rabbi_hanina_b_gamliel s54 0 in
+  let s56 : Ω = Andᵖ s5 s51 in
+  let s57 : Ω = Iffᵖ s55 s56 in
+  let s58 : Ω = Eqᵖ {0} Bool s54 true in
+  let s59 : Decidable s58 = inst_decidable_eq_bool s54 true in
+  let s60 : Ω = s21 Wording-explicit_canaan-con Wording-positive_only-con in
+  let s61 : Ω = Eqᵖ {0} Wording Wording-explicit_canaan-con Wording-positive_only-con in
+  let s62 : Decidable s61 = inst_decidable_eq_wording Wording-explicit_canaan-con Wording-positive_only-con in
+  let s63 : Decidable s51 = inst_decidable_or {p = Andᵖ s20 s60} {q = Andᵖ s13 s52} ⦃dp = inst_decidable_and
+  {p = s20} {q = s60} ⦃dp = s23⦄ ⦃dq = inst_decidable_not {p = s61} ⦃dp = s62⦄⦄⦄ ⦃dq = inst_decidable_and
+  {p = s13} {q = s52} ⦃dp = s16⦄ ⦃dq = s53⦄⦄ in
+  let s64 : Bool = Bool-beq s54 true in
+  let s65 : Bool = Bool-or (Bool-and s32 (Bool-not s62.decide)) (Bool-and s28 s54) in
+  let s66 : El s57 = of_decide-eq_true s57 (inst_decidable_iff {p = s55} {q = s56} ⦃dp = inst_decidable_and {p = s13}
+  {q = Andᵖ s58 s15} ⦃dp = s16⦄ ⦃dq = inst_decidable_and {p = s58} {q = s15} ⦃dp = s59⦄ ⦃dq = s18⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s5} {q = s51} ⦃dp = s19⦄ ⦃dq = s63⦄⦄) (s27 (Bool-beq (Bool-and s28 (Bool-and
+  s64 s30)) (Bool-and s31 s65))) in
+  let s67 = ◌≡◌ {0} {A = ℕ} 200 0 in
+  let s68 : Ω = Eqᵖ {0} ℕ 200 0 in
+  let s69 : Ω = Fallbackᵖ rabbi_hanina_b_gamliel s9 200 in
+  let s70 : Ω = Andᵖ s68 s6 in
+  let s71 : Ω = Iffᵖ s69 s70 in
+  let s72 : Ω = ◌≢ᵖ◌ {0} {A = ℕ} 200 200 in
+  let s73 : Decidable s72 = inst_decidable_not {p = Eqᵖ {0} ℕ 200 200} ⦃dp = inst_decidable_eq_nat 200 200⦄ in
+  let s74 : Decidable s68 = inst_decidable_eq_nat 200 0 in
+  let s75 : Bool = Bool-not (Nat-beq 200 200) in
+  let s76 : Bool = Nat-beq 200 0 in
+  let s77 : El s71 = of_decide-eq_true s71 (inst_decidable_iff {p = s69} {q = s70} ⦃dp = inst_decidable_and {p = s13}
+  {q = Andᵖ s14 s72} ⦃dp = s16⦄ ⦃dq = inst_decidable_and {p = s14} {q = s72} ⦃dp = s17⦄ ⦃dq = s73⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s68} {q = s6} ⦃dp = s74⦄ ⦃dq = s26⦄⦄) (s27 (Bool-beq (Bool-and s28 (Bool-and
+  s29 s75)) (Bool-and s76 s33))) in
+  let s78 : Ω = Fallbackᵖ rabbi_hanina_b_gamliel s38 200 in
+  let s79 : Ω = Andᵖ s68 s35 in
+  let s80 : Ω = Iffᵖ s78 s79 in
+  let s81 : El s80 = of_decide-eq_true s80 (inst_decidable_iff {p = s78} {q = s79} ⦃dp = inst_decidable_and {p = s13}
+  {q = Andᵖ s42 s72} ⦃dp = s16⦄ ⦃dq = inst_decidable_and {p = s42} {q = s72} ⦃dp = s43⦄ ⦃dq = s73⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s68} {q = s35} ⦃dp = s74⦄ ⦃dq = s47⦄⦄) (s27 (Bool-beq (Bool-and s28
+  (Bool-and s48 s75)) (Bool-and s76 s49))) in
+  let s82 : Ω = Fallbackᵖ rabbi_hanina_b_gamliel s54 200 in
+  let s83 : Ω = Andᵖ s68 s51 in
+  let s84 : Ω = Iffᵖ s82 s83 in
+  let s85 : El s84 = of_decide-eq_true s84 (inst_decidable_iff {p = s82} {q = s83} ⦃dp = inst_decidable_and {p = s13}
+  {q = Andᵖ s58 s72} ⦃dp = s16⦄ ⦃dq = inst_decidable_and {p = s58} {q = s72} ⦃dp = s59⦄ ⦃dq = s73⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s68} {q = s51} ⦃dp = s74⦄ ⦃dq = s63⦄⦄) (s27 (Bool-beq (Bool-and s28
+  (Bool-and s64 s75)) (Bool-and s76 s65))) in
+  or_rec {0, 0, 0} s1 (◌≡◌ {0} {A = ℕ} paid 200) (◌↔◌ {0, 0} (Fallback rabbi_hanina_b_gamliel s2 paid)
+  (s1 × s3)) (λ u v i. (λ x. (path-prop {0} ℕ ℕ_coded paid 0 (u.0 x).0 (v.0 x).0 i, (u.0 x).1), u.1)) h (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Fallback rabbi_hanina_b_gamliel s2 (h1 i)) ((◌≡◌ {0} {A = ℕ} (h1 i) 0) × s3)) (Wording-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Wording} w t → ◌↔◌ {0, 0} (Fallback rabbi_hanina_b_gamliel s2 0) (s4 ×
+  s3)} w (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Fallback rabbi_hanina_b_gamliel (inst_decidable_eq_wording (h2 i)
+  Wording-explicit_canaan-con).decide 0) (s4 × Canaan rabbi_hanina_b_gamliel (h2 i))) (λ x.
+  let s86 = ↔ᵖ_mp s10 s11 s34 x.out in
+  (≡ᵖ_elim {0} ℕ ℕ_coded 0 0 (∧ᵖ_left s5 s6 s86), record { out = ∧ᵖ_right s5 s6 s86 }), λ x. record {
+  out = ↔ᵖ_mpr s10 s11 s34 (∧ᵖ_intro s5 s6 (≡ᵖ_intro {0} ℕ 0 0 x.0) x.1.out) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Fallback rabbi_hanina_b_gamliel (inst_decidable_eq_wording (h2 i) Wording-explicit_canaan-con).decide 0) (s4 ×
+  Canaan rabbi_hanina_b_gamliel (h2 i))) (λ x.
+  let s86 = ↔ᵖ_mp s39 s40 s50 x.out in
+  (≡ᵖ_elim {0} ℕ ℕ_coded 0 0 (∧ᵖ_left s5 s35 s86), record { out = ∧ᵖ_right s5 s35 s86 }), λ x. record {
+  out = ↔ᵖ_mpr s39 s40 s50 (∧ᵖ_intro s5 s35 (≡ᵖ_intro {0} ℕ 0 0 x.0) x.1.out) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Fallback rabbi_hanina_b_gamliel (inst_decidable_eq_wording (h2 i) Wording-explicit_canaan-con).decide 0) (s4 ×
+  Canaan rabbi_hanina_b_gamliel (h2 i))) (λ x.
+  let s86 = ↔ᵖ_mp s55 s56 s66 x.out in
+  (≡ᵖ_elim {0} ℕ ℕ_coded 0 0 (∧ᵖ_left s5 s51 s86), record { out = ∧ᵖ_right s5 s51 s86 }), λ x. record {
+  out = ↔ᵖ_mpr s55 s56 s66 (∧ᵖ_intro s5 s51 (≡ᵖ_intro {0} ℕ 0 0 x.0) x.1.out) })) (λ _. w))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Fallback rabbi_hanina_b_gamliel s2 (h1 i)) ((◌≡◌ {0} {A = ℕ} (h1 i) 0) × s3)) (Wording-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Wording} w t → ◌↔◌ {0, 0} (Fallback rabbi_hanina_b_gamliel s2 200)
+  (s67 × s3)} w (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Fallback rabbi_hanina_b_gamliel (inst_decidable_eq_wording
+  (h2 i) Wording-explicit_canaan-con).decide 200) (s67 × Canaan rabbi_hanina_b_gamliel (h2 i))) (λ x.
+  let s86 = ↔ᵖ_mp s69 s70 s77 x.out in
+  (≡ᵖ_elim {0} ℕ ℕ_coded 200 0 (∧ᵖ_left s68 s6 s86), record { out = ∧ᵖ_right s68 s6 s86 }), λ x. record {
+  out = ↔ᵖ_mpr s69 s70 s77 (∧ᵖ_intro s68 s6 (≡ᵖ_intro {0} ℕ 200 0 x.0) x.1.out) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Fallback rabbi_hanina_b_gamliel (inst_decidable_eq_wording (h2 i) Wording-explicit_canaan-con).decide 200) (s67 ×
+  Canaan rabbi_hanina_b_gamliel (h2 i))) (λ x.
+  let s86 = ↔ᵖ_mp s78 s79 s81 x.out in
+  (≡ᵖ_elim {0} ℕ ℕ_coded 200 0 (∧ᵖ_left s68 s35 s86), record { out = ∧ᵖ_right s68 s35 s86 }), λ x. record {
+  out = ↔ᵖ_mpr s78 s79 s81 (∧ᵖ_intro s68 s35 (≡ᵖ_intro {0} ℕ 200 0 x.0) x.1.out) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Fallback rabbi_hanina_b_gamliel (inst_decidable_eq_wording (h2 i) Wording-explicit_canaan-con).decide 200) (s67 ×
+  Canaan rabbi_hanina_b_gamliel (h2 i))) (λ x.
+  let s86 = ↔ᵖ_mp s82 s83 s85 x.out in
+  (≡ᵖ_elim {0} ℕ ℕ_coded 200 0 (∧ᵖ_left s68 s51 s86), record { out = ∧ᵖ_right s68 s51 s86 }), λ x. record {
+  out = ↔ᵖ_mpr s82 s83 s85 (∧ᵖ_intro s68 s51 (≡ᵖ_intro {0} ℕ 200 0 x.0) x.1.out) })) (λ _. w)))
+
+pub independent_clauses : (fc wc : Bool) → ◌↔◌ {0, 0} ((f : Bool) → (w : Bool) → ◌↔◌ {0, 0} (Released
+    abraham fc wc f w) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} f false) (◌≡◌ {0} {A = Bool} w false)))
+    ((◌≡◌ {0} {A = Bool} fc true) × ◌≡◌ {0} {A = Bool} wc true)
+independent_clauses fc wc =
+  let s1 = ◌≡◌ {0} {A = Bool} wc true in
+  let s2 = ◌≡◌ {0} {A = Bool} false true in
+  let s3 : Ω = Eqᵖ {0} Bool false true in
+  let s4 = Bool → Ω in
+  let s5 : s4 = λ fc1. Allᵖ {0} Bool (λ wc1. Iffᵖ (Releasedᵖ abraham false false fc1 wc1) (Orᵖ (Eqᵖ {0}
+  Bool fc1 false) (Eqᵖ {0} Bool wc1 false))) in
+  let s6 : Ω = Allᵖ {0} Bool s5 in
+  let s7 : Ω = Andᵖ s3 s3 in
+  let s8 : Ω = Iffᵖ s6 s7 in
+  let s9 : Ω = Eqᵖ {0} Person abraham abraham in
+  let s10 : Decidable s9 = inst_decidable_eq_person abraham abraham in
+  let s11 : Decidable s3 = inst_decidable_eq_bool false true in
+  let s12 = Eq-refl {0} {α = Bool} in
+  let s13 : Bool = s10.decide in
+  let s14 : Bool = Bool-beq false true in
+  let s15 : Bool = Bool-beq true false in
+  let s16 : Bool = Bool-and s14 s15 in
+  let s17 : Bool = Bool-or s15 s15 in
+  let s18 : Bool = Bool-beq false false in
+  let s19 : Bool = Bool-and s14 s18 in
+  let s20 : Bool = Bool-or s15 s18 in
+  let s21 : Bool = Bool-or s18 s15 in
+  let s22 : Bool = Bool-or s18 s18 in
+  let s23 : El s8 = of_decide-eq_true s8 (inst_decidable_iff {p = s6} {q = s7} ⦃dp = Bool-inst_decidable_forall_of_decidable_pred
+  s5 ⦃i1 = λ fc1.
+  let s24 : Ω = Eqᵖ {0} Bool fc1 false in
+  let s25 : Ω = Andᵖ s3 s24 in
+  let s26 : Decidable s24 = inst_decidable_eq_bool fc1 false in
+  Bool-inst_decidable_forall_of_decidable_pred (λ wc1. Iffᵖ (Releasedᵖ abraham false false fc1 wc1) (Orᵖ
+  s24 (Eqᵖ {0} Bool wc1 false))) ⦃i1 = λ wc1.
+  let s27 : Ω = Eqᵖ {0} Bool wc1 false in
+  let s28 : Ω = Andᵖ s3 s27 in
+  let s29 : Decidable s27 = inst_decidable_eq_bool wc1 false in
+  inst_decidable_iff {p = Releasedᵖ abraham false false fc1 wc1} {q = Orᵖ s24 s27} ⦃dp = inst_decidable_and
+  {p = s9} {q = Orᵖ s25 s28} ⦃dp = s10⦄ ⦃dq = inst_decidable_or {p = s25} {q = s28} ⦃dp = inst_decidable_and
+  {p = s3} {q = s24} ⦃dp = s11⦄ ⦃dq = s26⦄⦄ ⦃dq = inst_decidable_and {p = s3} {q = s27} ⦃dp = s11⦄
+  ⦃dq = s29⦄⦄⦄⦄ ⦃dq = inst_decidable_or {p = s24} {q = s27} ⦃dp = s26⦄ ⦃dq = s29⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s3} {q = s3} ⦃dp = s11⦄ ⦃dq = s11⦄⦄) (s12 (Bool-beq (Bool-and (Bool-and
+  (Bool-beq (Bool-and s13 (Bool-or s16 s16)) s17) (Bool-beq (Bool-and s13 (Bool-or s16 s19)) s20)) (Bool-and (Bool-beq
+  (Bool-and s13 (Bool-or s19 s16)) s21) (Bool-beq (Bool-and s13 (Bool-or s19 s19)) s22))) (Bool-and s14 s14))) in
+  let s24 : Ω = Eqᵖ {0} Bool true true in
+  let s25 : s4 = λ fc1. Allᵖ {0} Bool (λ wc1. Iffᵖ (Releasedᵖ abraham false true fc1 wc1) (Orᵖ (Eqᵖ {0}
+  Bool fc1 false) (Eqᵖ {0} Bool wc1 false))) in
+  let s26 : Ω = Allᵖ {0} Bool s25 in
+  let s27 : Ω = Andᵖ s3 s24 in
+  let s28 : Ω = Iffᵖ s26 s27 in
+  let s29 : Decidable s24 = inst_decidable_eq_bool true true in
+  let s30 : Bool = Bool-beq true true in
+  let s31 : Bool = Bool-and s30 s15 in
+  let s32 : Bool = Bool-and s30 s18 in
+  let s33 : El s28 = of_decide-eq_true s28 (inst_decidable_iff {p = s26} {q = s27} ⦃dp = Bool-inst_decidable_forall_of_decidable_pred
+  s25 ⦃i1 = λ fc1.
+  let s34 : Ω = Eqᵖ {0} Bool fc1 false in
+  let s35 : Ω = Andᵖ s3 s34 in
+  let s36 : Decidable s34 = inst_decidable_eq_bool fc1 false in
+  Bool-inst_decidable_forall_of_decidable_pred (λ wc1. Iffᵖ (Releasedᵖ abraham false true fc1 wc1) (Orᵖ s34
+  (Eqᵖ {0} Bool wc1 false))) ⦃i1 = λ wc1.
+  let s37 : Ω = Eqᵖ {0} Bool wc1 false in
+  let s38 : Ω = Andᵖ s24 s37 in
+  let s39 : Decidable s37 = inst_decidable_eq_bool wc1 false in
+  inst_decidable_iff {p = Releasedᵖ abraham false true fc1 wc1} {q = Orᵖ s34 s37} ⦃dp = inst_decidable_and
+  {p = s9} {q = Orᵖ s35 s38} ⦃dp = s10⦄ ⦃dq = inst_decidable_or {p = s35} {q = s38} ⦃dp = inst_decidable_and
+  {p = s3} {q = s34} ⦃dp = s11⦄ ⦃dq = s36⦄⦄ ⦃dq = inst_decidable_and {p = s24} {q = s37} ⦃dp = s29⦄
+  ⦃dq = s39⦄⦄⦄⦄ ⦃dq = inst_decidable_or {p = s34} {q = s37} ⦃dp = s36⦄ ⦃dq = s39⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s3} {q = s24} ⦃dp = s11⦄ ⦃dq = s29⦄⦄) (s12 (Bool-beq (Bool-and (Bool-and
+  (Bool-beq (Bool-and s13 (Bool-or s16 s31)) s17) (Bool-beq (Bool-and s13 (Bool-or s16 s32)) s20)) (Bool-and (Bool-beq
+  (Bool-and s13 (Bool-or s19 s31)) s21) (Bool-beq (Bool-and s13 (Bool-or s19 s32)) s22))) (Bool-and s14 s30))) in
+  let s34 = ◌≡◌ {0} {A = Bool} true true in
+  let s35 : s4 = λ fc1. Allᵖ {0} Bool (λ wc1. Iffᵖ (Releasedᵖ abraham true false fc1 wc1) (Orᵖ (Eqᵖ {0}
+  Bool fc1 false) (Eqᵖ {0} Bool wc1 false))) in
+  let s36 : Ω = Allᵖ {0} Bool s35 in
+  let s37 : Ω = Andᵖ s24 s3 in
+  let s38 : Ω = Iffᵖ s36 s37 in
+  let s39 : El s38 = of_decide-eq_true s38 (inst_decidable_iff {p = s36} {q = s37} ⦃dp = Bool-inst_decidable_forall_of_decidable_pred
+  s35 ⦃i1 = λ fc1.
+  let s40 : Ω = Eqᵖ {0} Bool fc1 false in
+  let s41 : Ω = Andᵖ s24 s40 in
+  let s42 : Decidable s40 = inst_decidable_eq_bool fc1 false in
+  Bool-inst_decidable_forall_of_decidable_pred (λ wc1. Iffᵖ (Releasedᵖ abraham true false fc1 wc1) (Orᵖ s40
+  (Eqᵖ {0} Bool wc1 false))) ⦃i1 = λ wc1.
+  let s43 : Ω = Eqᵖ {0} Bool wc1 false in
+  let s44 : Ω = Andᵖ s3 s43 in
+  let s45 : Decidable s43 = inst_decidable_eq_bool wc1 false in
+  inst_decidable_iff {p = Releasedᵖ abraham true false fc1 wc1} {q = Orᵖ s40 s43} ⦃dp = inst_decidable_and
+  {p = s9} {q = Orᵖ s41 s44} ⦃dp = s10⦄ ⦃dq = inst_decidable_or {p = s41} {q = s44} ⦃dp = inst_decidable_and
+  {p = s24} {q = s40} ⦃dp = s29⦄ ⦃dq = s42⦄⦄ ⦃dq = inst_decidable_and {p = s3} {q = s43} ⦃dp = s11⦄
+  ⦃dq = s45⦄⦄⦄⦄ ⦃dq = inst_decidable_or {p = s40} {q = s43} ⦃dp = s42⦄ ⦃dq = s45⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s24} {q = s3} ⦃dp = s29⦄ ⦃dq = s11⦄⦄) (s12 (Bool-beq (Bool-and (Bool-and
+  (Bool-beq (Bool-and s13 (Bool-or s31 s16)) s17) (Bool-beq (Bool-and s13 (Bool-or s31 s19)) s20)) (Bool-and (Bool-beq
+  (Bool-and s13 (Bool-or s32 s16)) s21) (Bool-beq (Bool-and s13 (Bool-or s32 s19)) s22))) (Bool-and s30 s14))) in
+  let s40 : s4 = λ fc1. Allᵖ {0} Bool (λ wc1. Iffᵖ (Releasedᵖ abraham true true fc1 wc1) (Orᵖ (Eqᵖ {0}
+  Bool fc1 false) (Eqᵖ {0} Bool wc1 false))) in
+  let s41 : Ω = Allᵖ {0} Bool s40 in
+  let s42 : Ω = Andᵖ s24 s24 in
+  let s43 : Ω = Iffᵖ s41 s42 in
+  let s44 : El s43 = of_decide-eq_true s43 (inst_decidable_iff {p = s41} {q = s42} ⦃dp = Bool-inst_decidable_forall_of_decidable_pred
+  s40 ⦃i1 = λ fc1.
+  let s45 : Ω = Eqᵖ {0} Bool fc1 false in
+  let s46 : Ω = Andᵖ s24 s45 in
+  let s47 : Decidable s45 = inst_decidable_eq_bool fc1 false in
+  Bool-inst_decidable_forall_of_decidable_pred (λ wc1. Iffᵖ (Releasedᵖ abraham true true fc1 wc1) (Orᵖ s45
+  (Eqᵖ {0} Bool wc1 false))) ⦃i1 = λ wc1.
+  let s48 : Ω = Eqᵖ {0} Bool wc1 false in
+  let s49 : Ω = Andᵖ s24 s48 in
+  let s50 : Decidable s48 = inst_decidable_eq_bool wc1 false in
+  inst_decidable_iff {p = Releasedᵖ abraham true true fc1 wc1} {q = Orᵖ s45 s48} ⦃dp = inst_decidable_and
+  {p = s9} {q = Orᵖ s46 s49} ⦃dp = s10⦄ ⦃dq = inst_decidable_or {p = s46} {q = s49} ⦃dp = inst_decidable_and
+  {p = s24} {q = s45} ⦃dp = s29⦄ ⦃dq = s47⦄⦄ ⦃dq = inst_decidable_and {p = s24} {q = s48} ⦃dp = s29⦄
+  ⦃dq = s50⦄⦄⦄⦄ ⦃dq = inst_decidable_or {p = s45} {q = s48} ⦃dp = s47⦄ ⦃dq = s50⦄⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s24} {q = s24} ⦃dp = s29⦄ ⦃dq = s29⦄⦄) (s12 (Bool-beq (Bool-and (Bool-and
+  (Bool-beq (Bool-and s13 (Bool-or s31 s31)) s17) (Bool-beq (Bool-and s13 (Bool-or s31 s32)) s20)) (Bool-and (Bool-beq
+  (Bool-and s13 (Bool-or s32 s31)) s21) (Bool-beq (Bool-and s13 (Bool-or s32 s32)) s22))) (Bool-and s30 s30))) in
+  Bool-cases_on {0} {motive = λ f. ◌≡◌ {0} {A = Bool} fc f → ◌↔◌ {0, 0} ((f1 : Bool) → (w : Bool) →
+  ◌↔◌ {0, 0} (Released abraham fc wc f1 w) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} f1 false) (◌≡◌ {0}
+  {A = Bool} w false))) ((◌≡◌ {0} {A = Bool} fc true) × s1)} fc (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((f : Bool) →
+  (w : Bool) → ◌↔◌ {0, 0} (Released abraham (h i) wc f w) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  f false) (◌≡◌ {0} {A = Bool} w false))) ((◌≡◌ {0} {A = Bool} (h i) true) × s1)) (Bool-cases_on {0}
+  {motive = λ f. ◌≡◌ {0} {A = Bool} wc f → ◌↔◌ {0, 0} ((f1 : Bool) → (w : Bool) → ◌↔◌ {0, 0}
+  (Released abraham false wc f1 w) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} f1 false) (◌≡◌ {0} {A = Bool}
+  w false))) (s2 × s1)} wc (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((f : Bool) → (w : Bool) → ◌↔◌ {0, 0}
+  (Released abraham false (h1 i) f w) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} f false) (◌≡◌ {0} {A = Bool}
+  w false))) (s2 × ◌≡◌ {0} {A = Bool} (h1 i) true)) (λ x.
+  let s45 = ↔ᵖ_mp s6 s7 s23 (∀ᵖ_intro {0} Bool s5 (λ w.
+  let s46 : Ω = Eqᵖ {0} Bool w false in
+  let s47 = ◌≡◌ {0} {A = Bool} w false in
+  ∀ᵖ_intro {0} Bool (λ x1. Iffᵖ (Releasedᵖ abraham false false w x1) (Orᵖ s46 (Eqᵖ {0} Bool x1 false)))
+  (λ x1.
+  let s48 : Ω = Eqᵖ {0} Bool x1 false in
+  let s49 = ◌≡◌ {0} {A = Bool} x1 false in
+  ↔ᵖ_intro (Releasedᵖ abraham false false w x1) (Orᵖ s46 s48) (λ x2. ∨ᵖ_intro {0, 0} s46 s48 s47 s49
+  (≡ᵖ_intro {0} Bool w false) (≡ᵖ_intro {0} Bool x1 false) ((x w x1).0 (record { out = x2 }))) (λ x2. ((x
+  w x1).1 (∨ᵖ_elim {0, 0} s46 s48 s47 s49 (≡ᵖ_elim {0} Bool Bool-coded w false) (≡ᵖ_elim {0} Bool Bool-coded
+  x1 false) x2)).out)))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s3 s3 s45), ≡ᵖ_elim {0} Bool Bool-coded false true
+  (∧ᵖ_right s3 s3 s45)), λ x w x1.
+  let s45 : Ω = Eqᵖ {0} Bool w false in
+  let s46 = ◌≡◌ {0} {A = Bool} w false in
+  let s47 : Ω = Eqᵖ {0} Bool x1 false in
+  let s48 = ◌≡◌ {0} {A = Bool} x1 false in
+  let s49 : Ω = Releasedᵖ abraham false false w x1 in
+  let s50 : Ω = Orᵖ s45 s47 in
+  let s51 = ∀ᵖ_elim {0} Bool (λ x2. Iffᵖ (Releasedᵖ abraham false false w x2) (Orᵖ s45 (Eqᵖ {0} Bool
+  x2 false))) (∀ᵖ_elim {0} Bool s5 (↔ᵖ_mpr s6 s7 s23 (∧ᵖ_intro s3 s3 (≡ᵖ_intro {0} Bool false true
+  x.0) (≡ᵖ_intro {0} Bool false true x.1))) w) x1 in
+  (λ x2. ∨ᵖ_elim {0, 0} s45 s47 s46 s48 (≡ᵖ_elim {0} Bool Bool-coded w false) (≡ᵖ_elim {0} Bool Bool-coded
+  x1 false) (↔ᵖ_mp s49 s50 s51 x2.out), λ x2. record { out = ↔ᵖ_mpr s49 s50 s51 (∨ᵖ_intro {0, 0} s45
+  s47 s46 s48 (≡ᵖ_intro {0} Bool w false) (≡ᵖ_intro {0} Bool x1 false) x2) }))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((f : Bool) → (w : Bool) → ◌↔◌ {0, 0} (Released abraham false (h1 i) f w) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} f false) (◌≡◌ {0} {A = Bool} w false))) (s2 × ◌≡◌ {0} {A = Bool} (h1 i) true)) (λ x.
+  let s45 = ↔ᵖ_mp s26 s27 s33 (∀ᵖ_intro {0} Bool s25 (λ w.
+  let s46 : Ω = Eqᵖ {0} Bool w false in
+  let s47 = ◌≡◌ {0} {A = Bool} w false in
+  ∀ᵖ_intro {0} Bool (λ x1. Iffᵖ (Releasedᵖ abraham false true w x1) (Orᵖ s46 (Eqᵖ {0} Bool x1 false)))
+  (λ x1.
+  let s48 : Ω = Eqᵖ {0} Bool x1 false in
+  let s49 = ◌≡◌ {0} {A = Bool} x1 false in
+  ↔ᵖ_intro (Releasedᵖ abraham false true w x1) (Orᵖ s46 s48) (λ x2. ∨ᵖ_intro {0, 0} s46 s48 s47 s49
+  (≡ᵖ_intro {0} Bool w false) (≡ᵖ_intro {0} Bool x1 false) ((x w x1).0 (record { out = x2 }))) (λ x2. ((x
+  w x1).1 (∨ᵖ_elim {0, 0} s46 s48 s47 s49 (≡ᵖ_elim {0} Bool Bool-coded w false) (≡ᵖ_elim {0} Bool Bool-coded
+  x1 false) x2)).out)))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s3 s24 s45), ≡ᵖ_elim {0} Bool Bool-coded true true
+  (∧ᵖ_right s3 s24 s45)), λ x w x1.
+  let s45 : Ω = Eqᵖ {0} Bool w false in
+  let s46 = ◌≡◌ {0} {A = Bool} w false in
+  let s47 : Ω = Eqᵖ {0} Bool x1 false in
+  let s48 = ◌≡◌ {0} {A = Bool} x1 false in
+  let s49 : Ω = Releasedᵖ abraham false true w x1 in
+  let s50 : Ω = Orᵖ s45 s47 in
+  let s51 = ∀ᵖ_elim {0} Bool (λ x2. Iffᵖ (Releasedᵖ abraham false true w x2) (Orᵖ s45 (Eqᵖ {0} Bool
+  x2 false))) (∀ᵖ_elim {0} Bool s25 (↔ᵖ_mpr s26 s27 s33 (∧ᵖ_intro s3 s24 (≡ᵖ_intro {0} Bool false
+  true x.0) (≡ᵖ_intro {0} Bool true true x.1))) w) x1 in
+  (λ x2. ∨ᵖ_elim {0, 0} s45 s47 s46 s48 (≡ᵖ_elim {0} Bool Bool-coded w false) (≡ᵖ_elim {0} Bool Bool-coded
+  x1 false) (↔ᵖ_mp s49 s50 s51 x2.out), λ x2. record { out = ↔ᵖ_mpr s49 s50 s51 (∨ᵖ_intro {0, 0} s45
+  s47 s46 s48 (≡ᵖ_intro {0} Bool w false) (≡ᵖ_intro {0} Bool x1 false) x2) }))) (λ _. wc))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((f : Bool) → (w : Bool) → ◌↔◌ {0, 0} (Released abraham (h i) wc f w) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} f false) (◌≡◌ {0} {A = Bool} w false))) ((◌≡◌ {0} {A = Bool} (h i) true) × s1)) (Bool-cases_on {0}
+  {motive = λ f. ◌≡◌ {0} {A = Bool} wc f → ◌↔◌ {0, 0} ((f1 : Bool) → (w : Bool) → ◌↔◌ {0, 0}
+  (Released abraham true wc f1 w) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} f1 false) (◌≡◌ {0} {A = Bool}
+  w false))) (s34 × s1)} wc (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((f : Bool) → (w : Bool) → ◌↔◌ {0, 0}
+  (Released abraham true (h1 i) f w) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} f false) (◌≡◌ {0} {A = Bool}
+  w false))) (s34 × ◌≡◌ {0} {A = Bool} (h1 i) true)) (λ x.
+  let s45 = ↔ᵖ_mp s36 s37 s39 (∀ᵖ_intro {0} Bool s35 (λ w.
+  let s46 : Ω = Eqᵖ {0} Bool w false in
+  let s47 = ◌≡◌ {0} {A = Bool} w false in
+  ∀ᵖ_intro {0} Bool (λ x1. Iffᵖ (Releasedᵖ abraham true false w x1) (Orᵖ s46 (Eqᵖ {0} Bool x1 false)))
+  (λ x1.
+  let s48 : Ω = Eqᵖ {0} Bool x1 false in
+  let s49 = ◌≡◌ {0} {A = Bool} x1 false in
+  ↔ᵖ_intro (Releasedᵖ abraham true false w x1) (Orᵖ s46 s48) (λ x2. ∨ᵖ_intro {0, 0} s46 s48 s47 s49
+  (≡ᵖ_intro {0} Bool w false) (≡ᵖ_intro {0} Bool x1 false) ((x w x1).0 (record { out = x2 }))) (λ x2. ((x
+  w x1).1 (∨ᵖ_elim {0, 0} s46 s48 s47 s49 (≡ᵖ_elim {0} Bool Bool-coded w false) (≡ᵖ_elim {0} Bool Bool-coded
+  x1 false) x2)).out)))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s24 s3 s45), ≡ᵖ_elim {0} Bool Bool-coded false true
+  (∧ᵖ_right s24 s3 s45)), λ x w x1.
+  let s45 : Ω = Eqᵖ {0} Bool w false in
+  let s46 = ◌≡◌ {0} {A = Bool} w false in
+  let s47 : Ω = Eqᵖ {0} Bool x1 false in
+  let s48 = ◌≡◌ {0} {A = Bool} x1 false in
+  let s49 : Ω = Releasedᵖ abraham true false w x1 in
+  let s50 : Ω = Orᵖ s45 s47 in
+  let s51 = ∀ᵖ_elim {0} Bool (λ x2. Iffᵖ (Releasedᵖ abraham true false w x2) (Orᵖ s45 (Eqᵖ {0} Bool
+  x2 false))) (∀ᵖ_elim {0} Bool s35 (↔ᵖ_mpr s36 s37 s39 (∧ᵖ_intro s24 s3 (≡ᵖ_intro {0} Bool true
+  true x.0) (≡ᵖ_intro {0} Bool false true x.1))) w) x1 in
+  (λ x2. ∨ᵖ_elim {0, 0} s45 s47 s46 s48 (≡ᵖ_elim {0} Bool Bool-coded w false) (≡ᵖ_elim {0} Bool Bool-coded
+  x1 false) (↔ᵖ_mp s49 s50 s51 x2.out), λ x2. record { out = ↔ᵖ_mpr s49 s50 s51 (∨ᵖ_intro {0, 0} s45
+  s47 s46 s48 (≡ᵖ_intro {0} Bool w false) (≡ᵖ_intro {0} Bool x1 false) x2) }))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((f : Bool) → (w : Bool) → ◌↔◌ {0, 0} (Released abraham true (h1 i) f w) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} f false) (◌≡◌ {0} {A = Bool} w false))) (s34 × ◌≡◌ {0} {A = Bool} (h1 i) true)) (λ x.
+  let s45 = ↔ᵖ_mp s41 s42 s44 (∀ᵖ_intro {0} Bool s40 (λ w.
+  let s46 : Ω = Eqᵖ {0} Bool w false in
+  let s47 = ◌≡◌ {0} {A = Bool} w false in
+  ∀ᵖ_intro {0} Bool (λ x1. Iffᵖ (Releasedᵖ abraham true true w x1) (Orᵖ s46 (Eqᵖ {0} Bool x1 false)))
+  (λ x1.
+  let s48 : Ω = Eqᵖ {0} Bool x1 false in
+  let s49 = ◌≡◌ {0} {A = Bool} x1 false in
+  ↔ᵖ_intro (Releasedᵖ abraham true true w x1) (Orᵖ s46 s48) (λ x2. ∨ᵖ_intro {0, 0} s46 s48 s47 s49
+  (≡ᵖ_intro {0} Bool w false) (≡ᵖ_intro {0} Bool x1 false) ((x w x1).0 (record { out = x2 }))) (λ x2. ((x
+  w x1).1 (∨ᵖ_elim {0, 0} s46 s48 s47 s49 (≡ᵖ_elim {0} Bool Bool-coded w false) (≡ᵖ_elim {0} Bool Bool-coded
+  x1 false) x2)).out)))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s24 s24 s45), ≡ᵖ_elim {0} Bool Bool-coded true true
+  (∧ᵖ_right s24 s24 s45)), λ x w x1.
+  let s45 : Ω = Eqᵖ {0} Bool w false in
+  let s46 = ◌≡◌ {0} {A = Bool} w false in
+  let s47 : Ω = Eqᵖ {0} Bool x1 false in
+  let s48 = ◌≡◌ {0} {A = Bool} x1 false in
+  let s49 : Ω = Releasedᵖ abraham true true w x1 in
+  let s50 : Ω = Orᵖ s45 s47 in
+  let s51 = ∀ᵖ_elim {0} Bool (λ x2. Iffᵖ (Releasedᵖ abraham true true w x2) (Orᵖ s45 (Eqᵖ {0} Bool
+  x2 false))) (∀ᵖ_elim {0} Bool s40 (↔ᵖ_mpr s41 s42 s44 (∧ᵖ_intro s24 s24 (≡ᵖ_intro {0} Bool true
+  true x.0) (≡ᵖ_intro {0} Bool true true x.1))) w) x1 in
+  (λ x2. ∨ᵖ_elim {0, 0} s45 s47 s46 s48 (≡ᵖ_elim {0} Bool Bool-coded w false) (≡ᵖ_elim {0} Bool Bool-coded
+  x1 false) (↔ᵖ_mp s49 s50 s51 x2.out), λ x2. record { out = ↔ᵖ_mpr s49 s50 s51 (∨ᵖ_intro {0, 0} s45
+  s47 s46 s48 (≡ᵖ_intro {0} Bool w false) (≡ᵖ_intro {0} Bool x1 false) x2) }))) (λ _. wc))) (λ _. fc)
+
+pub woman_exception : (f w : Bool) → ◌↔◌ {0, 0} ((Released abraham true true f w) × (Released abraham true
+    false f w → ⊥)) ((◌≡◌ {0} {A = Bool} f true) × ◌≡◌ {0} {A = Bool} w false)
+woman_exception f w =
+  let s1 = ◌≡◌ {0} {A = Bool} w false in
+  let s2 = ◌≡◌ {0} {A = Bool} false true in
+  let s3 : Ω = Eqᵖ {0} Bool false true in
+  let s4 : Ω = Eqᵖ {0} Bool false false in
+  let s5 : Ω = Releasedᵖ abraham true true false false in
+  let s6 : Ω = Releasedᵖ abraham true false false false in
+  let s7 : Ω = Notᵖ s6 in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 : Ω = Andᵖ s3 s4 in
+  let s10 : Ω = Iffᵖ s8 s9 in
+  let s11 : Ω = Eqᵖ {0} Person abraham abraham in
+  let s12 : Ω = Eqᵖ {0} Bool true true in
+  let s13 : Ω = Andᵖ s12 s4 in
+  let s14 : Decidable s11 = inst_decidable_eq_person abraham abraham in
+  let s15 : Decidable s12 = inst_decidable_eq_bool true true in
+  let s16 : Decidable s4 = inst_decidable_eq_bool false false in
+  let s17 : Decidable s13 = inst_decidable_and {p = s12} {q = s4} ⦃dp = s15⦄ ⦃dq = s16⦄ in
+  let s18 : Decidable s3 = inst_decidable_eq_bool false true in
+  let s19 : Decidable s9 = inst_decidable_and {p = s3} {q = s4} ⦃dp = s18⦄ ⦃dq = s16⦄ in
+  let s20 = Eq-refl {0} {α = Bool} in
+  let s21 : Bool = s14.decide in
+  let s22 : Bool = Bool-and (Bool-beq true true) (Bool-beq false false) in
+  let s23 : Bool = Bool-and (Bool-beq false true) (Bool-beq false false) in
+  let s24 : El s10 = of_decide-eq_true s10 (inst_decidable_iff {p = s8} {q = s9} ⦃dp = inst_decidable_and {p = s5}
+  {q = s7} ⦃dp = inst_decidable_and {p = s11} {q = Orᵖ s13 s13} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s13}
+  {q = s13} ⦃dp = s17⦄ ⦃dq = s17⦄⦄⦄ ⦃dq = inst_decidable_not {p = s6} ⦃dp = inst_decidable_and {p = s11}
+  {q = Orᵖ s13 s9} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s13} {q = s9} ⦃dp = s17⦄ ⦃dq = s19⦄⦄⦄⦄⦄
+  ⦃dq = s19⦄) (s20 (Bool-beq (Bool-and (Bool-and s21 (Bool-or s22 s22)) (Bool-not (Bool-and s21 (Bool-or s22
+  s23)))) s23)) in
+  let s25 : Ω = Eqᵖ {0} Bool true false in
+  let s26 : Ω = Releasedᵖ abraham true true false true in
+  let s27 : Ω = Releasedᵖ abraham true false false true in
+  let s28 : Ω = Notᵖ s27 in
+  let s29 : Ω = Andᵖ s26 s28 in
+  let s30 : Ω = Andᵖ s3 s25 in
+  let s31 : Ω = Iffᵖ s29 s30 in
+  let s32 : Ω = Andᵖ s12 s25 in
+  let s33 : Decidable s25 = inst_decidable_eq_bool true false in
+  let s34 : Decidable s32 = inst_decidable_and {p = s12} {q = s25} ⦃dp = s15⦄ ⦃dq = s33⦄ in
+  let s35 : Decidable s30 = inst_decidable_and {p = s3} {q = s25} ⦃dp = s18⦄ ⦃dq = s33⦄ in
+  let s36 : Bool = Bool-and (Bool-beq true true) (Bool-beq true false) in
+  let s37 : Bool = Bool-and (Bool-beq false true) (Bool-beq true false) in
+  let s38 : El s31 = of_decide-eq_true s31 (inst_decidable_iff {p = s29} {q = s30} ⦃dp = inst_decidable_and {p = s26}
+  {q = s28} ⦃dp = inst_decidable_and {p = s11} {q = Orᵖ s13 s32} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s13}
+  {q = s32} ⦃dp = s17⦄ ⦃dq = s34⦄⦄⦄ ⦃dq = inst_decidable_not {p = s27} ⦃dp = inst_decidable_and
+  {p = s11} {q = Orᵖ s13 s30} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s13} {q = s30} ⦃dp = s17⦄ ⦃dq = s35⦄⦄⦄⦄⦄
+  ⦃dq = s35⦄) (s20 (Bool-beq (Bool-and (Bool-and s21 (Bool-or s22 s36)) (Bool-not (Bool-and s21 (Bool-or s22
+  s37)))) s37)) in
+  let s39 = ◌≡◌ {0} {A = Bool} true true in
+  let s40 : Ω = Releasedᵖ abraham true true true false in
+  let s41 : Ω = Releasedᵖ abraham true false true false in
+  let s42 : Ω = Notᵖ s41 in
+  let s43 : Ω = Andᵖ s40 s42 in
+  let s44 : Ω = Iffᵖ s43 s13 in
+  let s45 : El s44 = of_decide-eq_true s44 (inst_decidable_iff {p = s43} {q = s13} ⦃dp = inst_decidable_and {p = s40}
+  {q = s42} ⦃dp = inst_decidable_and {p = s11} {q = Orᵖ s32 s13} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s32}
+  {q = s13} ⦃dp = s34⦄ ⦃dq = s17⦄⦄⦄ ⦃dq = inst_decidable_not {p = s41} ⦃dp = inst_decidable_and
+  {p = s11} {q = Orᵖ s32 s9} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s32} {q = s9} ⦃dp = s34⦄ ⦃dq = s19⦄⦄⦄⦄⦄
+  ⦃dq = s17⦄) (s20 (Bool-beq (Bool-and (Bool-and s21 (Bool-or s36 s22)) (Bool-not (Bool-and s21 (Bool-or s36
+  s23)))) s22)) in
+  let s46 : Ω = Releasedᵖ abraham true true true true in
+  let s47 : Ω = Releasedᵖ abraham true false true true in
+  let s48 : Ω = Notᵖ s47 in
+  let s49 : Ω = Andᵖ s46 s48 in
+  let s50 : Ω = Iffᵖ s49 s32 in
+  let s51 : El s50 = of_decide-eq_true s50 (inst_decidable_iff {p = s49} {q = s32} ⦃dp = inst_decidable_and {p = s46}
+  {q = s48} ⦃dp = inst_decidable_and {p = s11} {q = Orᵖ s32 s32} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s32}
+  {q = s32} ⦃dp = s34⦄ ⦃dq = s34⦄⦄⦄ ⦃dq = inst_decidable_not {p = s47} ⦃dp = inst_decidable_and
+  {p = s11} {q = Orᵖ s32 s30} ⦃dp = s14⦄ ⦃dq = inst_decidable_or {p = s32} {q = s30} ⦃dp = s34⦄ ⦃dq = s35⦄⦄⦄⦄⦄
+  ⦃dq = s34⦄) (s20 (Bool-beq (Bool-and (Bool-and s21 (Bool-or s36 s36)) (Bool-not (Bool-and s21 (Bool-or s36
+  s37)))) s36)) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} f t → ◌↔◌ {0, 0} ((Released abraham true true
+  f w) × (Released abraham true false f w → ⊥)) ((◌≡◌ {0} {A = Bool} f true) × s1)} f (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Released abraham true true (h i) w) × (Released abraham true false (h i) w → ⊥)) ((◌≡◌ {0} {A = Bool}
+  (h i) true) × s1)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} w t → ◌↔◌ {0, 0} ((Released
+  abraham true true false w) × (Released abraham true false false w → ⊥)) (s2 × s1)} w (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Released abraham true true false (h1 i)) × (Released abraham true false false (h1 i) → ⊥)) (s2 × ◌≡◌ {0}
+  {A = Bool} (h1 i) false)) (λ x.
+  let s52 = ↔ᵖ_mp s8 s9 s24 (∧ᵖ_intro s5 s7 x.0.out (¬ᵖ_intro s6 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s3 s4 s52), ≡ᵖ_elim {0} Bool Bool-coded false false
+  (∧ᵖ_right s3 s4 s52)), λ x.
+  let s52 = ↔ᵖ_mpr s8 s9 s24 (∧ᵖ_intro s3 s4 (≡ᵖ_intro {0} Bool false true x.0) (≡ᵖ_intro {0} Bool
+  false false x.1)) in
+  (record { out = ∧ᵖ_left s5 s7 s52 }, λ x1. ¬ᵖ_elim s6 (∧ᵖ_right s5 s7 s52) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Released abraham true true false (h1 i)) × (Released abraham true false false (h1 i) → ⊥)) (s2 × ◌≡◌ {0}
+  {A = Bool} (h1 i) false)) (λ x.
+  let s52 = ↔ᵖ_mp s29 s30 s38 (∧ᵖ_intro s26 s28 x.0.out (¬ᵖ_intro s27 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s3 s25 s52), ≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_right s3 s25 s52)), λ x.
+  let s52 = ↔ᵖ_mpr s29 s30 s38 (∧ᵖ_intro s3 s25 (≡ᵖ_intro {0} Bool false true x.0) (≡ᵖ_intro {0}
+  Bool true false x.1)) in
+  (record { out = ∧ᵖ_left s26 s28 s52 }, λ x1. ¬ᵖ_elim s27 (∧ᵖ_right s26 s28 s52) x1.out))) (λ _. w)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Released abraham true true (h i) w) × (Released abraham true false (h i)
+  w → ⊥)) ((◌≡◌ {0} {A = Bool} (h i) true) × s1)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  w t → ◌↔◌ {0, 0} ((Released abraham true true true w) × (Released abraham true false true w → ⊥))
+  (s39 × s1)} w (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Released abraham true true true (h1 i)) × (Released abraham
+  true false true (h1 i) → ⊥)) (s39 × ◌≡◌ {0} {A = Bool} (h1 i) false)) (λ x.
+  let s52 = ↔ᵖ_mp s43 s13 s45 (∧ᵖ_intro s40 s42 x.0.out (¬ᵖ_intro s41 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s12 s4 s52), ≡ᵖ_elim {0} Bool Bool-coded false false
+  (∧ᵖ_right s12 s4 s52)), λ x.
+  let s52 = ↔ᵖ_mpr s43 s13 s45 (∧ᵖ_intro s12 s4 (≡ᵖ_intro {0} Bool true true x.0) (≡ᵖ_intro {0}
+  Bool false false x.1)) in
+  (record { out = ∧ᵖ_left s40 s42 s52 }, λ x1. ¬ᵖ_elim s41 (∧ᵖ_right s40 s42 s52) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Released abraham true true true (h1 i)) × (Released abraham true false true (h1 i) → ⊥)) (s39 × ◌≡◌ {0}
+  {A = Bool} (h1 i) false)) (λ x.
+  let s52 = ↔ᵖ_mp s49 s32 s51 (∧ᵖ_intro s46 s48 x.0.out (¬ᵖ_intro s47 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s12 s25 s52), ≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_right s12 s25 s52)), λ x.
+  let s52 = ↔ᵖ_mpr s49 s32 s51 (∧ᵖ_intro s12 s25 (≡ᵖ_intro {0} Bool true true x.0) (≡ᵖ_intro {0}
+  Bool true false x.1)) in
+  (record { out = ∧ᵖ_left s46 s48 s52 }, λ x1. ¬ᵖ_elim s47 (∧ᵖ_right s46 s48 s52) x1.out))) (λ _. w)))
+  (λ _. f)

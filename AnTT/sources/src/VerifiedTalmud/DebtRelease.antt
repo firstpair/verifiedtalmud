@@ -1,0 +1,57 @@
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Lemmas use eq_false, eq_self
+from ml.Base.Logic use Allᵖ
+from ml.Base.Prop use El, Ω
+from ml.Init.Classical use by_contradiction
+from ml.Init.SimpLemmas use false_or, iff_self, true_and
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rabi, abaye, hillel
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+abbrev pub Talmud-DebtRelease-Tiedᵖ : (teacher : Person) (land debts : Ω) → Ω
+Talmud-DebtRelease-Tiedᵖ teacher land debts = Andᵖ (Eqᵖ {0} Person teacher Talmud-Catalog-rabi) (Andᵖ (Allᵖ {0}
+  (El land) (λ _. debts)) (Allᵖ {0} (El (Notᵖ land)) (λ _. Notᵖ debts)))
+
+pub record Talmud-DebtRelease-Tied (teacher : Person) (land debts : Ω) : Type 0 where
+  pub out : El (Talmud-DebtRelease-Tiedᵖ teacher land debts)
+
+abbrev pub Replyᵖ : (speaker : Person) (l d : Ω) → Ω
+Replyᵖ speaker l d = Andᵖ (Eqᵖ {0} Person speaker abaye) (Andᵖ (Talmud-DebtRelease-Tiedᵖ Talmud-Catalog-rabi
+  l d) (Notᵖ l))
+
+pub record Reply (speaker : Person) (l d : Ω) : Type 0 where
+  pub out : El (Replyᵖ speaker l d)
+
+pub linked : (l d : Ω) (h : Talmud-DebtRelease-Tied Talmud-Catalog-rabi l d) → ◌↔◌ {0, 0} (El d) (El l)
+linked l d h =
+  let s1 : Ω = Allᵖ {0} (El l) (λ _. d) in
+  let s2 : Ω = Allᵖ {0} (El (Notᵖ l)) (λ _. Notᵖ d) in
+  let s3 : Ω = Andᵖ s1 s2 in
+  let s4 : El s3 = ∧ᵖ_right (Eqᵖ {0} Person Talmud-Catalog-rabi Talmud-Catalog-rabi) s3 h.out in
+  (λ yes'. by_contradiction l (λ no'. ⊥ᵖ_elim (∀ᵖ_elim {0} (El d) (λ _. Falseᵖ) (∀ᵖ_elim {0} (El
+  (Notᵖ l)) (λ _. Notᵖ d) (∧ᵖ_right s1 s2 s4) (¬ᵖ_intro l no')) yes')), ∀ᵖ_elim {0} (El l) (λ _. d)
+  (∧ᵖ_left s1 s2 s4))
+
+pub no_conflict : (l d : Ω) (h : Reply abaye l d) → El d → ⊥
+no_conflict l d h =
+  let s1 : Ω = Talmud-DebtRelease-Tiedᵖ Talmud-Catalog-rabi l d in
+  let s2 : Ω = Andᵖ s1 (Notᵖ l) in
+  let s3 : El s2 = ∧ᵖ_right (Eqᵖ {0} Person abaye abaye) s2 h.out in
+  λ yes'. ⊥ᵖ_elim (∀ᵖ_elim {0} (El l) (λ _. Falseᵖ) (∧ᵖ_right s1 (Notᵖ l) s3) ((linked l d (record {
+  out = ∧ᵖ_left s1 (Notᵖ l) s3 })).0 yes'))
+
+abbrev pub SignedByᵖ : (founder : Person) (judges witnesses : Ω) → Ω
+SignedByᵖ founder judges witnesses = Andᵖ (Eqᵖ {0} Person founder hillel) (Orᵖ judges witnesses)
+
+pub record SignedBy (founder : Person) (judges witnesses : Ω) : Type 0 where
+  pub out : El (SignedByᵖ founder judges witnesses)
+
+pub alternate : (j w : Ω) (absent : El j → ⊥) → ◌↔◌ {0, 0} (SignedBy hillel j w) (El w)
+alternate j w absent =
+  let s1 : Ω = SignedByᵖ hillel j w in
+  let s2 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} Person hillel hillel)
+  (Orᵖ j w)) (true_and w i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} hillel i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ j w) (false_or w i2)) (λ i2. Orᵖ (eq_false {p = j} absent i2) w)) i1))) i) w)) (coe 1 0 (i. El
+  (iff_self w i)) ⊤ᵖ_intro) in
+  (λ x. ↔ᵖ_mp s1 w s2 x.out, λ x. record { out = ↔ᵖ_mpr s1 w s2 x })

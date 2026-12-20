@@ -1,0 +1,144 @@
+from ml.Base.Cases use by_contra
+from ml.Base.Data use Bool, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_field, ind_nil, ind_tag, same_apart, same_field, same_refl, same_untag
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∃ᵖ_of, ∨ᵖ_left
+from ml.Init.Grind.Norm use Lean-Grind-not_not
+from ml.Init.Prelude use Bool-not, Decidable, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_true, false_and, false_or, iff_self, or_false, true_and
+from ml.VerifiedTalmud.Catalog use hannah, job_of_uz, peninnah
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Agent : Type 0 where
+  Agent-adversary-con : Agent
+  Agent-person-con : Person → Agent
+
+abbrev pub Agent-vcode : Agent → V⁰ {0}
+Agent-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Agent-adversary-con ↦ ind_tag {0} 0 (ind_nil {0}) | Agent-person-con p ↦ ind_tag {0}
+  1 (ind_field {0, 0} Person Person-coded p) ]
+
+abbrev pub Agent-vinj : (x : Agent) → (x1 : Agent) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Agent-vcode x) (Agent-vcode
+    x1)) → Id {0} Agent x x1
+Agent-vinj = λ x. elim x as (λ x1. (x2 : Agent) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Agent-vcode x1) (Agent-vcode
+  x2)) → Id {0} Agent x1 x2) [ Agent-adversary-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Agent-vcode Agent-adversary-con) (Agent-vcode x2)) → Id {0} Agent Agent-adversary-con x2) [ Agent-adversary-con ↦ λ _. same_refl {0}
+  Agent Agent-adversary-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Agent-person-con p ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Agent-vcode (Agent-person-con p)) (Agent-vcode x2)) → Id {0}
+  Agent (Agent-person-con p) x2) [ Agent-person-con p1 ↦ λ p2. J {0, 0} Person p (λ w _. Id {0} Agent (Agent-person-con
+  p) (Agent-person-con w)) (same_refl {0} Agent (Agent-person-con p)) p1 (same_field {0, 0} Person Person-coded
+  p p1 (same_untag {0} _ _ _ p2)) | _ ↦ λ p1. same_apart _ _ _ _ _ p1 tt ] ]
+
+abbrev pub Agent-coded : Coded {0} Agent
+Agent-coded = record { code = Agent-vcode; inj = Agent-vinj }
+
+abbrev pub Intentionᵖ : (a : Agent) (target : Person) → Ω
+Intentionᵖ a target = Orᵖ (Andᵖ (Eqᵖ {0} Agent a Agent-adversary-con) (Eqᵖ {0} Person target job_of_uz))
+  (Andᵖ (Eqᵖ {0} Agent a (Agent-person-con peninnah)) (Eqᵖ {0} Person target hannah))
+
+pub record Intention (a : Agent) (target : Person) : Type 0 where
+  pub out : El (Intentionᵖ a target)
+
+abbrev pub Heavenlyᵖ : (a : Agent) → Ω
+Heavenlyᵖ a = Existsᵖ {0} Person (λ p. Intentionᵖ a p)
+
+pub record Heavenly (a : Agent) : Type 0 where
+  pub out : El (Heavenlyᵖ a)
+
+abbrev pub Agent-ctor_idx : (x : Agent) → ℕ
+Agent-ctor_idx x = elim x as (λ _. ℕ) [ Agent-adversary-con ↦ 0 | Agent-person-con _ ↦ 1 ]
+
+abbrev pub targets-proof_1_1 :
+    let s1 : Ω = Eqᵖ {0} Agent (Agent-person-con peninnah) Agent-adversary-con in
+    let s2 : Ω = Eqᵖ {0} Agent Agent-adversary-con (Agent-person-con peninnah) in
+    (p : Person) →
+    let s3 : Ω = Eqᵖ {0} Person p job_of_uz in
+    let s4 : Ω = Andᵖ s1 s3 in
+    let s5 : Ω = Eqᵖ {0} Person p hannah in
+    let s6 : Ω = Andᵖ (Eqᵖ {0} Agent (Agent-person-con peninnah) (Agent-person-con peninnah)) s5 in
+    (q : Person) →
+    let s7 : Ω = Eqᵖ {0} Person q job_of_uz in
+    let s8 : Ω = Andᵖ (Eqᵖ {0} Agent Agent-adversary-con Agent-adversary-con) s7 in
+    let s9 : Ω = Eqᵖ {0} Person q hannah in
+    let s10 : Ω = Andᵖ s2 s9 in
+    let s11 = ◌≡◌ {0} {A = Person} p q → ⊥ in
+    (h : El (Orᵖ s4 s6)) → (k : El (Orᵖ s8 s10)) → (this : ◌≡◌ {0} {A = Person} hannah job_of_uz →
+    ⊥) → s11
+targets-proof_1_1 =
+  let s1 : Ω = Eqᵖ {0} Agent (Agent-person-con peninnah) Agent-adversary-con in
+  let s2 : Ω = Eqᵖ {0} Agent Agent-adversary-con (Agent-person-con peninnah) in
+  λ p.
+  let s3 : Ω = Eqᵖ {0} Person p job_of_uz in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Eqᵖ {0} Person p hannah in
+  let s6 : Ω = Andᵖ (Eqᵖ {0} Agent (Agent-person-con peninnah) (Agent-person-con peninnah)) s5 in
+  λ q.
+  let s7 : Ω = Eqᵖ {0} Person q job_of_uz in
+  let s8 : Ω = Andᵖ (Eqᵖ {0} Agent Agent-adversary-con Agent-adversary-con) s7 in
+  let s9 : Ω = Eqᵖ {0} Person q hannah in
+  let s10 : Ω = Andᵖ s2 s9 in
+  let s11 = ◌≡◌ {0} {A = Person} p q → ⊥ in
+  λ h. λ k. λ this.
+  let s12 : Ω = Eqᵖ {0} Person p q in
+  by_contra {0} s11 (λ x _ _. x) (λ x. this (coe 0 1 (i. ◌≡◌ {0} {A = Person} hannah (≡ᵖ_elim {0} Person
+  Person-coded q job_of_uz (coe 0 1 (i1. El (or_false s7 i1)) (coe 0 1 (i1. El (Orᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s8 (true_and s7 i2)) (λ i2. Andᵖ (eq_self {0} {α = Agent} Agent-adversary-con i2) s7)) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s10 (false_and s9 i2)) (λ i2. Andᵖ (eq_false {p = s2} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Agent} Agent-ctor_idx {a = Agent-adversary-con} {b = Agent-person-con peninnah} (≡ᵖ_elim {0} Agent Agent-coded
+  Agent-adversary-con (Agent-person-con peninnah) h1))) i2) s9)) i1))) k)) i)) (coe 0 1 (i. ◌≡◌ {0} {A = Person}
+  hannah (≡ᵖ_elim {0} Person Person-coded p q (coe 0 1 (i1. El (Lean-Grind-not_not s12 i1)) (¬ᵖ_intro (Notᵖ
+  s12) (λ x1. x (λ x2. ¬ᵖ_elim s12 x1 (≡ᵖ_intro {0} Person p q x2))))) i)) (Eq-symm {0} {α = Person} {a = p}
+  {b = hannah} (≡ᵖ_elim {0} Person Person-coded p hannah (coe 0 1 (i. El (false_or s5 i)) (coe 0 1 (i. El (Orᵖ
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (false_and s3 i1)) (λ i1. Andᵖ (eq_false {p = s1} (λ h1. ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = Agent} Agent-ctor_idx {a = Agent-person-con peninnah} {b = Agent-adversary-con}
+  (≡ᵖ_elim {0} Agent Agent-coded (Agent-person-con peninnah) Agent-adversary-con h1))) i1) s3)) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s6 (true_and s5 i1)) (λ i1. Andᵖ (eq_self {0} {α = Agent} (Agent-person-con peninnah) i1) s5)) i)))
+  h)))))))
+
+pub targets : (p q : Person) (h : Intention (Agent-person-con peninnah) p) (k : Intention Agent-adversary-con q) →
+    ◌≡◌ {0} {A = Person} p q → ⊥
+targets p q h k =
+  let s1 : Ω = Eqᵖ {0} Person hannah job_of_uz in
+  let s2 : Decidable s1 = inst_decidable_eq_person hannah job_of_uz in
+  targets-proof_1_1 p q h.out k.out (λ x. ¬ᵖ_elim s1 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} hannah
+  job_of_uz) (inst_decidable_not {p = s1} ⦃dp = s2⦄) (Eq-refl {0} {α = Bool} (Bool-not s2.decide))) (≡ᵖ_intro {0}
+  Person hannah job_of_uz x))
+
+pub hannah_target : (a : Agent) → ◌↔◌ {0, 0} (Intention a hannah) (◌≡◌ {0} {A = Agent} a (Agent-person-con
+    peninnah))
+hannah_target a =
+  let s1 : Ω = Intentionᵖ a hannah in
+  let s2 : Ω = Eqᵖ {0} Agent a (Agent-person-con peninnah) in
+  let s3 : Ω = Eqᵖ {0} Agent a Agent-adversary-con in
+  let s4 : Ω = Eqᵖ {0} Person hannah job_of_uz in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 : Ω = Andᵖ s2 (Eqᵖ {0} Person hannah hannah) in
+  let s7 : Decidable s4 = inst_decidable_eq_person hannah job_of_uz in
+  let s8 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s5 s6) (false_or s2 i1)) (λ i1. Orᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s5 (and_false s3 i2)) (λ i2. Andᵖ s3 (eq_false {p = s4} (¬ᵖ_elim s4
+  (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} hannah job_of_uz) (inst_decidable_not {p = s4} ⦃dp = s7⦄)
+  (Eq-refl {0} {α = Bool} (Bool-not s7.decide)))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s6 (and_true
+  s2 i2)) (λ i2. Andᵖ s2 (eq_self {0} {α = Person} hannah i2))) i1))) i) s2)) (coe 1 0 (i. El (iff_self s2 i))
+  ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} Agent Agent-coded a (Agent-person-con peninnah) (↔ᵖ_mp s1 s2 s8 x.out), λ x. record {
+  out = ↔ᵖ_mpr s1 s2 s8 (≡ᵖ_intro {0} Agent a (Agent-person-con peninnah) x) })
+
+pub common : (Heavenly (Agent-person-con peninnah)) × Heavenly Agent-adversary-con
+common =
+  let s1 : Ω = Eqᵖ {0} Agent Agent-adversary-con Agent-adversary-con in
+  let s2 : Ω = Eqᵖ {0} Person job_of_uz job_of_uz in
+  (record { out = ∃ᵖ_of {0} Person (Intentionᵖ (Agent-person-con peninnah)) hannah ((hannah_target (Agent-person-con
+  peninnah)).1 (λ _. Agent-person-con peninnah)).out }, record { out = ∃ᵖ_of {0} Person (Intentionᵖ Agent-adversary-con)
+  job_of_uz (∨ᵖ_left (Andᵖ s1 s2) (Andᵖ (Eqᵖ {0} Agent Agent-adversary-con (Agent-person-con peninnah))
+  (Eqᵖ {0} Person job_of_uz hannah)) (∧ᵖ_intro s1 s2 (≡ᵖ_intro {0} Agent Agent-adversary-con Agent-adversary-con
+  (λ _. Agent-adversary-con)) (≡ᵖ_intro {0} Person job_of_uz job_of_uz (λ _. job_of_uz)))) })
+
+pub insufficient : ((a : Agent) → Heavenly a → Intention a hannah) → ⊥
+insufficient = λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Agent} Agent-ctor_idx {a = Agent-adversary-con}
+  {b = Agent-person-con peninnah} ((hannah_target Agent-adversary-con).0 (h Agent-adversary-con (common).1)))

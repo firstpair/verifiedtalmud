@@ -1,0 +1,864 @@
+from ml.Base.Cases use by_cases, void
+from ml.Base.Classes use Membership-mem
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, Σ_coded', ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_field, ind_nil, ind_tag, same_apart, same_field, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Notation use Membership, ◌<◌, ◌≤◌
+from ml.Base.Primitives use Eq-ndrec, Eq-refl, propext
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use LawfulBEq, NoConfusionTypeEnum-ˢ⁰ᵖ, bne, inst_decidable_iff, inst_lawful_b_eq, no_confusion_enum-ˢ⁰
+from ml.Init.Data.Bool use Bool-false_eq_true
+from ml.Init.Data.List.Basic use List-Nodupᵖ, List-filter, List-inst_decidable_mem_of_lawful_b_eq, List-inst_has_subset, List-inst_membership, List-mem-append_left, List-mem-append_right, List-nodup_decidable, List-replicate
+from ml.Init.Data.List.Lemmas use List-mem-append-simp_1, List-mem-cons-simp_1, List-mem-filter-simp_1, List-mem-replicate, List-mem_singleton, List-not_mem-nil-simp_1
+from ml.Init.Data.List.Perm use List-Nodup-length-le_of_subset
+from ml.Init.Prelude use BEq, Bool-and, Bool-beq, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-append, List-cons-con, List-length, List-nil-con, Nat-lt-succ_self, dite', id, inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, inst_le_nat, inst_lt_nat, of_decide-eq_false, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, bne_self_eq_false, false_or, or_false
+from ml.VerifiedTalmud.Catalog use rabban_gamliel, rabbi_akiva, rabbi_tarfon
+from ml.VerifiedTalmud.Person use Person, Person-akiva, Person-coded, Person-gamliel, Person-tarfon, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub record Reading : Type 0 where
+  pub last_psalm : ℕ
+  pub formal_close : Bool
+
+abbrev pub Reading-coded : Coded {0} Reading
+Reading-coded =
+  let s1 = ℕ × Bool in
+  let s2 = Σ_coded' {0, 0} ℕ (λ _. Bool) ℕ_coded (λ _. Bool-coded) in
+  record { code = λ s. ind_field {0, 0} s1 s2 (s.last_psalm, s.formal_close); inj = λ s t p. J {0, 0} s1 (s.last_psalm,
+  s.formal_close) (λ w _. Id {0} Reading s (record { last_psalm = w.0; formal_close = w.1 })) (same_refl {0} Reading
+  s) (t.last_psalm, t.formal_close) (same_field {0, 0} s1 s2 (s.last_psalm, s.formal_close) (t.last_psalm, t.formal_close)
+  p) }
+
+abbrev pub Reading-rec {ℓu} : {motive : Reading → Type ℓu} (mk : (lastPsalm : ℕ) → (formalClose : Bool) →
+    motive (record { last_psalm = lastPsalm; formal_close = formalClose })) (t : Reading) → motive t
+Reading-rec {motive} mk t = mk t.last_psalm t.formal_close
+
+abbrev pub Reading-cases_on {ℓu} : {motive : Reading → Type ℓu} (t : Reading) (mk : (lastPsalm : ℕ) →
+    (formalClose : Bool) → motive (record { last_psalm = lastPsalm; formal_close = formalClose })) → motive
+    t
+Reading-cases_on {motive} t mk = Reading-rec {ℓu} {motive = motive} (λ lastPsalm formalClose. mk lastPsalm formalClose)
+  t
+
+abbrev pub Reading-NoConfusionType {ℓu} : (P : Type ℓu) (t t' : Reading) → Type ℓu
+Reading-NoConfusionType P t t' = (El (Eqᵖ {0} ℕ t.last_psalm t'.last_psalm) → El (Eqᵖ {0} Bool t.formal_close
+  t'.formal_close) → P) → P
+
+abbrev pub Reading-no_confusion {ℓu} : {P : Type ℓu} {t t' : Reading} (eq' : El (Eqᵖ {0} Reading t t')) →
+    Reading-NoConfusionType {ℓu} P t t'
+Reading-no_confusion {P} {t} {t'} eq' = Eq-ndrec {ℓu, 0} {α = Reading} ⦃cα = Reading-coded⦄ {a = t} {motive = λ t'1. Reading-NoConfusionType {ℓu}
+  P t t'1} (Reading-cases_on {ℓu} {motive = λ t1. Reading-NoConfusionType {ℓu} P t1 t1} t (λ lastPsalm formalClose k. k
+  (≡ᵖ_intro {0} ℕ lastPsalm lastPsalm (λ _. lastPsalm)) (≡ᵖ_intro {0} Bool formalClose formalClose (λ _. formalClose))))
+  {b = t'} eq'
+
+abbrev pub Reading-mk-no_confusion {ℓu} : {P : Type ℓu} {lastPsalm : ℕ} {formalClose : Bool} {lastPsalm' : ℕ}
+    {formalClose' : Bool} (eq' : El (Eqᵖ {0} Reading (record { last_psalm = lastPsalm; formal_close = formalClose })
+    (record { last_psalm = lastPsalm'; formal_close = formalClose' }))) (k : El (Eqᵖ {0} ℕ lastPsalm lastPsalm') →
+    El (Eqᵖ {0} Bool formalClose formalClose') → P) → P
+Reading-mk-no_confusion {P} {lastPsalm} {formalClose} {lastPsalm'} {formalClose'} eq' k = id {ℓu} {α = P} (Reading-no_confusion {ℓu}
+  {P = P} {t = record { last_psalm = lastPsalm; formal_close = formalClose }} {t' = record { last_psalm = lastPsalm';
+  formal_close = formalClose' }} eq' k)
+
+abbrev pub inst_decidable_eq_reading-dec_eq-proof_2 : (a : ℕ) → (a' : Bool) → (b : Bool) → (h : ◌≡◌ {0}
+    {A = Bool} a' b → ⊥) → ◌≡◌ {0} {A = Reading} (record { last_psalm = a; formal_close = a' }) (record {
+    last_psalm = a; formal_close = b }) → El Falseᵖ
+inst_decidable_eq_reading-dec_eq-proof_2 = λ a. λ a'. λ b. λ h. λ n. ⊥ᵖ_intro (Reading-mk-no_confusion {0}
+  {P = ⊥} {lastPsalm = a} {formalClose = a'} {lastPsalm' = a} {formalClose' = b} (≡ᵖ_intro {0} Reading (record {
+  last_psalm = a; formal_close = a' }) (record { last_psalm = a; formal_close = b }) n) (λ _ formalClose_eq. h
+  (≡ᵖ_elim {0} Bool Bool-coded a' b formalClose_eq)))
+
+abbrev pub inst_decidable_eq_reading-dec_eq-proof_3 : (a : ℕ) → (a' : Bool) → (b : ℕ) → (b' : Bool) →
+    (h : ◌≡◌ {0} {A = ℕ} a b → ⊥) → ◌≡◌ {0} {A = Reading} (record { last_psalm = a; formal_close = a' })
+    (record { last_psalm = b; formal_close = b' }) → El Falseᵖ
+inst_decidable_eq_reading-dec_eq-proof_3 = λ a. λ a'. λ b. λ b'. λ h. λ n. ⊥ᵖ_intro (Reading-mk-no_confusion {0}
+  {P = ⊥} {lastPsalm = a} {formalClose = a'} {lastPsalm' = b} {formalClose' = b'} (≡ᵖ_intro {0} Reading (record {
+  last_psalm = a; formal_close = a' }) (record { last_psalm = b; formal_close = b' }) n) (λ lastPsalm_eq _. h (≡ᵖ_elim {0}
+  ℕ ℕ_coded a b lastPsalm_eq)))
+
+pub data Topic : Type 0 where
+  Topic-pesach-con : Topic
+  Topic-matzah-con : Topic
+  Topic-maror-con : Topic
+
+abbrev pub Topic-vcode : Topic → V⁰ {0}
+Topic-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Topic-pesach-con ↦ ind_tag {0} 0 (ind_nil {0}) | Topic-matzah-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Topic-maror-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Topic-vinj : (x : Topic) → (x1 : Topic) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Topic-vcode x) (Topic-vcode
+    x1)) → Id {0} Topic x x1
+Topic-vinj = λ x. elim x as (λ x1. (x2 : Topic) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Topic-vcode x1) (Topic-vcode
+  x2)) → Id {0} Topic x1 x2) [ Topic-pesach-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Topic-vcode Topic-pesach-con) (Topic-vcode x2)) → Id {0} Topic Topic-pesach-con x2) [ Topic-pesach-con ↦ λ _. same_refl {0}
+  Topic Topic-pesach-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Topic-matzah-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Topic-vcode Topic-matzah-con) (Topic-vcode x2)) → Id {0} Topic Topic-matzah-con
+  x2) [ Topic-matzah-con ↦ λ _. same_refl {0} Topic Topic-matzah-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Topic-maror-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Topic-vcode Topic-maror-con)
+  (Topic-vcode x2)) → Id {0} Topic Topic-maror-con x2) [ Topic-maror-con ↦ λ _. same_refl {0} Topic Topic-maror-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Topic-coded : Coded {0} Topic
+Topic-coded = record { code = Topic-vcode; inj = Topic-vinj }
+
+abbrev pub Topic-cases_on {ℓu} : {motive : Topic → Type ℓu} (t : Topic) (pesach : motive Topic-pesach-con)
+    (matzah : motive Topic-matzah-con) (maror : motive Topic-maror-con) → motive t
+Topic-cases_on {motive} t pesach matzah maror = elim t as (λ t1. motive t1) [ Topic-pesach-con ↦ pesach | Topic-matzah-con ↦ matzah
+  | Topic-maror-con ↦ maror ]
+
+abbrev pub Topic-ctor_idx : (x : Topic) → ℕ
+Topic-ctor_idx x = elim x as (λ _. ℕ) [ Topic-pesach-con ↦ 0 | Topic-matzah-con ↦ 1 | Topic-maror-con ↦ 2 ]
+
+abbrev pub Topic-NoConfusionType-⁰ᵖ : (P : Ω) (x y : Topic) → Ω
+Topic-NoConfusionType-⁰ᵖ P x y = NoConfusionTypeEnum-ˢ⁰ᵖ {0} {α = Topic} Topic-ctor_idx P x y
+
+pub record Topic-NoConfusionType-⁰ (P : Ω) (x y : Topic) : Type 0 where
+  pub out : El (Topic-NoConfusionType-⁰ᵖ P x y)
+
+pub data Ending : Type 0 where
+  Ending-brief-con : Ending
+  Ending-extended-con : Ending
+
+abbrev pub Ending-vcode : Ending → V⁰ {0}
+Ending-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Ending-brief-con ↦ ind_tag {0} 0 (ind_nil {0}) | Ending-extended-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Ending-vinj : (x : Ending) → (x1 : Ending) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ending-vcode
+    x) (Ending-vcode x1)) → Id {0} Ending x x1
+Ending-vinj = λ x. elim x as (λ x1. (x2 : Ending) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ending-vcode x1)
+  (Ending-vcode x2)) → Id {0} Ending x1 x2) [ Ending-brief-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Ending-vcode Ending-brief-con) (Ending-vcode x2)) → Id {0} Ending Ending-brief-con x2) [ Ending-brief-con ↦ λ _. same_refl {0}
+  Ending Ending-brief-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Ending-extended-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ending-vcode Ending-extended-con) (Ending-vcode x2)) → Id {0}
+  Ending Ending-extended-con x2) [ Ending-extended-con ↦ λ _. same_refl {0} Ending Ending-extended-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Ending-coded : Coded {0} Ending
+Ending-coded = record { code = Ending-vcode; inj = Ending-vinj }
+
+abbrev pub inst_decidable_eq_reading-dec_eq-proof_1 : (a : ℕ) → (a' : Bool) → El (Eqᵖ {0} Reading (record {
+    last_psalm = a; formal_close = a' }) (record { last_psalm = a; formal_close = a' }))
+inst_decidable_eq_reading-dec_eq-proof_1 = λ a. λ a'. ≡ᵖ_intro {0} Reading (record { last_psalm = a; formal_close = a' })
+  (record { last_psalm = a; formal_close = a' }) (λ _. record { last_psalm = a; formal_close = a' })
+
+abbrev pub Topic-of_nat : (x : ℕ) → Topic
+Topic-of_nat x = elim (Nat-ble x 0) as (λ _. Topic) [ false ↦ elim (Nat-ble x 1) as (λ _. Topic) [ false ↦ Topic-maror-con
+  | true ↦ Topic-matzah-con ] | true ↦ Topic-pesach-con ]
+
+pub data School : Type 0 where
+  School-beit_shammai-con : School
+  School-beit_hillel-con : School
+
+abbrev pub School-vcode : School → V⁰ {0}
+School-vcode = λ x. elim x as (λ _. V⁰ {0}) [ School-beit_shammai-con ↦ ind_tag {0} 0 (ind_nil {0}) | School-beit_hillel-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub School-vinj : (x : School) → (x1 : School) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (School-vcode
+    x) (School-vcode x1)) → Id {0} School x x1
+School-vinj = λ x. elim x as (λ x1. (x2 : School) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (School-vcode x1)
+  (School-vcode x2)) → Id {0} School x1 x2) [ School-beit_shammai-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (School-vcode School-beit_shammai-con) (School-vcode x2)) → Id {0} School School-beit_shammai-con
+  x2) [ School-beit_shammai-con ↦ λ _. same_refl {0} School School-beit_shammai-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | School-beit_hillel-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (School-vcode School-beit_hillel-con) (School-vcode x2)) → Id {0} School School-beit_hillel-con x2) [ School-beit_hillel-con ↦ λ _. same_refl {0}
+  School School-beit_hillel-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub School-coded : Coded {0} School
+School-coded = record { code = School-vcode; inj = School-vinj }
+
+abbrev pub School-cases_on {ℓu} : {motive : School → Type ℓu} (t : School) (beitShammai : motive School-beit_shammai-con)
+    (beitHillel : motive School-beit_hillel-con) → motive t
+School-cases_on {motive} t beitShammai beitHillel = elim t as (λ t1. motive t1) [ School-beit_shammai-con ↦ beitShammai
+  | School-beit_hillel-con ↦ beitHillel ]
+
+abbrev pub School-ctor_idx : (x : School) → ℕ
+School-ctor_idx x = elim x as (λ _. ℕ) [ School-beit_shammai-con ↦ 0 | School-beit_hillel-con ↦ 1 ]
+
+abbrev pub School-of_nat : (x : ℕ) → School
+School-of_nat x = elim (Nat-ble x 0) as (λ _. School) [ false ↦ School-beit_hillel-con | true ↦ School-beit_shammai-con ]
+
+abbrev pub School-of_nat_ctor_idx : (x : School) → ◌≡◌ {0} {A = School} (School-of_nat (School-ctor_idx
+    x)) x
+School-of_nat_ctor_idx = λ x. School-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = School} (School-of_nat (School-ctor_idx
+  x1)) x1} x (λ _. School-beit_shammai-con) (λ _. School-beit_hillel-con)
+
+abbrev pub inst_decidable_eq_school-proof_2 : (x : School) →
+    let s1 : ℕ = School-ctor_idx x in
+    (y : School) → (h : ◌≡◌ {0} {A = ℕ} s1 (School-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = School}
+    x y → El Falseᵖ
+inst_decidable_eq_school-proof_2 = λ x.
+  let s1 : ℕ = School-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (School-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_school : DecidableEq {0} School
+inst_decidable_eq_school = λ x y.
+  let s1 : ℕ = School-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} School x y in
+  let s3 : ℕ = School-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : School = School-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} School x (School-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} School (School-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} School (School-of_nat s1) s5 (λ i. School-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_school-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} School School-coded x y h1))))
+
+abbrev pub Ending-cases_on {ℓu} : {motive : Ending → Type ℓu} (t : Ending) (brief : motive Ending-brief-con)
+    (extended : motive Ending-extended-con) → motive t
+Ending-cases_on {motive} t brief extended = elim t as (λ t1. motive t1) [ Ending-brief-con ↦ brief | Ending-extended-con ↦ extended ]
+
+abbrev pub Ending-ctor_idx : (x : Ending) → ℕ
+Ending-ctor_idx x = elim x as (λ _. ℕ) [ Ending-brief-con ↦ 0 | Ending-extended-con ↦ 1 ]
+
+abbrev pub inst_decidable_eq_ending-proof_2 : (x : Ending) →
+    let s1 : ℕ = Ending-ctor_idx x in
+    (y : Ending) → (h : ◌≡◌ {0} {A = ℕ} s1 (Ending-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Ending}
+    x y → El Falseᵖ
+inst_decidable_eq_ending-proof_2 = λ x.
+  let s1 : ℕ = Ending-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Ending-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+pub record Requirement : Type 0 where
+  pub speaker : Person
+  pub topics : List {0} Topic
+
+abbrev pub Coversᵖ : (r : Requirement) (xs : List {0} Topic) → Ω
+Coversᵖ r xs = (List-inst_has_subset {0} {α = Topic}).subset r.topics xs
+
+pub record Covers (r : Requirement) (xs : List {0} Topic) : Type 0 where
+  pub out : El (Coversᵖ r xs)
+
+abbrev pub Necessaryᵖ : (r : Requirement) (xs : List {0} Topic) (fulfilled : Ω) → Ω
+Necessaryᵖ r xs fulfilled = Allᵖ {0} (El fulfilled) (λ _. Coversᵖ r xs)
+
+pub record Necessary (r : Requirement) (xs : List {0} Topic) (fulfilled : Ω) : Type 0 where
+  pub out : El (Necessaryᵖ r xs fulfilled)
+
+abbrev pub three : Requirement
+three = record { speaker = rabban_gamliel; topics = List-cons-con Topic-pesach-con (List-cons-con Topic-matzah-con
+  (List-cons-con Topic-maror-con List-nil-con)) }
+
+abbrev pub Topic-of_nat_ctor_idx : (x : Topic) → ◌≡◌ {0} {A = Topic} (Topic-of_nat (Topic-ctor_idx x)) x
+Topic-of_nat_ctor_idx = λ x. Topic-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Topic} (Topic-of_nat (Topic-ctor_idx
+  x1)) x1} x (λ _. Topic-pesach-con) (λ _. Topic-matzah-con) (λ _. Topic-maror-con)
+
+abbrev pub inst_decidable_eq_topic-proof_2 : (x : Topic) →
+    let s1 : ℕ = Topic-ctor_idx x in
+    (y : Topic) → (h : ◌≡◌ {0} {A = ℕ} s1 (Topic-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Topic} x
+    y → El Falseᵖ
+inst_decidable_eq_topic-proof_2 = λ x.
+  let s1 : ℕ = Topic-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Topic-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_topic : DecidableEq {0} Topic
+inst_decidable_eq_topic = λ x y.
+  let s1 : ℕ = Topic-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Topic x y in
+  let s3 : ℕ = Topic-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Topic = Topic-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Topic x (Topic-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Topic (Topic-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Topic (Topic-of_nat s1) s5 (λ i. Topic-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_topic-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Topic Topic-coded x y h1))))
+
+pub minimum_length : (xs : List {0} Topic) (fulfilled : Ω) (rule : Necessary three xs fulfilled) (done : El fulfilled) →
+    (◌≡◌ {0} {A = Person} (three).speaker Person-gamliel) × ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    3 (List-length {0} {α = Topic} xs)
+minimum_length xs fulfilled rule done = (λ _. (three).speaker, List-Nodup-length-le_of_subset {0} Topic Topic-coded
+  (three).topics xs (record { out = of_decide-eq_true (List-Nodupᵖ {0} {α = Topic} (three).topics) (List-nodup_decidable {0}
+  {α = Topic} ⦃cα = Topic-coded⦄ ⦃i1 = inst_decidable_eq_topic⦄ (three).topics) (λ _. true) }) (record {
+  out = ∀ᵖ_elim {0} (El fulfilled) (λ _. Coversᵖ three xs) rule.out done }))
+
+abbrev pub Ending-of_nat : (x : ℕ) → Ending
+Ending-of_nat x = elim (Nat-ble x 0) as (λ _. Ending) [ false ↦ Ending-extended-con | true ↦ Ending-brief-con ]
+
+abbrev pub Ending-of_nat_ctor_idx : (x : Ending) → ◌≡◌ {0} {A = Ending} (Ending-of_nat (Ending-ctor_idx
+    x)) x
+Ending-of_nat_ctor_idx = λ x. Ending-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Ending} (Ending-of_nat (Ending-ctor_idx
+  x1)) x1} x (λ _. Ending-brief-con) (λ _. Ending-extended-con)
+
+abbrev pub inst_decidable_eq_ending : DecidableEq {0} Ending
+inst_decidable_eq_ending = λ x y.
+  let s1 : ℕ = Ending-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Ending x y in
+  let s3 : ℕ = Ending-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Ending = Ending-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Ending x (Ending-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Ending (Ending-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Ending (Ending-of_nat s1) s5 (λ i. Ending-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_ending-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Ending Ending-coded x y h1))))
+
+abbrev pub inst_decidable_eq_reading-dec_eq : (x x' : Reading) → Decidable (Eqᵖ {0} Reading x x')
+inst_decidable_eq_reading-dec_eq x x' =
+  let s1 : ℕ = x.last_psalm in
+  let s2 : Bool = x.formal_close in
+  let s3 : Reading = record { last_psalm = s1; formal_close = s2 } in
+  let s4 : ℕ = x'.last_psalm in
+  let s5 : Bool = x'.formal_close in
+  let s6 : Reading = record { last_psalm = s4; formal_close = s5 } in
+  let s7 : Ω = Eqᵖ {0} Reading s3 s6 in
+  let s8 : Ω = Eqᵖ {0} ℕ s1 s4 in
+  let s9 : Reading = record { last_psalm = s1; formal_close = s5 } in
+  let s10 : Ω = Eqᵖ {0} Reading s3 s9 in
+  let s11 : Ω = Eqᵖ {0} Bool s2 s5 in
+  dite' {0} {α = Decidable s7} s8 ⦃h = inst_decidable_eq_nat s1 s4⦄ (Eq-ndrec {0, 0} {α = ℕ} ⦃cα = ℕ_coded⦄
+  {a = s1} {motive = λ b. Decidable (Eqᵖ {0} Reading s3 (record { last_psalm = b; formal_close = s5 }))} (dite' {0}
+  {α = Decidable s10} s11 ⦃h = inst_decidable_eq_bool s2 s5⦄ (Eq-ndrec {0, 0} {α = Bool} ⦃cα = Bool-coded⦄
+  {a = s2} {motive = λ b. Decidable (Eqᵖ {0} Reading s3 (record { last_psalm = s1; formal_close = b }))} (Decidable-is_true
+  {p = Eqᵖ {0} Reading s3 s3} (inst_decidable_eq_reading-dec_eq-proof_1 s1 s2)) {b = s5}) (λ h. Decidable-is_false
+  {p = s10} (λ n. ⊥ᵖ_elim (inst_decidable_eq_reading-dec_eq-proof_2 s1 s2 s5 (λ x1. ¬ᵖ_elim s11 h (≡ᵖ_intro {0}
+  Bool s2 s5 x1)) (≡ᵖ_elim {0} Reading Reading-coded s3 s9 n))))) {b = s4}) (λ h. Decidable-is_false {p = s7}
+  (λ n. ⊥ᵖ_elim (inst_decidable_eq_reading-dec_eq-proof_3 s1 s2 s4 s5 (λ x1. ¬ᵖ_elim s8 h (≡ᵖ_intro {0}
+  ℕ s1 s4 x1)) (≡ᵖ_elim {0} Reading Reading-coded s3 s6 n))))
+
+abbrev pub inst_decidable_eq_reading : DecidableEq {0} Reading
+inst_decidable_eq_reading = inst_decidable_eq_reading-dec_eq
+
+abbrev pub author : (a : Ending) → Person
+author a = elim a as (λ _. Person) [ Ending-brief-con ↦ rabbi_tarfon | Ending-extended-con ↦ rabbi_akiva ]
+
+abbrev pub endpoint : (a : School) → ℕ
+endpoint a = elim a as (λ _. ℕ) [ School-beit_shammai-con ↦ 113 | School-beit_hillel-con ↦ 114 ]
+
+abbrev pub reading : (s : School) (e : Ending) → Reading
+reading s e = record { last_psalm = endpoint s; formal_close = (inst_decidable_eq_ending e Ending-extended-con).decide }
+
+pub endpoint_independent : (e : Ending) → (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (reading School-beit_shammai-con
+    e).last_psalm (reading School-beit_hillel-con e).last_psalm) × ◌≡◌ {0} {A = Bool} (reading School-beit_shammai-con
+    e).formal_close (reading School-beit_hillel-con e).formal_close
+endpoint_independent e = (Nat-lt-succ_self 113, λ _. (reading School-beit_shammai-con e).formal_close)
+
+abbrev pub Topic-no_confusion-⁰ : (P : Ω) (x y : Topic) (h : ◌≡◌ {0} {A = Topic} x y) → Topic-NoConfusionType-⁰
+    P x y
+Topic-no_confusion-⁰ P x y h = record { out = (no_confusion_enum-ˢ⁰ {0} Topic Topic-coded Topic-ctor_idx P
+  x y h).out }
+
+abbrev pub repetition_fails-simp_1_1 {ℓu_1} : (α : Type ℓu_1) → (cα : Coded {ℓu_1} α) → (a : α) →
+    (b : α) →
+    let s1 : Ω = Eqᵖ {ℓu_1} α b a in
+    (n : ℕ) →
+    let s2 : List {ℓu_1} α = List-replicate {ℓu_1} {α = α} ⦃cα = cα⦄ n a in
+    let s3 : Ω = (List-inst_membership {ℓu_1} {α = α}).mem s2 b in
+    let s4 : Ω = ◌≢ᵖ◌ {0} {A = ℕ} n 0 in
+    let s5 : Ω = Andᵖ s4 s1 in
+    ◌≡◌ {0} {A = Ω} s3 s5
+repetition_fails-simp_1_1 = λ α. λ cα. λ a. λ b.
+  let s1 : Ω = Eqᵖ {ℓu_1} α b a in
+  λ n.
+  let s2 : List {ℓu_1} α = List-replicate {ℓu_1} {α = α} ⦃cα = cα⦄ n a in
+  let s3 : Ω = (List-inst_membership {ℓu_1} {α = α}).mem s2 b in
+  let s4 : Ω = ◌≢ᵖ◌ {0} {A = ℕ} n 0 in
+  let s5 : Ω = Andᵖ s4 s1 in
+  let s6 : ◌↔◌ {0, ℓu_1} (Membership-mem {ℓu_1, ℓu_1} {α = α} {γ = List {ℓu_1} α} ⦃i = List-inst_membership {ℓu_1}
+  {α = α}⦄ s2 b) ((◌≡◌ {0} {A = ℕ} n 0 → ⊥) × ◌≡◌ {ℓu_1} {A = α} b a) = List-mem-replicate {ℓu_1}
+  α cα a b n in
+  propext {a = s3} {b = s5} (λ x.
+  let s7 = s6.0 (record { out = x }) in
+  ∧ᵖ_intro s4 s1 (¬ᵖ_intro (Eqᵖ {0} ℕ n 0) (λ x1. s7.0 (≡ᵖ_elim {0} ℕ ℕ_coded n 0 x1))) (≡ᵖ_intro {ℓu_1}
+  α b a s7.1), λ x. (s6.1 (λ x1. ¬ᵖ_elim (Eqᵖ {0} ℕ n 0) (∧ᵖ_left s4 s1 x) (≡ᵖ_intro {0} ℕ n
+  0 x1), ≡ᵖ_elim {ℓu_1} α cα b a (∧ᵖ_right s4 s1 x))).out)
+
+pub repetition_fails : (n : ℕ) (t : Topic) → Covers three (List-replicate {0} {α = Topic} ⦃cα = Topic-coded⦄
+    n t) → ⊥
+repetition_fails n t =
+  let s1 : Ω = ◌≢ᵖ◌ {0} {A = ℕ} n 0 in
+  let s2 = List {0} Topic in
+  let s3 : s2 → Topic → Ω = (List-inst_membership {0} {α = Topic}).mem in
+  let s4 : s2 = (three).topics in
+  let s5 : Ω = s3 s4 Topic-matzah-con in
+  let s6 : s2 = List-replicate {0} {α = Topic} ⦃cα = Topic-coded⦄ n t in
+  let s7 = List-inst_decidable_mem_of_lawful_b_eq {0} {α = Topic} ⦃cα = Topic-coded⦄ ⦃i1 = inst_b_eq_of_decidable_eq {0}
+  {α = Topic} ⦃i1 = inst_decidable_eq_topic⦄⦄ ⦃i2 = inst_lawful_b_eq {0} Topic Topic-coded inst_decidable_eq_topic⦄ in
+  let s8 : Ω = s3 s4 Topic-pesach-con in
+  λ h. ⊥ᵖ_elim (Topic-no_confusion-⁰ Falseᵖ Topic-pesach-con Topic-matzah-con (coe 1 0 (i. ◌≡◌ {0}
+  {A = Topic} Topic-pesach-con (≡ᵖ_elim {0} Topic Topic-coded Topic-matzah-con t (∧ᵖ_right s1 (Eqᵖ {0}
+  Topic Topic-matzah-con t) (coe 0 1 (i1. El (repetition_fails-simp_1_1 {0} Topic Topic-coded t Topic-matzah-con
+  n i1)) (∀ᵖ_elim {0} (El s5) (λ _. s3 s6 Topic-matzah-con) (∀ᵖ_elim {0} Topic (λ a. Allᵖ {0} (El (s3
+  s4 a)) (λ _. s3 s6 a)) h.out Topic-matzah-con) (of_decide-eq_true s5 (s7 Topic-matzah-con s4) (λ _. true)))))
+  i)) (≡ᵖ_elim {0} Topic Topic-coded Topic-pesach-con t (∧ᵖ_right s1 (Eqᵖ {0} Topic Topic-pesach-con t)
+  (coe 0 1 (i. El (repetition_fails-simp_1_1 {0} Topic Topic-coded t Topic-pesach-con n i)) (∀ᵖ_elim {0} (El
+  s8) (λ _. s3 s6 Topic-pesach-con) (∀ᵖ_elim {0} Topic (λ a. Allᵖ {0} (El (s3 s4 a)) (λ _. s3 s6 a)) h.out
+  Topic-pesach-con) (of_decide-eq_true s8 (s7 Topic-pesach-con s4) (λ _. true)))))))).out
+
+pub final_explanation : (xs : List {0} Topic) (t : Topic) → ◌↔◌ {0, 0} (Covers three (List-append {0} {α = Topic}
+    ⦃cα = Topic-coded⦄ xs (List-cons-con t List-nil-con))) ((u : Topic) → Membership-mem {0, 0} {α = Topic}
+    {γ = List {0} Topic} ⦃i = List-inst_membership {0} {α = Topic}⦄ (three).topics u → (Membership-mem {0, 0}
+    {α = Topic} {γ = List {0} Topic} ⦃i = List-inst_membership {0} {α = Topic}⦄ xs u → ⊥) → ◌≡◌ {0}
+    {A = Topic} u t)
+final_explanation xs t =
+  let s1 = List {0} Topic in
+  let s2 : Membership {0, 0} Topic s1 = List-inst_membership {0} {α = Topic} in
+  let s3 : s1 → Topic → Ω = s2.mem in
+  let s4 : s1 = (three).topics in
+  let s5 : s1 = List-append {0} {α = Topic} ⦃cα = Topic-coded⦄ xs (List-cons-con t List-nil-con) in
+  (λ ok u hu absent.
+  let s6 : Ω = Eqᵖ {0} Topic u t in
+  ≡ᵖ_elim {0} Topic Topic-coded u t (coe 0 1 (i. El (false_or s6 i)) (coe 0 1 (i. El (Orᵖ (eq_false {p = s3
+  xs u} (λ x. absent (record { out = x })) i) ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} (List-mem-cons-simp_1 {0} Topic
+  Topic-coded t List-nil-con u i1) s6) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s6 (s3 List-nil-con u)) (or_false
+  s6 i1)) (λ i1. Orᵖ s6 (List-not_mem-nil-simp_1 {0} Topic Topic-coded u i1)))) i))) (coe 0 1 (i. El (List-mem-append-simp_1 {0}
+  Topic Topic-coded u xs (List-cons-con t List-nil-con) i)) (∀ᵖ_elim {0} (El (s3 s4 u)) (λ _. s3 s5 u) (∀ᵖ_elim {0}
+  Topic (λ u1. Allᵖ {0} (El (s3 s4 u1)) (λ _. s3 s5 u1)) ok.out u) hu.out)))), λ h. record { out = ∀ᵖ_intro {0}
+  Topic (λ u. Allᵖ {0} (El (s3 s4 u)) (λ _. s3 s5 u)) (λ u.
+  let s6 : Ω = s3 s5 u in
+  ∀ᵖ_intro {0} (El (s3 s4 u)) (λ _. s6) (λ a. by_cases {0, 0} (Membership-mem {0, 0} {α = Topic} {γ = s1}
+  ⦃i = s2⦄ xs u) (λ x _ _. x) (El s6) (λ x. (List-mem-append_left {0} Topic Topic-coded u xs (List-cons-con
+  t List-nil-con) x).out) (λ absent. (List-mem-append_right {0} Topic Topic-coded u xs (List-cons-con t List-nil-con)
+  ((List-mem_singleton {0} Topic Topic-coded u t).1 (h u (record { out = a }) absent))).out))) })
+
+pub independent_omission : (t : Topic) → ∥◌∥₁ {0} ((xs : List {0} Topic) × (((u : Topic) → ◌↔◌ {0, 0}
+    (Membership-mem {0, 0} {α = Topic} {γ = List {0} Topic} ⦃i = List-inst_membership {0} {α = Topic}⦄ xs
+    u) (◌≡◌ {0} {A = Topic} u t → ⊥)) × (Covers three xs → ⊥)))
+independent_omission t =
+  let s1 = List {0} Topic in
+  let s2 : Membership {0, 0} Topic s1 = List-inst_membership {0} {α = Topic} in
+  let s3 = Membership-mem {0, 0} {α = Topic} {γ = s1} ⦃i = s2⦄ in
+  let s4 = List-filter {0} {α = Topic} ⦃cα = Topic-coded⦄ in
+  let s5 : BEq {0} Topic = inst_b_eq_of_decidable_eq {0} {α = Topic} ⦃i1 = inst_decidable_eq_topic⦄ in
+  let s6 = bne {0} {α = Topic} ⦃i1 = s5⦄ in
+  let s7 : Topic → Bool = λ x. s6 x t in
+  let s8 : s1 = (three).topics in
+  let s9 : s1 = s4 s7 s8 in
+  let s10 : s1 = s4 (λ t1. s6 t1 Topic-pesach-con) s8 in
+  let s11 : Ω = Eqᵖ {0} Topic Topic-pesach-con Topic-pesach-con in
+  let s12 : s1 → Topic → Ω = s2.mem in
+  let s13 : Ω = s12 s10 Topic-pesach-con in
+  let s14 = ◌≢ᵖ◌ {0} {A = Topic} in
+  let s15 : Ω = s14 Topic-pesach-con Topic-pesach-con in
+  let s16 : Ω = Iffᵖ s13 s15 in
+  let s17 : LawfulBEq {0} Topic ⦃i1 = s5⦄ = inst_lawful_b_eq {0} Topic Topic-coded inst_decidable_eq_topic in
+  let s18 = List-inst_decidable_mem_of_lawful_b_eq {0} {α = Topic} ⦃cα = Topic-coded⦄ ⦃i1 = s5⦄ ⦃i2 = s17⦄ in
+  let s19 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s13} {q = s15} ⦃dp = s18 Topic-pesach-con
+  s10⦄ ⦃dq = inst_decidable_not {p = s11} ⦃dp = inst_decidable_eq_topic Topic-pesach-con Topic-pesach-con⦄⦄)
+  (λ _. true) in
+  let s20 : Ω = Eqᵖ {0} Topic Topic-matzah-con Topic-pesach-con in
+  let s21 : Ω = s12 s10 Topic-matzah-con in
+  let s22 : Ω = s14 Topic-matzah-con Topic-pesach-con in
+  let s23 : Ω = Iffᵖ s21 s22 in
+  let s24 : El s23 = of_decide-eq_true s23 (inst_decidable_iff {p = s21} {q = s22} ⦃dp = s18 Topic-matzah-con
+  s10⦄ ⦃dq = inst_decidable_not {p = s20} ⦃dp = inst_decidable_eq_topic Topic-matzah-con Topic-pesach-con⦄⦄)
+  (λ _. true) in
+  let s25 : Ω = Eqᵖ {0} Topic Topic-maror-con Topic-pesach-con in
+  let s26 : Ω = s12 s10 Topic-maror-con in
+  let s27 : Ω = s14 Topic-maror-con Topic-pesach-con in
+  let s28 : Ω = Iffᵖ s26 s27 in
+  let s29 : El s28 = of_decide-eq_true s28 (inst_decidable_iff {p = s26} {q = s27} ⦃dp = s18 Topic-maror-con s10⦄
+  ⦃dq = inst_decidable_not {p = s25} ⦃dp = inst_decidable_eq_topic Topic-maror-con Topic-pesach-con⦄⦄) (λ _. true) in
+  let s30 : s1 = s4 (λ t1. s6 t1 Topic-matzah-con) s8 in
+  let s31 : Ω = Eqᵖ {0} Topic Topic-pesach-con Topic-matzah-con in
+  let s32 : Ω = s12 s30 Topic-pesach-con in
+  let s33 : Ω = s14 Topic-pesach-con Topic-matzah-con in
+  let s34 : Ω = Iffᵖ s32 s33 in
+  let s35 : El s34 = of_decide-eq_true s34 (inst_decidable_iff {p = s32} {q = s33} ⦃dp = s18 Topic-pesach-con
+  s30⦄ ⦃dq = inst_decidable_not {p = s31} ⦃dp = inst_decidable_eq_topic Topic-pesach-con Topic-matzah-con⦄⦄)
+  (λ _. true) in
+  let s36 : Ω = Eqᵖ {0} Topic Topic-matzah-con Topic-matzah-con in
+  let s37 : Ω = s12 s30 Topic-matzah-con in
+  let s38 : Ω = s14 Topic-matzah-con Topic-matzah-con in
+  let s39 : Ω = Iffᵖ s37 s38 in
+  let s40 : El s39 = of_decide-eq_true s39 (inst_decidable_iff {p = s37} {q = s38} ⦃dp = s18 Topic-matzah-con
+  s30⦄ ⦃dq = inst_decidable_not {p = s36} ⦃dp = inst_decidable_eq_topic Topic-matzah-con Topic-matzah-con⦄⦄)
+  (λ _. true) in
+  let s41 : Ω = Eqᵖ {0} Topic Topic-maror-con Topic-matzah-con in
+  let s42 : Ω = s12 s30 Topic-maror-con in
+  let s43 : Ω = s14 Topic-maror-con Topic-matzah-con in
+  let s44 : Ω = Iffᵖ s42 s43 in
+  let s45 : El s44 = of_decide-eq_true s44 (inst_decidable_iff {p = s42} {q = s43} ⦃dp = s18 Topic-maror-con s30⦄
+  ⦃dq = inst_decidable_not {p = s41} ⦃dp = inst_decidable_eq_topic Topic-maror-con Topic-matzah-con⦄⦄) (λ _. true) in
+  let s46 : s1 = s4 (λ t1. s6 t1 Topic-maror-con) s8 in
+  let s47 : Ω = Eqᵖ {0} Topic Topic-pesach-con Topic-maror-con in
+  let s48 : Ω = s12 s46 Topic-pesach-con in
+  let s49 : Ω = s14 Topic-pesach-con Topic-maror-con in
+  let s50 : Ω = Iffᵖ s48 s49 in
+  let s51 : El s50 = of_decide-eq_true s50 (inst_decidable_iff {p = s48} {q = s49} ⦃dp = s18 Topic-pesach-con
+  s46⦄ ⦃dq = inst_decidable_not {p = s47} ⦃dp = inst_decidable_eq_topic Topic-pesach-con Topic-maror-con⦄⦄)
+  (λ _. true) in
+  let s52 : Ω = Eqᵖ {0} Topic Topic-matzah-con Topic-maror-con in
+  let s53 : Ω = s12 s46 Topic-matzah-con in
+  let s54 : Ω = s14 Topic-matzah-con Topic-maror-con in
+  let s55 : Ω = Iffᵖ s53 s54 in
+  let s56 : El s55 = of_decide-eq_true s55 (inst_decidable_iff {p = s53} {q = s54} ⦃dp = s18 Topic-matzah-con
+  s46⦄ ⦃dq = inst_decidable_not {p = s52} ⦃dp = inst_decidable_eq_topic Topic-matzah-con Topic-maror-con⦄⦄)
+  (λ _. true) in
+  let s57 : Ω = Eqᵖ {0} Topic Topic-maror-con Topic-maror-con in
+  let s58 : Ω = s12 s46 Topic-maror-con in
+  let s59 : Ω = s14 Topic-maror-con Topic-maror-con in
+  let s60 : Ω = Iffᵖ s58 s59 in
+  let s61 : El s60 = of_decide-eq_true s60 (inst_decidable_iff {p = s58} {q = s59} ⦃dp = s18 Topic-maror-con s46⦄
+  ⦃dq = inst_decidable_not {p = s57} ⦃dp = inst_decidable_eq_topic Topic-maror-con Topic-maror-con⦄⦄) (λ _. true) in
+  let s62 : Ω = s12 s8 t in
+  let s63 : Ω = Eqᵖ {0} Bool (s6 t t) true in
+  ∣◌∣₁ (s9, (λ x. Topic-cases_on {0} {motive = λ u. ◌≡◌ {0} {A = Topic} t u → ◌↔◌ {0, 0}
+  (s3 s9 x) (◌≡◌ {0} {A = Topic} x t → ⊥)} t (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s3 (s4 (λ x1. s6 x1
+  (h i)) s8) x) (◌≡◌ {0} {A = Topic} x (h i) → ⊥)) (Topic-cases_on {0} {motive = λ u. ◌≡◌ {0} {A = Topic}
+  x u → ◌↔◌ {0, 0} (s3 s10 x) (◌≡◌ {0} {A = Topic} x Topic-pesach-con → ⊥)} x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (s3 s10 (h1 i)) (◌≡◌ {0} {A = Topic} (h1 i) Topic-pesach-con → ⊥)) (λ x1 x2. ¬ᵖ_elim s11 (↔ᵖ_mp
+  s13 s15 s19 x1.out) (≡ᵖ_intro {0} Topic Topic-pesach-con Topic-pesach-con x2), λ x1. record { out = ↔ᵖ_mpr
+  s13 s15 s19 (¬ᵖ_intro s11 (λ x2. x1 (≡ᵖ_elim {0} Topic Topic-coded Topic-pesach-con Topic-pesach-con x2))) }))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (s3 s10 (h1 i)) (◌≡◌ {0} {A = Topic} (h1 i) Topic-pesach-con → ⊥))
+  (λ x1 x2. ¬ᵖ_elim s20 (↔ᵖ_mp s21 s22 s24 x1.out) (≡ᵖ_intro {0} Topic Topic-matzah-con Topic-pesach-con
+  x2), λ x1. record { out = ↔ᵖ_mpr s21 s22 s24 (¬ᵖ_intro s20 (λ x2. x1 (≡ᵖ_elim {0} Topic Topic-coded
+  Topic-matzah-con Topic-pesach-con x2))) })) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (s3 s10 (h1 i)) (◌≡◌ {0}
+  {A = Topic} (h1 i) Topic-pesach-con → ⊥)) (λ x1 x2. ¬ᵖ_elim s25 (↔ᵖ_mp s26 s27 s29 x1.out) (≡ᵖ_intro {0}
+  Topic Topic-maror-con Topic-pesach-con x2), λ x1. record { out = ↔ᵖ_mpr s26 s27 s29 (¬ᵖ_intro s25 (λ x2. x1
+  (≡ᵖ_elim {0} Topic Topic-coded Topic-maror-con Topic-pesach-con x2))) })) (λ _. x))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (s3 (s4 (λ x1. s6 x1 (h i)) s8) x) (◌≡◌ {0} {A = Topic} x (h i) → ⊥)) (Topic-cases_on {0} {motive = λ u. ◌≡◌ {0}
+  {A = Topic} x u → ◌↔◌ {0, 0} (s3 s30 x) (◌≡◌ {0} {A = Topic} x Topic-matzah-con → ⊥)} x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (s3 s30 (h1 i)) (◌≡◌ {0} {A = Topic} (h1 i) Topic-matzah-con → ⊥)) (λ x1 x2. ¬ᵖ_elim s31 (↔ᵖ_mp
+  s32 s33 s35 x1.out) (≡ᵖ_intro {0} Topic Topic-pesach-con Topic-matzah-con x2), λ x1. record { out = ↔ᵖ_mpr
+  s32 s33 s35 (¬ᵖ_intro s31 (λ x2. x1 (≡ᵖ_elim {0} Topic Topic-coded Topic-pesach-con Topic-matzah-con x2))) }))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (s3 s30 (h1 i)) (◌≡◌ {0} {A = Topic} (h1 i) Topic-matzah-con → ⊥))
+  (λ x1 x2. ¬ᵖ_elim s36 (↔ᵖ_mp s37 s38 s40 x1.out) (≡ᵖ_intro {0} Topic Topic-matzah-con Topic-matzah-con
+  x2), λ x1. record { out = ↔ᵖ_mpr s37 s38 s40 (¬ᵖ_intro s36 (λ x2. x1 (≡ᵖ_elim {0} Topic Topic-coded
+  Topic-matzah-con Topic-matzah-con x2))) })) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (s3 s30 (h1 i)) (◌≡◌ {0}
+  {A = Topic} (h1 i) Topic-matzah-con → ⊥)) (λ x1 x2. ¬ᵖ_elim s41 (↔ᵖ_mp s42 s43 s45 x1.out) (≡ᵖ_intro {0}
+  Topic Topic-maror-con Topic-matzah-con x2), λ x1. record { out = ↔ᵖ_mpr s42 s43 s45 (¬ᵖ_intro s41 (λ x2. x1
+  (≡ᵖ_elim {0} Topic Topic-coded Topic-maror-con Topic-matzah-con x2))) })) (λ _. x))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (s3 (s4 (λ x1. s6 x1 (h i)) s8) x) (◌≡◌ {0} {A = Topic} x (h i) → ⊥)) (Topic-cases_on {0} {motive = λ u. ◌≡◌ {0}
+  {A = Topic} x u → ◌↔◌ {0, 0} (s3 s46 x) (◌≡◌ {0} {A = Topic} x Topic-maror-con → ⊥)} x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (s3 s46 (h1 i)) (◌≡◌ {0} {A = Topic} (h1 i) Topic-maror-con → ⊥)) (λ x1 x2. ¬ᵖ_elim s47 (↔ᵖ_mp
+  s48 s49 s51 x1.out) (≡ᵖ_intro {0} Topic Topic-pesach-con Topic-maror-con x2), λ x1. record { out = ↔ᵖ_mpr
+  s48 s49 s51 (¬ᵖ_intro s47 (λ x2. x1 (≡ᵖ_elim {0} Topic Topic-coded Topic-pesach-con Topic-maror-con x2))) }))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (s3 s46 (h1 i)) (◌≡◌ {0} {A = Topic} (h1 i) Topic-maror-con → ⊥))
+  (λ x1 x2. ¬ᵖ_elim s52 (↔ᵖ_mp s53 s54 s56 x1.out) (≡ᵖ_intro {0} Topic Topic-matzah-con Topic-maror-con
+  x2), λ x1. record { out = ↔ᵖ_mpr s53 s54 s56 (¬ᵖ_intro s52 (λ x2. x1 (≡ᵖ_elim {0} Topic Topic-coded
+  Topic-matzah-con Topic-maror-con x2))) })) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (s3 s46 (h1 i)) (◌≡◌ {0}
+  {A = Topic} (h1 i) Topic-maror-con → ⊥)) (λ x1 x2. ¬ᵖ_elim s57 (↔ᵖ_mp s58 s59 s61 x1.out) (≡ᵖ_intro {0}
+  Topic Topic-maror-con Topic-maror-con x2), λ x1. record { out = ↔ᵖ_mpr s58 s59 s61 (¬ᵖ_intro s57 (λ x2. x1
+  (≡ᵖ_elim {0} Topic Topic-coded Topic-maror-con Topic-maror-con x2))) })) (λ _. x))) (λ _. t), λ h.
+  let s64 : El (Andᵖ s62 s63) = coe 0 1 (i. El (List-mem-filter-simp_1 {0} Topic Topic-coded s7 s8 t i)) (∀ᵖ_elim {0}
+  (El s62) (λ _. s12 s9 t) (∀ᵖ_elim {0} Topic (λ x. Allᵖ {0} (El (s12 s8 x)) (λ _. s12 s9 x)) h.out t)
+  (Topic-cases_on {0} {motive = λ x. ◌≡◌ {0} {A = Topic} t x → s3 s8 t} t (λ h1. coe 1 0 (i. s3 s8 (h1
+  i)) (record { out = of_decide-eq_true (s12 s8 Topic-pesach-con) (s18 Topic-pesach-con s8) (λ _. true) })) (λ h1. coe 1 0 (i. s3
+  s8 (h1 i)) (record { out = of_decide-eq_true (s12 s8 Topic-matzah-con) (s18 Topic-matzah-con s8) (λ _. true) }))
+  (λ h1. coe 1 0 (i. s3 s8 (h1 i)) (record { out = of_decide-eq_true (s12 s8 Topic-maror-con) (s18 Topic-maror-con
+  s8) (λ _. true) })) (λ _. t)).out) in
+  ⊥ᵖ_elim (coe 0 1 (i. El (and_false s62 i)) (∧ᵖ_intro s62 Falseᵖ (∧ᵖ_left s62 s63 s64) (coe 0 1 (i. El
+  (Bool-false_eq_true i)) (coe 0 1 (i. El (Eqᵖ {0} Bool (bne_self_eq_false {0} Topic s5 s17 t i) true)) (∧ᵖ_right
+  s62 s63 s64)))))))
+
+pub named_endings : (s : School) (a b : Ending) (ha : ◌≡◌ {0} {A = Person} (author a) Person-tarfon) (hb : ◌≡◌ {0}
+    {A = Person} (author b) Person-akiva) → (◌≡◌ {0} {A = ℕ} (reading s a).last_psalm (reading s b).last_psalm) ×
+    ((◌≡◌ {0} {A = Bool} (reading s a).formal_close false) × ◌≡◌ {0} {A = Bool} (reading s b).formal_close
+    true)
+named_endings s a b ha hb =
+  let s2 : ℕ = (reading s b).last_psalm in
+  let s3 = ◌≡◌ {0} {A = Bool} (reading s b).formal_close true in
+  let s4 : Reading = reading s Ending-brief-con in
+  let s5 : ℕ = s4.last_psalm in
+  let s6 : Bool = s4.formal_close in
+  let s7 = ◌≡◌ {0} {A = Bool} s6 false in
+  let s8 = ◌≡◌ {0} {A = Bool} s6 true in
+  let s9 : Person = author Ending-brief-con in
+  let s10 : Ω = Eqᵖ {0} Person s9 Person-akiva in
+  let s11 : Decidable s10 = inst_decidable_eq_person s9 Person-akiva in
+  let s12 = Eq-refl {0} {α = Bool} in
+  let s13 : Reading = reading s Ending-extended-con in
+  let s14 : Bool = s13.formal_close in
+  let s15 : ℕ = s13.last_psalm in
+  let s16 = ◌≡◌ {0} {A = Bool} s14 false in
+  let s17 : Person = author Ending-extended-con in
+  let s18 : Ω = Eqᵖ {0} Person s17 Person-tarfon in
+  let s19 : Decidable s18 = inst_decidable_eq_person s17 Person-tarfon in
+  Ending-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Ending} a t → (◌≡◌ {0} {A = ℕ} (reading s a).last_psalm
+  s2) × ((◌≡◌ {0} {A = Bool} (reading s a).formal_close false) × s3)} a (λ h. coe 1 0 (i. (◌≡◌ {0}
+  {A = ℕ} (reading s (h i)).last_psalm s2) × ((◌≡◌ {0} {A = Bool} (reading s (h i)).formal_close false) ×
+  s3)) (Ending-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Ending} b t → (◌≡◌ {0} {A = ℕ} s5 s2) ×
+  (s7 × s3)} b (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Person} (author (h1 i)) Person-akiva → (◌≡◌ {0}
+  {A = ℕ} s5 (reading s (h1 i)).last_psalm) × (s7 × ◌≡◌ {0} {A = Bool} (reading s (h1 i)).formal_close
+  true)) (λ hb1. void {0} ((◌≡◌ {0} {A = ℕ} s5 s5) × (s7 × s8)) (of_decide-eq_false s10 s11 (s12 s11.decide)
+  (≡ᵖ_intro {0} Person s9 Person-akiva hb1)))) hb) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = ℕ} s5 (reading
+  s (h1 i)).last_psalm) × (s7 × ◌≡◌ {0} {A = Bool} (reading s (h1 i)).formal_close true)) (λ _. s5, (λ _. s6,
+  λ _. s14))) (λ _. b))) (λ h. (coe 1 0 (i. ◌≡◌ {0} {A = Person} (author (h i)) Person-tarfon → (◌≡◌ {0}
+  {A = ℕ} (reading s (h i)).last_psalm s2) × ((◌≡◌ {0} {A = Bool} (reading s (h i)).formal_close false) ×
+  s3)) (λ ha1.
+  let s20 : ⊥ = of_decide-eq_false s18 s19 (s12 s19.decide) (≡ᵖ_intro {0} Person s17 Person-tarfon ha1) in
+  Ending-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Ending} b t → (◌≡◌ {0} {A = ℕ} s15 s2) × (s16 ×
+  s3)} b (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = ℕ} s15 (reading s (h1 i)).last_psalm) × (s16 × ◌≡◌ {0}
+  {A = Bool} (reading s (h1 i)).formal_close true)) (void {0} ((◌≡◌ {0} {A = ℕ} s15 s5) × (s16 × s8))
+  s20)) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = ℕ} s15 (reading s (h1 i)).last_psalm) × (s16 × ◌≡◌ {0}
+  {A = Bool} (reading s (h1 i)).formal_close true)) (void {0} ((◌≡◌ {0} {A = ℕ} s15 s15) × (s16 × ◌≡◌ {0}
+  {A = Bool} s14 true)) s20)) (λ _. b))) ha) (λ _. a)
+
+pub reading_identifies_choices : (s t : School) (a b : Ending) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading}
+    (reading s a) (reading t b)) ((◌≡◌ {0} {A = School} s t) × ◌≡◌ {0} {A = Person} (author a) (author
+    b))
+reading_identifies_choices s t a b =
+  let s2 : Reading = reading t b in
+  let s3 = ◌≡◌ {0} {A = Person} (author a) (author b) in
+  let s4 : Reading = reading School-beit_shammai-con a in
+  let s5 : Reading = reading School-beit_shammai-con b in
+  let s6 = ◌≡◌ {0} {A = School} School-beit_shammai-con School-beit_shammai-con in
+  let s7 : Reading = reading School-beit_shammai-con Ending-brief-con in
+  let s8 : Person = author Ending-brief-con in
+  let s9 = ◌≡◌ {0} {A = Person} s8 (author b) in
+  let s10 : Ω = Eqᵖ {0} School School-beit_shammai-con School-beit_shammai-con in
+  let s11 : Ω = Eqᵖ {0} Person s8 s8 in
+  let s12 : Ω = Eqᵖ {0} Reading s7 s7 in
+  let s13 : Ω = Andᵖ s10 s11 in
+  let s14 : Ω = Iffᵖ s12 s13 in
+  let s15 : Decidable s12 = inst_decidable_eq_reading s7 s7 in
+  let s16 : Decidable s10 = inst_decidable_eq_school School-beit_shammai-con School-beit_shammai-con in
+  let s17 : Decidable s11 = inst_decidable_eq_person s8 s8 in
+  let s18 = Eq-refl {0} {α = Bool} in
+  let s19 : Bool = s16.decide in
+  let s20 : Bool = s17.decide in
+  let s21 : El s14 = of_decide-eq_true s14 (inst_decidable_iff {p = s12} {q = s13} ⦃dp = s15⦄ ⦃dq = inst_decidable_and
+  {p = s10} {q = s11} ⦃dp = s16⦄ ⦃dq = s17⦄⦄) (s18 (Bool-beq s15.decide (Bool-and s19 s20))) in
+  let s22 : Person = author Ending-extended-con in
+  let s23 : Ω = Eqᵖ {0} Person s8 s22 in
+  let s24 : Reading = reading School-beit_shammai-con Ending-extended-con in
+  let s25 : Ω = Eqᵖ {0} Reading s7 s24 in
+  let s26 : Ω = Andᵖ s10 s23 in
+  let s27 : Ω = Iffᵖ s25 s26 in
+  let s28 : Decidable s25 = inst_decidable_eq_reading s7 s24 in
+  let s29 : Decidable s23 = inst_decidable_eq_person s8 s22 in
+  let s30 : Bool = s29.decide in
+  let s31 : El s27 = of_decide-eq_true s27 (inst_decidable_iff {p = s25} {q = s26} ⦃dp = s28⦄ ⦃dq = inst_decidable_and
+  {p = s10} {q = s23} ⦃dp = s16⦄ ⦃dq = s29⦄⦄) (s18 (Bool-beq s28.decide (Bool-and s19 s30))) in
+  let s32 = ◌≡◌ {0} {A = Person} s22 (author b) in
+  let s33 : Ω = Eqᵖ {0} Person s22 s8 in
+  let s34 : Ω = Eqᵖ {0} Reading s24 s7 in
+  let s35 : Ω = Andᵖ s10 s33 in
+  let s36 : Ω = Iffᵖ s34 s35 in
+  let s37 : Decidable s34 = inst_decidable_eq_reading s24 s7 in
+  let s38 : Decidable s33 = inst_decidable_eq_person s22 s8 in
+  let s39 : Bool = s38.decide in
+  let s40 : El s36 = of_decide-eq_true s36 (inst_decidable_iff {p = s34} {q = s35} ⦃dp = s37⦄ ⦃dq = inst_decidable_and
+  {p = s10} {q = s33} ⦃dp = s16⦄ ⦃dq = s38⦄⦄) (s18 (Bool-beq s37.decide (Bool-and s19 s39))) in
+  let s41 : Ω = Eqᵖ {0} Person s22 s22 in
+  let s42 : Ω = Eqᵖ {0} Reading s24 s24 in
+  let s43 : Ω = Andᵖ s10 s41 in
+  let s44 : Ω = Iffᵖ s42 s43 in
+  let s45 : Decidable s42 = inst_decidable_eq_reading s24 s24 in
+  let s46 : Decidable s41 = inst_decidable_eq_person s22 s22 in
+  let s47 : Bool = s46.decide in
+  let s48 : El s44 = of_decide-eq_true s44 (inst_decidable_iff {p = s42} {q = s43} ⦃dp = s45⦄ ⦃dq = inst_decidable_and
+  {p = s10} {q = s41} ⦃dp = s16⦄ ⦃dq = s46⦄⦄) (s18 (Bool-beq s45.decide (Bool-and s19 s47))) in
+  let s49 : Reading = reading School-beit_hillel-con b in
+  let s50 = ◌≡◌ {0} {A = School} School-beit_shammai-con School-beit_hillel-con in
+  let s51 : Ω = Eqᵖ {0} School School-beit_shammai-con School-beit_hillel-con in
+  let s52 : Reading = reading School-beit_hillel-con Ending-brief-con in
+  let s53 : Ω = Eqᵖ {0} Reading s7 s52 in
+  let s54 : Ω = Andᵖ s51 s11 in
+  let s55 : Ω = Iffᵖ s53 s54 in
+  let s56 : Decidable s51 = inst_decidable_eq_school School-beit_shammai-con School-beit_hillel-con in
+  let s57 : El s55 = of_decide-eq_true s55 (inst_decidable_iff {p = s53} {q = s54} ⦃dp = inst_decidable_eq_reading
+  s7 s52⦄ ⦃dq = inst_decidable_and {p = s51} {q = s11} ⦃dp = s56⦄ ⦃dq = s17⦄⦄) (λ _. true) in
+  let s58 : Reading = reading School-beit_hillel-con Ending-extended-con in
+  let s59 : Ω = Eqᵖ {0} Reading s7 s58 in
+  let s60 : Ω = Andᵖ s51 s23 in
+  let s61 : Ω = Iffᵖ s59 s60 in
+  let s62 : El s61 = of_decide-eq_true s61 (inst_decidable_iff {p = s59} {q = s60} ⦃dp = inst_decidable_eq_reading
+  s7 s58⦄ ⦃dq = inst_decidable_and {p = s51} {q = s23} ⦃dp = s56⦄ ⦃dq = s29⦄⦄) (λ _. true) in
+  let s63 : Ω = Eqᵖ {0} Reading s24 s52 in
+  let s64 : Ω = Andᵖ s51 s33 in
+  let s65 : Ω = Iffᵖ s63 s64 in
+  let s66 : El s65 = of_decide-eq_true s65 (inst_decidable_iff {p = s63} {q = s64} ⦃dp = inst_decidable_eq_reading
+  s24 s52⦄ ⦃dq = inst_decidable_and {p = s51} {q = s33} ⦃dp = s56⦄ ⦃dq = s38⦄⦄) (λ _. true) in
+  let s67 : Ω = Eqᵖ {0} Reading s24 s58 in
+  let s68 : Ω = Andᵖ s51 s41 in
+  let s69 : Ω = Iffᵖ s67 s68 in
+  let s70 : El s69 = of_decide-eq_true s69 (inst_decidable_iff {p = s67} {q = s68} ⦃dp = inst_decidable_eq_reading
+  s24 s58⦄ ⦃dq = inst_decidable_and {p = s51} {q = s41} ⦃dp = s56⦄ ⦃dq = s46⦄⦄) (λ _. true) in
+  let s71 : Reading = reading School-beit_hillel-con a in
+  let s72 = ◌≡◌ {0} {A = School} School-beit_hillel-con School-beit_shammai-con in
+  let s73 : Ω = Eqᵖ {0} School School-beit_hillel-con School-beit_shammai-con in
+  let s74 : Ω = Eqᵖ {0} Reading s52 s7 in
+  let s75 : Ω = Andᵖ s73 s11 in
+  let s76 : Ω = Iffᵖ s74 s75 in
+  let s77 : Decidable s73 = inst_decidable_eq_school School-beit_hillel-con School-beit_shammai-con in
+  let s78 : El s76 = of_decide-eq_true s76 (inst_decidable_iff {p = s74} {q = s75} ⦃dp = inst_decidable_eq_reading
+  s52 s7⦄ ⦃dq = inst_decidable_and {p = s73} {q = s11} ⦃dp = s77⦄ ⦃dq = s17⦄⦄) (λ _. true) in
+  let s79 : Ω = Eqᵖ {0} Reading s52 s24 in
+  let s80 : Ω = Andᵖ s73 s23 in
+  let s81 : Ω = Iffᵖ s79 s80 in
+  let s82 : El s81 = of_decide-eq_true s81 (inst_decidable_iff {p = s79} {q = s80} ⦃dp = inst_decidable_eq_reading
+  s52 s24⦄ ⦃dq = inst_decidable_and {p = s73} {q = s23} ⦃dp = s77⦄ ⦃dq = s29⦄⦄) (λ _. true) in
+  let s83 : Ω = Eqᵖ {0} Reading s58 s7 in
+  let s84 : Ω = Andᵖ s73 s33 in
+  let s85 : Ω = Iffᵖ s83 s84 in
+  let s86 : El s85 = of_decide-eq_true s85 (inst_decidable_iff {p = s83} {q = s84} ⦃dp = inst_decidable_eq_reading
+  s58 s7⦄ ⦃dq = inst_decidable_and {p = s73} {q = s33} ⦃dp = s77⦄ ⦃dq = s38⦄⦄) (λ _. true) in
+  let s87 : Ω = Eqᵖ {0} Reading s58 s24 in
+  let s88 : Ω = Andᵖ s73 s41 in
+  let s89 : Ω = Iffᵖ s87 s88 in
+  let s90 : El s89 = of_decide-eq_true s89 (inst_decidable_iff {p = s87} {q = s88} ⦃dp = inst_decidable_eq_reading
+  s58 s24⦄ ⦃dq = inst_decidable_and {p = s73} {q = s41} ⦃dp = s77⦄ ⦃dq = s46⦄⦄) (λ _. true) in
+  let s91 = ◌≡◌ {0} {A = School} School-beit_hillel-con School-beit_hillel-con in
+  let s92 : Ω = Eqᵖ {0} School School-beit_hillel-con School-beit_hillel-con in
+  let s93 : Ω = Eqᵖ {0} Reading s52 s52 in
+  let s94 : Ω = Andᵖ s92 s11 in
+  let s95 : Ω = Iffᵖ s93 s94 in
+  let s96 : Decidable s93 = inst_decidable_eq_reading s52 s52 in
+  let s97 : Decidable s92 = inst_decidable_eq_school School-beit_hillel-con School-beit_hillel-con in
+  let s98 : Bool = s97.decide in
+  let s99 : El s95 = of_decide-eq_true s95 (inst_decidable_iff {p = s93} {q = s94} ⦃dp = s96⦄ ⦃dq = inst_decidable_and
+  {p = s92} {q = s11} ⦃dp = s97⦄ ⦃dq = s17⦄⦄) (s18 (Bool-beq s96.decide (Bool-and s98 s20))) in
+  let s100 : Ω = Eqᵖ {0} Reading s52 s58 in
+  let s101 : Ω = Andᵖ s92 s23 in
+  let s102 : Ω = Iffᵖ s100 s101 in
+  let s103 : Decidable s100 = inst_decidable_eq_reading s52 s58 in
+  let s104 : El s102 = of_decide-eq_true s102 (inst_decidable_iff {p = s100} {q = s101} ⦃dp = s103⦄ ⦃dq = inst_decidable_and
+  {p = s92} {q = s23} ⦃dp = s97⦄ ⦃dq = s29⦄⦄) (s18 (Bool-beq s103.decide (Bool-and s98 s30))) in
+  let s105 : Ω = Eqᵖ {0} Reading s58 s52 in
+  let s106 : Ω = Andᵖ s92 s33 in
+  let s107 : Ω = Iffᵖ s105 s106 in
+  let s108 : Decidable s105 = inst_decidable_eq_reading s58 s52 in
+  let s109 : El s107 = of_decide-eq_true s107 (inst_decidable_iff {p = s105} {q = s106} ⦃dp = s108⦄ ⦃dq = inst_decidable_and
+  {p = s92} {q = s33} ⦃dp = s97⦄ ⦃dq = s38⦄⦄) (s18 (Bool-beq s108.decide (Bool-and s98 s39))) in
+  let s110 : Ω = Eqᵖ {0} Reading s58 s58 in
+  let s111 : Ω = Andᵖ s92 s41 in
+  let s112 : Ω = Iffᵖ s110 s111 in
+  let s113 : Decidable s110 = inst_decidable_eq_reading s58 s58 in
+  let s114 : El s112 = of_decide-eq_true s112 (inst_decidable_iff {p = s110} {q = s111} ⦃dp = s113⦄ ⦃dq = inst_decidable_and
+  {p = s92} {q = s41} ⦃dp = s97⦄ ⦃dq = s46⦄⦄) (s18 (Bool-beq s113.decide (Bool-and s98 s47))) in
+  School-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = School} s t1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading}
+  (reading s a) s2) ((◌≡◌ {0} {A = School} s t) × s3)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Reading} (reading (h i) a) s2) ((◌≡◌ {0} {A = School} (h i) t) × s3)) (School-cases_on {0} {motive = λ t1. ◌≡◌ {0}
+  {A = School} t t1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s4 s2) ((◌≡◌ {0} {A = School} School-beit_shammai-con
+  t) × s3)} t (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s4 (reading (h1 i) b)) ((◌≡◌ {0}
+  {A = School} School-beit_shammai-con (h1 i)) × s3)) (Ending-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Ending}
+  a t1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s4 s5) (s6 × s3)} a (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Reading} (reading School-beit_shammai-con (h2 i)) s5) (s6 × ◌≡◌ {0} {A = Person} (author
+  (h2 i)) (author b))) (Ending-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Ending} b t1 → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Reading} s7 s5) (s6 × s9)} b (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading}
+  s7 (reading School-beit_shammai-con (h3 i))) (s6 × ◌≡◌ {0} {A = Person} s8 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s12 s13 s21 (≡ᵖ_intro {0} Reading s7 s7 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_shammai-con School-beit_shammai-con (∧ᵖ_left s10 s11 s115),
+  ≡ᵖ_elim {0} Person Person-coded s8 s8 (∧ᵖ_right s10 s11 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s7 s7 (↔ᵖ_mpr s12 s13 s21 (∧ᵖ_intro s10 s11 (≡ᵖ_intro {0} School School-beit_shammai-con School-beit_shammai-con
+  x.0) (≡ᵖ_intro {0} Person s8 s8 x.1))))) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading}
+  s7 (reading School-beit_shammai-con (h3 i))) (s6 × ◌≡◌ {0} {A = Person} s8 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s25 s26 s31 (≡ᵖ_intro {0} Reading s7 s24 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_shammai-con School-beit_shammai-con (∧ᵖ_left s10 s23 s115),
+  ≡ᵖ_elim {0} Person Person-coded s8 s22 (∧ᵖ_right s10 s23 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s7 s24 (↔ᵖ_mpr s25 s26 s31 (∧ᵖ_intro s10 s23 (≡ᵖ_intro {0} School School-beit_shammai-con School-beit_shammai-con
+  x.0) (≡ᵖ_intro {0} Person s8 s22 x.1))))) (λ _. b))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Reading} (reading School-beit_shammai-con (h2 i)) s5) (s6 × ◌≡◌ {0} {A = Person} (author (h2 i)) (author
+  b))) (Ending-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Ending} b t1 → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Reading} s24 s5) (s6 × s32)} b (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s24 (reading
+  School-beit_shammai-con (h3 i))) (s6 × ◌≡◌ {0} {A = Person} s22 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s34 s35 s40 (≡ᵖ_intro {0} Reading s24 s7 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_shammai-con School-beit_shammai-con (∧ᵖ_left s10 s33 s115),
+  ≡ᵖ_elim {0} Person Person-coded s22 s8 (∧ᵖ_right s10 s33 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s24 s7 (↔ᵖ_mpr s34 s35 s40 (∧ᵖ_intro s10 s33 (≡ᵖ_intro {0} School School-beit_shammai-con School-beit_shammai-con
+  x.0) (≡ᵖ_intro {0} Person s22 s8 x.1))))) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading}
+  s24 (reading School-beit_shammai-con (h3 i))) (s6 × ◌≡◌ {0} {A = Person} s22 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s42 s43 s48 (≡ᵖ_intro {0} Reading s24 s24 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_shammai-con School-beit_shammai-con (∧ᵖ_left s10 s41 s115),
+  ≡ᵖ_elim {0} Person Person-coded s22 s22 (∧ᵖ_right s10 s41 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s24 s24 (↔ᵖ_mpr s42 s43 s48 (∧ᵖ_intro s10 s41 (≡ᵖ_intro {0} School School-beit_shammai-con School-beit_shammai-con
+  x.0) (≡ᵖ_intro {0} Person s22 s22 x.1))))) (λ _. b))) (λ _. a))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Reading} s4 (reading (h1 i) b)) ((◌≡◌ {0} {A = School} School-beit_shammai-con (h1 i)) × s3)) (Ending-cases_on {0}
+  {motive = λ t1. ◌≡◌ {0} {A = Ending} a t1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s4 s49) (s50 ×
+  s3)} a (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} (reading School-beit_shammai-con (h2
+  i)) s49) (s50 × ◌≡◌ {0} {A = Person} (author (h2 i)) (author b))) (Ending-cases_on {0} {motive = λ t1. ◌≡◌ {0}
+  {A = Ending} b t1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s7 s49) (s50 × s9)} b (λ h3. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Reading} s7 (reading School-beit_hillel-con (h3 i))) (s50 × ◌≡◌ {0} {A = Person} s8
+  (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s53 s54 s57 (≡ᵖ_intro {0} Reading s7 s52 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_shammai-con School-beit_hillel-con (∧ᵖ_left s51 s11 s115),
+  ≡ᵖ_elim {0} Person Person-coded s8 s8 (∧ᵖ_right s51 s11 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s7 s52 (↔ᵖ_mpr s53 s54 s57 (∧ᵖ_intro s51 s11 (≡ᵖ_intro {0} School School-beit_shammai-con School-beit_hillel-con
+  x.0) (≡ᵖ_intro {0} Person s8 s8 x.1))))) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading}
+  s7 (reading School-beit_hillel-con (h3 i))) (s50 × ◌≡◌ {0} {A = Person} s8 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s59 s60 s62 (≡ᵖ_intro {0} Reading s7 s58 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_shammai-con School-beit_hillel-con (∧ᵖ_left s51 s23 s115),
+  ≡ᵖ_elim {0} Person Person-coded s8 s22 (∧ᵖ_right s51 s23 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s7 s58 (↔ᵖ_mpr s59 s60 s62 (∧ᵖ_intro s51 s23 (≡ᵖ_intro {0} School School-beit_shammai-con School-beit_hillel-con
+  x.0) (≡ᵖ_intro {0} Person s8 s22 x.1))))) (λ _. b))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Reading} (reading School-beit_shammai-con (h2 i)) s49) (s50 × ◌≡◌ {0} {A = Person} (author (h2 i))
+  (author b))) (Ending-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Ending} b t1 → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Reading} s24 s49) (s50 × s32)} b (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s24 (reading
+  School-beit_hillel-con (h3 i))) (s50 × ◌≡◌ {0} {A = Person} s22 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s63 s64 s66 (≡ᵖ_intro {0} Reading s24 s52 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_shammai-con School-beit_hillel-con (∧ᵖ_left s51 s33 s115),
+  ≡ᵖ_elim {0} Person Person-coded s22 s8 (∧ᵖ_right s51 s33 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s24 s52 (↔ᵖ_mpr s63 s64 s66 (∧ᵖ_intro s51 s33 (≡ᵖ_intro {0} School School-beit_shammai-con School-beit_hillel-con
+  x.0) (≡ᵖ_intro {0} Person s22 s8 x.1))))) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading}
+  s24 (reading School-beit_hillel-con (h3 i))) (s50 × ◌≡◌ {0} {A = Person} s22 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s67 s68 s70 (≡ᵖ_intro {0} Reading s24 s58 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_shammai-con School-beit_hillel-con (∧ᵖ_left s51 s41 s115),
+  ≡ᵖ_elim {0} Person Person-coded s22 s22 (∧ᵖ_right s51 s41 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s24 s58 (↔ᵖ_mpr s67 s68 s70 (∧ᵖ_intro s51 s41 (≡ᵖ_intro {0} School School-beit_shammai-con School-beit_hillel-con
+  x.0) (≡ᵖ_intro {0} Person s22 s22 x.1))))) (λ _. b))) (λ _. a))) (λ _. t))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Reading} (reading (h i) a) s2) ((◌≡◌ {0} {A = School} (h i) t) × s3)) (School-cases_on {0}
+  {motive = λ t1. ◌≡◌ {0} {A = School} t t1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s71 s2) ((◌≡◌ {0}
+  {A = School} School-beit_hillel-con t) × s3)} t (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading}
+  s71 (reading (h1 i) b)) ((◌≡◌ {0} {A = School} School-beit_hillel-con (h1 i)) × s3)) (Ending-cases_on {0}
+  {motive = λ t1. ◌≡◌ {0} {A = Ending} a t1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s71 s5) (s72 ×
+  s3)} a (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} (reading School-beit_hillel-con (h2 i))
+  s5) (s72 × ◌≡◌ {0} {A = Person} (author (h2 i)) (author b))) (Ending-cases_on {0} {motive = λ t1. ◌≡◌ {0}
+  {A = Ending} b t1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s52 s5) (s72 × s9)} b (λ h3. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Reading} s52 (reading School-beit_shammai-con (h3 i))) (s72 × ◌≡◌ {0} {A = Person}
+  s8 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s74 s75 s78 (≡ᵖ_intro {0} Reading s52 s7 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_hillel-con School-beit_shammai-con (∧ᵖ_left s73 s11 s115),
+  ≡ᵖ_elim {0} Person Person-coded s8 s8 (∧ᵖ_right s73 s11 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s52 s7 (↔ᵖ_mpr s74 s75 s78 (∧ᵖ_intro s73 s11 (≡ᵖ_intro {0} School School-beit_hillel-con School-beit_shammai-con
+  x.0) (≡ᵖ_intro {0} Person s8 s8 x.1))))) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading}
+  s52 (reading School-beit_shammai-con (h3 i))) (s72 × ◌≡◌ {0} {A = Person} s8 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s79 s80 s82 (≡ᵖ_intro {0} Reading s52 s24 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_hillel-con School-beit_shammai-con (∧ᵖ_left s73 s23 s115),
+  ≡ᵖ_elim {0} Person Person-coded s8 s22 (∧ᵖ_right s73 s23 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s52 s24 (↔ᵖ_mpr s79 s80 s82 (∧ᵖ_intro s73 s23 (≡ᵖ_intro {0} School School-beit_hillel-con School-beit_shammai-con
+  x.0) (≡ᵖ_intro {0} Person s8 s22 x.1))))) (λ _. b))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Reading} (reading School-beit_hillel-con (h2 i)) s5) (s72 × ◌≡◌ {0} {A = Person} (author (h2 i)) (author
+  b))) (Ending-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Ending} b t1 → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Reading} s58 s5) (s72 × s32)} b (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s58 (reading
+  School-beit_shammai-con (h3 i))) (s72 × ◌≡◌ {0} {A = Person} s22 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s83 s84 s86 (≡ᵖ_intro {0} Reading s58 s7 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_hillel-con School-beit_shammai-con (∧ᵖ_left s73 s33 s115),
+  ≡ᵖ_elim {0} Person Person-coded s22 s8 (∧ᵖ_right s73 s33 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s58 s7 (↔ᵖ_mpr s83 s84 s86 (∧ᵖ_intro s73 s33 (≡ᵖ_intro {0} School School-beit_hillel-con School-beit_shammai-con
+  x.0) (≡ᵖ_intro {0} Person s22 s8 x.1))))) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading}
+  s58 (reading School-beit_shammai-con (h3 i))) (s72 × ◌≡◌ {0} {A = Person} s22 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s87 s88 s90 (≡ᵖ_intro {0} Reading s58 s24 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_hillel-con School-beit_shammai-con (∧ᵖ_left s73 s41 s115),
+  ≡ᵖ_elim {0} Person Person-coded s22 s22 (∧ᵖ_right s73 s41 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s58 s24 (↔ᵖ_mpr s87 s88 s90 (∧ᵖ_intro s73 s41 (≡ᵖ_intro {0} School School-beit_hillel-con School-beit_shammai-con
+  x.0) (≡ᵖ_intro {0} Person s22 s22 x.1))))) (λ _. b))) (λ _. a))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Reading} s71 (reading (h1 i) b)) ((◌≡◌ {0} {A = School} School-beit_hillel-con (h1 i)) × s3)) (Ending-cases_on {0}
+  {motive = λ t1. ◌≡◌ {0} {A = Ending} a t1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s71 s49) (s91 ×
+  s3)} a (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} (reading School-beit_hillel-con (h2 i))
+  s49) (s91 × ◌≡◌ {0} {A = Person} (author (h2 i)) (author b))) (Ending-cases_on {0} {motive = λ t1. ◌≡◌ {0}
+  {A = Ending} b t1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s52 s49) (s91 × s9)} b (λ h3. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Reading} s52 (reading School-beit_hillel-con (h3 i))) (s91 × ◌≡◌ {0} {A = Person} s8
+  (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s93 s94 s99 (≡ᵖ_intro {0} Reading s52 s52 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_hillel-con School-beit_hillel-con (∧ᵖ_left s92 s11 s115),
+  ≡ᵖ_elim {0} Person Person-coded s8 s8 (∧ᵖ_right s92 s11 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s52 s52 (↔ᵖ_mpr s93 s94 s99 (∧ᵖ_intro s92 s11 (≡ᵖ_intro {0} School School-beit_hillel-con School-beit_hillel-con
+  x.0) (≡ᵖ_intro {0} Person s8 s8 x.1))))) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading}
+  s52 (reading School-beit_hillel-con (h3 i))) (s91 × ◌≡◌ {0} {A = Person} s8 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s100 s101 s104 (≡ᵖ_intro {0} Reading s52 s58 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_hillel-con School-beit_hillel-con (∧ᵖ_left s92 s23 s115),
+  ≡ᵖ_elim {0} Person Person-coded s8 s22 (∧ᵖ_right s92 s23 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s52 s58 (↔ᵖ_mpr s100 s101 s104 (∧ᵖ_intro s92 s23 (≡ᵖ_intro {0} School School-beit_hillel-con School-beit_hillel-con
+  x.0) (≡ᵖ_intro {0} Person s8 s22 x.1))))) (λ _. b))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Reading} (reading School-beit_hillel-con (h2 i)) s49) (s91 × ◌≡◌ {0} {A = Person} (author (h2 i))
+  (author b))) (Ending-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Ending} b t1 → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Reading} s58 s49) (s91 × s32)} b (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading} s58 (reading
+  School-beit_hillel-con (h3 i))) (s91 × ◌≡◌ {0} {A = Person} s22 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s105 s106 s109 (≡ᵖ_intro {0} Reading s58 s52 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_hillel-con School-beit_hillel-con (∧ᵖ_left s92 s33 s115),
+  ≡ᵖ_elim {0} Person Person-coded s22 s8 (∧ᵖ_right s92 s33 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s58 s52 (↔ᵖ_mpr s105 s106 s109 (∧ᵖ_intro s92 s33 (≡ᵖ_intro {0} School School-beit_hillel-con School-beit_hillel-con
+  x.0) (≡ᵖ_intro {0} Person s22 s8 x.1))))) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Reading}
+  s58 (reading School-beit_hillel-con (h3 i))) (s91 × ◌≡◌ {0} {A = Person} s22 (author (h3 i)))) (λ x.
+  let s115 = ↔ᵖ_mp s110 s111 s114 (≡ᵖ_intro {0} Reading s58 s58 x) in
+  (≡ᵖ_elim {0} School School-coded School-beit_hillel-con School-beit_hillel-con (∧ᵖ_left s92 s41 s115),
+  ≡ᵖ_elim {0} Person Person-coded s22 s22 (∧ᵖ_right s92 s41 s115)), λ x. ≡ᵖ_elim {0} Reading Reading-coded
+  s58 s58 (↔ᵖ_mpr s110 s111 s114 (∧ᵖ_intro s92 s41 (≡ᵖ_intro {0} School School-beit_hillel-con School-beit_hillel-con
+  x.0) (≡ᵖ_intro {0} Person s22 s22 x.1))))) (λ _. b))) (λ _. a))) (λ _. t))) (λ _. s)

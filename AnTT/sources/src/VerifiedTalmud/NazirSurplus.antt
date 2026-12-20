@@ -1,0 +1,193 @@
+from ml.Base.Data use Bool, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_intro, ∃ᵖ_elim, ∃ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Bool-not, Decidable, inst_decidable_not, of_decide-eq_true
+from ml.Init.PropLemmas use forall_eq-simp_1, not_exists-simp_1, not_or-simp_1
+from ml.Init.SimpLemmas use and_false, and_self, and_true, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and
+from ml.VerifiedTalmud.Catalog use rabbi_elazar_b_pedat, rabbi_yochanan_b_napacha, rav_chisda
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Remainder : Type 0 where
+  Remainder-bread-con : Remainder
+  Remainder-wine-con : Remainder
+  Remainder-tenth-con : Remainder
+
+abbrev pub Remainder-vcode : Remainder → V⁰ {0}
+Remainder-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Remainder-bread-con ↦ ind_tag {0} 0 (ind_nil {0}) | Remainder-wine-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Remainder-tenth-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Remainder-vinj : (x : Remainder) → (x1 : Remainder) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Remainder-vcode
+    x) (Remainder-vcode x1)) → Id {0} Remainder x x1
+Remainder-vinj = λ x. elim x as (λ x1. (x2 : Remainder) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Remainder-vcode
+  x1) (Remainder-vcode x2)) → Id {0} Remainder x1 x2) [ Remainder-bread-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Remainder-vcode Remainder-bread-con) (Remainder-vcode x2)) → Id {0} Remainder
+  Remainder-bread-con x2) [ Remainder-bread-con ↦ λ _. same_refl {0} Remainder Remainder-bread-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Remainder-wine-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Remainder-vcode
+  Remainder-wine-con) (Remainder-vcode x2)) → Id {0} Remainder Remainder-wine-con x2) [ Remainder-wine-con ↦ λ _. same_refl {0}
+  Remainder Remainder-wine-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Remainder-tenth-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Remainder-vcode Remainder-tenth-con) (Remainder-vcode x2)) →
+  Id {0} Remainder Remainder-tenth-con x2) [ Remainder-tenth-con ↦ λ _. same_refl {0} Remainder Remainder-tenth-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Remainder-coded : Coded {0} Remainder
+Remainder-coded = record { code = Remainder-vcode; inj = Remainder-vinj }
+
+abbrev pub Blockedᵖ : (reader : Person) (alone : Ω) (lacks : ℕ → Ω) → Ω
+Blockedᵖ reader alone lacks = Andᵖ (Eqᵖ {0} Person reader rav_chisda) (Andᵖ (Notᵖ alone) (Allᵖ {0} ℕ
+  (λ i. Notᵖ (lacks i))))
+
+pub record Blocked (reader : Person) (alone : Ω) (lacks : ℕ → Ω) : Type 0 where
+  pub out : El (Blockedᵖ reader alone lacks)
+
+abbrev pub Remainder-cases_on {ℓu} : {motive : Remainder → Type ℓu} (t : Remainder) (bread : motive Remainder-bread-con)
+    (wine : motive Remainder-wine-con) (tenth : motive Remainder-tenth-con) → motive t
+Remainder-cases_on {motive} t bread wine tenth = elim t as (λ t1. motive t1) [ Remainder-bread-con ↦ bread | Remainder-wine-con ↦ wine
+  | Remainder-tenth-con ↦ tenth ]
+
+abbrev pub Remainder-ctor_idx : (x : Remainder) → ℕ
+Remainder-ctor_idx x = elim x as (λ _. ℕ) [ Remainder-bread-con ↦ 0 | Remainder-wine-con ↦ 1 | Remainder-tenth-con ↦ 2 ]
+
+abbrev pub Giftsᵖ : (reader : Person) (x : Remainder) → Ω
+Giftsᵖ reader x = Orᵖ (Eqᵖ {0} Remainder x Remainder-wine-con) (Andᵖ (Eqᵖ {0} Remainder x Remainder-tenth-con)
+  (Eqᵖ {0} Person reader rabbi_elazar_b_pedat))
+
+pub record Gifts (reader : Person) (x : Remainder) : Type 0 where
+  pub out : El (Giftsᵖ reader x)
+
+pub no_use : (a : Ω) (l : ℕ → Ω) → ◌↔◌ {0, 0} (Blocked rav_chisda a l) (◌∨₁◌ {0, 0} (El a)
+    (∥◌∥₁ {0} ((a1 : ℕ) × El (l a1))) → ⊥)
+no_use a l =
+  let s1 : Ω = Existsᵖ {0} ℕ l in
+  let s2 : Ω = Orᵖ a s1 in
+  let s3 : Ω = Blockedᵖ rav_chisda a l in
+  let s4 : Ω = Notᵖ s2 in
+  let s5 : Ω = Andᵖ (Notᵖ a) (Allᵖ {0} ℕ (λ a1. Notᵖ (l a1))) in
+  let s6 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} Person rav_chisda rav_chisda)
+  s5) (true_and s5 i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} rav_chisda i1) s5)) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s4 (Andᵖ (Notᵖ a) (not_exists-simp_1 {0} ℕ l i1))) (not_or-simp_1 a s1)) i))) (coe 1 0 (i. El (iff_self
+  s5 i)) ⊤ᵖ_intro) in
+  let s7 = ∥◌∥₁ {0} ((a1 : ℕ) × El (l a1)) in
+  (λ x x1. ¬ᵖ_elim s2 (↔ᵖ_mp s3 s4 s6 x.out) (∨ᵖ_intro {0, 0} a s1 (El a) s7 (λ x2. x2) (λ x2. ∃ᵖ_intro {0, 0}
+  ℕ l (λ a1. El (l a1)) (λ _ x3. x3) x2) x1), λ x. record { out = ↔ᵖ_mpr s3 s4 s6 (¬ᵖ_intro s2 (λ x1. x
+  (∨ᵖ_elim {0, 0} a s1 (El a) s7 (λ x2. x2) (λ x2. ∃ᵖ_elim {0, 0} ℕ l (λ a1. El (l a1)) (λ _ x3. x3)
+  x2) x1))) })
+
+pub divergence : (x : Remainder) → ◌↔◌ {0, 0} ((Gifts rabbi_elazar_b_pedat x) × (Gifts rabbi_yochanan_b_napacha
+    x → ⊥)) (◌≡◌ {0} {A = Remainder} x Remainder-tenth-con)
+divergence x =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_elazar_b_pedat in
+  let s2 : Decidable s1 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_elazar_b_pedat in
+  let s3 : Ω = Giftsᵖ rabbi_elazar_b_pedat Remainder-bread-con in
+  let s4 : Ω = Giftsᵖ rabbi_yochanan_b_napacha Remainder-bread-con in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = Eqᵖ {0} Remainder Remainder-bread-con Remainder-tenth-con in
+  let s8 : Ω = Eqᵖ {0} Remainder Remainder-bread-con Remainder-wine-con in
+  let s9 : Ω = Eqᵖ {0} Person rabbi_elazar_b_pedat rabbi_elazar_b_pedat in
+  let s10 : Ω = Andᵖ s7 s9 in
+  let s11 = λ (p : Ω). eq_false {p = p} in
+  let s12 = λ (f : Remainder → ℕ) (t : Remainder) (b : Remainder). no_confusion_of_nat {0} {α = Remainder}
+  f {a = t} {b = b} in
+  let s13 = eq_self {0} {α = Person} in
+  let s14 : Ω = Andᵖ s7 s1 in
+  let s15 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s16 : Ω = Giftsᵖ rabbi_elazar_b_pedat Remainder-wine-con in
+  let s17 : Ω = Giftsᵖ rabbi_yochanan_b_napacha Remainder-wine-con in
+  let s18 : Ω = Notᵖ s17 in
+  let s19 : Ω = Andᵖ s16 s18 in
+  let s20 : Ω = Eqᵖ {0} Remainder Remainder-wine-con Remainder-tenth-con in
+  let s21 : Ω = Eqᵖ {0} Remainder Remainder-wine-con Remainder-wine-con in
+  let s22 : Ω = Andᵖ s20 s9 in
+  let s23 : Ω = Andᵖ s20 s1 in
+  let s24 : Ω = Giftsᵖ rabbi_elazar_b_pedat Remainder-tenth-con in
+  let s25 : Ω = Giftsᵖ rabbi_yochanan_b_napacha Remainder-tenth-con in
+  let s26 : Ω = Notᵖ s25 in
+  let s27 : Ω = Andᵖ s24 s26 in
+  let s28 : Ω = Eqᵖ {0} Remainder Remainder-tenth-con Remainder-tenth-con in
+  let s29 : Ω = Eqᵖ {0} Remainder Remainder-tenth-con Remainder-wine-con in
+  let s30 : Ω = Andᵖ s28 s9 in
+  let s31 : Ω = Andᵖ s28 s1 in
+  let e : ◌≡◌ {0} {A = Person} rabbi_yochanan_b_napacha rabbi_elazar_b_pedat → ⊥ = λ x1. ¬ᵖ_elim s1
+  (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} rabbi_yochanan_b_napacha rabbi_elazar_b_pedat) (inst_decidable_not
+  {p = s1} ⦃dp = s2⦄) (Eq-refl {0} {α = Bool} (Bool-not s2.decide))) (≡ᵖ_intro {0} Person rabbi_yochanan_b_napacha
+  rabbi_elazar_b_pedat x1) in
+  let s32 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s8 s10) (or_self Falseᵖ i2)) (λ i2. Orᵖ (s11 s8 (λ h. ⊥ᵖ_elim
+  (s12 Remainder-ctor_idx Remainder-bread-con Remainder-wine-con (≡ᵖ_elim {0} Remainder Remainder-coded Remainder-bread-con
+  Remainder-wine-con h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s10 (and_true Falseᵖ i3)) (λ i3. Andᵖ (s11
+  s7 (λ h. ⊥ᵖ_elim (s12 Remainder-ctor_idx Remainder-bread-con Remainder-tenth-con (≡ᵖ_elim {0} Remainder
+  Remainder-coded Remainder-bread-con Remainder-tenth-con h))) i3) (s13 rabbi_elazar_b_pedat i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s5 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s8 s14) (or_self
+  Falseᵖ i3)) (λ i3. Orᵖ (s11 s8 (λ h. ⊥ᵖ_elim (s12 Remainder-ctor_idx Remainder-bread-con Remainder-wine-con
+  (≡ᵖ_elim {0} Remainder Remainder-coded Remainder-bread-con Remainder-wine-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s14 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s11 s7 (λ h. ⊥ᵖ_elim (s12 Remainder-ctor_idx Remainder-bread-con
+  Remainder-tenth-con (≡ᵖ_elim {0} Remainder Remainder-coded Remainder-bread-con Remainder-tenth-con h))) i4)
+  (s11 s1 (λ x1. e (≡ᵖ_elim {0} Person Person-coded rabbi_yochanan_b_napacha rabbi_elazar_b_pedat x1)) i4)))
+  i3))) i2))) i1))) i) (s11 s7 (λ h. ⊥ᵖ_elim (s12 Remainder-ctor_idx Remainder-bread-con Remainder-tenth-con
+  (≡ᵖ_elim {0} Remainder Remainder-coded Remainder-bread-con Remainder-tenth-con h))) i))) s15 in
+  let s33 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s19 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s21 s22) (or_false Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Remainder}
+  Remainder-wine-con i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s22 (and_true Falseᵖ i3)) (λ i3. Andᵖ (s11 s20
+  (λ h. ⊥ᵖ_elim (s12 Remainder-ctor_idx Remainder-wine-con Remainder-tenth-con (≡ᵖ_elim {0} Remainder Remainder-coded
+  Remainder-wine-con Remainder-tenth-con h))) i3) (s13 rabbi_elazar_b_pedat i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s18 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s21 s23) (or_false
+  Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Remainder} Remainder-wine-con i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω}
+  s23 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s11 s20 (λ h. ⊥ᵖ_elim (s12 Remainder-ctor_idx Remainder-wine-con
+  Remainder-tenth-con (≡ᵖ_elim {0} Remainder Remainder-coded Remainder-wine-con Remainder-tenth-con h))) i4)
+  (s11 s1 (λ x1. e (≡ᵖ_elim {0} Person Person-coded rabbi_yochanan_b_napacha rabbi_elazar_b_pedat x1)) i4)))
+  i3))) i2))) i1))) i) (s11 s20 (λ h. ⊥ᵖ_elim (s12 Remainder-ctor_idx Remainder-wine-con Remainder-tenth-con
+  (≡ᵖ_elim {0} Remainder Remainder-coded Remainder-wine-con Remainder-tenth-con h))) i))) s15 in
+  let s34 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s27 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s29 s30) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s11 s29 (λ h. ⊥ᵖ_elim
+  (s12 Remainder-ctor_idx Remainder-tenth-con Remainder-wine-con (≡ᵖ_elim {0} Remainder Remainder-coded Remainder-tenth-con
+  Remainder-wine-con h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s30 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0}
+  {α = Remainder} Remainder-tenth-con i3) (s13 rabbi_elazar_b_pedat i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s26 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s29 s31) (or_self
+  Falseᵖ i3)) (λ i3. Orᵖ (s11 s29 (λ h. ⊥ᵖ_elim (s12 Remainder-ctor_idx Remainder-tenth-con Remainder-wine-con
+  (≡ᵖ_elim {0} Remainder Remainder-coded Remainder-tenth-con Remainder-wine-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s31 (and_false Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Remainder} Remainder-tenth-con i4) (s11
+  s1 (λ x1. e (≡ᵖ_elim {0} Person Person-coded rabbi_yochanan_b_napacha rabbi_elazar_b_pedat x1)) i4))) i3)))
+  i2))) i1))) i) (eq_self {0} {α = Remainder} Remainder-tenth-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Remainder-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Remainder} x t → ◌↔◌ {0, 0} ((Gifts rabbi_elazar_b_pedat
+  x) × (Gifts rabbi_yochanan_b_napacha x → ⊥)) (◌≡◌ {0} {A = Remainder} x Remainder-tenth-con)} x (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Gifts rabbi_elazar_b_pedat (h i)) × (Gifts rabbi_yochanan_b_napacha (h i) → ⊥)) (◌≡◌ {0} {A = Remainder}
+  (h i) Remainder-tenth-con)) (λ x1. ≡ᵖ_elim {0} Remainder Remainder-coded Remainder-bread-con Remainder-tenth-con
+  (↔ᵖ_mp s6 s7 s32 (∧ᵖ_intro s3 s5 x1.0.out (¬ᵖ_intro s4 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s35 = ↔ᵖ_mpr s6 s7 s32 (≡ᵖ_intro {0} Remainder Remainder-bread-con Remainder-tenth-con x1) in
+  (record { out = ∧ᵖ_left s3 s5 s35 }, λ x2. ¬ᵖ_elim s4 (∧ᵖ_right s3 s5 s35) x2.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Gifts rabbi_elazar_b_pedat (h i)) × (Gifts rabbi_yochanan_b_napacha (h i) → ⊥)) (◌≡◌ {0} {A = Remainder}
+  (h i) Remainder-tenth-con)) (λ x1. ≡ᵖ_elim {0} Remainder Remainder-coded Remainder-wine-con Remainder-tenth-con
+  (↔ᵖ_mp s19 s20 s33 (∧ᵖ_intro s16 s18 x1.0.out (¬ᵖ_intro s17 (λ x2. x1.1 (record { out = x2 }))))),
+  λ x1.
+  let s35 = ↔ᵖ_mpr s19 s20 s33 (≡ᵖ_intro {0} Remainder Remainder-wine-con Remainder-tenth-con x1) in
+  (record { out = ∧ᵖ_left s16 s18 s35 }, λ x2. ¬ᵖ_elim s17 (∧ᵖ_right s16 s18 s35) x2.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Gifts rabbi_elazar_b_pedat (h i)) × (Gifts rabbi_yochanan_b_napacha (h i) → ⊥)) (◌≡◌ {0} {A = Remainder}
+  (h i) Remainder-tenth-con)) (λ x1. ≡ᵖ_elim {0} Remainder Remainder-coded Remainder-tenth-con Remainder-tenth-con
+  (↔ᵖ_mp s27 s28 s34 (∧ᵖ_intro s24 s26 x1.0.out (¬ᵖ_intro s25 (λ x2. x1.1 (record { out = x2 }))))),
+  λ x1.
+  let s35 = ↔ᵖ_mpr s27 s28 s34 (≡ᵖ_intro {0} Remainder Remainder-tenth-con Remainder-tenth-con x1) in
+  (record { out = ∧ᵖ_left s24 s26 s35 }, λ x2. ¬ᵖ_elim s25 (∧ᵖ_right s24 s26 s35) x2.out))) (λ _. x)
+
+pub one_opening : (i : ℕ) → (Blocked rav_chisda Falseᵖ (λ _. Falseᵖ)) × (Blocked rav_chisda Falseᵖ (λ x. Eqᵖ {0}
+    ℕ x i) → ⊥)
+one_opening i =
+  let s1 : Ω = Eqᵖ {0} Person rav_chisda rav_chisda in
+  let s2 : Ω = Notᵖ Falseᵖ in
+  let s3 : Ω = Allᵖ {0} ℕ (λ _. s2) in
+  let s4 : Ω = Allᵖ {0} ℕ (λ x. Notᵖ (Eqᵖ {0} ℕ x i)) in
+  let s5 : Ω = Andᵖ s2 s4 in
+  (record { out = ∧ᵖ_intro s1 (Andᵖ s2 s3) (≡ᵖ_intro {0} Person rav_chisda rav_chisda (λ _. rav_chisda))
+  (∧ᵖ_intro s2 s3 (∀ᵖ_intro {0} (El Falseᵖ) (λ _. Falseᵖ) (λ x. x)) (∀ᵖ_intro {0} ℕ (λ _. s2)
+  (λ _. coe 1 0 (i1. El (not_false_eq_true i1)) ⊤ᵖ_intro))) }, λ x.
+  let s6 : El s5 = ∧ᵖ_right s1 s5 x.out in
+  ⊥ᵖ_elim (coe 0 1 (i1. El (and_false Trueᵖ i1)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i1. El (eq_self {0}
+  {α = Person} rav_chisda i1)) (∧ᵖ_left s1 s5 x.out)) (coe 0 1 (i1. El (and_false Trueᵖ i1)) (∧ᵖ_intro
+  Trueᵖ Falseᵖ (coe 0 1 (i1. El (not_false_eq_true i1)) (∧ᵖ_left s2 s4 s6)) (coe 0 1 (i1. El (forall_eq-simp_1 {0}
+  ℕ ℕ_coded (λ _. Falseᵖ) i i1)) (∧ᵖ_right s2 s4 s6)))))))

@@ -1,0 +1,342 @@
+from ml.Base.Cases use void
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Iff-rfl, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ
+from ml.Base.Primitives use Eq-ndrec⁰
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Nat.Basic use Nat-succ-ne_self-simp_1
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_and, false_or, iff_false, iff_self, iff_true, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and, true_or
+from ml.VerifiedTalmud.Catalog use rebbi_ahiyya
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Arrangement : Type 0 where
+  Arrangement-together-con : Arrangement
+  Arrangement-separate-con : Arrangement
+  Arrangement-absent-con : Arrangement
+
+abbrev pub Arrangement-vcode : Arrangement → V⁰ {0}
+Arrangement-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Arrangement-together-con ↦ ind_tag {0} 0 (ind_nil {0})
+  | Arrangement-separate-con ↦ ind_tag {0} 1 (ind_nil {0}) | Arrangement-absent-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Arrangement-vinj : (x : Arrangement) → (x1 : Arrangement) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+    (Arrangement-vcode x) (Arrangement-vcode x1)) → Id {0} Arrangement x x1
+Arrangement-vinj = λ x. elim x as (λ x1. (x2 : Arrangement) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Arrangement-vcode
+  x1) (Arrangement-vcode x2)) → Id {0} Arrangement x1 x2) [ Arrangement-together-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Arrangement-vcode Arrangement-together-con) (Arrangement-vcode x2)) → Id {0}
+  Arrangement Arrangement-together-con x2) [ Arrangement-together-con ↦ λ _. same_refl {0} Arrangement Arrangement-together-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Arrangement-separate-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Arrangement-vcode Arrangement-separate-con) (Arrangement-vcode x2)) → Id {0} Arrangement Arrangement-separate-con
+  x2) [ Arrangement-separate-con ↦ λ _. same_refl {0} Arrangement Arrangement-separate-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Arrangement-absent-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Arrangement-vcode Arrangement-absent-con) (Arrangement-vcode x2)) → Id {0} Arrangement Arrangement-absent-con
+  x2) [ Arrangement-absent-con ↦ λ _. same_refl {0} Arrangement Arrangement-absent-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Arrangement-coded : Coded {0} Arrangement
+Arrangement-coded = record { code = Arrangement-vcode; inj = Arrangement-vinj }
+
+abbrev pub Allowedᵖ : (source : Person) (a : Arrangement) (large : Ω) (elapsed : ℕ) → Ω
+Allowedᵖ source a large elapsed = Andᵖ (Eqᵖ {0} Person source rebbi_ahiyya) (Orᵖ (Eqᵖ {0} Arrangement
+  a Arrangement-together-con) (Andᵖ (Eqᵖ {0} Arrangement a Arrangement-separate-con) (Orᵖ large (Eqᵖ {0}
+  ℕ elapsed 0))))
+
+pub record Allowed (source : Person) (a : Arrangement) (large : Ω) (elapsed : ℕ) : Type 0 where
+  pub out : El (Allowedᵖ source a large elapsed)
+
+abbrev pub Arrangement-cases_on {ℓu} : {motive : Arrangement → Type ℓu} (t : Arrangement) (together : motive
+    Arrangement-together-con) (separate : motive Arrangement-separate-con) (absent : motive Arrangement-absent-con) →
+    motive t
+Arrangement-cases_on {motive} t together separate absent = elim t as (λ t1. motive t1) [ Arrangement-together-con ↦ together
+  | Arrangement-separate-con ↦ separate | Arrangement-absent-con ↦ absent ]
+
+abbrev pub Arrangement-ctor_idx : (x : Arrangement) → ℕ
+Arrangement-ctor_idx x = elim x as (λ _. ℕ) [ Arrangement-together-con ↦ 0 | Arrangement-separate-con ↦ 1
+  | Arrangement-absent-con ↦ 2 ]
+
+pub lost_permission : (a : Arrangement) (large : Ω) → ◌↔◌ {0, 0} ((Allowed rebbi_ahiyya a large 0) × (Allowed
+    rebbi_ahiyya a large 1 → ⊥)) ((◌≡◌ {0} {A = Arrangement} a Arrangement-separate-con) × (El large →
+    ⊥))
+lost_permission a large =
+  let s1 = El large → ⊥ in
+  let s2 : Ω = Eqᵖ {0} Arrangement Arrangement-together-con Arrangement-separate-con in
+  let s3 : Ω = Allowedᵖ rebbi_ahiyya Arrangement-together-con large 0 in
+  let s4 : Ω = Allowedᵖ rebbi_ahiyya Arrangement-together-con large 1 in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = Andᵖ s2 (Notᵖ large) in
+  let s8 : Ω = Eqᵖ {0} Person rebbi_ahiyya rebbi_ahiyya in
+  let s9 : Ω = Eqᵖ {0} Arrangement Arrangement-together-con Arrangement-together-con in
+  let s10 : Ω = Orᵖ large (Eqᵖ {0} ℕ 0 0) in
+  let s11 : Ω = Andᵖ s2 s10 in
+  let s12 : Ω = Orᵖ s9 s11 in
+  let s13 = eq_self {0} {α = Person} in
+  let s14 = λ (p : Ω). eq_false {p = p} in
+  let s15 = λ (f : Arrangement → ℕ) (a1 : Arrangement) (t : Arrangement). no_confusion_of_nat {0} {α = Arrangement}
+  f {a = a1} {b = t} in
+  let s16 : ◌≡◌ {0} {A = Ω} s10 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s10 (or_true large i)) (λ i. Orᵖ
+  large (eq_self {0} {α = ℕ} 0 i)) in
+  let s17 : Ω = Orᵖ large (Eqᵖ {0} ℕ 1 0) in
+  let s18 : Ω = Andᵖ s2 s17 in
+  let s19 : Ω = Orᵖ s9 s18 in
+  let s20 : ◌≡◌ {0} {A = Ω} s17 large = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s17 (or_false large i)) (λ i. Orᵖ
+  large (Nat-succ-ne_self-simp_1 0 i)) in
+  let s21 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s22 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s8 s12) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s13 rebbi_ahiyya
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s12 (or_false Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Arrangement}
+  Arrangement-together-con i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s11 (and_true Falseᵖ i4)) (λ i4. Andᵖ
+  (s14 s2 (λ h. ⊥ᵖ_elim (s15 Arrangement-ctor_idx Arrangement-together-con Arrangement-separate-con (≡ᵖ_elim {0}
+  Arrangement Arrangement-coded Arrangement-together-con Arrangement-separate-con h))) i4) (s16 i4))) i3))) i2)))
+  i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s5 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s8 s19) (and_self Trueᵖ i3)) (λ i3. Andᵖ (s13 rebbi_ahiyya i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s19 (or_false Trueᵖ i4)) (λ i4. Orᵖ (eq_self {0} {α = Arrangement} Arrangement-together-con i4)
+  ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s18 (false_and large i5)) (λ i5. Andᵖ (s14 s2 (λ h. ⊥ᵖ_elim (s15
+  Arrangement-ctor_idx Arrangement-together-con Arrangement-separate-con (≡ᵖ_elim {0} Arrangement Arrangement-coded
+  Arrangement-together-con Arrangement-separate-con h))) i5) (s20 i5))) i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s7 (false_and (Notᵖ large) i1)) (λ i1. Andᵖ (s14 s2 (λ h. ⊥ᵖ_elim (s15 Arrangement-ctor_idx
+  Arrangement-together-con Arrangement-separate-con (≡ᵖ_elim {0} Arrangement Arrangement-coded Arrangement-together-con
+  Arrangement-separate-con h))) i1) (Notᵖ large))) i))) s21 in
+  let s23 : Ω = Eqᵖ {0} Arrangement Arrangement-separate-con Arrangement-separate-con in
+  let s24 : Ω = Allowedᵖ rebbi_ahiyya Arrangement-separate-con large 0 in
+  let s25 : Ω = Allowedᵖ rebbi_ahiyya Arrangement-separate-con large 1 in
+  let s26 : Ω = Notᵖ s25 in
+  let s27 : Ω = Andᵖ s24 s26 in
+  let s28 : Ω = Andᵖ s23 (Notᵖ large) in
+  let s29 : Ω = Eqᵖ {0} Arrangement Arrangement-separate-con Arrangement-together-con in
+  let s30 : Ω = Andᵖ s23 s10 in
+  let s31 : Ω = Orᵖ s29 s30 in
+  let s32 : Ω = Andᵖ s23 s17 in
+  let s33 : Ω = Orᵖ s29 s32 in
+  let s34 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s27 (true_and (Notᵖ large) i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s8 s31) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s13 rebbi_ahiyya
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s31 (or_true Falseᵖ i3)) (λ i3. Orᵖ (s14 s29 (λ h. ⊥ᵖ_elim
+  (s15 Arrangement-ctor_idx Arrangement-separate-con Arrangement-together-con (≡ᵖ_elim {0} Arrangement Arrangement-coded
+  Arrangement-separate-con Arrangement-together-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s30 (and_self
+  Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Arrangement} Arrangement-separate-con i4) (s16 i4))) i3))) i2)))
+  i1) (Notᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s8 s33) (true_and large i2)) (λ i2. Andᵖ (s13 rebbi_ahiyya
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s33 (false_or large i3)) (λ i3. Orᵖ (s14 s29 (λ h. ⊥ᵖ_elim (s15
+  Arrangement-ctor_idx Arrangement-separate-con Arrangement-together-con (≡ᵖ_elim {0} Arrangement Arrangement-coded
+  Arrangement-separate-con Arrangement-together-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s32 (true_and
+  large i4)) (λ i4. Andᵖ (eq_self {0} {α = Arrangement} Arrangement-separate-con i4) (s20 i4))) i3))) i2)))
+  i1)))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s28 (true_and (Notᵖ large) i1)) (λ i1. Andᵖ (eq_self {0}
+  {α = Arrangement} Arrangement-separate-con i1) (Notᵖ large))) i))) (coe 1 0 (i. El (iff_self (Notᵖ large)
+  i)) ⊤ᵖ_intro) in
+  let s35 : Ω = Eqᵖ {0} Arrangement Arrangement-absent-con Arrangement-separate-con in
+  let s36 : Ω = Allowedᵖ rebbi_ahiyya Arrangement-absent-con large 0 in
+  let s37 : Ω = Allowedᵖ rebbi_ahiyya Arrangement-absent-con large 1 in
+  let s38 : Ω = Notᵖ s37 in
+  let s39 : Ω = Andᵖ s36 s38 in
+  let s40 : Ω = Andᵖ s35 (Notᵖ large) in
+  let s41 : Ω = Eqᵖ {0} Arrangement Arrangement-absent-con Arrangement-together-con in
+  let s42 : Ω = Andᵖ s35 s10 in
+  let s43 : Ω = Orᵖ s41 s42 in
+  let s44 : Ω = Andᵖ s35 s17 in
+  let s45 : Ω = Orᵖ s41 s44 in
+  let s46 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s39 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s8 s43) (and_false Trueᵖ i2)) (λ i2. Andᵖ (s13 rebbi_ahiyya
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s43 (or_self Falseᵖ i3)) (λ i3. Orᵖ (s14 s41 (λ h. ⊥ᵖ_elim
+  (s15 Arrangement-ctor_idx Arrangement-absent-con Arrangement-together-con (≡ᵖ_elim {0} Arrangement Arrangement-coded
+  Arrangement-absent-con Arrangement-together-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s42 (and_true Falseᵖ
+  i4)) (λ i4. Andᵖ (s14 s35 (λ h. ⊥ᵖ_elim (s15 Arrangement-ctor_idx Arrangement-absent-con Arrangement-separate-con
+  (≡ᵖ_elim {0} Arrangement Arrangement-coded Arrangement-absent-con Arrangement-separate-con h))) i4) (s16 i4)))
+  i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s38 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s8 s45) (and_false Trueᵖ i3)) (λ i3. Andᵖ (s13 rebbi_ahiyya i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s45 (or_self Falseᵖ i4)) (λ i4. Orᵖ (s14 s41 (λ h. ⊥ᵖ_elim (s15 Arrangement-ctor_idx Arrangement-absent-con
+  Arrangement-together-con (≡ᵖ_elim {0} Arrangement Arrangement-coded Arrangement-absent-con Arrangement-together-con
+  h))) i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s44 (false_and large i5)) (λ i5. Andᵖ (s14 s35 (λ h. ⊥ᵖ_elim
+  (s15 Arrangement-ctor_idx Arrangement-absent-con Arrangement-separate-con (≡ᵖ_elim {0} Arrangement Arrangement-coded
+  Arrangement-absent-con Arrangement-separate-con h))) i5) (s20 i5))) i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s40 (false_and (Notᵖ large) i1)) (λ i1. Andᵖ (s14 s35 (λ h. ⊥ᵖ_elim (s15 Arrangement-ctor_idx
+  Arrangement-absent-con Arrangement-separate-con (≡ᵖ_elim {0} Arrangement Arrangement-coded Arrangement-absent-con
+  Arrangement-separate-con h))) i1) (Notᵖ large))) i))) s21 in
+  Arrangement-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Arrangement} a t → ◌↔◌ {0, 0} ((Allowed rebbi_ahiyya
+  a large 0) × (Allowed rebbi_ahiyya a large 1 → ⊥)) ((◌≡◌ {0} {A = Arrangement} a Arrangement-separate-con) ×
+  s1)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Allowed rebbi_ahiyya (h i) large 0) × (Allowed rebbi_ahiyya (h i)
+  large 1 → ⊥)) ((◌≡◌ {0} {A = Arrangement} (h i) Arrangement-separate-con) × s1)) (λ x.
+  let s47 = ↔ᵖ_mp s6 s7 s22 (∧ᵖ_intro s3 s5 x.0.out (¬ᵖ_intro s4 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Arrangement Arrangement-coded Arrangement-together-con Arrangement-separate-con (∧ᵖ_left
+  s2 (Notᵖ large) s47), ¬ᵖ_elim large (∧ᵖ_right s2 (Notᵖ large) s47)), λ x.
+  let s47 = ↔ᵖ_mpr s6 s7 s22 (∧ᵖ_intro s2 (Notᵖ large) (≡ᵖ_intro {0} Arrangement Arrangement-together-con
+  Arrangement-separate-con x.0) (¬ᵖ_intro large x.1)) in
+  (record { out = ∧ᵖ_left s3 s5 s47 }, λ x1. ¬ᵖ_elim s4 (∧ᵖ_right s3 s5 s47) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Allowed rebbi_ahiyya (h i) large 0) × (Allowed rebbi_ahiyya (h i) large 1 → ⊥)) ((◌≡◌ {0} {A = Arrangement}
+  (h i) Arrangement-separate-con) × s1)) (λ x.
+  let s47 = ↔ᵖ_mp s27 s28 s34 (∧ᵖ_intro s24 s26 x.0.out (¬ᵖ_intro s25 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Arrangement Arrangement-coded Arrangement-separate-con Arrangement-separate-con (∧ᵖ_left
+  s23 (Notᵖ large) s47), ¬ᵖ_elim large (∧ᵖ_right s23 (Notᵖ large) s47)), λ x.
+  let s47 = ↔ᵖ_mpr s27 s28 s34 (∧ᵖ_intro s23 (Notᵖ large) (≡ᵖ_intro {0} Arrangement Arrangement-separate-con
+  Arrangement-separate-con x.0) (¬ᵖ_intro large x.1)) in
+  (record { out = ∧ᵖ_left s24 s26 s47 }, λ x1. ¬ᵖ_elim s25 (∧ᵖ_right s24 s26 s47) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Allowed rebbi_ahiyya (h i) large 0) × (Allowed rebbi_ahiyya (h i) large 1 → ⊥)) ((◌≡◌ {0} {A = Arrangement}
+  (h i) Arrangement-separate-con) × s1)) (λ x.
+  let s47 = ↔ᵖ_mp s39 s40 s46 (∧ᵖ_intro s36 s38 x.0.out (¬ᵖ_intro s37 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Arrangement Arrangement-coded Arrangement-absent-con Arrangement-separate-con (∧ᵖ_left s35
+  (Notᵖ large) s47), ¬ᵖ_elim large (∧ᵖ_right s35 (Notᵖ large) s47)), λ x.
+  let s47 = ↔ᵖ_mpr s39 s40 s46 (∧ᵖ_intro s35 (Notᵖ large) (≡ᵖ_intro {0} Arrangement Arrangement-absent-con
+  Arrangement-separate-con x.0) (¬ᵖ_intro large x.1)) in
+  (record { out = ∧ᵖ_left s36 s38 s47 }, λ x1. ¬ᵖ_elim s37 (∧ᵖ_right s36 s38 s47) x1.out))) (λ _. a)
+
+pub reconstruct : (a b : Arrangement) → ◌↔◌ {0, 0} ((w : ℕ) → ◌↔◌ {0, 0} (Allowed rebbi_ahiyya
+    a Falseᵖ w) (Allowed rebbi_ahiyya b Falseᵖ w)) (◌≡◌ {0} {A = Arrangement} a b)
+reconstruct a b =
+  let s1 = Allowed rebbi_ahiyya b Falseᵖ 0 in
+  let s2 = Allowed rebbi_ahiyya b Falseᵖ 1 in
+  let s3 : Ω = Eqᵖ {0} Person rebbi_ahiyya rebbi_ahiyya in
+  let s4 : Ω = Eqᵖ {0} Arrangement Arrangement-together-con Arrangement-together-con in
+  let s5 : Ω = Eqᵖ {0} Arrangement Arrangement-together-con Arrangement-separate-con in
+  let s6 : Ω = Orᵖ Falseᵖ (Eqᵖ {0} ℕ 1 0) in
+  let s7 : Ω = Andᵖ s5 s6 in
+  let s8 : Ω = Orᵖ s4 s7 in
+  let s9 : Ω = Andᵖ s3 s8 in
+  let s10 = eq_self {0} {α = Person} in
+  let s11 = λ (p : Ω). eq_false {p = p} in
+  let s12 = λ (f : Arrangement → ℕ) (b1 : Arrangement) (t : Arrangement). no_confusion_of_nat {0} {α = Arrangement}
+  f {a = b1} {b = t} in
+  let s13 : ◌≡◌ {0} {A = Ω} s6 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s6 (or_self Falseᵖ i)) (λ i. Orᵖ
+  Falseᵖ (Nat-succ-ne_self-simp_1 0 i)) in
+  let s14 : ◌≡◌ {0} {A = Ω} s9 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s9 (and_self Trueᵖ i)) (λ i. Andᵖ
+  (s10 rebbi_ahiyya i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (or_false Trueᵖ i1)) (λ i1. Orᵖ (eq_self {0}
+  {α = Arrangement} Arrangement-together-con i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s7 (and_self Falseᵖ i2))
+  (λ i2. Andᵖ (s11 s5 (λ h. ⊥ᵖ_elim (s12 Arrangement-ctor_idx Arrangement-together-con Arrangement-separate-con
+  (≡ᵖ_elim {0} Arrangement Arrangement-coded Arrangement-together-con Arrangement-separate-con h))) i2) (s13
+  i2))) i1))) i)) in
+  let s15 : Ω = Eqᵖ {0} Arrangement Arrangement-separate-con Arrangement-together-con in
+  let s16 : Ω = Eqᵖ {0} Arrangement Arrangement-separate-con Arrangement-separate-con in
+  let s17 : Ω = Andᵖ s16 s6 in
+  let s18 : Ω = Orᵖ s15 s17 in
+  let s19 : Ω = Andᵖ s3 s18 in
+  let s20 : ◌≡◌ {0} {A = Ω} s19 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s19 (and_false Trueᵖ i))
+  (λ i. Andᵖ (s10 rebbi_ahiyya i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s18 (or_self Falseᵖ i1)) (λ i1. Orᵖ
+  (s11 s15 (λ h. ⊥ᵖ_elim (s12 Arrangement-ctor_idx Arrangement-separate-con Arrangement-together-con (≡ᵖ_elim {0}
+  Arrangement Arrangement-coded Arrangement-separate-con Arrangement-together-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s17 (and_false Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Arrangement} Arrangement-separate-con i2)
+  (s13 i2))) i1))) i)) in
+  let s21 : Ω = Allowedᵖ rebbi_ahiyya Arrangement-together-con Falseᵖ 1 in
+  let s22 : Ω = Allowedᵖ rebbi_ahiyya Arrangement-separate-con Falseᵖ 1 in
+  let s23 : Ω = Orᵖ Falseᵖ (Eqᵖ {0} ℕ 0 0) in
+  let s24 : Ω = Andᵖ s5 s23 in
+  let s25 : Ω = Orᵖ s4 s24 in
+  let s26 : Ω = Andᵖ s3 s25 in
+  let s27 : ◌≡◌ {0} {A = Ω} s23 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s23 (or_true Falseᵖ i)) (λ i. Orᵖ
+  Falseᵖ (eq_self {0} {α = ℕ} 0 i)) in
+  let s28 : ◌≡◌ {0} {A = Ω} s26 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s26 (and_self Trueᵖ i)) (λ i. Andᵖ
+  (s10 rebbi_ahiyya i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s25 (or_false Trueᵖ i1)) (λ i1. Orᵖ (eq_self {0}
+  {α = Arrangement} Arrangement-together-con i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s24 (and_true Falseᵖ i2))
+  (λ i2. Andᵖ (s11 s5 (λ h. ⊥ᵖ_elim (s12 Arrangement-ctor_idx Arrangement-together-con Arrangement-separate-con
+  (≡ᵖ_elim {0} Arrangement Arrangement-coded Arrangement-together-con Arrangement-separate-con h))) i2) (s27
+  i2))) i1))) i)) in
+  let s29 : Ω = Eqᵖ {0} Arrangement Arrangement-absent-con Arrangement-together-con in
+  let s30 : Ω = Eqᵖ {0} Arrangement Arrangement-absent-con Arrangement-separate-con in
+  let s31 : Ω = Andᵖ s30 s23 in
+  let s32 : Ω = Orᵖ s29 s31 in
+  let s33 : Ω = Andᵖ s3 s32 in
+  let s34 : ◌≡◌ {0} {A = Ω} s33 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s33 (and_false Trueᵖ i))
+  (λ i. Andᵖ (s10 rebbi_ahiyya i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s32 (or_self Falseᵖ i1)) (λ i1. Orᵖ
+  (s11 s29 (λ h. ⊥ᵖ_elim (s12 Arrangement-ctor_idx Arrangement-absent-con Arrangement-together-con (≡ᵖ_elim {0}
+  Arrangement Arrangement-coded Arrangement-absent-con Arrangement-together-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s31 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s11 s30 (λ h. ⊥ᵖ_elim (s12 Arrangement-ctor_idx Arrangement-absent-con
+  Arrangement-separate-con (≡ᵖ_elim {0} Arrangement Arrangement-coded Arrangement-absent-con Arrangement-separate-con
+  h))) i2) (s27 i2))) i1))) i)) in
+  let s35 : Ω = Allowedᵖ rebbi_ahiyya Arrangement-together-con Falseᵖ 0 in
+  let s36 : Ω = Allowedᵖ rebbi_ahiyya Arrangement-absent-con Falseᵖ 0 in
+  let s37 = Allowed rebbi_ahiyya Arrangement-absent-con Falseᵖ 0 in
+  let s38 : Ω = Andᵖ s16 s23 in
+  let s39 : Ω = Orᵖ s15 s38 in
+  let s40 : Ω = Andᵖ s3 s39 in
+  let s41 : ◌≡◌ {0} {A = Ω} s40 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s40 (and_self Trueᵖ i)) (λ i. Andᵖ
+  (s10 rebbi_ahiyya i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s39 (or_true Falseᵖ i1)) (λ i1. Orᵖ (s11 s15 (λ h. ⊥ᵖ_elim
+  (s12 Arrangement-ctor_idx Arrangement-separate-con Arrangement-together-con (≡ᵖ_elim {0} Arrangement Arrangement-coded
+  Arrangement-separate-con Arrangement-together-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s38 (and_self
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Arrangement} Arrangement-separate-con i2) (s27 i2))) i1))) i)) in
+  let s42 : Ω = Allowedᵖ rebbi_ahiyya Arrangement-separate-con Falseᵖ 0 in
+  (λ h.
+  let first : ◌↔◌ {0, 0} (Allowed rebbi_ahiyya a Falseᵖ 0) s1 = h 0 in
+  let later : ◌↔◌ {0, 0} (Allowed rebbi_ahiyya a Falseᵖ 1) s2 = h 1 in Arrangement-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Arrangement} a t → ◌≡◌ {0} {A = Arrangement} a b} a (λ h1. (coe 1 0 (i. ◌↔◌ {0, 0} (Allowed
+  rebbi_ahiyya (h1 i) Falseᵖ 0) s1 → ◌↔◌ {0, 0} (Allowed rebbi_ahiyya (h1 i) Falseᵖ 1) s2 → ◌≡◌ {0}
+  {A = Arrangement} (h1 i) b) (λ first1 later1. Arrangement-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Arrangement}
+  b t → ◌≡◌ {0} {A = Arrangement} Arrangement-together-con b} b (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = Arrangement}
+  Arrangement-together-con (h2 i)) (λ _. Arrangement-together-con)) (λ h2. (coe 1 0 (i. ◌↔◌ {0, 0} (Allowed
+  rebbi_ahiyya Arrangement-together-con Falseᵖ 1) (Allowed rebbi_ahiyya (h2 i) Falseᵖ 1) → ◌≡◌ {0} {A = Arrangement}
+  Arrangement-together-con (h2 i)) (λ later2. void {0} (◌≡◌ {0} {A = Arrangement} Arrangement-together-con
+  Arrangement-separate-con) (⊥ᵖ_elim (coe 0 1 (i. El (not_true_eq_false i)) (coe 0 1 (i. El (iff_false Trueᵖ
+  i)) (coe 0 1 (i. El (Iffᵖ (s14 i) (s20 i))) (↔ᵖ_intro s21 s22 (λ x. (later2.0 (record { out = x })).out)
+  (λ x. (later2.1 (record { out = x })).out)))))))) later1) (λ h2. (coe 1 0 (i. ◌↔◌ {0, 0} (Allowed rebbi_ahiyya
+  Arrangement-together-con Falseᵖ 0) (Allowed rebbi_ahiyya (h2 i) Falseᵖ 0) → ◌≡◌ {0} {A = Arrangement}
+  Arrangement-together-con (h2 i)) (λ x. void {0} (◌≡◌ {0} {A = Arrangement} Arrangement-together-con Arrangement-absent-con)
+  (⊥ᵖ_elim (coe 0 1 (i. El (not_true_eq_false i)) (coe 0 1 (i. El (iff_false Trueᵖ i)) (coe 0 1 (i. El (Iffᵖ
+  (s28 i) (s34 i))) (↔ᵖ_intro s35 s36 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))))))))
+  first1) (λ _. b))) first later) (λ h1. (coe 1 0 (i. ◌↔◌ {0, 0} (Allowed rebbi_ahiyya (h1 i) Falseᵖ 0)
+  s1 → ◌↔◌ {0, 0} (Allowed rebbi_ahiyya (h1 i) Falseᵖ 1) s2 → ◌≡◌ {0} {A = Arrangement} (h1 i)
+  b) (λ first1 later1. Arrangement-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Arrangement} b t → ◌≡◌ {0}
+  {A = Arrangement} Arrangement-separate-con b} b (λ h2. (coe 1 0 (i. ◌↔◌ {0, 0} (Allowed rebbi_ahiyya Arrangement-separate-con
+  Falseᵖ 1) (Allowed rebbi_ahiyya (h2 i) Falseᵖ 1) → ◌≡◌ {0} {A = Arrangement} Arrangement-separate-con
+  (h2 i)) (λ later2. void {0} (◌≡◌ {0} {A = Arrangement} Arrangement-separate-con Arrangement-together-con)
+  (⊥ᵖ_elim (coe 0 1 (i. El (iff_true Falseᵖ i)) (coe 0 1 (i. El (Iffᵖ (s20 i) (s14 i))) (↔ᵖ_intro s22
+  s21 (λ x. (later2.0 (record { out = x })).out) (λ x. (later2.1 (record { out = x })).out))))))) later1) (λ h2. coe 1 0 (i. ◌≡◌ {0}
+  {A = Arrangement} Arrangement-separate-con (h2 i)) (λ _. Arrangement-separate-con)) (λ h2. (coe 1 0 (i. ◌↔◌ {0, 0}
+  (Allowed rebbi_ahiyya Arrangement-separate-con Falseᵖ 0) (Allowed rebbi_ahiyya (h2 i) Falseᵖ 0) → ◌≡◌ {0}
+  {A = Arrangement} Arrangement-separate-con (h2 i)) (λ x. void {0} (◌≡◌ {0} {A = Arrangement} Arrangement-separate-con
+  Arrangement-absent-con) (⊥ᵖ_elim (coe 0 1 (i. El (not_true_eq_false i)) (coe 0 1 (i. El (iff_false Trueᵖ
+  i)) (coe 0 1 (i. El (Iffᵖ (s41 i) (s34 i))) (↔ᵖ_intro s42 s36 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1
+  (record { out = x1 })).out)))))))) first1) (λ _. b))) first later) (λ h1. (coe 1 0 (i. ◌↔◌ {0, 0} (Allowed
+  rebbi_ahiyya (h1 i) Falseᵖ 0) s1 → ◌↔◌ {0, 0} (Allowed rebbi_ahiyya (h1 i) Falseᵖ 1) s2 → ◌≡◌ {0}
+  {A = Arrangement} (h1 i) b) (λ first1 _. Arrangement-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Arrangement}
+  b t → ◌≡◌ {0} {A = Arrangement} Arrangement-absent-con b} b (λ h2. (coe 1 0 (i. ◌↔◌ {0, 0} s37
+  (Allowed rebbi_ahiyya (h2 i) Falseᵖ 0) → ◌≡◌ {0} {A = Arrangement} Arrangement-absent-con (h2 i)) (λ x. void {0}
+  (◌≡◌ {0} {A = Arrangement} Arrangement-absent-con Arrangement-together-con) (⊥ᵖ_elim (coe 0 1 (i. El
+  (iff_true Falseᵖ i)) (coe 0 1 (i. El (Iffᵖ (s34 i) (s28 i))) (↔ᵖ_intro s36 s35 (λ x1. (x.0 (record {
+  out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))))))) first1) (λ h2. (coe 1 0 (i. ◌↔◌ {0, 0}
+  s37 (Allowed rebbi_ahiyya (h2 i) Falseᵖ 0) → ◌≡◌ {0} {A = Arrangement} Arrangement-absent-con (h2 i))
+  (λ x. void {0} (◌≡◌ {0} {A = Arrangement} Arrangement-absent-con Arrangement-separate-con) (⊥ᵖ_elim
+  (coe 0 1 (i. El (iff_true Falseᵖ i)) (coe 0 1 (i. El (Iffᵖ (s34 i) (s41 i))) (↔ᵖ_intro s36 s42 (λ x1. (x.0
+  (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))))))) first1) (λ h2. coe 1 0 (i. ◌≡◌ {0}
+  {A = Arrangement} Arrangement-absent-con (h2 i)) (λ _. Arrangement-absent-con)) (λ _. b))) first later) (λ _. a),
+  λ h w.
+  let s43 : Ω = Allowedᵖ rebbi_ahiyya a Falseᵖ w in
+  let s44 : Ω = Allowedᵖ rebbi_ahiyya b Falseᵖ w in
+  let s45 = ∀ᵖ_elim {0} ℕ (λ w1. Iffᵖ (Allowedᵖ rebbi_ahiyya a Falseᵖ w1) (Allowedᵖ rebbi_ahiyya
+  b Falseᵖ w1)) (Eq-ndrec⁰ {0} {α = Arrangement} {a = a} {motive = λ b1. Allᵖ {0} ℕ (λ w1. Iffᵖ (Allowedᵖ
+  rebbi_ahiyya a Falseᵖ w1) (Allowedᵖ rebbi_ahiyya b1 Falseᵖ w1))} (∀ᵖ_intro {0} ℕ (λ w1.
+  let s46 : Ω = Allowedᵖ rebbi_ahiyya a Falseᵖ w1 in
+  Iffᵖ s46 s46) (λ w1.
+  let s46 : Ω = Allowedᵖ rebbi_ahiyya a Falseᵖ w1 in
+  ↔ᵖ_intro s46 s46 (Iff-rfl {a = s46}).0 (Iff-rfl {a = s46}).1)) {b = b} h) w in
+  (λ x. record { out = ↔ᵖ_mp s43 s44 s45 x.out }, λ x. record { out = ↔ᵖ_mpr s43 s44 s45 x.out }))
+
+pub larger_insufficient : ∥◌∥₁ {0} ((a : Arrangement) × ∥◌∥₁ {0} ((b : Arrangement) × ((◌≡◌ {0}
+    {A = Arrangement} a b → ⊥) × ((w : ℕ) → ◌↔◌ {0, 0} (Allowed rebbi_ahiyya a Trueᵖ w) (Allowed
+    rebbi_ahiyya b Trueᵖ w)))))
+larger_insufficient =
+  let s1 : Ω = Eqᵖ {0} Person rebbi_ahiyya rebbi_ahiyya in
+  let s2 : Ω = Eqᵖ {0} Arrangement Arrangement-together-con Arrangement-separate-con in
+  let s3 = eq_self {0} {α = Person} in
+  let s4 : Ω = Eqᵖ {0} Arrangement Arrangement-separate-con Arrangement-together-con in
+  ∣◌∣₁ (Arrangement-together-con, ∣◌∣₁ (Arrangement-separate-con, (λ x. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Arrangement} Arrangement-ctor_idx {a = Arrangement-together-con} {b = Arrangement-separate-con} x), λ w.
+  let s5 : Ω = Allowedᵖ rebbi_ahiyya Arrangement-together-con Trueᵖ w in
+  let s6 : Ω = Allowedᵖ rebbi_ahiyya Arrangement-separate-con Trueᵖ w in
+  let s7 : Ω = Eqᵖ {0} ℕ w 0 in
+  let s8 : Ω = Orᵖ Trueᵖ s7 in
+  let s9 : Ω = Andᵖ s2 s8 in
+  let s10 : Ω = Orᵖ (Eqᵖ {0} Arrangement Arrangement-together-con Arrangement-together-con) s9 in
+  let s11 : Ω = Andᵖ (Eqᵖ {0} Arrangement Arrangement-separate-con Arrangement-separate-con) s8 in
+  let s12 : Ω = Orᵖ s4 s11 in
+  let s13 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s10) (and_self Trueᵖ i1))
+  (λ i1. Andᵖ (s3 rebbi_ahiyya i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10 (or_false Trueᵖ i2)) (λ i2. Orᵖ
+  (eq_self {0} {α = Arrangement} Arrangement-together-con i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s9 (and_true
+  Falseᵖ i3)) (λ i3. Andᵖ (eq_false {p = s2} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Arrangement}
+  Arrangement-ctor_idx {a = Arrangement-together-con} {b = Arrangement-separate-con} (≡ᵖ_elim {0} Arrangement
+  Arrangement-coded Arrangement-together-con Arrangement-separate-con h))) i3) (true_or s7 i3))) i2))) i1))) i)
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s12) (and_self Trueᵖ i1)) (λ i1. Andᵖ (s3 rebbi_ahiyya i1)
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s12 (or_true Falseᵖ i2)) (λ i2. Orᵖ (eq_false {p = s4} (λ h. ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = Arrangement} Arrangement-ctor_idx {a = Arrangement-separate-con} {b = Arrangement-together-con}
+  (≡ᵖ_elim {0} Arrangement Arrangement-coded Arrangement-separate-con Arrangement-together-con h))) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s11 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Arrangement} Arrangement-separate-con i3)
+  (true_or s7 i3))) i2))) i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  (λ x. record { out = ↔ᵖ_mp s5 s6 s13 x.out }, λ x. record { out = ↔ᵖ_mpr s5 s6 s13 x.out }))))

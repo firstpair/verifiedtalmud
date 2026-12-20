@@ -1,0 +1,78 @@
+from ml.Base.Cases use ex_rec, path-prop
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ↔ᵖ_mp, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_self, no_confusion_of_nat
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use id
+from ml.Init.SimpLemmas use iff_self
+from ml.VerifiedTalmud.Catalog use rabbi_abba
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+abbrev pub FirstReportᵖ : (p : Person) (lashes excision : Ω) → Ω
+FirstReportᵖ p lashes excision = Andᵖ (Eqᵖ {0} Person p rabbi_abba) (Andᵖ lashes (Notᵖ excision))
+
+pub record FirstReport (p : Person) (lashes excision : Ω) : Type 0 where
+  pub out : El (FirstReportᵖ p lashes excision)
+
+pub data Ground : Type 0 where
+  Ground-blood-con : Ground
+  Ground-creature-con : Ground
+
+abbrev pub Ground-vcode : Ground → V⁰ {0}
+Ground-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Ground-blood-con ↦ ind_tag {0} 0 (ind_nil {0}) | Ground-creature-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Ground-vinj : (x : Ground) → (x1 : Ground) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ground-vcode
+    x) (Ground-vcode x1)) → Id {0} Ground x x1
+Ground-vinj = λ x. elim x as (λ x1. (x2 : Ground) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ground-vcode x1)
+  (Ground-vcode x2)) → Id {0} Ground x1 x2) [ Ground-blood-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Ground-vcode Ground-blood-con) (Ground-vcode x2)) → Id {0} Ground Ground-blood-con x2) [ Ground-blood-con ↦ λ _. same_refl {0}
+  Ground Ground-blood-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Ground-creature-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ground-vcode Ground-creature-con) (Ground-vcode x2)) → Id {0}
+  Ground Ground-creature-con x2) [ Ground-creature-con ↦ λ _. same_refl {0} Ground Ground-creature-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Ground-coded : Coded {0} Ground
+Ground-coded = record { code = Ground-vcode; inj = Ground-vinj }
+
+abbrev pub FinalReportᵖ : (g : Ground) (lashes : Ω) → Ω
+FinalReportᵖ g lashes = Iffᵖ lashes (Eqᵖ {0} Ground g Ground-creature-con)
+
+pub record FinalReport (g : Ground) (lashes : Ω) : Type 0 where
+  pub out : El (FinalReportᵖ g lashes)
+
+abbrev pub Ground-ctor_idx : (x : Ground) → ℕ
+Ground-ctor_idx x = elim x as (λ _. ℕ) [ Ground-blood-con ↦ 0 | Ground-creature-con ↦ 1 ]
+
+pub blood_only : (l k : Ω) (h : FirstReport rabbi_abba l k) → FinalReport Ground-blood-con l → ⊥
+blood_only l k h = λ g. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Ground} Ground-ctor_idx {a = Ground-creature-con}
+  {b = Ground-blood-con} (Eq-symm {0} {α = Ground} {a = Ground-blood-con} {b = Ground-creature-con} (≡ᵖ_elim {0}
+  Ground Ground-coded Ground-blood-con Ground-creature-con (↔ᵖ_mp l (Eqᵖ {0} Ground Ground-blood-con Ground-creature-con)
+  g.out (∧ᵖ_left l (Notᵖ k) (∧ᵖ_right (Eqᵖ {0} Person rabbi_abba rabbi_abba) (Andᵖ l (Notᵖ k)) h.out))))))
+
+pub cannot_collapse : ∥◌∥₁ {0} ((v : Ω) × FirstReport rabbi_abba v v) → ⊥
+cannot_collapse = λ a. ex_rec {0, 0, 0} Ω (λ v. FirstReport rabbi_abba v v) ⊥ (λ x _ _. x) a (λ v h.
+  let s1 : El (Andᵖ v (Notᵖ v)) = ∧ᵖ_right (Eqᵖ {0} Person rabbi_abba rabbi_abba) (Andᵖ v (Notᵖ v))
+  h.out in
+  ⊥ᵖ_elim (∀ᵖ_elim {0} (El v) (λ _. Falseᵖ) (∧ᵖ_right v (Notᵖ v) s1) (∧ᵖ_left v (Notᵖ v)
+  s1)))
+
+pub Talmud-WarningGround-compatible : (g : Ground) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((l : Ω) × ∥◌∥₁ {0}
+    ((k : Ω) × ((FirstReport rabbi_abba l k) × FinalReport g l)))) (◌≡◌ {0} {A = Ground} g Ground-creature-con)
+Talmud-WarningGround-compatible g =
+  let s1 = ◌≡◌ {0} {A = Ground} g Ground-creature-con in
+  let s2 = path-prop {0} Ground Ground-coded g Ground-creature-con in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_abba rabbi_abba in
+  (λ a. ex_rec {0, 0, 0} Ω (λ l. ∥◌∥₁ {0} ((k : Ω) × ((FirstReport rabbi_abba l k) × FinalReport g
+  l))) s1 s2 a (λ k h. ex_rec {0, 0, 0} Ω (λ k1. (FirstReport rabbi_abba k k1) × FinalReport g k) s1 s2 h (λ w h1. ≡ᵖ_elim {0}
+  Ground Ground-coded g Ground-creature-con (↔ᵖ_mp k (Eqᵖ {0} Ground g Ground-creature-con) h1.1.out (∧ᵖ_left
+  k (Notᵖ w) (∧ᵖ_right s3 (Andᵖ k (Notᵖ w)) h1.0.out))))), λ a. coe 1 0 (i. ∥◌∥₁ {0} ((w : Ω) ×
+  ∥◌∥₁ {0} ((k : Ω) × ((FirstReport rabbi_abba w k) × FinalReport (a i) w)))) (∣◌∣₁ (Trueᵖ,
+  ∣◌∣₁ (Falseᵖ, (record { out = ∧ᵖ_intro s3 (Andᵖ Trueᵖ (Notᵖ Falseᵖ)) (≡ᵖ_intro {0} Person
+  rabbi_abba rabbi_abba (λ _. rabbi_abba)) (∧ᵖ_intro Trueᵖ (Notᵖ Falseᵖ) ⊤ᵖ_intro (∀ᵖ_intro {0}
+  (El Falseᵖ) (λ _. Falseᵖ) (λ a1. ⊥ᵖ_intro (id {0} {α = ⊥} (⊥ᵖ_elim a1))))) }, record { out = coe 1 0 (i. El
+  (Iffᵖ Trueᵖ (eq_self {0} {α = Ground} Ground-creature-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) })))))

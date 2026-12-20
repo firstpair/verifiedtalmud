@@ -1,0 +1,258 @@
+from ml.Base.Cases use void
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.Option.Basic use Option-decidable_none_eq, Option-inst_decidable_eq
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Option, Option-coded, Option-none-con, Option-some-con, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_or, or_self
+from ml.VerifiedTalmud.Catalog use rabbi_akiva
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data TextCase : Type 0 where
+  TextCase-nazir-con : TextCase
+  TextCase-offering-con : TextCase
+
+abbrev pub TextCase-vcode : TextCase → V⁰ {0}
+TextCase-vcode = λ x. elim x as (λ _. V⁰ {0}) [ TextCase-nazir-con ↦ ind_tag {0} 0 (ind_nil {0}) | TextCase-offering-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub TextCase-vinj : (x : TextCase) → (x1 : TextCase) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (TextCase-vcode
+    x) (TextCase-vcode x1)) → Id {0} TextCase x x1
+TextCase-vinj = λ x. elim x as (λ x1. (x2 : TextCase) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (TextCase-vcode
+  x1) (TextCase-vcode x2)) → Id {0} TextCase x1 x2) [ TextCase-nazir-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (TextCase-vcode TextCase-nazir-con) (TextCase-vcode x2)) → Id {0} TextCase TextCase-nazir-con
+  x2) [ TextCase-nazir-con ↦ λ _. same_refl {0} TextCase TextCase-nazir-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | TextCase-offering-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (TextCase-vcode
+  TextCase-offering-con) (TextCase-vcode x2)) → Id {0} TextCase TextCase-offering-con x2) [ TextCase-offering-con ↦ λ _. same_refl {0}
+  TextCase TextCase-offering-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub TextCase-coded : Coded {0} TextCase
+TextCase-coded = record { code = TextCase-vcode; inj = TextCase-vinj }
+
+abbrev pub Derivesᵖ : (p : Option {0} Person) (source target : TextCase) → Ω
+Derivesᵖ p source target = Orᵖ (Eqᵖ {0} TextCase source target) (Andᵖ (Eqᵖ {0} (Option {0} Person) p (Option-some-con
+  rabbi_akiva)) (Andᵖ (Eqᵖ {0} TextCase source TextCase-nazir-con) (Eqᵖ {0} TextCase target TextCase-offering-con)))
+
+pub record Derives (p : Option {0} Person) (source target : TextCase) : Type 0 where
+  pub out : El (Derivesᵖ p source target)
+
+abbrev pub TextCase-cases_on {ℓu} : {motive : TextCase → Type ℓu} (t : TextCase) (nazir : motive TextCase-nazir-con)
+    (offering : motive TextCase-offering-con) → motive t
+TextCase-cases_on {motive} t nazir offering = elim t as (λ t1. motive t1) [ TextCase-nazir-con ↦ nazir | TextCase-offering-con ↦ offering ]
+
+abbrev pub TextCase-of_nat : (x : ℕ) → TextCase
+TextCase-of_nat x = elim (Nat-ble x 0) as (λ _. TextCase) [ false ↦ TextCase-offering-con | true ↦ TextCase-nazir-con ]
+
+abbrev pub TextCase-ctor_idx : (x : TextCase) → ℕ
+TextCase-ctor_idx x = elim x as (λ _. ℕ) [ TextCase-nazir-con ↦ 0 | TextCase-offering-con ↦ 1 ]
+
+abbrev pub TextCase-of_nat_ctor_idx : (x : TextCase) → ◌≡◌ {0} {A = TextCase} (TextCase-of_nat (TextCase-ctor_idx
+    x)) x
+TextCase-of_nat_ctor_idx = λ x. TextCase-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = TextCase} (TextCase-of_nat
+  (TextCase-ctor_idx x1)) x1} x (λ _. TextCase-nazir-con) (λ _. TextCase-offering-con)
+
+abbrev pub inst_decidable_eq_text_case-proof_2 : (x : TextCase) →
+    let s1 : ℕ = TextCase-ctor_idx x in
+    (y : TextCase) → (h : ◌≡◌ {0} {A = ℕ} s1 (TextCase-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = TextCase}
+    x y → El Falseᵖ
+inst_decidable_eq_text_case-proof_2 = λ x.
+  let s1 : ℕ = TextCase-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (TextCase-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_text_case : DecidableEq {0} TextCase
+inst_decidable_eq_text_case = λ x y.
+  let s1 : ℕ = TextCase-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} TextCase x y in
+  let s3 : ℕ = TextCase-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : TextCase = TextCase-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} TextCase x (TextCase-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} TextCase (TextCase-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} TextCase (TextCase-of_nat s1) s5 (λ i. TextCase-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_text_case-proof_2 x
+  y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} TextCase TextCase-coded x y h1))))
+
+pub enough : (p : Option {0} Person) (x : TextCase) → ◌↔◌ {0, 0} ((y : TextCase) → Derives p x y) ((◌≡◌ {0}
+    {A = Option {0} Person} p (Option-some-con rabbi_akiva)) × ◌≡◌ {0} {A = TextCase} x TextCase-nazir-con)
+enough p x =
+  let s1 = Option {0} Person in
+  let s2 = ◌≡◌ {0} {A = s1} p (Option-some-con rabbi_akiva) in
+  let s3 : Ω = Eqᵖ {0} s1 p (Option-some-con rabbi_akiva) in
+  let s4 : Ω = Eqᵖ {0} TextCase TextCase-nazir-con TextCase-offering-con in
+  let s5 = eq_false {p = s4} in
+  let s6 = no_confusion_of_nat {0} {α = TextCase} TextCase-ctor_idx {a = TextCase-nazir-con} {b = TextCase-offering-con} in
+  let s7 : Ω = Eqᵖ {0} TextCase TextCase-nazir-con TextCase-nazir-con in
+  let s8 : Ω = Eqᵖ {0} TextCase TextCase-offering-con TextCase-offering-con in
+  let s9 : Ω = Andᵖ s7 s8 in
+  let s10 : Ω = Eqᵖ {0} TextCase TextCase-offering-con TextCase-nazir-con in
+  let s11 = eq_false {p = s10} in
+  let s12 = no_confusion_of_nat {0} {α = TextCase} TextCase-ctor_idx {a = TextCase-offering-con} {b = TextCase-nazir-con} in
+  let s13 : Ω = Andᵖ s10 s4 in
+  let s14 : Ω = Eqᵖ {0} s1 (Option-some-con rabbi_akiva) (Option-some-con rabbi_akiva) in
+  let s15 : Ω = Andᵖ s7 s4 in
+  let s16 : Decidable s7 = inst_decidable_eq_text_case TextCase-nazir-con TextCase-nazir-con in
+  let s17 : Decidable s14 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄
+  (Option-some-con rabbi_akiva) (Option-some-con rabbi_akiva) in
+  let s18 : Decidable s4 = inst_decidable_eq_text_case TextCase-nazir-con TextCase-offering-con in
+  let s19 : Decidable s8 = inst_decidable_eq_text_case TextCase-offering-con TextCase-offering-con in
+  (λ h.
+  let a : Derives p x TextCase-nazir-con = h TextCase-nazir-con in
+  let b : Derives p x TextCase-offering-con = h TextCase-offering-con in TextCase-cases_on {0} {motive = λ y. ◌≡◌ {0}
+  {A = TextCase} x y → s2 × ◌≡◌ {0} {A = TextCase} x TextCase-nazir-con} x (λ h1. (coe 1 0 (i. Derives
+  p (h1 i) TextCase-offering-con → s2 × ◌≡◌ {0} {A = TextCase} (h1 i) TextCase-nazir-con) (λ b1.
+  let s20 : El (Andᵖ s3 Trueᵖ) = coe 1 0 (i. El (and_true s3 i)) (coe 0 1 (i. El (false_or s3 i)) (coe 0 1 (i. El
+  (Orᵖ (s5 (λ h2. ⊥ᵖ_elim (s6 (≡ᵖ_elim {0} TextCase TextCase-coded TextCase-nazir-con TextCase-offering-con
+  h2))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s3 s9) (and_true s3 i1)) (λ i1. Andᵖ s3 ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s9 (and_self Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = TextCase} TextCase-nazir-con i2) (eq_self {0}
+  {α = TextCase} TextCase-offering-con i2))) i1))) i))) b1.out)) in
+  (≡ᵖ_elim {0} s1 (Option-coded {0} {α = Person} ⦃cα = Person-coded⦄) p (Option-some-con rabbi_akiva)
+  (∧ᵖ_left s3 Trueᵖ s20), ≡ᵖ_elim {0} TextCase TextCase-coded TextCase-nazir-con TextCase-nazir-con (coe 1 0 (i. El
+  (eq_self {0} {α = TextCase} TextCase-nazir-con i)) (∧ᵖ_right s3 Trueᵖ s20))))) b) (λ h1. (coe 1 0 (i. Derives
+  p (h1 i) TextCase-nazir-con → s2 × ◌≡◌ {0} {A = TextCase} (h1 i) TextCase-nazir-con) (λ x1. void {0}
+  (s2 × ◌≡◌ {0} {A = TextCase} TextCase-offering-con TextCase-nazir-con) (⊥ᵖ_elim (coe 0 1 (i. El (or_self
+  Falseᵖ i)) (coe 0 1 (i. El (Orᵖ (s11 (λ h2. ⊥ᵖ_elim (s12 (≡ᵖ_elim {0} TextCase TextCase-coded TextCase-offering-con
+  TextCase-nazir-con h2))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s3 s13) (and_false s3 i1)) (λ i1. Andᵖ
+  s3 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s13 (and_self Falseᵖ i2)) (λ i2. Andᵖ (s11 (λ h2. ⊥ᵖ_elim (s12
+  (≡ᵖ_elim {0} TextCase TextCase-coded TextCase-offering-con TextCase-nazir-con h2))) i2) (s5 (λ h2. ⊥ᵖ_elim
+  (s6 (≡ᵖ_elim {0} TextCase TextCase-coded TextCase-nazir-con TextCase-offering-con h2))) i2))) i1))) i))) x1.out)))))
+  a) (λ _. x), λ a. coe 1 0 (i. (y : TextCase) → Derives (a.0 i) x y) (coe 1 0 (i. (y : TextCase) → Derives
+  (Option-some-con rabbi_akiva) (a.1 i) y) (λ y. TextCase-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = TextCase}
+  y x1 → Derives (Option-some-con rabbi_akiva) TextCase-nazir-con y} y (λ h. coe 1 0 (i. Derives (Option-some-con
+  rabbi_akiva) TextCase-nazir-con (h i)) (record { out = of_decide-eq_true (Derivesᵖ (Option-some-con rabbi_akiva)
+  TextCase-nazir-con TextCase-nazir-con) (inst_decidable_or {p = s7} {q = Andᵖ s14 s15} ⦃dp = s16⦄ ⦃dq = inst_decidable_and
+  {p = s14} {q = s15} ⦃dp = s17⦄ ⦃dq = inst_decidable_and {p = s7} {q = s4} ⦃dp = s16⦄ ⦃dq = s18⦄⦄⦄)
+  (λ _. true) })) (λ h. coe 1 0 (i. Derives (Option-some-con rabbi_akiva) TextCase-nazir-con (h i)) (record {
+  out = of_decide-eq_true (Derivesᵖ (Option-some-con rabbi_akiva) TextCase-nazir-con TextCase-offering-con) (inst_decidable_or
+  {p = s4} {q = Andᵖ s14 s9} ⦃dp = s18⦄ ⦃dq = inst_decidable_and {p = s14} {q = s9} ⦃dp = s17⦄ ⦃dq = inst_decidable_and
+  {p = s7} {q = s8} ⦃dp = s16⦄ ⦃dq = s19⦄⦄⦄) (Eq-refl {0} {α = Bool} (Bool-or s18.decide (Bool-and
+  s17.decide (Bool-and s16.decide s19.decide)))) })) (λ _. y))))
+
+pub contested : (x y : TextCase) → ◌↔◌ {0, 0} ((Derives (Option-some-con rabbi_akiva) x y) × (Derives Option-none-con
+    x y → ⊥)) ((◌≡◌ {0} {A = TextCase} x TextCase-nazir-con) × ◌≡◌ {0} {A = TextCase} y TextCase-offering-con)
+contested x y =
+  let s1 = ◌≡◌ {0} {A = TextCase} y TextCase-offering-con in
+  let s2 = ◌≡◌ {0} {A = TextCase} TextCase-nazir-con TextCase-nazir-con in
+  let s3 : Ω = Eqᵖ {0} TextCase TextCase-nazir-con TextCase-nazir-con in
+  let s4 : Ω = Eqᵖ {0} TextCase TextCase-nazir-con TextCase-offering-con in
+  let s5 : Ω = Derivesᵖ (Option-some-con rabbi_akiva) TextCase-nazir-con TextCase-nazir-con in
+  let s6 : Ω = Derivesᵖ Option-none-con TextCase-nazir-con TextCase-nazir-con in
+  let s7 : Ω = Notᵖ s6 in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 : Ω = Andᵖ s3 s4 in
+  let s10 : Ω = Iffᵖ s8 s9 in
+  let s11 : Ω = Eqᵖ {0} (Option {0} Person) (Option-some-con rabbi_akiva) (Option-some-con rabbi_akiva) in
+  let s12 : Decidable s3 = inst_decidable_eq_text_case TextCase-nazir-con TextCase-nazir-con in
+  let s13 : Decidable s11 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄
+  (Option-some-con rabbi_akiva) (Option-some-con rabbi_akiva) in
+  let s14 : Decidable s4 = inst_decidable_eq_text_case TextCase-nazir-con TextCase-offering-con in
+  let s15 : Decidable s9 = inst_decidable_and {p = s3} {q = s4} ⦃dp = s12⦄ ⦃dq = s14⦄ in
+  let s16 : Ω = Eqᵖ {0} (Option {0} Person) Option-none-con (Option-some-con rabbi_akiva) in
+  let s17 : Decidable s16 = Option-decidable_none_eq {0} {α = Person} ⦃cα = Person-coded⦄ (Option-some-con
+  rabbi_akiva) in
+  let s18 : El s10 = of_decide-eq_true s10 (inst_decidable_iff {p = s8} {q = s9} ⦃dp = inst_decidable_and {p = s5}
+  {q = s7} ⦃dp = inst_decidable_or {p = s3} {q = Andᵖ s11 s9} ⦃dp = s12⦄ ⦃dq = inst_decidable_and {p = s11}
+  {q = s9} ⦃dp = s13⦄ ⦃dq = s15⦄⦄⦄ ⦃dq = inst_decidable_not {p = s6} ⦃dp = inst_decidable_or {p = s3}
+  {q = Andᵖ s16 s9} ⦃dp = s12⦄ ⦃dq = inst_decidable_and {p = s16} {q = s9} ⦃dp = s17⦄ ⦃dq = s15⦄⦄⦄⦄⦄
+  ⦃dq = s15⦄) (λ _. true) in
+  let s19 : Ω = Eqᵖ {0} TextCase TextCase-offering-con TextCase-offering-con in
+  let s20 : Ω = Derivesᵖ (Option-some-con rabbi_akiva) TextCase-nazir-con TextCase-offering-con in
+  let s21 : Ω = Derivesᵖ Option-none-con TextCase-nazir-con TextCase-offering-con in
+  let s22 : Ω = Notᵖ s21 in
+  let s23 : Ω = Andᵖ s20 s22 in
+  let s24 : Ω = Andᵖ s3 s19 in
+  let s25 : Ω = Iffᵖ s23 s24 in
+  let s26 : Decidable s19 = inst_decidable_eq_text_case TextCase-offering-con TextCase-offering-con in
+  let s27 : Decidable s24 = inst_decidable_and {p = s3} {q = s19} ⦃dp = s12⦄ ⦃dq = s26⦄ in
+  let s28 = Eq-refl {0} {α = Bool} in
+  let s29 : Bool = s14.decide in
+  let s30 : Bool = s13.decide in
+  let s31 : Bool = Bool-and s12.decide s26.decide in
+  let s32 : Bool = s17.decide in
+  let s33 : El s25 = of_decide-eq_true s25 (inst_decidable_iff {p = s23} {q = s24} ⦃dp = inst_decidable_and {p = s20}
+  {q = s22} ⦃dp = inst_decidable_or {p = s4} {q = Andᵖ s11 s24} ⦃dp = s14⦄ ⦃dq = inst_decidable_and {p = s11}
+  {q = s24} ⦃dp = s13⦄ ⦃dq = s27⦄⦄⦄ ⦃dq = inst_decidable_not {p = s21} ⦃dp = inst_decidable_or {p = s4}
+  {q = Andᵖ s16 s24} ⦃dp = s14⦄ ⦃dq = inst_decidable_and {p = s16} {q = s24} ⦃dp = s17⦄ ⦃dq = s27⦄⦄⦄⦄⦄
+  ⦃dq = s27⦄) (s28 (Bool-beq (Bool-and (Bool-or s29 (Bool-and s30 s31)) (Bool-not (Bool-or s29 (Bool-and s32
+  s31)))) s31)) in
+  let s34 = ◌≡◌ {0} {A = TextCase} TextCase-offering-con TextCase-nazir-con in
+  let s35 : Ω = Eqᵖ {0} TextCase TextCase-offering-con TextCase-nazir-con in
+  let s36 : Ω = Derivesᵖ (Option-some-con rabbi_akiva) TextCase-offering-con TextCase-nazir-con in
+  let s37 : Ω = Derivesᵖ Option-none-con TextCase-offering-con TextCase-nazir-con in
+  let s38 : Ω = Notᵖ s37 in
+  let s39 : Ω = Andᵖ s36 s38 in
+  let s40 : Ω = Andᵖ s35 s4 in
+  let s41 : Ω = Iffᵖ s39 s40 in
+  let s42 : Decidable s35 = inst_decidable_eq_text_case TextCase-offering-con TextCase-nazir-con in
+  let s43 : Decidable s40 = inst_decidable_and {p = s35} {q = s4} ⦃dp = s42⦄ ⦃dq = s14⦄ in
+  let s44 : Bool = s42.decide in
+  let s45 : Bool = Bool-and s44 s29 in
+  let s46 : El s41 = of_decide-eq_true s41 (inst_decidable_iff {p = s39} {q = s40} ⦃dp = inst_decidable_and {p = s36}
+  {q = s38} ⦃dp = inst_decidable_or {p = s35} {q = Andᵖ s11 s40} ⦃dp = s42⦄ ⦃dq = inst_decidable_and {p = s11}
+  {q = s40} ⦃dp = s13⦄ ⦃dq = s43⦄⦄⦄ ⦃dq = inst_decidable_not {p = s37} ⦃dp = inst_decidable_or {p = s35}
+  {q = Andᵖ s16 s40} ⦃dp = s42⦄ ⦃dq = inst_decidable_and {p = s16} {q = s40} ⦃dp = s17⦄ ⦃dq = s43⦄⦄⦄⦄⦄
+  ⦃dq = s43⦄) (s28 (Bool-beq (Bool-and (Bool-or s44 (Bool-and s30 s45)) (Bool-not (Bool-or s44 (Bool-and s32
+  s45)))) s45)) in
+  let s47 : Ω = Derivesᵖ (Option-some-con rabbi_akiva) TextCase-offering-con TextCase-offering-con in
+  let s48 : Ω = Derivesᵖ Option-none-con TextCase-offering-con TextCase-offering-con in
+  let s49 : Ω = Notᵖ s48 in
+  let s50 : Ω = Andᵖ s47 s49 in
+  let s51 : Ω = Andᵖ s35 s19 in
+  let s52 : Ω = Iffᵖ s50 s51 in
+  let s53 : Decidable s51 = inst_decidable_and {p = s35} {q = s19} ⦃dp = s42⦄ ⦃dq = s26⦄ in
+  let s54 : El s52 = of_decide-eq_true s52 (inst_decidable_iff {p = s50} {q = s51} ⦃dp = inst_decidable_and {p = s47}
+  {q = s49} ⦃dp = inst_decidable_or {p = s19} {q = Andᵖ s11 s51} ⦃dp = s26⦄ ⦃dq = inst_decidable_and {p = s11}
+  {q = s51} ⦃dp = s13⦄ ⦃dq = s53⦄⦄⦄ ⦃dq = inst_decidable_not {p = s48} ⦃dp = inst_decidable_or {p = s19}
+  {q = Andᵖ s16 s51} ⦃dp = s26⦄ ⦃dq = inst_decidable_and {p = s16} {q = s51} ⦃dp = s17⦄ ⦃dq = s53⦄⦄⦄⦄⦄
+  ⦃dq = s53⦄) (λ _. true) in
+  TextCase-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = TextCase} x t → ◌↔◌ {0, 0} ((Derives (Option-some-con
+  rabbi_akiva) x y) × (Derives Option-none-con x y → ⊥)) ((◌≡◌ {0} {A = TextCase} x TextCase-nazir-con) ×
+  s1)} x (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Derives (Option-some-con rabbi_akiva) (h i) y) × (Derives Option-none-con
+  (h i) y → ⊥)) ((◌≡◌ {0} {A = TextCase} (h i) TextCase-nazir-con) × s1)) (TextCase-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = TextCase} y t → ◌↔◌ {0, 0} ((Derives (Option-some-con rabbi_akiva) TextCase-nazir-con y) × (Derives
+  Option-none-con TextCase-nazir-con y → ⊥)) (s2 × s1)} y (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Derives (Option-some-con
+  rabbi_akiva) TextCase-nazir-con (h1 i)) × (Derives Option-none-con TextCase-nazir-con (h1 i) → ⊥)) (s2 ×
+  ◌≡◌ {0} {A = TextCase} (h1 i) TextCase-offering-con)) (λ x1.
+  let s55 = ↔ᵖ_mp s8 s9 s18 (∧ᵖ_intro s5 s7 x1.0.out (¬ᵖ_intro s6 (λ x2. x1.1 (record { out = x2 })))) in
+  (≡ᵖ_elim {0} TextCase TextCase-coded TextCase-nazir-con TextCase-nazir-con (∧ᵖ_left s3 s4 s55), ≡ᵖ_elim {0}
+  TextCase TextCase-coded TextCase-nazir-con TextCase-offering-con (∧ᵖ_right s3 s4 s55)), λ x1.
+  let s55 = ↔ᵖ_mpr s8 s9 s18 (∧ᵖ_intro s3 s4 (≡ᵖ_intro {0} TextCase TextCase-nazir-con TextCase-nazir-con
+  x1.0) (≡ᵖ_intro {0} TextCase TextCase-nazir-con TextCase-offering-con x1.1)) in
+  (record { out = ∧ᵖ_left s5 s7 s55 }, λ x2. ¬ᵖ_elim s6 (∧ᵖ_right s5 s7 s55) x2.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Derives (Option-some-con rabbi_akiva) TextCase-nazir-con (h1 i)) × (Derives Option-none-con TextCase-nazir-con
+  (h1 i) → ⊥)) (s2 × ◌≡◌ {0} {A = TextCase} (h1 i) TextCase-offering-con)) (λ x1.
+  let s55 = ↔ᵖ_mp s23 s24 s33 (∧ᵖ_intro s20 s22 x1.0.out (¬ᵖ_intro s21 (λ x2. x1.1 (record { out = x2 })))) in
+  (≡ᵖ_elim {0} TextCase TextCase-coded TextCase-nazir-con TextCase-nazir-con (∧ᵖ_left s3 s19 s55), ≡ᵖ_elim {0}
+  TextCase TextCase-coded TextCase-offering-con TextCase-offering-con (∧ᵖ_right s3 s19 s55)), λ x1.
+  let s55 = ↔ᵖ_mpr s23 s24 s33 (∧ᵖ_intro s3 s19 (≡ᵖ_intro {0} TextCase TextCase-nazir-con TextCase-nazir-con
+  x1.0) (≡ᵖ_intro {0} TextCase TextCase-offering-con TextCase-offering-con x1.1)) in
+  (record { out = ∧ᵖ_left s20 s22 s55 }, λ x2. ¬ᵖ_elim s21 (∧ᵖ_right s20 s22 s55) x2.out))) (λ _. y)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Derives (Option-some-con rabbi_akiva) (h i) y) × (Derives Option-none-con
+  (h i) y → ⊥)) ((◌≡◌ {0} {A = TextCase} (h i) TextCase-nazir-con) × s1)) (TextCase-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = TextCase} y t → ◌↔◌ {0, 0} ((Derives (Option-some-con rabbi_akiva) TextCase-offering-con y) × (Derives
+  Option-none-con TextCase-offering-con y → ⊥)) (s34 × s1)} y (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Derives
+  (Option-some-con rabbi_akiva) TextCase-offering-con (h1 i)) × (Derives Option-none-con TextCase-offering-con
+  (h1 i) → ⊥)) (s34 × ◌≡◌ {0} {A = TextCase} (h1 i) TextCase-offering-con)) (λ x1.
+  let s55 = ↔ᵖ_mp s39 s40 s46 (∧ᵖ_intro s36 s38 x1.0.out (¬ᵖ_intro s37 (λ x2. x1.1 (record { out = x2 })))) in
+  (≡ᵖ_elim {0} TextCase TextCase-coded TextCase-offering-con TextCase-nazir-con (∧ᵖ_left s35 s4 s55), ≡ᵖ_elim {0}
+  TextCase TextCase-coded TextCase-nazir-con TextCase-offering-con (∧ᵖ_right s35 s4 s55)), λ x1.
+  let s55 = ↔ᵖ_mpr s39 s40 s46 (∧ᵖ_intro s35 s4 (≡ᵖ_intro {0} TextCase TextCase-offering-con TextCase-nazir-con
+  x1.0) (≡ᵖ_intro {0} TextCase TextCase-nazir-con TextCase-offering-con x1.1)) in
+  (record { out = ∧ᵖ_left s36 s38 s55 }, λ x2. ¬ᵖ_elim s37 (∧ᵖ_right s36 s38 s55) x2.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Derives (Option-some-con rabbi_akiva) TextCase-offering-con (h1 i)) × (Derives Option-none-con TextCase-offering-con
+  (h1 i) → ⊥)) (s34 × ◌≡◌ {0} {A = TextCase} (h1 i) TextCase-offering-con)) (λ x1.
+  let s55 = ↔ᵖ_mp s50 s51 s54 (∧ᵖ_intro s47 s49 x1.0.out (¬ᵖ_intro s48 (λ x2. x1.1 (record { out = x2 })))) in
+  (≡ᵖ_elim {0} TextCase TextCase-coded TextCase-offering-con TextCase-nazir-con (∧ᵖ_left s35 s19 s55), ≡ᵖ_elim {0}
+  TextCase TextCase-coded TextCase-offering-con TextCase-offering-con (∧ᵖ_right s35 s19 s55)), λ x1.
+  let s55 = ↔ᵖ_mpr s50 s51 s54 (∧ᵖ_intro s35 s19 (≡ᵖ_intro {0} TextCase TextCase-offering-con TextCase-nazir-con
+  x1.0) (≡ᵖ_intro {0} TextCase TextCase-offering-con TextCase-offering-con x1.1)) in
+  (record { out = ∧ᵖ_left s47 s49 s55 }, λ x2. ¬ᵖ_elim s48 (∧ᵖ_right s47 s49 s55) x2.out))) (λ _. y)))
+  (λ _. x)

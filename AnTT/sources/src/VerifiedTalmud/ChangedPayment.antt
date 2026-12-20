@@ -1,0 +1,236 @@
+from ml.Base.Data use Bool, false, true, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-forall_bool-simp_1, Bool-true_eq_false
+from ml.Init.Prelude use inst_inhabited_bool, inst_nonempty_of_inhabited
+from ml.Init.PropLemmas use forall_const-simp_1
+from ml.Init.SimpLemmas use Bool-not_eq_true, and_false, and_self, and_true, false_or, iff_self, implies_true, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and
+from ml.VerifiedTalmud.Catalog use rav_yosef_b_chiyya
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Object : Type 0 where
+  Object-original-con : Object
+  Object-product-con : Object
+  Object-offspring-con : Object
+
+abbrev pub Object-vcode : Object → V⁰ {0}
+Object-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Object-original-con ↦ ind_tag {0} 0 (ind_nil {0}) | Object-product-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Object-offspring-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Object-vinj : (x : Object) → (x1 : Object) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Object-vcode
+    x) (Object-vcode x1)) → Id {0} Object x x1
+Object-vinj = λ x. elim x as (λ x1. (x2 : Object) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Object-vcode x1)
+  (Object-vcode x2)) → Id {0} Object x1 x2) [ Object-original-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Object-vcode Object-original-con) (Object-vcode x2)) → Id {0} Object Object-original-con x2)
+  [ Object-original-con ↦ λ _. same_refl {0} Object Object-original-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] | Object-product-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Object-vcode Object-product-con)
+  (Object-vcode x2)) → Id {0} Object Object-product-con x2) [ Object-product-con ↦ λ _. same_refl {0} Object
+  Object-product-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Object-offspring-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Object-vcode Object-offspring-con) (Object-vcode x2)) → Id {0} Object Object-offspring-con
+  x2) [ Object-offspring-con ↦ λ _. same_refl {0} Object Object-offspring-con | _ ↦ λ p. same_apart _ _ _
+  _ _ p tt ] ]
+
+abbrev pub Object-coded : Coded {0} Object
+Object-coded = record { code = Object-vcode; inj = Object-vinj }
+
+abbrev pub Object-cases_on {ℓu} : {motive : Object → Type ℓu} (t : Object) (original : motive Object-original-con)
+    (product : motive Object-product-con) (offspring : motive Object-offspring-con) → motive t
+Object-cases_on {motive} t original product offspring = elim t as (λ t1. motive t1) [ Object-original-con ↦ original
+  | Object-product-con ↦ product | Object-offspring-con ↦ offspring ]
+
+abbrev pub Object-ctor_idx : (x : Object) → ℕ
+Object-ctor_idx x = elim x as (λ _. ℕ) [ Object-original-con ↦ 0 | Object-product-con ↦ 1 | Object-offspring-con ↦ 2 ]
+
+abbrev pub Barredᵖ : (report : Person) (shammai : Bool) (x : Object) → Ω
+Barredᵖ report shammai x = Andᵖ (Eqᵖ {0} Person report rav_yosef_b_chiyya) (Orᵖ (Eqᵖ {0} Object x Object-original-con)
+  (Andᵖ (Eqᵖ {0} Bool shammai true) (Eqᵖ {0} Object x Object-product-con)))
+
+pub record Barred (report : Person) (shammai : Bool) (x : Object) : Type 0 where
+  pub out : El (Barredᵖ report shammai x)
+
+pub diagnostic : (x : Object) → ◌↔◌ {0, 0} ((Barred rav_yosef_b_chiyya true x) × (Barred rav_yosef_b_chiyya
+    false x → ⊥)) (◌≡◌ {0} {A = Object} x Object-product-con)
+diagnostic x =
+  let s1 : Ω = Barredᵖ rav_yosef_b_chiyya true Object-original-con in
+  let s2 : Ω = Barredᵖ rav_yosef_b_chiyya false Object-original-con in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Eqᵖ {0} Object Object-original-con Object-product-con in
+  let s6 : Ω = Eqᵖ {0} Person rav_yosef_b_chiyya rav_yosef_b_chiyya in
+  let s7 : Ω = Eqᵖ {0} Object Object-original-con Object-original-con in
+  let s8 : Ω = Eqᵖ {0} Bool true true in
+  let s9 : Ω = Andᵖ s8 s5 in
+  let s10 : Ω = Orᵖ s7 s9 in
+  let s11 = eq_self {0} {α = Person} in
+  let s12 = eq_self {0} {α = Bool} in
+  let s13 = λ (p : Ω). eq_false {p = p} in
+  let s14 = λ (f : Object → ℕ) (t : Object) (b : Object). no_confusion_of_nat {0} {α = Object} f {a = t} {b = b} in
+  let s15 : Ω = Eqᵖ {0} Bool false true in
+  let s16 : Ω = Andᵖ s15 s5 in
+  let s17 : Ω = Orᵖ s7 s16 in
+  let s18 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s19 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s6 s10) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s11 rav_yosef_b_chiyya
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s10 (or_false Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Object}
+  Object-original-con i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s9 (and_false Trueᵖ i4)) (λ i4. Andᵖ (s12 true
+  i4) (s13 s5 (λ h. ⊥ᵖ_elim (s14 Object-ctor_idx Object-original-con Object-product-con (≡ᵖ_elim {0} Object
+  Object-coded Object-original-con Object-product-con h))) i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s3 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s6 s17) (and_self Trueᵖ
+  i3)) (λ i3. Andᵖ (s11 rav_yosef_b_chiyya i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s17 (or_false Trueᵖ i4))
+  (λ i4. Orᵖ (eq_self {0} {α = Object} Object-original-con i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s16 (and_self
+  Falseᵖ i5)) (λ i5. Andᵖ (Bool-false_eq_true i5) (s13 s5 (λ h. ⊥ᵖ_elim (s14 Object-ctor_idx Object-original-con
+  Object-product-con (≡ᵖ_elim {0} Object Object-coded Object-original-con Object-product-con h))) i5))) i4)))
+  i3))) i2))) i1))) i) (s13 s5 (λ h. ⊥ᵖ_elim (s14 Object-ctor_idx Object-original-con Object-product-con (≡ᵖ_elim {0}
+  Object Object-coded Object-original-con Object-product-con h))) i))) s18 in
+  let s20 : Ω = Barredᵖ rav_yosef_b_chiyya true Object-product-con in
+  let s21 : Ω = Barredᵖ rav_yosef_b_chiyya false Object-product-con in
+  let s22 : Ω = Notᵖ s21 in
+  let s23 : Ω = Andᵖ s20 s22 in
+  let s24 : Ω = Eqᵖ {0} Object Object-product-con Object-product-con in
+  let s25 : Ω = Eqᵖ {0} Object Object-product-con Object-original-con in
+  let s26 : Ω = Andᵖ s8 s24 in
+  let s27 : Ω = Orᵖ s25 s26 in
+  let s28 : Ω = Andᵖ s15 s24 in
+  let s29 : Ω = Orᵖ s25 s28 in
+  let s30 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s23 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s6 s27) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s11 rav_yosef_b_chiyya
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s27 (or_true Falseᵖ i3)) (λ i3. Orᵖ (s13 s25 (λ h. ⊥ᵖ_elim
+  (s14 Object-ctor_idx Object-product-con Object-original-con (≡ᵖ_elim {0} Object Object-coded Object-product-con
+  Object-original-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s26 (and_self Trueᵖ i4)) (λ i4. Andᵖ (s12
+  true i4) (eq_self {0} {α = Object} Object-product-con i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s22 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s6 s29) (and_false Trueᵖ
+  i3)) (λ i3. Andᵖ (s11 rav_yosef_b_chiyya i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s29 (or_self Falseᵖ i4))
+  (λ i4. Orᵖ (s13 s25 (λ h. ⊥ᵖ_elim (s14 Object-ctor_idx Object-product-con Object-original-con (≡ᵖ_elim {0}
+  Object Object-coded Object-product-con Object-original-con h))) i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s28
+  (and_true Falseᵖ i5)) (λ i5. Andᵖ (Bool-false_eq_true i5) (eq_self {0} {α = Object} Object-product-con i5)))
+  i4))) i3))) i2))) i1))) i) (eq_self {0} {α = Object} Object-product-con i))) (coe 1 0 (i. El (iff_self Trueᵖ
+  i)) ⊤ᵖ_intro) in
+  let s31 : Ω = Barredᵖ rav_yosef_b_chiyya true Object-offspring-con in
+  let s32 : Ω = Barredᵖ rav_yosef_b_chiyya false Object-offspring-con in
+  let s33 : Ω = Notᵖ s32 in
+  let s34 : Ω = Andᵖ s31 s33 in
+  let s35 : Ω = Eqᵖ {0} Object Object-offspring-con Object-product-con in
+  let s36 : Ω = Eqᵖ {0} Object Object-offspring-con Object-original-con in
+  let s37 : Ω = Andᵖ s8 s35 in
+  let s38 : Ω = Orᵖ s36 s37 in
+  let s39 : Ω = Andᵖ s15 s35 in
+  let s40 : Ω = Orᵖ s36 s39 in
+  let s41 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s34 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s6 s38) (and_false Trueᵖ i2)) (λ i2. Andᵖ (s11 rav_yosef_b_chiyya
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s38 (or_self Falseᵖ i3)) (λ i3. Orᵖ (s13 s36 (λ h. ⊥ᵖ_elim
+  (s14 Object-ctor_idx Object-offspring-con Object-original-con (≡ᵖ_elim {0} Object Object-coded Object-offspring-con
+  Object-original-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s37 (and_false Trueᵖ i4)) (λ i4. Andᵖ
+  (s12 true i4) (s13 s35 (λ h. ⊥ᵖ_elim (s14 Object-ctor_idx Object-offspring-con Object-product-con (≡ᵖ_elim {0}
+  Object Object-coded Object-offspring-con Object-product-con h))) i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s33 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s6 s40) (and_false
+  Trueᵖ i3)) (λ i3. Andᵖ (s11 rav_yosef_b_chiyya i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s40 (or_self Falseᵖ
+  i4)) (λ i4. Orᵖ (s13 s36 (λ h. ⊥ᵖ_elim (s14 Object-ctor_idx Object-offspring-con Object-original-con (≡ᵖ_elim {0}
+  Object Object-coded Object-offspring-con Object-original-con h))) i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s39
+  (and_self Falseᵖ i5)) (λ i5. Andᵖ (Bool-false_eq_true i5) (s13 s35 (λ h. ⊥ᵖ_elim (s14 Object-ctor_idx
+  Object-offspring-con Object-product-con (≡ᵖ_elim {0} Object Object-coded Object-offspring-con Object-product-con
+  h))) i5))) i4))) i3))) i2))) i1))) i) (s13 s35 (λ h. ⊥ᵖ_elim (s14 Object-ctor_idx Object-offspring-con Object-product-con
+  (≡ᵖ_elim {0} Object Object-coded Object-offspring-con Object-product-con h))) i))) s18 in
+  Object-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Object} x t → ◌↔◌ {0, 0} ((Barred rav_yosef_b_chiyya
+  true x) × (Barred rav_yosef_b_chiyya false x → ⊥)) (◌≡◌ {0} {A = Object} x Object-product-con)} x (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Barred rav_yosef_b_chiyya true (h i)) × (Barred rav_yosef_b_chiyya false (h i) → ⊥)) (◌≡◌ {0} {A = Object}
+  (h i) Object-product-con)) (λ x1. ≡ᵖ_elim {0} Object Object-coded Object-original-con Object-product-con
+  (↔ᵖ_mp s4 s5 s19 (∧ᵖ_intro s1 s3 x1.0.out (¬ᵖ_intro s2 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s42 = ↔ᵖ_mpr s4 s5 s19 (≡ᵖ_intro {0} Object Object-original-con Object-product-con x1) in
+  (record { out = ∧ᵖ_left s1 s3 s42 }, λ x2. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s42) x2.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Barred rav_yosef_b_chiyya true (h i)) × (Barred rav_yosef_b_chiyya false (h i) → ⊥)) (◌≡◌ {0} {A = Object}
+  (h i) Object-product-con)) (λ x1. ≡ᵖ_elim {0} Object Object-coded Object-product-con Object-product-con (↔ᵖ_mp
+  s23 s24 s30 (∧ᵖ_intro s20 s22 x1.0.out (¬ᵖ_intro s21 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s42 = ↔ᵖ_mpr s23 s24 s30 (≡ᵖ_intro {0} Object Object-product-con Object-product-con x1) in
+  (record { out = ∧ᵖ_left s20 s22 s42 }, λ x2. ¬ᵖ_elim s21 (∧ᵖ_right s20 s22 s42) x2.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Barred rav_yosef_b_chiyya true (h i)) × (Barred rav_yosef_b_chiyya false (h i) → ⊥)) (◌≡◌ {0} {A = Object}
+  (h i) Object-product-con)) (λ x1. ≡ᵖ_elim {0} Object Object-coded Object-offspring-con Object-product-con
+  (↔ᵖ_mp s34 s35 s41 (∧ᵖ_intro s31 s33 x1.0.out (¬ᵖ_intro s32 (λ x2. x1.1 (record { out = x2 }))))),
+  λ x1.
+  let s42 = ↔ᵖ_mpr s34 s35 s41 (≡ᵖ_intro {0} Object Object-offspring-con Object-product-con x1) in
+  (record { out = ∧ᵖ_left s31 s33 s42 }, λ x2. ¬ᵖ_elim s32 (∧ᵖ_right s31 s33 s42) x2.out))) (λ _. x)
+
+pub Talmud-ChangedPayment-common : (x : Object) → ◌↔◌ {0, 0} ((s : Bool) → Barred rav_yosef_b_chiyya s
+    x → ⊥) (◌≡◌ {0} {A = Object} x Object-offspring-con)
+Talmud-ChangedPayment-common x =
+  let s1 : Ω = Allᵖ {0} Bool (λ s. Notᵖ (Barredᵖ rav_yosef_b_chiyya s Object-original-con)) in
+  let s2 : Ω = Eqᵖ {0} Object Object-original-con Object-offspring-con in
+  let s3 : Ω = Eqᵖ {0} Person rav_yosef_b_chiyya rav_yosef_b_chiyya in
+  let s4 : Ω = Eqᵖ {0} Object Object-original-con Object-product-con in
+  let s5 = eq_self {0} {α = Person} in
+  let s6 = λ (p : Ω). eq_false {p = p} in
+  let s7 = λ (f : Object → ℕ) (t : Object) (b : Object). no_confusion_of_nat {0} {α = Object} f {a = t} {b = b} in
+  let s8 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s9 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s1 (forall_const-simp_1 {0} Falseᵖ Bool
+  (inst_nonempty_of_inhabited {0} Bool inst_inhabited_bool) i1)) (λ i1. Allᵖ {0} Bool (λ s.
+  let s11 : Ω = Eqᵖ {0} Bool s true in
+  let s12 : Ω = Andᵖ s11 s4 in
+  let s13 : Ω = Orᵖ (Eqᵖ {0} Object Object-original-con Object-original-con) s12 in
+  (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ (Barredᵖ rav_yosef_b_chiyya s Object-original-con)) (not_true_eq_false
+  i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s3 s13) (and_self Trueᵖ i3)) (λ i3. Andᵖ
+  (s5 rav_yosef_b_chiyya i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s13 (or_false Trueᵖ i4)) (λ i4. Orᵖ (eq_self {0}
+  {α = Object} Object-original-con i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s12 (and_false s11 i5)) (λ i5. Andᵖ
+  s11 (s6 s4 (λ h. ⊥ᵖ_elim (s7 Object-ctor_idx Object-original-con Object-product-con (≡ᵖ_elim {0} Object
+  Object-coded Object-original-con Object-product-con h))) i5))) i4))) i3))) i2))) i1))) i) (s6 s2 (λ h. ⊥ᵖ_elim
+  (s7 Object-ctor_idx Object-original-con Object-offspring-con (≡ᵖ_elim {0} Object Object-coded Object-original-con
+  Object-offspring-con h))) i))) s8 in
+  let s10 : Ω = Allᵖ {0} Bool (λ s. Notᵖ (Barredᵖ rav_yosef_b_chiyya s Object-product-con)) in
+  let s11 : Ω = Eqᵖ {0} Object Object-product-con Object-offspring-con in
+  let s12 : Ω = Eqᵖ {0} Object Object-product-con Object-original-con in
+  let s13 = coe 1 0 (i. El (Iffᵖ ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10
+  (Bool-forall_bool-simp_1 (λ s. Eqᵖ {0} Bool s false) i2)) (λ i2. Allᵖ {0} Bool (λ s.
+  let s15 : Ω = Eqᵖ {0} Bool s true in
+  let s16 : Ω = Andᵖ s15 (Eqᵖ {0} Object Object-product-con Object-product-con) in
+  let s17 : Ω = Orᵖ s12 s16 in
+  (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ (Barredᵖ rav_yosef_b_chiyya s Object-product-con)) (Bool-not_eq_true
+  s i3)) (λ i3. Notᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Andᵖ s3 s17) (true_and s15 i4)) (λ i4. Andᵖ
+  (s5 rav_yosef_b_chiyya i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s17 (false_or s15 i5)) (λ i5. Orᵖ (s6 s12
+  (λ h. ⊥ᵖ_elim (s7 Object-ctor_idx Object-product-con Object-original-con (≡ᵖ_elim {0} Object Object-coded
+  Object-product-con Object-original-con h))) i5) ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω} s16 (and_true s15 i6)) (λ i6. Andᵖ
+  s15 (eq_self {0} {α = Object} Object-product-con i6))) i5))) i4))) i3))) i2))) i1) Falseᵖ) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ (Eqᵖ {0} Bool false false) (Eqᵖ {0} Bool true false)) (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Bool} false i1) (Bool-true_eq_false i1)))) i) (s6 s11 (λ h. ⊥ᵖ_elim (s7 Object-ctor_idx
+  Object-product-con Object-offspring-con (≡ᵖ_elim {0} Object Object-coded Object-product-con Object-offspring-con
+  h))) i))) s8 in
+  let s14 : Ω = Allᵖ {0} Bool (λ s. Notᵖ (Barredᵖ rav_yosef_b_chiyya s Object-offspring-con)) in
+  let s15 : Ω = Eqᵖ {0} Object Object-offspring-con Object-offspring-con in
+  let s16 : Ω = Eqᵖ {0} Object Object-offspring-con Object-original-con in
+  let s17 : Ω = Eqᵖ {0} Object Object-offspring-con Object-product-con in
+  let s18 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s14 (implies_true {0} Bool i1)) (λ i1. Allᵖ {0}
+  Bool (λ s.
+  let s20 : Ω = Eqᵖ {0} Bool s true in
+  let s21 : Ω = Andᵖ s20 s17 in
+  let s22 : Ω = Orᵖ s16 s21 in
+  (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ (Barredᵖ rav_yosef_b_chiyya s Object-offspring-con)) (not_false_eq_true
+  i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s3 s22) (and_false Trueᵖ i3)) (λ i3. Andᵖ
+  (s5 rav_yosef_b_chiyya i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s22 (or_self Falseᵖ i4)) (λ i4. Orᵖ (s6
+  s16 (λ h. ⊥ᵖ_elim (s7 Object-ctor_idx Object-offspring-con Object-original-con (≡ᵖ_elim {0} Object Object-coded
+  Object-offspring-con Object-original-con h))) i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s21 (and_false s20 i5))
+  (λ i5. Andᵖ s20 (s6 s17 (λ h. ⊥ᵖ_elim (s7 Object-ctor_idx Object-offspring-con Object-product-con (≡ᵖ_elim {0}
+  Object Object-coded Object-offspring-con Object-product-con h))) i5))) i4))) i3))) i2))) i1))) i) (eq_self {0}
+  {α = Object} Object-offspring-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Object-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Object} x t → ◌↔◌ {0, 0} ((s : Bool) → Barred
+  rav_yosef_b_chiyya s x → ⊥) (◌≡◌ {0} {A = Object} x Object-offspring-con)} x (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((s : Bool) → Barred rav_yosef_b_chiyya s (h i) → ⊥) (◌≡◌ {0} {A = Object} (h i) Object-offspring-con))
+  (λ x1. ≡ᵖ_elim {0} Object Object-coded Object-original-con Object-offspring-con (↔ᵖ_mp s1 s2 s9 (∀ᵖ_intro {0}
+  Bool (λ s. Notᵖ (Barredᵖ rav_yosef_b_chiyya s Object-original-con)) (λ s. ¬ᵖ_intro (Barredᵖ rav_yosef_b_chiyya
+  s Object-original-con) (λ x2. x1 s (record { out = x2 }))))), λ x1 s x2. ¬ᵖ_elim (Barredᵖ rav_yosef_b_chiyya
+  s Object-original-con) (∀ᵖ_elim {0} Bool (λ s19. Notᵖ (Barredᵖ rav_yosef_b_chiyya s19 Object-original-con))
+  (↔ᵖ_mpr s1 s2 s9 (≡ᵖ_intro {0} Object Object-original-con Object-offspring-con x1)) s) x2.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((s : Bool) → Barred rav_yosef_b_chiyya s (h i) → ⊥) (◌≡◌ {0} {A = Object} (h i) Object-offspring-con))
+  (λ x1. ≡ᵖ_elim {0} Object Object-coded Object-product-con Object-offspring-con (↔ᵖ_mp s10 s11 s13 (∀ᵖ_intro {0}
+  Bool (λ s. Notᵖ (Barredᵖ rav_yosef_b_chiyya s Object-product-con)) (λ s. ¬ᵖ_intro (Barredᵖ rav_yosef_b_chiyya
+  s Object-product-con) (λ x2. x1 s (record { out = x2 }))))), λ x1 s x2. ¬ᵖ_elim (Barredᵖ rav_yosef_b_chiyya
+  s Object-product-con) (∀ᵖ_elim {0} Bool (λ s19. Notᵖ (Barredᵖ rav_yosef_b_chiyya s19 Object-product-con))
+  (↔ᵖ_mpr s10 s11 s13 (≡ᵖ_intro {0} Object Object-product-con Object-offspring-con x1)) s) x2.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((s : Bool) → Barred rav_yosef_b_chiyya s (h i) → ⊥) (◌≡◌ {0} {A = Object} (h i) Object-offspring-con))
+  (λ x1. ≡ᵖ_elim {0} Object Object-coded Object-offspring-con Object-offspring-con (↔ᵖ_mp s14 s15 s18 (∀ᵖ_intro {0}
+  Bool (λ s. Notᵖ (Barredᵖ rav_yosef_b_chiyya s Object-offspring-con)) (λ s. ¬ᵖ_intro (Barredᵖ rav_yosef_b_chiyya
+  s Object-offspring-con) (λ x2. x1 s (record { out = x2 }))))), λ x1 s x2. ¬ᵖ_elim (Barredᵖ rav_yosef_b_chiyya
+  s Object-offspring-con) (∀ᵖ_elim {0} Bool (λ s19. Notᵖ (Barredᵖ rav_yosef_b_chiyya s19 Object-offspring-con))
+  (↔ᵖ_mpr s14 s15 s18 (≡ᵖ_intro {0} Object Object-offspring-con Object-offspring-con x1)) s) x2.out)) (λ _. x)

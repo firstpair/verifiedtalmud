@@ -1,0 +1,257 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons-con, List-nil-con, String, String-coded, String-of_list, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Purpose : Type 0 where
+  Purpose-teach-con : Purpose
+  Purpose-public_use-con : Purpose
+  Purpose-fragrance-con : Purpose
+
+abbrev pub Purpose-vcode : Purpose → V⁰ {0}
+Purpose-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Purpose-teach-con ↦ ind_tag {0} 0 (ind_nil {0}) | Purpose-public_use-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Purpose-fragrance-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Purpose-vinj : (x : Purpose) → (x1 : Purpose) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Purpose-vcode
+    x) (Purpose-vcode x1)) → Id {0} Purpose x x1
+Purpose-vinj = λ x. elim x as (λ x1. (x2 : Purpose) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Purpose-vcode x1)
+  (Purpose-vcode x2)) → Id {0} Purpose x1 x2) [ Purpose-teach-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Purpose-vcode Purpose-teach-con) (Purpose-vcode x2)) → Id {0} Purpose Purpose-teach-con x2)
+  [ Purpose-teach-con ↦ λ _. same_refl {0} Purpose Purpose-teach-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Purpose-public_use-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Purpose-vcode Purpose-public_use-con)
+  (Purpose-vcode x2)) → Id {0} Purpose Purpose-public_use-con x2) [ Purpose-public_use-con ↦ λ _. same_refl {0}
+  Purpose Purpose-public_use-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Purpose-fragrance-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Purpose-vcode Purpose-fragrance-con) (Purpose-vcode x2)) → Id {0}
+  Purpose Purpose-fragrance-con x2) [ Purpose-fragrance-con ↦ λ _. same_refl {0} Purpose Purpose-fragrance-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Purpose-coded : Coded {0} Purpose
+Purpose-coded = record { code = Purpose-vcode; inj = Purpose-vinj }
+
+abbrev pub Purpose-cases_on {ℓu} : {motive : Purpose → Type ℓu} (t : Purpose) (teach : motive Purpose-teach-con)
+    (publicUse : motive Purpose-public_use-con) (fragrance : motive Purpose-fragrance-con) → motive t
+Purpose-cases_on {motive} t teach publicUse fragrance = elim t as (λ t1. motive t1) [ Purpose-teach-con ↦ teach
+  | Purpose-public_use-con ↦ publicUse | Purpose-fragrance-con ↦ fragrance ]
+
+abbrev pub Purpose-ctor_idx : (x : Purpose) → ℕ
+Purpose-ctor_idx x = elim x as (λ _. ℕ) [ Purpose-teach-con ↦ 0 | Purpose-public_use-con ↦ 1 | Purpose-fragrance-con ↦ 2 ]
+
+abbrev pub Purpose-of_nat : (x : ℕ) → Purpose
+Purpose-of_nat x = elim (Nat-ble x 0) as (λ _. Purpose) [ false ↦ elim (Nat-ble x 1) as (λ _. Purpose) [ false ↦ Purpose-fragrance-con
+  | true ↦ Purpose-public_use-con ] | true ↦ Purpose-teach-con ]
+
+abbrev pub Purpose-of_nat_ctor_idx : (x : Purpose) → ◌≡◌ {0} {A = Purpose} (Purpose-of_nat (Purpose-ctor_idx
+    x)) x
+Purpose-of_nat_ctor_idx = λ x. Purpose-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Purpose} (Purpose-of_nat
+  (Purpose-ctor_idx x1)) x1} x (λ _. Purpose-teach-con) (λ _. Purpose-public_use-con) (λ _. Purpose-fragrance-con)
+
+abbrev pub inst_decidable_eq_purpose-proof_2 : (x : Purpose) →
+    let s1 : ℕ = Purpose-ctor_idx x in
+    (y : Purpose) → (h : ◌≡◌ {0} {A = ℕ} s1 (Purpose-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Purpose}
+    x y → El Falseᵖ
+inst_decidable_eq_purpose-proof_2 = λ x.
+  let s1 : ℕ = Purpose-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Purpose-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_purpose : DecidableEq {0} Purpose
+inst_decidable_eq_purpose = λ x y.
+  let s1 : ℕ = Purpose-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Purpose x y in
+  let s3 : ℕ = Purpose-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Purpose = Purpose-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Purpose x (Purpose-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Purpose (Purpose-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Purpose (Purpose-of_nat s1) s5 (λ i. Purpose-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_purpose-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Purpose Purpose-coded x y h1))))
+
+abbrev pub Talmud-IntendedUseAndActualEnjoyment-words : List {0} String
+Talmud-IntendedUseAndActualEnjoyment-words =
+  let s1 : Char = Char-of_nat 1492 in
+  let s2 : Char = Char-of_nat 1502 in
+  let s3 : Char = Char-of_nat 1496 in
+  let s4 : String = String-of_list (List-cons-con s1 (List-cons-con s2 (List-cons-con (Char-of_nat 1508) (List-cons-con
+  s3 (List-cons-con (Char-of_nat 1501) List-nil-con))))) in
+  let s5 : Char = Char-of_nat 1488 in
+  let s6 : Char = Char-of_nat 1514 in
+  let s7 : String = String-of_list (List-cons-con s5 (List-cons-con s6 List-nil-con)) in
+  let s8 : Char = Char-of_nat 1512 in
+  let s9 : Char = Char-of_nat 1500 in
+  let s10 : Char = Char-of_nat 1489 in
+  let s11 : String = String-of_list (List-cons-con s10 (List-cons-con s1 List-nil-con)) in
+  let s12 : Char = Char-of_nat 1493 in
+  let s13 : Char = Char-of_nat 1497 in
+  let s14 : List {0} Char = List-cons-con s12 (List-cons-con s8 List-nil-con) in
+  let s15 : String = String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con s3 s14)) in
+  let s16 : List {0} Char = List-cons-con s8 (List-cons-con s13 (List-cons-con (Char-of_nat 1495) List-nil-con)) in
+  List-cons-con s4 (List-cons-con s7 (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat
+  1511) (List-cons-con s3 (List-cons-con s8 (List-cons-con s6 (List-cons-con (Char-of_nat 58) List-nil-con)))))))
+  (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con (Char-of_nat 34) (List-cons-con s8 List-nil-con))))
+  (List-cons-con s4 (List-cons-con s7 (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat
+  1511) (List-cons-con s3 (List-cons-con s8 (List-cons-con s6 List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con s9 (List-cons-con s9 (List-cons-con s2 (List-cons-con (Char-of_nat 1491) List-nil-con))))) (List-cons-con
+  s11 (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s12 List-nil-con))) (List-cons-con (String-of_list
+  (List-cons-con s9 (List-cons-con s2 (List-cons-con s12 (List-cons-con (Char-of_nat 1505) (List-cons-con s8 (List-cons-con
+  s1 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con (Char-of_nat 1510) (List-cons-con
+  s13 (List-cons-con s10 s14))))) (List-cons-con s15 (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con
+  s1 s16))) (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con s13
+  (List-cons-con s13 (List-cons-con s10 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s12 (List-cons-con
+  s1 (List-cons-con s2 s16)))) (List-cons-con s11 (List-cons-con s15 (List-cons-con (String-of_list (List-cons-con
+  s5 (List-cons-con s9 (List-cons-con s5 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1513) (List-cons-con s2 (List-cons-con (Char-of_nat 1506) (List-cons-con s9 List-nil-con))))) List-nil-con))))))))))))))))))))
+
+abbrev pub BlendingLiabilityᵖ : (p : Purpose) → Ω
+BlendingLiabilityᵖ p = Eqᵖ {0} Purpose p Purpose-fragrance-con
+
+pub record BlendingLiability (p : Purpose) : Type 0 where
+  pub out : El (BlendingLiabilityᵖ p)
+
+pub Talmud-IntendedUseAndActualEnjoyment-consequence : (◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 16 Talmud-IntendedUseAndActualEnjoyment-words))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1492) (List-cons-con
+    (Char-of_nat 1502) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+    1495) List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat
+    1492) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat
+    1496) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1512) List-nil-con))))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1488) List-nil-con))))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1502) (List-cons-con
+    (Char-of_nat 1506) (List-cons-con (Char-of_nat 1500) List-nil-con))))) List-nil-con)))))) × ((BlendingLiability
+    Purpose-fragrance-con) × ((◌≡◌ {0} {A = Bool} false false) × ◌≡◌ {0} {A = Bool} true true))
+Talmud-IntendedUseAndActualEnjoyment-consequence =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  16 Talmud-IntendedUseAndActualEnjoyment-words) in
+  let s3 : s1 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1492)
+  (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1497) (List-cons-con
+  (Char-of_nat 1495) List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con
+  (Char-of_nat 1492) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con
+  (Char-of_nat 1496) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1512) List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat
+  1488) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat
+  1502) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1500) List-nil-con))))) List-nil-con)))) in
+  let s4 : Ω = Eqᵖ {0} s1 s2 s3 in
+  let s5 : Decidable s4 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s3 in
+  let s6 : Ω = BlendingLiabilityᵖ Purpose-fragrance-con in
+  let s7 : Ω = Eqᵖ {0} Bool false false in
+  let s8 : Ω = Eqᵖ {0} Bool true true in
+  let s9 : Ω = Andᵖ s7 s8 in
+  let s10 : Ω = Andᵖ s6 s9 in
+  let s11 : El s10 = of_decide-eq_true s10 (inst_decidable_and {p = s6} {q = s9} ⦃dp = inst_decidable_eq_purpose
+  Purpose-fragrance-con Purpose-fragrance-con⦄ ⦃dq = inst_decidable_and {p = s7} {q = s8} ⦃dp = inst_decidable_eq_bool
+  false false⦄ ⦃dq = inst_decidable_eq_bool true true⦄⦄) (λ _. true) in
+  let s12 = ∧ᵖ_right s6 s9 s11 in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s3 (of_decide-eq_true s4 s5 (Eq-refl {0}
+  {α = Bool} s5.decide)), (record { out = ∧ᵖ_left s6 s9 s11 }, (≡ᵖ_elim {0} Bool Bool-coded false false
+  (∧ᵖ_left s7 s8 s12), ≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_right s7 s8 s12))))
+
+pub Talmud-IntendedUseAndActualEnjoyment-textual_case : (p : Purpose) → (◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 7 Talmud-IntendedUseAndActualEnjoyment-words))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1500) (List-cons-con
+    (Char-of_nat 1502) (List-cons-con (Char-of_nat 1491) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1489) (List-cons-con (Char-of_nat 1492) List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1488) (List-cons-con (Char-of_nat 1493) List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1500) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat
+    1505) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1492) List-nil-con))))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1510) (List-cons-con (Char-of_nat
+    1497) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1512)
+    List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat
+    1496) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1512) List-nil-con))))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1512) (List-cons-con
+    (Char-of_nat 1497) (List-cons-con (Char-of_nat 1495) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1489) (List-cons-con (Char-of_nat 1492) List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1495) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+    1489) List-nil-con))))) List-nil-con)))))))))) × ◌↔◌ {0, 0} (BlendingLiability p → ⊥) (◌∨₁◌ {0, 0}
+    (◌≡◌ {0} {A = Purpose} p Purpose-teach-con) (◌≡◌ {0} {A = Purpose} p Purpose-public_use-con))
+Talmud-IntendedUseAndActualEnjoyment-textual_case p =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  7 Talmud-IntendedUseAndActualEnjoyment-words) in
+  let s3 : Char = Char-of_nat 1500 in
+  let s4 : Char = Char-of_nat 1489 in
+  let s5 : Char = Char-of_nat 1492 in
+  let s6 : String = String-of_list (List-cons-con s4 (List-cons-con s5 List-nil-con)) in
+  let s7 : Char = Char-of_nat 1493 in
+  let s8 : Char = Char-of_nat 1512 in
+  let s9 : Char = Char-of_nat 1497 in
+  let s10 : List {0} Char = List-cons-con s7 (List-cons-con s8 List-nil-con) in
+  let s11 : s1 = List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s3 (List-cons-con (Char-of_nat 1502)
+  (List-cons-con (Char-of_nat 1491) List-nil-con))))) (List-cons-con s6 (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1488) (List-cons-con s7 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con
+  (Char-of_nat 1502) (List-cons-con s7 (List-cons-con (Char-of_nat 1505) (List-cons-con s8 (List-cons-con s5 List-nil-con)))))))
+  (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con (Char-of_nat 1510) (List-cons-con s9 (List-cons-con
+  s4 s10))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat 1496)
+  s10))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s5 (List-cons-con s8 (List-cons-con s9
+  (List-cons-con (Char-of_nat 1495) List-nil-con)))))) (List-cons-con s6 (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1495) (List-cons-con s9 (List-cons-con s9 (List-cons-con s4 List-nil-con))))) List-nil-con)))))))) in
+  let s12 : Ω = Eqᵖ {0} s1 s2 s11 in
+  let s13 : Decidable s12 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s11 in
+  let s14 : Ω = Eqᵖ {0} Purpose Purpose-teach-con Purpose-teach-con in
+  let s15 : Ω = Eqᵖ {0} Purpose Purpose-teach-con Purpose-public_use-con in
+  let s16 = ◌≡◌ {0} {A = Purpose} Purpose-teach-con Purpose-teach-con in
+  let s17 = ◌≡◌ {0} {A = Purpose} Purpose-teach-con Purpose-public_use-con in
+  let s18 : Ω = BlendingLiabilityᵖ Purpose-teach-con in
+  let s19 : Ω = Notᵖ s18 in
+  let s20 : Ω = Orᵖ s14 s15 in
+  let s21 : Ω = Iffᵖ s19 s20 in
+  let s22 : El s21 = of_decide-eq_true s21 (inst_decidable_iff {p = s19} {q = s20} ⦃dp = inst_decidable_not {p = s18}
+  ⦃dp = inst_decidable_eq_purpose Purpose-teach-con Purpose-fragrance-con⦄⦄ ⦃dq = inst_decidable_or {p = s14}
+  {q = s15} ⦃dp = inst_decidable_eq_purpose Purpose-teach-con Purpose-teach-con⦄ ⦃dq = inst_decidable_eq_purpose
+  Purpose-teach-con Purpose-public_use-con⦄⦄) (λ _. true) in
+  let s23 : Ω = Eqᵖ {0} Purpose Purpose-public_use-con Purpose-teach-con in
+  let s24 : Ω = Eqᵖ {0} Purpose Purpose-public_use-con Purpose-public_use-con in
+  let s25 = ◌≡◌ {0} {A = Purpose} Purpose-public_use-con Purpose-teach-con in
+  let s26 = ◌≡◌ {0} {A = Purpose} Purpose-public_use-con Purpose-public_use-con in
+  let s27 : Ω = BlendingLiabilityᵖ Purpose-public_use-con in
+  let s28 : Ω = Notᵖ s27 in
+  let s29 : Ω = Orᵖ s23 s24 in
+  let s30 : Ω = Iffᵖ s28 s29 in
+  let s31 : El s30 = of_decide-eq_true s30 (inst_decidable_iff {p = s28} {q = s29} ⦃dp = inst_decidable_not {p = s27}
+  ⦃dp = inst_decidable_eq_purpose Purpose-public_use-con Purpose-fragrance-con⦄⦄ ⦃dq = inst_decidable_or
+  {p = s23} {q = s24} ⦃dp = inst_decidable_eq_purpose Purpose-public_use-con Purpose-teach-con⦄ ⦃dq = inst_decidable_eq_purpose
+  Purpose-public_use-con Purpose-public_use-con⦄⦄) (λ _. true) in
+  let s32 : Ω = Eqᵖ {0} Purpose Purpose-fragrance-con Purpose-teach-con in
+  let s33 : Ω = Eqᵖ {0} Purpose Purpose-fragrance-con Purpose-public_use-con in
+  let s34 = ◌≡◌ {0} {A = Purpose} Purpose-fragrance-con Purpose-teach-con in
+  let s35 = ◌≡◌ {0} {A = Purpose} Purpose-fragrance-con Purpose-public_use-con in
+  let s36 : Ω = BlendingLiabilityᵖ Purpose-fragrance-con in
+  let s37 : Ω = Notᵖ s36 in
+  let s38 : Ω = Orᵖ s32 s33 in
+  let s39 : Ω = Iffᵖ s37 s38 in
+  let s40 : El s39 = of_decide-eq_true s39 (inst_decidable_iff {p = s37} {q = s38} ⦃dp = inst_decidable_not {p = s36}
+  ⦃dp = inst_decidable_eq_purpose Purpose-fragrance-con Purpose-fragrance-con⦄⦄ ⦃dq = inst_decidable_or
+  {p = s32} {q = s33} ⦃dp = inst_decidable_eq_purpose Purpose-fragrance-con Purpose-teach-con⦄ ⦃dq = inst_decidable_eq_purpose
+  Purpose-fragrance-con Purpose-public_use-con⦄⦄) (λ _. true) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s11 (of_decide-eq_true s12 s13
+  (Eq-refl {0} {α = Bool} s13.decide)), Purpose-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Purpose} p t →
+  ◌↔◌ {0, 0} (BlendingLiability p → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Purpose} p Purpose-teach-con)
+  (◌≡◌ {0} {A = Purpose} p Purpose-public_use-con))} p (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (BlendingLiability
+  (h i) → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Purpose} (h i) Purpose-teach-con) (◌≡◌ {0} {A = Purpose}
+  (h i) Purpose-public_use-con))) (λ x. ∨ᵖ_elim {0, 0} s14 s15 s16 s17 (≡ᵖ_elim {0} Purpose Purpose-coded
+  Purpose-teach-con Purpose-teach-con) (≡ᵖ_elim {0} Purpose Purpose-coded Purpose-teach-con Purpose-public_use-con)
+  (↔ᵖ_mp s19 s20 s22 (¬ᵖ_intro s18 (λ x1. x (record { out = x1 })))), λ x x1. ¬ᵖ_elim s18 (↔ᵖ_mpr
+  s19 s20 s22 (∨ᵖ_intro {0, 0} s14 s15 s16 s17 (≡ᵖ_intro {0} Purpose Purpose-teach-con Purpose-teach-con)
+  (≡ᵖ_intro {0} Purpose Purpose-teach-con Purpose-public_use-con) x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (BlendingLiability (h i) → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Purpose} (h i) Purpose-teach-con) (◌≡◌ {0}
+  {A = Purpose} (h i) Purpose-public_use-con))) (λ x. ∨ᵖ_elim {0, 0} s23 s24 s25 s26 (≡ᵖ_elim {0} Purpose
+  Purpose-coded Purpose-public_use-con Purpose-teach-con) (≡ᵖ_elim {0} Purpose Purpose-coded Purpose-public_use-con
+  Purpose-public_use-con) (↔ᵖ_mp s28 s29 s31 (¬ᵖ_intro s27 (λ x1. x (record { out = x1 })))), λ x x1. ¬ᵖ_elim
+  s27 (↔ᵖ_mpr s28 s29 s31 (∨ᵖ_intro {0, 0} s23 s24 s25 s26 (≡ᵖ_intro {0} Purpose Purpose-public_use-con
+  Purpose-teach-con) (≡ᵖ_intro {0} Purpose Purpose-public_use-con Purpose-public_use-con) x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (BlendingLiability (h i) → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Purpose} (h i) Purpose-teach-con) (◌≡◌ {0}
+  {A = Purpose} (h i) Purpose-public_use-con))) (λ x. ∨ᵖ_elim {0, 0} s32 s33 s34 s35 (≡ᵖ_elim {0} Purpose
+  Purpose-coded Purpose-fragrance-con Purpose-teach-con) (≡ᵖ_elim {0} Purpose Purpose-coded Purpose-fragrance-con
+  Purpose-public_use-con) (↔ᵖ_mp s37 s38 s40 (¬ᵖ_intro s36 (λ x1. x (record { out = x1 })))), λ x x1. ¬ᵖ_elim
+  s36 (↔ᵖ_mpr s37 s38 s40 (∨ᵖ_intro {0, 0} s32 s33 s34 s35 (≡ᵖ_intro {0} Purpose Purpose-fragrance-con
+  Purpose-teach-con) (≡ᵖ_intro {0} Purpose Purpose-fragrance-con Purpose-public_use-con) x)) x1.out)) (λ _. p))

@@ -1,0 +1,70 @@
+from ml.Base.Cases use ex_rec
+from ml.Base.Data use Bool, Bool-coded, false, true
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro
+from ml.Base.Lemmas use Ne-symm, eq_false, eq_self
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Ω
+from ml.Init.Data.Bool use Bool-false_eq_true
+from ml.Init.Prelude use Bool-not, Decidable, Or-resolve_left, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, false_or, iff_false, iff_self, or_false, true_and, true_or
+from ml.VerifiedTalmud.Catalog use rabbi_meir, rabbi_yose_b_chalafta
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+abbrev pub Activeᵖ : (p : Person) (temple : Ω) → Ω
+Activeᵖ p temple = Orᵖ (Eqᵖ {0} Person p rabbi_meir) (Andᵖ (Eqᵖ {0} Person p rabbi_yose_b_chalafta) temple)
+
+pub record Active (p : Person) (temple : Ω) : Type 0 where
+  pub out : El (Activeᵖ p temple)
+
+pub unique_selection : (pick : Bool → Person) (choices : (d : Bool) → ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+    (pick d) rabbi_meir) (◌≡◌ {0} {A = Person} (pick d) rabbi_yose_b_chalafta)) (matchesRule : (d : Bool) →
+    ◌↔◌ {0, 0} (Active (pick d) Falseᵖ) (◌≡◌ {0} {A = Bool} d true)) → (◌≡◌ {0} {A = Person}
+    (pick true) rabbi_meir) × ◌≡◌ {0} {A = Person} (pick false) rabbi_yose_b_chalafta
+unique_selection pick choices matchesRule =
+  let s1 : Ω = Eqᵖ {0} Person (pick true) rabbi_meir in
+  let s2 : Ω = Eqᵖ {0} Person (pick false) rabbi_meir in
+  let s3 : Ω = Eqᵖ {0} Person (pick false) rabbi_yose_b_chalafta in
+  (≡ᵖ_elim {0} Person Person-coded (pick true) rabbi_meir (coe 0 1 (i. El (or_false s1 i)) (coe 0 1 (i. El (Orᵖ
+  s1 (and_false (Eqᵖ {0} Person (pick true) rabbi_yose_b_chalafta) i))) ((matchesRule true).1 (λ _. true)).out)),
+  ≡ᵖ_elim {0} Person Person-coded (pick false) rabbi_yose_b_chalafta (Or-resolve_left s2 s3 (∨ᵖ_elim {0, 0}
+  s2 s3 (El s2) (El s3) (λ x. x) (λ x. x) (∨ᵖ_intro {0, 0} s2 s3 (◌≡◌ {0} {A = Person} (pick false)
+  rabbi_meir) (◌≡◌ {0} {A = Person} (pick false) rabbi_yose_b_chalafta) (≡ᵖ_intro {0} Person (pick false)
+  rabbi_meir) (≡ᵖ_intro {0} Person (pick false) rabbi_yose_b_chalafta) (choices false))) (¬ᵖ_elim s2 (coe 0 1 (i. El
+  (iff_false s2 i)) (coe 0 1 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s2 (Andᵖ s3 Falseᵖ))
+  (or_false s2 i1)) (λ i1. Orᵖ s2 (and_false s3 i1))) i) (Bool-false_eq_true i))) (↔ᵖ_intro (Activeᵖ (pick
+  false) Falseᵖ) (Eqᵖ {0} Bool false true) (λ x. ≡ᵖ_intro {0} Bool false true ((matchesRule false).0 (record {
+  out = x }))) (λ x. ((matchesRule false).1 (≡ᵖ_elim {0} Bool Bool-coded false true x)).out)))))))
+
+pub neither_uniform : (R : Bool → Ω) (festivals : El (R true)) (others : El (R false) → ⊥) → ∥◌∥₁ {0}
+    ((p : Person) × ((day : Bool) → ◌↔◌ {0, 0} (El (R day)) (Active p Falseᵖ))) → ⊥
+neither_uniform R festivals others = λ a. ex_rec {0, 0, 0} Person (λ p. (day : Bool) → ◌↔◌ {0, 0} (El
+  (R day)) (Active p Falseᵖ)) ⊥ (λ x _ _. x) a (λ _ f. others ((f false).1 ((f true).0 festivals)))
+
+pub disputed : (t : Ω) → ◌↔◌ {0, 0} ((Active rabbi_meir t) × (Active rabbi_yose_b_chalafta t → ⊥))
+    (El t → ⊥)
+disputed t =
+  let s1 : Ω = Activeᵖ rabbi_meir t in
+  let s2 : Ω = Activeᵖ rabbi_yose_b_chalafta t in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_yose_b_chalafta in
+  let s6 : Ω = Andᵖ s5 t in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_meir in
+  let s8 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yose_b_chalafta) t in
+  let s9 : Decidable s5 = inst_decidable_eq_person rabbi_meir rabbi_yose_b_chalafta in
+  let s10 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (true_and (Notᵖ t) i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ (Eqᵖ {0} Person rabbi_meir rabbi_meir) s6) (true_or s6 i2)) (λ i2. Orᵖ
+  (eq_self {0} {α = Person} rabbi_meir i2) s6)) i1) (Notᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s7 s8)
+  (false_or t i2)) (λ i2. Orᵖ (eq_false {p = s7} (λ x. Ne-symm {0} {α = Person} {a = rabbi_meir} {b = rabbi_yose_b_chalafta}
+  (λ x1. ¬ᵖ_elim s5 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} rabbi_meir rabbi_yose_b_chalafta) (inst_decidable_not
+  {p = s5} ⦃dp = s9⦄) (Eq-refl {0} {α = Bool} (Bool-not s9.decide))) (≡ᵖ_intro {0} Person rabbi_meir rabbi_yose_b_chalafta
+  x1)) (≡ᵖ_elim {0} Person Person-coded rabbi_yose_b_chalafta rabbi_meir x)) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s8 (true_and t i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} rabbi_yose_b_chalafta i3) t)) i2))) i1))))
+  i) (Notᵖ t))) (coe 1 0 (i. El (iff_self (Notᵖ t) i)) ⊤ᵖ_intro) in
+  (λ x. ¬ᵖ_elim t (↔ᵖ_mp s4 (Notᵖ t) s10 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 (λ x1. x.1 (record {
+  out = x1 }))))), λ x.
+  let s11 = ↔ᵖ_mpr s4 (Notᵖ t) s10 (¬ᵖ_intro t x) in
+  (record { out = ∧ᵖ_left s1 s3 s11 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s11) x1.out))

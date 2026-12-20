@@ -1,0 +1,149 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∨ᵖ_left, ∨ᵖ_right
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Prelude use Bool-cases_on, Bool-not, Decidable, Or-resolve_left, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_or, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and, true_or
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-ilfa, abaye
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Status : Type 0 where
+  Status-gleanings-con : Status
+  Status-ownerless-con : Status
+
+abbrev pub Status-vcode : Status → V⁰ {0}
+Status-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Status-gleanings-con ↦ ind_tag {0} 0 (ind_nil {0}) | Status-ownerless-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Status-vinj : (x : Status) → (x1 : Status) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode
+    x) (Status-vcode x1)) → Id {0} Status x x1
+Status-vinj = λ x. elim x as (λ x1. (x2 : Status) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode x1)
+  (Status-vcode x2)) → Id {0} Status x1 x2) [ Status-gleanings-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Status-vcode Status-gleanings-con) (Status-vcode x2)) → Id {0} Status Status-gleanings-con x2)
+  [ Status-gleanings-con ↦ λ _. same_refl {0} Status Status-gleanings-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] | Status-ownerless-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode
+  Status-ownerless-con) (Status-vcode x2)) → Id {0} Status Status-ownerless-con x2) [ Status-ownerless-con ↦ λ _. same_refl {0}
+  Status Status-ownerless-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Status-coded : Coded {0} Status
+Status-coded = record { code = Status-vcode; inj = Status-vinj }
+
+abbrev pub Readingᵖ : (p : Person) (s : Status) → Ω
+Readingᵖ p s = Orᵖ (Eqᵖ {0} Person p Talmud-Catalog-ilfa) (Andᵖ (Eqᵖ {0} Person p abaye) (Eqᵖ {0} Status
+  s Status-gleanings-con))
+
+pub record Reading (p : Person) (s : Status) : Type 0 where
+  pub out : El (Readingᵖ p s)
+
+abbrev pub Eligibleᵖ : (s : Status) (poor : Bool) → Ω
+Eligibleᵖ s poor = Orᵖ (Eqᵖ {0} Bool poor true) (Eqᵖ {0} Status s Status-ownerless-con)
+
+pub record Eligible (s : Status) (poor : Bool) : Type 0 where
+  pub out : El (Eligibleᵖ s poor)
+
+abbrev pub Status-ctor_idx : (x : Status) → ℕ
+Status-ctor_idx x = elim x as (λ _. ℕ) [ Status-gleanings-con ↦ 0 | Status-ownerless-con ↦ 1 ]
+
+pub resolution : (s : Status) (h : Reading abaye s) → (Reading Talmud-Catalog-ilfa s) × ((Eligible s true) ×
+    (Eligible s false → ⊥))
+resolution s h =
+  let s2 : Ω = Eqᵖ {0} Person abaye abaye in
+  let s3 : Ω = Eqᵖ {0} Status s Status-gleanings-con in
+  let s4 : Ω = Eqᵖ {0} Person abaye Talmud-Catalog-ilfa in
+  let s5 : Ω = Andᵖ s2 s3 in
+  let s6 : Decidable s4 = inst_decidable_eq_person abaye Talmud-Catalog-ilfa in
+  let s7 : Ω = Eqᵖ {0} Person Talmud-Catalog-ilfa abaye in
+  let s8 : Ω = Eqᵖ {0} Status s Status-ownerless-con in
+  let e : ◌≡◌ {0} {A = Status} s Status-gleanings-con = ≡ᵖ_elim {0} Status Status-coded s Status-gleanings-con
+  (∧ᵖ_right s2 s3 (Or-resolve_left s4 s5 (∨ᵖ_elim {0, 0} s4 s5 (El s4) (El s5) (λ x. x) (λ x. x) h.out)
+  (¬ᵖ_elim s4 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} abaye Talmud-Catalog-ilfa) (inst_decidable_not
+  {p = s4} ⦃dp = s6⦄) (Eq-refl {0} {α = Bool} (Bool-not s6.decide)))))) in
+  let s9 : ◌≡◌ {0} {A = Ω} s8 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (eq_false {p = Eqᵖ {0} Status
+  Status-gleanings-con Status-ownerless-con} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Status} Status-ctor_idx
+  {a = Status-gleanings-con} {b = Status-ownerless-con} (≡ᵖ_elim {0} Status Status-coded Status-gleanings-con
+  Status-ownerless-con h1))) i)) (λ i. Eqᵖ {0} Status (e i) Status-ownerless-con) in
+  (record { out = coe 1 0 (i. El (Orᵖ (eq_self {0} {α = Person} Talmud-Catalog-ilfa i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s7 s3) (and_true s7 i1)) (λ i1. Andᵖ s7 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s3 (eq_self {0}
+  {α = Status} Status-gleanings-con i2)) (λ i2. Eqᵖ {0} Status (e i2) Status-gleanings-con)) i1))) i))) (coe 1 0 (i. El
+  (true_or s7 i)) ⊤ᵖ_intro) }, (record { out = coe 1 0 (i. El (Orᵖ (eq_self {0} {α = Bool} true i) (s9 i)))
+  (coe 1 0 (i. El (or_false Trueᵖ i)) ⊤ᵖ_intro) }, λ x. ⊥ᵖ_elim (coe 0 1 (i. El (or_self Falseᵖ i))
+  (coe 0 1 (i. El (Orᵖ (Bool-false_eq_true i) (s9 i))) x.out))))
+
+pub inclusion : (b : Bool) (x : Eligible Status-gleanings-con b) → Eligible Status-ownerless-con b
+inclusion b x = record { out = ∨ᵖ_right (Eqᵖ {0} Bool b true) (Eqᵖ {0} Status Status-ownerless-con Status-ownerless-con)
+  (≡ᵖ_intro {0} Status Status-ownerless-con Status-ownerless-con (λ _. Status-ownerless-con)) }
+
+pub agreement : (s : Status) (x : Reading Talmud-Catalog-ilfa s) → Eligible s true
+agreement s x = record { out = ∨ᵖ_left (Eqᵖ {0} Bool true true) (Eqᵖ {0} Status s Status-ownerless-con)
+  (≡ᵖ_intro {0} Bool true true (λ _. true)) }
+
+pub distinguishes : (b : Bool) → ◌↔◌ {0, 0} ((Eligible Status-ownerless-con b) × (Eligible Status-gleanings-con
+    b → ⊥)) (◌≡◌ {0} {A = Bool} b false)
+distinguishes b =
+  let s1 : Ω = Eligibleᵖ Status-ownerless-con false in
+  let s2 : Ω = Eligibleᵖ Status-gleanings-con false in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Eqᵖ {0} Bool false false in
+  let s6 : Ω = Eqᵖ {0} Bool false true in
+  let s7 : Ω = Eqᵖ {0} Status Status-ownerless-con Status-ownerless-con in
+  let s8 = eq_self {0} {α = Status} in
+  let s9 : Ω = Eqᵖ {0} Status Status-gleanings-con Status-ownerless-con in
+  let s10 = eq_false {p = s9} in
+  let s11 = no_confusion_of_nat {0} {α = Status} Status-ctor_idx {a = Status-gleanings-con} {b = Status-ownerless-con} in
+  let s12 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s6 s7) (or_true Falseᵖ i2)) (λ i2. Orᵖ (Bool-false_eq_true i2)
+  (s8 Status-ownerless-con i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s3 (not_false_eq_true i2)) (λ i2. Notᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s6 s9) (or_self Falseᵖ i3)) (λ i3. Orᵖ (Bool-false_eq_true i3)
+  (s10 (λ h. ⊥ᵖ_elim (s11 (≡ᵖ_elim {0} Status Status-coded Status-gleanings-con Status-ownerless-con h)))
+  i3))) i2))) i1))) i) (eq_self {0} {α = Bool} false i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s13 : Ω = Eligibleᵖ Status-ownerless-con true in
+  let s14 : Ω = Eligibleᵖ Status-gleanings-con true in
+  let s15 : Ω = Notᵖ s14 in
+  let s16 : Ω = Andᵖ s13 s15 in
+  let s17 : Ω = Eqᵖ {0} Bool true false in
+  let s18 : Ω = Eqᵖ {0} Bool true true in
+  let s19 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s16 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s18 s7) (or_self Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Bool}
+  true i2) (s8 Status-ownerless-con i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s15 (not_true_eq_false i2))
+  (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s18 s9) (or_false Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0}
+  {α = Bool} true i3) (s10 (λ h. ⊥ᵖ_elim (s11 (≡ᵖ_elim {0} Status Status-coded Status-gleanings-con Status-ownerless-con
+  h))) i3))) i2))) i1))) i) (Bool-true_eq_false i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → ◌↔◌ {0, 0} ((Eligible Status-ownerless-con
+  b) × (Eligible Status-gleanings-con b → ⊥)) (◌≡◌ {0} {A = Bool} b false)} b (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Eligible Status-ownerless-con (h i)) × (Eligible Status-gleanings-con (h i) → ⊥)) (◌≡◌ {0} {A = Bool}
+  (h i) false)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded false false (↔ᵖ_mp s4 s5 s12 (∧ᵖ_intro s1 s3 x.0.out
+  (¬ᵖ_intro s2 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s20 = ↔ᵖ_mpr s4 s5 s12 (≡ᵖ_intro {0} Bool false false x) in
+  (record { out = ∧ᵖ_left s1 s3 s20 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s20) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Eligible Status-ownerless-con (h i)) × (Eligible Status-gleanings-con (h i) → ⊥)) (◌≡◌ {0} {A = Bool}
+  (h i) false)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded true false (↔ᵖ_mp s16 s17 s19 (∧ᵖ_intro s13 s15 x.0.out
+  (¬ᵖ_intro s14 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s20 = ↔ᵖ_mpr s16 s17 s19 (≡ᵖ_intro {0} Bool true false x) in
+  (record { out = ∧ᵖ_left s13 s15 s20 }, λ x1. ¬ᵖ_elim s14 (∧ᵖ_right s13 s15 s20) x1.out))) (λ _. b)
+
+pub witness : (s : Status) → ◌↔◌ {0, 0} ((Reading Talmud-Catalog-ilfa s) × Eligible s false) (◌≡◌ {0}
+    {A = Status} s Status-ownerless-con)
+witness s =
+  let s2 : Ω = Readingᵖ Talmud-Catalog-ilfa s in
+  let s3 : Ω = Eligibleᵖ s false in
+  let s4 : Ω = Andᵖ s2 s3 in
+  let s5 : Ω = Eqᵖ {0} Status s Status-ownerless-con in
+  let s6 : Ω = Andᵖ (Eqᵖ {0} Person Talmud-Catalog-ilfa abaye) (Eqᵖ {0} Status s Status-gleanings-con) in
+  let s7 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (true_and s5 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ (Eqᵖ {0} Person Talmud-Catalog-ilfa Talmud-Catalog-ilfa) s6) (true_or s6 i2)) (λ i2. Orᵖ
+  (eq_self {0} {α = Person} Talmud-Catalog-ilfa i2) s6)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ (Eqᵖ {0}
+  Bool false true) s5) (false_or s5 i2)) (λ i2. Orᵖ (Bool-false_eq_true i2) s5)) i1))) i) s5)) (coe 1 0 (i. El
+  (iff_self s5 i)) ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} Status Status-coded s Status-ownerless-con (↔ᵖ_mp s4 s5 s7 (∧ᵖ_intro s2 s3 x.0.out
+  x.1.out)), λ x.
+  let s8 = ↔ᵖ_mpr s4 s5 s7 (≡ᵖ_intro {0} Status s Status-ownerless-con x) in
+  (record { out = ∧ᵖ_left s2 s3 s8 }, record { out = ∧ᵖ_right s2 s3 s8 }))

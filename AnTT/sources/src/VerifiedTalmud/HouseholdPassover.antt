@@ -1,0 +1,85 @@
+from ml.Base.Data use false, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ⊤ᵖ_intro
+from ml.Base.Lemmas use eq_self
+from ml.Base.Logic use Allᵖ
+from ml.Base.Nat use Nat-shift_right
+from ml.Base.Prop use El, Ω
+from ml.Init.Core use inst_inhabited_true
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Prelude use Nat-ne_of_beq-eq_false, inst_nonempty_of_inhabited
+from ml.Init.PropLemmas use forall_const-simp_1
+from ml.Init.SimpLemmas use and_self, false_implies, iff_self, true_and
+from ml.VerifiedTalmud.Catalog use rabbi_elazar_b_pedat, rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Talmud-HouseholdPassover-Case : Type 0 where
+  Case-nazir-con : Talmud-HouseholdPassover-Case
+  Case-fat-con : Talmud-HouseholdPassover-Case
+  Case-passover-con : Talmud-HouseholdPassover-Case
+
+abbrev pub Talmud-HouseholdPassover-Case-ctor_idx : (x : Talmud-HouseholdPassover-Case) → ℕ
+Talmud-HouseholdPassover-Case-ctor_idx x = elim x as (λ _. ℕ) [ Case-nazir-con ↦ 0 | Case-fat-con ↦ 1 | Case-passover-con ↦ 2 ]
+
+pub Report-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 4 (Talmud-HouseholdPassover-Case-ctor_idx Case-nazir-con))
+unfolding Nat-bitwise
+Report-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 4 0)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 4 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  4 0)) 1 x))
+
+pub Report-sparse_cases_on_1-aux2 {ℓu} : El (Nat-HasNotBitᵖ 4 (Talmud-HouseholdPassover-Case-ctor_idx Case-fat-con))
+unfolding Nat-bitwise
+Report-sparse_cases_on_1-aux2 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 4 1)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 4 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  4 1)) 1 x))
+
+abbrev pub Report-sparse_cases_on_1 {ℓu} : {motive : Talmud-HouseholdPassover-Case → Type ℓu} (t : Talmud-HouseholdPassover-Case)
+    (passover : motive Case-passover-con) (else : El (Nat-HasNotBitᵖ 4 (Talmud-HouseholdPassover-Case-ctor_idx
+    t)) → motive t) → motive t
+Report-sparse_cases_on_1 {motive} t passover else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 4 (Talmud-HouseholdPassover-Case-ctor_idx
+  t1)) → motive t1) → motive t1) [ Case-nazir-con ↦ λ else1. else1 (Report-sparse_cases_on_1-aux1 {ℓu})
+  | Case-fat-con ↦ λ else1. else1 (Report-sparse_cases_on_1-aux2 {ℓu}) | Case-passover-con ↦ λ _. passover ])
+  else
+
+abbrev pub Reportᵖ : (p : Person) (kind : Talmud-HouseholdPassover-Case) → Ω
+Reportᵖ p kind = Report-sparse_cases_on_1 {0} {motive = λ _. Ω} kind (Eqᵖ {0} Person p rabbi_elazar_b_pedat)
+  (λ _. Eqᵖ {0} Person p rabbi_yochanan_b_napacha)
+
+abbrev pub Permittedᵖ : (p : Person) (k : Talmud-HouseholdPassover-Case) (dedication aware : Ω) → Ω
+Permittedᵖ p k dedication aware = Andᵖ (Reportᵖ p k) (Allᵖ {0} (El dedication) (λ _. aware))
+
+pub record Permitted (p : Person) (k : Talmud-HouseholdPassover-Case) (dedication aware : Ω) : Type 0 where
+  pub out : El (Permittedᵖ p k dedication aware)
+
+pub shared : (d a : Ω) → ◌↔◌ {0, 0} (Permitted rabbi_yochanan_b_napacha Case-nazir-con d a) (Permitted
+    rabbi_elazar_b_pedat Case-passover-con d a)
+shared d a =
+  let s1 : Ω = Permittedᵖ rabbi_yochanan_b_napacha Case-nazir-con d a in
+  let s2 : Ω = Permittedᵖ rabbi_elazar_b_pedat Case-passover-con d a in
+  let s3 : Ω = Allᵖ {0} (El d) (λ _. a) in
+  let s4 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Reportᵖ rabbi_yochanan_b_napacha
+  Case-nazir-con) s3) (true_and s3 i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_yochanan_b_napacha i1) s3))
+  i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Reportᵖ rabbi_elazar_b_pedat Case-passover-con) s3) (true_and
+  s3 i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_elazar_b_pedat i1) s3)) i))) (coe 1 0 (i. El (iff_self
+  s3 i)) ⊤ᵖ_intro) in
+  (λ x. record { out = ↔ᵖ_mp s1 s2 s4 x.out }, λ x. record { out = ↔ᵖ_mpr s1 s2 s4 x.out })
+
+pub Talmud-HouseholdPassover-mixed : (a b : Ω) → ◌↔◌ {0, 0} ((Permitted rabbi_yochanan_b_napacha Case-fat-con
+    Falseᵖ a) × (Permitted rabbi_elazar_b_pedat Case-passover-con Trueᵖ b → ⊥)) (El b → ⊥)
+Talmud-HouseholdPassover-mixed a b =
+  let s1 : Ω = Permittedᵖ rabbi_yochanan_b_napacha Case-fat-con Falseᵖ a in
+  let s2 : Ω = Permittedᵖ rabbi_elazar_b_pedat Case-passover-con Trueᵖ b in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (true_and (Notᵖ b) i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ (Reportᵖ rabbi_yochanan_b_napacha Case-fat-con) (Allᵖ {0} (El
+  Falseᵖ) (λ _. a))) (and_self Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} rabbi_yochanan_b_napacha
+  i2) (false_implies a i2))) i1) (Notᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ (Reportᵖ rabbi_elazar_b_pedat
+  Case-passover-con) (Allᵖ {0} (El Trueᵖ) (λ _. b))) (true_and b i2)) (λ i2. Andᵖ (eq_self {0} {α = Person}
+  rabbi_elazar_b_pedat i2) (forall_const-simp_1 {0} b (El Trueᵖ) (inst_nonempty_of_inhabited {0} (El Trueᵖ)
+  inst_inhabited_true) i2))) i1)))) i) (Notᵖ b))) (coe 1 0 (i. El (iff_self (Notᵖ b) i)) ⊤ᵖ_intro) in
+  (λ x. ¬ᵖ_elim b (↔ᵖ_mp s4 (Notᵖ b) s5 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 (λ x1. x.1 (record {
+  out = x1 }))))), λ x.
+  let s6 = ↔ᵖ_mpr s4 (Notᵖ b) s5 (¬ᵖ_intro b x) in
+  (record { out = ∧ᵖ_left s1 s3 s6 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s6) x1.out))

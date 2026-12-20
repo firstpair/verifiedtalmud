@@ -1,0 +1,584 @@
+from ml.Base.Cases use by_contra, ex_rec, or-prop, or_rec, path-prop, void
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use Bool, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_false, eq_self, eq_true, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Primitives use And-intro, Eq-refl, propext
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Grind.Lemmas use and_eq_of_eq_true_left, false_of_not_eq_self, not_eq_of_eq_true, of_eq-eq_true, or_eq_of_eq_false_left
+from ml.Init.Grind.Norm use Lean-Grind-not_and, Lean-Grind-not_false, Lean-Grind-not_not, Lean-Grind-not_or, Lean-Grind-simp_1, iff_eq, not_eq_prop, not_true
+from ml.Init.Prelude use Bool-not, Decidable, Or-resolve_right, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_or, iff_false, iff_self, iff_true, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and
+from ml.VerifiedTalmud.Catalog use elijah, elisha_ben_abuya, rabba_bar_sheila, rabbi_meir, rabbi_shimon_b_lakish, rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Stage : Type 0 where
+  Stage-minor-con : Stage
+  Stage-adult-con : Stage
+
+abbrev pub Stage-vcode : Stage → V⁰ {0}
+Stage-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Stage-minor-con ↦ ind_tag {0} 0 (ind_nil {0}) | Stage-adult-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Stage-vinj : (x : Stage) → (x1 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x) (Stage-vcode
+    x1)) → Id {0} Stage x x1
+Stage-vinj = λ x. elim x as (λ x1. (x2 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x1) (Stage-vcode
+  x2)) → Id {0} Stage x1 x2) [ Stage-minor-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Stage-vcode Stage-minor-con) (Stage-vcode x2)) → Id {0} Stage Stage-minor-con x2) [ Stage-minor-con ↦ λ _. same_refl {0}
+  Stage Stage-minor-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Stage-adult-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode Stage-adult-con) (Stage-vcode x2)) → Id {0} Stage Stage-adult-con
+  x2) [ Stage-adult-con ↦ λ _. same_refl {0} Stage Stage-adult-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Stage-coded : Coded {0} Stage
+Stage-coded = record { code = Stage-vcode; inj = Stage-vinj }
+
+abbrev pub Readingᵖ : (authority : Person) (exemplary : Ω) → Ω
+Readingᵖ authority exemplary = Orᵖ (Andᵖ (Eqᵖ {0} Person authority rabbi_yochanan_b_napacha) exemplary)
+  (Eqᵖ {0} Person authority rabbi_shimon_b_lakish)
+
+pub record Reading (authority : Person) (exemplary : Ω) : Type 0 where
+  pub out : El (Readingᵖ authority exemplary)
+
+abbrev pub Stage-cases_on {ℓu} : {motive : Stage → Type ℓu} (t : Stage) (minor : motive Stage-minor-con) (adult : motive
+    Stage-adult-con) → motive t
+Stage-cases_on {motive} t minor adult = elim t as (λ t1. motive t1) [ Stage-minor-con ↦ minor | Stage-adult-con ↦ adult ]
+
+abbrev pub applies : (a : Stage) → Person
+applies a = elim a as (λ _. Person) [ Stage-minor-con ↦ rabbi_yochanan_b_napacha | Stage-adult-con ↦ rabbi_shimon_b_lakish ]
+
+abbrev pub Permitsᵖ : (s : Stage) (teacher : Person) (meets : Person → Ω) → Ω
+Permitsᵖ s teacher meets = Readingᵖ (applies s) (meets teacher)
+
+pub record Permits (s : Stage) (teacher : Person) (meets : Person → Ω) : Type 0 where
+  pub out : El (Permitsᵖ s teacher meets)
+
+abbrev pub Stage-ctor_idx : (x : Stage) → ℕ
+Stage-ctor_idx x = elim x as (λ _. ℕ) [ Stage-minor-con ↦ 0 | Stage-adult-con ↦ 1 ]
+
+pub reconciliation : (s : Stage) (p : Person) (q : Person → Ω) → ◌↔◌ {0, 0} (Permits s p q) (◌∨₁◌ {0, 0}
+    (El (q p)) (◌≡◌ {0} {A = Stage} s Stage-adult-con))
+reconciliation s p q =
+  let s2 : Ω = Eqᵖ {0} Stage Stage-minor-con Stage-adult-con in
+  let s3 = ◌≡◌ {0} {A = Stage} Stage-minor-con Stage-adult-con in
+  let s4 : Ω = Permitsᵖ Stage-minor-con p q in
+  let s5 : Ω = Orᵖ (q p) s2 in
+  let s6 : Person = applies Stage-minor-con in
+  let s7 : Ω = Andᵖ (Eqᵖ {0} Person s6 rabbi_yochanan_b_napacha) (q p) in
+  let s8 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_shimon_b_lakish in
+  let s9 : Decidable s8 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_shimon_b_lakish in
+  let s10 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s7 (Eqᵖ {0} Person s6 rabbi_shimon_b_lakish))
+  (or_false (q p) i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s7 (true_and (q p) i2)) (λ i2. Andᵖ
+  (eq_self {0} {α = Person} rabbi_yochanan_b_napacha i2) (q p))) i1) (eq_false {p = s8} (¬ᵖ_elim s8 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rabbi_yochanan_b_napacha rabbi_shimon_b_lakish) (inst_decidable_not {p = s8} ⦃dp = s9⦄)
+  (Eq-refl {0} {α = Bool} (Bool-not s9.decide)))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (or_false (q
+  p) i1)) (λ i1. Orᵖ (q p) (eq_false {p = s2} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Stage} Stage-ctor_idx
+  {a = Stage-minor-con} {b = Stage-adult-con} (≡ᵖ_elim {0} Stage Stage-coded Stage-minor-con Stage-adult-con
+  h))) i1))) i))) (coe 1 0 (i. El (iff_self (q p) i)) ⊤ᵖ_intro) in
+  let s11 : Ω = Eqᵖ {0} Stage Stage-adult-con Stage-adult-con in
+  let s12 = ◌≡◌ {0} {A = Stage} Stage-adult-con Stage-adult-con in
+  let s13 : Ω = Permitsᵖ Stage-adult-con p q in
+  let s14 : Ω = Orᵖ (q p) s11 in
+  let s15 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_shimon_b_lakish rabbi_yochanan_b_napacha) (q p) in
+  let s16 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s15 (Eqᵖ {0} Person (applies Stage-adult-con)
+  rabbi_shimon_b_lakish)) (or_true s15 i1)) (λ i1. Orᵖ s15 (eq_self {0} {α = Person} rabbi_shimon_b_lakish i1)))
+  i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s14 (or_true (q p) i1)) (λ i1. Orᵖ (q p) (eq_self {0} {α = Stage}
+  Stage-adult-con i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Stage-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Stage} s t → ◌↔◌ {0, 0} (Permits s p q) (◌∨₁◌ {0, 0}
+  (El (q p)) (◌≡◌ {0} {A = Stage} s Stage-adult-con))} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Permits (h i)
+  p q) (◌∨₁◌ {0, 0} (El (q p)) (◌≡◌ {0} {A = Stage} (h i) Stage-adult-con))) (λ x. ∨ᵖ_elim {0, 0}
+  (q p) s2 (El (q p)) s3 (λ x1. x1) (≡ᵖ_elim {0} Stage Stage-coded Stage-minor-con Stage-adult-con) (↔ᵖ_mp
+  s4 s5 s10 x.out), λ x. record { out = ↔ᵖ_mpr s4 s5 s10 (∨ᵖ_intro {0, 0} (q p) s2 (El (q p)) s3 (λ x1. x1)
+  (≡ᵖ_intro {0} Stage Stage-minor-con Stage-adult-con) x) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Permits (h
+  i) p q) (◌∨₁◌ {0, 0} (El (q p)) (◌≡◌ {0} {A = Stage} (h i) Stage-adult-con))) (λ x. ∨ᵖ_elim {0, 0}
+  (q p) s11 (El (q p)) s12 (λ x1. x1) (≡ᵖ_elim {0} Stage Stage-coded Stage-adult-con Stage-adult-con) (↔ᵖ_mp
+  s13 s14 s16 x.out), λ x. record { out = ↔ᵖ_mpr s13 s14 s16 (∨ᵖ_intro {0, 0} (q p) s11 (El (q p)) s12
+  (λ x1. x1) (≡ᵖ_intro {0} Stage Stage-adult-con Stage-adult-con) x) })) (λ _. s)
+
+abbrev pub separating_case-simp_1_1 : (s : Stage) →
+    let s2 : Ω = Eqᵖ {0} Stage s Stage-adult-con in
+    (p : Person) → (q : Person → Ω) →
+    let s3 : Ω = Orᵖ (q p) s2 in
+    ◌≡◌ {0} {A = Ω} (Permitsᵖ s p q) s3
+separating_case-simp_1_1 = λ s.
+  let s2 : Ω = Eqᵖ {0} Stage s Stage-adult-con in
+  λ p. λ q.
+  let s3 : Ω = Orᵖ (q p) s2 in
+  let s4 = ◌≡◌ {0} {A = Stage} s Stage-adult-con in
+  propext {a = Permitsᵖ s p q} {b = s3} (λ x. ∨ᵖ_intro {0, 0} (q p) s2 (El (q p)) s4 (λ x1. x1) (≡ᵖ_intro {0}
+  Stage s Stage-adult-con) ((reconciliation s p q).0 (record { out = x })), λ x. ((reconciliation s p q).1 (∨ᵖ_elim {0, 0}
+  (q p) s2 (El (q p)) s4 (λ x1. x1) (≡ᵖ_elim {0} Stage Stage-coded s Stage-adult-con) x)).out)
+
+pub separating_case : (q : Person → Ω) (s : Stage) (h : El (q elisha_ben_abuya) → ⊥) → ◌↔◌ {0, 0}
+    (Permits s elisha_ben_abuya q) (◌≡◌ {0} {A = Stage} s Stage-adult-con)
+separating_case q s h =
+  let s2 : Ω = Permitsᵖ s elisha_ben_abuya q in
+  let s3 : Ω = Eqᵖ {0} Stage s Stage-adult-con in
+  let s4 = coe 1 0 (i. El (Iffᵖ ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} (separating_case-simp_1_1 s elisha_ben_abuya
+  q i1) s3) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (q elisha_ben_abuya) s3) (false_or s3 i1)) (λ i1. Orᵖ
+  (eq_false {p = q elisha_ben_abuya} h i1) s3))) i) s3)) (coe 1 0 (i. El (iff_self s3 i)) ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} Stage Stage-coded s Stage-adult-con (↔ᵖ_mp s2 s3 s4 x.out), λ x. record { out = ↔ᵖ_mpr
+  s2 s3 s4 (≡ᵖ_intro {0} Stage s Stage-adult-con x) })
+
+pub data Talmud-Pomegranate-Part : Type 0 where
+  Part-teaching-con : Talmud-Pomegranate-Part
+  Part-conduct-con : Talmud-Pomegranate-Part
+
+abbrev pub Talmud-Pomegranate-Part-vcode : Talmud-Pomegranate-Part → V⁰ {0}
+Talmud-Pomegranate-Part-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Part-teaching-con ↦ ind_tag {0} 0 (ind_nil {0})
+  | Part-conduct-con ↦ ind_tag {0} 1 (ind_nil {0}) ]
+
+abbrev pub Talmud-Pomegranate-Part-vinj : (x : Talmud-Pomegranate-Part) → (x1 : Talmud-Pomegranate-Part) → Prf {1}
+    (◌≡◌ {1} {A = V⁰ {0}} (Talmud-Pomegranate-Part-vcode x) (Talmud-Pomegranate-Part-vcode x1)) → Id {0}
+    Talmud-Pomegranate-Part x x1
+Talmud-Pomegranate-Part-vinj = λ x. elim x as (λ x1. (x2 : Talmud-Pomegranate-Part) → Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Talmud-Pomegranate-Part-vcode x1) (Talmud-Pomegranate-Part-vcode x2)) → Id {0} Talmud-Pomegranate-Part
+  x1 x2) [ Part-teaching-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-Pomegranate-Part-vcode
+  Part-teaching-con) (Talmud-Pomegranate-Part-vcode x2)) → Id {0} Talmud-Pomegranate-Part Part-teaching-con x2)
+  [ Part-teaching-con ↦ λ _. same_refl {0} Talmud-Pomegranate-Part Part-teaching-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Part-conduct-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-Pomegranate-Part-vcode
+  Part-conduct-con) (Talmud-Pomegranate-Part-vcode x2)) → Id {0} Talmud-Pomegranate-Part Part-conduct-con x2)
+  [ Part-conduct-con ↦ λ _. same_refl {0} Talmud-Pomegranate-Part Part-conduct-con | _ ↦ λ p. same_apart _
+  _ _ _ _ p tt ] ]
+
+abbrev pub Talmud-Pomegranate-Part-coded : Coded {0} Talmud-Pomegranate-Part
+Talmud-Pomegranate-Part-coded = record { code = Talmud-Pomegranate-Part-vcode; inj = Talmud-Pomegranate-Part-vinj }
+
+abbrev pub Reconcilesᵖ : (choose' : Stage → Person) → Ω
+Reconcilesᵖ choose' = Allᵖ {0} Stage (λ s. Allᵖ {0} Ω (λ q. Iffᵖ (Readingᵖ (choose' s) q) (Orᵖ q
+  (Eqᵖ {0} Stage s Stage-adult-con))))
+
+pub record Reconciles (choose' : Stage → Person) : Type 0 where
+  pub out : El (Reconcilesᵖ choose')
+
+pub unique_reading : (choose' : Stage → Person) (h : Reconciles choose') → (◌≡◌ {0} {A = Person} (choose'
+    Stage-minor-con) rabbi_yochanan_b_napacha) × ◌≡◌ {0} {A = Person} (choose' Stage-adult-con) rabbi_shimon_b_lakish
+unique_reading choose' h =
+  let s1 : Person = choose' Stage-minor-con in
+  let s2 : Ω = Eqᵖ {0} Person s1 rabbi_yochanan_b_napacha in
+  let s3 : Ω = Eqᵖ {0} Person s1 rabbi_shimon_b_lakish in
+  let s4 : Ω = Eqᵖ {0} Stage Stage-minor-con Stage-adult-con in
+  let s5 = eq_false {p = s4} in
+  let s6 = no_confusion_of_nat {0} {α = Stage} Stage-ctor_idx {a = Stage-minor-con} {b = Stage-adult-con} in
+  let s7 = ∀ᵖ_elim {0} Stage (λ s. Allᵖ {0} Ω (λ q. Iffᵖ (Readingᵖ (choose' s) q) (Orᵖ q (Eqᵖ {0}
+  Stage s Stage-adult-con)))) h.out Stage-minor-con in
+  let s8 : Person = choose' Stage-adult-con in
+  let s9 : Ω = Eqᵖ {0} Person s8 rabbi_shimon_b_lakish in
+  let s10 : Ω = Eqᵖ {0} Person s8 rabbi_yochanan_b_napacha in
+  let s11 : Ω = Eqᵖ {0} Stage Stage-adult-con Stage-adult-con in
+  (≡ᵖ_elim {0} Person Person-coded s1 rabbi_yochanan_b_napacha (Or-resolve_right s2 s3 (∨ᵖ_elim {0, 0} s2
+  s3 (El s2) (El s3) (λ x. x) (λ x. x) (coe 0 1 (i. El (iff_true (Orᵖ s2 s3) i)) (coe 0 1 (i. El (Iffᵖ (Orᵖ
+  (and_true s2 i) s3) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ Trueᵖ s4) (or_false Trueᵖ i1)) (λ i1. Orᵖ
+  Trueᵖ (s5 (λ h1. ⊥ᵖ_elim (s6 (≡ᵖ_elim {0} Stage Stage-coded Stage-minor-con Stage-adult-con h1))) i1)))
+  i))) (∀ᵖ_elim {0} Ω (λ x. Iffᵖ (Readingᵖ s1 x) (Orᵖ x s4)) s7 Trueᵖ)))) (¬ᵖ_elim s3 (coe 0 1 (i. El
+  (iff_false s3 i)) (coe 0 1 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Andᵖ s2 Falseᵖ) s3)
+  (false_or s3 i1)) (λ i1. Orᵖ (and_false s2 i1) s3)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ Falseᵖ
+  s4) (or_self Falseᵖ i1)) (λ i1. Orᵖ Falseᵖ (s5 (λ h1. ⊥ᵖ_elim (s6 (≡ᵖ_elim {0} Stage Stage-coded
+  Stage-minor-con Stage-adult-con h1))) i1))) i))) (∀ᵖ_elim {0} Ω (λ x. Iffᵖ (Readingᵖ s1 x) (Orᵖ x
+  s4)) s7 Falseᵖ))))), ≡ᵖ_elim {0} Person Person-coded s8 rabbi_shimon_b_lakish (coe 0 1 (i. El (iff_true
+  s9 i)) (coe 0 1 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Andᵖ s10 Falseᵖ) s9) (false_or
+  s9 i1)) (λ i1. Orᵖ (and_false s10 i1) s9)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ Falseᵖ s11) (or_true
+  Falseᵖ i1)) (λ i1. Orᵖ Falseᵖ (eq_self {0} {α = Stage} Stage-adult-con i1))) i))) (∀ᵖ_elim {0} Ω
+  (λ x. Iffᵖ (Readingᵖ s8 x) (Orᵖ x s11)) (∀ᵖ_elim {0} Stage (λ s. Allᵖ {0} Ω (λ q. Iffᵖ (Readingᵖ
+  (choose' s) q) (Orᵖ q (Eqᵖ {0} Stage s Stage-adult-con)))) h.out Stage-adult-con) Falseᵖ))))
+
+abbrev pub Reportedᵖ : (sage : Person → Ω) (speaker interlocutor cited : Person) (afterReply : Ω) → Ω
+Reportedᵖ sage speaker interlocutor cited afterReply = Andᵖ (Eqᵖ {0} Person speaker elijah) (Andᵖ (Eqᵖ {0}
+  Person interlocutor rabba_bar_sheila) (Andᵖ (sage cited) (Orᵖ (◌≢ᵖ◌ {0} {A = Person} cited rabbi_meir)
+  afterReply)))
+
+pub record Reported (sage : Person → Ω) (speaker interlocutor cited : Person) (afterReply : Ω) : Type 0 where
+  pub out : El (Reportedᵖ sage speaker interlocutor cited afterReply)
+
+pub change : (sage : Person → Ω) (p : Person) → ◌↔◌ {0, 0} ((Reported sage elijah rabba_bar_sheila p
+    Trueᵖ) × (Reported sage elijah rabba_bar_sheila p Falseᵖ → ⊥)) ((El (sage p)) × ◌≡◌ {0} {A = Person}
+    p rabbi_meir)
+change sage p =
+  let s1 : Ω = Eqᵖ {0} Person p rabbi_meir in
+  let s2 : Ω = Reportedᵖ sage elijah rabba_bar_sheila p Trueᵖ in
+  let s3 : Ω = Reportedᵖ sage elijah rabba_bar_sheila p Falseᵖ in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = Andᵖ (sage p) s1 in
+  let s7 : Ω = ◌≢ᵖ◌ {0} {A = Person} p rabbi_meir in
+  let s8 : Ω = Notᵖ s1 in
+  let s9 : Ω = Orᵖ s8 Trueᵖ in
+  let s10 : Ω = Andᵖ (sage p) s9 in
+  let s11 : Ω = Andᵖ Trueᵖ s10 in
+  let s12 : Ω = Andᵖ Trueᵖ s11 in
+  let s13 : Ω = Orᵖ s8 Falseᵖ in
+  let s14 : Ω = Andᵖ (sage p) s13 in
+  let s15 : Ω = Andᵖ Trueᵖ s14 in
+  let s16 : Ω = Andᵖ Trueᵖ s15 in
+  let s17 : Ω = Notᵖ s16 in
+  let s18 : Ω = Andᵖ s12 s17 in
+  let s19 = ◌≡◌ {0} {A = Person} p rabbi_meir in
+  let s20 = s19 → ⊥ in
+  let s21 = ◌↔◌ {0, 0} (((Unit {0}) × ((Unit {0}) × ((El (sage p)) × ◌∨₁◌ {0, 0} s20 (Unit {0})))) ×
+  (((Unit {0}) × ((Unit {0}) × ((El (sage p)) × ◌∨₁◌ {0, 0} s20 ⊥))) → ⊥)) ((El (sage p)) × s19) in
+  let s22 : Ω = Notᵖ (sage p) in
+  let s23 : Ω = Orᵖ s22 s1 in
+  let s24 : Ω = Andᵖ (sage p) s23 in
+  let s25 : Ω = Orᵖ s22 s8 in
+  let s26 : Ω = Notᵖ s14 in
+  let s27 : Ω = Notᵖ s8 in
+  let s28 = El s24 in
+  let s29 = El s25 in
+  let s30 = ◌≡◌ {0} {A = Ω} (sage p) Trueᵖ in
+  let s31 : Ω = Notᵖ s22 in
+  let s32 : s21 = by_contra {0} s21 (λ u v i. (λ x. ((u.0 x).0, path-prop {0} Person Person-coded p rabbi_meir
+  (u.0 x).1 (v.0 x).1 i), λ x.
+  let s33 = (u.1 x).0.1 in
+  (((u.1 x).0.0, (s33.0, (s33.1.0, or-prop {0, 0} s20 (Unit {0}) s33.1.1 (v.1 x).0.1.1.1 i))), (u.1 x).1))) (λ x.
+  let h : ◌≡◌ {0} {A = Ω} s24 s25 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s24 (Lean-Grind-not_and (sage p) s1
+  i)) (≡ᵖ_elim {0} Ω Ω-coded s24 (Notᵖ s6) (coe 0 1 (i. El (not_eq_prop s24 s6 i)) (∀ᵖ_intro {0} (El
+  (Eqᵖ {0} Ω s24 s6)) (λ _. Falseᵖ) (λ x1.
+  let s33 = coe 1 0 (i. El (Iffᵖ (Andᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s12 (true_and (sage p) i1)) (λ i1. Andᵖ
+  Trueᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s11 (true_and (sage p) i2)) (λ i2. Andᵖ Trueᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s10 (and_true (sage p) i3)) (λ i3. Andᵖ (sage p) (or_true s8 i3))) i2))) i1))) i) ((coe 1 0 (i1. ◌≡◌ {0}
+  {A = Ω} (Lean-Grind-not_and Trueᵖ s15 i1) s23) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Notᵖ Trueᵖ)
+  (Notᵖ s15)) (false_or s23 i1)) (λ i1. Orᵖ (not_true i1) ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (Lean-Grind-not_and
+  Trueᵖ s14 i2) s23) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ (Notᵖ Trueᵖ) s26) (false_or s23 i2)) (λ i2. Orᵖ
+  (not_true i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s26 (Orᵖ s22 ((coe 1 0 (i4. ◌≡◌ {0} {A = Ω} (Lean-Grind-not_or
+  s8 Falseᵖ i4) s1) (coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Andᵖ s27 (Notᵖ Falseᵖ)) (and_true s1 i4)) (λ i4. Andᵖ
+  (Lean-Grind-not_not s1 i4) (Lean-Grind-not_false i4)))) i3))) (Lean-Grind-not_and (sage p) s13)) i2)))) i1))))
+  i)) s6)) (coe 1 0 (i. El (iff_eq s24 s6 i)) x1) in
+  ⊥ᵖ_intro (x (λ x2.
+  let s34 = ↔ᵖ_mp s18 s6 s33 (∧ᵖ_intro s12 s17 (∧ᵖ_intro Trueᵖ s11 ⊤ᵖ_intro (∧ᵖ_intro Trueᵖ
+  s10 ⊤ᵖ_intro (∧ᵖ_intro (sage p) s9 x2.0.1.1.0 (∨ᵖ_intro {0, 0} s8 Trueᵖ s20 (Unit {0}) (λ x3. ¬ᵖ_intro
+  s1 (λ x4. x3 (≡ᵖ_elim {0} Person Person-coded p rabbi_meir x4))) (λ _. ⊤ᵖ_intro) x2.0.1.1.1)))) (¬ᵖ_intro
+  s16 (λ x3.
+  let s35 = ∧ᵖ_right Trueᵖ s14 (∧ᵖ_right Trueᵖ s15 x3) in
+  x2.1 (tt {0}, (tt {0}, (∧ᵖ_left (sage p) s13 s35, ∨ᵖ_elim {0, 0} s8 Falseᵖ s20 ⊥ (λ x4 x5. ¬ᵖ_elim
+  s1 x4 (≡ᵖ_intro {0} Person p rabbi_meir x5)) ⊥ᵖ_elim (∧ᵖ_right (sage p) s13 s35))))))) in
+  (∧ᵖ_left (sage p) s1 s34, ≡ᵖ_elim {0} Person Person-coded p rabbi_meir (∧ᵖ_right (sage p) s1 s34)),
+  λ x2.
+  let s34 = ↔ᵖ_mpr s18 s6 s33 (∧ᵖ_intro (sage p) s1 x2.0 (≡ᵖ_intro {0} Person p rabbi_meir x2.1)) in
+  let s35 = ∧ᵖ_right Trueᵖ s10 (∧ᵖ_right Trueᵖ s11 (∧ᵖ_left s12 s17 s34)) in
+  ((tt {0}, (tt {0}, (∧ᵖ_left (sage p) s9 s35, ∨ᵖ_elim {0, 0} s8 Trueᵖ s20 (Unit {0}) (λ x3 x4. ¬ᵖ_elim
+  s1 x3 (≡ᵖ_intro {0} Person p rabbi_meir x4)) (λ _. tt {0}) (∧ᵖ_right (sage p) s9 s35)))), λ x3. ¬ᵖ_elim
+  s16 (∧ᵖ_right s12 s17 s34) (∧ᵖ_intro Trueᵖ s15 ⊤ᵖ_intro (∧ᵖ_intro Trueᵖ s14 ⊤ᵖ_intro (∧ᵖ_intro
+  (sage p) s13 x3.1.1.0 (∨ᵖ_intro {0, 0} s8 Falseᵖ s20 ⊥ (λ x4. ¬ᵖ_intro s1 (λ x5. x4 (≡ᵖ_elim {0}
+  Person Person-coded p rabbi_meir x5))) ⊥ᵖ_intro x3.1.1.1))))))))))) in or_rec {0, 0, 0} (s28 × s29) ((s28 →
+  ⊥) × (s29 → ⊥)) ⊥ (λ x1 _ _. x1) (of_eq-eq_true s24 s25 (eq_true {p = Eqᵖ {0} Ω s24 s25} (≡ᵖ_intro {0}
+  Ω s24 s25 h))) (λ x1.
+  let s33 : s30 = eq_true {p = sage p} (∧ᵖ_left (sage p) (Andᵖ s23 s25) (coe 0 1 (i. El (Lean-Grind-simp_1
+  (sage p) s23 s25 i)) (∧ᵖ_intro s24 s25 x1.0 x1.1))) in
+  false_of_not_eq_self s1 (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (or_eq_of_eq_false_left s22 s1 (not_eq_of_eq_true
+  (sage p) s33) i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (and_eq_of_eq_true_left (sage p) s23 s33 i)) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Ω} s8 (h i)) (Eq-symm {0} {α = Ω} {a = s25} {b = s8} (or_eq_of_eq_false_left s22 s8 (not_eq_of_eq_true
+  (sage p) s33))))))) (λ x1.
+  let s33 : El (Andᵖ s31 s27) = coe 0 1 (i. El (Lean-Grind-not_or s22 s8 i)) (¬ᵖ_intro s25 x1.1) in
+  let s34 : s30 = eq_true {p = sage p} (∧ᵖ_left (sage p) s1 (And-intro {a = Orᵖ s22 (Andᵖ (sage p) s8)}
+  {b = s6} (coe 0 1 (i. El (Orᵖ s22 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s23) (Andᵖ (Lean-Grind-not_not
+  (sage p) i1) s8)) (Lean-Grind-not_or s22 s1)) i))) (coe 0 1 (i. El (Lean-Grind-not_and (sage p) s23 i)) (¬ᵖ_intro
+  s24 x1.0))) (∧ᵖ_intro (sage p) s1 (coe 0 1 (i. El (Lean-Grind-not_not (sage p) i)) (∧ᵖ_left s31 s27 s33))
+  (coe 0 1 (i. El (Lean-Grind-not_not s1 i)) (∧ᵖ_right s31 s27 s33)))).1) in
+  false_of_not_eq_self s1 (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (or_eq_of_eq_false_left s22 s1 (not_eq_of_eq_true
+  (sage p) s34) i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (and_eq_of_eq_true_left (sage p) s23 s34 i)) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Ω} s8 (h i)) (Eq-symm {0} {α = Ω} {a = s25} {b = s8} (or_eq_of_eq_false_left s22 s8 (not_eq_of_eq_true
+  (sage p) s34)))))))) in
+  let s33 = coe 1 0 (i.
+  let s34 = eq_self {0} {α = Person} elijah i in
+  let s35 = eq_self {0} {α = Person} rabba_bar_sheila i in
+  El (Iffᵖ (Andᵖ (Andᵖ s34 (Andᵖ s35 (Andᵖ (sage p) (Orᵖ s7 Trueᵖ)))) (Notᵖ (Andᵖ s34 (Andᵖ
+  s35 (Andᵖ (sage p) (Orᵖ s7 Falseᵖ)))))) s6)) (↔ᵖ_intro s18 s6 (λ x.
+  let s34 = ∧ᵖ_right Trueᵖ s10 (∧ᵖ_right Trueᵖ s11 (∧ᵖ_left s12 s17 x)) in
+  let s35 = s32.0 ((tt {0}, (tt {0}, (∧ᵖ_left (sage p) s9 s34, ∨ᵖ_elim {0, 0} s8 Trueᵖ s20 (Unit {0})
+  (λ x1 x2. ¬ᵖ_elim s1 x1 (≡ᵖ_intro {0} Person p rabbi_meir x2)) (λ _. tt {0}) (∧ᵖ_right (sage p) s9
+  s34)))), λ x1. ¬ᵖ_elim s16 (∧ᵖ_right s12 s17 x) (∧ᵖ_intro Trueᵖ s15 ⊤ᵖ_intro (∧ᵖ_intro Trueᵖ
+  s14 ⊤ᵖ_intro (∧ᵖ_intro (sage p) s13 x1.1.1.0 (∨ᵖ_intro {0, 0} s8 Falseᵖ s20 ⊥ (λ x2. ¬ᵖ_intro
+  s1 (λ x3. x2 (≡ᵖ_elim {0} Person Person-coded p rabbi_meir x3))) ⊥ᵖ_intro x1.1.1.1))))) in
+  ∧ᵖ_intro (sage p) s1 s35.0 (≡ᵖ_intro {0} Person p rabbi_meir s35.1)) (λ x.
+  let s34 = s32.1 (∧ᵖ_left (sage p) s1 x, ≡ᵖ_elim {0} Person Person-coded p rabbi_meir (∧ᵖ_right (sage
+  p) s1 x)) in
+  let s35 = s34.0.1.1 in
+  ∧ᵖ_intro s12 s17 (∧ᵖ_intro Trueᵖ s11 ⊤ᵖ_intro (∧ᵖ_intro Trueᵖ s10 ⊤ᵖ_intro (∧ᵖ_intro
+  (sage p) s9 s35.0 (∨ᵖ_intro {0, 0} s8 Trueᵖ s20 (Unit {0}) (λ x1. ¬ᵖ_intro s1 (λ x2. x1 (≡ᵖ_elim {0}
+  Person Person-coded p rabbi_meir x2))) (λ _. ⊤ᵖ_intro) s35.1)))) (¬ᵖ_intro s16 (λ x1.
+  let s36 = ∧ᵖ_right Trueᵖ s14 (∧ᵖ_right Trueᵖ s15 x1) in
+  s34.1 (tt {0}, (tt {0}, (∧ᵖ_left (sage p) s13 s36, ∨ᵖ_elim {0, 0} s8 Falseᵖ s20 ⊥ (λ x2 x3. ¬ᵖ_elim
+  s1 x2 (≡ᵖ_intro {0} Person p rabbi_meir x3)) ⊥ᵖ_elim (∧ᵖ_right (sage p) s13 s36)))))))) in
+  (λ x.
+  let s34 = ↔ᵖ_mp s5 s6 s33 (∧ᵖ_intro s2 s4 x.0.out (¬ᵖ_intro s3 (λ x1. x.1 (record { out = x1 })))) in
+  (∧ᵖ_left (sage p) s1 s34, ≡ᵖ_elim {0} Person Person-coded p rabbi_meir (∧ᵖ_right (sage p) s1 s34)),
+  λ x.
+  let s34 = ↔ᵖ_mpr s5 s6 s33 (∧ᵖ_intro (sage p) s1 x.0 (≡ᵖ_intro {0} Person p rabbi_meir x.1)) in
+  (record { out = ∧ᵖ_left s2 s4 s34 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s34) x1.out))
+
+abbrev pub Talmud-Pomegranate-Keepᵖ : (learner source : Person) (part : Talmud-Pomegranate-Part) → Ω
+Talmud-Pomegranate-Keepᵖ learner source part = Andᵖ (Eqᵖ {0} Person learner rabbi_meir) (Andᵖ (Eqᵖ {0}
+  Person source elisha_ben_abuya) (Eqᵖ {0} Talmud-Pomegranate-Part part Part-teaching-con))
+
+pub record Talmud-Pomegranate-Keep (learner source : Person) (part : Talmud-Pomegranate-Part) : Type 0 where
+  pub out : El (Talmud-Pomegranate-Keepᵖ learner source part)
+
+abbrev pub Talmud-Pomegranate-Part-cases_on {ℓu} : {motive : Talmud-Pomegranate-Part → Type ℓu} (t : Talmud-Pomegranate-Part)
+    (teaching : motive Part-teaching-con) (conduct : motive Part-conduct-con) → motive t
+Talmud-Pomegranate-Part-cases_on {motive} t teaching conduct = elim t as (λ t1. motive t1) [ Part-teaching-con ↦ teaching
+  | Part-conduct-con ↦ conduct ]
+
+abbrev pub Talmud-Pomegranate-Part-ctor_idx : (x : Talmud-Pomegranate-Part) → ℕ
+Talmud-Pomegranate-Part-ctor_idx x = elim x as (λ _. ℕ) [ Part-teaching-con ↦ 0 | Part-conduct-con ↦ 1 ]
+
+pub separation : (a b : Talmud-Pomegranate-Part) → ◌↔◌ {0, 0} ((Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya
+    a) × (Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya b → ⊥)) ((◌≡◌ {0} {A = Talmud-Pomegranate-Part}
+    a Part-teaching-con) × ◌≡◌ {0} {A = Talmud-Pomegranate-Part} b Part-conduct-con)
+separation a b =
+  let s1 = Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya b → ⊥ in
+  let s2 = ◌≡◌ {0} {A = Talmud-Pomegranate-Part} b Part-conduct-con in
+  let s3 = Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya Part-teaching-con in
+  let s4 = ◌≡◌ {0} {A = Talmud-Pomegranate-Part} Part-teaching-con Part-teaching-con in
+  let s5 : Ω = Eqᵖ {0} Talmud-Pomegranate-Part Part-teaching-con Part-teaching-con in
+  let s6 : Ω = Eqᵖ {0} Talmud-Pomegranate-Part Part-teaching-con Part-conduct-con in
+  let s7 : Ω = Talmud-Pomegranate-Keepᵖ rabbi_meir elisha_ben_abuya Part-teaching-con in
+  let s8 : Ω = Notᵖ s7 in
+  let s9 : Ω = Andᵖ s7 s8 in
+  let s10 : Ω = Andᵖ s5 s6 in
+  let s11 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_meir in
+  let s12 : Ω = Eqᵖ {0} Person elisha_ben_abuya elisha_ben_abuya in
+  let s13 : Ω = Andᵖ s12 s5 in
+  let s14 : Ω = Andᵖ s11 s13 in
+  let s15 = eq_self {0} {α = Person} in
+  let s16 : ◌≡◌ {0} {A = Ω} s14 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s14 (and_self Trueᵖ i)) (λ i. Andᵖ
+  (s15 rabbi_meir i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s13 (and_self Trueᵖ i1)) (λ i1. Andᵖ (s15 elisha_ben_abuya
+  i1) (eq_self {0} {α = Talmud-Pomegranate-Part} Part-teaching-con i1))) i)) in
+  let s17 : ◌≡◌ {0} {A = Ω} s8 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (not_true_eq_false i)) (λ i. Notᵖ
+  (s16 i)) in
+  let s18 = eq_false {p = s6} in
+  let s19 = no_confusion_of_nat {0} {α = Talmud-Pomegranate-Part} Talmud-Pomegranate-Part-ctor_idx {a = Part-teaching-con}
+  {b = Part-conduct-con} in
+  let s20 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s21 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (s16 i1) (s17 i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s10 (and_false Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0}
+  {α = Talmud-Pomegranate-Part} Part-teaching-con i1) (s18 (λ h. ⊥ᵖ_elim (s19 (≡ᵖ_elim {0} Talmud-Pomegranate-Part
+  Talmud-Pomegranate-Part-coded Part-teaching-con Part-conduct-con h))) i1))) i))) s20 in
+  let s22 : Ω = Eqᵖ {0} Talmud-Pomegranate-Part Part-conduct-con Part-conduct-con in
+  let s23 : Ω = Talmud-Pomegranate-Keepᵖ rabbi_meir elisha_ben_abuya Part-conduct-con in
+  let s24 : Ω = Notᵖ s23 in
+  let s25 : Ω = Andᵖ s7 s24 in
+  let s26 : Ω = Andᵖ s5 s22 in
+  let s27 : Ω = Eqᵖ {0} Talmud-Pomegranate-Part Part-conduct-con Part-teaching-con in
+  let s28 : Ω = Andᵖ s12 s27 in
+  let s29 : Ω = Andᵖ s11 s28 in
+  let s30 = eq_false {p = s27} in
+  let s31 = no_confusion_of_nat {0} {α = Talmud-Pomegranate-Part} Talmud-Pomegranate-Part-ctor_idx {a = Part-conduct-con}
+  {b = Part-teaching-con} in
+  let s32 : ◌≡◌ {0} {A = Ω} s29 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s29 (and_false Trueᵖ i))
+  (λ i. Andᵖ (s15 rabbi_meir i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s28 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (s15 elisha_ben_abuya i1) (s30 (λ h. ⊥ᵖ_elim (s31 (≡ᵖ_elim {0} Talmud-Pomegranate-Part Talmud-Pomegranate-Part-coded
+  Part-conduct-con Part-teaching-con h))) i1))) i)) in
+  let s33 : ◌≡◌ {0} {A = Ω} s24 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s24 (not_false_eq_true i)) (λ i. Notᵖ
+  (s32 i)) in
+  let s34 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s25 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  (s16 i1) (s33 i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s26 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0}
+  {α = Talmud-Pomegranate-Part} Part-teaching-con i1) (eq_self {0} {α = Talmud-Pomegranate-Part} Part-conduct-con
+  i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s35 = Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya Part-conduct-con in
+  let s36 = ◌≡◌ {0} {A = Talmud-Pomegranate-Part} Part-conduct-con Part-teaching-con in
+  let s37 : Ω = Andᵖ s23 s8 in
+  let s38 : Ω = Andᵖ s27 s6 in
+  let s39 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s37 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  (s32 i1) (s17 i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s38 (and_self Falseᵖ i1)) (λ i1. Andᵖ (s30 (λ h. ⊥ᵖ_elim
+  (s31 (≡ᵖ_elim {0} Talmud-Pomegranate-Part Talmud-Pomegranate-Part-coded Part-conduct-con Part-teaching-con
+  h))) i1) (s18 (λ h. ⊥ᵖ_elim (s19 (≡ᵖ_elim {0} Talmud-Pomegranate-Part Talmud-Pomegranate-Part-coded Part-teaching-con
+  Part-conduct-con h))) i1))) i))) s20 in
+  let s40 : Ω = Andᵖ s23 s24 in
+  let s41 : Ω = Andᵖ s27 s22 in
+  let s42 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s40 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  (s32 i1) (s33 i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s41 (and_true Falseᵖ i1)) (λ i1. Andᵖ (s30 (λ h. ⊥ᵖ_elim
+  (s31 (≡ᵖ_elim {0} Talmud-Pomegranate-Part Talmud-Pomegranate-Part-coded Part-conduct-con Part-teaching-con
+  h))) i1) (eq_self {0} {α = Talmud-Pomegranate-Part} Part-conduct-con i1))) i))) s20 in
+  Talmud-Pomegranate-Part-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-Pomegranate-Part} a t → ◌↔◌ {0, 0}
+  ((Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya a) × s1) ((◌≡◌ {0} {A = Talmud-Pomegranate-Part}
+  a Part-teaching-con) × s2)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya
+  (h i)) × s1) ((◌≡◌ {0} {A = Talmud-Pomegranate-Part} (h i) Part-teaching-con) × s2)) (Talmud-Pomegranate-Part-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Talmud-Pomegranate-Part} b t → ◌↔◌ {0, 0} (s3 × s1) (s4 × s2)} b
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (s3 × (Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya (h1 i) → ⊥))
+  (s4 × ◌≡◌ {0} {A = Talmud-Pomegranate-Part} (h1 i) Part-conduct-con)) (λ x.
+  let s43 = ↔ᵖ_mp s9 s10 s21 (∧ᵖ_intro s7 s8 x.0.out (¬ᵖ_intro s7 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Pomegranate-Part Talmud-Pomegranate-Part-coded Part-teaching-con Part-teaching-con (∧ᵖ_left
+  s5 s6 s43), ≡ᵖ_elim {0} Talmud-Pomegranate-Part Talmud-Pomegranate-Part-coded Part-teaching-con Part-conduct-con
+  (∧ᵖ_right s5 s6 s43)), λ x.
+  let s43 = ↔ᵖ_mpr s9 s10 s21 (∧ᵖ_intro s5 s6 (≡ᵖ_intro {0} Talmud-Pomegranate-Part Part-teaching-con
+  Part-teaching-con x.0) (≡ᵖ_intro {0} Talmud-Pomegranate-Part Part-teaching-con Part-conduct-con x.1)) in
+  (record { out = ∧ᵖ_left s7 s8 s43 }, λ x1. ¬ᵖ_elim s7 (∧ᵖ_right s7 s8 s43) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (s3 × (Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya (h1 i) → ⊥)) (s4 × ◌≡◌ {0} {A = Talmud-Pomegranate-Part}
+  (h1 i) Part-conduct-con)) (λ x.
+  let s43 = ↔ᵖ_mp s25 s26 s34 (∧ᵖ_intro s7 s24 x.0.out (¬ᵖ_intro s23 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Pomegranate-Part Talmud-Pomegranate-Part-coded Part-teaching-con Part-teaching-con (∧ᵖ_left
+  s5 s22 s43), ≡ᵖ_elim {0} Talmud-Pomegranate-Part Talmud-Pomegranate-Part-coded Part-conduct-con Part-conduct-con
+  (∧ᵖ_right s5 s22 s43)), λ x.
+  let s43 = ↔ᵖ_mpr s25 s26 s34 (∧ᵖ_intro s5 s22 (≡ᵖ_intro {0} Talmud-Pomegranate-Part Part-teaching-con
+  Part-teaching-con x.0) (≡ᵖ_intro {0} Talmud-Pomegranate-Part Part-conduct-con Part-conduct-con x.1)) in
+  (record { out = ∧ᵖ_left s7 s24 s43 }, λ x1. ¬ᵖ_elim s23 (∧ᵖ_right s7 s24 s43) x1.out))) (λ _. b)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya (h i)) × s1) ((◌≡◌ {0}
+  {A = Talmud-Pomegranate-Part} (h i) Part-teaching-con) × s2)) (Talmud-Pomegranate-Part-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Talmud-Pomegranate-Part} b t → ◌↔◌ {0, 0} (s35 × s1) (s36 × s2)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (s35 × (Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya (h1 i) → ⊥)) (s36 × ◌≡◌ {0} {A = Talmud-Pomegranate-Part}
+  (h1 i) Part-conduct-con)) (λ x.
+  let s43 = ↔ᵖ_mp s37 s38 s39 (∧ᵖ_intro s23 s8 x.0.out (¬ᵖ_intro s7 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Pomegranate-Part Talmud-Pomegranate-Part-coded Part-conduct-con Part-teaching-con (∧ᵖ_left
+  s27 s6 s43), ≡ᵖ_elim {0} Talmud-Pomegranate-Part Talmud-Pomegranate-Part-coded Part-teaching-con Part-conduct-con
+  (∧ᵖ_right s27 s6 s43)), λ x.
+  let s43 = ↔ᵖ_mpr s37 s38 s39 (∧ᵖ_intro s27 s6 (≡ᵖ_intro {0} Talmud-Pomegranate-Part Part-conduct-con
+  Part-teaching-con x.0) (≡ᵖ_intro {0} Talmud-Pomegranate-Part Part-teaching-con Part-conduct-con x.1)) in
+  (record { out = ∧ᵖ_left s23 s8 s43 }, λ x1. ¬ᵖ_elim s7 (∧ᵖ_right s23 s8 s43) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (s35 × (Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya (h1 i) → ⊥)) (s36 × ◌≡◌ {0} {A = Talmud-Pomegranate-Part}
+  (h1 i) Part-conduct-con)) (λ x.
+  let s43 = ↔ᵖ_mp s40 s41 s42 (∧ᵖ_intro s23 s24 x.0.out (¬ᵖ_intro s23 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Pomegranate-Part Talmud-Pomegranate-Part-coded Part-conduct-con Part-teaching-con (∧ᵖ_left
+  s27 s22 s43), ≡ᵖ_elim {0} Talmud-Pomegranate-Part Talmud-Pomegranate-Part-coded Part-conduct-con Part-conduct-con
+  (∧ᵖ_right s27 s22 s43)), λ x.
+  let s43 = ↔ᵖ_mpr s40 s41 s42 (∧ᵖ_intro s27 s22 (≡ᵖ_intro {0} Talmud-Pomegranate-Part Part-conduct-con
+  Part-teaching-con x.0) (≡ᵖ_intro {0} Talmud-Pomegranate-Part Part-conduct-con Part-conduct-con x.1)) in
+  (record { out = ∧ᵖ_left s23 s24 s43 }, λ x1. ¬ᵖ_elim s23 (∧ᵖ_right s23 s24 s43) x1.out))) (λ _. b)))
+  (λ _. a)
+
+pub no_blanket_filter : ∥◌∥₁ {0} ((accept : Person → Ω) × ((part : Talmud-Pomegranate-Part) → ◌↔◌ {0, 0}
+    (El (accept elisha_ben_abuya)) (Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya part))) → ⊥
+no_blanket_filter = λ a. ex_rec {0, 0, 0} (Person → Ω) (λ accept. (part : Talmud-Pomegranate-Part) → ◌↔◌ {0, 0}
+  (El (accept elisha_ben_abuya)) (Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya part)) ⊥ (λ x _ _. x) a
+  (λ _ h.
+  let pair' : (Talmud-Pomegranate-Keep rabbi_meir elisha_ben_abuya Part-teaching-con) × (Talmud-Pomegranate-Keep
+  rabbi_meir elisha_ben_abuya Part-conduct-con → ⊥) = (separation Part-teaching-con Part-conduct-con).1 (λ _. Part-teaching-con,
+  λ _. Part-conduct-con) in pair'.1 ((h Part-conduct-con).0 ((h Part-teaching-con).1 pair'.0)))
+
+abbrev pub identifiable-simp_1_1 : (s : Stage) →
+    let s2 : Ω = Eqᵖ {0} Stage s Stage-adult-con in
+    (p : Person) → (q : Person → Ω) →
+    let s3 : Ω = Orᵖ (q p) s2 in
+    ◌≡◌ {0} {A = Ω} (Permitsᵖ s p q) s3
+identifiable-simp_1_1 = λ s.
+  let s2 : Ω = Eqᵖ {0} Stage s Stage-adult-con in
+  λ p. λ q.
+  let s3 : Ω = Orᵖ (q p) s2 in
+  let s4 = ◌≡◌ {0} {A = Stage} s Stage-adult-con in
+  propext {a = Permitsᵖ s p q} {b = s3} (λ x. ∨ᵖ_intro {0, 0} (q p) s2 (El (q p)) s4 (λ x1. x1) (≡ᵖ_intro {0}
+  Stage s Stage-adult-con) ((reconciliation s p q).0 (record { out = x })), λ x. ((reconciliation s p q).1 (∨ᵖ_elim {0, 0}
+  (q p) s2 (El (q p)) s4 (λ x1. x1) (≡ᵖ_elim {0} Stage Stage-coded s Stage-adult-con) x)).out)
+
+pub identifiable : (q : Person → Ω) → ◌↔◌ {0, 0} ((s : Stage) → (t : Stage) → ◌↔◌ {0, 0} (Permits
+    s elisha_ben_abuya q) (Permits t elisha_ben_abuya q) → ◌≡◌ {0} {A = Stage} s t) (El (q elisha_ben_abuya) →
+    ⊥)
+identifiable q =
+  let s1 : Ω = q elisha_ben_abuya in
+  let s2 : Ω = Allᵖ {0} Stage (λ s. Allᵖ {0} Stage (λ t. Allᵖ {0} (El (Iffᵖ (Permitsᵖ s elisha_ben_abuya
+  q) (Permitsᵖ t elisha_ben_abuya q))) (λ _. Eqᵖ {0} Stage s t))) in
+  let s3 : Ω = Notᵖ s1 in
+  let s4 = El s1 in
+  let s5 = ◌≡◌ {0} {A = Stage} Stage-minor-con Stage-adult-con in
+  let s6 : Ω = Eqᵖ {0} Stage Stage-minor-con Stage-adult-con in
+  let s7 : Ω = Orᵖ s1 s6 in
+  let s8 : Ω = Eqᵖ {0} Stage Stage-adult-con Stage-adult-con in
+  let s9 : Ω = Orᵖ s1 s8 in
+  let s10 = eq_true {p = s1} in
+  let s11 = eq_false {p = s6} in
+  let s12 = no_confusion_of_nat {0} {α = Stage} Stage-ctor_idx {a = Stage-minor-con} {b = Stage-adult-con} in
+  let s13 = eq_self {0} {α = Stage} in
+  let s14 = eq_false {p = s1} in
+  let s15 = ◌≡◌ {0} {A = Stage} Stage-adult-con Stage-adult-con in
+  let s16 = ≡ᵖ_intro {0} Stage Stage-adult-con Stage-adult-con in
+  let s17 = ≡ᵖ_elim {0} Stage Stage-coded Stage-minor-con Stage-adult-con in
+  let s18 = ≡ᵖ_intro {0} Stage Stage-minor-con Stage-adult-con in
+  let s19 = ≡ᵖ_elim {0} Stage Stage-coded Stage-adult-con Stage-adult-con in
+  let s20 = coe 1 0 (i. El (Iffᵖ (Allᵖ {0} Stage (λ t. Allᵖ {0} Stage (λ t1. Allᵖ {0} (El (Iffᵖ (identifiable-simp_1_1
+  t elisha_ben_abuya q i) (identifiable-simp_1_1 t1 elisha_ben_abuya q i))) (λ _. Eqᵖ {0} Stage t t1)))) s3))
+  (↔ᵖ_intro (Allᵖ {0} Stage (λ s. Allᵖ {0} Stage (λ t. Allᵖ {0} (El (Iffᵖ (Orᵖ s1 (Eqᵖ {0} Stage
+  s Stage-adult-con)) (Orᵖ s1 (Eqᵖ {0} Stage t Stage-adult-con)))) (λ _. Eqᵖ {0} Stage s t)))) s3 (λ h. ∀ᵖ_intro {0}
+  s4 (λ _. Falseᵖ) (λ hq.
+  let eq' : s5 = ≡ᵖ_elim {0} Stage Stage-coded Stage-minor-con Stage-adult-con (∀ᵖ_elim {0} (El (Iffᵖ
+  s7 s9)) (λ _. s6) (∀ᵖ_elim {0} Stage (λ s. Allᵖ {0} (El (Iffᵖ s7 (Orᵖ s1 (Eqᵖ {0} Stage s Stage-adult-con))))
+  (λ _. Eqᵖ {0} Stage Stage-minor-con s)) (∀ᵖ_elim {0} Stage (λ s. Allᵖ {0} Stage (λ t. Allᵖ {0} (El
+  (Iffᵖ (Orᵖ s1 (Eqᵖ {0} Stage s Stage-adult-con)) (Orᵖ s1 (Eqᵖ {0} Stage t Stage-adult-con)))) (λ _. Eqᵖ {0}
+  Stage s t))) h Stage-minor-con) Stage-adult-con) (coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s7 (or_false Trueᵖ i1)) (λ i1. Orᵖ (s10 hq i1) (s11 (λ h1. ⊥ᵖ_elim (s12 (≡ᵖ_elim {0} Stage Stage-coded
+  Stage-minor-con Stage-adult-con h1))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (or_self Trueᵖ i1))
+  (λ i1. Orᵖ (s10 hq i1) (s13 Stage-adult-con i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro))) in
+  void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Stage} Stage-ctor_idx {a = Stage-adult-con}
+  {b = Stage-minor-con} (Eq-symm {0} {α = Stage} {a = Stage-minor-con} {b = Stage-adult-con} eq'))))) (λ h.
+  let s21 = ¬ᵖ_elim s1 h in
+  let s22 : ◌≡◌ {0} {A = Ω} s7 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s7 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (s14 s21 i) (s11 (λ h1. ⊥ᵖ_elim (s12 (≡ᵖ_elim {0} Stage Stage-coded Stage-minor-con Stage-adult-con h1)))
+  i)) in
+  let s23 : ◌≡◌ {0} {A = Ω} s9 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s9 (or_true Falseᵖ i)) (λ i. Orᵖ
+  (s14 s21 i) (s13 Stage-adult-con i)) in
+  ∀ᵖ_intro {0} Stage (λ s. Allᵖ {0} Stage (λ t. Allᵖ {0} (El (Iffᵖ (Orᵖ s1 (Eqᵖ {0} Stage s Stage-adult-con))
+  (Orᵖ s1 (Eqᵖ {0} Stage t Stage-adult-con)))) (λ _. Eqᵖ {0} Stage s t))) (λ t.
+  let s24 : Ω = Eqᵖ {0} Stage t Stage-adult-con in
+  let s25 : Ω = Orᵖ s1 s24 in
+  let s26 = ◌≡◌ {0} {A = Stage} t Stage-adult-con in
+  ∀ᵖ_intro {0} Stage (λ t1. Allᵖ {0} (El (Iffᵖ s25 (Orᵖ s1 (Eqᵖ {0} Stage t1 Stage-adult-con)))) (λ _. Eqᵖ {0}
+  Stage t t1)) (λ t1.
+  let s27 : Ω = Eqᵖ {0} Stage t1 Stage-adult-con in
+  let s28 : Ω = Orᵖ s1 s27 in
+  let s29 = ◌≡◌ {0} {A = Stage} t1 Stage-adult-con in
+  let s30 = ◌∨₁◌ {0, 0} s4 s29 in
+  ∀ᵖ_intro {0} (El (Iffᵖ s25 s28)) (λ _. Eqᵖ {0} Stage t t1) (λ eq'.
+  let s31 : ◌↔◌ {0, 0} (◌∨₁◌ {0, 0} s4 s26) s30 = (λ x. ∨ᵖ_elim {0, 0} s1 s27 s4 s29 (λ x1. x1)
+  (≡ᵖ_elim {0} Stage Stage-coded t1 Stage-adult-con) (↔ᵖ_mp s25 s28 eq' (∨ᵖ_intro {0, 0} s1 s24 s4 s26
+  (λ x1. x1) (≡ᵖ_intro {0} Stage t Stage-adult-con) x)), λ x. ∨ᵖ_elim {0, 0} s1 s24 s4 s26 (λ x1. x1)
+  (≡ᵖ_elim {0} Stage Stage-coded t Stage-adult-con) (↔ᵖ_mpr s25 s28 eq' (∨ᵖ_intro {0, 0} s1 s27 s4 s29
+  (λ x1. x1) (≡ᵖ_intro {0} Stage t1 Stage-adult-con) x))) in
+  ≡ᵖ_intro {0} Stage t t1 (Stage-cases_on {0} {motive = λ t2. ◌≡◌ {0} {A = Stage} t t2 → ◌≡◌ {0}
+  {A = Stage} t t1} t (λ h1. (coe 1 0 (i. ◌↔◌ {0, 0} (◌∨₁◌ {0, 0} s4 (◌≡◌ {0} {A = Stage} (h1
+  i) Stage-adult-con)) s30 → ◌≡◌ {0} {A = Stage} (h1 i) t1) (λ eq'1. Stage-cases_on {0} {motive = λ t2. ◌≡◌ {0}
+  {A = Stage} t1 t2 → ◌≡◌ {0} {A = Stage} Stage-minor-con t1} t1 (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = Stage}
+  Stage-minor-con (h2 i)) (λ _. Stage-minor-con)) (λ h2. (coe 1 0 (i. ◌↔◌ {0, 0} (◌∨₁◌ {0, 0} s4
+  s5) (◌∨₁◌ {0, 0} s4 (◌≡◌ {0} {A = Stage} (h2 i) Stage-adult-con)) → ◌≡◌ {0} {A = Stage}
+  Stage-minor-con (h2 i)) (λ eq'2. void {0} s5 (⊥ᵖ_elim (coe 0 1 (i. El (iff_true Falseᵖ i)) (coe 0 1 (i. El
+  (Iffᵖ (s22 i) (s23 i))) (↔ᵖ_intro s7 s9 (λ x. ∨ᵖ_intro {0, 0} s1 s8 s4 s15 (λ a. a) s16 (eq'2.0 (∨ᵖ_elim {0, 0}
+  s1 s6 s4 s5 (λ a. a) s17 x))) (λ x. ∨ᵖ_intro {0, 0} s1 s6 s4 s5 (λ a. a) s18 (eq'2.1 (∨ᵖ_elim {0, 0}
+  s1 s8 s4 s15 (λ a. a) s19 x))))))))) eq'1) (λ _. t1))) s31) (λ h1. (coe 1 0 (i. ◌↔◌ {0, 0} (◌∨₁◌ {0, 0}
+  s4 (◌≡◌ {0} {A = Stage} (h1 i) Stage-adult-con)) s30 → ◌≡◌ {0} {A = Stage} (h1 i) t1) (λ eq'1. Stage-cases_on {0}
+  {motive = λ t2. ◌≡◌ {0} {A = Stage} t1 t2 → ◌≡◌ {0} {A = Stage} Stage-adult-con t1} t1 (λ h2. (coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌∨₁◌ {0, 0} s4 s15) (◌∨₁◌ {0, 0} s4 (◌≡◌ {0} {A = Stage} (h2 i) Stage-adult-con)) → ◌≡◌ {0}
+  {A = Stage} Stage-adult-con (h2 i)) (λ eq'2. void {0} (◌≡◌ {0} {A = Stage} Stage-adult-con Stage-minor-con)
+  (⊥ᵖ_elim (coe 0 1 (i. El (not_true_eq_false i)) (coe 0 1 (i. El (iff_false Trueᵖ i)) (coe 0 1 (i. El (Iffᵖ
+  (s23 i) (s22 i))) (↔ᵖ_intro s9 s7 (λ x. ∨ᵖ_intro {0, 0} s1 s6 s4 s5 (λ a. a) s18 (eq'2.0 (∨ᵖ_elim {0, 0}
+  s1 s8 s4 s15 (λ a. a) s19 x))) (λ x. ∨ᵖ_intro {0, 0} s1 s8 s4 s15 (λ a. a) s16 (eq'2.1 (∨ᵖ_elim {0, 0}
+  s1 s6 s4 s5 (λ a. a) s17 x)))))))))) eq'1) (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = Stage} Stage-adult-con (h2
+  i)) (λ _. Stage-adult-con)) (λ _. t1))) s31) (λ _. t))))))) in
+  (λ x. ¬ᵖ_elim s1 (↔ᵖ_mp s2 s3 s20 (∀ᵖ_intro {0} Stage (λ s. Allᵖ {0} Stage (λ t. Allᵖ {0} (El
+  (Iffᵖ (Permitsᵖ s elisha_ben_abuya q) (Permitsᵖ t elisha_ben_abuya q))) (λ _. Eqᵖ {0} Stage s t))) (λ s.
+  let s22 : Ω = Permitsᵖ s elisha_ben_abuya q in
+  ∀ᵖ_intro {0} Stage (λ t. Allᵖ {0} (El (Iffᵖ s22 (Permitsᵖ t elisha_ben_abuya q))) (λ _. Eqᵖ {0}
+  Stage s t)) (λ t.
+  let s23 : Ω = Permitsᵖ t elisha_ben_abuya q in
+  ∀ᵖ_intro {0} (El (Iffᵖ s22 s23)) (λ _. Eqᵖ {0} Stage s t) (λ a. ≡ᵖ_intro {0} Stage s t (x s t (λ x1. record {
+  out = ↔ᵖ_mp s22 s23 a x1.out }, λ x1. record { out = ↔ᵖ_mpr s22 s23 a x1.out }))))))), λ x s t a.
+  let s22 : Ω = Permitsᵖ s elisha_ben_abuya q in
+  let s23 : Ω = Permitsᵖ t elisha_ben_abuya q in
+  ≡ᵖ_elim {0} Stage Stage-coded s t (∀ᵖ_elim {0} (El (Iffᵖ s22 s23)) (λ _. Eqᵖ {0} Stage s t) (∀ᵖ_elim {0}
+  Stage (λ t1. Allᵖ {0} (El (Iffᵖ s22 (Permitsᵖ t1 elisha_ben_abuya q))) (λ _. Eqᵖ {0} Stage s t1)) (∀ᵖ_elim {0}
+  Stage (λ s24. Allᵖ {0} Stage (λ t1. Allᵖ {0} (El (Iffᵖ (Permitsᵖ s24 elisha_ben_abuya q) (Permitsᵖ
+  t1 elisha_ben_abuya q))) (λ _. Eqᵖ {0} Stage s24 t1))) (↔ᵖ_mpr s2 s3 s20 (¬ᵖ_intro s1 x)) s) t) (↔ᵖ_intro
+  s22 s23 (λ x1. (a.0 (record { out = x1 })).out) (λ x1. (a.1 (record { out = x1 })).out))))
+
+pub disagreement : (q : Ω) → ◌↔◌ {0, 0} ((Reading rabbi_shimon_b_lakish q) × (Reading rabbi_yochanan_b_napacha
+    q → ⊥)) (El q → ⊥)
+disagreement q =
+  let s1 : Ω = Readingᵖ rabbi_shimon_b_lakish q in
+  let s2 : Ω = Readingᵖ rabbi_yochanan_b_napacha q in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_shimon_b_lakish rabbi_yochanan_b_napacha) q in
+  let s6 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha) q in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_shimon_b_lakish in
+  let s8 : Decidable s7 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_shimon_b_lakish in
+  let s9 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (true_and (Notᵖ q) i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s5 (Eqᵖ {0} Person rabbi_shimon_b_lakish rabbi_shimon_b_lakish))
+  (or_true s5 i2)) (λ i2. Orᵖ s5 (eq_self {0} {α = Person} rabbi_shimon_b_lakish i2))) i1) (Notᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s6 s7) (or_false q i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s6 (true_and q i3))
+  (λ i3. Andᵖ (eq_self {0} {α = Person} rabbi_yochanan_b_napacha i3) q)) i2) (eq_false {p = s7} (¬ᵖ_elim
+  s7 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} rabbi_yochanan_b_napacha rabbi_shimon_b_lakish) (inst_decidable_not
+  {p = s7} ⦃dp = s8⦄) (Eq-refl {0} {α = Bool} (Bool-not s8.decide)))) i2))) i1)))) i) (Notᵖ q))) (coe 1 0 (i. El
+  (iff_self (Notᵖ q) i)) ⊤ᵖ_intro) in
+  (λ x. ¬ᵖ_elim q (↔ᵖ_mp s4 (Notᵖ q) s9 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 (λ x1. x.1 (record {
+  out = x1 }))))), λ x.
+  let s10 = ↔ᵖ_mpr s4 (Notᵖ q) s9 (¬ᵖ_intro q x) in
+  (record { out = ∧ᵖ_left s1 s3 s10 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s10) x1.out))

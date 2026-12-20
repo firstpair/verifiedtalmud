@@ -1,0 +1,183 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Bool-not, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rav_huna, shmuel__amora_
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Right : Type 0 where
+  Right-none-con : Right
+  Right-custom-con : Right
+  Right-torah-con : Right
+
+abbrev pub Right-vcode : Right → V⁰ {0}
+Right-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Right-none-con ↦ ind_tag {0} 0 (ind_nil {0}) | Right-custom-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Right-torah-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Right-vinj : (x : Right) → (x1 : Right) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Right-vcode x) (Right-vcode
+    x1)) → Id {0} Right x x1
+Right-vinj = λ x. elim x as (λ x1. (x2 : Right) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Right-vcode x1) (Right-vcode
+  x2)) → Id {0} Right x1 x2) [ Right-none-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Right-vcode Right-none-con) (Right-vcode x2)) → Id {0} Right Right-none-con x2) [ Right-none-con ↦ λ _. same_refl {0}
+  Right Right-none-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Right-custom-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Right-vcode Right-custom-con) (Right-vcode x2)) → Id {0} Right Right-custom-con
+  x2) [ Right-custom-con ↦ λ _. same_refl {0} Right Right-custom-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Right-torah-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Right-vcode Right-torah-con)
+  (Right-vcode x2)) → Id {0} Right Right-torah-con x2) [ Right-torah-con ↦ λ _. same_refl {0} Right Right-torah-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Right-coded : Coded {0} Right
+Right-coded = record { code = Right-vcode; inj = Right-vinj }
+
+abbrev pub Talmud-GardenWatchers-source : (p : Person) (garden' : Bool) → Right
+Talmud-GardenWatchers-source p garden' =
+  let s1 = ite {0} {α = Right} (Eqᵖ {0} Bool garden' true) ⦃h = inst_decidable_eq_bool garden' true⦄ in
+  ite {0} {α = Right} (Eqᵖ {0} Person p rav_huna) ⦃h = inst_decidable_eq_person p rav_huna⦄ (s1 Right-torah-con
+  Right-custom-con) (s1 Right-custom-con Right-none-con)
+
+abbrev pub Right-cases_on {ℓu} : {motive : Right → Type ℓu} (t : Right) (none' : motive Right-none-con) (custom : motive
+    Right-custom-con) (torah : motive Right-torah-con) → motive t
+Right-cases_on {motive} t none' custom torah = elim t as (λ t1. motive t1) [ Right-none-con ↦ none' | Right-custom-con ↦ custom
+  | Right-torah-con ↦ torah ]
+
+abbrev pub Right-ctor_idx : (x : Right) → ℕ
+Right-ctor_idx x = elim x as (λ _. ℕ) [ Right-none-con ↦ 0 | Right-custom-con ↦ 1 | Right-torah-con ↦ 2 ]
+
+abbrev pub Right-of_nat : (x : ℕ) → Right
+Right-of_nat x = elim (Nat-ble x 0) as (λ _. Right) [ false ↦ elim (Nat-ble x 1) as (λ _. Right) [ false ↦ Right-torah-con
+  | true ↦ Right-custom-con ] | true ↦ Right-none-con ]
+
+abbrev pub Right-of_nat_ctor_idx : (x : Right) → ◌≡◌ {0} {A = Right} (Right-of_nat (Right-ctor_idx x)) x
+Right-of_nat_ctor_idx = λ x. Right-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Right} (Right-of_nat (Right-ctor_idx
+  x1)) x1} x (λ _. Right-none-con) (λ _. Right-custom-con) (λ _. Right-torah-con)
+
+abbrev pub inst_decidable_eq_right-proof_2 : (x : Right) →
+    let s1 : ℕ = Right-ctor_idx x in
+    (y : Right) → (h : ◌≡◌ {0} {A = ℕ} s1 (Right-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Right} x
+    y → El Falseᵖ
+inst_decidable_eq_right-proof_2 = λ x.
+  let s1 : ℕ = Right-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Right-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_right : DecidableEq {0} Right
+inst_decidable_eq_right = λ x y.
+  let s1 : ℕ = Right-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Right x y in
+  let s3 : ℕ = Right-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Right = Right-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Right x (Right-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Right (Right-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Right (Right-of_nat s1) s5 (λ i. Right-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_right-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Right Right-coded x y h1))))
+
+pub match_cases : (a b : Bool) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Right} (Talmud-GardenWatchers-source rav_huna
+    a) (Talmud-GardenWatchers-source shmuel__amora_ b)) ((◌≡◌ {0} {A = Bool} a false) × ◌≡◌ {0} {A = Bool}
+    b true)
+match_cases a b =
+  let s1 : Right = Talmud-GardenWatchers-source shmuel__amora_ b in
+  let s2 = ◌≡◌ {0} {A = Bool} b true in
+  let s3 : Right = Talmud-GardenWatchers-source rav_huna false in
+  let s4 = ◌≡◌ {0} {A = Bool} false false in
+  let s5 : Ω = Eqᵖ {0} Bool false false in
+  let s6 : Ω = Eqᵖ {0} Bool false true in
+  let s7 : Right = Talmud-GardenWatchers-source shmuel__amora_ false in
+  let s8 : Ω = Eqᵖ {0} Right s3 s7 in
+  let s9 : Ω = Andᵖ s5 s6 in
+  let s10 : Ω = Iffᵖ s8 s9 in
+  let s11 : Decidable s8 = inst_decidable_eq_right s3 s7 in
+  let s12 : Decidable s5 = inst_decidable_eq_bool false false in
+  let s13 : Decidable s6 = inst_decidable_eq_bool false true in
+  let s14 = Eq-refl {0} {α = Bool} in
+  let s15 : El s10 = of_decide-eq_true s10 (inst_decidable_iff {p = s8} {q = s9} ⦃dp = s11⦄ ⦃dq = inst_decidable_and
+  {p = s5} {q = s6} ⦃dp = s12⦄ ⦃dq = s13⦄⦄) (s14 (Bool-beq s11.decide (Bool-and (Bool-beq false false)
+  (Bool-beq false true)))) in
+  let s16 : Ω = Eqᵖ {0} Bool true true in
+  let s17 : Right = Talmud-GardenWatchers-source shmuel__amora_ true in
+  let s18 : Ω = Eqᵖ {0} Right s3 s17 in
+  let s19 : Ω = Andᵖ s5 s16 in
+  let s20 : Ω = Iffᵖ s18 s19 in
+  let s21 : Decidable s18 = inst_decidable_eq_right s3 s17 in
+  let s22 : Decidable s16 = inst_decidable_eq_bool true true in
+  let s23 : El s20 = of_decide-eq_true s20 (inst_decidable_iff {p = s18} {q = s19} ⦃dp = s21⦄ ⦃dq = inst_decidable_and
+  {p = s5} {q = s16} ⦃dp = s12⦄ ⦃dq = s22⦄⦄) (s14 (Bool-beq s21.decide (Bool-and (Bool-beq false false)
+  (Bool-beq true true)))) in
+  let s24 : Right = Talmud-GardenWatchers-source rav_huna true in
+  let s25 = ◌≡◌ {0} {A = Bool} true false in
+  let s26 : Ω = Eqᵖ {0} Bool true false in
+  let s27 : Ω = Eqᵖ {0} Right s24 s7 in
+  let s28 : Ω = Andᵖ s26 s6 in
+  let s29 : Ω = Iffᵖ s27 s28 in
+  let s30 : Decidable s27 = inst_decidable_eq_right s24 s7 in
+  let s31 : Decidable s26 = inst_decidable_eq_bool true false in
+  let s32 : El s29 = of_decide-eq_true s29 (inst_decidable_iff {p = s27} {q = s28} ⦃dp = s30⦄ ⦃dq = inst_decidable_and
+  {p = s26} {q = s6} ⦃dp = s31⦄ ⦃dq = s13⦄⦄) (s14 (Bool-beq s30.decide (Bool-and (Bool-beq true false)
+  (Bool-beq false true)))) in
+  let s33 : Ω = Eqᵖ {0} Right s24 s17 in
+  let s34 : Ω = Andᵖ s26 s16 in
+  let s35 : Ω = Iffᵖ s33 s34 in
+  let s36 : Decidable s33 = inst_decidable_eq_right s24 s17 in
+  let s37 : El s35 = of_decide-eq_true s35 (inst_decidable_iff {p = s33} {q = s34} ⦃dp = s36⦄ ⦃dq = inst_decidable_and
+  {p = s26} {q = s16} ⦃dp = s31⦄ ⦃dq = s22⦄⦄) (s14 (Bool-beq s36.decide (Bool-and (Bool-beq true false)
+  (Bool-beq true true)))) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} a t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Right}
+  (Talmud-GardenWatchers-source rav_huna a) s1) ((◌≡◌ {0} {A = Bool} a false) × s2)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Right} (Talmud-GardenWatchers-source rav_huna (h i)) s1) ((◌≡◌ {0} {A = Bool} (h i)
+  false) × s2)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Right} s3 s1) (s4 × s2)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Right} s3 (Talmud-GardenWatchers-source
+  shmuel__amora_ (h1 i))) (s4 × ◌≡◌ {0} {A = Bool} (h1 i) true)) (λ x.
+  let s38 = ↔ᵖ_mp s8 s9 s15 (≡ᵖ_intro {0} Right s3 s7 x) in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s5 s6 s38), ≡ᵖ_elim {0} Bool Bool-coded false true
+  (∧ᵖ_right s5 s6 s38)), λ x. ≡ᵖ_elim {0} Right Right-coded s3 s7 (↔ᵖ_mpr s8 s9 s15 (∧ᵖ_intro s5
+  s6 (≡ᵖ_intro {0} Bool false false x.0) (≡ᵖ_intro {0} Bool false true x.1))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Right} s3 (Talmud-GardenWatchers-source shmuel__amora_ (h1 i))) (s4 × ◌≡◌ {0} {A = Bool}
+  (h1 i) true)) (λ x.
+  let s38 = ↔ᵖ_mp s18 s19 s23 (≡ᵖ_intro {0} Right s3 s17 x) in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s5 s16 s38), ≡ᵖ_elim {0} Bool Bool-coded true true
+  (∧ᵖ_right s5 s16 s38)), λ x. ≡ᵖ_elim {0} Right Right-coded s3 s17 (↔ᵖ_mpr s18 s19 s23 (∧ᵖ_intro
+  s5 s16 (≡ᵖ_intro {0} Bool false false x.0) (≡ᵖ_intro {0} Bool true true x.1))))) (λ _. b))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Right} (Talmud-GardenWatchers-source rav_huna (h i)) s1) ((◌≡◌ {0} {A = Bool} (h i)
+  false) × s2)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Right} s24 s1) (s25 × s2)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Right} s24 (Talmud-GardenWatchers-source
+  shmuel__amora_ (h1 i))) (s25 × ◌≡◌ {0} {A = Bool} (h1 i) true)) (λ x.
+  let s38 = ↔ᵖ_mp s27 s28 s32 (≡ᵖ_intro {0} Right s24 s7 x) in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s26 s6 s38), ≡ᵖ_elim {0} Bool Bool-coded false true
+  (∧ᵖ_right s26 s6 s38)), λ x. ≡ᵖ_elim {0} Right Right-coded s24 s7 (↔ᵖ_mpr s27 s28 s32 (∧ᵖ_intro
+  s26 s6 (≡ᵖ_intro {0} Bool true false x.0) (≡ᵖ_intro {0} Bool false true x.1))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Right} s24 (Talmud-GardenWatchers-source shmuel__amora_ (h1 i))) (s25 × ◌≡◌ {0} {A = Bool}
+  (h1 i) true)) (λ x.
+  let s38 = ↔ᵖ_mp s33 s34 s37 (≡ᵖ_intro {0} Right s24 s17 x) in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s26 s16 s38), ≡ᵖ_elim {0} Bool Bool-coded true true
+  (∧ᵖ_right s26 s16 s38)), λ x. ≡ᵖ_elim {0} Right Right-coded s24 s17 (↔ᵖ_mpr s33 s34 s37 (∧ᵖ_intro
+  s26 s16 (≡ᵖ_intro {0} Bool true false x.0) (≡ᵖ_intro {0} Bool true true x.1))))) (λ _. b))) (λ _. a)
+
+pub differ : (g : Bool) → ◌≡◌ {0} {A = Right} (Talmud-GardenWatchers-source rav_huna g) (Talmud-GardenWatchers-source
+    shmuel__amora_ g) → ⊥
+differ g =
+  let s1 : Right = Talmud-GardenWatchers-source rav_huna false in
+  let s2 : Right = Talmud-GardenWatchers-source shmuel__amora_ false in
+  let s3 : Ω = Eqᵖ {0} Right s1 s2 in
+  let s4 : Decidable s3 = inst_decidable_eq_right s1 s2 in
+  let s5 = Eq-refl {0} {α = Bool} in
+  let s6 : Right = Talmud-GardenWatchers-source rav_huna true in
+  let s7 : Right = Talmud-GardenWatchers-source shmuel__amora_ true in
+  let s8 : Ω = Eqᵖ {0} Right s6 s7 in
+  let s9 : Decidable s8 = inst_decidable_eq_right s6 s7 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} g t → ◌≡◌ {0} {A = Right} (Talmud-GardenWatchers-source
+  rav_huna g) (Talmud-GardenWatchers-source shmuel__amora_ g) → ⊥} g (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Right}
+  (Talmud-GardenWatchers-source rav_huna (h i)) (Talmud-GardenWatchers-source shmuel__amora_ (h i)) → ⊥) (λ x. ¬ᵖ_elim
+  s3 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Right} s1 s2) (inst_decidable_not {p = s3} ⦃dp = s4⦄) (s5 (Bool-not
+  s4.decide))) (≡ᵖ_intro {0} Right s1 s2 x))) (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Right} (Talmud-GardenWatchers-source
+  rav_huna (h i)) (Talmud-GardenWatchers-source shmuel__amora_ (h i)) → ⊥) (λ x. ¬ᵖ_elim s8 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Right} s6 s7) (inst_decidable_not {p = s8} ⦃dp = s9⦄) (s5 (Bool-not s9.decide))) (≡ᵖ_intro {0}
+  Right s6 s7 x))) (λ _. g)

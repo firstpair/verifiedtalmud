@@ -1,0 +1,344 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-beq, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons-con, List-nil-con, String, String-coded, String-of_list, dite', inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, ite, of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Status : Type 0 where
+  Status-betrothed-con : Status
+  Status-married-con : Status
+
+abbrev pub Status-vcode : Status → V⁰ {0}
+Status-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Status-betrothed-con ↦ ind_tag {0} 0 (ind_nil {0}) | Status-married-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Status-vinj : (x : Status) → (x1 : Status) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode
+    x) (Status-vcode x1)) → Id {0} Status x x1
+Status-vinj = λ x. elim x as (λ x1. (x2 : Status) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode x1)
+  (Status-vcode x2)) → Id {0} Status x1 x2) [ Status-betrothed-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Status-vcode Status-betrothed-con) (Status-vcode x2)) → Id {0} Status Status-betrothed-con x2)
+  [ Status-betrothed-con ↦ λ _. same_refl {0} Status Status-betrothed-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] | Status-married-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode
+  Status-married-con) (Status-vcode x2)) → Id {0} Status Status-married-con x2) [ Status-married-con ↦ λ _. same_refl {0}
+  Status Status-married-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Status-coded : Coded {0} Status
+Status-coded = record { code = Status-vcode; inj = Status-vinj }
+
+abbrev pub Status-cases_on {ℓu} : {motive : Status → Type ℓu} (t : Status) (betrothed : motive Status-betrothed-con)
+    (married : motive Status-married-con) → motive t
+Status-cases_on {motive} t betrothed married = elim t as (λ t1. motive t1) [ Status-betrothed-con ↦ betrothed
+  | Status-married-con ↦ married ]
+
+abbrev pub Status-ctor_idx : (x : Status) → ℕ
+Status-ctor_idx x = elim x as (λ _. ℕ) [ Status-betrothed-con ↦ 0 | Status-married-con ↦ 1 ]
+
+abbrev pub Status-of_nat : (x : ℕ) → Status
+Status-of_nat x = elim (Nat-ble x 0) as (λ _. Status) [ false ↦ Status-married-con | true ↦ Status-betrothed-con ]
+
+abbrev pub Status-of_nat_ctor_idx : (x : Status) → ◌≡◌ {0} {A = Status} (Status-of_nat (Status-ctor_idx
+    x)) x
+Status-of_nat_ctor_idx = λ x. Status-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Status} (Status-of_nat (Status-ctor_idx
+  x1)) x1} x (λ _. Status-betrothed-con) (λ _. Status-married-con)
+
+abbrev pub inst_decidable_eq_status-proof_2 : (x : Status) →
+    let s1 : ℕ = Status-ctor_idx x in
+    (y : Status) → (h : ◌≡◌ {0} {A = ℕ} s1 (Status-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Status}
+    x y → El Falseᵖ
+inst_decidable_eq_status-proof_2 = λ x.
+  let s1 : ℕ = Status-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Status-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_status : DecidableEq {0} Status
+inst_decidable_eq_status = λ x y.
+  let s1 : ℕ = Status-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Status x y in
+  let s3 : ℕ = Status-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Status = Status-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Status x (Status-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Status (Status-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Status (Status-of_nat s1) s5 (λ i. Status-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_status-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Status Status-coded x y h1))))
+
+pub data Household : Type 0 where
+  Household-father-con : Household
+  Household-in_law-con : Household
+
+abbrev pub Household-vcode : Household → V⁰ {0}
+Household-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Household-father-con ↦ ind_tag {0} 0 (ind_nil {0}) | Household-in_law-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Household-vinj : (x : Household) → (x1 : Household) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Household-vcode
+    x) (Household-vcode x1)) → Id {0} Household x x1
+Household-vinj = λ x. elim x as (λ x1. (x2 : Household) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Household-vcode
+  x1) (Household-vcode x2)) → Id {0} Household x1 x2) [ Household-father-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Household-vcode Household-father-con) (Household-vcode x2)) → Id {0} Household
+  Household-father-con x2) [ Household-father-con ↦ λ _. same_refl {0} Household Household-father-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Household-in_law-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Household-vcode
+  Household-in_law-con) (Household-vcode x2)) → Id {0} Household Household-in_law-con x2) [ Household-in_law-con ↦ λ _. same_refl {0}
+  Household Household-in_law-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Household-coded : Coded {0} Household
+Household-coded = record { code = Household-vcode; inj = Household-vinj }
+
+abbrev pub Talmud-RavinasProposedReversalOfTwoHouseholds-words : List {0} String
+Talmud-RavinasProposedReversalOfTwoHouseholds-words =
+  let s1 = List {0} Char in
+  let s2 : Char = Char-of_nat 1488 in
+  let s3 : Char = Char-of_nat 1500 in
+  let s4 : Char = Char-of_nat 1502 in
+  let s5 : Char = Char-of_nat 1512 in
+  let s6 : s1 = List-cons-con s2 (List-cons-con s4 (List-cons-con s5 List-nil-con)) in
+  let s7 : Char = Char-of_nat 1489 in
+  let s8 : Char = Char-of_nat 1497 in
+  let s9 : Char = Char-of_nat 1504 in
+  let s10 : Char = Char-of_nat 1493 in
+  let s11 : s1 = List-cons-con s2 (List-cons-con (Char-of_nat 1514) List-nil-con) in
+  let s12 : String = String-of_list s11 in
+  let s13 : Char = Char-of_nat 1492 in
+  let s14 : s1 = List-cons-con s8 (List-cons-con s13 List-nil-con) in
+  let s15 : String = String-of_list (List-cons-con s2 (List-cons-con s7 s14)) in
+  let s16 : Char = Char-of_nat 1511 in
+  List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s3 (List-cons-con s2 List-nil-con)))) (List-cons-con
+  (String-of_list s6) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s7 (List-cons-con s8 (List-cons-con
+  s9 (List-cons-con s2 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con (Char-of_nat
+  1506) (List-cons-con s10 (List-cons-con s3 (List-cons-con (Char-of_nat 1501) List-nil-con)))))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con s5 (List-cons-con s7 (List-cons-con s9 (List-cons-con
+  (Char-of_nat 1503) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s2 (List-cons-con
+  s8 (List-cons-con (Char-of_nat 1508) (List-cons-con s10 (List-cons-con (Char-of_nat 1498) List-nil-con)))))))
+  (List-cons-con s12 (List-cons-con s15 (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat
+  1505) (List-cons-con s16 (List-cons-con s8 (List-cons-con s3 (List-cons-con s13 List-nil-con))))))) (List-cons-con
+  (String-of_list (List-cons-con s10 s11)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con
+  s4 s14))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1513) (List-cons-con s5
+  (List-cons-con s8 (List-cons-con (Char-of_nat 1508) (List-cons-con s13 List-nil-con))))))) (List-cons-con (String-of_list
+  (List-cons-con s10 (List-cons-con s13 (List-cons-con s2 (List-cons-con s8 List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1491) (List-cons-con s16 s6))) (List-cons-con s12 (List-cons-con s15 (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1505) (List-cons-con s8 (List-cons-con s5 (List-cons-con (Char-of_nat
+  1499) (List-cons-con s2 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat
+  1506) (List-cons-con s3 (List-cons-con s4 (List-cons-con s2 List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con s9 (List-cons-con s16 (List-cons-con (Char-of_nat 1496) (List-cons-con (Char-of_nat 58) List-nil-con)))))
+  List-nil-con))))))))))))))))))
+
+abbrev pub Household-cases_on {ℓu} : {motive : Household → Type ℓu} (t : Household) (father : motive Household-father-con)
+    (inLaw : motive Household-in_law-con) → motive t
+Household-cases_on {motive} t father inLaw = elim t as (λ t1. motive t1) [ Household-father-con ↦ father | Household-in_law-con ↦ inLaw ]
+
+abbrev pub Household-ctor_idx : (x : Household) → ℕ
+Household-ctor_idx x = elim x as (λ _. ℕ) [ Household-father-con ↦ 0 | Household-in_law-con ↦ 1 ]
+
+abbrev pub Household-of_nat : (x : ℕ) → Household
+Household-of_nat x = elim (Nat-ble x 0) as (λ _. Household) [ false ↦ Household-in_law-con | true ↦ Household-father-con ]
+
+abbrev pub Household-of_nat_ctor_idx : (x : Household) → ◌≡◌ {0} {A = Household} (Household-of_nat (Household-ctor_idx
+    x)) x
+Household-of_nat_ctor_idx = λ x. Household-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Household} (Household-of_nat
+  (Household-ctor_idx x1)) x1} x (λ _. Household-father-con) (λ _. Household-in_law-con)
+
+abbrev pub inst_decidable_eq_household-proof_2 : (x : Household) →
+    let s1 : ℕ = Household-ctor_idx x in
+    (y : Household) → (h : ◌≡◌ {0} {A = ℕ} s1 (Household-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Household}
+    x y → El Falseᵖ
+inst_decidable_eq_household-proof_2 = λ x.
+  let s1 : ℕ = Household-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Household-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_household : DecidableEq {0} Household
+inst_decidable_eq_household = λ x y.
+  let s1 : ℕ = Household-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Household x y in
+  let s3 : ℕ = Household-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Household = Household-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Household x (Household-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Household (Household-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Household (Household-of_nat s1) s5 (λ i. Household-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_household-proof_2 x
+  y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Household Household-coded x y h1))))
+
+abbrev pub read_as : (h : Household) → Status
+read_as h = ite {0} {α = Status} (Eqᵖ {0} Bool (inst_decidable_eq_household h Household-father-con).decide true)
+  ⦃h = inst_decidable_eq_bool (inst_decidable_eq_household h Household-father-con).decide true⦄ Status-betrothed-con
+  Status-married-con
+
+pub Talmud-RavinasProposedReversalOfTwoHouseholds-consequence : (a b : Household) → (◌≡◌ {0} {A = List {0}
+    String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    12 Talmud-RavinasProposedReversalOfTwoHouseholds-words)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1493) (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1497)
+    List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat
+    1511) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1512)
+    List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat
+    1514) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat
+    1489) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1492) List-nil-con))))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1505) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1512) (List-cons-con
+    (Char-of_nat 1499) (List-cons-con (Char-of_nat 1488) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1489) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat
+    1502) (List-cons-con (Char-of_nat 1488) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1504) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1496) (List-cons-con (Char-of_nat 58) List-nil-con)))))
+    List-nil-con)))))))) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} (read_as a) (read_as b)) (◌≡◌ {0}
+    {A = Household} a b)
+Talmud-RavinasProposedReversalOfTwoHouseholds-consequence a b =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  12 Talmud-RavinasProposedReversalOfTwoHouseholds-words) in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : Char = Char-of_nat 1497 in
+  let s5 : s1 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1492)
+  (List-cons-con s3 (List-cons-con s4 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1491) (List-cons-con (Char-of_nat 1511) (List-cons-con s3 (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat
+  1512) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con (Char-of_nat 1514) List-nil-con)))
+  (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con (Char-of_nat 1489) (List-cons-con s4 (List-cons-con
+  (Char-of_nat 1492) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1505) (List-cons-con
+  s4 (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1499) (List-cons-con s3 List-nil-con)))))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat
+  1500) (List-cons-con (Char-of_nat 1502) (List-cons-con s3 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1504) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1496) (List-cons-con (Char-of_nat
+  58) List-nil-con))))) List-nil-con)))))) in
+  let s6 : Ω = Eqᵖ {0} s1 s2 s5 in
+  let s7 : Decidable s6 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s5 in
+  let s8 : Status = read_as Household-father-con in
+  let s9 : Ω = Eqᵖ {0} Status s8 s8 in
+  let s10 : Ω = Eqᵖ {0} Household Household-father-con Household-father-con in
+  let s11 : Ω = Iffᵖ s9 s10 in
+  let s12 : El s11 = of_decide-eq_true s11 (inst_decidable_iff {p = s9} {q = s10} ⦃dp = inst_decidable_eq_status
+  s8 s8⦄ ⦃dq = inst_decidable_eq_household Household-father-con Household-father-con⦄) (λ _. true) in
+  let s13 : Status = read_as Household-in_law-con in
+  let s14 : Ω = Eqᵖ {0} Status s8 s13 in
+  let s15 : Ω = Eqᵖ {0} Household Household-father-con Household-in_law-con in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s14} {q = s15} ⦃dp = inst_decidable_eq_status
+  s8 s13⦄ ⦃dq = inst_decidable_eq_household Household-father-con Household-in_law-con⦄) (λ _. true) in
+  let s18 : Ω = Eqᵖ {0} Status s13 s8 in
+  let s19 : Ω = Eqᵖ {0} Household Household-in_law-con Household-father-con in
+  let s20 : Ω = Iffᵖ s18 s19 in
+  let s21 : El s20 = of_decide-eq_true s20 (inst_decidable_iff {p = s18} {q = s19} ⦃dp = inst_decidable_eq_status
+  s13 s8⦄ ⦃dq = inst_decidable_eq_household Household-in_law-con Household-father-con⦄) (λ _. true) in
+  let s22 : Ω = Eqᵖ {0} Status s13 s13 in
+  let s23 : Ω = Eqᵖ {0} Household Household-in_law-con Household-in_law-con in
+  let s24 : Ω = Iffᵖ s22 s23 in
+  let s25 : El s24 = of_decide-eq_true s24 (inst_decidable_iff {p = s22} {q = s23} ⦃dp = inst_decidable_eq_status
+  s13 s13⦄ ⦃dq = inst_decidable_eq_household Household-in_law-con Household-in_law-con⦄) (λ _. true) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s5 (of_decide-eq_true s6 s7 (Eq-refl {0}
+  {α = Bool} s7.decide)), Household-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Household} a t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Status} (read_as a) (read_as b)) (◌≡◌ {0} {A = Household} a b)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Status} (read_as (h i)) (read_as b)) (◌≡◌ {0} {A = Household} (h i) b)) (Household-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Household} b t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} s8 (read_as
+  b)) (◌≡◌ {0} {A = Household} Household-father-con b)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Status} s8 (read_as (h1 i))) (◌≡◌ {0} {A = Household} Household-father-con (h1 i))) (λ x. ≡ᵖ_elim {0}
+  Household Household-coded Household-father-con Household-father-con (↔ᵖ_mp s9 s10 s12 (≡ᵖ_intro {0} Status
+  s8 s8 x)), λ x. ≡ᵖ_elim {0} Status Status-coded s8 s8 (↔ᵖ_mpr s9 s10 s12 (≡ᵖ_intro {0} Household
+  Household-father-con Household-father-con x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status}
+  s8 (read_as (h1 i))) (◌≡◌ {0} {A = Household} Household-father-con (h1 i))) (λ x. ≡ᵖ_elim {0} Household
+  Household-coded Household-father-con Household-in_law-con (↔ᵖ_mp s14 s15 s17 (≡ᵖ_intro {0} Status s8 s13
+  x)), λ x. ≡ᵖ_elim {0} Status Status-coded s8 s13 (↔ᵖ_mpr s14 s15 s17 (≡ᵖ_intro {0} Household Household-father-con
+  Household-in_law-con x)))) (λ _. b))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} (read_as
+  (h i)) (read_as b)) (◌≡◌ {0} {A = Household} (h i) b)) (Household-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Household} b t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} s13 (read_as b)) (◌≡◌ {0} {A = Household}
+  Household-in_law-con b)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} s13 (read_as (h1 i)))
+  (◌≡◌ {0} {A = Household} Household-in_law-con (h1 i))) (λ x. ≡ᵖ_elim {0} Household Household-coded
+  Household-in_law-con Household-father-con (↔ᵖ_mp s18 s19 s21 (≡ᵖ_intro {0} Status s13 s8 x)), λ x. ≡ᵖ_elim {0}
+  Status Status-coded s13 s8 (↔ᵖ_mpr s18 s19 s21 (≡ᵖ_intro {0} Household Household-in_law-con Household-father-con
+  x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} s13 (read_as (h1 i))) (◌≡◌ {0} {A = Household}
+  Household-in_law-con (h1 i))) (λ x. ≡ᵖ_elim {0} Household Household-coded Household-in_law-con Household-in_law-con
+  (↔ᵖ_mp s22 s23 s25 (≡ᵖ_intro {0} Status s13 s13 x)), λ x. ≡ᵖ_elim {0} Status Status-coded s13 s13
+  (↔ᵖ_mpr s22 s23 s25 (≡ᵖ_intro {0} Household Household-in_law-con Household-in_law-con x)))) (λ _. b)))
+  (λ _. a))
+
+abbrev pub revised : (h : Household) → String
+revised h =
+  let s1 : Bool = (inst_decidable_eq_household h Household-father-con).decide in
+  ite {0} {α = String} (Eqᵖ {0} Bool s1 true) ⦃h = inst_decidable_eq_bool s1 true⦄ (String-of_list (List-cons-con
+  (Char-of_nat 1489) (List-cons-con (Char-of_nat 1505) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat
+  1497) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1492) List-nil-con))))))) (String-of_list
+  (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1512) (List-cons-con
+  (Char-of_nat 1497) (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat 1492) List-nil-con)))))))
+
+pub Talmud-RavinasProposedReversalOfTwoHouseholds-textual_case : (h : Household) → (◌≡◌ {0} {A = List {0}
+    String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    3 Talmud-RavinasProposedReversalOfTwoHouseholds-words)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1500) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1500)
+    (List-cons-con (Char-of_nat 1501) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1499) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1504)
+    (List-cons-con (Char-of_nat 1503) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1493) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1508)
+    (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1498) List-nil-con))))))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1514) List-nil-con))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1497) (List-cons-con
+    (Char-of_nat 1492) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con
+    (Char-of_nat 1505) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+    1500) (List-cons-con (Char-of_nat 1492) List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1493) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1514) List-nil-con)))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1497) (List-cons-con
+    (Char-of_nat 1492) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con
+    (Char-of_nat 1513) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+    1508) (List-cons-con (Char-of_nat 1492) List-nil-con))))))) List-nil-con)))))))))) × ◌↔◌ {0, 0} (◌≡◌ {0}
+    {A = String} (revised h) (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1505)
+    (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1500) (List-cons-con
+    (Char-of_nat 1492) List-nil-con)))))))) (◌≡◌ {0} {A = Status} (read_as h) Status-betrothed-con)
+Talmud-RavinasProposedReversalOfTwoHouseholds-textual_case h =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  3 Talmud-RavinasProposedReversalOfTwoHouseholds-words) in
+  let s3 : Char = Char-of_nat 1500 in
+  let s4 : Char = Char-of_nat 1493 in
+  let s5 : Char = Char-of_nat 1489 in
+  let s6 : Char = Char-of_nat 1488 in
+  let s7 : Char = Char-of_nat 1497 in
+  let s8 : List {0} Char = List-cons-con s6 (List-cons-con (Char-of_nat 1514) List-nil-con) in
+  let s9 : Char = Char-of_nat 1492 in
+  let s10 : List {0} Char = List-cons-con s7 (List-cons-con s9 List-nil-con) in
+  let s11 : String = String-of_list (List-cons-con s5 (List-cons-con (Char-of_nat 1505) (List-cons-con (Char-of_nat
+  1511) (List-cons-con s7 (List-cons-con s3 (List-cons-con s9 List-nil-con)))))) in
+  let s12 : s1 = List-cons-con (String-of_list (List-cons-con s3 (List-cons-con (Char-of_nat 1506) (List-cons-con
+  s4 (List-cons-con s3 (List-cons-con (Char-of_nat 1501) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1499) (List-cons-con (Char-of_nat 1512) (List-cons-con s5 (List-cons-con (Char-of_nat 1504) (List-cons-con
+  (Char-of_nat 1503) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s6 (List-cons-con
+  s7 (List-cons-con (Char-of_nat 1508) (List-cons-con s4 (List-cons-con (Char-of_nat 1498) List-nil-con))))))) (List-cons-con
+  (String-of_list s8) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s5 s10))) (List-cons-con s11
+  (List-cons-con (String-of_list (List-cons-con s4 s8)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1495) (List-cons-con (Char-of_nat 1502) s10))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con
+  (Char-of_nat 1513) (List-cons-con (Char-of_nat 1512) (List-cons-con s7 (List-cons-con (Char-of_nat 1508) (List-cons-con
+  s9 List-nil-con))))))) List-nil-con)))))))) in
+  let s13 : Ω = Eqᵖ {0} s1 s2 s12 in
+  let s14 : Decidable s13 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s12 in
+  let s15 = Eq-refl {0} {α = Bool} in
+  let s16 : Status = read_as Household-father-con in
+  let s17 : String = revised Household-father-con in
+  let s18 : Ω = Eqᵖ {0} String s17 s11 in
+  let s19 : Ω = Eqᵖ {0} Status s16 Status-betrothed-con in
+  let s20 : Ω = Iffᵖ s18 s19 in
+  let s21 : Decidable s18 = inst_decidable_eq_string s17 s11 in
+  let s22 : Decidable s19 = inst_decidable_eq_status s16 Status-betrothed-con in
+  let s23 : El s20 = of_decide-eq_true s20 (inst_decidable_iff {p = s18} {q = s19} ⦃dp = s21⦄ ⦃dq = s22⦄)
+  (s15 (Bool-beq s21.decide s22.decide)) in
+  let s24 : Status = read_as Household-in_law-con in
+  let s25 : String = revised Household-in_law-con in
+  let s26 : Ω = Eqᵖ {0} String s25 s11 in
+  let s27 : Ω = Eqᵖ {0} Status s24 Status-betrothed-con in
+  let s28 : Ω = Iffᵖ s26 s27 in
+  let s29 : Decidable s26 = inst_decidable_eq_string s25 s11 in
+  let s30 : Decidable s27 = inst_decidable_eq_status s24 Status-betrothed-con in
+  let s31 : El s28 = of_decide-eq_true s28 (inst_decidable_iff {p = s26} {q = s27} ⦃dp = s29⦄ ⦃dq = s30⦄)
+  (s15 (Bool-beq s29.decide s30.decide)) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s12 (of_decide-eq_true s13 s14
+  (s15 s14.decide)), Household-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Household} h t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = String} (revised h) s11) (◌≡◌ {0} {A = Status} (read_as h) Status-betrothed-con)} h
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = String} (revised (h1 i)) s11) (◌≡◌ {0} {A = Status}
+  (read_as (h1 i)) Status-betrothed-con)) (λ x. ≡ᵖ_elim {0} Status Status-coded s16 Status-betrothed-con (↔ᵖ_mp
+  s18 s19 s23 (≡ᵖ_intro {0} String s17 s11 x)), λ x. ≡ᵖ_elim {0} String String-coded s17 s11 (↔ᵖ_mpr
+  s18 s19 s23 (≡ᵖ_intro {0} Status s16 Status-betrothed-con x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = String} (revised (h1 i)) s11) (◌≡◌ {0} {A = Status} (read_as (h1 i)) Status-betrothed-con)) (λ x. ≡ᵖ_elim {0}
+  Status Status-coded s24 Status-betrothed-con (↔ᵖ_mp s26 s27 s31 (≡ᵖ_intro {0} String s25 s11 x)), λ x. ≡ᵖ_elim {0}
+  String String-coded s25 s11 (↔ᵖ_mpr s26 s27 s31 (≡ᵖ_intro {0} Status s24 Status-betrothed-con x)))) (λ _. h))

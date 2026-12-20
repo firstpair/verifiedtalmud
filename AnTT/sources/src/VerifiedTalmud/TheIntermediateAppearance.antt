@@ -1,0 +1,249 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons-con, List-nil-con, String, String-coded, String-of_list, dite', inst_decidable_and, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, of_decide-eq_true
+from ml.Init.PropLemmas use forall_prop_decidable
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Appearance : Type 0 where
+  Appearance-absent-con : Appearance
+  Appearance-partial_view-con : Appearance
+  Appearance-full-con : Appearance
+
+abbrev pub Appearance-vcode : Appearance → V⁰ {0}
+Appearance-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Appearance-absent-con ↦ ind_tag {0} 0 (ind_nil {0}) | Appearance-partial_view-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Appearance-full-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Appearance-vinj : (x : Appearance) → (x1 : Appearance) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Appearance-vcode
+    x) (Appearance-vcode x1)) → Id {0} Appearance x x1
+Appearance-vinj = λ x. elim x as (λ x1. (x2 : Appearance) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Appearance-vcode
+  x1) (Appearance-vcode x2)) → Id {0} Appearance x1 x2) [ Appearance-absent-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Appearance-vcode Appearance-absent-con) (Appearance-vcode x2)) → Id {0} Appearance
+  Appearance-absent-con x2) [ Appearance-absent-con ↦ λ _. same_refl {0} Appearance Appearance-absent-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Appearance-partial_view-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Appearance-vcode Appearance-partial_view-con) (Appearance-vcode x2)) → Id {0} Appearance Appearance-partial_view-con
+  x2) [ Appearance-partial_view-con ↦ λ _. same_refl {0} Appearance Appearance-partial_view-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Appearance-full-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Appearance-vcode
+  Appearance-full-con) (Appearance-vcode x2)) → Id {0} Appearance Appearance-full-con x2) [ Appearance-full-con ↦ λ _. same_refl {0}
+  Appearance Appearance-full-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Appearance-coded : Coded {0} Appearance
+Appearance-coded = record { code = Appearance-vcode; inj = Appearance-vinj }
+
+abbrev pub Appearance-cases_on {ℓu} : {motive : Appearance → Type ℓu} (t : Appearance) (absent : motive Appearance-absent-con)
+    (partialView : motive Appearance-partial_view-con) (full : motive Appearance-full-con) → motive t
+Appearance-cases_on {motive} t absent partialView full = elim t as (λ t1. motive t1) [ Appearance-absent-con ↦ absent
+  | Appearance-partial_view-con ↦ partialView | Appearance-full-con ↦ full ]
+
+abbrev pub Appearance-ctor_idx : (x : Appearance) → ℕ
+Appearance-ctor_idx x = elim x as (λ _. ℕ) [ Appearance-absent-con ↦ 0 | Appearance-partial_view-con ↦ 1
+  | Appearance-full-con ↦ 2 ]
+
+abbrev pub Appearance-of_nat : (x : ℕ) → Appearance
+Appearance-of_nat x = elim (Nat-ble x 0) as (λ _. Appearance) [ false ↦ elim (Nat-ble x 1) as (λ _. Appearance)
+  [ false ↦ Appearance-full-con | true ↦ Appearance-partial_view-con ] | true ↦ Appearance-absent-con ]
+
+abbrev pub Appearance-of_nat_ctor_idx : (x : Appearance) → ◌≡◌ {0} {A = Appearance} (Appearance-of_nat (Appearance-ctor_idx
+    x)) x
+Appearance-of_nat_ctor_idx = λ x. Appearance-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Appearance} (Appearance-of_nat
+  (Appearance-ctor_idx x1)) x1} x (λ _. Appearance-absent-con) (λ _. Appearance-partial_view-con) (λ _. Appearance-full-con)
+
+abbrev pub inst_decidable_eq_appearance-proof_2 : (x : Appearance) →
+    let s1 : ℕ = Appearance-ctor_idx x in
+    (y : Appearance) → (h : ◌≡◌ {0} {A = ℕ} s1 (Appearance-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Appearance}
+    x y → El Falseᵖ
+inst_decidable_eq_appearance-proof_2 = λ x.
+  let s1 : ℕ = Appearance-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Appearance-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_appearance : DecidableEq {0} Appearance
+inst_decidable_eq_appearance = λ x y.
+  let s1 : ℕ = Appearance-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Appearance x y in
+  let s3 : ℕ = Appearance-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Appearance = Appearance-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Appearance x (Appearance-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Appearance (Appearance-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Appearance (Appearance-of_nat s1) s5 (λ i. Appearance-of_nat (≡ᵖ_elim {0} ℕ
+  ℕ_coded s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_appearance-proof_2
+  x y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Appearance Appearance-coded x y
+  h1))))
+
+abbrev pub Lenientᵖ : (a : Appearance) → Ω
+Lenientᵖ a = Eqᵖ {0} Appearance a Appearance-absent-con
+
+pub record Lenient (a : Appearance) : Type 0 where
+  pub out : El (Lenientᵖ a)
+
+abbrev pub Talmud-TheIntermediateAppearance-words : List {0} String
+Talmud-TheIntermediateAppearance-words =
+  let s1 : Char = Char-of_nat 1488 in
+  let s2 : Char = Char-of_nat 1497 in
+  let s3 : Char = Char-of_nat 1504 in
+  let s4 : Char = Char-of_nat 1492 in
+  let s5 : Char = Char-of_nat 1493 in
+  let s6 : String = String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con s2 (List-cons-con s3 (List-cons-con
+  s2 (List-cons-con s2 (List-cons-con s4 (List-cons-con s5 List-nil-con))))))) in
+  List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con s1 (List-cons-con s2 List-nil-con))))
+  (List-cons-con s6 (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con s2 (List-cons-con (Char-of_nat
+  1499) (List-cons-con s1 List-nil-con))))) (List-cons-con s6 (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con
+  (Char-of_nat 1512) (List-cons-con s1 (List-cons-con s4 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+  s5 (List-cons-con s1 (List-cons-con s2 (List-cons-con s3 (List-cons-con s5 List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con s3 (List-cons-con (Char-of_nat 1512) (List-cons-con s1 (List-cons-con s4 (List-cons-con (Char-of_nat
+  58) List-nil-con)))))) List-nil-con))))))
+
+abbrev pub Strictᵖ : (a : Appearance) → Ω
+Strictᵖ a = ◌≢ᵖ◌ {0} {A = Appearance} a Appearance-full-con
+
+pub record Strict (a : Appearance) : Type 0 where
+  pub out : El (Strictᵖ a)
+
+pub Talmud-TheIntermediateAppearance-consequence : (a : Appearance) → (◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 4 Talmud-TheIntermediateAppearance-words))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1512) (List-cons-con
+    (Char-of_nat 1488) (List-cons-con (Char-of_nat 1492) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1493) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+    1504) (List-cons-con (Char-of_nat 1493) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1504) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1492)
+    (List-cons-con (Char-of_nat 58) List-nil-con)))))) List-nil-con)))) × (Lenient a → Strict a)
+Talmud-TheIntermediateAppearance-consequence a =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  4 Talmud-TheIntermediateAppearance-words) in
+  let s3 : Char = Char-of_nat 1504 in
+  let s4 : Char = Char-of_nat 1488 in
+  let s5 : s1 = List-cons-con (String-of_list (List-cons-con s3 (List-cons-con (Char-of_nat 1512) (List-cons-con
+  s4 (List-cons-con (Char-of_nat 1492) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1493) (List-cons-con s4 (List-cons-con (Char-of_nat 1497) (List-cons-con s3 (List-cons-con (Char-of_nat 1493)
+  List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con (Char-of_nat 1512) (List-cons-con
+  s4 (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 58) List-nil-con)))))) List-nil-con)) in
+  let s6 : Ω = Eqᵖ {0} s1 s2 s5 in
+  let s7 : Decidable s6 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s5 in
+  let s8 : Ω = Lenientᵖ Appearance-absent-con in
+  let s9 = El s8 in
+  let s10 = Strictᵖ Appearance-absent-con in
+  let s11 : Ω = Lenientᵖ Appearance-partial_view-con in
+  let s12 = El s11 in
+  let s13 = Strictᵖ Appearance-partial_view-con in
+  let s14 : Ω = Lenientᵖ Appearance-full-con in
+  let s15 = El s14 in
+  let s16 = Strictᵖ Appearance-full-con in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s5 (of_decide-eq_true s6 s7 (Eq-refl {0}
+  {α = Bool} s7.decide)), Appearance-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Appearance} a t → Lenient
+  a → Strict a} a (λ h. coe 1 0 (i. Lenient (h i) → Strict (h i)) (λ a1. record { out = ∀ᵖ_elim {0} s9
+  (λ _. s10) (of_decide-eq_true (Allᵖ {0} s9 (λ _. s10)) (forall_prop_decidable {p = s8} (λ _. s10) ⦃hp = inst_decidable_eq_appearance
+  Appearance-absent-con Appearance-absent-con⦄ ⦃hP = λ _. inst_decidable_not {p = Eqᵖ {0} Appearance Appearance-absent-con
+  Appearance-full-con} ⦃dp = inst_decidable_eq_appearance Appearance-absent-con Appearance-full-con⦄⦄) (λ _. true))
+  a1.out })) (λ h. coe 1 0 (i. Lenient (h i) → Strict (h i)) (λ a1. record { out = ∀ᵖ_elim {0} s12 (λ _. s13)
+  (of_decide-eq_true (Allᵖ {0} s12 (λ _. s13)) (forall_prop_decidable {p = s11} (λ _. s13) ⦃hp = inst_decidable_eq_appearance
+  Appearance-partial_view-con Appearance-absent-con⦄ ⦃hP = λ _. inst_decidable_not {p = Eqᵖ {0} Appearance
+  Appearance-partial_view-con Appearance-full-con} ⦃dp = inst_decidable_eq_appearance Appearance-partial_view-con
+  Appearance-full-con⦄⦄) (λ _. true)) a1.out })) (λ h. coe 1 0 (i. Lenient (h i) → Strict (h i)) (λ a1. record {
+  out = ∀ᵖ_elim {0} s15 (λ _. s16) (of_decide-eq_true (Allᵖ {0} s15 (λ _. s16)) (forall_prop_decidable {p = s14}
+  (λ _. s16) ⦃hp = inst_decidable_eq_appearance Appearance-full-con Appearance-absent-con⦄ ⦃hP = λ _. inst_decidable_not
+  {p = Eqᵖ {0} Appearance Appearance-full-con Appearance-full-con} ⦃dp = inst_decidable_eq_appearance Appearance-full-con
+  Appearance-full-con⦄⦄) (λ _. true)) a1.out })) (λ _. a))
+
+pub Talmud-TheIntermediateAppearance-textual_case : (a : Appearance) → (◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 0 Talmud-TheIntermediateAppearance-words))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1488) (List-cons-con
+    (Char-of_nat 1497) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con
+    (Char-of_nat 1497) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+    1497) (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1493) List-nil-con)))))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+    1499) (List-cons-con (Char-of_nat 1488) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1489) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1497)
+    (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1493) List-nil-con))))))))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1512) (List-cons-con
+    (Char-of_nat 1488) (List-cons-con (Char-of_nat 1492) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1493) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+    1504) (List-cons-con (Char-of_nat 1493) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1504) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1492)
+    (List-cons-con (Char-of_nat 58) List-nil-con)))))) List-nil-con)))))))) × ◌↔◌ {0, 0} ((Strict a) × (Lenient
+    a → ⊥)) (◌≡◌ {0} {A = Appearance} a Appearance-partial_view-con)
+Talmud-TheIntermediateAppearance-textual_case a =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-TheIntermediateAppearance-words) in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : Char = Char-of_nat 1497 in
+  let s5 : Char = Char-of_nat 1504 in
+  let s6 : Char = Char-of_nat 1492 in
+  let s7 : Char = Char-of_nat 1493 in
+  let s8 : String = String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con s4 (List-cons-con s5 (List-cons-con
+  s4 (List-cons-con s4 (List-cons-con s6 (List-cons-con s7 List-nil-con))))))) in
+  let s9 : s1 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con s3 (List-cons-con
+  s4 List-nil-con)))) (List-cons-con s8 (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s4 (List-cons-con
+  (Char-of_nat 1499) (List-cons-con s3 List-nil-con))))) (List-cons-con s8 (List-cons-con (String-of_list (List-cons-con
+  s5 (List-cons-con (Char-of_nat 1512) (List-cons-con s3 (List-cons-con s6 List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con s7 (List-cons-con s3 (List-cons-con s4 (List-cons-con s5 (List-cons-con s7 List-nil-con)))))) (List-cons-con
+  (String-of_list (List-cons-con s5 (List-cons-con (Char-of_nat 1512) (List-cons-con s3 (List-cons-con s6 (List-cons-con
+  (Char-of_nat 58) List-nil-con)))))) List-nil-con)))))) in
+  let s10 : Ω = Eqᵖ {0} s1 s2 s9 in
+  let s11 : Decidable s10 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s9 in
+  let s12 : Ω = Strictᵖ Appearance-absent-con in
+  let s13 : Ω = Lenientᵖ Appearance-absent-con in
+  let s14 : Ω = Notᵖ s13 in
+  let s15 : Ω = Andᵖ s12 s14 in
+  let s16 : Ω = Eqᵖ {0} Appearance Appearance-absent-con Appearance-partial_view-con in
+  let s17 : Ω = Iffᵖ s15 s16 in
+  let s18 : El s17 = of_decide-eq_true s17 (inst_decidable_iff {p = s15} {q = s16} ⦃dp = inst_decidable_and {p = s12}
+  {q = s14} ⦃dp = inst_decidable_not {p = Eqᵖ {0} Appearance Appearance-absent-con Appearance-full-con} ⦃dp = inst_decidable_eq_appearance
+  Appearance-absent-con Appearance-full-con⦄⦄ ⦃dq = inst_decidable_not {p = s13} ⦃dp = inst_decidable_eq_appearance
+  Appearance-absent-con Appearance-absent-con⦄⦄⦄ ⦃dq = inst_decidable_eq_appearance Appearance-absent-con
+  Appearance-partial_view-con⦄) (λ _. true) in
+  let s19 : Ω = Strictᵖ Appearance-partial_view-con in
+  let s20 : Ω = Lenientᵖ Appearance-partial_view-con in
+  let s21 : Ω = Notᵖ s20 in
+  let s22 : Ω = Andᵖ s19 s21 in
+  let s23 : Ω = Eqᵖ {0} Appearance Appearance-partial_view-con Appearance-partial_view-con in
+  let s24 : Ω = Iffᵖ s22 s23 in
+  let s25 : El s24 = of_decide-eq_true s24 (inst_decidable_iff {p = s22} {q = s23} ⦃dp = inst_decidable_and {p = s19}
+  {q = s21} ⦃dp = inst_decidable_not {p = Eqᵖ {0} Appearance Appearance-partial_view-con Appearance-full-con}
+  ⦃dp = inst_decidable_eq_appearance Appearance-partial_view-con Appearance-full-con⦄⦄ ⦃dq = inst_decidable_not
+  {p = s20} ⦃dp = inst_decidable_eq_appearance Appearance-partial_view-con Appearance-absent-con⦄⦄⦄ ⦃dq = inst_decidable_eq_appearance
+  Appearance-partial_view-con Appearance-partial_view-con⦄) (λ _. true) in
+  let s26 : Ω = Strictᵖ Appearance-full-con in
+  let s27 : Ω = Lenientᵖ Appearance-full-con in
+  let s28 : Ω = Notᵖ s27 in
+  let s29 : Ω = Andᵖ s26 s28 in
+  let s30 : Ω = Eqᵖ {0} Appearance Appearance-full-con Appearance-partial_view-con in
+  let s31 : Ω = Iffᵖ s29 s30 in
+  let s32 : El s31 = of_decide-eq_true s31 (inst_decidable_iff {p = s29} {q = s30} ⦃dp = inst_decidable_and {p = s26}
+  {q = s28} ⦃dp = inst_decidable_not {p = Eqᵖ {0} Appearance Appearance-full-con Appearance-full-con} ⦃dp = inst_decidable_eq_appearance
+  Appearance-full-con Appearance-full-con⦄⦄ ⦃dq = inst_decidable_not {p = s27} ⦃dp = inst_decidable_eq_appearance
+  Appearance-full-con Appearance-absent-con⦄⦄⦄ ⦃dq = inst_decidable_eq_appearance Appearance-full-con Appearance-partial_view-con⦄)
+  (λ _. true) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s9 (of_decide-eq_true s10 s11 (Eq-refl {0}
+  {α = Bool} s11.decide)), Appearance-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Appearance} a t → ◌↔◌ {0, 0}
+  ((Strict a) × (Lenient a → ⊥)) (◌≡◌ {0} {A = Appearance} a Appearance-partial_view-con)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Strict (h i)) × (Lenient (h i) → ⊥)) (◌≡◌ {0} {A = Appearance} (h i) Appearance-partial_view-con))
+  (λ x. ≡ᵖ_elim {0} Appearance Appearance-coded Appearance-absent-con Appearance-partial_view-con (↔ᵖ_mp
+  s15 s16 s18 (∧ᵖ_intro s12 s14 x.0.out (¬ᵖ_intro s13 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s33 = ↔ᵖ_mpr s15 s16 s18 (≡ᵖ_intro {0} Appearance Appearance-absent-con Appearance-partial_view-con
+  x) in
+  (record { out = ∧ᵖ_left s12 s14 s33 }, λ x1. ¬ᵖ_elim s13 (∧ᵖ_right s12 s14 s33) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Strict (h i)) × (Lenient (h i) → ⊥)) (◌≡◌ {0} {A = Appearance} (h i) Appearance-partial_view-con))
+  (λ x. ≡ᵖ_elim {0} Appearance Appearance-coded Appearance-partial_view-con Appearance-partial_view-con (↔ᵖ_mp
+  s22 s23 s25 (∧ᵖ_intro s19 s21 x.0.out (¬ᵖ_intro s20 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s33 = ↔ᵖ_mpr s22 s23 s25 (≡ᵖ_intro {0} Appearance Appearance-partial_view-con Appearance-partial_view-con
+  x) in
+  (record { out = ∧ᵖ_left s19 s21 s33 }, λ x1. ¬ᵖ_elim s20 (∧ᵖ_right s19 s21 s33) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Strict (h i)) × (Lenient (h i) → ⊥)) (◌≡◌ {0} {A = Appearance} (h i) Appearance-partial_view-con))
+  (λ x. ≡ᵖ_elim {0} Appearance Appearance-coded Appearance-full-con Appearance-partial_view-con (↔ᵖ_mp
+  s29 s30 s32 (∧ᵖ_intro s26 s28 x.0.out (¬ᵖ_intro s27 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s33 = ↔ᵖ_mpr s29 s30 s32 (≡ᵖ_intro {0} Appearance Appearance-full-con Appearance-partial_view-con
+  x) in
+  (record { out = ∧ᵖ_left s26 s28 s33 }, λ x1. ¬ᵖ_elim s27 (∧ᵖ_right s26 s28 s33) x1.out))) (λ _. a))

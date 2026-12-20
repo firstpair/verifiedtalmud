@@ -1,0 +1,575 @@
+from ml.Base.Cases use or_recᵖ, path-prop
+from ml.Base.Data use Bool, Bool-coded, false, true
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Iff-rfl, Ne-symm, eq_false, eq_self, eq_true
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∃ᵖ_of, ∨ᵖ_left
+from ml.Init.Core use imp_false-simp_1, inst_decidable_iff
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Bool-not, Decidable, Option, Option-coded, Option-some-con, PUnit, Unit-unit, id, inst_decidable_and, inst_decidable_eq_bool, inst_decidable_not, ite, of_decide-eq_true
+from ml.Init.PropLemmas use exists_eq_left-simp_1
+from ml.Init.SimpLemmas use false_and, false_or, iff_false, iff_self, iff_true, not_true_eq_false, or_false, true_and
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rav, abba_shaul, rabbah_bar_bar_chanah, rav_nahman_b_hisda, rav_sheshet_b_rav_idi
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+abbrev pub LeavenFirstᵖ : (view : Option {0} Person) → Ω
+LeavenFirstᵖ view = Eqᵖ {0} (Option {0} Person) view (Option-some-con abba_shaul)
+
+pub record LeavenFirst (view : Option {0} Person) : Type 0 where
+  pub out : El (LeavenFirstᵖ view)
+
+abbrev pub Supportsᵖ : (affection leavened : Bool) → Ω
+Supportsᵖ affection leavened = Eqᵖ {0} Bool leavened (elim affection as (λ _. Bool) [ false ↦ true | true ↦ false ])
+
+pub record Supports (affection leavened : Bool) : Type 0 where
+  pub out : El (Supportsᵖ affection leavened)
+
+pub data Reason : Type 0 where
+  Reason-occasion-con : Reason
+  Reason-frequency-con : Reason
+
+abbrev pub Reason-vcode : Reason → V⁰ {0}
+Reason-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Reason-occasion-con ↦ ind_tag {0} 0 (ind_nil {0}) | Reason-frequency-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Reason-vinj : (x : Reason) → (x1 : Reason) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reason-vcode
+    x) (Reason-vcode x1)) → Id {0} Reason x x1
+Reason-vinj = λ x. elim x as (λ x1. (x2 : Reason) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reason-vcode x1)
+  (Reason-vcode x2)) → Id {0} Reason x1 x2) [ Reason-occasion-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Reason-vcode Reason-occasion-con) (Reason-vcode x2)) → Id {0} Reason Reason-occasion-con x2)
+  [ Reason-occasion-con ↦ λ _. same_refl {0} Reason Reason-occasion-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] | Reason-frequency-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reason-vcode
+  Reason-frequency-con) (Reason-vcode x2)) → Id {0} Reason Reason-frequency-con x2) [ Reason-frequency-con ↦ λ _. same_refl {0}
+  Reason Reason-frequency-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Reason-coded : Coded {0} Reason
+Reason-coded = record { code = Reason-vcode; inj = Reason-vinj }
+
+abbrev pub Reason-cases_on {ℓu} : {motive : Reason → Type ℓu} (t : Reason) (occasion : motive Reason-occasion-con)
+    (frequency : motive Reason-frequency-con) → motive t
+Reason-cases_on {motive} t occasion frequency = elim t as (λ t1. motive t1) [ Reason-occasion-con ↦ occasion
+  | Reason-frequency-con ↦ frequency ]
+
+abbrev pub chosen-match_1 {ℓu_1} : (motive : Reason → Type ℓu_1) (r : Reason) (h_1 : PUnit {0} → motive
+    Reason-occasion-con) (h_2 : PUnit {0} → motive Reason-frequency-con) → motive r
+chosen-match_1 motive r h_1 h_2 = Reason-cases_on {ℓu_1} {motive = motive} r (h_1 Unit-unit) (h_2 Unit-unit)
+
+abbrev pub chosen : (r : Reason) (specific usual : Bool) → Bool
+chosen r specific usual = elim r as (λ _. Bool) [ Reason-occasion-con ↦ specific | Reason-frequency-con ↦ usual ]
+
+pub pattern_not_reason : (LeavenFirst (Option-some-con abba_shaul)) × ((Supports false true) × ((◌≡◌ {0}
+    {A = Bool} (chosen Reason-occasion-con true false) (chosen Reason-frequency-con true false) → ⊥) × ◌≡◌ {0}
+    {A = Bool} (chosen Reason-occasion-con true true) (chosen Reason-frequency-con true true)))
+pattern_not_reason =
+  let s1 : Ω = LeavenFirstᵖ (Option-some-con abba_shaul) in
+  let s2 : Ω = Supportsᵖ false true in
+  let s3 : Bool = chosen Reason-occasion-con true false in
+  let s4 : Bool = chosen Reason-frequency-con true false in
+  let s5 : Ω = ◌≢ᵖ◌ {0} {A = Bool} s3 s4 in
+  let s6 : Bool = chosen Reason-occasion-con true true in
+  let s7 : Bool = chosen Reason-frequency-con true true in
+  let s8 : Ω = Eqᵖ {0} Bool s6 s7 in
+  let s9 : Ω = Andᵖ s5 s8 in
+  let s10 : Ω = Andᵖ s2 s9 in
+  let s11 : Ω = Eqᵖ {0} (Option {0} Person) (Option-some-con abba_shaul) (Option-some-con abba_shaul) in
+  let s12 : Bool = Bool-not false in
+  let s13 : Ω = Eqᵖ {0} Bool true s12 in
+  let s14 : Ω = Andᵖ s13 s9 in
+  let s15 : Ω = Andᵖ s11 s14 in
+  let s16 : Decidable s11 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄
+  (Option-some-con abba_shaul) (Option-some-con abba_shaul) in
+  let s17 : Ω = Eqᵖ {0} Bool s3 s4 in
+  let s18 : El s15 = of_decide-eq_true s15 (inst_decidable_and {p = s11} {q = s14} ⦃dp = s16⦄ ⦃dq = inst_decidable_and
+  {p = s13} {q = s9} ⦃dp = inst_decidable_eq_bool true s12⦄ ⦃dq = inst_decidable_and {p = s5} {q = s8} ⦃dp = inst_decidable_not
+  {p = s17} ⦃dp = inst_decidable_eq_bool s3 s4⦄⦄ ⦃dq = inst_decidable_eq_bool s6 s7⦄⦄⦄) (Eq-refl {0}
+  {α = Bool} (Bool-and s16.decide (Bool-and (Bool-beq true s12) (Bool-and (Bool-not (Bool-beq s3 s4)) (Bool-beq
+  s6 s7))))) in
+  let s19 = ∧ᵖ_right s1 s10 s18 in
+  let s20 = ∧ᵖ_right s2 s9 s19 in
+  (record { out = ∧ᵖ_left s1 s10 s18 }, (record { out = ∧ᵖ_left s2 s9 s19 }, (λ x. ¬ᵖ_elim s17 (∧ᵖ_left
+  s5 s8 s20) (≡ᵖ_intro {0} Bool s3 s4 x), ≡ᵖ_elim {0} Bool Bool-coded s6 s7 (∧ᵖ_right s5 s8 s20))))
+
+abbrev pub Basisᵖ : (p : Person) (r : Reason) → Ω
+Basisᵖ p r = Orᵖ (Andᵖ (Eqᵖ {0} Person p Talmud-Catalog-rav) (Eqᵖ {0} Reason r Reason-occasion-con)) (Andᵖ
+  (Eqᵖ {0} Person p rabbah_bar_bar_chanah) (Eqᵖ {0} Reason r Reason-frequency-con))
+
+abbrev pub PutsFirstᵖ : (p : Person) (specific usual : Bool) → Ω
+PutsFirstᵖ p specific usual = Existsᵖ {0} Reason (λ r. Andᵖ (Basisᵖ p r) (Eqᵖ {0} Bool (chosen r specific
+  usual) true))
+
+pub record PutsFirst (p : Person) (specific usual : Bool) : Type 0 where
+  pub out : El (PutsFirstᵖ p specific usual)
+
+pub disagreement : (s f : Bool) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (PutsFirst Talmud-Catalog-rav s f) (PutsFirst
+    rabbah_bar_bar_chanah s f)) (◌≡◌ {0} {A = Bool} s f)
+disagreement s f =
+  let s2 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav rabbah_bar_bar_chanah in
+  let s3 : Decidable s2 = inst_decidable_eq_person Talmud-Catalog-rav rabbah_bar_bar_chanah in
+  let s4 : Ω = PutsFirstᵖ Talmud-Catalog-rav false false in
+  let s5 : Ω = PutsFirstᵖ rabbah_bar_bar_chanah false false in
+  let s6 : Ω = Iffᵖ s4 s5 in
+  let s7 : Ω = Eqᵖ {0} Bool false false in
+  let s8 : Ω = Existsᵖ {0} Reason (λ r. Andᵖ (Basisᵖ Talmud-Catalog-rav r) (Eqᵖ {0} Bool (chosen r false
+  false) true)) in
+  let s9 = Reason → Ω in
+  let s10 = λ (p : s9) (a' : Reason). exists_eq_left-simp_1 {0} Reason Reason-coded p a' in
+  let s11 : s9 = λ r. Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool) r (λ _. false) (λ _. false)) true in
+  let s12 = Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav in
+  let s13 = eq_false {p = s2} in
+  let s14 : Ω = Existsᵖ {0} Reason (λ r. Andᵖ (Basisᵖ rabbah_bar_bar_chanah r) (Eqᵖ {0} Bool (chosen r
+  false false) true)) in
+  let s15 : Ω = Eqᵖ {0} Person rabbah_bar_bar_chanah Talmud-Catalog-rav in
+  let s16 = Eqᵖ {0} Person rabbah_bar_bar_chanah rabbah_bar_bar_chanah in
+  let s17 = eq_false {p = s15} in
+  let s18 = Ne-symm {0} {α = Person} {a = Talmud-Catalog-rav} {b = rabbah_bar_bar_chanah} in
+  let s19 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s20 : Ω = PutsFirstᵖ Talmud-Catalog-rav false true in
+  let s21 : Ω = PutsFirstᵖ rabbah_bar_bar_chanah false true in
+  let s22 : Ω = Iffᵖ s20 s21 in
+  let s23 : Ω = Eqᵖ {0} Bool false true in
+  let s24 : Ω = Existsᵖ {0} Reason (λ r. Andᵖ (Basisᵖ Talmud-Catalog-rav r) (Eqᵖ {0} Bool (chosen r false
+  true) true)) in
+  let s25 : s9 = λ r. Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool) r (λ _. false) (λ _. true)) true in
+  let s26 : Ω = Existsᵖ {0} Reason (λ r. Andᵖ (Basisᵖ rabbah_bar_bar_chanah r) (Eqᵖ {0} Bool (chosen r
+  false true) true)) in
+  let s27 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s28 : Ω = PutsFirstᵖ Talmud-Catalog-rav true false in
+  let s29 : Ω = PutsFirstᵖ rabbah_bar_bar_chanah true false in
+  let s30 : Ω = Iffᵖ s28 s29 in
+  let s31 : Ω = Eqᵖ {0} Bool true false in
+  let s32 : Ω = Existsᵖ {0} Reason (λ r. Andᵖ (Basisᵖ Talmud-Catalog-rav r) (Eqᵖ {0} Bool (chosen r true
+  false) true)) in
+  let s33 : s9 = λ r. Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool) r (λ _. true) (λ _. false)) true in
+  let s34 : Ω = Existsᵖ {0} Reason (λ r. Andᵖ (Basisᵖ rabbah_bar_bar_chanah r) (Eqᵖ {0} Bool (chosen r
+  true false) true)) in
+  let s35 : Ω = PutsFirstᵖ Talmud-Catalog-rav true true in
+  let s36 : Ω = PutsFirstᵖ rabbah_bar_bar_chanah true true in
+  let s37 : Ω = Iffᵖ s35 s36 in
+  let s38 : Ω = Eqᵖ {0} Bool true true in
+  let s39 : Ω = Existsᵖ {0} Reason (λ r. Andᵖ (Basisᵖ Talmud-Catalog-rav r) (Eqᵖ {0} Bool (chosen r true
+  true) true)) in
+  let s40 : s9 = λ r. Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool) r (λ _. true) (λ _. true)) true in
+  let s41 : Ω = Existsᵖ {0} Reason (λ r. Andᵖ (Basisᵖ rabbah_bar_bar_chanah r) (Eqᵖ {0} Bool (chosen r
+  true true) true)) in
+  let ne : ◌≡◌ {0} {A = Person} Talmud-Catalog-rav rabbah_bar_bar_chanah → ⊥ = λ x. ¬ᵖ_elim s2 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} Talmud-Catalog-rav rabbah_bar_bar_chanah) (inst_decidable_not {p = s2} ⦃dp = s3⦄)
+  (Eq-refl {0} {α = Bool} (Bool-not s3.decide))) (≡ᵖ_intro {0} Person Talmud-Catalog-rav rabbah_bar_bar_chanah
+  x) in
+  let s42 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (iff_self Falseᵖ i1)) (λ i1. Iffᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s8 (Bool-false_eq_true i2)) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s8 (s10
+  s11 Reason-occasion-con i2)) (λ i2. Existsᵖ {0} Reason (λ r.
+  let s43 : Ω = Eqᵖ {0} Reason r Reason-occasion-con in
+  let s44 : Ω = Andᵖ s12 s43 in
+  let s45 : Ω = Eqᵖ {0} Reason r Reason-frequency-con in
+  let s46 : Ω = Andᵖ s2 s45 in
+  Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s44 s46) (or_false s43 i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s44 (true_and s43 i4)) (λ i4. Andᵖ (eq_self {0} {α = Person} Talmud-Catalog-rav i4) s43)) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s46 (false_and s45 i4)) (λ i4. Andᵖ (s13 (λ x. ne (≡ᵖ_elim {0} Person Person-coded Talmud-Catalog-rav
+  rabbah_bar_bar_chanah x)) i4) s45)) i3))) i2) (Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool) r (λ _. false)
+  (λ _. false)) true))))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s14 (Bool-false_eq_true i2)) (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s14 (s10 s11 Reason-frequency-con i2)) (λ i2. Existsᵖ {0} Reason (λ r.
+  let s43 : Ω = Eqᵖ {0} Reason r Reason-occasion-con in
+  let s44 : Ω = Andᵖ s15 s43 in
+  let s45 : Ω = Eqᵖ {0} Reason r Reason-frequency-con in
+  let s46 : Ω = Andᵖ s16 s45 in
+  Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s44 s46) (false_or s45 i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s44 (false_and s43 i4)) (λ i4. Andᵖ (s17 (λ x. s18 ne (≡ᵖ_elim {0} Person Person-coded rabbah_bar_bar_chanah
+  Talmud-Catalog-rav x)) i4) s43)) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s46 (true_and s45 i4)) (λ i4. Andᵖ
+  (eq_self {0} {α = Person} rabbah_bar_bar_chanah i4) s45)) i3))) i2) (Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool)
+  r (λ _. false) (λ _. false)) true))))) i1))) i) (eq_self {0} {α = Bool} false i))) s19 in
+  let s43 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s22 (iff_true Falseᵖ i1)) (λ i1. Iffᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s24 (Bool-false_eq_true i2)) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s24 (s10
+  s25 Reason-occasion-con i2)) (λ i2. Existsᵖ {0} Reason (λ r.
+  let s44 : Ω = Eqᵖ {0} Reason r Reason-occasion-con in
+  let s45 : Ω = Andᵖ s12 s44 in
+  let s46 : Ω = Eqᵖ {0} Reason r Reason-frequency-con in
+  let s47 : Ω = Andᵖ s2 s46 in
+  Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s45 s47) (or_false s44 i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s45 (true_and s44 i4)) (λ i4. Andᵖ (eq_self {0} {α = Person} Talmud-Catalog-rav i4) s44)) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s47 (false_and s46 i4)) (λ i4. Andᵖ (s13 (λ x. ne (≡ᵖ_elim {0} Person Person-coded Talmud-Catalog-rav
+  rabbah_bar_bar_chanah x)) i4) s46)) i3))) i2) (Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool) r (λ _. false)
+  (λ _. true)) true))))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s26 (eq_self {0} {α = Bool} true i2)) (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s26 (s10 s25 Reason-frequency-con i2)) (λ i2. Existsᵖ {0} Reason (λ r.
+  let s44 : Ω = Eqᵖ {0} Reason r Reason-occasion-con in
+  let s45 : Ω = Andᵖ s15 s44 in
+  let s46 : Ω = Eqᵖ {0} Reason r Reason-frequency-con in
+  let s47 : Ω = Andᵖ s16 s46 in
+  Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s45 s47) (false_or s46 i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s45 (false_and s44 i4)) (λ i4. Andᵖ (s17 (λ x. s18 ne (≡ᵖ_elim {0} Person Person-coded rabbah_bar_bar_chanah
+  Talmud-Catalog-rav x)) i4) s44)) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s47 (true_and s46 i4)) (λ i4. Andᵖ
+  (eq_self {0} {α = Person} rabbah_bar_bar_chanah i4) s46)) i3))) i2) (Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool)
+  r (λ _. false) (λ _. true)) true))))) i1))) i) (Bool-false_eq_true i))) s27 in
+  let s44 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s30 (not_true_eq_false i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s30 (iff_false Trueᵖ i1)) (λ i1. Iffᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s32 (eq_self {0} {α = Bool}
+  true i2)) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s32 (s10 s33 Reason-occasion-con i2)) (λ i2. Existsᵖ {0} Reason
+  (λ r.
+  let s45 : Ω = Eqᵖ {0} Reason r Reason-occasion-con in
+  let s46 : Ω = Andᵖ s12 s45 in
+  let s47 : Ω = Eqᵖ {0} Reason r Reason-frequency-con in
+  let s48 : Ω = Andᵖ s2 s47 in
+  Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s46 s48) (or_false s45 i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s46 (true_and s45 i4)) (λ i4. Andᵖ (eq_self {0} {α = Person} Talmud-Catalog-rav i4) s45)) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s48 (false_and s47 i4)) (λ i4. Andᵖ (s13 (λ x. ne (≡ᵖ_elim {0} Person Person-coded Talmud-Catalog-rav
+  rabbah_bar_bar_chanah x)) i4) s47)) i3))) i2) (Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool) r (λ _. true)
+  (λ _. false)) true))))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s34 (Bool-false_eq_true i2)) (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s34 (s10 s33 Reason-frequency-con i2)) (λ i2. Existsᵖ {0} Reason (λ r.
+  let s45 : Ω = Eqᵖ {0} Reason r Reason-occasion-con in
+  let s46 : Ω = Andᵖ s15 s45 in
+  let s47 : Ω = Eqᵖ {0} Reason r Reason-frequency-con in
+  let s48 : Ω = Andᵖ s16 s47 in
+  Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s46 s48) (false_or s47 i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s46 (false_and s45 i4)) (λ i4. Andᵖ (s17 (λ x. s18 ne (≡ᵖ_elim {0} Person Person-coded rabbah_bar_bar_chanah
+  Talmud-Catalog-rav x)) i4) s45)) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s48 (true_and s47 i4)) (λ i4. Andᵖ
+  (eq_self {0} {α = Person} rabbah_bar_bar_chanah i4) s47)) i3))) i2) (Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool)
+  r (λ _. true) (λ _. false)) true))))) i1)))) i) (Bool-true_eq_false i))) s27 in
+  let s45 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s37 (iff_self Trueᵖ i1)) (λ i1. Iffᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s39 (eq_self {0} {α = Bool} true i2)) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s39 (s10 s40 Reason-occasion-con i2)) (λ i2. Existsᵖ {0} Reason (λ r.
+  let s46 : Ω = Eqᵖ {0} Reason r Reason-occasion-con in
+  let s47 : Ω = Andᵖ s12 s46 in
+  let s48 : Ω = Eqᵖ {0} Reason r Reason-frequency-con in
+  let s49 : Ω = Andᵖ s2 s48 in
+  Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s47 s49) (or_false s46 i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s47 (true_and s46 i4)) (λ i4. Andᵖ (eq_self {0} {α = Person} Talmud-Catalog-rav i4) s46)) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s49 (false_and s48 i4)) (λ i4. Andᵖ (s13 (λ x. ne (≡ᵖ_elim {0} Person Person-coded Talmud-Catalog-rav
+  rabbah_bar_bar_chanah x)) i4) s48)) i3))) i2) (Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool) r (λ _. true)
+  (λ _. true)) true))))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s41 (eq_self {0} {α = Bool} true i2)) (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s41 (s10 s40 Reason-frequency-con i2)) (λ i2. Existsᵖ {0} Reason (λ r.
+  let s46 : Ω = Eqᵖ {0} Reason r Reason-occasion-con in
+  let s47 : Ω = Andᵖ s15 s46 in
+  let s48 : Ω = Eqᵖ {0} Reason r Reason-frequency-con in
+  let s49 : Ω = Andᵖ s16 s48 in
+  Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s47 s49) (false_or s48 i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s47 (false_and s46 i4)) (λ i4. Andᵖ (s17 (λ x. s18 ne (≡ᵖ_elim {0} Person Person-coded rabbah_bar_bar_chanah
+  Talmud-Catalog-rav x)) i4) s46)) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s49 (true_and s48 i4)) (λ i4. Andᵖ
+  (eq_self {0} {α = Person} rabbah_bar_bar_chanah i4) s48)) i3))) i2) (Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool)
+  r (λ _. true) (λ _. true)) true))))) i1))) i) (eq_self {0} {α = Bool} true i))) s19 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} s t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (PutsFirst
+  Talmud-Catalog-rav s f) (PutsFirst rabbah_bar_bar_chanah s f)) (◌≡◌ {0} {A = Bool} s f)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (PutsFirst Talmud-Catalog-rav (h i) f) (PutsFirst rabbah_bar_bar_chanah (h i) f)) (◌≡◌ {0}
+  {A = Bool} (h i) f)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} f t → ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  (PutsFirst Talmud-Catalog-rav false f) (PutsFirst rabbah_bar_bar_chanah false f)) (◌≡◌ {0} {A = Bool} false
+  f)} f (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (PutsFirst Talmud-Catalog-rav false (h1 i)) (PutsFirst
+  rabbah_bar_bar_chanah false (h1 i))) (◌≡◌ {0} {A = Bool} false (h1 i))) (λ x. ≡ᵖ_elim {0} Bool Bool-coded
+  false false (↔ᵖ_mp s6 s7 s42 (↔ᵖ_intro s4 s5 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record {
+  out = x1 })).out))), λ x.
+  let s46 = ↔ᵖ_mpr s6 s7 s42 (≡ᵖ_intro {0} Bool false false x) in
+  (λ x1. record { out = ↔ᵖ_mp s4 s5 s46 x1.out }, λ x1. record { out = ↔ᵖ_mpr s4 s5 s46 x1.out }))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (PutsFirst Talmud-Catalog-rav false (h1 i)) (PutsFirst rabbah_bar_bar_chanah false (h1 i)))
+  (◌≡◌ {0} {A = Bool} false (h1 i))) (λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mp s22 s23
+  s43 (↔ᵖ_intro s20 s21 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))),
+  λ x.
+  let s46 = ↔ᵖ_mpr s22 s23 s43 (≡ᵖ_intro {0} Bool false true x) in
+  (λ x1. record { out = ↔ᵖ_mp s20 s21 s46 x1.out }, λ x1. record { out = ↔ᵖ_mpr s20 s21 s46 x1.out })))
+  (λ _. f))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (PutsFirst Talmud-Catalog-rav (h i) f) (PutsFirst
+  rabbah_bar_bar_chanah (h i) f)) (◌≡◌ {0} {A = Bool} (h i) f)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} f t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (PutsFirst Talmud-Catalog-rav true f) (PutsFirst rabbah_bar_bar_chanah
+  true f)) (◌≡◌ {0} {A = Bool} true f)} f (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (PutsFirst
+  Talmud-Catalog-rav true (h1 i)) (PutsFirst rabbah_bar_bar_chanah true (h1 i))) (◌≡◌ {0} {A = Bool} true
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Bool Bool-coded true false (↔ᵖ_mp s30 s31 s44 (↔ᵖ_intro s28 s29 (λ x1. (x.0
+  (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))), λ x.
+  let s46 = ↔ᵖ_mpr s30 s31 s44 (≡ᵖ_intro {0} Bool true false x) in
+  (λ x1. record { out = ↔ᵖ_mp s28 s29 s46 x1.out }, λ x1. record { out = ↔ᵖ_mpr s28 s29 s46 x1.out })))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (PutsFirst Talmud-Catalog-rav true (h1 i)) (PutsFirst rabbah_bar_bar_chanah
+  true (h1 i))) (◌≡◌ {0} {A = Bool} true (h1 i))) (λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mp
+  s37 s38 s45 (↔ᵖ_intro s35 s36 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))),
+  λ x.
+  let s46 = ↔ᵖ_mpr s37 s38 s45 (≡ᵖ_intro {0} Bool true true x) in
+  (λ x1. record { out = ↔ᵖ_mp s35 s36 s46 x1.out }, λ x1. record { out = ↔ᵖ_mpr s35 s36 s46 x1.out })))
+  (λ _. f))) (λ _. s)
+
+pub data School : Type 0 where
+  School-shammai_house-con : School
+  School-hillel_house-con : School
+
+abbrev pub School-cases_on {ℓu} : {motive : School → Type ℓu} (t : School) (shammaiHouse : motive School-shammai_house-con)
+    (hillelHouse : motive School-hillel_house-con) → motive t
+School-cases_on {motive} t shammaiHouse hillelHouse = elim t as (λ t1. motive t1) [ School-shammai_house-con ↦ shammaiHouse
+  | School-hillel_house-con ↦ hillelHouse ]
+
+abbrev pub SchoolRuleᵖ : (h : School) (dayBringsWine wineEnablesKiddush dayFirst : Ω) → Ω
+SchoolRuleᵖ h dayBringsWine wineEnablesKiddush dayFirst = elim h as (λ _. Ω) [ School-shammai_house-con ↦ Allᵖ {0}
+  (El dayBringsWine) (λ _. dayFirst) | School-hillel_house-con ↦ Allᵖ {0} (El wineEnablesKiddush) (λ _. Notᵖ
+  dayFirst) ]
+
+pub record SchoolRule (h : School) (dayBringsWine wineEnablesKiddush dayFirst : Ω) : Type 0 where
+  pub out : El (SchoolRuleᵖ h dayBringsWine wineEnablesKiddush dayFirst)
+
+pub no_forced_alignment : (p : Person) (h : School) → ∥◌∥₁ {0} ((order : Bool → Ω) × ((SchoolRule
+    h Trueᵖ Trueᵖ (order true)) × ◌↔◌ {0, 0} (El (order false)) (PutsFirst p true false)))
+no_forced_alignment p h =
+  let s1 = Bool → Ω in
+  let s2 = PutsFirst p true false in
+  let s3 : Ω = PutsFirstᵖ p true false in
+  let s4 = ite {0} {α = Ω} (Eqᵖ {0} Bool true true) ⦃h = inst_decidable_eq_bool true true⦄ in
+  let s5 = ite {0} {α = Ω} (Eqᵖ {0} Bool false true) ⦃h = inst_decidable_eq_bool false true⦄ in
+  let s6 : Ω = s5 Trueᵖ s3 in
+  let s7 : Ω = s4 Falseᵖ s3 in
+  let s8 = El s7 in
+  let s9 : Ω = s5 Falseᵖ s3 in
+  School-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = School} h t → ∥◌∥₁ {0} ((order : s1) × ((SchoolRule
+  h Trueᵖ Trueᵖ (order true)) × ◌↔◌ {0, 0} (El (order false)) s2))} h (λ h1. coe 1 0 (i. ∥◌∥₁ {0}
+  ((order : s1) × ((SchoolRule (h1 i) Trueᵖ Trueᵖ (order true)) × ◌↔◌ {0, 0} (El (order false)) s2)))
+  (∣◌∣₁ (λ b. ite {0} {α = Ω} (Eqᵖ {0} Bool b true) ⦃h = inst_decidable_eq_bool b true⦄ Trueᵖ
+  s3, (record { out = ∀ᵖ_intro {0} (El Trueᵖ) (λ _. s4 Trueᵖ s3) (λ _. ⊤ᵖ_intro) }, (λ x. record {
+  out = (Iff-rfl {a = s6}).0 x }, λ x. (Iff-rfl {a = s6}).1 x.out))))) (λ h1. coe 1 0 (i. ∥◌∥₁ {0} ((order : s1) ×
+  ((SchoolRule (h1 i) Trueᵖ Trueᵖ (order true)) × ◌↔◌ {0, 0} (El (order false)) s2))) (∣◌∣₁ (λ b. ite {0}
+  {α = Ω} (Eqᵖ {0} Bool b true) ⦃h = inst_decidable_eq_bool b true⦄ Falseᵖ s3, (record { out = ∀ᵖ_intro {0}
+  (El Trueᵖ) (λ _. Notᵖ s7) (λ _. ∀ᵖ_intro {0} s8 (λ _. s7) (id {0} {α = s8})) }, (λ x. record { out = (Iff-rfl
+  {a = s9}).0 x }, λ x. (Iff-rfl {a = s9}).1 x.out))))) (λ _. h)
+
+abbrev pub Rulingᵖ : (p : Person) (sukkaFirst : Bool) → Ω
+Rulingᵖ p sukkaFirst = Orᵖ (Andᵖ (Eqᵖ {0} Person p rav_nahman_b_hisda) (Eqᵖ {0} Bool sukkaFirst false))
+  (Andᵖ (Eqᵖ {0} Person p rav_sheshet_b_rav_idi) (Eqᵖ {0} Bool sukkaFirst true))
+
+pub record Ruling (p : Person) (sukkaFirst : Bool) : Type 0 where
+  pub out : El (Rulingᵖ p sukkaFirst)
+
+pub rabba_compatible : (prerequisite : Ω) → ◌↔◌ {0, 0} (SchoolRule School-shammai_house-con prerequisite
+    Falseᵖ (PutsFirstᵖ rabbah_bar_bar_chanah true false)) (El prerequisite → ⊥)
+rabba_compatible prerequisite =
+  let s1 : Ω = SchoolRuleᵖ School-shammai_house-con prerequisite Falseᵖ (PutsFirstᵖ rabbah_bar_bar_chanah
+  true false) in
+  let s2 : Ω = Existsᵖ {0} Reason (λ r. Andᵖ (Basisᵖ rabbah_bar_bar_chanah r) (Eqᵖ {0} Bool (chosen r
+  true false) true)) in
+  let s3 : Ω = Eqᵖ {0} Person rabbah_bar_bar_chanah Talmud-Catalog-rav in
+  let s4 : Decidable s3 = inst_decidable_eq_person rabbah_bar_bar_chanah Talmud-Catalog-rav in
+  let s5 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Allᵖ {0} (El prerequisite) (λ _. s2))
+  (imp_false-simp_1 prerequisite i1)) (λ i1. Allᵖ {0} (El prerequisite) (λ _. (coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s2 (Bool-false_eq_true i2)) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s2 (exists_eq_left-simp_1 {0} Reason Reason-coded
+  (λ r. Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool) r (λ _. true) (λ _. false)) true) Reason-frequency-con
+  i2)) (λ i2. Existsᵖ {0} Reason (λ r.
+  let s6 : Ω = Eqᵖ {0} Reason r Reason-occasion-con in
+  let s7 : Ω = Andᵖ s3 s6 in
+  let s8 : Ω = Eqᵖ {0} Reason r Reason-frequency-con in
+  let s9 : Ω = Andᵖ (Eqᵖ {0} Person rabbah_bar_bar_chanah rabbah_bar_bar_chanah) s8 in
+  Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s7 s9) (false_or s8 i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s7 (false_and s6 i4)) (λ i4. Andᵖ (eq_false {p = s3} (¬ᵖ_elim s3 (of_decide-eq_true (◌≢ᵖ◌ {0}
+  {A = Person} rabbah_bar_bar_chanah Talmud-Catalog-rav) (inst_decidable_not {p = s3} ⦃dp = s4⦄) (Eq-refl {0}
+  {α = Bool} (Bool-not s4.decide)))) i4) s6)) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s9 (true_and s8 i4)) (λ i4. Andᵖ
+  (eq_self {0} {α = Person} rabbah_bar_bar_chanah i4) s8)) i3))) i2) (Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool)
+  r (λ _. true) (λ _. false)) true))))) i1))) i) (Notᵖ prerequisite))) (coe 1 0 (i. El (iff_self (Notᵖ prerequisite)
+  i)) ⊤ᵖ_intro) in
+  (λ x. ¬ᵖ_elim prerequisite (↔ᵖ_mp s1 (Notᵖ prerequisite) s5 x.out), λ x. record { out = ↔ᵖ_mpr
+  s1 (Notᵖ prerequisite) s5 (¬ᵖ_intro prerequisite x) })
+
+pub different_reasons : (byAffection : Bool) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Supports byAffection true)
+    (LeavenFirst (Option-some-con abba_shaul))) (◌≡◌ {0} {A = Bool} byAffection false)
+different_reasons byAffection =
+  let s1 = LeavenFirst (Option-some-con abba_shaul) in
+  let s2 : Ω = Supportsᵖ false true in
+  let s3 : Ω = LeavenFirstᵖ (Option-some-con abba_shaul) in
+  let s4 : Ω = Iffᵖ s2 s3 in
+  let s5 : Ω = Eqᵖ {0} Bool false false in
+  let s6 : Bool = Bool-not false in
+  let s7 : Ω = Eqᵖ {0} Bool true s6 in
+  let s8 : Ω = Eqᵖ {0} (Option {0} Person) (Option-some-con abba_shaul) (Option-some-con abba_shaul) in
+  let s9 : Ω = Iffᵖ s7 s8 in
+  let s10 : Ω = Iffᵖ s9 s5 in
+  let s11 : Decidable s8 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄
+  (Option-some-con abba_shaul) (Option-some-con abba_shaul) in
+  let s12 = Eq-refl {0} {α = Bool} in
+  let s13 : Bool = s11.decide in
+  let s14 : El s10 = of_decide-eq_true s10 (inst_decidable_iff {p = s9} {q = s5} ⦃dp = inst_decidable_iff {p = s7}
+  {q = s8} ⦃dp = inst_decidable_eq_bool true s6⦄ ⦃dq = s11⦄⦄ ⦃dq = inst_decidable_eq_bool false false⦄)
+  (s12 (Bool-beq (Bool-beq (Bool-beq true s6) s13) (Bool-beq false false))) in
+  let s15 : Ω = Supportsᵖ true true in
+  let s16 : Ω = Iffᵖ s15 s3 in
+  let s17 : Ω = Eqᵖ {0} Bool true false in
+  let s18 : Bool = Bool-not true in
+  let s19 : Ω = Eqᵖ {0} Bool true s18 in
+  let s20 : Ω = Iffᵖ s19 s8 in
+  let s21 : Ω = Iffᵖ s20 s17 in
+  let s22 : El s21 = of_decide-eq_true s21 (inst_decidable_iff {p = s20} {q = s17} ⦃dp = inst_decidable_iff {p = s19}
+  {q = s8} ⦃dp = inst_decidable_eq_bool true s18⦄ ⦃dq = s11⦄⦄ ⦃dq = inst_decidable_eq_bool true false⦄)
+  (s12 (Bool-beq (Bool-beq (Bool-beq true s18) s13) (Bool-beq true false))) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} byAffection t → ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  (Supports byAffection true) s1) (◌≡◌ {0} {A = Bool} byAffection false)} byAffection (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (Supports (h i) true) s1) (◌≡◌ {0} {A = Bool} (h i) false)) (λ x. ≡ᵖ_elim {0} Bool
+  Bool-coded false false (↔ᵖ_mp s4 s5 s14 (↔ᵖ_intro s2 s3 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1
+  (record { out = x1 })).out))), λ x.
+  let s23 = ↔ᵖ_mpr s4 s5 s14 (≡ᵖ_intro {0} Bool false false x) in
+  (λ x1. record { out = ↔ᵖ_mp s2 s3 s23 x1.out }, λ x1. record { out = ↔ᵖ_mpr s2 s3 s23 x1.out }))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (Supports (h i) true) s1) (◌≡◌ {0} {A = Bool} (h i) false)) (λ x. ≡ᵖ_elim {0} Bool
+  Bool-coded true false (↔ᵖ_mp s16 s17 s22 (↔ᵖ_intro s15 s3 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1
+  (record { out = x1 })).out))), λ x.
+  let s23 = ↔ᵖ_mpr s16 s17 s22 (≡ᵖ_intro {0} Bool true false x) in
+  (λ x1. record { out = ↔ᵖ_mp s15 s3 s23 x1.out }, λ x1. record { out = ↔ᵖ_mpr s15 s3 s23 x1.out })))
+  (λ _. byAffection)
+
+pub which_bread : (view : Option {0} Person) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (LeavenFirst view) (PutsFirst
+    Talmud-Catalog-rav true false)) (◌≡◌ {0} {A = Option {0} Person} view (Option-some-con abba_shaul))
+which_bread view =
+  let s1 = Option {0} Person in
+  let s2 : Ω = LeavenFirstᵖ view in
+  let s3 : Ω = PutsFirstᵖ Talmud-Catalog-rav true false in
+  let s4 : Ω = Iffᵖ s2 s3 in
+  let s5 : Ω = Eqᵖ {0} s1 view (Option-some-con abba_shaul) in
+  let s6 : Bool = chosen Reason-occasion-con true false in
+  let s7 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav in
+  let s8 : Ω = Eqᵖ {0} Reason Reason-occasion-con Reason-occasion-con in
+  let s9 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Iffᵖ s5 s3) (iff_true s5 i1)) (λ i1. Iffᵖ
+  s5 (eq_true {p = s3} (∃ᵖ_of {0} Reason (λ r. Andᵖ (Basisᵖ Talmud-Catalog-rav r) (Eqᵖ {0} Bool (chosen
+  r true false) true)) Reason-occasion-con (∧ᵖ_intro (Basisᵖ Talmud-Catalog-rav Reason-occasion-con) (Eqᵖ {0}
+  Bool s6 true) (∨ᵖ_left (Andᵖ s7 s8) (Andᵖ (Eqᵖ {0} Person Talmud-Catalog-rav rabbah_bar_bar_chanah)
+  (Eqᵖ {0} Reason Reason-occasion-con Reason-frequency-con)) (∧ᵖ_intro s7 s8 (≡ᵖ_intro {0} Person Talmud-Catalog-rav
+  Talmud-Catalog-rav (λ _. Talmud-Catalog-rav)) (≡ᵖ_intro {0} Reason Reason-occasion-con Reason-occasion-con
+  (λ _. Reason-occasion-con)))) (≡ᵖ_intro {0} Bool s6 true (λ _. s6)))) i1))) i) s5)) (coe 1 0 (i. El (iff_self
+  s5 i)) ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} s1 (Option-coded {0} {α = Person} ⦃cα = Person-coded⦄) view (Option-some-con abba_shaul)
+  (↔ᵖ_mp s4 s5 s9 (↔ᵖ_intro s2 s3 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))),
+  λ x.
+  let s10 = ↔ᵖ_mpr s4 s5 s9 (≡ᵖ_intro {0} s1 view (Option-some-con abba_shaul) x) in
+  (λ x1. record { out = ↔ᵖ_mp s2 s3 s10 x1.out }, λ x1. record { out = ↔ᵖ_mpr s2 s3 s10 x1.out }))
+
+pub final_pair : (p : Person) (b : Bool) (h : Ruling p b) → (◌↔◌ {0, 0} (◌↔◌ {0, 0} (◌≡◌ {0}
+    {A = Bool} b true) (PutsFirst Talmud-Catalog-rav true false)) (◌≡◌ {0} {A = Person} p rav_sheshet_b_rav_idi)) ×
+    ◌↔◌ {0, 0} (◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} b true) (PutsFirst rabbah_bar_bar_chanah true false))
+    (◌≡◌ {0} {A = Person} p rav_nahman_b_hisda)
+final_pair p b h =
+  let s1 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav rabbah_bar_bar_chanah in
+  let s2 : Decidable s1 = inst_decidable_eq_person Talmud-Catalog-rav rabbah_bar_bar_chanah in
+  let s3 = Eq-refl {0} {α = Bool} in
+  let s4 = ◌≡◌ {0} {A = Person} rav_nahman_b_hisda rav_sheshet_b_rav_idi in
+  let s5 : Ω = Eqᵖ {0} Person rav_nahman_b_hisda rav_sheshet_b_rav_idi in
+  let s6 : Decidable s5 = inst_decidable_eq_person rav_nahman_b_hisda rav_sheshet_b_rav_idi in
+  let s7 : Ω = Eqᵖ {0} Person p rav_nahman_b_hisda in
+  let s8 : Ω = Eqᵖ {0} Bool b false in
+  let s9 : Ω = Eqᵖ {0} Person p rav_sheshet_b_rav_idi in
+  let s10 : Ω = Eqᵖ {0} Bool b true in
+  let s11 = ◌≡◌ {0} {A = Bool} b true in
+  let s12 = PutsFirst Talmud-Catalog-rav true false in
+  let s13 = ◌↔◌ {0, 0} s11 s12 in
+  let s14 = PutsFirst rabbah_bar_bar_chanah true false in
+  let s15 = ◌↔◌ {0, 0} s11 s14 in
+  let s16 : Ω = Eqᵖ {0} Bool false true in
+  let s17 : Ω = PutsFirstᵖ Talmud-Catalog-rav true false in
+  let s18 : Ω = Iffᵖ s16 s17 in
+  let s19 : Ω = Existsᵖ {0} Reason (λ r. Andᵖ (Basisᵖ Talmud-Catalog-rav r) (Eqᵖ {0} Bool (chosen r true
+  false) true)) in
+  let s20 = eq_self {0} {α = Bool} in
+  let s21 : Reason → Ω = λ r. Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool) r (λ _. true) (λ _. false))
+  true in
+  let s22 = eq_self {0} {α = Person} in
+  let s23 = λ (p1 : Ω). eq_false {p = p1} in
+  let s24 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s25 : Ω = PutsFirstᵖ rabbah_bar_bar_chanah true false in
+  let s26 : Ω = Iffᵖ s16 s25 in
+  let s27 : Ω = Eqᵖ {0} Person rav_nahman_b_hisda rav_nahman_b_hisda in
+  let s28 : Ω = Existsᵖ {0} Reason (λ r. Andᵖ (Basisᵖ rabbah_bar_bar_chanah r) (Eqᵖ {0} Bool (chosen r
+  true false) true)) in
+  let s29 : Ω = Eqᵖ {0} Person rabbah_bar_bar_chanah Talmud-Catalog-rav in
+  let s30 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s31 : Ω = Eqᵖ {0} Bool true true in
+  let s32 : Ω = Iffᵖ s31 s17 in
+  let s33 : Ω = Eqᵖ {0} Person rav_sheshet_b_rav_idi rav_sheshet_b_rav_idi in
+  let s34 : Ω = Iffᵖ s31 s25 in
+  let s35 : Ω = Eqᵖ {0} Person rav_sheshet_b_rav_idi rav_nahman_b_hisda in
+  let ne : ◌≡◌ {0} {A = Person} Talmud-Catalog-rav rabbah_bar_bar_chanah → ⊥ = λ x. ¬ᵖ_elim s1 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} Talmud-Catalog-rav rabbah_bar_bar_chanah) (inst_decidable_not {p = s1} ⦃dp = s2⦄)
+  (s3 (Bool-not s2.decide))) (≡ᵖ_intro {0} Person Talmud-Catalog-rav rabbah_bar_bar_chanah x) in
+  let s36 : ◌≡◌ {0} {A = Ω} s19 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s19 (s20 true i)) (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} s19 (exists_eq_left-simp_1 {0} Reason Reason-coded s21 Reason-occasion-con i)) (λ i. Existsᵖ {0} Reason
+  (λ r.
+  let s37 : Ω = Eqᵖ {0} Reason r Reason-occasion-con in
+  let s38 : Ω = Andᵖ (Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav) s37 in
+  let s39 : Ω = Eqᵖ {0} Reason r Reason-frequency-con in
+  let s40 : Ω = Andᵖ s1 s39 in
+  Andᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s38 s40) (or_false s37 i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s38 (true_and s37 i2)) (λ i2. Andᵖ (s22 Talmud-Catalog-rav i2) s37)) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s40 (false_and s39 i2)) (λ i2. Andᵖ (s23 s1 (λ x. ne (≡ᵖ_elim {0} Person Person-coded Talmud-Catalog-rav
+  rabbah_bar_bar_chanah x)) i2) s39)) i1))) i) (Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool) r (λ _. true) (λ _. false))
+  true)))) in
+  let s37 : ◌≡◌ {0} {A = Ω} s28 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s28 (Bool-false_eq_true i))
+  (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s28 (exists_eq_left-simp_1 {0} Reason Reason-coded s21 Reason-frequency-con
+  i)) (λ i. Existsᵖ {0} Reason (λ r.
+  let s38 : Ω = Eqᵖ {0} Reason r Reason-occasion-con in
+  let s39 : Ω = Andᵖ s29 s38 in
+  let s40 : Ω = Eqᵖ {0} Reason r Reason-frequency-con in
+  let s41 : Ω = Andᵖ (Eqᵖ {0} Person rabbah_bar_bar_chanah rabbah_bar_bar_chanah) s40 in
+  Andᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s39 s41) (false_or s40 i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s39 (false_and s38 i2)) (λ i2. Andᵖ (s23 s29 (λ x. Ne-symm {0} {α = Person} {a = Talmud-Catalog-rav}
+  {b = rabbah_bar_bar_chanah} ne (≡ᵖ_elim {0} Person Person-coded rabbah_bar_bar_chanah Talmud-Catalog-rav x))
+  i2) s38)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s41 (true_and s40 i2)) (λ i2. Andᵖ (s22 rabbah_bar_bar_chanah
+  i2) s40)) i1))) i) (Eqᵖ {0} Bool (chosen-match_1 {0} (λ _. Bool) r (λ _. true) (λ _. false)) true)))) in
+  let s38 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s26 (iff_self Falseᵖ i1)) (λ i1. Iffᵖ
+  (Bool-false_eq_true i1) (s37 i1))) i) (s22 rav_nahman_b_hisda i))) s30 in
+  let s39 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s32 (iff_self Trueᵖ i1)) (λ i1. Iffᵖ
+  (s20 true i1) (s36 i1))) i) (s22 rav_sheshet_b_rav_idi i))) s30 in
+  let ne' : s4 → ⊥ = λ x. ¬ᵖ_elim s5 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} rav_nahman_b_hisda
+  rav_sheshet_b_rav_idi) (inst_decidable_not {p = s5} ⦃dp = s6⦄) (s3 (Bool-not s6.decide))) (≡ᵖ_intro {0}
+  Person rav_nahman_b_hisda rav_sheshet_b_rav_idi x) in
+  let s40 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s18 (iff_true Falseᵖ i1)) (λ i1. Iffᵖ
+  (Bool-false_eq_true i1) (s36 i1))) i) (s23 s5 (λ x. ne' (≡ᵖ_elim {0} Person Person-coded rav_nahman_b_hisda
+  rav_sheshet_b_rav_idi x)) i))) s24 in
+  let s41 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s34 (not_true_eq_false i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s34 (iff_false Trueᵖ i1)) (λ i1. Iffᵖ (s20 true i1) (s37 i1)))) i) (s23 s35 (λ x. Ne-symm {0} {α = Person}
+  {a = rav_nahman_b_hisda} {b = rav_sheshet_b_rav_idi} ne' (≡ᵖ_elim {0} Person Person-coded rav_sheshet_b_rav_idi
+  rav_nahman_b_hisda x)) i))) s24 in
+  or_recᵖ {0} (Andᵖ s7 s8) (Andᵖ s9 s10) ((◌↔◌ {0, 0} s13 (◌≡◌ {0} {A = Person} p rav_sheshet_b_rav_idi)) ×
+  ◌↔◌ {0, 0} s15 (◌≡◌ {0} {A = Person} p rav_nahman_b_hisda)) (λ u v i. ((λ x. path-prop {0} Person
+  Person-coded p rav_sheshet_b_rav_idi (u.0.0 x) (v.0.0 x) i, λ x. ((u.0.1 x).0, λ x1. path-prop {0} Bool Bool-coded
+  b true ((u.0.1 x).1 x1) ((v.0.1 x).1 x1) i)), (λ x. path-prop {0} Person Person-coded p rav_nahman_b_hisda (u.1.0
+  x) (v.1.0 x) i, λ x. ((u.1.1 x).0, λ x1. path-prop {0} Bool Bool-coded b true ((u.1.1 x).1 x1) ((v.1.1 x).1
+  x1) i)))) h.out (λ h1. coe 1 0 (i.
+  let s42 = ≡ᵖ_elim {0} Person Person-coded p rav_nahman_b_hisda (∧ᵖ_left s7 s8 h1) i in
+  (◌↔◌ {0, 0} s13 (◌≡◌ {0} {A = Person} s42 rav_sheshet_b_rav_idi)) × ◌↔◌ {0, 0} s15 (◌≡◌ {0}
+  {A = Person} s42 rav_nahman_b_hisda)) (coe 1 0 (i.
+  let s42 = ◌≡◌ {0} {A = Bool} (≡ᵖ_elim {0} Bool Bool-coded b false (∧ᵖ_right s7 s8 h1) i) true in
+  (◌↔◌ {0, 0} (◌↔◌ {0, 0} s42 s12) s4) × ◌↔◌ {0, 0} (◌↔◌ {0, 0} s42 s14) (◌≡◌ {0}
+  {A = Person} rav_nahman_b_hisda rav_nahman_b_hisda)) ((λ x. ≡ᵖ_elim {0} Person Person-coded rav_nahman_b_hisda
+  rav_sheshet_b_rav_idi (↔ᵖ_mp s18 s5 s40 (↔ᵖ_intro s16 s17 (λ x1. (x.0 (≡ᵖ_elim {0} Bool Bool-coded
+  false true x1)).out) (λ x1. ≡ᵖ_intro {0} Bool false true (x.1 (record { out = x1 }))))), λ x.
+  let s42 = ↔ᵖ_mpr s18 s5 s40 (≡ᵖ_intro {0} Person rav_nahman_b_hisda rav_sheshet_b_rav_idi x) in
+  (λ x1. record { out = ↔ᵖ_mp s16 s17 s42 (≡ᵖ_intro {0} Bool false true x1) }, λ x1. ≡ᵖ_elim {0} Bool
+  Bool-coded false true (↔ᵖ_mpr s16 s17 s42 x1.out))), (λ x. ≡ᵖ_elim {0} Person Person-coded rav_nahman_b_hisda
+  rav_nahman_b_hisda (↔ᵖ_mp s26 s27 s38 (↔ᵖ_intro s16 s25 (λ x1. (x.0 (≡ᵖ_elim {0} Bool Bool-coded
+  false true x1)).out) (λ x1. ≡ᵖ_intro {0} Bool false true (x.1 (record { out = x1 }))))), λ x.
+  let s42 = ↔ᵖ_mpr s26 s27 s38 (≡ᵖ_intro {0} Person rav_nahman_b_hisda rav_nahman_b_hisda x) in
+  (λ x1. record { out = ↔ᵖ_mp s16 s25 s42 (≡ᵖ_intro {0} Bool false true x1) }, λ x1. ≡ᵖ_elim {0} Bool
+  Bool-coded false true (↔ᵖ_mpr s16 s25 s42 x1.out)))))) (λ h1. coe 1 0 (i.
+  let s42 = ≡ᵖ_elim {0} Person Person-coded p rav_sheshet_b_rav_idi (∧ᵖ_left s9 s10 h1) i in
+  (◌↔◌ {0, 0} s13 (◌≡◌ {0} {A = Person} s42 rav_sheshet_b_rav_idi)) × ◌↔◌ {0, 0} s15 (◌≡◌ {0}
+  {A = Person} s42 rav_nahman_b_hisda)) (coe 1 0 (i.
+  let s42 = ◌≡◌ {0} {A = Bool} (≡ᵖ_elim {0} Bool Bool-coded b true (∧ᵖ_right s9 s10 h1) i) true in
+  (◌↔◌ {0, 0} (◌↔◌ {0, 0} s42 s12) (◌≡◌ {0} {A = Person} rav_sheshet_b_rav_idi rav_sheshet_b_rav_idi)) ×
+  ◌↔◌ {0, 0} (◌↔◌ {0, 0} s42 s14) (◌≡◌ {0} {A = Person} rav_sheshet_b_rav_idi rav_nahman_b_hisda))
+  ((λ x. ≡ᵖ_elim {0} Person Person-coded rav_sheshet_b_rav_idi rav_sheshet_b_rav_idi (↔ᵖ_mp s32 s33 s39
+  (↔ᵖ_intro s31 s17 (λ x1. (x.0 (≡ᵖ_elim {0} Bool Bool-coded true true x1)).out) (λ x1. ≡ᵖ_intro {0}
+  Bool true true (x.1 (record { out = x1 }))))), λ x.
+  let s42 = ↔ᵖ_mpr s32 s33 s39 (≡ᵖ_intro {0} Person rav_sheshet_b_rav_idi rav_sheshet_b_rav_idi x) in
+  (λ x1. record { out = ↔ᵖ_mp s31 s17 s42 (≡ᵖ_intro {0} Bool true true x1) }, λ x1. ≡ᵖ_elim {0} Bool
+  Bool-coded true true (↔ᵖ_mpr s31 s17 s42 x1.out))), (λ x. ≡ᵖ_elim {0} Person Person-coded rav_sheshet_b_rav_idi
+  rav_nahman_b_hisda (↔ᵖ_mp s34 s35 s41 (↔ᵖ_intro s31 s25 (λ x1. (x.0 (≡ᵖ_elim {0} Bool Bool-coded
+  true true x1)).out) (λ x1. ≡ᵖ_intro {0} Bool true true (x.1 (record { out = x1 }))))), λ x.
+  let s42 = ↔ᵖ_mpr s34 s35 s41 (≡ᵖ_intro {0} Person rav_sheshet_b_rav_idi rav_nahman_b_hisda x) in
+  (λ x1. record { out = ↔ᵖ_mp s31 s25 s42 (≡ᵖ_intro {0} Bool true true x1) }, λ x1. ≡ᵖ_elim {0} Bool
+  Bool-coded true true (↔ᵖ_mpr s31 s25 s42 x1.out))))))
+
+pub rav_compatible : (prerequisite : Ω) → ◌↔◌ {0, 0} (SchoolRule School-hillel_house-con Falseᵖ prerequisite
+    (PutsFirstᵖ Talmud-Catalog-rav true false)) (El prerequisite → ⊥)
+rav_compatible prerequisite =
+  let s1 : Ω = PutsFirstᵖ Talmud-Catalog-rav true false in
+  let s2 : Ω = SchoolRuleᵖ School-hillel_house-con Falseᵖ prerequisite s1 in
+  let s3 : Ω = Notᵖ s1 in
+  let s4 : Bool = chosen Reason-occasion-con true false in
+  let s5 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav in
+  let s6 : Ω = Eqᵖ {0} Reason Reason-occasion-con Reason-occasion-con in
+  let s7 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Allᵖ {0} (El prerequisite) (λ _. s3))
+  (imp_false-simp_1 prerequisite i1)) (λ i1. Allᵖ {0} (El prerequisite) (λ _. (coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s3 (not_true_eq_false i2)) (λ i2. Notᵖ (eq_true {p = s1} (∃ᵖ_of {0} Reason (λ r. Andᵖ (Basisᵖ Talmud-Catalog-rav
+  r) (Eqᵖ {0} Bool (chosen r true false) true)) Reason-occasion-con (∧ᵖ_intro (Basisᵖ Talmud-Catalog-rav
+  Reason-occasion-con) (Eqᵖ {0} Bool s4 true) (∨ᵖ_left (Andᵖ s5 s6) (Andᵖ (Eqᵖ {0} Person Talmud-Catalog-rav
+  rabbah_bar_bar_chanah) (Eqᵖ {0} Reason Reason-occasion-con Reason-frequency-con)) (∧ᵖ_intro s5 s6 (≡ᵖ_intro {0}
+  Person Talmud-Catalog-rav Talmud-Catalog-rav (λ _. Talmud-Catalog-rav)) (≡ᵖ_intro {0} Reason Reason-occasion-con
+  Reason-occasion-con (λ _. Reason-occasion-con)))) (≡ᵖ_intro {0} Bool s4 true (λ _. s4)))) i2))) i1))) i)
+  (Notᵖ prerequisite))) (coe 1 0 (i. El (iff_self (Notᵖ prerequisite) i)) ⊤ᵖ_intro) in
+  (λ x. ¬ᵖ_elim prerequisite (↔ᵖ_mp s2 (Notᵖ prerequisite) s7 x.out), λ x. record { out = ↔ᵖ_mpr
+  s2 (Notᵖ prerequisite) s7 (¬ᵖ_intro prerequisite x) })

@@ -1,0 +1,346 @@
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Nat use Nat-ble
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Prelude use Bool-cases_on, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_eq_nat, ite
+from ml.Init.SimpLemmas use and_false, and_self, and_true, iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, not_false_eq_true, not_true_eq_false
+from ml.VerifiedTalmud.Catalog use shmuel__amora_
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Lesson : Type 0 where
+  Lesson-brothers-con : Lesson
+  Lesson-survival-con : Lesson
+
+abbrev pub Lesson-vcode : Lesson → V⁰ {0}
+Lesson-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Lesson-brothers-con ↦ ind_tag {0} 0 (ind_nil {0}) | Lesson-survival-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Lesson-vinj : (x : Lesson) → (x1 : Lesson) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Lesson-vcode
+    x) (Lesson-vcode x1)) → Id {0} Lesson x x1
+Lesson-vinj = λ x. elim x as (λ x1. (x2 : Lesson) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Lesson-vcode x1)
+  (Lesson-vcode x2)) → Id {0} Lesson x1 x2) [ Lesson-brothers-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Lesson-vcode Lesson-brothers-con) (Lesson-vcode x2)) → Id {0} Lesson Lesson-brothers-con x2)
+  [ Lesson-brothers-con ↦ λ _. same_refl {0} Lesson Lesson-brothers-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] | Lesson-survival-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Lesson-vcode Lesson-survival-con)
+  (Lesson-vcode x2)) → Id {0} Lesson Lesson-survival-con x2) [ Lesson-survival-con ↦ λ _. same_refl {0} Lesson
+  Lesson-survival-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Lesson-coded : Coded {0} Lesson
+Lesson-coded = record { code = Lesson-vcode; inj = Lesson-vinj }
+
+abbrev pub Lesson-cases_on {ℓu} : {motive : Lesson → Type ℓu} (t : Lesson) (brothers : motive Lesson-brothers-con)
+    (survival : motive Lesson-survival-con) → motive t
+Lesson-cases_on {motive} t brothers survival = elim t as (λ t1. motive t1) [ Lesson-brothers-con ↦ brothers | Lesson-survival-con ↦ survival ]
+
+abbrev pub Lesson-ctor_idx : (x : Lesson) → ℕ
+Lesson-ctor_idx x = elim x as (λ _. ℕ) [ Lesson-brothers-con ↦ 0 | Lesson-survival-con ↦ 1 ]
+
+abbrev pub Lesson-of_nat : (x : ℕ) → Lesson
+Lesson-of_nat x = elim (Nat-ble x 0) as (λ _. Lesson) [ false ↦ Lesson-survival-con | true ↦ Lesson-brothers-con ]
+
+abbrev pub Lesson-of_nat_ctor_idx : (x : Lesson) → ◌≡◌ {0} {A = Lesson} (Lesson-of_nat (Lesson-ctor_idx
+    x)) x
+Lesson-of_nat_ctor_idx = λ x. Lesson-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Lesson} (Lesson-of_nat (Lesson-ctor_idx
+  x1)) x1} x (λ _. Lesson-brothers-con) (λ _. Lesson-survival-con)
+
+abbrev pub inst_decidable_eq_lesson-proof_2 : (x : Lesson) →
+    let s1 : ℕ = Lesson-ctor_idx x in
+    (y : Lesson) → (h : ◌≡◌ {0} {A = ℕ} s1 (Lesson-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Lesson}
+    x y → El Falseᵖ
+inst_decidable_eq_lesson-proof_2 = λ x.
+  let s1 : ℕ = Lesson-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Lesson-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_lesson : DecidableEq {0} Lesson
+inst_decidable_eq_lesson = λ x y.
+  let s1 : ℕ = Lesson-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Lesson x y in
+  let s3 : ℕ = Lesson-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Lesson = Lesson-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Lesson x (Lesson-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Lesson (Lesson-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Lesson (Lesson-of_nat s1) s5 (λ i. Lesson-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_lesson-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Lesson Lesson-coded x y h1))))
+
+abbrev pub Addressesᵖ : (p : Person) (l : Lesson) (two after : Bool) → Ω
+Addressesᵖ p l two after = Andᵖ (Eqᵖ {0} Person p shmuel__amora_) (ite {0} {α = Ω} (Eqᵖ {0} Lesson l Lesson-brothers-con)
+  ⦃h = inst_decidable_eq_lesson l Lesson-brothers-con⦄ (Eqᵖ {0} Bool after false) (Eqᵖ {0} Bool two false))
+
+pub record Addresses (p : Person) (l : Lesson) (two after : Bool) : Type 0 where
+  pub out : El (Addressesᵖ p l two after)
+
+pub needed : (two after : Bool) → ◌↔◌ {0, 0} ((Addresses shmuel__amora_ Lesson-brothers-con two after) ×
+    (Addresses shmuel__amora_ Lesson-survival-con two after → ⊥)) ((◌≡◌ {0} {A = Bool} two true) × ◌≡◌ {0}
+    {A = Bool} after false)
+needed two after =
+  let s1 = ◌≡◌ {0} {A = Bool} after false in
+  let s2 = ◌≡◌ {0} {A = Bool} false true in
+  let s3 : Ω = Eqᵖ {0} Bool false true in
+  let s4 : Ω = Eqᵖ {0} Bool false false in
+  let s5 : Ω = Addressesᵖ shmuel__amora_ Lesson-brothers-con false false in
+  let s6 : Ω = Addressesᵖ shmuel__amora_ Lesson-survival-con false false in
+  let s7 : Ω = Notᵖ s6 in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 : Ω = Andᵖ s3 s4 in
+  let s10 : Ω = Eqᵖ {0} Person shmuel__amora_ shmuel__amora_ in
+  let s11 : Ω = Eqᵖ {0} Lesson Lesson-brothers-con Lesson-brothers-con in
+  let s12 : Decidable s11 = inst_decidable_eq_lesson Lesson-brothers-con Lesson-brothers-con in
+  let s13 = ite {0} {α = Ω} s11 ⦃h = s12⦄ in
+  let s14 : Ω = s13 s4 s4 in
+  let s15 = eq_self {0} {α = Person} in
+  let s16 = ite-eq_left_of_eq_true {0} Ω Ω-coded s11 s12 in
+  let s17 : ◌≡◌ {0} {A = Ω} s11 Trueᵖ = eq_self {0} {α = Lesson} Lesson-brothers-con in
+  let s18 : Ω = Eqᵖ {0} Lesson Lesson-survival-con Lesson-brothers-con in
+  let s19 : Decidable s18 = inst_decidable_eq_lesson Lesson-survival-con Lesson-brothers-con in
+  let s20 = ite {0} {α = Ω} s18 ⦃h = s19⦄ in
+  let s21 : Ω = s20 s4 s4 in
+  let s22 = ite-eq_right_of_eq_false {0} Ω Ω-coded s18 s19 in
+  let s23 : ◌≡◌ {0} {A = Ω} s18 Falseᵖ = eq_false {p = s18} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Lesson} Lesson-ctor_idx {a = Lesson-survival-con} {b = Lesson-brothers-con} (≡ᵖ_elim {0} Lesson Lesson-coded
+  Lesson-survival-con Lesson-brothers-con h))) in
+  let s24 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s25 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s14) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s15 shmuel__amora_
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s14 (eq_self {0} {α = Bool} false i3)) (s16 s4 s4 s17)) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s7 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s21) (and_self
+  Trueᵖ i3)) (λ i3. Andᵖ (s15 shmuel__amora_ i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s21 (eq_self {0} {α = Bool}
+  false i4)) (s22 s4 s4 s23)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (and_true Falseᵖ i1))
+  (λ i1. Andᵖ (Bool-false_eq_true i1) (eq_self {0} {α = Bool} false i1))) i))) s24 in
+  let s26 : Ω = Eqᵖ {0} Bool true false in
+  let s27 : Ω = Addressesᵖ shmuel__amora_ Lesson-brothers-con false true in
+  let s28 : Ω = Addressesᵖ shmuel__amora_ Lesson-survival-con false true in
+  let s29 : Ω = Notᵖ s28 in
+  let s30 : Ω = Andᵖ s27 s29 in
+  let s31 : Ω = Andᵖ s3 s26 in
+  let s32 : Ω = s13 s26 s4 in
+  let s33 : Ω = s20 s26 s4 in
+  let s34 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s30 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s32) (and_false Trueᵖ i2)) (λ i2. Andᵖ (s15 shmuel__amora_
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s32 (Bool-true_eq_false i3)) (s16 s26 s4 s17)) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s29 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s33) (and_self
+  Trueᵖ i3)) (λ i3. Andᵖ (s15 shmuel__amora_ i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s33 (eq_self {0} {α = Bool}
+  false i4)) (s22 s26 s4 s23)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s31 (and_self Falseᵖ
+  i1)) (λ i1. Andᵖ (Bool-false_eq_true i1) (Bool-true_eq_false i1))) i))) s24 in
+  let s35 = ◌≡◌ {0} {A = Bool} true true in
+  let s36 : Ω = Eqᵖ {0} Bool true true in
+  let s37 : Ω = Addressesᵖ shmuel__amora_ Lesson-brothers-con true false in
+  let s38 : Ω = Addressesᵖ shmuel__amora_ Lesson-survival-con true false in
+  let s39 : Ω = Notᵖ s38 in
+  let s40 : Ω = Andᵖ s37 s39 in
+  let s41 : Ω = Andᵖ s36 s4 in
+  let s42 : Ω = s13 s4 s26 in
+  let s43 : Ω = s20 s4 s26 in
+  let s44 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s40 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s42) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s15 shmuel__amora_
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s42 (eq_self {0} {α = Bool} false i3)) (s16 s4 s26 s17)) i2))) i1)
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s39 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s10 s43) (and_false Trueᵖ i3)) (λ i3. Andᵖ (s15 shmuel__amora_ i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s43 (Bool-true_eq_false i4)) (s22 s4 s26 s23)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s41 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Bool} true i1) (eq_self {0} {α = Bool} false i1)))
+  i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s45 : Ω = Addressesᵖ shmuel__amora_ Lesson-brothers-con true true in
+  let s46 : Ω = Addressesᵖ shmuel__amora_ Lesson-survival-con true true in
+  let s47 : Ω = Notᵖ s46 in
+  let s48 : Ω = Andᵖ s45 s47 in
+  let s49 : Ω = Andᵖ s36 s26 in
+  let s50 : Ω = s13 s26 s26 in
+  let s51 : Ω = s20 s26 s26 in
+  let s52 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s48 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s50) (and_false Trueᵖ i2)) (λ i2. Andᵖ (s15 shmuel__amora_
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s50 (Bool-true_eq_false i3)) (s16 s26 s26 s17)) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s47 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s51) (and_false
+  Trueᵖ i3)) (λ i3. Andᵖ (s15 shmuel__amora_ i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s51 (Bool-true_eq_false
+  i4)) (s22 s26 s26 s23)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s49 (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Bool} true i1) (Bool-true_eq_false i1))) i))) s24 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} two t → ◌↔◌ {0, 0} ((Addresses shmuel__amora_
+  Lesson-brothers-con two after) × (Addresses shmuel__amora_ Lesson-survival-con two after → ⊥)) ((◌≡◌ {0}
+  {A = Bool} two true) × s1)} two (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Addresses shmuel__amora_ Lesson-brothers-con
+  (h i) after) × (Addresses shmuel__amora_ Lesson-survival-con (h i) after → ⊥)) ((◌≡◌ {0} {A = Bool}
+  (h i) true) × s1)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} after t → ◌↔◌ {0, 0} ((Addresses
+  shmuel__amora_ Lesson-brothers-con false after) × (Addresses shmuel__amora_ Lesson-survival-con false after →
+  ⊥)) (s2 × s1)} after (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Addresses shmuel__amora_ Lesson-brothers-con false
+  (h1 i)) × (Addresses shmuel__amora_ Lesson-survival-con false (h1 i) → ⊥)) (s2 × ◌≡◌ {0} {A = Bool}
+  (h1 i) false)) (λ x.
+  let s53 = ↔ᵖ_mp s8 s9 s25 (∧ᵖ_intro s5 s7 x.0.out (¬ᵖ_intro s6 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s3 s4 s53), ≡ᵖ_elim {0} Bool Bool-coded false false
+  (∧ᵖ_right s3 s4 s53)), λ x.
+  let s53 = ↔ᵖ_mpr s8 s9 s25 (∧ᵖ_intro s3 s4 (≡ᵖ_intro {0} Bool false true x.0) (≡ᵖ_intro {0} Bool
+  false false x.1)) in
+  (record { out = ∧ᵖ_left s5 s7 s53 }, λ x1. ¬ᵖ_elim s6 (∧ᵖ_right s5 s7 s53) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Addresses shmuel__amora_ Lesson-brothers-con false (h1 i)) × (Addresses shmuel__amora_ Lesson-survival-con
+  false (h1 i) → ⊥)) (s2 × ◌≡◌ {0} {A = Bool} (h1 i) false)) (λ x.
+  let s53 = ↔ᵖ_mp s30 s31 s34 (∧ᵖ_intro s27 s29 x.0.out (¬ᵖ_intro s28 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s3 s26 s53), ≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_right s3 s26 s53)), λ x.
+  let s53 = ↔ᵖ_mpr s30 s31 s34 (∧ᵖ_intro s3 s26 (≡ᵖ_intro {0} Bool false true x.0) (≡ᵖ_intro {0}
+  Bool true false x.1)) in
+  (record { out = ∧ᵖ_left s27 s29 s53 }, λ x1. ¬ᵖ_elim s28 (∧ᵖ_right s27 s29 s53) x1.out))) (λ _. after)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Addresses shmuel__amora_ Lesson-brothers-con (h i) after) × (Addresses
+  shmuel__amora_ Lesson-survival-con (h i) after → ⊥)) ((◌≡◌ {0} {A = Bool} (h i) true) × s1)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} after t → ◌↔◌ {0, 0} ((Addresses shmuel__amora_ Lesson-brothers-con
+  true after) × (Addresses shmuel__amora_ Lesson-survival-con true after → ⊥)) (s35 × s1)} after (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Addresses shmuel__amora_ Lesson-brothers-con true (h1 i)) × (Addresses shmuel__amora_ Lesson-survival-con true
+  (h1 i) → ⊥)) (s35 × ◌≡◌ {0} {A = Bool} (h1 i) false)) (λ x.
+  let s53 = ↔ᵖ_mp s40 s41 s44 (∧ᵖ_intro s37 s39 x.0.out (¬ᵖ_intro s38 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s36 s4 s53), ≡ᵖ_elim {0} Bool Bool-coded false false
+  (∧ᵖ_right s36 s4 s53)), λ x.
+  let s53 = ↔ᵖ_mpr s40 s41 s44 (∧ᵖ_intro s36 s4 (≡ᵖ_intro {0} Bool true true x.0) (≡ᵖ_intro {0}
+  Bool false false x.1)) in
+  (record { out = ∧ᵖ_left s37 s39 s53 }, λ x1. ¬ᵖ_elim s38 (∧ᵖ_right s37 s39 s53) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Addresses shmuel__amora_ Lesson-brothers-con true (h1 i)) × (Addresses shmuel__amora_ Lesson-survival-con true
+  (h1 i) → ⊥)) (s35 × ◌≡◌ {0} {A = Bool} (h1 i) false)) (λ x.
+  let s53 = ↔ᵖ_mp s48 s49 s52 (∧ᵖ_intro s45 s47 x.0.out (¬ᵖ_intro s46 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s36 s26 s53), ≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_right s36 s26 s53)), λ x.
+  let s53 = ↔ᵖ_mpr s48 s49 s52 (∧ᵖ_intro s36 s26 (≡ᵖ_intro {0} Bool true true x.0) (≡ᵖ_intro {0}
+  Bool true false x.1)) in
+  (record { out = ∧ᵖ_left s45 s47 s53 }, λ x1. ¬ᵖ_elim s46 (∧ᵖ_right s45 s47 s53) x1.out))) (λ _. after)))
+  (λ _. two)
+
+pub converse : (two after : Bool) → ◌↔◌ {0, 0} ((Addresses shmuel__amora_ Lesson-survival-con two after) ×
+    (Addresses shmuel__amora_ Lesson-brothers-con two after → ⊥)) ((◌≡◌ {0} {A = Bool} after true) ×
+    ◌≡◌ {0} {A = Bool} two false)
+converse two after =
+  let s1 = ◌≡◌ {0} {A = Bool} after true in
+  let s2 = ◌≡◌ {0} {A = Bool} false false in
+  let s3 : Ω = Eqᵖ {0} Bool false true in
+  let s4 : Ω = Eqᵖ {0} Bool false false in
+  let s5 : Ω = Addressesᵖ shmuel__amora_ Lesson-survival-con false false in
+  let s6 : Ω = Addressesᵖ shmuel__amora_ Lesson-brothers-con false false in
+  let s7 : Ω = Notᵖ s6 in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 : Ω = Andᵖ s3 s4 in
+  let s10 : Ω = Eqᵖ {0} Person shmuel__amora_ shmuel__amora_ in
+  let s11 : Ω = Eqᵖ {0} Lesson Lesson-survival-con Lesson-brothers-con in
+  let s12 : Decidable s11 = inst_decidable_eq_lesson Lesson-survival-con Lesson-brothers-con in
+  let s13 = ite {0} {α = Ω} s11 ⦃h = s12⦄ in
+  let s14 : Ω = s13 s4 s4 in
+  let s15 = eq_self {0} {α = Person} in
+  let s16 = ite-eq_right_of_eq_false {0} Ω Ω-coded s11 s12 in
+  let s17 : ◌≡◌ {0} {A = Ω} s11 Falseᵖ = eq_false {p = s11} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Lesson} Lesson-ctor_idx {a = Lesson-survival-con} {b = Lesson-brothers-con} (≡ᵖ_elim {0} Lesson Lesson-coded
+  Lesson-survival-con Lesson-brothers-con h))) in
+  let s18 : Ω = Eqᵖ {0} Lesson Lesson-brothers-con Lesson-brothers-con in
+  let s19 : Decidable s18 = inst_decidable_eq_lesson Lesson-brothers-con Lesson-brothers-con in
+  let s20 = ite {0} {α = Ω} s18 ⦃h = s19⦄ in
+  let s21 : Ω = s20 s4 s4 in
+  let s22 = ite-eq_left_of_eq_true {0} Ω Ω-coded s18 s19 in
+  let s23 : ◌≡◌ {0} {A = Ω} s18 Trueᵖ = eq_self {0} {α = Lesson} Lesson-brothers-con in
+  let s24 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s25 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s14) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s15 shmuel__amora_
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s14 (eq_self {0} {α = Bool} false i3)) (s16 s4 s4 s17)) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s7 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s21) (and_self
+  Trueᵖ i3)) (λ i3. Andᵖ (s15 shmuel__amora_ i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s21 (eq_self {0} {α = Bool}
+  false i4)) (s22 s4 s4 s23)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (and_true Falseᵖ i1))
+  (λ i1. Andᵖ (Bool-false_eq_true i1) (eq_self {0} {α = Bool} false i1))) i))) s24 in
+  let s26 : Ω = Eqᵖ {0} Bool true true in
+  let s27 : Ω = Addressesᵖ shmuel__amora_ Lesson-survival-con false true in
+  let s28 : Ω = Addressesᵖ shmuel__amora_ Lesson-brothers-con false true in
+  let s29 : Ω = Notᵖ s28 in
+  let s30 : Ω = Andᵖ s27 s29 in
+  let s31 : Ω = Andᵖ s26 s4 in
+  let s32 : Ω = Eqᵖ {0} Bool true false in
+  let s33 : Ω = s13 s32 s4 in
+  let s34 : Ω = s20 s32 s4 in
+  let s35 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s30 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s33) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s15 shmuel__amora_
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s33 (eq_self {0} {α = Bool} false i3)) (s16 s32 s4 s17)) i2))) i1)
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s29 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s10 s34) (and_false Trueᵖ i3)) (λ i3. Andᵖ (s15 shmuel__amora_ i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s34 (Bool-true_eq_false i4)) (s22 s32 s4 s23)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s31 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Bool} true i1) (eq_self {0} {α = Bool} false i1)))
+  i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s36 = ◌≡◌ {0} {A = Bool} true false in
+  let s37 : Ω = Addressesᵖ shmuel__amora_ Lesson-survival-con true false in
+  let s38 : Ω = Addressesᵖ shmuel__amora_ Lesson-brothers-con true false in
+  let s39 : Ω = Notᵖ s38 in
+  let s40 : Ω = Andᵖ s37 s39 in
+  let s41 : Ω = Andᵖ s3 s32 in
+  let s42 : Ω = s13 s4 s32 in
+  let s43 : Ω = s20 s4 s32 in
+  let s44 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s40 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s42) (and_false Trueᵖ i2)) (λ i2. Andᵖ (s15 shmuel__amora_
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s42 (Bool-true_eq_false i3)) (s16 s4 s32 s17)) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s39 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s43) (and_self
+  Trueᵖ i3)) (λ i3. Andᵖ (s15 shmuel__amora_ i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s43 (eq_self {0} {α = Bool}
+  false i4)) (s22 s4 s32 s23)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s41 (and_self Falseᵖ
+  i1)) (λ i1. Andᵖ (Bool-false_eq_true i1) (Bool-true_eq_false i1))) i))) s24 in
+  let s45 : Ω = Addressesᵖ shmuel__amora_ Lesson-survival-con true true in
+  let s46 : Ω = Addressesᵖ shmuel__amora_ Lesson-brothers-con true true in
+  let s47 : Ω = Notᵖ s46 in
+  let s48 : Ω = Andᵖ s45 s47 in
+  let s49 : Ω = Andᵖ s26 s32 in
+  let s50 : Ω = s13 s32 s32 in
+  let s51 : Ω = s20 s32 s32 in
+  let s52 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s48 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s50) (and_false Trueᵖ i2)) (λ i2. Andᵖ (s15 shmuel__amora_
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s50 (Bool-true_eq_false i3)) (s16 s32 s32 s17)) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s47 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s51) (and_false
+  Trueᵖ i3)) (λ i3. Andᵖ (s15 shmuel__amora_ i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s51 (Bool-true_eq_false
+  i4)) (s22 s32 s32 s23)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s49 (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Bool} true i1) (Bool-true_eq_false i1))) i))) s24 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} two t → ◌↔◌ {0, 0} ((Addresses shmuel__amora_
+  Lesson-survival-con two after) × (Addresses shmuel__amora_ Lesson-brothers-con two after → ⊥)) (s1 × ◌≡◌ {0}
+  {A = Bool} two false)} two (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Addresses shmuel__amora_ Lesson-survival-con
+  (h i) after) × (Addresses shmuel__amora_ Lesson-brothers-con (h i) after → ⊥)) (s1 × ◌≡◌ {0} {A = Bool}
+  (h i) false)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} after t → ◌↔◌ {0, 0} ((Addresses
+  shmuel__amora_ Lesson-survival-con false after) × (Addresses shmuel__amora_ Lesson-brothers-con false after →
+  ⊥)) (s1 × s2)} after (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Addresses shmuel__amora_ Lesson-survival-con false
+  (h1 i)) × (Addresses shmuel__amora_ Lesson-brothers-con false (h1 i) → ⊥)) ((◌≡◌ {0} {A = Bool} (h1
+  i) true) × s2)) (λ x.
+  let s53 = ↔ᵖ_mp s8 s9 s25 (∧ᵖ_intro s5 s7 x.0.out (¬ᵖ_intro s6 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s3 s4 s53), ≡ᵖ_elim {0} Bool Bool-coded false false
+  (∧ᵖ_right s3 s4 s53)), λ x.
+  let s53 = ↔ᵖ_mpr s8 s9 s25 (∧ᵖ_intro s3 s4 (≡ᵖ_intro {0} Bool false true x.0) (≡ᵖ_intro {0} Bool
+  false false x.1)) in
+  (record { out = ∧ᵖ_left s5 s7 s53 }, λ x1. ¬ᵖ_elim s6 (∧ᵖ_right s5 s7 s53) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Addresses shmuel__amora_ Lesson-survival-con false (h1 i)) × (Addresses shmuel__amora_ Lesson-brothers-con
+  false (h1 i) → ⊥)) ((◌≡◌ {0} {A = Bool} (h1 i) true) × s2)) (λ x.
+  let s53 = ↔ᵖ_mp s30 s31 s35 (∧ᵖ_intro s27 s29 x.0.out (¬ᵖ_intro s28 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s26 s4 s53), ≡ᵖ_elim {0} Bool Bool-coded false false
+  (∧ᵖ_right s26 s4 s53)), λ x.
+  let s53 = ↔ᵖ_mpr s30 s31 s35 (∧ᵖ_intro s26 s4 (≡ᵖ_intro {0} Bool true true x.0) (≡ᵖ_intro {0}
+  Bool false false x.1)) in
+  (record { out = ∧ᵖ_left s27 s29 s53 }, λ x1. ¬ᵖ_elim s28 (∧ᵖ_right s27 s29 s53) x1.out))) (λ _. after)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Addresses shmuel__amora_ Lesson-survival-con (h i) after) × (Addresses
+  shmuel__amora_ Lesson-brothers-con (h i) after → ⊥)) (s1 × ◌≡◌ {0} {A = Bool} (h i) false)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} after t → ◌↔◌ {0, 0} ((Addresses shmuel__amora_ Lesson-survival-con
+  true after) × (Addresses shmuel__amora_ Lesson-brothers-con true after → ⊥)) (s1 × s36)} after (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Addresses shmuel__amora_ Lesson-survival-con true (h1 i)) × (Addresses shmuel__amora_ Lesson-brothers-con true
+  (h1 i) → ⊥)) ((◌≡◌ {0} {A = Bool} (h1 i) true) × s36)) (λ x.
+  let s53 = ↔ᵖ_mp s40 s41 s44 (∧ᵖ_intro s37 s39 x.0.out (¬ᵖ_intro s38 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s3 s32 s53), ≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_right s3 s32 s53)), λ x.
+  let s53 = ↔ᵖ_mpr s40 s41 s44 (∧ᵖ_intro s3 s32 (≡ᵖ_intro {0} Bool false true x.0) (≡ᵖ_intro {0}
+  Bool true false x.1)) in
+  (record { out = ∧ᵖ_left s37 s39 s53 }, λ x1. ¬ᵖ_elim s38 (∧ᵖ_right s37 s39 s53) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Addresses shmuel__amora_ Lesson-survival-con true (h1 i)) × (Addresses shmuel__amora_ Lesson-brothers-con true
+  (h1 i) → ⊥)) ((◌≡◌ {0} {A = Bool} (h1 i) true) × s36)) (λ x.
+  let s53 = ↔ᵖ_mp s48 s49 s52 (∧ᵖ_intro s45 s47 x.0.out (¬ᵖ_intro s46 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s26 s32 s53), ≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_right s26 s32 s53)), λ x.
+  let s53 = ↔ᵖ_mpr s48 s49 s52 (∧ᵖ_intro s26 s32 (≡ᵖ_intro {0} Bool true true x.0) (≡ᵖ_intro {0}
+  Bool true false x.1)) in
+  (record { out = ∧ᵖ_left s45 s47 s53 }, λ x1. ¬ᵖ_elim s46 (∧ᵖ_right s45 s47 s53) x1.out))) (λ _. after)))
+  (λ _. two)
+
+pub independence : (((t : Bool) → (a : Bool) → Addresses shmuel__amora_ Lesson-brothers-con t a → Addresses
+    shmuel__amora_ Lesson-survival-con t a) → ⊥) × (((t : Bool) → (a : Bool) → Addresses shmuel__amora_
+    Lesson-survival-con t a → Addresses shmuel__amora_ Lesson-brothers-con t a) → ⊥)
+independence =
+  let h : (Addresses shmuel__amora_ Lesson-brothers-con true false) × (Addresses shmuel__amora_ Lesson-survival-con
+  true false → ⊥) = (needed true false).1 (λ _. true, λ _. false) in
+  let g : (Addresses shmuel__amora_ Lesson-survival-con false true) × (Addresses shmuel__amora_ Lesson-brothers-con
+  false true → ⊥) = (converse false true).1 (λ _. true, λ _. false) in (λ f. h.1 (f true false h.0), λ f. g.1
+  (f false true g.0))

@@ -1,0 +1,408 @@
+from ml.Base.Cases use or_rec, path-prop
+from ml.Base.Classes use Membership-mem
+from ml.Base.Data use Bool, Bool-coded, Prod, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_self
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble, Nat-shift_right
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.Bool use Bool-false_eq_true
+from ml.Init.Data.List.Basic use List-inst_membership
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Prelude use Bool-beq, Bool-not, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, Nat-ne_of_beq-eq_false, dite', inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use iff_self, not_true_eq_false
+from ml.VerifiedTalmud.CalendarCore use Event, Event-born-con, Event-cases_on, Event-ctor_idx, Event-freed-con, Event-remembered-con, Talmud-CalendarCore-core
+from ml.VerifiedTalmud.Catalog use rabbi_eliezer_b_hyrcanus, rabbi_yehoshua_b_hananyah
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data DateLabel : Type 0 where
+  DateLabel-tishri-con : DateLabel
+  DateLabel-nisan-con : DateLabel
+  DateLabel-new_year-con : DateLabel
+  DateLabel-passover-con : DateLabel
+
+abbrev pub DateLabel-vcode : DateLabel → V⁰ {0}
+DateLabel-vcode = λ x. elim x as (λ _. V⁰ {0}) [ DateLabel-tishri-con ↦ ind_tag {0} 0 (ind_nil {0}) | DateLabel-nisan-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | DateLabel-new_year-con ↦ ind_tag {0} 2 (ind_nil {0}) | DateLabel-passover-con ↦ ind_tag {0}
+  3 (ind_nil {0}) ]
+
+abbrev pub DateLabel-vinj : (x : DateLabel) → (x1 : DateLabel) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (DateLabel-vcode
+    x) (DateLabel-vcode x1)) → Id {0} DateLabel x x1
+DateLabel-vinj = λ x. elim x as (λ x1. (x2 : DateLabel) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (DateLabel-vcode
+  x1) (DateLabel-vcode x2)) → Id {0} DateLabel x1 x2) [ DateLabel-tishri-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (DateLabel-vcode DateLabel-tishri-con) (DateLabel-vcode x2)) → Id {0} DateLabel
+  DateLabel-tishri-con x2) [ DateLabel-tishri-con ↦ λ _. same_refl {0} DateLabel DateLabel-tishri-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | DateLabel-nisan-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (DateLabel-vcode
+  DateLabel-nisan-con) (DateLabel-vcode x2)) → Id {0} DateLabel DateLabel-nisan-con x2) [ DateLabel-nisan-con ↦ λ _. same_refl {0}
+  DateLabel DateLabel-nisan-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | DateLabel-new_year-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (DateLabel-vcode DateLabel-new_year-con) (DateLabel-vcode x2)) →
+  Id {0} DateLabel DateLabel-new_year-con x2) [ DateLabel-new_year-con ↦ λ _. same_refl {0} DateLabel DateLabel-new_year-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | DateLabel-passover-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (DateLabel-vcode DateLabel-passover-con) (DateLabel-vcode x2)) → Id {0} DateLabel DateLabel-passover-con
+  x2) [ DateLabel-passover-con ↦ λ _. same_refl {0} DateLabel DateLabel-passover-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub DateLabel-coded : Coded {0} DateLabel
+DateLabel-coded = record { code = DateLabel-vcode; inj = DateLabel-vinj }
+
+pub data Occasion : Type 0 where
+  Occasion-creation-con : Occasion
+  Occasion-births-con : Occasion
+  Occasion-deaths-con : Occasion
+  Occasion-personal-con : Prod {0, 0} Event Person → Occasion
+  Occasion-labor_ends-con : Occasion
+  Occasion-exodus-con : Occasion
+  Occasion-future-con : Occasion
+
+abbrev pub Occasion-cases_on {ℓu} : {motive : Occasion → Type ℓu} (t : Occasion) (creation : motive Occasion-creation-con)
+    (births : motive Occasion-births-con) (deaths : motive Occasion-deaths-con) (personal : (e : Prod {0, 0} Event
+    Person) → motive (Occasion-personal-con e)) (laborEnds : motive Occasion-labor_ends-con) (exodus : motive
+    Occasion-exodus-con) (future : motive Occasion-future-con) → motive t
+Occasion-cases_on {motive} t creation births deaths personal laborEnds exodus future = elim t as (λ t1. motive
+  t1) [ Occasion-creation-con ↦ creation | Occasion-births-con ↦ births | Occasion-deaths-con ↦ deaths | Occasion-personal-con e ↦ personal
+  e | Occasion-labor_ends-con ↦ laborEnds | Occasion-exodus-con ↦ exodus | Occasion-future-con ↦ future ]
+
+abbrev pub Occasion-ctor_idx : (x : Occasion) → ℕ
+Occasion-ctor_idx x = elim x as (λ _. ℕ) [ Occasion-creation-con ↦ 0 | Occasion-births-con ↦ 1 | Occasion-deaths-con ↦ 2
+  | Occasion-personal-con _ ↦ 3 | Occasion-labor_ends-con ↦ 4 | Occasion-exodus-con ↦ 5 | Occasion-future-con ↦ 6 ]
+
+pub date_of-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 56 (Occasion-ctor_idx Occasion-creation-con))
+unfolding Nat-bitwise
+date_of-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 56 0)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 56 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  56 0)) 1 x))
+
+pub date_of-sparse_cases_on_1-aux2 {ℓu} : El (Nat-HasNotBitᵖ 56 (Occasion-ctor_idx Occasion-births-con))
+unfolding Nat-bitwise
+date_of-sparse_cases_on_1-aux2 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 56 1)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 56 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  56 1)) 1 x))
+
+pub date_of-sparse_cases_on_1-aux3 {ℓu} : El (Nat-HasNotBitᵖ 56 (Occasion-ctor_idx Occasion-deaths-con))
+unfolding Nat-bitwise
+date_of-sparse_cases_on_1-aux3 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 56 2)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 56 2)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  56 2)) 1 x))
+
+pub date_of-sparse_cases_on_1-aux4 {ℓu} : El (Nat-HasNotBitᵖ 56 (Occasion-ctor_idx Occasion-future-con))
+unfolding Nat-bitwise
+date_of-sparse_cases_on_1-aux4 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 56 6)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 56 6)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  56 6)) 1 x))
+
+abbrev pub date_of-sparse_cases_on_1 {ℓu} : {motive : Occasion → Type ℓu} (t : Occasion) (personal : (e : Prod {0, 0}
+    Event Person) → motive (Occasion-personal-con e)) (laborEnds : motive Occasion-labor_ends-con) (exodus : motive
+    Occasion-exodus-con) (else : El (Nat-HasNotBitᵖ 56 (Occasion-ctor_idx t)) → motive t) → motive t
+date_of-sparse_cases_on_1 {motive} t personal laborEnds exodus else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 56
+  (Occasion-ctor_idx t1)) → motive t1) → motive t1) [ Occasion-creation-con ↦ λ else1. else1 (date_of-sparse_cases_on_1-aux1 {ℓu})
+  | Occasion-births-con ↦ λ else1. else1 (date_of-sparse_cases_on_1-aux2 {ℓu}) | Occasion-deaths-con ↦ λ else1. else1
+  (date_of-sparse_cases_on_1-aux3 {ℓu}) | Occasion-personal-con e ↦ λ _. personal e | Occasion-labor_ends-con ↦ λ _. laborEnds
+  | Occasion-exodus-con ↦ λ _. exodus | Occasion-future-con ↦ λ else1. else1 (date_of-sparse_cases_on_1-aux4 {ℓu}) ])
+  else
+
+pub date_of-sparse_cases_on_2-aux1 {ℓu} : El (Nat-HasNotBitᵖ 1 (Event-ctor_idx Event-remembered-con))
+unfolding Nat-bitwise
+date_of-sparse_cases_on_2-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 1 1)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 1 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  1 1)) 1 x))
+
+pub date_of-sparse_cases_on_2-aux2 {ℓu} : El (Nat-HasNotBitᵖ 1 (Event-ctor_idx Event-freed-con))
+unfolding Nat-bitwise
+date_of-sparse_cases_on_2-aux2 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 1 2)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 1 2)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  1 2)) 1 x))
+
+abbrev pub date_of-sparse_cases_on_2 {ℓu} : {motive : Event → Type ℓu} (t : Event) (born : motive Event-born-con)
+    (else : El (Nat-HasNotBitᵖ 1 (Event-ctor_idx t)) → motive t) → motive t
+date_of-sparse_cases_on_2 {motive} t born else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 1 (Event-ctor_idx t1)) →
+  motive t1) → motive t1) [ Event-born-con ↦ λ _. born | Event-remembered-con ↦ λ else1. else1 (date_of-sparse_cases_on_2-aux1 {ℓu})
+  | Event-freed-con ↦ λ else1. else1 (date_of-sparse_cases_on_2-aux2 {ℓu}) ]) else
+
+abbrev pub date_of : (sage : Person) (a : Occasion) → DateLabel
+date_of sage a = date_of-sparse_cases_on_1 {0} {motive = λ _. DateLabel} a (λ e. date_of-sparse_cases_on_2 {0}
+  {motive = λ _. DateLabel} e.0 DateLabel-passover-con (λ _. DateLabel-new_year-con)) DateLabel-new_year-con DateLabel-nisan-con
+  (λ _. ite {0} {α = DateLabel} (Eqᵖ {0} Person sage rabbi_eliezer_b_hyrcanus) ⦃h = inst_decidable_eq_person
+  sage rabbi_eliezer_b_hyrcanus⦄ DateLabel-tishri-con DateLabel-nisan-con)
+
+pub fixed : (e : Prod {0, 0} Event Person) (h : Membership-mem {0, 0} {α = Prod {0, 0} Event Person} {γ = List {0}
+    (Prod {0, 0} Event Person)} ⦃i = List-inst_membership {0} {α = Prod {0, 0} Event Person}⦄ Talmud-CalendarCore-core
+    e) → ◌≡◌ {0} {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah (Occasion-personal-con e)) (date_of
+    rabbi_eliezer_b_hyrcanus (Occasion-personal-con e))
+fixed e h =
+  let s1 = Prod {0, 0} Event Person in
+  let h1 : Membership-mem {0, 0} {α = s1} {γ = List {0} s1} ⦃i = List-inst_membership {0} {α = s1}⦄ Talmud-CalendarCore-core
+  (record { 0 = e.0; 1 = e.1 }) = h in Event-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Event} e.0 t → ◌≡◌ {0}
+  {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah (Occasion-personal-con (record { 0 = e.0; 1 = e.1 }))) (date_of
+  rabbi_eliezer_b_hyrcanus (Occasion-personal-con (record { 0 = e.0; 1 = e.1 })))} e.0 (λ h2. coe 1 0 (i. ◌≡◌ {0}
+  {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah (Occasion-personal-con (record { 0 = h2 i; 1 = e.1 }))) (date_of
+  rabbi_eliezer_b_hyrcanus (Occasion-personal-con (record { 0 = h2 i; 1 = e.1 })))) (λ _. date_of rabbi_yehoshua_b_hananyah
+  (Occasion-personal-con (record { 0 = Event-born-con; 1 = e.1 })))) (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = DateLabel}
+  (date_of rabbi_yehoshua_b_hananyah (Occasion-personal-con (record { 0 = h2 i; 1 = e.1 }))) (date_of rabbi_eliezer_b_hyrcanus
+  (Occasion-personal-con (record { 0 = h2 i; 1 = e.1 })))) (λ _. date_of rabbi_yehoshua_b_hananyah (Occasion-personal-con
+  (record { 0 = Event-remembered-con; 1 = e.1 })))) (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah
+  (Occasion-personal-con (record { 0 = h2 i; 1 = e.1 }))) (date_of rabbi_eliezer_b_hyrcanus (Occasion-personal-con
+  (record { 0 = h2 i; 1 = e.1 })))) (λ _. date_of rabbi_yehoshua_b_hananyah (Occasion-personal-con (record { 0 = Event-freed-con;
+  1 = e.1 })))) (λ _. e.0)
+
+pub disputed-sparse_cases_on_1-aux1 {ℓu} : (e : Prod {0, 0} Event Person) → El (Nat-HasNotBitᵖ 71 (Occasion-ctor_idx
+    (Occasion-personal-con e)))
+unfolding Nat-bitwise
+disputed-sparse_cases_on_1-aux1 e = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 71 3)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 71 3)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  71 3)) 1 x))
+
+pub disputed-sparse_cases_on_1-aux2 {ℓu} : El (Nat-HasNotBitᵖ 71 (Occasion-ctor_idx Occasion-labor_ends-con))
+unfolding Nat-bitwise
+disputed-sparse_cases_on_1-aux2 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 71 4)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 71 4)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  71 4)) 1 x))
+
+pub disputed-sparse_cases_on_1-aux3 {ℓu} : El (Nat-HasNotBitᵖ 71 (Occasion-ctor_idx Occasion-exodus-con))
+unfolding Nat-bitwise
+disputed-sparse_cases_on_1-aux3 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 71 5)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 71 5)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  71 5)) 1 x))
+
+abbrev pub disputed-sparse_cases_on_1 {ℓu} : {motive : Occasion → Type ℓu} (t : Occasion) (creation : motive
+    Occasion-creation-con) (births : motive Occasion-births-con) (deaths : motive Occasion-deaths-con) (future : motive
+    Occasion-future-con) (else : El (Nat-HasNotBitᵖ 71 (Occasion-ctor_idx t)) → motive t) → motive t
+disputed-sparse_cases_on_1 {motive} t creation births deaths future else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ
+  71 (Occasion-ctor_idx t1)) → motive t1) → motive t1) [ Occasion-creation-con ↦ λ _. creation | Occasion-births-con ↦ λ _. births
+  | Occasion-deaths-con ↦ λ _. deaths | Occasion-personal-con e ↦ λ else1. else1 (disputed-sparse_cases_on_1-aux1 {ℓu}
+  e) | Occasion-labor_ends-con ↦ λ else1. else1 (disputed-sparse_cases_on_1-aux2 {ℓu}) | Occasion-exodus-con ↦ λ else1. else1
+  (disputed-sparse_cases_on_1-aux3 {ℓu}) | Occasion-future-con ↦ λ _. future ]) else
+
+abbrev pub disputed : (a : Occasion) → Bool
+disputed a = disputed-sparse_cases_on_1 {0} {motive = λ _. Bool} a true true true true (λ _. false)
+
+abbrev pub DateLabel-cases_on {ℓu} : {motive : DateLabel → Type ℓu} (t : DateLabel) (tishri : motive DateLabel-tishri-con)
+    (nisan : motive DateLabel-nisan-con) (newYear : motive DateLabel-new_year-con) (passover : motive DateLabel-passover-con) →
+    motive t
+DateLabel-cases_on {motive} t tishri nisan newYear passover = elim t as (λ t1. motive t1) [ DateLabel-tishri-con ↦ tishri
+  | DateLabel-nisan-con ↦ nisan | DateLabel-new_year-con ↦ newYear | DateLabel-passover-con ↦ passover ]
+
+abbrev pub DateLabel-ctor_idx : (x : DateLabel) → ℕ
+DateLabel-ctor_idx x = elim x as (λ _. ℕ) [ DateLabel-tishri-con ↦ 0 | DateLabel-nisan-con ↦ 1 | DateLabel-new_year-con ↦ 2
+  | DateLabel-passover-con ↦ 3 ]
+
+abbrev pub inst_decidable_eq_date_label-proof_2 : (x : DateLabel) →
+    let s1 : ℕ = DateLabel-ctor_idx x in
+    (y : DateLabel) → (h : ◌≡◌ {0} {A = ℕ} s1 (DateLabel-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = DateLabel}
+    x y → El Falseᵖ
+inst_decidable_eq_date_label-proof_2 = λ x.
+  let s1 : ℕ = DateLabel-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (DateLabel-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub DateLabel-of_nat : (x : ℕ) → DateLabel
+DateLabel-of_nat x = elim (Nat-ble x 1) as (λ _. DateLabel) [ false ↦ elim (Nat-ble x 2) as (λ _. DateLabel)
+  [ false ↦ DateLabel-passover-con | true ↦ DateLabel-new_year-con ] | true ↦ elim (Nat-ble x 0) as (λ _. DateLabel)
+  [ false ↦ DateLabel-nisan-con | true ↦ DateLabel-tishri-con ] ]
+
+abbrev pub DateLabel-of_nat_ctor_idx : (x : DateLabel) → ◌≡◌ {0} {A = DateLabel} (DateLabel-of_nat (DateLabel-ctor_idx
+    x)) x
+DateLabel-of_nat_ctor_idx = λ x. DateLabel-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = DateLabel} (DateLabel-of_nat
+  (DateLabel-ctor_idx x1)) x1} x (λ _. DateLabel-tishri-con) (λ _. DateLabel-nisan-con) (λ _. DateLabel-new_year-con)
+  (λ _. DateLabel-passover-con)
+
+abbrev pub inst_decidable_eq_date_label : DecidableEq {0} DateLabel
+inst_decidable_eq_date_label = λ x y.
+  let s1 : ℕ = DateLabel-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} DateLabel x y in
+  let s3 : ℕ = DateLabel-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : DateLabel = DateLabel-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} DateLabel x (DateLabel-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} DateLabel (DateLabel-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} DateLabel (DateLabel-of_nat s1) s5 (λ i. DateLabel-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_date_label-proof_2 x
+  y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} DateLabel DateLabel-coded x y h1))))
+
+pub exhaustive : (e : Occasion) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah
+    e) (date_of rabbi_eliezer_b_hyrcanus e) → ⊥) (◌≡◌ {0} {A = Bool} (disputed e) true)
+exhaustive e =
+  let s1 : Bool = disputed Occasion-creation-con in
+  let s2 = ◌≢ᵖ◌ {0} {A = DateLabel} in
+  let s3 : DateLabel = date_of rabbi_yehoshua_b_hananyah Occasion-creation-con in
+  let s4 : DateLabel = date_of rabbi_eliezer_b_hyrcanus Occasion-creation-con in
+  let s5 : Ω = s2 s3 s4 in
+  let s6 : Ω = Eqᵖ {0} Bool s1 true in
+  let s7 : Ω = Iffᵖ s5 s6 in
+  let s8 : Ω = Eqᵖ {0} DateLabel s3 s4 in
+  let s9 : Decidable s8 = inst_decidable_eq_date_label s3 s4 in
+  let s10 = Eq-refl {0} {α = Bool} in
+  let s11 : El s7 = of_decide-eq_true s7 (inst_decidable_iff {p = s5} {q = s6} ⦃dp = inst_decidable_not {p = s8}
+  ⦃dp = s9⦄⦄ ⦃dq = inst_decidable_eq_bool s1 true⦄) (s10 (Bool-beq (Bool-not s9.decide) (Bool-beq s1 true))) in
+  let s12 : Bool = disputed Occasion-births-con in
+  let s13 : DateLabel = date_of rabbi_yehoshua_b_hananyah Occasion-births-con in
+  let s14 : DateLabel = date_of rabbi_eliezer_b_hyrcanus Occasion-births-con in
+  let s15 : Ω = s2 s13 s14 in
+  let s16 : Ω = Eqᵖ {0} Bool s12 true in
+  let s17 : Ω = Iffᵖ s15 s16 in
+  let s18 : Ω = Eqᵖ {0} DateLabel s13 s14 in
+  let s19 : Decidable s18 = inst_decidable_eq_date_label s13 s14 in
+  let s20 : El s17 = of_decide-eq_true s17 (inst_decidable_iff {p = s15} {q = s16} ⦃dp = inst_decidable_not {p = s18}
+  ⦃dp = s19⦄⦄ ⦃dq = inst_decidable_eq_bool s12 true⦄) (s10 (Bool-beq (Bool-not s19.decide) (Bool-beq s12
+  true))) in
+  let s21 : Bool = disputed Occasion-deaths-con in
+  let s22 : DateLabel = date_of rabbi_yehoshua_b_hananyah Occasion-deaths-con in
+  let s23 : DateLabel = date_of rabbi_eliezer_b_hyrcanus Occasion-deaths-con in
+  let s24 : Ω = s2 s22 s23 in
+  let s25 : Ω = Eqᵖ {0} Bool s21 true in
+  let s26 : Ω = Iffᵖ s24 s25 in
+  let s27 : Ω = Eqᵖ {0} DateLabel s22 s23 in
+  let s28 : Decidable s27 = inst_decidable_eq_date_label s22 s23 in
+  let s29 : El s26 = of_decide-eq_true s26 (inst_decidable_iff {p = s24} {q = s25} ⦃dp = inst_decidable_not {p = s27}
+  ⦃dp = s28⦄⦄ ⦃dq = inst_decidable_eq_bool s21 true⦄) (s10 (Bool-beq (Bool-not s28.decide) (Bool-beq s21
+  true))) in
+  let s30 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s31 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} DateLabel DateLabel-passover-con
+  DateLabel-passover-con)) (not_true_eq_false i1)) (λ i1. Notᵖ (eq_self {0} {α = DateLabel} DateLabel-passover-con
+  i1))) i) (Bool-false_eq_true i))) s30 in
+  let s32 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} DateLabel DateLabel-new_year-con
+  DateLabel-new_year-con)) (not_true_eq_false i1)) (λ i1. Notᵖ (eq_self {0} {α = DateLabel} DateLabel-new_year-con
+  i1))) i) (Bool-false_eq_true i))) s30 in
+  let s33 : Bool = disputed Occasion-labor_ends-con in
+  let s34 : DateLabel = date_of rabbi_yehoshua_b_hananyah Occasion-labor_ends-con in
+  let s35 : DateLabel = date_of rabbi_eliezer_b_hyrcanus Occasion-labor_ends-con in
+  let s36 : Ω = s2 s34 s35 in
+  let s37 : Ω = Eqᵖ {0} Bool s33 true in
+  let s38 : Ω = Iffᵖ s36 s37 in
+  let s39 : Ω = Eqᵖ {0} DateLabel s34 s35 in
+  let s40 : El s38 = of_decide-eq_true s38 (inst_decidable_iff {p = s36} {q = s37} ⦃dp = inst_decidable_not {p = s39}
+  ⦃dp = inst_decidable_eq_date_label s34 s35⦄⦄ ⦃dq = inst_decidable_eq_bool s33 true⦄) (λ _. true) in
+  let s41 : Bool = disputed Occasion-exodus-con in
+  let s42 : DateLabel = date_of rabbi_yehoshua_b_hananyah Occasion-exodus-con in
+  let s43 : DateLabel = date_of rabbi_eliezer_b_hyrcanus Occasion-exodus-con in
+  let s44 : Ω = s2 s42 s43 in
+  let s45 : Ω = Eqᵖ {0} Bool s41 true in
+  let s46 : Ω = Iffᵖ s44 s45 in
+  let s47 : Ω = Eqᵖ {0} DateLabel s42 s43 in
+  let s48 : El s46 = of_decide-eq_true s46 (inst_decidable_iff {p = s44} {q = s45} ⦃dp = inst_decidable_not {p = s47}
+  ⦃dp = inst_decidable_eq_date_label s42 s43⦄⦄ ⦃dq = inst_decidable_eq_bool s41 true⦄) (λ _. true) in
+  let s49 : Bool = disputed Occasion-future-con in
+  let s50 : DateLabel = date_of rabbi_yehoshua_b_hananyah Occasion-future-con in
+  let s51 : DateLabel = date_of rabbi_eliezer_b_hyrcanus Occasion-future-con in
+  let s52 : Ω = s2 s50 s51 in
+  let s53 : Ω = Eqᵖ {0} Bool s49 true in
+  let s54 : Ω = Iffᵖ s52 s53 in
+  let s55 : Ω = Eqᵖ {0} DateLabel s50 s51 in
+  let s56 : Decidable s55 = inst_decidable_eq_date_label s50 s51 in
+  let s57 : El s54 = of_decide-eq_true s54 (inst_decidable_iff {p = s52} {q = s53} ⦃dp = inst_decidable_not {p = s55}
+  ⦃dp = s56⦄⦄ ⦃dq = inst_decidable_eq_bool s49 true⦄) (s10 (Bool-beq (Bool-not s56.decide) (Bool-beq s49
+  true))) in
+  Occasion-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Occasion} e t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = DateLabel}
+  (date_of rabbi_yehoshua_b_hananyah e) (date_of rabbi_eliezer_b_hyrcanus e) → ⊥) (◌≡◌ {0} {A = Bool}
+  (disputed e) true)} e (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah
+  (h i)) (date_of rabbi_eliezer_b_hyrcanus (h i)) → ⊥) (◌≡◌ {0} {A = Bool} (disputed (h i)) true)) (λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded s1 true (↔ᵖ_mp s5 s6 s11 (¬ᵖ_intro s8 (λ x1. x (≡ᵖ_elim {0} DateLabel DateLabel-coded
+  s3 s4 x1)))), λ x x1. ¬ᵖ_elim s8 (↔ᵖ_mpr s5 s6 s11 (≡ᵖ_intro {0} Bool s1 true x)) (≡ᵖ_intro {0}
+  DateLabel s3 s4 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah
+  (h i)) (date_of rabbi_eliezer_b_hyrcanus (h i)) → ⊥) (◌≡◌ {0} {A = Bool} (disputed (h i)) true)) (λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded s12 true (↔ᵖ_mp s15 s16 s20 (¬ᵖ_intro s18 (λ x1. x (≡ᵖ_elim {0} DateLabel DateLabel-coded
+  s13 s14 x1)))), λ x x1. ¬ᵖ_elim s18 (↔ᵖ_mpr s15 s16 s20 (≡ᵖ_intro {0} Bool s12 true x)) (≡ᵖ_intro {0}
+  DateLabel s13 s14 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah
+  (h i)) (date_of rabbi_eliezer_b_hyrcanus (h i)) → ⊥) (◌≡◌ {0} {A = Bool} (disputed (h i)) true)) (λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded s21 true (↔ᵖ_mp s24 s25 s29 (¬ᵖ_intro s27 (λ x1. x (≡ᵖ_elim {0} DateLabel DateLabel-coded
+  s22 s23 x1)))), λ x x1. ¬ᵖ_elim s27 (↔ᵖ_mpr s24 s25 s29 (≡ᵖ_intro {0} Bool s21 true x)) (≡ᵖ_intro {0}
+  DateLabel s22 s23 x1))) (λ e1 h.
+  let s58 : Occasion = Occasion-personal-con (record { 0 = Event-born-con; 1 = e1.1 }) in
+  let s59 : Bool = disputed s58 in
+  let s60 : DateLabel = date_of rabbi_yehoshua_b_hananyah s58 in
+  let s61 : DateLabel = date_of rabbi_eliezer_b_hyrcanus s58 in
+  let s62 : Ω = s2 s60 s61 in
+  let s63 : Ω = Eqᵖ {0} Bool s59 true in
+  let s64 : Ω = Eqᵖ {0} DateLabel s60 s61 in
+  let s65 : Occasion = Occasion-personal-con (record { 0 = Event-remembered-con; 1 = e1.1 }) in
+  let s66 : Bool = disputed s65 in
+  let s67 : DateLabel = date_of rabbi_yehoshua_b_hananyah s65 in
+  let s68 : DateLabel = date_of rabbi_eliezer_b_hyrcanus s65 in
+  let s69 : Ω = s2 s67 s68 in
+  let s70 : Ω = Eqᵖ {0} Bool s66 true in
+  let s71 : Ω = Eqᵖ {0} DateLabel s67 s68 in
+  let s72 : Occasion = Occasion-personal-con (record { 0 = Event-freed-con; 1 = e1.1 }) in
+  let s73 : Bool = disputed s72 in
+  let s74 : DateLabel = date_of rabbi_yehoshua_b_hananyah s72 in
+  let s75 : DateLabel = date_of rabbi_eliezer_b_hyrcanus s72 in
+  let s76 : Ω = s2 s74 s75 in
+  let s77 : Ω = Eqᵖ {0} Bool s73 true in
+  let s78 : Ω = Eqᵖ {0} DateLabel s74 s75 in
+  coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah (h i)) (date_of
+  rabbi_eliezer_b_hyrcanus (h i)) → ⊥) (◌≡◌ {0} {A = Bool} (disputed (h i)) true)) (Event-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Event} e1.0 t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = DateLabel} (date_of
+  rabbi_yehoshua_b_hananyah (Occasion-personal-con (record { 0 = e1.0; 1 = e1.1 }))) (date_of rabbi_eliezer_b_hyrcanus
+  (Occasion-personal-con (record { 0 = e1.0; 1 = e1.1 }))) → ⊥) (◌≡◌ {0} {A = Bool} (disputed (Occasion-personal-con
+  (record { 0 = e1.0; 1 = e1.1 }))) true)} e1.0 (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = DateLabel}
+  (date_of rabbi_yehoshua_b_hananyah (Occasion-personal-con (record { 0 = h1 i; 1 = e1.1 }))) (date_of rabbi_eliezer_b_hyrcanus
+  (Occasion-personal-con (record { 0 = h1 i; 1 = e1.1 }))) → ⊥) (◌≡◌ {0} {A = Bool} (disputed (Occasion-personal-con
+  (record { 0 = h1 i; 1 = e1.1 }))) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded s59 true (↔ᵖ_mp s62 s63 s31
+  (¬ᵖ_intro s64 (λ x1. x (≡ᵖ_elim {0} DateLabel DateLabel-coded s60 s61 x1)))), λ x x1. ¬ᵖ_elim s64
+  (↔ᵖ_mpr s62 s63 s31 (≡ᵖ_intro {0} Bool s59 true x)) (≡ᵖ_intro {0} DateLabel s60 s61 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah (Occasion-personal-con (record { 0 = h1 i; 1 = e1.1 })))
+  (date_of rabbi_eliezer_b_hyrcanus (Occasion-personal-con (record { 0 = h1 i; 1 = e1.1 }))) → ⊥) (◌≡◌ {0}
+  {A = Bool} (disputed (Occasion-personal-con (record { 0 = h1 i; 1 = e1.1 }))) true)) (λ x. ≡ᵖ_elim {0} Bool
+  Bool-coded s66 true (↔ᵖ_mp s69 s70 s32 (¬ᵖ_intro s71 (λ x1. x (≡ᵖ_elim {0} DateLabel DateLabel-coded
+  s67 s68 x1)))), λ x x1. ¬ᵖ_elim s71 (↔ᵖ_mpr s69 s70 s32 (≡ᵖ_intro {0} Bool s66 true x)) (≡ᵖ_intro {0}
+  DateLabel s67 s68 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah
+  (Occasion-personal-con (record { 0 = h1 i; 1 = e1.1 }))) (date_of rabbi_eliezer_b_hyrcanus (Occasion-personal-con
+  (record { 0 = h1 i; 1 = e1.1 }))) → ⊥) (◌≡◌ {0} {A = Bool} (disputed (Occasion-personal-con (record {
+  0 = h1 i; 1 = e1.1 }))) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded s73 true (↔ᵖ_mp s76 s77 s32 (¬ᵖ_intro
+  s78 (λ x1. x (≡ᵖ_elim {0} DateLabel DateLabel-coded s74 s75 x1)))), λ x x1. ¬ᵖ_elim s78 (↔ᵖ_mpr s76
+  s77 s32 (≡ᵖ_intro {0} Bool s73 true x)) (≡ᵖ_intro {0} DateLabel s74 s75 x1))) (λ _. e1.0))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah (h i)) (date_of rabbi_eliezer_b_hyrcanus (h
+  i)) → ⊥) (◌≡◌ {0} {A = Bool} (disputed (h i)) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded s33 true
+  (↔ᵖ_mp s36 s37 s40 (¬ᵖ_intro s39 (λ x1. x (≡ᵖ_elim {0} DateLabel DateLabel-coded s34 s35 x1)))), λ x x1. ¬ᵖ_elim
+  s39 (↔ᵖ_mpr s36 s37 s40 (≡ᵖ_intro {0} Bool s33 true x)) (≡ᵖ_intro {0} DateLabel s34 s35 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah (h i)) (date_of rabbi_eliezer_b_hyrcanus (h
+  i)) → ⊥) (◌≡◌ {0} {A = Bool} (disputed (h i)) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded s41 true
+  (↔ᵖ_mp s44 s45 s48 (¬ᵖ_intro s47 (λ x1. x (≡ᵖ_elim {0} DateLabel DateLabel-coded s42 s43 x1)))), λ x x1. ¬ᵖ_elim
+  s47 (↔ᵖ_mpr s44 s45 s48 (≡ᵖ_intro {0} Bool s41 true x)) (≡ᵖ_intro {0} DateLabel s42 s43 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = DateLabel} (date_of rabbi_yehoshua_b_hananyah (h i)) (date_of rabbi_eliezer_b_hyrcanus (h
+  i)) → ⊥) (◌≡◌ {0} {A = Bool} (disputed (h i)) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded s49 true
+  (↔ᵖ_mp s52 s53 s57 (¬ᵖ_intro s55 (λ x1. x (≡ᵖ_elim {0} DateLabel DateLabel-coded s50 s51 x1)))), λ x x1. ¬ᵖ_elim
+  s55 (↔ᵖ_mpr s52 s53 s57 (≡ᵖ_intro {0} Bool s49 true x)) (≡ᵖ_intro {0} DateLabel s50 s51 x1))) (λ _. e)
+
+pub explanation : (p : Person) (h : ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} p rabbi_eliezer_b_hyrcanus)
+    (◌≡◌ {0} {A = Person} p rabbi_yehoshua_b_hananyah)) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = DateLabel}
+    (date_of p Occasion-future-con) (date_of p Occasion-exodus-con)) (◌≡◌ {0} {A = Person} p rabbi_yehoshua_b_hananyah)
+explanation p h =
+  let s1 = ◌≡◌ {0} {A = Person} p rabbi_yehoshua_b_hananyah in
+  let s2 : DateLabel = date_of p Occasion-future-con in
+  let s3 : DateLabel = date_of p Occasion-exodus-con in
+  let s4 : DateLabel = date_of rabbi_eliezer_b_hyrcanus Occasion-future-con in
+  let s5 : DateLabel = date_of rabbi_eliezer_b_hyrcanus Occasion-exodus-con in
+  let s6 : Ω = Eqᵖ {0} DateLabel s4 s5 in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_yehoshua_b_hananyah in
+  let s8 : Ω = Iffᵖ s6 s7 in
+  let s9 : Decidable s6 = inst_decidable_eq_date_label s4 s5 in
+  let s10 : Decidable s7 = inst_decidable_eq_person rabbi_eliezer_b_hyrcanus rabbi_yehoshua_b_hananyah in
+  let s11 = Eq-refl {0} {α = Bool} in
+  let s12 : El s8 = of_decide-eq_true s8 (inst_decidable_iff {p = s6} {q = s7} ⦃dp = s9⦄ ⦃dq = s10⦄) (s11
+  (Bool-beq s9.decide s10.decide)) in
+  let s13 : DateLabel = date_of rabbi_yehoshua_b_hananyah Occasion-future-con in
+  let s14 : DateLabel = date_of rabbi_yehoshua_b_hananyah Occasion-exodus-con in
+  let s15 : Ω = Eqᵖ {0} DateLabel s13 s14 in
+  let s16 : Ω = Eqᵖ {0} Person rabbi_yehoshua_b_hananyah rabbi_yehoshua_b_hananyah in
+  let s17 : Ω = Iffᵖ s15 s16 in
+  let s18 : Decidable s15 = inst_decidable_eq_date_label s13 s14 in
+  let s19 : Decidable s16 = inst_decidable_eq_person rabbi_yehoshua_b_hananyah rabbi_yehoshua_b_hananyah in
+  let s20 : El s17 = of_decide-eq_true s17 (inst_decidable_iff {p = s15} {q = s16} ⦃dp = s18⦄ ⦃dq = s19⦄)
+  (s11 (Bool-beq s18.decide s19.decide)) in
+  or_rec {0, 0, 0} (◌≡◌ {0} {A = Person} p rabbi_eliezer_b_hyrcanus) s1 (◌↔◌ {0, 0} (◌≡◌ {0} {A = DateLabel}
+  s2 s3) s1) (λ u v i. (λ x. path-prop {0} Person Person-coded p rabbi_yehoshua_b_hananyah (u.0 x) (v.0 x) i,
+  λ x. path-prop {0} DateLabel DateLabel-coded s2 s3 (u.1 x) (v.1 x) i)) h (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = DateLabel} (date_of (h1 i) Occasion-future-con) (date_of (h1 i) Occasion-exodus-con)) (◌≡◌ {0}
+  {A = Person} (h1 i) rabbi_yehoshua_b_hananyah)) (λ x. ≡ᵖ_elim {0} Person Person-coded rabbi_eliezer_b_hyrcanus
+  rabbi_yehoshua_b_hananyah (↔ᵖ_mp s6 s7 s12 (≡ᵖ_intro {0} DateLabel s4 s5 x)), λ x. ≡ᵖ_elim {0} DateLabel
+  DateLabel-coded s4 s5 (↔ᵖ_mpr s6 s7 s12 (≡ᵖ_intro {0} Person rabbi_eliezer_b_hyrcanus rabbi_yehoshua_b_hananyah
+  x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = DateLabel} (date_of (h1 i) Occasion-future-con)
+  (date_of (h1 i) Occasion-exodus-con)) (◌≡◌ {0} {A = Person} (h1 i) rabbi_yehoshua_b_hananyah)) (λ x. ≡ᵖ_elim {0}
+  Person Person-coded rabbi_yehoshua_b_hananyah rabbi_yehoshua_b_hananyah (↔ᵖ_mp s15 s16 s20 (≡ᵖ_intro {0}
+  DateLabel s13 s14 x)), λ x. ≡ᵖ_elim {0} DateLabel DateLabel-coded s13 s14 (↔ᵖ_mpr s15 s16 s20 (≡ᵖ_intro {0}
+  Person rabbi_yehoshua_b_hananyah rabbi_yehoshua_b_hananyah x))))

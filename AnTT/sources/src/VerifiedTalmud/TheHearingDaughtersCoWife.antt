@@ -1,0 +1,77 @@
+from ml.Base.Data use Bool, Prod, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, ¬ᵖ_elim, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Option, Option-none-con, Option-some-con, dite', inst_decidable_eq_bool, inst_decidable_eq_nat, ite
+from std.Path use ◌≡◌
+
+pub data Ruling : Type 0 where
+  Ruling-exempt-con : Ruling
+  Ruling-release_only-con : Ruling
+
+abbrev pub Ruling-vcode : Ruling → V⁰ {0}
+Ruling-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Ruling-exempt-con ↦ ind_tag {0} 0 (ind_nil {0}) | Ruling-release_only-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Ruling-vinj : (x : Ruling) → (x1 : Ruling) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ruling-vcode
+    x) (Ruling-vcode x1)) → Id {0} Ruling x x1
+Ruling-vinj = λ x. elim x as (λ x1. (x2 : Ruling) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ruling-vcode x1)
+  (Ruling-vcode x2)) → Id {0} Ruling x1 x2) [ Ruling-exempt-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Ruling-vcode Ruling-exempt-con) (Ruling-vcode x2)) → Id {0} Ruling Ruling-exempt-con x2) [ Ruling-exempt-con ↦ λ _. same_refl {0}
+  Ruling Ruling-exempt-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Ruling-release_only-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ruling-vcode Ruling-release_only-con) (Ruling-vcode x2)) → Id {0}
+  Ruling Ruling-release_only-con x2) [ Ruling-release_only-con ↦ λ _. same_refl {0} Ruling Ruling-release_only-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Ruling-coded : Coded {0} Ruling
+Ruling-coded = record { code = Ruling-vcode; inj = Ruling-vinj }
+
+abbrev pub Ruling-cases_on {ℓu} : {motive : Ruling → Type ℓu} (t : Ruling) (exempt : motive Ruling-exempt-con)
+    (releaseOnly : motive Ruling-release_only-con) → motive t
+Ruling-cases_on {motive} t exempt releaseOnly = elim t as (λ t1. motive t1) [ Ruling-exempt-con ↦ exempt | Ruling-release_only-con ↦ releaseOnly ]
+
+abbrev pub Ruling-ctor_idx : (x : Ruling) → ℕ
+Ruling-ctor_idx x = elim x as (λ _. ℕ) [ Ruling-exempt-con ↦ 0 | Ruling-release_only-con ↦ 1 ]
+
+abbrev pub co_wife : (brotherHearing daughterHearing : Bool) → Option {0} Ruling
+co_wife brotherHearing daughterHearing =
+  let s1 : Bool = elim brotherHearing as (λ _. Bool) [ false ↦ true | true ↦ false ] in
+  let s2 : Bool = elim daughterHearing as (λ _. Bool) [ false ↦ true | true ↦ false ] in
+  ite {0} {α = Option {0} Ruling} (Eqᵖ {0} Bool s1 true) ⦃h = inst_decidable_eq_bool s1 true⦄ (Option-some-con
+  Ruling-exempt-con) (ite {0} {α = Option {0} Ruling} (Eqᵖ {0} Bool s2 true) ⦃h = inst_decidable_eq_bool s2
+  true⦄ (Option-some-con Ruling-release_only-con) Option-none-con)
+
+abbrev pub Ruling-of_nat : (x : ℕ) → Ruling
+Ruling-of_nat x = elim (Nat-ble x 0) as (λ _. Ruling) [ false ↦ Ruling-release_only-con | true ↦ Ruling-exempt-con ]
+
+abbrev pub Ruling-of_nat_ctor_idx : (x : Ruling) → ◌≡◌ {0} {A = Ruling} (Ruling-of_nat (Ruling-ctor_idx
+    x)) x
+Ruling-of_nat_ctor_idx = λ x. Ruling-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Ruling} (Ruling-of_nat (Ruling-ctor_idx
+  x1)) x1} x (λ _. Ruling-exempt-con) (λ _. Ruling-release_only-con)
+
+abbrev pub inst_decidable_eq_ruling-proof_2 : (x : Ruling) →
+    let s1 : ℕ = Ruling-ctor_idx x in
+    (y : Ruling) → (h : ◌≡◌ {0} {A = ℕ} s1 (Ruling-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Ruling}
+    x y → El Falseᵖ
+inst_decidable_eq_ruling-proof_2 = λ x.
+  let s1 : ℕ = Ruling-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Ruling-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_ruling : DecidableEq {0} Ruling
+inst_decidable_eq_ruling = λ x y.
+  let s1 : ℕ = Ruling-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Ruling x y in
+  let s3 : ℕ = Ruling-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Ruling = Ruling-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Ruling x (Ruling-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Ruling (Ruling-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Ruling (Ruling-of_nat s1) s5 (λ i. Ruling-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_ruling-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Ruling Ruling-coded x y h1))))
+
+abbrev pub duties : (r : Ruling) → Prod {0, 0} Bool Bool
+duties r = record { 0 = (inst_decidable_eq_ruling r Ruling-release_only-con).decide; 1 = false }

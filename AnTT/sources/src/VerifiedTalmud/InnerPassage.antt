@@ -1,0 +1,220 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.Prelude use Bool-and, Bool-beq, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Option, Option-coded, Option-none-con, Option-some-con, dite', inst_decidable_and, inst_decidable_eq_nat, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rav, rav_huna
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Access : Type 0 where
+  Access-down-con : Access
+  Access-outward-con : Access
+
+abbrev pub Access-vcode : Access → V⁰ {0}
+Access-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Access-down-con ↦ ind_tag {0} 0 (ind_nil {0}) | Access-outward-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Access-vinj : (x : Access) → (x1 : Access) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Access-vcode
+    x) (Access-vcode x1)) → Id {0} Access x x1
+Access-vinj = λ x. elim x as (λ x1. (x2 : Access) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Access-vcode x1)
+  (Access-vcode x2)) → Id {0} Access x1 x2) [ Access-down-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Access-vcode Access-down-con) (Access-vcode x2)) → Id {0} Access Access-down-con x2) [ Access-down-con ↦ λ _. same_refl {0}
+  Access Access-down-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Access-outward-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Access-vcode Access-outward-con) (Access-vcode x2)) → Id {0} Access Access-outward-con
+  x2) [ Access-outward-con ↦ λ _. same_refl {0} Access Access-outward-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] ]
+
+abbrev pub Access-coded : Coded {0} Access
+Access-coded = record { code = Access-vcode; inj = Access-vinj }
+
+pub data Location : Type 0 where
+  Location-upper-con : Location
+  Location-inner-con : Location
+
+abbrev pub Location-vcode : Location → V⁰ {0}
+Location-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Location-upper-con ↦ ind_tag {0} 0 (ind_nil {0}) | Location-inner-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Location-vinj : (x : Location) → (x1 : Location) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Location-vcode
+    x) (Location-vcode x1)) → Id {0} Location x x1
+Location-vinj = λ x. elim x as (λ x1. (x2 : Location) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Location-vcode
+  x1) (Location-vcode x2)) → Id {0} Location x1 x2) [ Location-upper-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Location-vcode Location-upper-con) (Location-vcode x2)) → Id {0} Location Location-upper-con
+  x2) [ Location-upper-con ↦ λ _. same_refl {0} Location Location-upper-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | Location-inner-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Location-vcode
+  Location-inner-con) (Location-vcode x2)) → Id {0} Location Location-inner-con x2) [ Location-inner-con ↦ λ _. same_refl {0}
+  Location Location-inner-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Location-coded : Coded {0} Location
+Location-coded = record { code = Location-vcode; inj = Location-vinj }
+
+abbrev pub Location-cases_on {ℓu} : {motive : Location → Type ℓu} (t : Location) (upper : motive Location-upper-con)
+    (inner' : motive Location-inner-con) → motive t
+Location-cases_on {motive} t upper inner' = elim t as (λ t1. motive t1) [ Location-upper-con ↦ upper | Location-inner-con ↦ inner' ]
+
+abbrev pub Location-ctor_idx : (x : Location) → ℕ
+Location-ctor_idx x = elim x as (λ _. ℕ) [ Location-upper-con ↦ 0 | Location-inner-con ↦ 1 ]
+
+abbrev pub Location-of_nat : (x : ℕ) → Location
+Location-of_nat x = elim (Nat-ble x 0) as (λ _. Location) [ false ↦ Location-inner-con | true ↦ Location-upper-con ]
+
+abbrev pub Location-of_nat_ctor_idx : (x : Location) → ◌≡◌ {0} {A = Location} (Location-of_nat (Location-ctor_idx
+    x)) x
+Location-of_nat_ctor_idx = λ x. Location-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Location} (Location-of_nat
+  (Location-ctor_idx x1)) x1} x (λ _. Location-upper-con) (λ _. Location-inner-con)
+
+abbrev pub inst_decidable_eq_location-proof_2 : (x : Location) →
+    let s1 : ℕ = Location-ctor_idx x in
+    (y : Location) → (h : ◌≡◌ {0} {A = ℕ} s1 (Location-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Location}
+    x y → El Falseᵖ
+inst_decidable_eq_location-proof_2 = λ x.
+  let s1 : ℕ = Location-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Location-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_location : DecidableEq {0} Location
+inst_decidable_eq_location = λ x y.
+  let s1 : ℕ = Location-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Location x y in
+  let s3 : ℕ = Location-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Location = Location-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Location x (Location-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Location (Location-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Location (Location-of_nat s1) s5 (λ i. Location-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_location-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Location Location-coded x y h1))))
+
+abbrev pub route : (reporter teacher : Person) (l : Location) → Option {0} Access
+route reporter teacher l =
+  let s1 : Ω = Eqᵖ {0} Person reporter rav_huna in
+  let s2 : Ω = Eqᵖ {0} Person teacher Talmud-Catalog-rav in
+  ite {0} {α = Option {0} Access} (Andᵖ s1 s2) ⦃h = inst_decidable_and {p = s1} {q = s2} ⦃dp = inst_decidable_eq_person
+  reporter rav_huna⦄ ⦃dq = inst_decidable_eq_person teacher Talmud-Catalog-rav⦄⦄ (Option-some-con (ite {0}
+  {α = Access} (Eqᵖ {0} Location l Location-upper-con) ⦃h = inst_decidable_eq_location l Location-upper-con⦄
+  Access-down-con Access-outward-con)) Option-none-con
+
+abbrev pub Access-cases_on {ℓu} : {motive : Access → Type ℓu} (t : Access) (down : motive Access-down-con)
+    (outward : motive Access-outward-con) → motive t
+Access-cases_on {motive} t down outward = elim t as (λ t1. motive t1) [ Access-down-con ↦ down | Access-outward-con ↦ outward ]
+
+abbrev pub Access-ctor_idx : (x : Access) → ℕ
+Access-ctor_idx x = elim x as (λ _. ℕ) [ Access-down-con ↦ 0 | Access-outward-con ↦ 1 ]
+
+abbrev pub Access-of_nat : (x : ℕ) → Access
+Access-of_nat x = elim (Nat-ble x 0) as (λ _. Access) [ false ↦ Access-outward-con | true ↦ Access-down-con ]
+
+abbrev pub Access-of_nat_ctor_idx : (x : Access) → ◌≡◌ {0} {A = Access} (Access-of_nat (Access-ctor_idx
+    x)) x
+Access-of_nat_ctor_idx = λ x. Access-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Access} (Access-of_nat (Access-ctor_idx
+  x1)) x1} x (λ _. Access-down-con) (λ _. Access-outward-con)
+
+abbrev pub inst_decidable_eq_access-proof_2 : (x : Access) →
+    let s1 : ℕ = Access-ctor_idx x in
+    (y : Access) → (h : ◌≡◌ {0} {A = ℕ} s1 (Access-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Access}
+    x y → El Falseᵖ
+inst_decidable_eq_access-proof_2 = λ x.
+  let s1 : ℕ = Access-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Access-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_access : DecidableEq {0} Access
+inst_decidable_eq_access = λ x y.
+  let s1 : ℕ = Access-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Access x y in
+  let s3 : ℕ = Access-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Access = Access-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Access x (Access-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Access (Access-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Access (Access-of_nat s1) s5 (λ i. Access-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_access-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Access Access-coded x y h1))))
+
+pub recover : (l m : Location) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Option {0} Access} (route rav_huna Talmud-Catalog-rav
+    l) (route rav_huna Talmud-Catalog-rav m)) (◌≡◌ {0} {A = Location} l m)
+recover l m =
+  let s1 = Option {0} Access in
+  let s2 : s1 = route rav_huna Talmud-Catalog-rav m in
+  let s3 : s1 = route rav_huna Talmud-Catalog-rav Location-upper-con in
+  let s4 : Ω = Eqᵖ {0} s1 s3 s3 in
+  let s5 : Ω = Eqᵖ {0} Location Location-upper-con Location-upper-con in
+  let s6 : Ω = Iffᵖ s4 s5 in
+  let s7 = Option-inst_decidable_eq {0} {α = Access} ⦃cα = Access-coded⦄ ⦃i1 = inst_decidable_eq_access⦄ in
+  let s8 : Decidable s4 = s7 s3 s3 in
+  let s9 : Decidable s5 = inst_decidable_eq_location Location-upper-con Location-upper-con in
+  let s10 = Eq-refl {0} {α = Bool} in
+  let s11 : El s6 = of_decide-eq_true s6 (inst_decidable_iff {p = s4} {q = s5} ⦃dp = s8⦄ ⦃dq = s9⦄) (s10
+  (Bool-beq s8.decide s9.decide)) in
+  let s12 : Coded {0} s1 = Option-coded {0} {α = Access} ⦃cα = Access-coded⦄ in
+  let s13 : s1 = route rav_huna Talmud-Catalog-rav Location-inner-con in
+  let s14 : Ω = Eqᵖ {0} s1 s3 s13 in
+  let s15 : Ω = Eqᵖ {0} Location Location-upper-con Location-inner-con in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : Decidable s14 = s7 s3 s13 in
+  let s18 : Decidable s15 = inst_decidable_eq_location Location-upper-con Location-inner-con in
+  let s19 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s14} {q = s15} ⦃dp = s17⦄ ⦃dq = s18⦄)
+  (s10 (Bool-beq s17.decide s18.decide)) in
+  let s20 : Ω = Eqᵖ {0} s1 s13 s3 in
+  let s21 : Ω = Eqᵖ {0} Location Location-inner-con Location-upper-con in
+  let s22 : Ω = Iffᵖ s20 s21 in
+  let s23 : Decidable s20 = s7 s13 s3 in
+  let s24 : Decidable s21 = inst_decidable_eq_location Location-inner-con Location-upper-con in
+  let s25 : El s22 = of_decide-eq_true s22 (inst_decidable_iff {p = s20} {q = s21} ⦃dp = s23⦄ ⦃dq = s24⦄)
+  (s10 (Bool-beq s23.decide s24.decide)) in
+  let s26 : Ω = Eqᵖ {0} s1 s13 s13 in
+  let s27 : Ω = Eqᵖ {0} Location Location-inner-con Location-inner-con in
+  let s28 : Ω = Iffᵖ s26 s27 in
+  let s29 : Decidable s26 = s7 s13 s13 in
+  let s30 : Decidable s27 = inst_decidable_eq_location Location-inner-con Location-inner-con in
+  let s31 : El s28 = of_decide-eq_true s28 (inst_decidable_iff {p = s26} {q = s27} ⦃dp = s29⦄ ⦃dq = s30⦄)
+  (s10 (Bool-beq s29.decide s30.decide)) in
+  Location-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Location} l t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1}
+  (route rav_huna Talmud-Catalog-rav l) s2) (◌≡◌ {0} {A = Location} l m)} l (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = s1} (route rav_huna Talmud-Catalog-rav (h i)) s2) (◌≡◌ {0} {A = Location} (h i) m))
+  (Location-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Location} m t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1}
+  s3 s2) (◌≡◌ {0} {A = Location} Location-upper-con m)} m (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = s1} s3 (route rav_huna Talmud-Catalog-rav (h1 i))) (◌≡◌ {0} {A = Location} Location-upper-con (h1 i)))
+  (λ x. ≡ᵖ_elim {0} Location Location-coded Location-upper-con Location-upper-con (↔ᵖ_mp s4 s5 s11 (≡ᵖ_intro {0}
+  s1 s3 s3 x)), λ x. ≡ᵖ_elim {0} s1 s12 s3 s3 (↔ᵖ_mpr s4 s5 s11 (≡ᵖ_intro {0} Location Location-upper-con
+  Location-upper-con x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} s3 (route rav_huna Talmud-Catalog-rav
+  (h1 i))) (◌≡◌ {0} {A = Location} Location-upper-con (h1 i))) (λ x. ≡ᵖ_elim {0} Location Location-coded
+  Location-upper-con Location-inner-con (↔ᵖ_mp s14 s15 s19 (≡ᵖ_intro {0} s1 s3 s13 x)), λ x. ≡ᵖ_elim {0}
+  s1 s12 s3 s13 (↔ᵖ_mpr s14 s15 s19 (≡ᵖ_intro {0} Location Location-upper-con Location-inner-con x)))) (λ _. m)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (route rav_huna Talmud-Catalog-rav (h i)) s2) (◌≡◌ {0}
+  {A = Location} (h i) m)) (Location-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Location} m t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = s1} s13 s2) (◌≡◌ {0} {A = Location} Location-inner-con m)} m (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = s1} s13 (route rav_huna Talmud-Catalog-rav (h1 i))) (◌≡◌ {0} {A = Location} Location-inner-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Location Location-coded Location-inner-con Location-upper-con (↔ᵖ_mp s20 s21
+  s25 (≡ᵖ_intro {0} s1 s13 s3 x)), λ x. ≡ᵖ_elim {0} s1 s12 s13 s3 (↔ᵖ_mpr s20 s21 s25 (≡ᵖ_intro {0}
+  Location Location-inner-con Location-upper-con x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1}
+  s13 (route rav_huna Talmud-Catalog-rav (h1 i))) (◌≡◌ {0} {A = Location} Location-inner-con (h1 i))) (λ x. ≡ᵖ_elim {0}
+  Location Location-coded Location-inner-con Location-inner-con (↔ᵖ_mp s26 s27 s31 (≡ᵖ_intro {0} s1 s13
+  s13 x)), λ x. ≡ᵖ_elim {0} s1 s12 s13 s13 (↔ᵖ_mpr s26 s27 s31 (≡ᵖ_intro {0} Location Location-inner-con
+  Location-inner-con x)))) (λ _. m))) (λ _. l)
+
+pub paths : (◌≡◌ {0} {A = Option {0} Access} (route rav_huna Talmud-Catalog-rav Location-upper-con) (Option-some-con
+    Access-down-con)) × ◌≡◌ {0} {A = Option {0} Access} (route rav_huna Talmud-Catalog-rav Location-inner-con)
+    (Option-some-con Access-outward-con)
+paths =
+  let s1 = Option {0} Access in
+  let s2 : Coded {0} s1 = Option-coded {0} {α = Access} ⦃cα = Access-coded⦄ in
+  let s3 : s1 = route rav_huna Talmud-Catalog-rav Location-upper-con in
+  let s4 : Ω = Eqᵖ {0} s1 s3 (Option-some-con Access-down-con) in
+  let s5 : s1 = route rav_huna Talmud-Catalog-rav Location-inner-con in
+  let s6 : Ω = Eqᵖ {0} s1 s5 (Option-some-con Access-outward-con) in
+  let s7 : Ω = Andᵖ s4 s6 in
+  let s8 = Option-inst_decidable_eq {0} {α = Access} ⦃cα = Access-coded⦄ ⦃i1 = inst_decidable_eq_access⦄ in
+  let s9 : Decidable s4 = s8 s3 (Option-some-con Access-down-con) in
+  let s10 : Decidable s6 = s8 s5 (Option-some-con Access-outward-con) in
+  let s11 : El s7 = of_decide-eq_true s7 (inst_decidable_and {p = s4} {q = s6} ⦃dp = s9⦄ ⦃dq = s10⦄) (Eq-refl {0}
+  {α = Bool} (Bool-and s9.decide s10.decide)) in
+  (≡ᵖ_elim {0} s1 s2 s3 (Option-some-con Access-down-con) (∧ᵖ_left s4 s6 s11), ≡ᵖ_elim {0} s1 s2 s5
+  (Option-some-con Access-outward-con) (∧ᵖ_right s4 s6 s11))

@@ -1,0 +1,587 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use Allᵖ
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use bne, inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-append, List-coded, List-cons, List-cons-con, List-nil-con, String, String-coded, String-of_list, dite', inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_or, ite, of_decide-eq_true
+from ml.Init.PropLemmas use forall_prop_decidable
+from ml.VerifiedTalmud.Catalog use rav_zera
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data State : Type 0 where
+  State-whole-con : State
+  State-cut-con : State
+  State-mixed-con : State
+
+abbrev pub State-vcode : State → V⁰ {0}
+State-vcode = λ x. elim x as (λ _. V⁰ {0}) [ State-whole-con ↦ ind_tag {0} 0 (ind_nil {0}) | State-cut-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | State-mixed-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub State-vinj : (x : State) → (x1 : State) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode x) (State-vcode
+    x1)) → Id {0} State x x1
+State-vinj = λ x. elim x as (λ x1. (x2 : State) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode x1) (State-vcode
+  x2)) → Id {0} State x1 x2) [ State-whole-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (State-vcode State-whole-con) (State-vcode x2)) → Id {0} State State-whole-con x2) [ State-whole-con ↦ λ _. same_refl {0}
+  State State-whole-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | State-cut-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (State-vcode State-cut-con) (State-vcode x2)) → Id {0} State State-cut-con x2)
+  [ State-cut-con ↦ λ _. same_refl {0} State State-cut-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | State-mixed-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode State-mixed-con) (State-vcode x2)) → Id {0} State
+  State-mixed-con x2) [ State-mixed-con ↦ λ _. same_refl {0} State State-mixed-con | _ ↦ λ p. same_apart _
+  _ _ _ _ p tt ] ]
+
+abbrev pub State-coded : Coded {0} State
+State-coded = record { code = State-vcode; inj = State-vinj }
+
+abbrev pub State-cases_on {ℓu} : {motive : State → Type ℓu} (t : State) (whole : motive State-whole-con) (cut : motive
+    State-cut-con) (mixed : motive State-mixed-con) → motive t
+State-cases_on {motive} t whole cut mixed = elim t as (λ t1. motive t1) [ State-whole-con ↦ whole | State-cut-con ↦ cut
+  | State-mixed-con ↦ mixed ]
+
+abbrev pub State-ctor_idx : (x : State) → ℕ
+State-ctor_idx x = elim x as (λ _. ℕ) [ State-whole-con ↦ 0 | State-cut-con ↦ 1 | State-mixed-con ↦ 2 ]
+
+abbrev pub State-of_nat : (x : ℕ) → State
+State-of_nat x = elim (Nat-ble x 0) as (λ _. State) [ false ↦ elim (Nat-ble x 1) as (λ _. State) [ false ↦ State-mixed-con
+  | true ↦ State-cut-con ] | true ↦ State-whole-con ]
+
+abbrev pub State-of_nat_ctor_idx : (x : State) → ◌≡◌ {0} {A = State} (State-of_nat (State-ctor_idx x)) x
+State-of_nat_ctor_idx = λ x. State-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = State} (State-of_nat (State-ctor_idx
+  x1)) x1} x (λ _. State-whole-con) (λ _. State-cut-con) (λ _. State-mixed-con)
+
+abbrev pub inst_decidable_eq_state-proof_2 : (x : State) →
+    let s1 : ℕ = State-ctor_idx x in
+    (y : State) → (h : ◌≡◌ {0} {A = ℕ} s1 (State-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = State} x
+    y → El Falseᵖ
+inst_decidable_eq_state-proof_2 = λ x.
+  let s1 : ℕ = State-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (State-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_state : DecidableEq {0} State
+inst_decidable_eq_state = λ x y.
+  let s1 : ℕ = State-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} State x y in
+  let s3 : ℕ = State-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : State = State-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} State x (State-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} State (State-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} State (State-of_nat s1) s5 (λ i. State-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_state-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} State State-coded x y h1))))
+
+abbrev pub eligible_purchase : (s : State) → Bool
+eligible_purchase s = bne {0} {α = State} ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = State} ⦃i1 = inst_decidable_eq_state⦄⦄
+  s State-mixed-con
+
+abbrev pub context64ap5 : List {0} String
+context64ap5 =
+  let s1 : Char = Char-of_nat 1488 in
+  let s2 : Char = Char-of_nat 1500 in
+  let s3 : List {0} Char = List-cons-con s2 (List-cons-con s1 List-nil-con) in
+  let s4 : String = String-of_list (List-cons-con s1 s3) in
+  let s5 : Char = Char-of_nat 1502 in
+  let s6 : Char = Char-of_nat 1512 in
+  let s7 : List {0} Char = List-cons-con s1 (List-cons-con s5 (List-cons-con s6 List-nil-con)) in
+  let s8 : Char = Char-of_nat 1497 in
+  let s9 : Char = Char-of_nat 1505 in
+  let s10 : String = String-of_list (List-cons-con s9 (List-cons-con s8 (List-cons-con s5 (List-cons-con (Char-of_nat
+  1504) (List-cons-con s8 (List-cons-con (Char-of_nat 1503) List-nil-con)))))) in
+  let s11 : Char = Char-of_nat 1493 in
+  let s12 : String = String-of_list (List-cons-con s2 (List-cons-con s1 (List-cons-con s11 List-nil-con))) in
+  let s13 : Char = Char-of_nat 1491 in
+  let s14 : Char = Char-of_nat 1514 in
+  let s15 : String = String-of_list (List-cons-con s13 (List-cons-con s1 (List-cons-con s11 (List-cons-con s6 (List-cons-con
+  s8 (List-cons-con s8 (List-cons-con s14 (List-cons-con s1 List-nil-con)))))))) in
+  let s16 : Char = Char-of_nat 1492 in
+  let s17 : Char = Char-of_nat 1489 in
+  List-cons-con s4 (List-cons-con (String-of_list s7) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con
+  (Char-of_nat 39) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1494) (List-cons-con
+  s8 (List-cons-con s6 (List-cons-con s1 List-nil-con))))) (List-cons-con s10 (List-cons-con s12 (List-cons-con
+  s15 (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s1 (List-cons-con s8 List-nil-con)))) (List-cons-con
+  (String-of_list s3) (List-cons-con (String-of_list (List-cons-con s14 (List-cons-con s8 (List-cons-con s5 (List-cons-con
+  s1 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s16 (List-cons-con (Char-of_nat 1499) (List-cons-con
+  s8 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s16 (List-cons-con s1 List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con s13 s7)) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s17 List-nil-con)))
+  (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con s9 (List-cons-con s8 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con s5 (List-cons-con (Char-of_nat 1504) (List-cons-con
+  s16 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con (Char-of_nat 1508) (List-cons-con
+  s8 (List-cons-con (Char-of_nat 1511) (List-cons-con s11 (List-cons-con s14 List-nil-con))))))) (List-cons-con
+  (String-of_list (List-cons-con s16 (List-cons-con (Char-of_nat 1503) List-nil-con))) (List-cons-con (String-of_list
+  (List-cons-con s2 (List-cons-con s8 (List-cons-con s17 (List-cons-con s13 (List-cons-con s11 (List-cons-con (Char-of_nat
+  1511) List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s17 (List-cons-con s17 (List-cons-con
+  s8 (List-cons-con (Char-of_nat 1510) (List-cons-con s8 (List-cons-con (Char-of_nat 1501) List-nil-con))))))) (List-cons-con
+  (String-of_list (List-cons-con s13 (List-cons-con s8 (List-cons-con s13 (List-cons-con s16 (List-cons-con s11
+  List-nil-con)))))) (List-cons-con s4 (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con
+  (Char-of_nat 34) (List-cons-con s5 List-nil-con)))) (List-cons-con s10 (List-cons-con s12 (List-cons-con s15 List-nil-con)))))))))))))))))))))))))
+
+abbrev pub Talmud-CutEggsAndMixedEggs-in_passage : (p : Person) → Bool
+Talmud-CutEggsAndMixedEggs-in_passage p = ite {0} {α = Bool} (Eqᵖ {0} Person p rav_zera) ⦃h = inst_decidable_eq_person
+  p rav_zera⦄ (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  2 context64ap5)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat
+  39) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1494) (List-cons-con (Char-of_nat
+  1497) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1488) List-nil-con))))) List-nil-con))).decide
+  false
+
+abbrev pub Talmud-CutEggsAndMixedEggs-paragraph3 : List {0} String
+Talmud-CutEggsAndMixedEggs-paragraph3 =
+  let s1 : Char = Char-of_nat 1500 in
+  let s2 : Char = Char-of_nat 1512 in
+  let s3 : Char = Char-of_nat 1495 in
+  let s4 : Char = Char-of_nat 1493 in
+  let s5 : List {0} Char = List-cons-con s4 (List-cons-con (Char-of_nat 1514) List-nil-con) in
+  let s6 : Char = Char-of_nat 1489 in
+  let s7 : List {0} Char = List-cons-con s4 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1488) List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1510) (List-cons-con s2 (List-cons-con (Char-of_nat 1497) (List-cons-con
+  (Char-of_nat 1499) (List-cons-con (Char-of_nat 1488) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1491) (List-cons-con s3 (List-cons-con (Char-of_nat 1514) (List-cons-con s4 (List-cons-con (Char-of_nat
+  1499) s5)))))) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s1 (List-cons-con (Char-of_nat
+  1497) (List-cons-con s6 (List-cons-con (Char-of_nat 1491) (List-cons-con s4 (List-cons-con (Char-of_nat 1511)
+  List-nil-con)))))))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s3 (List-cons-con s1 (List-cons-con
+  (Char-of_nat 1502) s7))))) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s3 (List-cons-con s1
+  (List-cons-con s6 s7))))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con (Char-of_nat 1496) (List-cons-con
+  s2 (List-cons-con s4 (List-cons-con (Char-of_nat 1508) s5)))))) (List-cons-con (String-of_list (List-cons-con
+  s6 (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1506) (List-cons-con s2 (List-cons-con (Char-of_nat
+  1492) List-nil-con)))))) List-nil-con)))))))
+
+abbrev pub Talmud-CutEggsAndMixedEggs-paragraph4 : List {0} String
+Talmud-CutEggsAndMixedEggs-paragraph4 =
+  let s1 = List {0} Char in
+  let s2 : Char = Char-of_nat 1493 in
+  let s3 : Char = Char-of_nat 1499 in
+  let s4 : Char = Char-of_nat 1492 in
+  let s5 : Char = Char-of_nat 1502 in
+  let s6 : Char = Char-of_nat 1497 in
+  let s7 : Char = Char-of_nat 1489 in
+  let s8 : Char = Char-of_nat 1504 in
+  let s9 : Char = Char-of_nat 1488 in
+  let s10 : Char = Char-of_nat 1514 in
+  let s11 : s1 = List-cons-con s6 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+  let s12 : String = String-of_list (List-cons-con s9 s11) in
+  let s13 : Char = Char-of_nat 1512 in
+  let s14 : Char = Char-of_nat 1496 in
+  let s15 : Char = Char-of_nat 1508 in
+  let s16 : s1 = List-cons-con s15 (List-cons-con s4 List-nil-con) in
+  let s17 : Char = Char-of_nat 1500 in
+  let s18 : s1 = List-cons-con s6 (List-cons-con (Char-of_nat 1501) List-nil-con) in
+  let s19 : String = String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat
+  1506) (List-cons-con s13 (List-cons-con s4 List-nil-con))))) in
+  List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s3 (List-cons-con s4 (List-cons-con (Char-of_nat
+  34) (List-cons-con (Char-of_nat 1490) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con
+  s6 List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1494) (List-cons-con s7 (List-cons-con
+  s8 (List-cons-con s6 (List-cons-con s8 (List-cons-con (Char-of_nat 1503) List-nil-con))))))) (List-cons-con (String-of_list
+  (List-cons-con s5 (List-cons-con s6 (List-cons-con s8 (List-cons-con s6 (List-cons-con s6 (List-cons-con s4 (List-cons-con
+  s2 List-nil-con)))))))) (List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s4 (List-cons-con s9 List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s8 (List-cons-con s6 (List-cons-con s9 List-nil-con)))))
+  (List-cons-con s12 (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s2 (List-cons-con s3 (List-cons-con
+  s13 s11))))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s6 (List-cons-con (Char-of_nat 1510)
+  (List-cons-con s10 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s14 (List-cons-con s13 s16)))
+  (List-cons-con (String-of_list (List-cons-con s17 (List-cons-con (Char-of_nat 1506) (List-cons-con s2 (List-cons-con
+  s7 (List-cons-con (Char-of_nat 1491) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con
+  s2 (List-cons-con s3 (List-cons-con s7 s18))))) (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con
+  s17 (List-cons-con s9 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con (Char-of_nat
+  34) (List-cons-con s3 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s14 (List-cons-con s13 (List-cons-con
+  s2 s16)))) (List-cons-con s19 (List-cons-con (String-of_list (List-cons-con s17 (List-cons-con s15 (List-cons-con
+  s6 (List-cons-con s3 (List-cons-con (Char-of_nat 1498) List-nil-con)))))) (List-cons-con s12 (List-cons-con (String-of_list
+  (List-cons-con s17 (List-cons-con s2 (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1495) s11)))))
+  (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s4 (List-cons-con (Char-of_nat 1501) List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s6 (List-cons-con (Char-of_nat 1510) s18)))) (List-cons-con
+  (String-of_list (List-cons-con s14 (List-cons-con s13 (List-cons-con s2 (List-cons-con s15 (List-cons-con s2 (List-cons-con
+  s10 List-nil-con))))))) (List-cons-con s19 List-nil-con))))))))))))))))))))))
+
+abbrev pub Talmud-CutEggsAndMixedEggs-words : List {0} String
+Talmud-CutEggsAndMixedEggs-words = List-append {0} {α = String} ⦃cα = String-coded⦄ Talmud-CutEggsAndMixedEggs-paragraph3
+  Talmud-CutEggsAndMixedEggs-paragraph4
+
+abbrev pub context64ap2 : List {0} String
+context64ap2 =
+  let s1 = List-cons {0} {α = String} in
+  let s2 = List {0} Char in
+  let s3 : Char = Char-of_nat 1493 in
+  let s4 : Char = Char-of_nat 1514 in
+  let s5 : Char = Char-of_nat 1504 in
+  let s6 : Char = Char-of_nat 1497 in
+  let s7 : Char = Char-of_nat 1488 in
+  let s8 : s2 = List-cons-con s6 (List-cons-con s7 List-nil-con) in
+  let s9 : Char = Char-of_nat 1490 in
+  let s10 : Char = Char-of_nat 1489 in
+  let s11 : s2 = List-cons-con s6 (List-cons-con (Char-of_nat 1501) List-nil-con) in
+  let s12 : String = String-of_list (List-cons-con s10 (List-cons-con s6 (List-cons-con (Char-of_nat 1510) s11))) in
+  let s13 : Char = Char-of_nat 1500 in
+  let s14 : Char = Char-of_nat 1492 in
+  let s15 : Char = Char-of_nat 1503 in
+  let s16 : Char = Char-of_nat 1502 in
+  let s17 : Char = Char-of_nat 1499 in
+  let s18 : Char = Char-of_nat 1513 in
+  let s19 : Char = Char-of_nat 1491 in
+  let s20 : Char = Char-of_nat 1512 in
+  let s21 : Char = Char-of_nat 1506 in
+  let s22 : s2 = List-cons-con s20 (List-cons-con s7 (List-cons-con s18 (List-cons-con s14 List-nil-con))) in
+  let s23 : Char = Char-of_nat 1495 in
+  let s24 : s2 = List-cons-con s23 (List-cons-con s19 List-nil-con) in
+  let s25 : String = String-of_list (List-cons-con s7 s24) in
+  let s26 : Char = Char-of_nat 1496 in
+  let s27 : String = String-of_list (List-cons-con s26 (List-cons-con s14 (List-cons-con s3 (List-cons-con s20 (List-cons-con
+  s14 List-nil-con))))) in
+  let s28 : String = String-of_list (List-cons-con s10 (List-cons-con (Char-of_nat 39) List-nil-con)) in
+  let s29 : String = String-of_list (List-cons-con s20 (List-cons-con s7 (List-cons-con s18 (List-cons-con s6 (List-cons-con
+  s14 List-nil-con))))) in
+  let s30 : s2 = List-cons-con s6 (List-cons-con s15 List-nil-con) in
+  let s31 : s2 = List-cons-con s19 s30 in
+  let s32 : s2 = List-cons-con s3 (List-cons-con s15 List-nil-con) in
+  let s33 : s2 = List-cons-con s23 (List-cons-con s13 (List-cons-con s10 s32)) in
+  let s34 : String = String-of_list (List-cons-con s16 (List-cons-con s10 (List-cons-con s23 (List-cons-con s3 (List-cons-con
+  (Char-of_nat 1509) List-nil-con))))) in
+  let s35 : s2 = List-cons-con s23 (List-cons-con s13 (List-cons-con s16 s32)) in
+  let s36 : String = String-of_list (List-cons-con s16 (List-cons-con s10 (List-cons-con (Char-of_nat 1508) (List-cons-con
+  s5 s11)))) in
+  let s37 : String = String-of_list s35 in
+  let s38 : String = String-of_list (List-cons-con s3 s33) in
+  let s39 : s2 = List-cons-con (Char-of_nat 1494) (List-cons-con s14 List-nil-con) in
+  s1 (String-of_list (List-cons-con s3 (List-cons-con s4 (List-cons-con s5 s8)))) (List-cons-con (String-of_list
+  (List-cons-con s9 (List-cons-con s10 (List-cons-con s6 List-nil-con)))) (List-cons-con s12 (List-cons-con (String-of_list
+  (List-cons-con s7 (List-cons-con s13 (List-cons-con s3 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con
+  s14 (List-cons-con s15 List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1505) (List-cons-con
+  s6 (List-cons-con s16 (List-cons-con s5 (List-cons-con s6 List-nil-con)))))) (List-cons-con s12 (List-cons-con
+  (String-of_list (List-cons-con s17 (List-cons-con s13 List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+  s18 (List-cons-con s17 (List-cons-con s3 (List-cons-con s19 (List-cons-con s20 (List-cons-con s4 List-nil-con)))))))
+  (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s21 (List-cons-con s9 (List-cons-con s3 (List-cons-con
+  s13 (List-cons-con s9 (List-cons-con s3 (List-cons-con s13 (List-cons-con s4 List-nil-con)))))))))) (List-cons-con
+  (String-of_list s22) (s1 s25 (List-cons-con (String-of_list (List-cons-con s17 (List-cons-con s19 List-nil-con)))
+  (List-cons-con (String-of_list (List-cons-con s3 s22)) (List-cons-con s25 (List-cons-con (String-of_list s24)
+  (List-cons-con s27 (List-cons-con s28 (List-cons-con s29 (List-cons-con (String-of_list (List-cons-con s17 s31))
+  (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s3 List-nil-con))) (List-cons-con s28 (s1 s29
+  (List-cons-con (String-of_list (List-cons-con s23 s31)) (List-cons-con (String-of_list (List-cons-con s26 (List-cons-con
+  s16 (List-cons-con s7 s30)))) (List-cons-con (String-of_list s33) (List-cons-con s34 (List-cons-con (String-of_list
+  (List-cons-con s3 s35)) (List-cons-con s36 (List-cons-con s27 (List-cons-con s37 (List-cons-con s34 (List-cons-con
+  s38 (s1 s36 (List-cons-con (String-of_list (List-cons-con s26 (List-cons-con s16 (List-cons-con s7 (List-cons-con
+  s14 List-nil-con))))) (List-cons-con s37 (List-cons-con s38 (List-cons-con (String-of_list (List-cons-con s16
+  (List-cons-con s21 (List-cons-con s3 (List-cons-con s20 (List-cons-con s10 s30)))))) (List-cons-con (String-of_list
+  s39) (List-cons-con (String-of_list (List-cons-con s10 s39)) (List-cons-con (String-of_list (List-cons-con s10
+  (List-cons-con s6 (List-cons-con s19 (List-cons-con s3 (List-cons-con s21 List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con s18 (List-cons-con s14 s8))) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s6
+  (List-cons-con (Char-of_nat 1510) (List-cons-con s4 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+  s14 (List-cons-con s18 (List-cons-con s20 (List-cons-con (Char-of_nat 1509) List-nil-con))))) List-nil-con)))))))))))))))))))))))))))))))))))))))))))
+
+abbrev pub layers : (s : State) → Bool
+layers s = bne {0} {α = State} ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = State} ⦃i1 = inst_decidable_eq_state⦄⦄
+  s State-mixed-con
+
+abbrev pub shape : (s : State) → Bool
+shape s = (inst_decidable_eq_state s State-whole-con).decide
+
+pub Talmud-CutEggsAndMixedEggs-textual_case : (s : State) →
+    let s2 = List {0} String in
+    let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    let s5 = List {0} Char in
+    let s6 : Char = Char-of_nat 1491 in
+    let s7 : Char = Char-of_nat 1495 in
+    let s8 : Char = Char-of_nat 1493 in
+    let s9 : s5 = List-cons-con s8 (List-cons-con (Char-of_nat 1514) List-nil-con) in
+    let s10 : Char = Char-of_nat 1500 in
+    let s11 : Char = Char-of_nat 1489 in
+    let s12 : Char = Char-of_nat 1502 in
+    let s13 : s5 = List-cons-con s8 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+    let s14 : s5 = List-cons-con s7 (List-cons-con s10 (List-cons-con s12 s13)) in
+    let s15 : s5 = List-cons-con s7 (List-cons-con s10 (List-cons-con s11 s13)) in
+    let s16 : Char = Char-of_nat 1512 in
+    let s17 : Char = Char-of_nat 1492 in
+    let s18 : s5 = List-cons-con s16 (List-cons-con s17 List-nil-con) in
+    let s19 : s5 = List-cons-con s16 (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1513) (List-cons-con
+    s17 List-nil-con))) in
+    let s20 : s5 = List-cons-con s7 (List-cons-con s6 List-nil-con) in
+    let s21 : String = String-of_list (List-cons-con (Char-of_nat 1488) s20) in
+    let s22 : s2 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1496) (List-cons-con s17 (List-cons-con
+    s8 s18)))) List-nil-con in
+    (◌≡◌ {0} {A = s2} (s3 6 (s4 2 Talmud-CutEggsAndMixedEggs-words)) (List-cons-con (String-of_list (List-cons-con
+    s6 (List-cons-con s7 (List-cons-con (Char-of_nat 1514) (List-cons-con s8 (List-cons-con (Char-of_nat 1499) s9))))))
+    (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con s10 (List-cons-con (Char-of_nat 1497) (List-cons-con
+    s11 (List-cons-con s6 (List-cons-con s8 (List-cons-con (Char-of_nat 1511) List-nil-con)))))))) (List-cons-con
+    (String-of_list (List-cons-con s11 s14)) (List-cons-con (String-of_list (List-cons-con s8 s15)) (List-cons-con
+    (String-of_list (List-cons-con s11 (List-cons-con (Char-of_nat 1496) (List-cons-con s16 (List-cons-con s8 (List-cons-con
+    (Char-of_nat 1508) s9)))))) (List-cons-con (String-of_list (List-cons-con s11 (List-cons-con (Char-of_nat 1511)
+    (List-cons-con (Char-of_nat 1506) s18)))) List-nil-con))))))) × (((◌≡◌ {0} {A = s2} (s3 7 (s4 10 context64ap2))
+    (List-cons-con (String-of_list s19) (List-cons-con s21 (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1499) (List-cons-con s6 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s8 s19)) (List-cons-con
+    s21 (List-cons-con (String-of_list s20) s22))))))) × ◌≡◌ {0} {A = s2} (s3 5 (s4 25 context64ap2)) (List-cons-con
+    (String-of_list s15) (List-cons-con (String-of_list (List-cons-con s12 (List-cons-con s11 (List-cons-con s7
+    (List-cons-con s8 (List-cons-con (Char-of_nat 1509) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+    s8 s14)) (List-cons-con (String-of_list (List-cons-con s12 (List-cons-con s11 (List-cons-con (Char-of_nat 1508)
+    (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1501) List-nil-con)))))))
+    s22))))) × ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool} (shape s) false) × ◌≡◌ {0} {A = Bool} (layers
+    s) true) (◌≡◌ {0} {A = State} s State-cut-con))
+Talmud-CutEggsAndMixedEggs-textual_case s =
+  let s2 = List {0} String in
+  let s3 : Coded {0} s2 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s6 : s2 = s4 6 (s5 2 Talmud-CutEggsAndMixedEggs-words) in
+  let s7 = List {0} Char in
+  let s8 : Char = Char-of_nat 1491 in
+  let s9 : Char = Char-of_nat 1495 in
+  let s10 : Char = Char-of_nat 1493 in
+  let s11 : s7 = List-cons-con s10 (List-cons-con (Char-of_nat 1514) List-nil-con) in
+  let s12 : Char = Char-of_nat 1500 in
+  let s13 : Char = Char-of_nat 1489 in
+  let s14 : Char = Char-of_nat 1502 in
+  let s15 : s7 = List-cons-con s10 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+  let s16 : s7 = List-cons-con s9 (List-cons-con s12 (List-cons-con s14 s15)) in
+  let s17 : s7 = List-cons-con s9 (List-cons-con s12 (List-cons-con s13 s15)) in
+  let s18 : Char = Char-of_nat 1512 in
+  let s19 : Char = Char-of_nat 1492 in
+  let s20 : s7 = List-cons-con s18 (List-cons-con s19 List-nil-con) in
+  let s21 : s2 = List-cons-con (String-of_list (List-cons-con s8 (List-cons-con s9 (List-cons-con (Char-of_nat 1514)
+  (List-cons-con s10 (List-cons-con (Char-of_nat 1499) s11)))))) (List-cons-con (String-of_list (List-cons-con s10
+  (List-cons-con s12 (List-cons-con (Char-of_nat 1497) (List-cons-con s13 (List-cons-con s8 (List-cons-con s10 (List-cons-con
+  (Char-of_nat 1511) List-nil-con)))))))) (List-cons-con (String-of_list (List-cons-con s13 s16)) (List-cons-con
+  (String-of_list (List-cons-con s10 s17)) (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con (Char-of_nat
+  1496) (List-cons-con s18 (List-cons-con s10 (List-cons-con (Char-of_nat 1508) s11)))))) (List-cons-con (String-of_list
+  (List-cons-con s13 (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1506) s20)))) List-nil-con))))) in
+  let s22 : Ω = Eqᵖ {0} s2 s6 s21 in
+  let s23 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s24 : Decidable s22 = s23 s6 s21 in
+  let s25 = Eq-refl {0} {α = Bool} in
+  let s26 : s2 = s4 7 (s5 10 context64ap2) in
+  let s27 : s7 = List-cons-con s18 (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1513) (List-cons-con
+  s19 List-nil-con))) in
+  let s28 : s7 = List-cons-con s9 (List-cons-con s8 List-nil-con) in
+  let s29 : String = String-of_list (List-cons-con (Char-of_nat 1488) s28) in
+  let s30 : s2 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1496) (List-cons-con s19 (List-cons-con
+  s10 s20)))) List-nil-con in
+  let s31 : s2 = List-cons-con (String-of_list s27) (List-cons-con s29 (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1499) (List-cons-con s8 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s10 s27)) (List-cons-con
+  s29 (List-cons-con (String-of_list s28) s30))))) in
+  let s32 : Ω = Eqᵖ {0} s2 s26 s31 in
+  let s33 : s2 = s4 5 (s5 25 context64ap2) in
+  let s34 : s2 = List-cons-con (String-of_list s17) (List-cons-con (String-of_list (List-cons-con s14 (List-cons-con
+  s13 (List-cons-con s9 (List-cons-con s10 (List-cons-con (Char-of_nat 1509) List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con s10 s16)) (List-cons-con (String-of_list (List-cons-con s14 (List-cons-con s13 (List-cons-con (Char-of_nat
+  1508) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1501) List-nil-con)))))))
+  s30))) in
+  let s35 : Ω = Eqᵖ {0} s2 s33 s34 in
+  let s36 : Ω = Andᵖ s32 s35 in
+  let s37 : Decidable s32 = s23 s26 s31 in
+  let s38 : Decidable s35 = s23 s33 s34 in
+  let s39 : El s36 = of_decide-eq_true s36 (inst_decidable_and {p = s32} {q = s35} ⦃dp = s37⦄ ⦃dq = s38⦄)
+  (s25 (Bool-and s37.decide s38.decide)) in
+  let s40 : Bool = shape State-whole-con in
+  let s41 : Ω = Eqᵖ {0} Bool s40 false in
+  let s42 : Bool = layers State-whole-con in
+  let s43 : Ω = Eqᵖ {0} Bool s42 true in
+  let s44 : Ω = Andᵖ s41 s43 in
+  let s45 : Ω = Eqᵖ {0} State State-whole-con State-cut-con in
+  let s46 : Ω = Iffᵖ s44 s45 in
+  let s47 : El s46 = of_decide-eq_true s46 (inst_decidable_iff {p = s44} {q = s45} ⦃dp = inst_decidable_and {p = s41}
+  {q = s43} ⦃dp = inst_decidable_eq_bool s40 false⦄ ⦃dq = inst_decidable_eq_bool s42 true⦄⦄ ⦃dq = inst_decidable_eq_state
+  State-whole-con State-cut-con⦄) (λ _. true) in
+  let s48 : Bool = shape State-cut-con in
+  let s49 : Ω = Eqᵖ {0} Bool s48 false in
+  let s50 : Bool = layers State-cut-con in
+  let s51 : Ω = Eqᵖ {0} Bool s50 true in
+  let s52 : Ω = Andᵖ s49 s51 in
+  let s53 : Ω = Eqᵖ {0} State State-cut-con State-cut-con in
+  let s54 : Ω = Iffᵖ s52 s53 in
+  let s55 : El s54 = of_decide-eq_true s54 (inst_decidable_iff {p = s52} {q = s53} ⦃dp = inst_decidable_and {p = s49}
+  {q = s51} ⦃dp = inst_decidable_eq_bool s48 false⦄ ⦃dq = inst_decidable_eq_bool s50 true⦄⦄ ⦃dq = inst_decidable_eq_state
+  State-cut-con State-cut-con⦄) (λ _. true) in
+  let s56 : Bool = shape State-mixed-con in
+  let s57 : Ω = Eqᵖ {0} Bool s56 false in
+  let s58 : Bool = layers State-mixed-con in
+  let s59 : Ω = Eqᵖ {0} Bool s58 true in
+  let s60 : Ω = Andᵖ s57 s59 in
+  let s61 : Ω = Eqᵖ {0} State State-mixed-con State-cut-con in
+  let s62 : Ω = Iffᵖ s60 s61 in
+  let s63 : El s62 = of_decide-eq_true s62 (inst_decidable_iff {p = s60} {q = s61} ⦃dp = inst_decidable_and {p = s57}
+  {q = s59} ⦃dp = inst_decidable_eq_bool s56 false⦄ ⦃dq = inst_decidable_eq_bool s58 true⦄⦄ ⦃dq = inst_decidable_eq_state
+  State-mixed-con State-cut-con⦄) (λ _. true) in
+  (≡ᵖ_elim {0} s2 s3 s6 s21 (of_decide-eq_true s22 s24 (s25 s24.decide)), ((≡ᵖ_elim {0} s2 s3 s26 s31 (∧ᵖ_left
+  s32 s35 s39), ≡ᵖ_elim {0} s2 s3 s33 s34 (∧ᵖ_right s32 s35 s39)), State-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = State} s t → ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool} (shape s) false) × ◌≡◌ {0} {A = Bool} (layers
+  s) true) (◌≡◌ {0} {A = State} s State-cut-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool}
+  (shape (h i)) false) × ◌≡◌ {0} {A = Bool} (layers (h i)) true) (◌≡◌ {0} {A = State} (h i) State-cut-con))
+  (λ x. ≡ᵖ_elim {0} State State-coded State-whole-con State-cut-con (↔ᵖ_mp s44 s45 s47 (∧ᵖ_intro s41
+  s43 (≡ᵖ_intro {0} Bool s40 false x.0) (≡ᵖ_intro {0} Bool s42 true x.1))), λ x.
+  let s64 = ↔ᵖ_mpr s44 s45 s47 (≡ᵖ_intro {0} State State-whole-con State-cut-con x) in
+  (≡ᵖ_elim {0} Bool Bool-coded s40 false (∧ᵖ_left s41 s43 s64), ≡ᵖ_elim {0} Bool Bool-coded s42 true
+  (∧ᵖ_right s41 s43 s64)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool} (shape (h i)) false) ×
+  ◌≡◌ {0} {A = Bool} (layers (h i)) true) (◌≡◌ {0} {A = State} (h i) State-cut-con)) (λ x. ≡ᵖ_elim {0}
+  State State-coded State-cut-con State-cut-con (↔ᵖ_mp s52 s53 s55 (∧ᵖ_intro s49 s51 (≡ᵖ_intro {0} Bool
+  s48 false x.0) (≡ᵖ_intro {0} Bool s50 true x.1))), λ x.
+  let s64 = ↔ᵖ_mpr s52 s53 s55 (≡ᵖ_intro {0} State State-cut-con State-cut-con x) in
+  (≡ᵖ_elim {0} Bool Bool-coded s48 false (∧ᵖ_left s49 s51 s64), ≡ᵖ_elim {0} Bool Bool-coded s50 true
+  (∧ᵖ_right s49 s51 s64)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool} (shape (h i)) false) ×
+  ◌≡◌ {0} {A = Bool} (layers (h i)) true) (◌≡◌ {0} {A = State} (h i) State-cut-con)) (λ x. ≡ᵖ_elim {0}
+  State State-coded State-mixed-con State-cut-con (↔ᵖ_mp s60 s61 s63 (∧ᵖ_intro s57 s59 (≡ᵖ_intro {0}
+  Bool s56 false x.0) (≡ᵖ_intro {0} Bool s58 true x.1))), λ x.
+  let s64 = ↔ᵖ_mpr s60 s61 s63 (≡ᵖ_intro {0} State State-mixed-con State-cut-con x) in
+  (≡ᵖ_elim {0} Bool Bool-coded s56 false (∧ᵖ_left s57 s59 s64), ≡ᵖ_elim {0} Bool Bool-coded s58 true
+  (∧ᵖ_right s57 s59 s64)))) (λ _. s)))
+
+pub Talmud-CutEggsAndMixedEggs-consequence : (s : State) →
+    let s2 = List {0} String in
+    let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    let s5 = List {0} Char in
+    let s6 : Char = Char-of_nat 1488 in
+    let s7 : Char = Char-of_nat 1497 in
+    let s8 : s5 = List-cons-con s7 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+    let s9 : String = String-of_list (List-cons-con s6 s8) in
+    let s10 : Char = Char-of_nat 1502 in
+    let s11 : Char = Char-of_nat 1493 in
+    let s12 : Char = Char-of_nat 1499 in
+    let s13 : Char = Char-of_nat 1512 in
+    let s14 : Char = Char-of_nat 1489 in
+    let s15 : Char = Char-of_nat 1514 in
+    let s16 : Char = Char-of_nat 1496 in
+    let s17 : Char = Char-of_nat 1508 in
+    let s18 : Char = Char-of_nat 1492 in
+    let s19 : s5 = List-cons-con s17 (List-cons-con s18 List-nil-con) in
+    let s20 : Char = Char-of_nat 1500 in
+    let s21 : s5 = List-cons-con s7 (List-cons-con (Char-of_nat 1501) List-nil-con) in
+    let s22 : s2 = List-cons-con (String-of_list (List-cons-con s14 (List-cons-con (Char-of_nat 1511) (List-cons-con
+    (Char-of_nat 1506) (List-cons-con s13 (List-cons-con s18 List-nil-con)))))) List-nil-con in
+    ((◌≡◌ {0} {A = Bool} (Talmud-CutEggsAndMixedEggs-in_passage rav_zera) true) × ((◌≡◌ {0} {A = s2}
+    (s3 10 (s4 14 Talmud-CutEggsAndMixedEggs-words)) (List-cons-con s9 (List-cons-con (String-of_list (List-cons-con
+    s10 (List-cons-con s11 (List-cons-con s12 (List-cons-con s13 s8))))) (List-cons-con (String-of_list (List-cons-con
+    s14 (List-cons-con s7 (List-cons-con (Char-of_nat 1510) (List-cons-con s15 List-nil-con))))) (List-cons-con
+    (String-of_list (List-cons-con s16 (List-cons-con s13 s19))) (List-cons-con (String-of_list (List-cons-con s20
+    (List-cons-con (Char-of_nat 1506) (List-cons-con s11 (List-cons-con s14 (List-cons-con (Char-of_nat 1491) List-nil-con))))))
+    (List-cons-con (String-of_list (List-cons-con s12 (List-cons-con s11 (List-cons-con s12 (List-cons-con s14 s21)))))
+    (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s20 (List-cons-con s6 List-nil-con)))) (List-cons-con
+    (String-of_list (List-cons-con s6 (List-cons-con (Char-of_nat 34) (List-cons-con s12 List-nil-con)))) (List-cons-con
+    (String-of_list (List-cons-con s16 (List-cons-con s13 (List-cons-con s11 s19)))) s22)))))))))) × ◌≡◌ {0}
+    {A = s2} (s3 7 (s4 24 Talmud-CutEggsAndMixedEggs-words)) (List-cons-con (String-of_list (List-cons-con s20 (List-cons-con
+    s17 (List-cons-con s7 (List-cons-con s12 (List-cons-con (Char-of_nat 1498) List-nil-con)))))) (List-cons-con
+    s9 (List-cons-con (String-of_list (List-cons-con s20 (List-cons-con s11 (List-cons-con (Char-of_nat 1511) (List-cons-con
+    (Char-of_nat 1495) s8))))) (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s18 (List-cons-con
+    (Char-of_nat 1501) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s14 (List-cons-con s7 (List-cons-con
+    (Char-of_nat 1510) s21)))) (List-cons-con (String-of_list (List-cons-con s16 (List-cons-con s13 (List-cons-con
+    s11 (List-cons-con s17 (List-cons-con s11 (List-cons-con s15 List-nil-con))))))) s22)))))))) × ((◌≡◌ {0}
+    {A = s2} (s3 3 (s4 4 context64ap5)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1505) (List-cons-con
+    s7 (List-cons-con s10 (List-cons-con (Char-of_nat 1504) s8))))) (List-cons-con (String-of_list (List-cons-con
+    s20 (List-cons-con s6 (List-cons-con s11 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1491) (List-cons-con s6 (List-cons-con s11 (List-cons-con s13 (List-cons-con s7 (List-cons-con s7 (List-cons-con
+    s15 (List-cons-con s6 List-nil-con))))))))) List-nil-con)))) × (◌≡◌ {0} {A = Bool} (eligible_purchase
+    s) true → ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} (shape s) true) (◌≡◌ {0} {A = Bool} (layers
+    s) true)))
+Talmud-CutEggsAndMixedEggs-consequence s =
+  let s2 : Bool = Talmud-CutEggsAndMixedEggs-in_passage rav_zera in
+  let s3 : Ω = Eqᵖ {0} Bool s2 true in
+  let s4 = List {0} String in
+  let s5 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s6 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s7 : s4 = s5 10 (s6 14 Talmud-CutEggsAndMixedEggs-words) in
+  let s8 = List {0} Char in
+  let s9 : Char = Char-of_nat 1488 in
+  let s10 : Char = Char-of_nat 1497 in
+  let s11 : s8 = List-cons-con s10 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+  let s12 : String = String-of_list (List-cons-con s9 s11) in
+  let s13 : Char = Char-of_nat 1502 in
+  let s14 : Char = Char-of_nat 1493 in
+  let s15 : Char = Char-of_nat 1499 in
+  let s16 : Char = Char-of_nat 1512 in
+  let s17 : Char = Char-of_nat 1489 in
+  let s18 : Char = Char-of_nat 1514 in
+  let s19 : Char = Char-of_nat 1496 in
+  let s20 : Char = Char-of_nat 1508 in
+  let s21 : Char = Char-of_nat 1492 in
+  let s22 : s8 = List-cons-con s20 (List-cons-con s21 List-nil-con) in
+  let s23 : Char = Char-of_nat 1500 in
+  let s24 : s8 = List-cons-con s10 (List-cons-con (Char-of_nat 1501) List-nil-con) in
+  let s25 : s4 = List-cons-con (String-of_list (List-cons-con s17 (List-cons-con (Char-of_nat 1511) (List-cons-con
+  (Char-of_nat 1506) (List-cons-con s16 (List-cons-con s21 List-nil-con)))))) List-nil-con in
+  let s26 : s4 = List-cons-con s12 (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s14 (List-cons-con
+  s15 (List-cons-con s16 s11))))) (List-cons-con (String-of_list (List-cons-con s17 (List-cons-con s10 (List-cons-con
+  (Char-of_nat 1510) (List-cons-con s18 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s19 (List-cons-con
+  s16 s22))) (List-cons-con (String-of_list (List-cons-con s23 (List-cons-con (Char-of_nat 1506) (List-cons-con
+  s14 (List-cons-con s17 (List-cons-con (Char-of_nat 1491) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  s15 (List-cons-con s14 (List-cons-con s15 (List-cons-con s17 s24))))) (List-cons-con (String-of_list (List-cons-con
+  s9 (List-cons-con s23 (List-cons-con s9 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con
+  (Char-of_nat 34) (List-cons-con s15 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s19 (List-cons-con
+  s16 (List-cons-con s14 s22)))) s25)))))))) in
+  let s27 : Ω = Eqᵖ {0} s4 s7 s26 in
+  let s28 : s4 = s5 7 (s6 24 Talmud-CutEggsAndMixedEggs-words) in
+  let s29 : s4 = List-cons-con (String-of_list (List-cons-con s23 (List-cons-con s20 (List-cons-con s10 (List-cons-con
+  s15 (List-cons-con (Char-of_nat 1498) List-nil-con)))))) (List-cons-con s12 (List-cons-con (String-of_list (List-cons-con
+  s23 (List-cons-con s14 (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1495) s11))))) (List-cons-con
+  (String-of_list (List-cons-con s13 (List-cons-con s21 (List-cons-con (Char-of_nat 1501) List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s17 (List-cons-con s10 (List-cons-con (Char-of_nat 1510) s24)))) (List-cons-con
+  (String-of_list (List-cons-con s19 (List-cons-con s16 (List-cons-con s14 (List-cons-con s20 (List-cons-con s14
+  (List-cons-con s18 List-nil-con))))))) s25))))) in
+  let s30 : Ω = Eqᵖ {0} s4 s28 s29 in
+  let s31 : Ω = Andᵖ s27 s30 in
+  let s32 : Ω = Andᵖ s3 s31 in
+  let s33 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s34 : Decidable s27 = s33 s7 s26 in
+  let s35 : Decidable s30 = s33 s28 s29 in
+  let s36 = Eq-refl {0} {α = Bool} in
+  let s37 : El s32 = of_decide-eq_true s32 (inst_decidable_and {p = s3} {q = s31} ⦃dp = inst_decidable_eq_bool
+  s2 true⦄ ⦃dq = inst_decidable_and {p = s27} {q = s30} ⦃dp = s34⦄ ⦃dq = s35⦄⦄) (s36 (Bool-and (Bool-beq
+  s2 true) (Bool-and s34.decide s35.decide))) in
+  let s38 : Coded {0} s4 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s39 = ∧ᵖ_right s3 s31 s37 in
+  let s40 : s4 = s5 3 (s6 4 context64ap5) in
+  let s41 : s4 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1505) (List-cons-con s10 (List-cons-con
+  s13 (List-cons-con (Char-of_nat 1504) s11))))) (List-cons-con (String-of_list (List-cons-con s23 (List-cons-con
+  s9 (List-cons-con s14 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1491) (List-cons-con
+  s9 (List-cons-con s14 (List-cons-con s16 (List-cons-con s10 (List-cons-con s10 (List-cons-con s18 (List-cons-con
+  s9 List-nil-con))))))))) List-nil-con)) in
+  let s42 : Ω = Eqᵖ {0} s4 s40 s41 in
+  let s43 : Decidable s42 = s33 s40 s41 in
+  let s44 : Bool = shape State-whole-con in
+  let s45 : Ω = Eqᵖ {0} Bool s44 true in
+  let s46 : Bool = layers State-whole-con in
+  let s47 : Ω = Eqᵖ {0} Bool s46 true in
+  let s48 : Bool = eligible_purchase State-whole-con in
+  let s49 : Ω = Eqᵖ {0} Bool s48 true in
+  let s50 = El s49 in
+  let s51 : s50 → Ω = λ _. Orᵖ s45 s47 in
+  let s52 : Bool = shape State-cut-con in
+  let s53 : Ω = Eqᵖ {0} Bool s52 true in
+  let s54 : Bool = layers State-cut-con in
+  let s55 : Ω = Eqᵖ {0} Bool s54 true in
+  let s56 : Bool = eligible_purchase State-cut-con in
+  let s57 : Ω = Eqᵖ {0} Bool s56 true in
+  let s58 = El s57 in
+  let s59 : s58 → Ω = λ _. Orᵖ s53 s55 in
+  let s60 : Bool = shape State-mixed-con in
+  let s61 : Ω = Eqᵖ {0} Bool s60 true in
+  let s62 : Bool = layers State-mixed-con in
+  let s63 : Ω = Eqᵖ {0} Bool s62 true in
+  let s64 : Bool = eligible_purchase State-mixed-con in
+  let s65 : Ω = Eqᵖ {0} Bool s64 true in
+  let s66 = El s65 in
+  let s67 : s66 → Ω = λ _. Orᵖ s61 s63 in
+  ((≡ᵖ_elim {0} Bool Bool-coded s2 true (∧ᵖ_left s3 s31 s37), (≡ᵖ_elim {0} s4 s38 s7 s26 (∧ᵖ_left
+  s27 s30 s39), ≡ᵖ_elim {0} s4 s38 s28 s29 (∧ᵖ_right s27 s30 s39))), (≡ᵖ_elim {0} s4 s38 s40 s41 (of_decide-eq_true
+  s42 s43 (s36 s43.decide)), State-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = State} s t → ◌≡◌ {0}
+  {A = Bool} (eligible_purchase s) true → ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} (shape s) true) (◌≡◌ {0}
+  {A = Bool} (layers s) true)} s (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (eligible_purchase (h i)) true →
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} (shape (h i)) true) (◌≡◌ {0} {A = Bool} (layers (h i)) true))
+  (λ a. ∨ᵖ_elim {0, 0} s45 s47 (◌≡◌ {0} {A = Bool} s44 true) (◌≡◌ {0} {A = Bool} s46 true) (≡ᵖ_elim {0}
+  Bool Bool-coded s44 true) (≡ᵖ_elim {0} Bool Bool-coded s46 true) (∀ᵖ_elim {0} s50 s51 (of_decide-eq_true
+  (Allᵖ {0} s50 s51) (forall_prop_decidable {p = s49} s51 ⦃hp = inst_decidable_eq_bool s48 true⦄ ⦃hP = λ _. inst_decidable_or
+  {p = s45} {q = s47} ⦃dp = inst_decidable_eq_bool s44 true⦄ ⦃dq = inst_decidable_eq_bool s46 true⦄⦄)
+  (λ _. true)) (≡ᵖ_intro {0} Bool s48 true a)))) (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (eligible_purchase
+  (h i)) true → ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} (shape (h i)) true) (◌≡◌ {0} {A = Bool} (layers
+  (h i)) true)) (λ a. ∨ᵖ_elim {0, 0} s53 s55 (◌≡◌ {0} {A = Bool} s52 true) (◌≡◌ {0} {A = Bool}
+  s54 true) (≡ᵖ_elim {0} Bool Bool-coded s52 true) (≡ᵖ_elim {0} Bool Bool-coded s54 true) (∀ᵖ_elim {0}
+  s58 s59 (of_decide-eq_true (Allᵖ {0} s58 s59) (forall_prop_decidable {p = s57} s59 ⦃hp = inst_decidable_eq_bool
+  s56 true⦄ ⦃hP = λ _. inst_decidable_or {p = s53} {q = s55} ⦃dp = inst_decidable_eq_bool s52 true⦄ ⦃dq = inst_decidable_eq_bool
+  s54 true⦄⦄) (λ _. true)) (≡ᵖ_intro {0} Bool s56 true a)))) (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool}
+  (eligible_purchase (h i)) true → ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} (shape (h i)) true) (◌≡◌ {0}
+  {A = Bool} (layers (h i)) true)) (λ a. ∨ᵖ_elim {0, 0} s61 s63 (◌≡◌ {0} {A = Bool} s60 true) (◌≡◌ {0}
+  {A = Bool} s62 true) (≡ᵖ_elim {0} Bool Bool-coded s60 true) (≡ᵖ_elim {0} Bool Bool-coded s62 true) (∀ᵖ_elim {0}
+  s66 s67 (of_decide-eq_true (Allᵖ {0} s66 s67) (forall_prop_decidable {p = s65} s67 ⦃hp = inst_decidable_eq_bool
+  s64 true⦄ ⦃hP = λ _. inst_decidable_or {p = s61} {q = s63} ⦃dp = inst_decidable_eq_bool s60 true⦄ ⦃dq = inst_decidable_eq_bool
+  s62 true⦄⦄) (λ _. true)) (≡ᵖ_intro {0} Bool s64 true a)))) (λ _. s)))

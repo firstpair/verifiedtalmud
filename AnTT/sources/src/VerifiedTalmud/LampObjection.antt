@@ -1,0 +1,536 @@
+from ml.Base.Cases use ex_rec, void
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Trueᵖ, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Prelude use Bool-cases_on, Bool-or, Decidable, inst_decidable_eq_bool, ite
+from ml.Init.SimpLemmas use Bool-or_false, Bool-or_self, Bool-or_true, and_false, and_self, and_true, iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false
+from ml.VerifiedTalmud.Catalog use abaye, abba_b_marta
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Reply : Type 0 where
+  Reply-other_room-con : Reply
+  Reply-partition-con : Reply
+  Reply-vessel-con : Reply
+  Reply-refusal-con : Reply
+
+abbrev pub Reply-vcode : Reply → V⁰ {0}
+Reply-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Reply-other_room-con ↦ ind_tag {0} 0 (ind_nil {0}) | Reply-partition-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Reply-vessel-con ↦ ind_tag {0} 2 (ind_nil {0}) | Reply-refusal-con ↦ ind_tag {0} 3 (ind_nil {0}) ]
+
+abbrev pub Reply-vinj : (x : Reply) → (x1 : Reply) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reply-vcode x) (Reply-vcode
+    x1)) → Id {0} Reply x x1
+Reply-vinj = λ x. elim x as (λ x1. (x2 : Reply) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reply-vcode x1) (Reply-vcode
+  x2)) → Id {0} Reply x1 x2) [ Reply-other_room-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Reply-vcode Reply-other_room-con) (Reply-vcode x2)) → Id {0} Reply Reply-other_room-con x2) [ Reply-other_room-con ↦ λ _. same_refl {0}
+  Reply Reply-other_room-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Reply-partition-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reply-vcode Reply-partition-con) (Reply-vcode x2)) → Id {0} Reply
+  Reply-partition-con x2) [ Reply-partition-con ↦ λ _. same_refl {0} Reply Reply-partition-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Reply-vessel-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reply-vcode
+  Reply-vessel-con) (Reply-vcode x2)) → Id {0} Reply Reply-vessel-con x2) [ Reply-vessel-con ↦ λ _. same_refl {0}
+  Reply Reply-vessel-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Reply-refusal-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Reply-vcode Reply-refusal-con) (Reply-vcode x2)) → Id {0} Reply Reply-refusal-con
+  x2) [ Reply-refusal-con ↦ λ _. same_refl {0} Reply Reply-refusal-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Reply-coded : Coded {0} Reply
+Reply-coded = record { code = Reply-vcode; inj = Reply-vinj }
+
+abbrev pub answer : (room screen pot : Bool) → Reply
+answer room screen pot = ite {0} {α = Reply} (Eqᵖ {0} Bool room true) ⦃h = inst_decidable_eq_bool room true⦄
+  Reply-other_room-con (ite {0} {α = Reply} (Eqᵖ {0} Bool screen true) ⦃h = inst_decidable_eq_bool screen true⦄
+  Reply-partition-con (ite {0} {α = Reply} (Eqᵖ {0} Bool pot true) ⦃h = inst_decidable_eq_bool pot true⦄
+  Reply-vessel-con Reply-refusal-con))
+
+abbrev pub Dialogueᵖ : (asker teacher : Person) (r s v : Bool) (result : Reply) → Ω
+Dialogueᵖ asker teacher r s v result = Andᵖ (Eqᵖ {0} Person asker abba_b_marta) (Andᵖ (Eqᵖ {0} Person
+  teacher abaye) (Eqᵖ {0} Reply result (answer r s v)))
+
+pub record Dialogue (asker teacher : Person) (r s v : Bool) (result : Reply) : Type 0 where
+  pub out : El (Dialogueᵖ asker teacher r s v result)
+
+abbrev pub Reply-ctor_idx : (x : Reply) → ℕ
+Reply-ctor_idx x = elim x as (λ _. ℕ) [ Reply-other_room-con ↦ 0 | Reply-partition-con ↦ 1 | Reply-vessel-con ↦ 2
+  | Reply-refusal-con ↦ 3 ]
+
+abbrev pub same_availability-proof_1_2 : (f : Bool → Reply) → (a : El (Eqᵖ {0} Reply (f true) Reply-other_room-con)) →
+    (b : El (Eqᵖ {0} Reply (f true) Reply-vessel-con)) → El Falseᵖ
+same_availability-proof_1_2 = λ f. λ a. λ b. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Reply}
+  Reply-ctor_idx {a = Reply-other_room-con} {b = Reply-vessel-con} (coe 0 1 (i. ◌≡◌ {0} {A = Reply} Reply-other_room-con
+  (≡ᵖ_elim {0} Reply Reply-coded (f true) Reply-vessel-con b i)) (Eq-symm {0} {α = Reply} {a = f true} {b = Reply-other_room-con}
+  (≡ᵖ_elim {0} Reply Reply-coded (f true) Reply-other_room-con a)))))
+
+pub same_availability : ∥◌∥₁ {0} ((f : Bool → Reply) × ((r : Bool) → (s : Bool) → (v : Bool) →
+    Dialogue abba_b_marta abaye r s v (f (Bool-or (Bool-or r s) v)))) → ⊥
+same_availability =
+  let s1 : Bool = Bool-or (Bool-or true false) false in
+  let s2 : Ω = Eqᵖ {0} Bool true true in
+  let s3 : Decidable s2 = inst_decidable_eq_bool true true in
+  let s4 : Ω = Eqᵖ {0} Bool false true in
+  let s5 : Decidable s4 = inst_decidable_eq_bool false true in
+  let s6 = ite {0} {α = Reply} s4 ⦃h = s5⦄ in
+  let s7 : ◌≡◌ {0} {A = Ω} s2 Trueᵖ = eq_self {0} {α = Bool} true in
+  let s8 : Ω = Eqᵖ {0} Person abaye abaye in
+  let s9 : Ω = Eqᵖ {0} Person abba_b_marta abba_b_marta in
+  let s10 : Bool = Bool-or (Bool-or false false) true in
+  let s11 : Reply = ite {0} {α = Reply} s2 ⦃h = s3⦄ Reply-vessel-con Reply-refusal-con in
+  let s12 : Reply = s6 Reply-partition-con s11 in
+  λ a. ex_rec {0, 0, 0} (Bool → Reply) (λ f. (r : Bool) → (s : Bool) → (v : Bool) → Dialogue abba_b_marta
+  abaye r s v (f (Bool-or (Bool-or r s) v))) ⊥ (λ x _ _. x) a (λ f h.
+  let s13 : Ω = Eqᵖ {0} Reply (f s1) (answer true false false) in
+  let s14 : Ω = Eqᵖ {0} Reply (f s10) (answer false false true) in
+  ⊥ᵖ_elim (same_availability-proof_1_2 f (coe 0 1 (i. El (Eqᵖ {0} Reply (f ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool}
+  s1 (Bool-or_false true i1)) (λ i1. Bool-or (Bool-or_false true i1) false)) i)) (ite-eq_left_of_eq_true {0} Reply
+  Reply-coded s2 s3 Reply-other_room-con (s6 Reply-partition-con (s6 Reply-vessel-con Reply-refusal-con)) s7 i)))
+  (∧ᵖ_right s8 s13 (∧ᵖ_right s9 (Andᵖ s8 s13) (h true false false).out))) (coe 0 1 (i. El (Eqᵖ {0} Reply
+  (f ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool} s10 (Bool-or_true false i1)) (λ i1. Bool-or (Bool-or_self false i1)
+  true)) i)) ((coe 1 0 (i1. ◌≡◌ {0} {A = Reply} (ite-eq_right_of_eq_false {0} Reply Reply-coded s4 s5 Reply-other_room-con
+  s12 Bool-false_eq_true i1) Reply-vessel-con) (coe 0 1 (i1. ◌≡◌ {0} {A = Reply} s12 (ite-eq_left_of_eq_true {0}
+  Reply Reply-coded s2 s3 Reply-vessel-con Reply-refusal-con s7 i1)) (ite-eq_right_of_eq_false {0} Reply Reply-coded
+  s4 s5 Reply-partition-con s11 Bool-false_eq_true))) i))) (∧ᵖ_right s8 s14 (∧ᵖ_right s9 (Andᵖ s8 s14)
+  (h false false true).out)))))
+
+pub terminal : (r s v : Bool) → ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye r s v Reply-refusal-con) ((◌≡◌ {0}
+    {A = Bool} r false) × ((◌≡◌ {0} {A = Bool} s false) × ◌≡◌ {0} {A = Bool} v false))
+terminal r s v =
+  let s2 = ◌≡◌ {0} {A = Bool} v false in
+  let s3 = (◌≡◌ {0} {A = Bool} s false) × s2 in
+  let s4 = ◌≡◌ {0} {A = Bool} false false in
+  let s5 = s4 × s2 in
+  let s6 : Ω = Eqᵖ {0} Bool false false in
+  let s7 : Ω = Andᵖ s6 s6 in
+  let s8 : Ω = Dialogueᵖ abba_b_marta abaye false false false Reply-refusal-con in
+  let s9 : Ω = Andᵖ s6 s7 in
+  let s10 : Ω = Eqᵖ {0} Person abba_b_marta abba_b_marta in
+  let s11 : Ω = Eqᵖ {0} Person abaye abaye in
+  let s12 : Ω = Eqᵖ {0} Reply Reply-refusal-con (answer false false false) in
+  let s13 : Ω = Andᵖ s11 s12 in
+  let s14 : Ω = Eqᵖ {0} Bool false true in
+  let s15 : Decidable s14 = inst_decidable_eq_bool false true in
+  let s16 = ite-eq_right_of_eq_false {0} Reply Reply-coded s14 s15 in
+  let s17 = ite {0} {α = Reply} s14 ⦃h = s15⦄ in
+  let s18 : Reply = s17 Reply-vessel-con Reply-refusal-con in
+  let s19 : Reply = s17 Reply-partition-con s18 in
+  let s20 : ◌≡◌ {0} {A = Ω} s7 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s7 (and_self Trueᵖ i)) (λ i.
+  let s21 = eq_self {0} {α = Bool} false i in
+  Andᵖ s21 s21) in
+  let s21 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s13) (and_self Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s13 (and_self
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s12 (eq_self {0}
+  {α = Reply} Reply-refusal-con i3)) (λ i3. Eqᵖ {0} Reply Reply-refusal-con ((coe 1 0 (i4. ◌≡◌ {0} {A = Reply}
+  (s16 Reply-other_room-con s19 Bool-false_eq_true i4) Reply-refusal-con) (coe 0 1 (i4. ◌≡◌ {0} {A = Reply}
+  s19 (s16 Reply-vessel-con Reply-refusal-con Bool-false_eq_true i4)) (s16 Reply-partition-con s18 Bool-false_eq_true)))
+  i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0}
+  {α = Bool} false i1) (s20 i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s22 : Ω = Eqᵖ {0} Bool true false in
+  let s23 : Ω = Andᵖ s6 s22 in
+  let s24 : Ω = Dialogueᵖ abba_b_marta abaye false false true Reply-refusal-con in
+  let s25 : Ω = Andᵖ s6 s23 in
+  let s26 : Ω = Eqᵖ {0} Reply Reply-refusal-con (answer false false true) in
+  let s27 : Ω = Andᵖ s11 s26 in
+  let s28 = λ (p : Ω). eq_false {p = p} in
+  let s29 = λ (f : Reply → ℕ) (x : Reply) (b : Reply). no_confusion_of_nat {0} {α = Reply} f {a = x} {b = b} in
+  let s30 : Ω = Eqᵖ {0} Bool true true in
+  let s31 : Decidable s30 = inst_decidable_eq_bool true true in
+  let s32 = ite {0} {α = Reply} s30 ⦃h = s31⦄ in
+  let s33 : Reply = s32 Reply-vessel-con Reply-refusal-con in
+  let s34 : Reply = s17 Reply-partition-con s33 in
+  let s35 = ite-eq_left_of_eq_true {0} Reply Reply-coded s30 s31 in
+  let s36 : ◌≡◌ {0} {A = Ω} s30 Trueᵖ = eq_self {0} {α = Bool} true in
+  let s37 : ◌≡◌ {0} {A = Ω} s23 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s23 (and_false Trueᵖ i))
+  (λ i. Andᵖ (eq_self {0} {α = Bool} false i) (Bool-true_eq_false i)) in
+  let s38 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s39 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s27) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s27 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s26 (s28
+  (Eqᵖ {0} Reply Reply-refusal-con Reply-vessel-con) (λ h. ⊥ᵖ_elim (s29 Reply-ctor_idx Reply-refusal-con
+  Reply-vessel-con (≡ᵖ_elim {0} Reply Reply-coded Reply-refusal-con Reply-vessel-con h))) i3)) (λ i3. Eqᵖ {0}
+  Reply Reply-refusal-con ((coe 1 0 (i4. ◌≡◌ {0} {A = Reply} (s16 Reply-other_room-con s34 Bool-false_eq_true
+  i4) Reply-vessel-con) (coe 0 1 (i4. ◌≡◌ {0} {A = Reply} s34 (s35 Reply-vessel-con Reply-refusal-con s36
+  i4)) (s16 Reply-partition-con s33 Bool-false_eq_true))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s25 (and_false Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Bool} false i1) (s37 i1))) i))) s38 in
+  let s40 = ◌≡◌ {0} {A = Bool} true false in
+  let s41 = s40 × s2 in
+  let s42 : Ω = Andᵖ s22 s6 in
+  let s43 : Ω = Dialogueᵖ abba_b_marta abaye false true false Reply-refusal-con in
+  let s44 : Ω = Andᵖ s6 s42 in
+  let s45 : Ω = Eqᵖ {0} Reply Reply-refusal-con (answer false true false) in
+  let s46 : Ω = Andᵖ s11 s45 in
+  let s47 : Ω = Eqᵖ {0} Reply Reply-refusal-con Reply-partition-con in
+  let s48 : Reply = s32 Reply-partition-con s18 in
+  let s49 : ◌≡◌ {0} {A = Ω} s42 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s42 (and_true Falseᵖ i))
+  (λ i. Andᵖ (Bool-true_eq_false i) (eq_self {0} {α = Bool} false i)) in
+  let s50 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s46) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s46 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s45 (s28
+  s47 (λ h. ⊥ᵖ_elim (s29 Reply-ctor_idx Reply-refusal-con Reply-partition-con (≡ᵖ_elim {0} Reply Reply-coded
+  Reply-refusal-con Reply-partition-con h))) i3)) (λ i3. Eqᵖ {0} Reply Reply-refusal-con ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Reply} (s17 Reply-other_room-con s48) (s35 Reply-partition-con s18 s36 i4)) (s16 Reply-other_room-con s48
+  Bool-false_eq_true)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s44 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Bool} false i1) (s49 i1))) i))) s38 in
+  let s51 : Ω = Andᵖ s22 s22 in
+  let s52 : Ω = Dialogueᵖ abba_b_marta abaye false true true Reply-refusal-con in
+  let s53 : Ω = Andᵖ s6 s51 in
+  let s54 : Ω = Eqᵖ {0} Reply Reply-refusal-con (answer false true true) in
+  let s55 : Ω = Andᵖ s11 s54 in
+  let s56 : Reply = s32 Reply-partition-con s33 in
+  let s57 : ◌≡◌ {0} {A = Ω} s51 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s51 (and_self Falseᵖ i))
+  (λ i. Andᵖ (Bool-true_eq_false i) (Bool-true_eq_false i)) in
+  let s58 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s55) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s55 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s54 (s28
+  s47 (λ h. ⊥ᵖ_elim (s29 Reply-ctor_idx Reply-refusal-con Reply-partition-con (≡ᵖ_elim {0} Reply Reply-coded
+  Reply-refusal-con Reply-partition-con h))) i3)) (λ i3. Eqᵖ {0} Reply Reply-refusal-con ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Reply} (s17 Reply-other_room-con s56) (s35 Reply-partition-con s33 s36 i4)) (s16 Reply-other_room-con s56
+  Bool-false_eq_true)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s53 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Bool} false i1) (s57 i1))) i))) s38 in
+  let s59 : Ω = Dialogueᵖ abba_b_marta abaye true false false Reply-refusal-con in
+  let s60 : Ω = Andᵖ s22 s7 in
+  let s61 : Ω = Eqᵖ {0} Reply Reply-refusal-con (answer true false false) in
+  let s62 : Ω = Andᵖ s11 s61 in
+  let s63 : Ω = Eqᵖ {0} Reply Reply-refusal-con Reply-other_room-con in
+  let s64 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s62) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s62 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s61 (s28
+  s63 (λ h. ⊥ᵖ_elim (s29 Reply-ctor_idx Reply-refusal-con Reply-other_room-con (≡ᵖ_elim {0} Reply Reply-coded
+  Reply-refusal-con Reply-other_room-con h))) i3)) (λ i3. Eqᵖ {0} Reply Reply-refusal-con (s35 Reply-other_room-con
+  s19 s36 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s60 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  (Bool-true_eq_false i1) (s20 i1))) i))) s38 in
+  let s65 : Ω = Dialogueᵖ abba_b_marta abaye true false true Reply-refusal-con in
+  let s66 : Ω = Andᵖ s22 s23 in
+  let s67 : Ω = Eqᵖ {0} Reply Reply-refusal-con (answer true false true) in
+  let s68 : Ω = Andᵖ s11 s67 in
+  let s69 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s68) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s68 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s67 (s28
+  s63 (λ h. ⊥ᵖ_elim (s29 Reply-ctor_idx Reply-refusal-con Reply-other_room-con (≡ᵖ_elim {0} Reply Reply-coded
+  Reply-refusal-con Reply-other_room-con h))) i3)) (λ i3. Eqᵖ {0} Reply Reply-refusal-con (s35 Reply-other_room-con
+  s34 s36 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s66 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  (Bool-true_eq_false i1) (s37 i1))) i))) s38 in
+  let s70 : Ω = Dialogueᵖ abba_b_marta abaye true true false Reply-refusal-con in
+  let s71 : Ω = Andᵖ s22 s42 in
+  let s72 : Ω = Eqᵖ {0} Reply Reply-refusal-con (answer true true false) in
+  let s73 : Ω = Andᵖ s11 s72 in
+  let s74 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s73) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s73 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s72 (s28
+  s63 (λ h. ⊥ᵖ_elim (s29 Reply-ctor_idx Reply-refusal-con Reply-other_room-con (≡ᵖ_elim {0} Reply Reply-coded
+  Reply-refusal-con Reply-other_room-con h))) i3)) (λ i3. Eqᵖ {0} Reply Reply-refusal-con (s35 Reply-other_room-con
+  s48 s36 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s71 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  (Bool-true_eq_false i1) (s49 i1))) i))) s38 in
+  let s75 : Ω = Dialogueᵖ abba_b_marta abaye true true true Reply-refusal-con in
+  let s76 : Ω = Andᵖ s22 s51 in
+  let s77 : Ω = Eqᵖ {0} Reply Reply-refusal-con (answer true true true) in
+  let s78 : Ω = Andᵖ s11 s77 in
+  let s79 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s78) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s78 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s77 (s28
+  s63 (λ h. ⊥ᵖ_elim (s29 Reply-ctor_idx Reply-refusal-con Reply-other_room-con (≡ᵖ_elim {0} Reply Reply-coded
+  Reply-refusal-con Reply-other_room-con h))) i3)) (λ i3. Eqᵖ {0} Reply Reply-refusal-con (s35 Reply-other_room-con
+  s56 s36 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s76 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  (Bool-true_eq_false i1) (s57 i1))) i))) s38 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} r t → ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye
+  r s v Reply-refusal-con) ((◌≡◌ {0} {A = Bool} r false) × s3)} r (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue
+  abba_b_marta abaye (h i) s v Reply-refusal-con) ((◌≡◌ {0} {A = Bool} (h i) false) × s3)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} s t → ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye false s v Reply-refusal-con)
+  (s4 × s3)} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye false (h1 i) v Reply-refusal-con)
+  (s4 × ((◌≡◌ {0} {A = Bool} (h1 i) false) × s2))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  v t → ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye false false v Reply-refusal-con) (s4 × s5)} v (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Dialogue abba_b_marta abaye false false (h2 i) Reply-refusal-con) (s4 × (s4 × ◌≡◌ {0} {A = Bool} (h2
+  i) false))) (λ x.
+  let s80 = ↔ᵖ_mp s8 s9 s21 x.out in
+  let s81 = ∧ᵖ_right s6 s7 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s6 s7 s80), (≡ᵖ_elim {0} Bool Bool-coded false false
+  (∧ᵖ_left s6 s6 s81), ≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_right s6 s6 s81))), λ x. record {
+  out = ↔ᵖ_mpr s8 s9 s21 (∧ᵖ_intro s6 s7 (≡ᵖ_intro {0} Bool false false x.0) (∧ᵖ_intro s6 s6 (≡ᵖ_intro {0}
+  Bool false false x.1.0) (≡ᵖ_intro {0} Bool false false x.1.1))) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue
+  abba_b_marta abaye false false (h2 i) Reply-refusal-con) (s4 × (s4 × ◌≡◌ {0} {A = Bool} (h2 i) false)))
+  (λ x.
+  let s80 = ↔ᵖ_mp s24 s25 s39 x.out in
+  let s81 = ∧ᵖ_right s6 s23 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s6 s23 s80), (≡ᵖ_elim {0} Bool Bool-coded false
+  false (∧ᵖ_left s6 s22 s81), ≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_right s6 s22 s81))), λ x. record {
+  out = ↔ᵖ_mpr s24 s25 s39 (∧ᵖ_intro s6 s23 (≡ᵖ_intro {0} Bool false false x.0) (∧ᵖ_intro s6 s22
+  (≡ᵖ_intro {0} Bool false false x.1.0) (≡ᵖ_intro {0} Bool true false x.1.1))) })) (λ _. v))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Dialogue abba_b_marta abaye false (h1 i) v Reply-refusal-con) (s4 × ((◌≡◌ {0} {A = Bool} (h1 i) false) ×
+  s2))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} v t → ◌↔◌ {0, 0} (Dialogue abba_b_marta
+  abaye false true v Reply-refusal-con) (s4 × s41)} v (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue abba_b_marta
+  abaye false true (h2 i) Reply-refusal-con) (s4 × (s40 × ◌≡◌ {0} {A = Bool} (h2 i) false))) (λ x.
+  let s80 = ↔ᵖ_mp s43 s44 s50 x.out in
+  let s81 = ∧ᵖ_right s6 s42 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s6 s42 s80), (≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_left s22 s6 s81), ≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_right s22 s6 s81))), λ x. record {
+  out = ↔ᵖ_mpr s43 s44 s50 (∧ᵖ_intro s6 s42 (≡ᵖ_intro {0} Bool false false x.0) (∧ᵖ_intro s22 s6
+  (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool false false x.1.1))) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Dialogue abba_b_marta abaye false true (h2 i) Reply-refusal-con) (s4 × (s40 × ◌≡◌ {0} {A = Bool} (h2
+  i) false))) (λ x.
+  let s80 = ↔ᵖ_mp s52 s53 s58 x.out in
+  let s81 = ∧ᵖ_right s6 s51 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s6 s51 s80), (≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_left s22 s22 s81), ≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_right s22 s22 s81))), λ x. record {
+  out = ↔ᵖ_mpr s52 s53 s58 (∧ᵖ_intro s6 s51 (≡ᵖ_intro {0} Bool false false x.0) (∧ᵖ_intro s22 s22
+  (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool true false x.1.1))) })) (λ _. v))) (λ _. s)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye (h i) s v Reply-refusal-con) ((◌≡◌ {0}
+  {A = Bool} (h i) false) × s3)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} s t → ◌↔◌ {0, 0}
+  (Dialogue abba_b_marta abaye true s v Reply-refusal-con) (s40 × s3)} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue
+  abba_b_marta abaye true (h1 i) v Reply-refusal-con) (s40 × ((◌≡◌ {0} {A = Bool} (h1 i) false) × s2)))
+  (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} v t → ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye
+  true false v Reply-refusal-con) (s40 × s5)} v (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye
+  true false (h2 i) Reply-refusal-con) (s40 × (s4 × ◌≡◌ {0} {A = Bool} (h2 i) false))) (λ x.
+  let s80 = ↔ᵖ_mp s59 s60 s64 x.out in
+  let s81 = ∧ᵖ_right s22 s7 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s22 s7 s80), (≡ᵖ_elim {0} Bool Bool-coded false false
+  (∧ᵖ_left s6 s6 s81), ≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_right s6 s6 s81))), λ x. record {
+  out = ↔ᵖ_mpr s59 s60 s64 (∧ᵖ_intro s22 s7 (≡ᵖ_intro {0} Bool true false x.0) (∧ᵖ_intro s6 s6 (≡ᵖ_intro {0}
+  Bool false false x.1.0) (≡ᵖ_intro {0} Bool false false x.1.1))) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue
+  abba_b_marta abaye true false (h2 i) Reply-refusal-con) (s40 × (s4 × ◌≡◌ {0} {A = Bool} (h2 i) false)))
+  (λ x.
+  let s80 = ↔ᵖ_mp s65 s66 s69 x.out in
+  let s81 = ∧ᵖ_right s22 s23 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s22 s23 s80), (≡ᵖ_elim {0} Bool Bool-coded false
+  false (∧ᵖ_left s6 s22 s81), ≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_right s6 s22 s81))), λ x. record {
+  out = ↔ᵖ_mpr s65 s66 s69 (∧ᵖ_intro s22 s23 (≡ᵖ_intro {0} Bool true false x.0) (∧ᵖ_intro s6 s22
+  (≡ᵖ_intro {0} Bool false false x.1.0) (≡ᵖ_intro {0} Bool true false x.1.1))) })) (λ _. v))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Dialogue abba_b_marta abaye true (h1 i) v Reply-refusal-con) (s40 × ((◌≡◌ {0} {A = Bool} (h1 i) false) ×
+  s2))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} v t → ◌↔◌ {0, 0} (Dialogue abba_b_marta
+  abaye true true v Reply-refusal-con) (s40 × s41)} v (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue abba_b_marta
+  abaye true true (h2 i) Reply-refusal-con) (s40 × (s40 × ◌≡◌ {0} {A = Bool} (h2 i) false))) (λ x.
+  let s80 = ↔ᵖ_mp s70 s71 s74 x.out in
+  let s81 = ∧ᵖ_right s22 s42 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s22 s42 s80), (≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_left s22 s6 s81), ≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_right s22 s6 s81))), λ x. record {
+  out = ↔ᵖ_mpr s70 s71 s74 (∧ᵖ_intro s22 s42 (≡ᵖ_intro {0} Bool true false x.0) (∧ᵖ_intro s22 s6
+  (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool false false x.1.1))) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Dialogue abba_b_marta abaye true true (h2 i) Reply-refusal-con) (s40 × (s40 × ◌≡◌ {0} {A = Bool} (h2
+  i) false))) (λ x.
+  let s80 = ↔ᵖ_mp s75 s76 s79 x.out in
+  let s81 = ∧ᵖ_right s22 s51 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s22 s51 s80), (≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_left s22 s22 s81), ≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_right s22 s22 s81))), λ x. record {
+  out = ↔ᵖ_mpr s75 s76 s79 (∧ᵖ_intro s22 s51 (≡ᵖ_intro {0} Bool true false x.0) (∧ᵖ_intro s22 s22
+  (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool true false x.1.1))) })) (λ _. v))) (λ _. s)))
+  (λ _. r)
+
+pub last_option : (r s v : Bool) → ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye r s v Reply-vessel-con) ((◌≡◌ {0}
+    {A = Bool} r false) × ((◌≡◌ {0} {A = Bool} s false) × ◌≡◌ {0} {A = Bool} v true))
+last_option r s v =
+  let s2 = ◌≡◌ {0} {A = Bool} v true in
+  let s3 = (◌≡◌ {0} {A = Bool} s false) × s2 in
+  let s4 = ◌≡◌ {0} {A = Bool} false false in
+  let s5 = s4 × s2 in
+  let s6 : Ω = Eqᵖ {0} Bool false false in
+  let s7 : Ω = Eqᵖ {0} Bool false true in
+  let s8 : Ω = Andᵖ s6 s7 in
+  let s9 : Ω = Dialogueᵖ abba_b_marta abaye false false false Reply-vessel-con in
+  let s10 : Ω = Andᵖ s6 s8 in
+  let s11 : Ω = Eqᵖ {0} Person abba_b_marta abba_b_marta in
+  let s12 : Ω = Eqᵖ {0} Person abaye abaye in
+  let s13 : Ω = Eqᵖ {0} Reply Reply-vessel-con (answer false false false) in
+  let s14 : Ω = Andᵖ s12 s13 in
+  let s15 = λ (p : Ω). eq_false {p = p} in
+  let s16 = λ (f : Reply → ℕ) (x : Reply) (b : Reply). no_confusion_of_nat {0} {α = Reply} f {a = x} {b = b} in
+  let s17 : Decidable s7 = inst_decidable_eq_bool false true in
+  let s18 = ite-eq_right_of_eq_false {0} Reply Reply-coded s7 s17 in
+  let s19 = ite {0} {α = Reply} s7 ⦃h = s17⦄ in
+  let s20 : Reply = s19 Reply-vessel-con Reply-refusal-con in
+  let s21 : Reply = s19 Reply-partition-con s20 in
+  let s22 : ◌≡◌ {0} {A = Ω} s8 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (and_false Trueᵖ i)) (λ i. Andᵖ
+  (eq_self {0} {α = Bool} false i) (Bool-false_eq_true i)) in
+  let s23 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s24 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s11 s14) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s14 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s13 (s15
+  (Eqᵖ {0} Reply Reply-vessel-con Reply-refusal-con) (λ h. ⊥ᵖ_elim (s16 Reply-ctor_idx Reply-vessel-con Reply-refusal-con
+  (≡ᵖ_elim {0} Reply Reply-coded Reply-vessel-con Reply-refusal-con h))) i3)) (λ i3. Eqᵖ {0} Reply Reply-vessel-con
+  ((coe 1 0 (i4. ◌≡◌ {0} {A = Reply} (s18 Reply-other_room-con s21 Bool-false_eq_true i4) Reply-refusal-con)
+  (coe 0 1 (i4. ◌≡◌ {0} {A = Reply} s21 (s18 Reply-vessel-con Reply-refusal-con Bool-false_eq_true i4)) (s18
+  Reply-partition-con s20 Bool-false_eq_true))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s10 (and_false
+  Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Bool} false i1) (s22 i1))) i))) s23 in
+  let s25 : Ω = Eqᵖ {0} Bool true true in
+  let s26 : Ω = Andᵖ s6 s25 in
+  let s27 : Ω = Dialogueᵖ abba_b_marta abaye false false true Reply-vessel-con in
+  let s28 : Ω = Andᵖ s6 s26 in
+  let s29 : Ω = Eqᵖ {0} Reply Reply-vessel-con (answer false false true) in
+  let s30 : Ω = Andᵖ s12 s29 in
+  let s31 : Decidable s25 = inst_decidable_eq_bool true true in
+  let s32 = ite {0} {α = Reply} s25 ⦃h = s31⦄ in
+  let s33 : Reply = s32 Reply-vessel-con Reply-refusal-con in
+  let s34 : Reply = s19 Reply-partition-con s33 in
+  let s35 = ite-eq_left_of_eq_true {0} Reply Reply-coded s25 s31 in
+  let s36 : ◌≡◌ {0} {A = Ω} s25 Trueᵖ = eq_self {0} {α = Bool} true in
+  let s37 : ◌≡◌ {0} {A = Ω} s26 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s26 (and_self Trueᵖ i)) (λ i. Andᵖ
+  (eq_self {0} {α = Bool} false i) (eq_self {0} {α = Bool} true i)) in
+  let s38 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s11 s30) (and_self Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s30 (and_self
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s29 (eq_self {0}
+  {α = Reply} Reply-vessel-con i3)) (λ i3. Eqᵖ {0} Reply Reply-vessel-con ((coe 1 0 (i4. ◌≡◌ {0} {A = Reply}
+  (s18 Reply-other_room-con s34 Bool-false_eq_true i4) Reply-vessel-con) (coe 0 1 (i4. ◌≡◌ {0} {A = Reply}
+  s34 (s35 Reply-vessel-con Reply-refusal-con s36 i4)) (s18 Reply-partition-con s33 Bool-false_eq_true))) i3)))
+  i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s28 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Bool}
+  false i1) (s37 i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s39 = ◌≡◌ {0} {A = Bool} true false in
+  let s40 = s39 × s2 in
+  let s41 : Ω = Eqᵖ {0} Bool true false in
+  let s42 : Ω = Andᵖ s41 s7 in
+  let s43 : Ω = Dialogueᵖ abba_b_marta abaye false true false Reply-vessel-con in
+  let s44 : Ω = Andᵖ s6 s42 in
+  let s45 : Ω = Eqᵖ {0} Reply Reply-vessel-con (answer false true false) in
+  let s46 : Ω = Andᵖ s12 s45 in
+  let s47 : Ω = Eqᵖ {0} Reply Reply-vessel-con Reply-partition-con in
+  let s48 : Reply = s32 Reply-partition-con s20 in
+  let s49 : ◌≡◌ {0} {A = Ω} s42 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s42 (and_self Falseᵖ i))
+  (λ i. Andᵖ (Bool-true_eq_false i) (Bool-false_eq_true i)) in
+  let s50 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s11 s46) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s46 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s45 (s15
+  s47 (λ h. ⊥ᵖ_elim (s16 Reply-ctor_idx Reply-vessel-con Reply-partition-con (≡ᵖ_elim {0} Reply Reply-coded
+  Reply-vessel-con Reply-partition-con h))) i3)) (λ i3. Eqᵖ {0} Reply Reply-vessel-con ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Reply} (s19 Reply-other_room-con s48) (s35 Reply-partition-con s20 s36 i4)) (s18 Reply-other_room-con s48
+  Bool-false_eq_true)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s44 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Bool} false i1) (s49 i1))) i))) s23 in
+  let s51 : Ω = Andᵖ s41 s25 in
+  let s52 : Ω = Dialogueᵖ abba_b_marta abaye false true true Reply-vessel-con in
+  let s53 : Ω = Andᵖ s6 s51 in
+  let s54 : Ω = Eqᵖ {0} Reply Reply-vessel-con (answer false true true) in
+  let s55 : Ω = Andᵖ s12 s54 in
+  let s56 : Reply = s32 Reply-partition-con s33 in
+  let s57 : ◌≡◌ {0} {A = Ω} s51 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s51 (and_true Falseᵖ i))
+  (λ i. Andᵖ (Bool-true_eq_false i) (eq_self {0} {α = Bool} true i)) in
+  let s58 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s11 s55) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s55 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s54 (s15
+  s47 (λ h. ⊥ᵖ_elim (s16 Reply-ctor_idx Reply-vessel-con Reply-partition-con (≡ᵖ_elim {0} Reply Reply-coded
+  Reply-vessel-con Reply-partition-con h))) i3)) (λ i3. Eqᵖ {0} Reply Reply-vessel-con ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Reply} (s19 Reply-other_room-con s56) (s35 Reply-partition-con s33 s36 i4)) (s18 Reply-other_room-con s56
+  Bool-false_eq_true)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s53 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Bool} false i1) (s57 i1))) i))) s23 in
+  let s59 : Ω = Dialogueᵖ abba_b_marta abaye true false false Reply-vessel-con in
+  let s60 : Ω = Andᵖ s41 s8 in
+  let s61 : Ω = Eqᵖ {0} Reply Reply-vessel-con (answer true false false) in
+  let s62 : Ω = Andᵖ s12 s61 in
+  let s63 : Ω = Eqᵖ {0} Reply Reply-vessel-con Reply-other_room-con in
+  let s64 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s11 s62) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s62 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s61 (s15
+  s63 (λ h. ⊥ᵖ_elim (s16 Reply-ctor_idx Reply-vessel-con Reply-other_room-con (≡ᵖ_elim {0} Reply Reply-coded
+  Reply-vessel-con Reply-other_room-con h))) i3)) (λ i3. Eqᵖ {0} Reply Reply-vessel-con (s35 Reply-other_room-con
+  s21 s36 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s60 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  (Bool-true_eq_false i1) (s22 i1))) i))) s23 in
+  let s65 : Ω = Dialogueᵖ abba_b_marta abaye true false true Reply-vessel-con in
+  let s66 : Ω = Andᵖ s41 s26 in
+  let s67 : Ω = Eqᵖ {0} Reply Reply-vessel-con (answer true false true) in
+  let s68 : Ω = Andᵖ s12 s67 in
+  let s69 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s11 s68) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s68 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s67 (s15
+  s63 (λ h. ⊥ᵖ_elim (s16 Reply-ctor_idx Reply-vessel-con Reply-other_room-con (≡ᵖ_elim {0} Reply Reply-coded
+  Reply-vessel-con Reply-other_room-con h))) i3)) (λ i3. Eqᵖ {0} Reply Reply-vessel-con (s35 Reply-other_room-con
+  s34 s36 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s66 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  (Bool-true_eq_false i1) (s37 i1))) i))) s23 in
+  let s70 : Ω = Dialogueᵖ abba_b_marta abaye true true false Reply-vessel-con in
+  let s71 : Ω = Andᵖ s41 s42 in
+  let s72 : Ω = Eqᵖ {0} Reply Reply-vessel-con (answer true true false) in
+  let s73 : Ω = Andᵖ s12 s72 in
+  let s74 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s11 s73) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s73 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s72 (s15
+  s63 (λ h. ⊥ᵖ_elim (s16 Reply-ctor_idx Reply-vessel-con Reply-other_room-con (≡ᵖ_elim {0} Reply Reply-coded
+  Reply-vessel-con Reply-other_room-con h))) i3)) (λ i3. Eqᵖ {0} Reply Reply-vessel-con (s35 Reply-other_room-con
+  s48 s36 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s71 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  (Bool-true_eq_false i1) (s49 i1))) i))) s23 in
+  let s75 : Ω = Dialogueᵖ abba_b_marta abaye true true true Reply-vessel-con in
+  let s76 : Ω = Andᵖ s41 s51 in
+  let s77 : Ω = Eqᵖ {0} Reply Reply-vessel-con (answer true true true) in
+  let s78 : Ω = Andᵖ s12 s77 in
+  let s79 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s11 s78) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} abba_b_marta i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s78 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} abaye i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s77 (s15
+  s63 (λ h. ⊥ᵖ_elim (s16 Reply-ctor_idx Reply-vessel-con Reply-other_room-con (≡ᵖ_elim {0} Reply Reply-coded
+  Reply-vessel-con Reply-other_room-con h))) i3)) (λ i3. Eqᵖ {0} Reply Reply-vessel-con (s35 Reply-other_room-con
+  s56 s36 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s76 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  (Bool-true_eq_false i1) (s57 i1))) i))) s23 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} r t → ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye
+  r s v Reply-vessel-con) ((◌≡◌ {0} {A = Bool} r false) × s3)} r (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue
+  abba_b_marta abaye (h i) s v Reply-vessel-con) ((◌≡◌ {0} {A = Bool} (h i) false) × s3)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} s t → ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye false s v Reply-vessel-con)
+  (s4 × s3)} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye false (h1 i) v Reply-vessel-con)
+  (s4 × ((◌≡◌ {0} {A = Bool} (h1 i) false) × s2))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  v t → ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye false false v Reply-vessel-con) (s4 × s5)} v (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Dialogue abba_b_marta abaye false false (h2 i) Reply-vessel-con) (s4 × (s4 × ◌≡◌ {0} {A = Bool} (h2 i)
+  true))) (λ x.
+  let s80 = ↔ᵖ_mp s9 s10 s24 x.out in
+  let s81 = ∧ᵖ_right s6 s8 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s6 s8 s80), (≡ᵖ_elim {0} Bool Bool-coded false false
+  (∧ᵖ_left s6 s7 s81), ≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_right s6 s7 s81))), λ x. record {
+  out = ↔ᵖ_mpr s9 s10 s24 (∧ᵖ_intro s6 s8 (≡ᵖ_intro {0} Bool false false x.0) (∧ᵖ_intro s6 s7 (≡ᵖ_intro {0}
+  Bool false false x.1.0) (≡ᵖ_intro {0} Bool false true x.1.1))) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue
+  abba_b_marta abaye false false (h2 i) Reply-vessel-con) (s4 × (s4 × ◌≡◌ {0} {A = Bool} (h2 i) true)))
+  (λ x.
+  let s80 = ↔ᵖ_mp s27 s28 s38 x.out in
+  let s81 = ∧ᵖ_right s6 s26 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s6 s26 s80), (≡ᵖ_elim {0} Bool Bool-coded false
+  false (∧ᵖ_left s6 s25 s81), ≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_right s6 s25 s81))), λ x. record {
+  out = ↔ᵖ_mpr s27 s28 s38 (∧ᵖ_intro s6 s26 (≡ᵖ_intro {0} Bool false false x.0) (∧ᵖ_intro s6 s25
+  (≡ᵖ_intro {0} Bool false false x.1.0) (≡ᵖ_intro {0} Bool true true x.1.1))) })) (λ _. v))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Dialogue abba_b_marta abaye false (h1 i) v Reply-vessel-con) (s4 × ((◌≡◌ {0} {A = Bool} (h1 i) false) ×
+  s2))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} v t → ◌↔◌ {0, 0} (Dialogue abba_b_marta
+  abaye false true v Reply-vessel-con) (s4 × s40)} v (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue abba_b_marta
+  abaye false true (h2 i) Reply-vessel-con) (s4 × (s39 × ◌≡◌ {0} {A = Bool} (h2 i) true))) (λ x.
+  let s80 = ↔ᵖ_mp s43 s44 s50 x.out in
+  let s81 = ∧ᵖ_right s6 s42 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s6 s42 s80), (≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_left s41 s7 s81), ≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_right s41 s7 s81))), λ x. record {
+  out = ↔ᵖ_mpr s43 s44 s50 (∧ᵖ_intro s6 s42 (≡ᵖ_intro {0} Bool false false x.0) (∧ᵖ_intro s41 s7
+  (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool false true x.1.1))) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Dialogue abba_b_marta abaye false true (h2 i) Reply-vessel-con) (s4 × (s39 × ◌≡◌ {0} {A = Bool} (h2 i)
+  true))) (λ x.
+  let s80 = ↔ᵖ_mp s52 s53 s58 x.out in
+  let s81 = ∧ᵖ_right s6 s51 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s6 s51 s80), (≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_left s41 s25 s81), ≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_right s41 s25 s81))), λ x. record {
+  out = ↔ᵖ_mpr s52 s53 s58 (∧ᵖ_intro s6 s51 (≡ᵖ_intro {0} Bool false false x.0) (∧ᵖ_intro s41 s25
+  (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool true true x.1.1))) })) (λ _. v))) (λ _. s)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye (h i) s v Reply-vessel-con) ((◌≡◌ {0} {A = Bool}
+  (h i) false) × s3)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} s t → ◌↔◌ {0, 0} (Dialogue
+  abba_b_marta abaye true s v Reply-vessel-con) (s39 × s3)} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue abba_b_marta
+  abaye true (h1 i) v Reply-vessel-con) (s39 × ((◌≡◌ {0} {A = Bool} (h1 i) false) × s2))) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} v t → ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye true false v Reply-vessel-con)
+  (s39 × s5)} v (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue abba_b_marta abaye true false (h2 i) Reply-vessel-con)
+  (s39 × (s4 × ◌≡◌ {0} {A = Bool} (h2 i) true))) (λ x.
+  let s80 = ↔ᵖ_mp s59 s60 s64 x.out in
+  let s81 = ∧ᵖ_right s41 s8 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s41 s8 s80), (≡ᵖ_elim {0} Bool Bool-coded false false
+  (∧ᵖ_left s6 s7 s81), ≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_right s6 s7 s81))), λ x. record {
+  out = ↔ᵖ_mpr s59 s60 s64 (∧ᵖ_intro s41 s8 (≡ᵖ_intro {0} Bool true false x.0) (∧ᵖ_intro s6 s7 (≡ᵖ_intro {0}
+  Bool false false x.1.0) (≡ᵖ_intro {0} Bool false true x.1.1))) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue
+  abba_b_marta abaye true false (h2 i) Reply-vessel-con) (s39 × (s4 × ◌≡◌ {0} {A = Bool} (h2 i) true)))
+  (λ x.
+  let s80 = ↔ᵖ_mp s65 s66 s69 x.out in
+  let s81 = ∧ᵖ_right s41 s26 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s41 s26 s80), (≡ᵖ_elim {0} Bool Bool-coded false
+  false (∧ᵖ_left s6 s25 s81), ≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_right s6 s25 s81))), λ x. record {
+  out = ↔ᵖ_mpr s65 s66 s69 (∧ᵖ_intro s41 s26 (≡ᵖ_intro {0} Bool true false x.0) (∧ᵖ_intro s6 s25
+  (≡ᵖ_intro {0} Bool false false x.1.0) (≡ᵖ_intro {0} Bool true true x.1.1))) })) (λ _. v))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Dialogue abba_b_marta abaye true (h1 i) v Reply-vessel-con) (s39 × ((◌≡◌ {0} {A = Bool} (h1 i) false) ×
+  s2))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} v t → ◌↔◌ {0, 0} (Dialogue abba_b_marta
+  abaye true true v Reply-vessel-con) (s39 × s40)} v (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (Dialogue abba_b_marta
+  abaye true true (h2 i) Reply-vessel-con) (s39 × (s39 × ◌≡◌ {0} {A = Bool} (h2 i) true))) (λ x.
+  let s80 = ↔ᵖ_mp s70 s71 s74 x.out in
+  let s81 = ∧ᵖ_right s41 s42 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s41 s42 s80), (≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_left s41 s7 s81), ≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_right s41 s7 s81))), λ x. record {
+  out = ↔ᵖ_mpr s70 s71 s74 (∧ᵖ_intro s41 s42 (≡ᵖ_intro {0} Bool true false x.0) (∧ᵖ_intro s41 s7
+  (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool false true x.1.1))) })) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Dialogue abba_b_marta abaye true true (h2 i) Reply-vessel-con) (s39 × (s39 × ◌≡◌ {0} {A = Bool} (h2 i)
+  true))) (λ x.
+  let s80 = ↔ᵖ_mp s75 s76 s79 x.out in
+  let s81 = ∧ᵖ_right s41 s51 s80 in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s41 s51 s80), (≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_left s41 s25 s81), ≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_right s41 s25 s81))), λ x. record {
+  out = ↔ᵖ_mpr s75 s76 s79 (∧ᵖ_intro s41 s51 (≡ᵖ_intro {0} Bool true false x.0) (∧ᵖ_intro s41 s25
+  (≡ᵖ_intro {0} Bool true false x.1.0) (≡ᵖ_intro {0} Bool true true x.1.1))) })) (λ _. v))) (λ _. s)))
+  (λ _. r)

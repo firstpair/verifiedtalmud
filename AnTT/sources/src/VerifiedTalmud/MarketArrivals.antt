@@ -1,0 +1,267 @@
+from ml.Base.Cases use by_cases, or-prop, path-prop
+from ml.Base.Classes use Membership-mem
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-beq, Nat-ble
+from ml.Base.Notation use Membership
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff, inst_lawful_b_eq, ite-eq_left, ite-eq_right
+from ml.Init.Data.List.Basic use List-elem, List-inst_decidable_mem_of_lawful_b_eq, List-inst_membership
+from ml.Init.Prelude use BEq, Bool-and, Bool-beq, Bool-not, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons-con, List-length, List-nil-con, dite', inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, ite, of_decide-eq_true
+from ml.Init.PropLemmas use forall_prop_decidable
+from ml.VerifiedTalmud.Catalog use elijah
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Visitor : Type 0 where
+  Visitor-jailer-con : Visitor
+  Visitor-first_jester-con : Visitor
+  Visitor-second_jester-con : Visitor
+
+abbrev pub Visitor-vcode : Visitor → V⁰ {0}
+Visitor-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Visitor-jailer-con ↦ ind_tag {0} 0 (ind_nil {0}) | Visitor-first_jester-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Visitor-second_jester-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Visitor-vinj : (x : Visitor) → (x1 : Visitor) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Visitor-vcode
+    x) (Visitor-vcode x1)) → Id {0} Visitor x x1
+Visitor-vinj = λ x. elim x as (λ x1. (x2 : Visitor) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Visitor-vcode x1)
+  (Visitor-vcode x2)) → Id {0} Visitor x1 x2) [ Visitor-jailer-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Visitor-vcode Visitor-jailer-con) (Visitor-vcode x2)) → Id {0} Visitor Visitor-jailer-con x2)
+  [ Visitor-jailer-con ↦ λ _. same_refl {0} Visitor Visitor-jailer-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Visitor-first_jester-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Visitor-vcode
+  Visitor-first_jester-con) (Visitor-vcode x2)) → Id {0} Visitor Visitor-first_jester-con x2) [ Visitor-first_jester-con ↦ λ _. same_refl {0}
+  Visitor Visitor-first_jester-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Visitor-second_jester-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Visitor-vcode Visitor-second_jester-con) (Visitor-vcode x2)) →
+  Id {0} Visitor Visitor-second_jester-con x2) [ Visitor-second_jester-con ↦ λ _. same_refl {0} Visitor Visitor-second_jester-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Visitor-coded : Coded {0} Visitor
+Visitor-coded = record { code = Visitor-vcode; inj = Visitor-vinj }
+
+abbrev pub Visitor-of_nat : (x : ℕ) → Visitor
+Visitor-of_nat x = elim (Nat-ble x 0) as (λ _. Visitor) [ false ↦ elim (Nat-ble x 1) as (λ _. Visitor) [ false ↦ Visitor-second_jester-con
+  | true ↦ Visitor-first_jester-con ] | true ↦ Visitor-jailer-con ]
+
+abbrev pub Visitor-cases_on {ℓu} : {motive : Visitor → Type ℓu} (t : Visitor) (jailer : motive Visitor-jailer-con)
+    (firstJester : motive Visitor-first_jester-con) (secondJester : motive Visitor-second_jester-con) → motive
+    t
+Visitor-cases_on {motive} t jailer firstJester secondJester = elim t as (λ t1. motive t1) [ Visitor-jailer-con ↦ jailer
+  | Visitor-first_jester-con ↦ firstJester | Visitor-second_jester-con ↦ secondJester ]
+
+abbrev pub Visitor-ctor_idx : (x : Visitor) → ℕ
+Visitor-ctor_idx x = elim x as (λ _. ℕ) [ Visitor-jailer-con ↦ 0 | Visitor-first_jester-con ↦ 1 | Visitor-second_jester-con ↦ 2 ]
+
+abbrev pub Visitor-of_nat_ctor_idx : (x : Visitor) → ◌≡◌ {0} {A = Visitor} (Visitor-of_nat (Visitor-ctor_idx
+    x)) x
+Visitor-of_nat_ctor_idx = λ x. Visitor-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Visitor} (Visitor-of_nat
+  (Visitor-ctor_idx x1)) x1} x (λ _. Visitor-jailer-con) (λ _. Visitor-first_jester-con) (λ _. Visitor-second_jester-con)
+
+abbrev pub identified : (p : Person) (stage : ℕ) → List {0} Visitor
+identified p stage =
+  let s1 : Ω = ◌≢ᵖ◌ {0} {A = Person} p elijah in
+  ite {0} {α = List {0} Visitor} (Orᵖ s1 (Eqᵖ {0} ℕ stage 0)) ⦃h = inst_decidable_or {p = s1} {q = Eqᵖ {0}
+  ℕ stage 0} ⦃dp = inst_decidable_not {p = Eqᵖ {0} Person p elijah} ⦃dp = inst_decidable_eq_person p elijah⦄⦄
+  ⦃dq = inst_decidable_eq_nat stage 0⦄⦄ List-nil-con (ite {0} {α = List {0} Visitor} (Eqᵖ {0} ℕ stage
+  1) ⦃h = inst_decidable_eq_nat stage 1⦄ (List-cons-con Visitor-jailer-con List-nil-con) (List-cons-con Visitor-jailer-con
+  (List-cons-con Visitor-first_jester-con (List-cons-con Visitor-second_jester-con List-nil-con))))
+
+pub sequence : (n : ℕ) → ◌≡◌ {0} {A = ℕ} (List-length {0} {α = Visitor} (identified elijah n)) 2 →
+    ⊥
+sequence n =
+  let s1 = ◌≡◌ {0} {A = Person} elijah elijah → ⊥ in
+  let s2 = ◌≡◌ {0} {A = ℕ} n 0 in
+  let s3 = List-length {0} {α = Visitor} in
+  let s4 : Ω = ◌≢ᵖ◌ {0} {A = Person} elijah elijah in
+  let s5 : Ω = Eqᵖ {0} ℕ n 0 in
+  let s6 : Ω = Orᵖ s4 s5 in
+  let s7 : Ω = Eqᵖ {0} Person elijah elijah in
+  let s8 : Decidable s6 = inst_decidable_or {p = s4} {q = s5} ⦃dp = inst_decidable_not {p = s7} ⦃dp = inst_decidable_eq_person
+  elijah elijah⦄⦄ ⦃dq = inst_decidable_eq_nat n 0⦄ in
+  let s9 = List {0} Visitor in
+  let s10 : Coded {0} s9 = List-coded {0} {α = Visitor} ⦃cα = Visitor-coded⦄ in
+  let s11 : Ω = Eqᵖ {0} ℕ n 1 in
+  let s12 : Decidable s11 = inst_decidable_eq_nat n 1 in
+  let s13 : s9 = List-cons-con Visitor-jailer-con (List-cons-con Visitor-first_jester-con (List-cons-con Visitor-second_jester-con
+  List-nil-con)) in
+  let s14 : s9 = ite {0} {α = s9} s11 ⦃h = s12⦄ (List-cons-con Visitor-jailer-con List-nil-con) s13 in
+  let s15 : ℕ = s3 List-nil-con in
+  let s16 : Ω = Eqᵖ {0} ℕ s15 2 in
+  let s17 = ◌≢ᵖ◌ {0} {A = ℕ} in
+  let s18 : ℕ = s3 (List-cons-con Visitor-jailer-con List-nil-con) in
+  let s19 : Ω = Eqᵖ {0} ℕ s18 2 in
+  let s20 : ℕ = s3 s13 in
+  let s21 : Ω = Eqᵖ {0} ℕ s20 2 in
+  by_cases {0, 0} (◌∨₁◌ {0, 0} s1 s2) (or-prop {0, 0} s1 s2) (◌≡◌ {0} {A = ℕ} (s3 (identified elijah
+  n)) 2 → ⊥) (λ h. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} (s3 (ite-eq_left {0} s6 s8 (∨ᵖ_intro {0, 0} s4 s5
+  s1 s2 (λ x. ¬ᵖ_intro s7 (λ x1. x (≡ᵖ_elim {0} Person Person-coded elijah elijah x1))) (≡ᵖ_intro {0}
+  ℕ n 0) h) s9 s10 List-nil-con s14 i)) 2 → ⊥) (λ x. ¬ᵖ_elim s16 (of_decide-eq_true (s17 s15 2) (inst_decidable_not
+  {p = s16} ⦃dp = inst_decidable_eq_nat s15 2⦄) (λ _. true)) (≡ᵖ_intro {0} ℕ s15 2 x))) (λ h. coe 1 0 (i. ◌≡◌ {0}
+  {A = ℕ} (s3 (ite-eq_right {0} s6 s8 (λ x. h (∨ᵖ_elim {0, 0} s4 s5 s1 s2 (λ x1 x2. ¬ᵖ_elim s7 x1 (≡ᵖ_intro {0}
+  Person elijah elijah x2)) (≡ᵖ_elim {0} ℕ ℕ_coded n 0) x)) s9 s10 List-nil-con s14 i)) 2 → ⊥) (by_cases {0, 0}
+  (◌≡◌ {0} {A = ℕ} n 1) (path-prop {0} ℕ ℕ_coded n 1) (◌≡◌ {0} {A = ℕ} (s3 s14) 2 → ⊥) (λ h1. coe 1 0 (i. ◌≡◌ {0}
+  {A = ℕ} (s3 (ite-eq_left {0} s11 s12 (≡ᵖ_intro {0} ℕ n 1 h1) s9 s10 (List-cons-con Visitor-jailer-con
+  List-nil-con) s13 i)) 2 → ⊥) (λ x. ¬ᵖ_elim s19 (of_decide-eq_true (s17 s18 2) (inst_decidable_not {p = s19}
+  ⦃dp = inst_decidable_eq_nat s18 2⦄) (λ _. true)) (≡ᵖ_intro {0} ℕ s18 2 x))) (λ h1. coe 1 0 (i. ◌≡◌ {0}
+  {A = ℕ} (s3 (ite-eq_right {0} s11 s12 (λ x. h1 (≡ᵖ_elim {0} ℕ ℕ_coded n 1 x)) s9 s10 (List-cons-con
+  Visitor-jailer-con List-nil-con) s13 i)) 2 → ⊥) (λ x. ¬ᵖ_elim s21 (of_decide-eq_true (s17 s20 2) (inst_decidable_not
+  {p = s21} ⦃dp = inst_decidable_eq_nat s20 2⦄) (λ _. true)) (≡ᵖ_intro {0} ℕ s20 2 x)))))
+
+abbrev pub inst_decidable_eq_visitor-proof_2 : (x : Visitor) →
+    let s1 : ℕ = Visitor-ctor_idx x in
+    (y : Visitor) → (h : ◌≡◌ {0} {A = ℕ} s1 (Visitor-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Visitor}
+    x y → El Falseᵖ
+inst_decidable_eq_visitor-proof_2 = λ x.
+  let s1 : ℕ = Visitor-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Visitor-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_visitor : DecidableEq {0} Visitor
+inst_decidable_eq_visitor = λ x y.
+  let s1 : ℕ = Visitor-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Visitor x y in
+  let s3 : ℕ = Visitor-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Visitor = Visitor-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Visitor x (Visitor-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Visitor (Visitor-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Visitor (Visitor-of_nat s1) s5 (λ i. Visitor-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_visitor-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Visitor Visitor-coded x y h1))))
+
+pub Talmud-MarketArrivals-pair : (n : ℕ) → (◌↔◌ {0, 0} (Membership-mem {0, 0} {α = Visitor} {γ = List {0}
+    Visitor} ⦃i = List-inst_membership {0} {α = Visitor}⦄ (identified elijah n) Visitor-first_jester-con) (Membership-mem {0, 0}
+    {α = Visitor} {γ = List {0} Visitor} ⦃i = List-inst_membership {0} {α = Visitor}⦄ (identified elijah
+    n) Visitor-second_jester-con)) × (Membership-mem {0, 0} {α = Visitor} {γ = List {0} Visitor} ⦃i = List-inst_membership {0}
+    {α = Visitor}⦄ (identified elijah n) Visitor-second_jester-con → Membership-mem {0, 0} {α = Visitor} {γ = List {0}
+    Visitor} ⦃i = List-inst_membership {0} {α = Visitor}⦄ (identified elijah n) Visitor-jailer-con)
+Talmud-MarketArrivals-pair n =
+  let s1 = ◌≡◌ {0} {A = Person} elijah elijah → ⊥ in
+  let s2 = ◌≡◌ {0} {A = ℕ} n 0 in
+  let s3 = List {0} Visitor in
+  let s4 : Membership {0, 0} Visitor s3 = List-inst_membership {0} {α = Visitor} in
+  let s5 = Membership-mem {0, 0} {α = Visitor} {γ = s3} ⦃i = s4⦄ in
+  let s6 : s3 = identified elijah n in
+  let s7 = s5 s6 Visitor-second_jester-con in
+  let s8 : Ω = ◌≢ᵖ◌ {0} {A = Person} elijah elijah in
+  let s9 : Ω = Eqᵖ {0} ℕ n 0 in
+  let s10 : Ω = Orᵖ s8 s9 in
+  let s11 : Ω = Eqᵖ {0} Person elijah elijah in
+  let s12 : Decidable s10 = inst_decidable_or {p = s8} {q = s9} ⦃dp = inst_decidable_not {p = s11} ⦃dp = inst_decidable_eq_person
+  elijah elijah⦄⦄ ⦃dq = inst_decidable_eq_nat n 0⦄ in
+  let s13 : Ω = Eqᵖ {0} ℕ n 1 in
+  let s14 : Decidable s13 = inst_decidable_eq_nat n 1 in
+  let s15 : s3 = List-cons-con Visitor-jailer-con (List-cons-con Visitor-first_jester-con (List-cons-con Visitor-second_jester-con
+  List-nil-con)) in
+  let s16 : s3 = ite {0} {α = s3} s13 ⦃h = s14⦄ (List-cons-con Visitor-jailer-con List-nil-con) s15 in
+  let s17 : Coded {0} s3 = List-coded {0} {α = Visitor} ⦃cα = Visitor-coded⦄ in
+  let s18 : s3 → Visitor → Ω = s4.mem in
+  let s19 : Ω = s18 List-nil-con Visitor-first_jester-con in
+  let s20 : Ω = s18 List-nil-con Visitor-second_jester-con in
+  let s21 : Ω = Iffᵖ s19 s20 in
+  let s22 = El s20 in
+  let s23 : s22 → Ω = λ _. s18 List-nil-con Visitor-jailer-con in
+  let s24 : Ω = Allᵖ {0} s22 s23 in
+  let s25 : Ω = Andᵖ s21 s24 in
+  let s26 = List-inst_decidable_mem_of_lawful_b_eq {0} {α = Visitor} ⦃cα = Visitor-coded⦄ ⦃i1 = inst_b_eq_of_decidable_eq {0}
+  {α = Visitor} ⦃i1 = inst_decidable_eq_visitor⦄⦄ ⦃i2 = inst_lawful_b_eq {0} Visitor Visitor-coded inst_decidable_eq_visitor⦄ in
+  let s27 : Decidable s20 = s26 Visitor-second_jester-con List-nil-con in
+  let s28 : El s25 = of_decide-eq_true s25 (inst_decidable_and {p = s21} {q = s24} ⦃dp = inst_decidable_iff {p = s19}
+  {q = s20} ⦃dp = s26 Visitor-first_jester-con List-nil-con⦄ ⦃dq = s27⦄⦄ ⦃dq = forall_prop_decidable
+  {p = s20} s23 ⦃hp = s27⦄ ⦃hP = λ _. s26 Visitor-jailer-con List-nil-con⦄⦄) (λ _. true) in
+  let s29 : El s21 = ∧ᵖ_left s21 s24 s28 in
+  let s30 = ≡ᵖ_elim {0} ℕ ℕ_coded n 0 in
+  let s31 = s5 s16 Visitor-second_jester-con in
+  let s32 = (◌↔◌ {0, 0} (s5 s16 Visitor-first_jester-con) s31) × (s31 → s5 s16 Visitor-jailer-con) in
+  let s33 : Ω = s18 (List-cons-con Visitor-jailer-con List-nil-con) Visitor-first_jester-con in
+  let s34 : Ω = s18 (List-cons-con Visitor-jailer-con List-nil-con) Visitor-second_jester-con in
+  let s35 : Ω = Iffᵖ s33 s34 in
+  let s36 = El s34 in
+  let s37 : s36 → Ω = λ _. s18 (List-cons-con Visitor-jailer-con List-nil-con) Visitor-jailer-con in
+  let s38 : Ω = Allᵖ {0} s36 s37 in
+  let s39 : Ω = Andᵖ s35 s38 in
+  let s40 : Decidable s34 = s26 Visitor-second_jester-con (List-cons-con Visitor-jailer-con List-nil-con) in
+  let s41 : El s39 = of_decide-eq_true s39 (inst_decidable_and {p = s35} {q = s38} ⦃dp = inst_decidable_iff {p = s33}
+  {q = s34} ⦃dp = s26 Visitor-first_jester-con (List-cons-con Visitor-jailer-con List-nil-con)⦄ ⦃dq = s40⦄⦄
+  ⦃dq = forall_prop_decidable {p = s34} s37 ⦃hp = s40⦄ ⦃hP = λ _. s26 Visitor-jailer-con (List-cons-con
+  Visitor-jailer-con List-nil-con)⦄⦄) (λ _. true) in
+  let s42 : El s35 = ∧ᵖ_left s35 s38 s41 in
+  let s43 : Ω = s18 s15 Visitor-first_jester-con in
+  let s44 : Ω = s18 s15 Visitor-second_jester-con in
+  let s45 : Ω = Iffᵖ s43 s44 in
+  let s46 = El s44 in
+  let s47 : s46 → Ω = λ _. s18 s15 Visitor-jailer-con in
+  let s48 : Ω = Allᵖ {0} s46 s47 in
+  let s49 : Ω = Andᵖ s45 s48 in
+  let s50 : Decidable s44 = s26 Visitor-second_jester-con s15 in
+  let s51 : El s49 = of_decide-eq_true s49 (inst_decidable_and {p = s45} {q = s48} ⦃dp = inst_decidable_iff {p = s43}
+  {q = s44} ⦃dp = s26 Visitor-first_jester-con s15⦄ ⦃dq = s50⦄⦄ ⦃dq = forall_prop_decidable {p = s44}
+  s47 ⦃hp = s50⦄ ⦃hP = λ _. s26 Visitor-jailer-con s15⦄⦄) (λ _. true) in
+  let s52 : El s45 = ∧ᵖ_left s45 s48 s51 in
+  let s53 : s32 = by_cases {0, 0} (◌≡◌ {0} {A = ℕ} n 1) (path-prop {0} ℕ ℕ_coded n 1) s32 (λ h.
+  let s54 : ◌≡◌ {0} {A = s3} s16 (List-cons-con Visitor-jailer-con List-nil-con) = ite-eq_left {0} s13 s14
+  (≡ᵖ_intro {0} ℕ n 1 h) s3 s17 (List-cons-con Visitor-jailer-con List-nil-con) s15 in
+  (coe 1 0 (i.
+  let s55 = s54 i in
+  ◌↔◌ {0, 0} (s5 s55 Visitor-first_jester-con) (s5 s55 Visitor-second_jester-con)) (λ x. record { out = ↔ᵖ_mp
+  s33 s34 s42 x.out }, λ x. record { out = ↔ᵖ_mpr s33 s34 s42 x.out }), λ x. coe 1 0 (i. s5 (s54 i) Visitor-jailer-con)
+  (record { out = ∀ᵖ_elim {0} s36 s37 (∧ᵖ_right s35 s38 s41) (coe 0 1 (i. El (s18 (s54 i) Visitor-second_jester-con))
+  x.out) }))) (λ h. (coe 1 0 (i.
+  let s54 = ite-eq_right {0} s13 s14 (λ x. h (≡ᵖ_elim {0} ℕ ℕ_coded n 1 x)) s3 s17 (List-cons-con Visitor-jailer-con
+  List-nil-con) s15 i in
+  ◌↔◌ {0, 0} (s5 s54 Visitor-first_jester-con) (s5 s54 Visitor-second_jester-con)) (λ x. record { out = ↔ᵖ_mp
+  s43 s44 s52 x.out }, λ x. record { out = ↔ᵖ_mpr s43 s44 s52 x.out }), λ x. coe 1 0 (i. s5 (ite-eq_right {0}
+  s13 s14 (λ x1. h (≡ᵖ_elim {0} ℕ ℕ_coded n 1 x1)) s3 s17 (List-cons-con Visitor-jailer-con List-nil-con)
+  s15 i) Visitor-jailer-con) (record { out = ∀ᵖ_elim {0} s46 s47 (∧ᵖ_right s45 s48 s51) (coe 0 1 (i. El
+  (s18 (ite-eq_right {0} s13 s14 (λ x1. h (≡ᵖ_elim {0} ℕ ℕ_coded n 1 x1)) s3 s17 (List-cons-con Visitor-jailer-con
+  List-nil-con) s15 i) Visitor-second_jester-con)) x.out) }))) in
+  by_cases {0, 0} (◌∨₁◌ {0, 0} s1 s2) (or-prop {0, 0} s1 s2) ((◌↔◌ {0, 0} (s5 s6 Visitor-first_jester-con)
+  s7) × (s7 → s5 s6 Visitor-jailer-con)) (λ h.
+  let s54 : ◌≡◌ {0} {A = s3} (ite {0} {α = s3} s10 ⦃h = s12⦄ List-nil-con s16) List-nil-con = ite-eq_left {0}
+  s10 s12 (∨ᵖ_intro {0, 0} s8 s9 s1 s2 (λ x. ¬ᵖ_intro s11 (λ x1. x (≡ᵖ_elim {0} Person Person-coded
+  elijah elijah x1))) (≡ᵖ_intro {0} ℕ n 0) h) s3 s17 List-nil-con s16 in
+  (coe 1 0 (i.
+  let s55 = s54 i in
+  ◌↔◌ {0, 0} (s5 s55 Visitor-first_jester-con) (s5 s55 Visitor-second_jester-con)) (λ x. record { out = ↔ᵖ_mp
+  s19 s20 s29 x.out }, λ x. record { out = ↔ᵖ_mpr s19 s20 s29 x.out }), λ x. coe 1 0 (i. s5 (s54 i) Visitor-jailer-con)
+  (record { out = ∀ᵖ_elim {0} s22 s23 (∧ᵖ_right s21 s24 s28) (coe 0 1 (i. El (s18 (s54 i) Visitor-second_jester-con))
+  x.out) }))) (λ h. (coe 1 0 (i.
+  let s54 = ite-eq_right {0} s10 s12 (λ x. h (∨ᵖ_elim {0, 0} s8 s9 s1 s2 (λ x1 x2. ¬ᵖ_elim s11 x1 (≡ᵖ_intro {0}
+  Person elijah elijah x2)) s30 x)) s3 s17 List-nil-con s16 i in
+  ◌↔◌ {0, 0} (s5 s54 Visitor-first_jester-con) (s5 s54 Visitor-second_jester-con)) s53.0, λ x. coe 1 0 (i. s5
+  (ite-eq_right {0} s10 s12 (λ x1. h (∨ᵖ_elim {0, 0} s8 s9 s1 s2 (λ x2 x3. ¬ᵖ_elim s11 x2 (≡ᵖ_intro {0}
+  Person elijah elijah x3)) s30 x1)) s3 s17 List-nil-con s16 i) Visitor-jailer-con) (s53.1 (coe 0 1 (i. s5 (ite-eq_right {0}
+  s10 s12 (λ x1. h (∨ᵖ_elim {0, 0} s8 s9 s1 s2 (λ x2 x3. ¬ᵖ_elim s11 x2 (≡ᵖ_intro {0} Person elijah
+  elijah x3)) s30 x1)) s3 s17 List-nil-con s16 i) Visitor-second_jester-con) x))))
+
+pub Talmud-MarketArrivals-witness : (Membership-mem {0, 0} {α = Visitor} {γ = List {0} Visitor} ⦃i = List-inst_membership {0}
+    {α = Visitor}⦄ (identified elijah 0) Visitor-jailer-con → ⊥) × ((Membership-mem {0, 0} {α = Visitor}
+    {γ = List {0} Visitor} ⦃i = List-inst_membership {0} {α = Visitor}⦄ (identified elijah 1) Visitor-jailer-con) ×
+    ◌≡◌ {0} {A = ℕ} (List-length {0} {α = Visitor} (identified elijah 2)) 3)
+Talmud-MarketArrivals-witness =
+  let s1 = List {0} Visitor in
+  let s2 : Membership {0, 0} Visitor s1 = List-inst_membership {0} {α = Visitor} in
+  let s3 : s1 = identified elijah 0 in
+  let s4 : Ω = s2.mem s3 Visitor-jailer-con in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : s1 = identified elijah 1 in
+  let s7 : Ω = s2.mem s6 Visitor-jailer-con in
+  let s8 : ℕ = List-length {0} {α = Visitor} (identified elijah 2) in
+  let s9 : Ω = Eqᵖ {0} ℕ s8 3 in
+  let s10 : Ω = Andᵖ s7 s9 in
+  let s11 : Ω = Andᵖ s5 s10 in
+  let s12 : BEq {0} Visitor = inst_b_eq_of_decidable_eq {0} {α = Visitor} ⦃i1 = inst_decidable_eq_visitor⦄ in
+  let s13 = List-inst_decidable_mem_of_lawful_b_eq {0} {α = Visitor} ⦃cα = Visitor-coded⦄ ⦃i1 = s12⦄ ⦃i2 = inst_lawful_b_eq {0}
+  Visitor Visitor-coded inst_decidable_eq_visitor⦄ in
+  let s14 : El s11 = of_decide-eq_true s11 (inst_decidable_and {p = s5} {q = s10} ⦃dp = inst_decidable_not {p = s4}
+  ⦃dp = s13 Visitor-jailer-con s3⦄⦄ ⦃dq = inst_decidable_and {p = s7} {q = s9} ⦃dp = s13 Visitor-jailer-con
+  s6⦄ ⦃dq = inst_decidable_eq_nat s8 3⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-not (Bool-beq (List-elem {0}
+  {α = Visitor} ⦃i1 = s12⦄ Visitor-jailer-con s3) true)) (Bool-and (Bool-beq (List-elem {0} {α = Visitor}
+  ⦃i1 = s12⦄ Visitor-jailer-con s6) true) (Nat-beq s8 3)))) in
+  let s15 = ∧ᵖ_right s5 s10 s14 in
+  (λ x. ¬ᵖ_elim s4 (∧ᵖ_left s5 s10 s14) x.out, (record { out = ∧ᵖ_left s7 s9 s15 }, ≡ᵖ_elim {0}
+  ℕ ℕ_coded s8 3 (∧ᵖ_right s7 s9 s15)))

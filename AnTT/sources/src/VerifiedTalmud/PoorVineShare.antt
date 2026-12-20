@@ -1,0 +1,271 @@
+from ml.Base.Cases use ex_rec
+from ml.Base.Data use Bool, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Bool-not, Decidable, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_and, false_or, iff_false, iff_self, iff_true, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and
+from ml.VerifiedTalmud.Catalog use rabbi_meir, rabbi_yehudah_b_ilai
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Share : Type 0 where
+  Share-own-con : Share
+  Share-sold-con : Share
+  Share-partner-con : Share
+  Share-poor-con : Share
+
+abbrev pub Share-vcode : Share → V⁰ {0}
+Share-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Share-own-con ↦ ind_tag {0} 0 (ind_nil {0}) | Share-sold-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Share-partner-con ↦ ind_tag {0} 2 (ind_nil {0}) | Share-poor-con ↦ ind_tag {0} 3 (ind_nil {0}) ]
+
+abbrev pub Share-vinj : (x : Share) → (x1 : Share) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Share-vcode x) (Share-vcode
+    x1)) → Id {0} Share x x1
+Share-vinj = λ x. elim x as (λ x1. (x2 : Share) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Share-vcode x1) (Share-vcode
+  x2)) → Id {0} Share x1 x2) [ Share-own-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Share-vcode Share-own-con) (Share-vcode x2)) → Id {0} Share Share-own-con x2) [ Share-own-con ↦ λ _. same_refl {0}
+  Share Share-own-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Share-sold-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Share-vcode Share-sold-con) (Share-vcode x2)) → Id {0} Share Share-sold-con x2)
+  [ Share-sold-con ↦ λ _. same_refl {0} Share Share-sold-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Share-partner-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Share-vcode Share-partner-con) (Share-vcode x2)) → Id {0} Share
+  Share-partner-con x2) [ Share-partner-con ↦ λ _. same_refl {0} Share Share-partner-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Share-poor-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Share-vcode
+  Share-poor-con) (Share-vcode x2)) → Id {0} Share Share-poor-con x2) [ Share-poor-con ↦ λ _. same_refl {0}
+  Share Share-poor-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Share-coded : Coded {0} Share
+Share-coded = record { code = Share-vcode; inj = Share-vinj }
+
+abbrev pub Share-cases_on {ℓu} : {motive : Share → Type ℓu} (t : Share) (own : motive Share-own-con) (sold : motive
+    Share-sold-con) (partner : motive Share-partner-con) (poor : motive Share-poor-con) → motive t
+Share-cases_on {motive} t own sold partner poor = elim t as (λ t1. motive t1) [ Share-own-con ↦ own | Share-sold-con ↦ sold
+  | Share-partner-con ↦ partner | Share-poor-con ↦ poor ]
+
+abbrev pub Share-ctor_idx : (x : Share) → ℕ
+Share-ctor_idx x = elim x as (λ _. ℕ) [ Share-own-con ↦ 0 | Share-sold-con ↦ 1 | Share-partner-con ↦ 2
+  | Share-poor-con ↦ 3 ]
+
+abbrev pub Permitsᵖ : (p : Person) (x : Share) → Ω
+Permitsᵖ p x = Orᵖ (Eqᵖ {0} Share x Share-own-con) (Orᵖ (Eqᵖ {0} Share x Share-partner-con) (Andᵖ (Eqᵖ {0}
+  Share x Share-poor-con) (Eqᵖ {0} Person p rabbi_yehudah_b_ilai)))
+
+pub record Permits (p : Person) (x : Share) : Type 0 where
+  pub out : El (Permitsᵖ p x)
+
+pub disagreement : (x : Share) → ◌↔◌ {0, 0} ((Permits rabbi_yehudah_b_ilai x) × (Permits rabbi_meir x →
+    ⊥)) (◌≡◌ {0} {A = Share} x Share-poor-con)
+disagreement x =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_yehudah_b_ilai in
+  let s2 : Decidable s1 = inst_decidable_eq_person rabbi_meir rabbi_yehudah_b_ilai in
+  let s3 : Ω = Permitsᵖ rabbi_yehudah_b_ilai Share-own-con in
+  let s4 : Ω = Permitsᵖ rabbi_meir Share-own-con in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = Eqᵖ {0} Share Share-own-con Share-poor-con in
+  let s8 : Ω = Eqᵖ {0} Share Share-own-con Share-own-con in
+  let s9 : Ω = Eqᵖ {0} Share Share-own-con Share-partner-con in
+  let s10 : Ω = Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai in
+  let s11 : Ω = Andᵖ s7 s10 in
+  let s12 : Ω = Orᵖ s9 s11 in
+  let s13 = λ (p : Ω). eq_false {p = p} in
+  let s14 = λ (f : Share → ℕ) (t : Share) (b : Share). no_confusion_of_nat {0} {α = Share} f {a = t} {b = b} in
+  let s15 = eq_self {0} {α = Person} in
+  let s16 : Ω = Andᵖ s7 s1 in
+  let s17 : Ω = Orᵖ s9 s16 in
+  let s18 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s19 : Ω = Permitsᵖ rabbi_yehudah_b_ilai Share-sold-con in
+  let s20 : Ω = Permitsᵖ rabbi_meir Share-sold-con in
+  let s21 : Ω = Notᵖ s20 in
+  let s22 : Ω = Andᵖ s19 s21 in
+  let s23 : Ω = Eqᵖ {0} Share Share-sold-con Share-poor-con in
+  let s24 : Ω = Eqᵖ {0} Share Share-sold-con Share-own-con in
+  let s25 : Ω = Eqᵖ {0} Share Share-sold-con Share-partner-con in
+  let s26 : Ω = Andᵖ s23 s10 in
+  let s27 : Ω = Orᵖ s25 s26 in
+  let s28 : Ω = Andᵖ s23 s1 in
+  let s29 : Ω = Orᵖ s25 s28 in
+  let s30 : Ω = Permitsᵖ rabbi_yehudah_b_ilai Share-partner-con in
+  let s31 : Ω = Permitsᵖ rabbi_meir Share-partner-con in
+  let s32 : Ω = Notᵖ s31 in
+  let s33 : Ω = Andᵖ s30 s32 in
+  let s34 : Ω = Eqᵖ {0} Share Share-partner-con Share-poor-con in
+  let s35 : Ω = Eqᵖ {0} Share Share-partner-con Share-own-con in
+  let s36 : Ω = Eqᵖ {0} Share Share-partner-con Share-partner-con in
+  let s37 : Ω = Andᵖ s34 s10 in
+  let s38 : Ω = Orᵖ s36 s37 in
+  let s39 : Ω = Andᵖ s34 s1 in
+  let s40 : Ω = Orᵖ s36 s39 in
+  let s41 : Ω = Permitsᵖ rabbi_yehudah_b_ilai Share-poor-con in
+  let s42 : Ω = Permitsᵖ rabbi_meir Share-poor-con in
+  let s43 : Ω = Notᵖ s42 in
+  let s44 : Ω = Andᵖ s41 s43 in
+  let s45 : Ω = Eqᵖ {0} Share Share-poor-con Share-poor-con in
+  let s46 : Ω = Eqᵖ {0} Share Share-poor-con Share-own-con in
+  let s47 : Ω = Eqᵖ {0} Share Share-poor-con Share-partner-con in
+  let s48 : Ω = Andᵖ s45 s10 in
+  let s49 : Ω = Orᵖ s47 s48 in
+  let s50 : Ω = Andᵖ s45 s1 in
+  let s51 : Ω = Orᵖ s47 s50 in
+  let h : ◌≡◌ {0} {A = Person} rabbi_meir rabbi_yehudah_b_ilai → ⊥ = λ x1. ¬ᵖ_elim s1 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rabbi_meir rabbi_yehudah_b_ilai) (inst_decidable_not {p = s1} ⦃dp = s2⦄) (Eq-refl {0}
+  {α = Bool} (Bool-not s2.decide))) (≡ᵖ_intro {0} Person rabbi_meir rabbi_yehudah_b_ilai x1) in
+  let s52 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s8 s12) (or_false Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Share}
+  Share-own-con i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s12 (or_self Falseᵖ i3)) (λ i3. Orᵖ (s13 s9 (λ h1. ⊥ᵖ_elim
+  (s14 Share-ctor_idx Share-own-con Share-partner-con (≡ᵖ_elim {0} Share Share-coded Share-own-con Share-partner-con
+  h1))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s11 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s13 s7 (λ h1. ⊥ᵖ_elim
+  (s14 Share-ctor_idx Share-own-con Share-poor-con (≡ᵖ_elim {0} Share Share-coded Share-own-con Share-poor-con
+  h1))) i4) (s15 rabbi_yehudah_b_ilai i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s5 (not_true_eq_false
+  i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s8 s17) (or_false Trueᵖ i3)) (λ i3. Orᵖ
+  (eq_self {0} {α = Share} Share-own-con i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s17 (or_self Falseᵖ i4)) (λ i4. Orᵖ
+  (s13 s9 (λ h1. ⊥ᵖ_elim (s14 Share-ctor_idx Share-own-con Share-partner-con (≡ᵖ_elim {0} Share Share-coded
+  Share-own-con Share-partner-con h1))) i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s16 (and_self Falseᵖ i5)) (λ i5. Andᵖ
+  (s13 s7 (λ h1. ⊥ᵖ_elim (s14 Share-ctor_idx Share-own-con Share-poor-con (≡ᵖ_elim {0} Share Share-coded
+  Share-own-con Share-poor-con h1))) i5) (s13 s1 (λ x1. h (≡ᵖ_elim {0} Person Person-coded rabbi_meir rabbi_yehudah_b_ilai
+  x1)) i5))) i4))) i3))) i2))) i1))) i) (s13 s7 (λ h1. ⊥ᵖ_elim (s14 Share-ctor_idx Share-own-con Share-poor-con
+  (≡ᵖ_elim {0} Share Share-coded Share-own-con Share-poor-con h1))) i))) s18 in
+  let s53 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s22 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s24 s27) (or_self Falseᵖ i2)) (λ i2. Orᵖ (s13 s24 (λ h1. ⊥ᵖ_elim
+  (s14 Share-ctor_idx Share-sold-con Share-own-con (≡ᵖ_elim {0} Share Share-coded Share-sold-con Share-own-con
+  h1))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s27 (or_self Falseᵖ i3)) (λ i3. Orᵖ (s13 s25 (λ h1. ⊥ᵖ_elim
+  (s14 Share-ctor_idx Share-sold-con Share-partner-con (≡ᵖ_elim {0} Share Share-coded Share-sold-con Share-partner-con
+  h1))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s26 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s13 s23 (λ h1. ⊥ᵖ_elim
+  (s14 Share-ctor_idx Share-sold-con Share-poor-con (≡ᵖ_elim {0} Share Share-coded Share-sold-con Share-poor-con
+  h1))) i4) (s15 rabbi_yehudah_b_ilai i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s21 (not_false_eq_true
+  i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s24 s29) (or_self Falseᵖ i3)) (λ i3. Orᵖ
+  (s13 s24 (λ h1. ⊥ᵖ_elim (s14 Share-ctor_idx Share-sold-con Share-own-con (≡ᵖ_elim {0} Share Share-coded
+  Share-sold-con Share-own-con h1))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s29 (or_self Falseᵖ i4)) (λ i4. Orᵖ
+  (s13 s25 (λ h1. ⊥ᵖ_elim (s14 Share-ctor_idx Share-sold-con Share-partner-con (≡ᵖ_elim {0} Share Share-coded
+  Share-sold-con Share-partner-con h1))) i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s28 (and_self Falseᵖ i5)) (λ i5. Andᵖ
+  (s13 s23 (λ h1. ⊥ᵖ_elim (s14 Share-ctor_idx Share-sold-con Share-poor-con (≡ᵖ_elim {0} Share Share-coded
+  Share-sold-con Share-poor-con h1))) i5) (s13 s1 (λ x1. h (≡ᵖ_elim {0} Person Person-coded rabbi_meir rabbi_yehudah_b_ilai
+  x1)) i5))) i4))) i3))) i2))) i1))) i) (s13 s23 (λ h1. ⊥ᵖ_elim (s14 Share-ctor_idx Share-sold-con Share-poor-con
+  (≡ᵖ_elim {0} Share Share-coded Share-sold-con Share-poor-con h1))) i))) s18 in
+  let s54 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s33 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s35 s38) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s13 s35 (λ h1. ⊥ᵖ_elim
+  (s14 Share-ctor_idx Share-partner-con Share-own-con (≡ᵖ_elim {0} Share Share-coded Share-partner-con Share-own-con
+  h1))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s38 (or_false Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Share}
+  Share-partner-con i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s37 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s13 s34
+  (λ h1. ⊥ᵖ_elim (s14 Share-ctor_idx Share-partner-con Share-poor-con (≡ᵖ_elim {0} Share Share-coded Share-partner-con
+  Share-poor-con h1))) i4) (s15 rabbi_yehudah_b_ilai i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s32 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s35 s40) (or_true Falseᵖ
+  i3)) (λ i3. Orᵖ (s13 s35 (λ h1. ⊥ᵖ_elim (s14 Share-ctor_idx Share-partner-con Share-own-con (≡ᵖ_elim {0}
+  Share Share-coded Share-partner-con Share-own-con h1))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s40 (or_false
+  Trueᵖ i4)) (λ i4. Orᵖ (eq_self {0} {α = Share} Share-partner-con i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω}
+  s39 (and_self Falseᵖ i5)) (λ i5. Andᵖ (s13 s34 (λ h1. ⊥ᵖ_elim (s14 Share-ctor_idx Share-partner-con
+  Share-poor-con (≡ᵖ_elim {0} Share Share-coded Share-partner-con Share-poor-con h1))) i5) (s13 s1 (λ x1. h
+  (≡ᵖ_elim {0} Person Person-coded rabbi_meir rabbi_yehudah_b_ilai x1)) i5))) i4))) i3))) i2))) i1))) i) (s13
+  s34 (λ h1. ⊥ᵖ_elim (s14 Share-ctor_idx Share-partner-con Share-poor-con (≡ᵖ_elim {0} Share Share-coded
+  Share-partner-con Share-poor-con h1))) i))) s18 in
+  let s55 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s44 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s46 s49) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s13 s46 (λ h1. ⊥ᵖ_elim
+  (s14 Share-ctor_idx Share-poor-con Share-own-con (≡ᵖ_elim {0} Share Share-coded Share-poor-con Share-own-con
+  h1))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s49 (or_true Falseᵖ i3)) (λ i3. Orᵖ (s13 s47 (λ h1. ⊥ᵖ_elim
+  (s14 Share-ctor_idx Share-poor-con Share-partner-con (≡ᵖ_elim {0} Share Share-coded Share-poor-con Share-partner-con
+  h1))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s48 (and_self Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Share}
+  Share-poor-con i4) (s15 rabbi_yehudah_b_ilai i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s43 (not_false_eq_true
+  i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s46 s51) (or_self Falseᵖ i3)) (λ i3. Orᵖ
+  (s13 s46 (λ h1. ⊥ᵖ_elim (s14 Share-ctor_idx Share-poor-con Share-own-con (≡ᵖ_elim {0} Share Share-coded
+  Share-poor-con Share-own-con h1))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s51 (or_self Falseᵖ i4)) (λ i4. Orᵖ
+  (s13 s47 (λ h1. ⊥ᵖ_elim (s14 Share-ctor_idx Share-poor-con Share-partner-con (≡ᵖ_elim {0} Share Share-coded
+  Share-poor-con Share-partner-con h1))) i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s50 (and_false Trueᵖ i5)) (λ i5. Andᵖ
+  (eq_self {0} {α = Share} Share-poor-con i5) (s13 s1 (λ x1. h (≡ᵖ_elim {0} Person Person-coded rabbi_meir
+  rabbi_yehudah_b_ilai x1)) i5))) i4))) i3))) i2))) i1))) i) (eq_self {0} {α = Share} Share-poor-con i))) (coe 1 0 (i. El
+  (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Share-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Share} x t → ◌↔◌ {0, 0} ((Permits rabbi_yehudah_b_ilai
+  x) × (Permits rabbi_meir x → ⊥)) (◌≡◌ {0} {A = Share} x Share-poor-con)} x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Permits rabbi_yehudah_b_ilai (h1 i)) × (Permits rabbi_meir (h1 i) → ⊥)) (◌≡◌ {0} {A = Share} (h1
+  i) Share-poor-con)) (λ x1. ≡ᵖ_elim {0} Share Share-coded Share-own-con Share-poor-con (↔ᵖ_mp s6 s7 s52
+  (∧ᵖ_intro s3 s5 x1.0.out (¬ᵖ_intro s4 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s56 = ↔ᵖ_mpr s6 s7 s52 (≡ᵖ_intro {0} Share Share-own-con Share-poor-con x1) in
+  (record { out = ∧ᵖ_left s3 s5 s56 }, λ x2. ¬ᵖ_elim s4 (∧ᵖ_right s3 s5 s56) x2.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Permits rabbi_yehudah_b_ilai (h1 i)) × (Permits rabbi_meir (h1 i) → ⊥)) (◌≡◌ {0} {A = Share} (h1
+  i) Share-poor-con)) (λ x1. ≡ᵖ_elim {0} Share Share-coded Share-sold-con Share-poor-con (↔ᵖ_mp s22 s23
+  s53 (∧ᵖ_intro s19 s21 x1.0.out (¬ᵖ_intro s20 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s56 = ↔ᵖ_mpr s22 s23 s53 (≡ᵖ_intro {0} Share Share-sold-con Share-poor-con x1) in
+  (record { out = ∧ᵖ_left s19 s21 s56 }, λ x2. ¬ᵖ_elim s20 (∧ᵖ_right s19 s21 s56) x2.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Permits rabbi_yehudah_b_ilai (h1 i)) × (Permits rabbi_meir (h1 i) → ⊥)) (◌≡◌ {0} {A = Share} (h1
+  i) Share-poor-con)) (λ x1. ≡ᵖ_elim {0} Share Share-coded Share-partner-con Share-poor-con (↔ᵖ_mp s33
+  s34 s54 (∧ᵖ_intro s30 s32 x1.0.out (¬ᵖ_intro s31 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s56 = ↔ᵖ_mpr s33 s34 s54 (≡ᵖ_intro {0} Share Share-partner-con Share-poor-con x1) in
+  (record { out = ∧ᵖ_left s30 s32 s56 }, λ x2. ¬ᵖ_elim s31 (∧ᵖ_right s30 s32 s56) x2.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Permits rabbi_yehudah_b_ilai (h1 i)) × (Permits rabbi_meir (h1 i) → ⊥)) (◌≡◌ {0} {A = Share} (h1
+  i) Share-poor-con)) (λ x1. ≡ᵖ_elim {0} Share Share-coded Share-poor-con Share-poor-con (↔ᵖ_mp s44 s45
+  s55 (∧ᵖ_intro s41 s43 x1.0.out (¬ᵖ_intro s42 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s56 = ↔ᵖ_mpr s44 s45 s55 (≡ᵖ_intro {0} Share Share-poor-con Share-poor-con x1) in
+  (record { out = ∧ᵖ_left s41 s43 s56 }, λ x2. ¬ᵖ_elim s42 (∧ᵖ_right s41 s43 s56) x2.out))) (λ _. x)
+
+pub no_title_only : ∥◌∥₁ {0} ((f : Ω → Ω) × ((x : Share) → ◌↔◌ {0, 0} (El (f (Eqᵖ {0} Share
+    x Share-own-con))) (Permits rabbi_meir x))) → ⊥
+no_title_only =
+  let s1 = λ (b : Ω). eq_false {p = b} in
+  let s2 : Ω = Eqᵖ {0} Share Share-sold-con Share-own-con in
+  let s3 = λ (f : Share → ℕ) (x : Share) (b : Share). no_confusion_of_nat {0} {α = Share} f {a = x} {b = b} in
+  let s4 : Ω = Eqᵖ {0} Share Share-sold-con Share-partner-con in
+  let s5 : Ω = Eqᵖ {0} Share Share-sold-con Share-poor-con in
+  let s6 : Ω = Eqᵖ {0} Person rabbi_meir rabbi_yehudah_b_ilai in
+  let s7 : Ω = Andᵖ s5 s6 in
+  let s8 : Ω = Orᵖ s4 s7 in
+  let s9 : Ω = Eqᵖ {0} Share Share-partner-con Share-own-con in
+  let s10 : Ω = Eqᵖ {0} Share Share-partner-con Share-poor-con in
+  let s11 : Ω = Andᵖ s10 s6 in
+  let s12 : Ω = Orᵖ (Eqᵖ {0} Share Share-partner-con Share-partner-con) s11 in
+  λ a. ex_rec {0, 0, 0} (Ω → Ω) (λ f. (x : Share) → ◌↔◌ {0, 0} (El (f (Eqᵖ {0} Share x Share-own-con)))
+  (Permits rabbi_meir x)) ⊥ (λ x _ _. x) a (λ f h. ⊥ᵖ_elim (∀ᵖ_elim {0} (El (f Falseᵖ)) (λ _. Falseᵖ)
+  (coe 0 1 (i. El (iff_false (f Falseᵖ) i)) (coe 0 1 (i. El (Iffᵖ (f (s1 s2 (λ h1. ⊥ᵖ_elim (s3 Share-ctor_idx
+  Share-sold-con Share-own-con (≡ᵖ_elim {0} Share Share-coded Share-sold-con Share-own-con h1))) i)) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s2 s8) (or_self Falseᵖ i1)) (λ i1. Orᵖ (s1 s2 (λ h1. ⊥ᵖ_elim (s3 Share-ctor_idx Share-sold-con
+  Share-own-con (≡ᵖ_elim {0} Share Share-coded Share-sold-con Share-own-con h1))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s8 (or_self Falseᵖ i2)) (λ i2. Orᵖ (s1 s4 (λ h1. ⊥ᵖ_elim (s3 Share-ctor_idx Share-sold-con
+  Share-partner-con (≡ᵖ_elim {0} Share Share-coded Share-sold-con Share-partner-con h1))) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s7 (false_and s6 i3)) (λ i3. Andᵖ (s1 s5 (λ h1. ⊥ᵖ_elim (s3 Share-ctor_idx Share-sold-con Share-poor-con
+  (≡ᵖ_elim {0} Share Share-coded Share-sold-con Share-poor-con h1))) i3) s6)) i2))) i1))) i))) (↔ᵖ_intro
+  (f s2) (Permitsᵖ rabbi_meir Share-sold-con) (λ x. ((h Share-sold-con).0 x).out) (λ x. (h Share-sold-con).1
+  (record { out = x }))))) (coe 0 1 (i. El (iff_true (f Falseᵖ) i)) (coe 0 1 (i. El (Iffᵖ (f (s1 s9 (λ h1. ⊥ᵖ_elim
+  (s3 Share-ctor_idx Share-partner-con Share-own-con (≡ᵖ_elim {0} Share Share-coded Share-partner-con Share-own-con
+  h1))) i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s9 s12) (or_true Falseᵖ i1)) (λ i1. Orᵖ (s1 s9 (λ h1. ⊥ᵖ_elim
+  (s3 Share-ctor_idx Share-partner-con Share-own-con (≡ᵖ_elim {0} Share Share-coded Share-partner-con Share-own-con
+  h1))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s12 (or_false Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Share}
+  Share-partner-con i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s11 (false_and s6 i3)) (λ i3. Andᵖ (s1 s10 (λ h1. ⊥ᵖ_elim
+  (s3 Share-ctor_idx Share-partner-con Share-poor-con (≡ᵖ_elim {0} Share Share-coded Share-partner-con Share-poor-con
+  h1))) i3) s6)) i2))) i1))) i))) (↔ᵖ_intro (f s9) (Permitsᵖ rabbi_meir Share-partner-con) (λ x. ((h Share-partner-con).0
+  x).out) (λ x. (h Share-partner-con).1 (record { out = x })))))))
+
+pub necessary : (p : Person) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Permits p Share-poor-con) (Permits p Share-partner-con))
+    (◌≡◌ {0} {A = Person} p rabbi_yehudah_b_ilai)
+necessary p =
+  let s1 : Ω = Permitsᵖ p Share-poor-con in
+  let s2 : Ω = Permitsᵖ p Share-partner-con in
+  let s3 : Ω = Iffᵖ s1 s2 in
+  let s4 : Ω = Eqᵖ {0} Person p rabbi_yehudah_b_ilai in
+  let s5 : Ω = Eqᵖ {0} Share Share-poor-con Share-own-con in
+  let s6 : Ω = Eqᵖ {0} Share Share-poor-con Share-partner-con in
+  let s7 : Ω = Andᵖ (Eqᵖ {0} Share Share-poor-con Share-poor-con) s4 in
+  let s8 : Ω = Orᵖ s6 s7 in
+  let s9 = λ (p1 : Ω). eq_false {p = p1} in
+  let s10 = λ (f : Share → ℕ) (a : Share) (b : Share). no_confusion_of_nat {0} {α = Share} f {a = a} {b = b} in
+  let s11 : Ω = Eqᵖ {0} Share Share-partner-con Share-own-con in
+  let s12 : Ω = Eqᵖ {0} Share Share-partner-con Share-poor-con in
+  let s13 : Ω = Andᵖ s12 s4 in
+  let s14 : Ω = Orᵖ (Eqᵖ {0} Share Share-partner-con Share-partner-con) s13 in
+  let s15 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s3 (iff_true s4 i1)) (λ i1. Iffᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s5 s8) (false_or s4 i2)) (λ i2. Orᵖ (s9 s5 (λ h. ⊥ᵖ_elim (s10 Share-ctor_idx Share-poor-con
+  Share-own-con (≡ᵖ_elim {0} Share Share-coded Share-poor-con Share-own-con h))) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s8 (false_or s4 i3)) (λ i3. Orᵖ (s9 s6 (λ h. ⊥ᵖ_elim (s10 Share-ctor_idx Share-poor-con Share-partner-con
+  (≡ᵖ_elim {0} Share Share-coded Share-poor-con Share-partner-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω}
+  s7 (true_and s4 i4)) (λ i4. Andᵖ (eq_self {0} {α = Share} Share-poor-con i4) s4)) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s11 s14) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s9 s11 (λ h. ⊥ᵖ_elim (s10 Share-ctor_idx Share-partner-con
+  Share-own-con (≡ᵖ_elim {0} Share Share-coded Share-partner-con Share-own-con h))) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s14 (or_false Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Share} Share-partner-con i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s13 (false_and s4 i4)) (λ i4. Andᵖ (s9 s12 (λ h. ⊥ᵖ_elim (s10 Share-ctor_idx Share-partner-con
+  Share-poor-con (≡ᵖ_elim {0} Share Share-coded Share-partner-con Share-poor-con h))) i4) s4)) i3))) i2))) i1)))
+  i) s4)) (coe 1 0 (i. El (iff_self s4 i)) ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} Person Person-coded p rabbi_yehudah_b_ilai (↔ᵖ_mp s3 s4 s15 (↔ᵖ_intro s1 s2 (λ x1. (x.0
+  (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out))), λ x.
+  let s16 = ↔ᵖ_mpr s3 s4 s15 (≡ᵖ_intro {0} Person p rabbi_yehudah_b_ilai x) in
+  (λ x1. record { out = ↔ᵖ_mp s1 s2 s16 x1.out }, λ x1. record { out = ↔ᵖ_mpr s1 s2 s16 x1.out }))

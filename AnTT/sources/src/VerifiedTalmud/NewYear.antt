@@ -1,0 +1,41 @@
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Orᵖ
+from ml.Base.Nat use Nat-add, Nat-sub
+from ml.Base.Notation use ◌>ᵖ◌, ◌≤◌, ◌≥ᵖ◌
+from ml.Base.Prop use Ω
+from ml.Init.Prelude use Nat-dec_le, Nat-dec_lt, inst_decidable_and, inst_decidable_eq_nat, inst_decidable_or, inst_le_nat, inst_lt_nat, ite
+
+pub record Talmud-NewYear-Date : Type 0 where
+  pub cycle : ℕ
+  pub month : ℕ
+  pub day : ℕ
+  pub month_range : (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ 1 month) × ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+      month 13
+  pub day_range : (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ 1 day) × ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+      day 30
+
+pub data Boundary : Type 0 where
+  Boundary-nisan-con : Boundary
+  Boundary-elul-con : Boundary
+  Boundary-tishrei-con : Boundary
+  Boundary-first_shevat-con : Boundary
+  Boundary-mid_shevat-con : Boundary
+
+abbrev pub Talmud-NewYear-year : (d : Talmud-NewYear-Date) (a : Boundary) → ℕ
+Talmud-NewYear-year d a =
+  let s1 : ℕ = Nat-add d.cycle 1 in
+  let s2 = ◌≥ᵖ◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  let s3 : Ω = ◌>ᵖ◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ d.month 11 in
+  let s4 : Ω = Eqᵖ {0} ℕ d.month 11 in
+  let s5 : Ω = s2 d.day 15 in
+  let s6 : Ω = Andᵖ s4 s5 in
+  elim a as (λ _. ℕ) [ Boundary-nisan-con ↦ s1 | Boundary-elul-con ↦ ite {0} {α = ℕ} (s2 d.month 6) ⦃h = Nat-dec_le
+  6 d.month⦄ s1 d.cycle | Boundary-tishrei-con ↦ ite {0} {α = ℕ} (s2 d.month 7) ⦃h = Nat-dec_le 7 d.month⦄
+  s1 d.cycle | Boundary-first_shevat-con ↦ ite {0} {α = ℕ} (s2 d.month 11) ⦃h = Nat-dec_le 11 d.month⦄
+  s1 d.cycle | Boundary-mid_shevat-con ↦ ite {0} {α = ℕ} (Orᵖ s3 s6) ⦃h = inst_decidable_or {p = s3} {q = s6}
+  ⦃dp = Nat-dec_lt 11 d.month⦄ ⦃dq = inst_decidable_and {p = s4} {q = s5} ⦃dp = inst_decidable_eq_nat d.month
+  11⦄ ⦃dq = Nat-dec_le 15 d.day⦄⦄⦄ s1 d.cycle ]
+
+abbrev pub regnal_year : (accession observation : Talmud-NewYear-Date) → ℕ
+regnal_year accession observation = Nat-add (Nat-sub (Talmud-NewYear-year observation Boundary-nisan-con) (Talmud-NewYear-year
+  accession Boundary-nisan-con)) 1

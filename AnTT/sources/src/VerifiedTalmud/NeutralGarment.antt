@@ -1,0 +1,241 @@
+from ml.Base.Cases use void
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use imp_false-simp_1
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-forall_bool-simp_1, Bool-true_eq_false
+from ml.Init.Prelude use Bool-cases_on, Bool-not, Decidable, inst_decidable_eq_bool, ite
+from ml.Init.PropLemmas use left_eq-ite_iff-simp_1, right_eq-ite_iff-simp_1
+from ml.Init.SimpLemmas use Bool-not_eq_false, Bool-not_eq_true, Bool-not_false, Bool-not_true, and_false, and_self, and_true, iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, not_false_eq_true, not_true_eq_false, true_and
+from ml.VerifiedTalmud.Catalog use rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Cloth : Type 0 where
+  Cloth-white-con : Cloth
+  Cloth-black-con : Cloth
+  Cloth-neutral-con : Cloth
+
+abbrev pub Cloth-vcode : Cloth → V⁰ {0}
+Cloth-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Cloth-white-con ↦ ind_tag {0} 0 (ind_nil {0}) | Cloth-black-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Cloth-neutral-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Cloth-vinj : (x : Cloth) → (x1 : Cloth) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Cloth-vcode x) (Cloth-vcode
+    x1)) → Id {0} Cloth x x1
+Cloth-vinj = λ x. elim x as (λ x1. (x2 : Cloth) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Cloth-vcode x1) (Cloth-vcode
+  x2)) → Id {0} Cloth x1 x2) [ Cloth-white-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Cloth-vcode Cloth-white-con) (Cloth-vcode x2)) → Id {0} Cloth Cloth-white-con x2) [ Cloth-white-con ↦ λ _. same_refl {0}
+  Cloth Cloth-white-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Cloth-black-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Cloth-vcode Cloth-black-con) (Cloth-vcode x2)) → Id {0} Cloth Cloth-black-con
+  x2) [ Cloth-black-con ↦ λ _. same_refl {0} Cloth Cloth-black-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Cloth-neutral-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Cloth-vcode Cloth-neutral-con)
+  (Cloth-vcode x2)) → Id {0} Cloth Cloth-neutral-con x2) [ Cloth-neutral-con ↦ λ _. same_refl {0} Cloth Cloth-neutral-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Cloth-coded : Coded {0} Cloth
+Cloth-coded = record { code = Cloth-vcode; inj = Cloth-vinj }
+
+abbrev pub Avoidsᵖ : (who : Person) (good : Bool) (c : Cloth) → Ω
+Avoidsᵖ who good c = Andᵖ (Eqᵖ {0} Person who rabbi_yochanan_b_napacha) (◌≢ᵖ◌ {0} {A = Cloth} c (ite {0}
+  {α = Cloth} (Eqᵖ {0} Bool good true) ⦃h = inst_decidable_eq_bool good true⦄ Cloth-black-con Cloth-white-con))
+
+pub record Avoids (who : Person) (good : Bool) (c : Cloth) : Type 0 where
+  pub out : El (Avoidsᵖ who good c)
+
+abbrev pub Cloth-cases_on {ℓu} : {motive : Cloth → Type ℓu} (t : Cloth) (white : motive Cloth-white-con) (black : motive
+    Cloth-black-con) (neutral : motive Cloth-neutral-con) → motive t
+Cloth-cases_on {motive} t white black neutral = elim t as (λ t1. motive t1) [ Cloth-white-con ↦ white | Cloth-black-con ↦ black
+  | Cloth-neutral-con ↦ neutral ]
+
+abbrev pub Cloth-ctor_idx : (x : Cloth) → ℕ
+Cloth-ctor_idx x = elim x as (λ _. ℕ) [ Cloth-white-con ↦ 0 | Cloth-black-con ↦ 1 | Cloth-neutral-con ↦ 2 ]
+
+pub single_state : (b : Bool) → ∥◌∥₁ {0} ((c : Cloth) × ((Avoids rabbi_yochanan_b_napacha b c) × (Avoids
+    rabbi_yochanan_b_napacha (Bool-not b) c → ⊥)))
+single_state b =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s2 = ◌≢ᵖ◌ {0} {A = Cloth} in
+  let s3 : Ω = Eqᵖ {0} Bool false true in
+  let s4 : Decidable s3 = inst_decidable_eq_bool false true in
+  let s5 : El s1 = ≡ᵖ_intro {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha (λ _. rabbi_yochanan_b_napacha) in
+  let s6 = eq_self {0} {α = Person} in
+  let s7 : Ω = Eqᵖ {0} Bool (Bool-not false) true in
+  let s8 : Decidable s7 = inst_decidable_eq_bool (Bool-not false) true in
+  let s9 : Cloth = ite {0} {α = Cloth} s7 ⦃h = s8⦄ Cloth-black-con Cloth-white-con in
+  let s10 : Ω = s2 Cloth-black-con s9 in
+  let s11 = eq_self {0} {α = Bool} in
+  let s12 : Ω = Eqᵖ {0} Bool true true in
+  let s13 : Decidable s12 = inst_decidable_eq_bool true true in
+  let s14 : Ω = Eqᵖ {0} Bool (Bool-not true) true in
+  let s15 : Decidable s14 = inst_decidable_eq_bool (Bool-not true) true in
+  let s16 : Cloth = ite {0} {α = Cloth} s14 ⦃h = s15⦄ Cloth-black-con Cloth-white-con in
+  let s17 : Ω = s2 Cloth-white-con s16 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → ∥◌∥₁ {0} ((c : Cloth) × ((Avoids rabbi_yochanan_b_napacha
+  b c) × (Avoids rabbi_yochanan_b_napacha (Bool-not b) c → ⊥)))} b (λ h. coe 1 0 (i. ∥◌∥₁ {0} ((c : Cloth) ×
+  ((Avoids rabbi_yochanan_b_napacha (h i) c) × (Avoids rabbi_yochanan_b_napacha (Bool-not (h i)) c → ⊥))))
+  (∣◌∣₁ (Cloth-black-con, (record { out = ∧ᵖ_intro s1 (s2 Cloth-black-con (ite {0} {α = Cloth} s3 ⦃h = s4⦄
+  Cloth-black-con Cloth-white-con)) s5 (coe 1 0 (i. El (s2 Cloth-black-con (ite-eq_right_of_eq_false {0} Cloth Cloth-coded
+  s3 s4 Cloth-black-con Cloth-white-con Bool-false_eq_true i))) (∀ᵖ_intro {0} (El (Eqᵖ {0} Cloth Cloth-black-con
+  Cloth-white-con)) (λ _. Falseᵖ) (λ x. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Cloth}
+  Cloth-ctor_idx {a = Cloth-black-con} {b = Cloth-white-con} (≡ᵖ_elim {0} Cloth Cloth-coded Cloth-black-con
+  Cloth-white-con x)))))) }, λ x. ⊥ᵖ_elim (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ
+  (coe 0 1 (i. El (s6 rabbi_yochanan_b_napacha i)) (∧ᵖ_left s1 s10 x.out)) (coe 0 1 (i. El (not_true_eq_false
+  i)) (∀ᵖ_intro {0} (El Trueᵖ) (λ _. Falseᵖ) (λ x1. ⊥ᵖ_intro ((coe 0 1 (i. ◌≡◌ {0} {A = Cloth}
+  Cloth-black-con (ite-eq_left_of_eq_true {0} Cloth Cloth-coded s7 s8 Cloth-black-con Cloth-white-con (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s7 (s11 true i1)) (λ i1. Eqᵖ {0} Bool (Bool-not_false i1) true)) i) → ⊥) (λ x2. ¬ᵖ_elim (Eqᵖ {0}
+  Cloth Cloth-black-con s9) (∧ᵖ_right s1 s10 x.out) (≡ᵖ_intro {0} Cloth Cloth-black-con s9 x2))) (≡ᵖ_elim {0}
+  Cloth Cloth-coded Cloth-black-con Cloth-black-con (coe 1 0 (i. El (eq_self {0} {α = Cloth} Cloth-black-con i))
+  x1)))))))))))) (λ h. coe 1 0 (i. ∥◌∥₁ {0} ((c : Cloth) × ((Avoids rabbi_yochanan_b_napacha (h i) c) ×
+  (Avoids rabbi_yochanan_b_napacha (Bool-not (h i)) c → ⊥)))) (∣◌∣₁ (Cloth-white-con, (record { out = ∧ᵖ_intro
+  s1 (s2 Cloth-white-con (ite {0} {α = Cloth} s12 ⦃h = s13⦄ Cloth-black-con Cloth-white-con)) s5 (coe 1 0 (i. El
+  (s2 Cloth-white-con (ite-eq_left_of_eq_true {0} Cloth Cloth-coded s12 s13 Cloth-black-con Cloth-white-con (s11
+  true) i))) (∀ᵖ_intro {0} (El (Eqᵖ {0} Cloth Cloth-white-con Cloth-black-con)) (λ _. Falseᵖ) (λ x. void {0}
+  (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Cloth} Cloth-ctor_idx {a = Cloth-white-con} {b = Cloth-black-con}
+  (≡ᵖ_elim {0} Cloth Cloth-coded Cloth-white-con Cloth-black-con x)))))) }, λ x. ⊥ᵖ_elim (coe 0 1 (i. El
+  (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (s6 rabbi_yochanan_b_napacha i)) (∧ᵖ_left
+  s1 s17 x.out)) (coe 0 1 (i. El (not_true_eq_false i)) (∀ᵖ_intro {0} (El Trueᵖ) (λ _. Falseᵖ) (λ x1. ⊥ᵖ_intro
+  ((coe 0 1 (i. ◌≡◌ {0} {A = Cloth} Cloth-white-con (ite-eq_right_of_eq_false {0} Cloth Cloth-coded s14 s15
+  Cloth-black-con Cloth-white-con (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s14 (Bool-false_eq_true i1)) (λ i1. Eqᵖ {0}
+  Bool (Bool-not_true i1) true)) i) → ⊥) (λ x2. ¬ᵖ_elim (Eqᵖ {0} Cloth Cloth-white-con s16) (∧ᵖ_right
+  s1 s17 x.out) (≡ᵖ_intro {0} Cloth Cloth-white-con s16 x2))) (≡ᵖ_elim {0} Cloth Cloth-coded Cloth-white-con
+  Cloth-white-con (coe 1 0 (i. El (eq_self {0} {α = Cloth} Cloth-white-con i)) x1)))))))))))) (λ _. b)
+
+pub robust : (c : Cloth) → ◌↔◌ {0, 0} ((b : Bool) → Avoids rabbi_yochanan_b_napacha b c) (◌≡◌ {0}
+    {A = Cloth} c Cloth-neutral-con)
+robust c =
+  let s1 : Ω = Allᵖ {0} Bool (λ a. Avoidsᵖ rabbi_yochanan_b_napacha a Cloth-white-con) in
+  let s2 : Ω = Eqᵖ {0} Cloth Cloth-white-con Cloth-neutral-con in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s4 = ◌≢ᵖ◌ {0} {A = Cloth} in
+  let s5 = λ (p : Bool → Ω). Bool-forall_bool-simp_1 p in
+  let s6 = eq_self {0} {α = Person} in
+  let s7 : Ω = Eqᵖ {0} Cloth Cloth-white-con Cloth-black-con in
+  let s8 = λ (p : Ω). eq_false {p = p} in
+  let s9 = λ (f : Cloth → ℕ) (t : Cloth) (b : Cloth). no_confusion_of_nat {0} {α = Cloth} f {a = t} {b = b} in
+  let s10 : Ω = Eqᵖ {0} Bool false true in
+  let s11 : Ω = Eqᵖ {0} Bool true true in
+  let s12 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s13 = coe 1 0 (i. El (Iffᵖ ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Allᵖ {0}
+  Bool (λ a. Andᵖ s3 (s4 Cloth-white-con (ite {0} {α = Cloth} (Eqᵖ {0} Bool a true) ⦃h = inst_decidable_eq_bool
+  a true⦄ Cloth-black-con Cloth-white-con)))) (s5 (λ a. Eqᵖ {0} Bool a true) i2)) (λ i2. Allᵖ {0} Bool (λ b.
+  let s14 : Ω = Eqᵖ {0} Bool b true in
+  let s15 : Decidable s14 = inst_decidable_eq_bool b true in
+  let s16 : Cloth = ite {0} {α = Cloth} s14 ⦃h = s15⦄ Cloth-black-con Cloth-white-con in
+  let s17 = El s14 in
+  let s18 : Ω = Allᵖ {0} s17 (λ _. s7) in
+  (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s3 (s4 Cloth-white-con s16)) (true_and s14 i3)) (λ i3. Andᵖ (s6
+  rabbi_yochanan_b_napacha i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} Cloth Cloth-white-con s16))
+  (Bool-not_eq_false b i4)) (λ i4. Notᵖ ((coe 1 0 (i5. ◌≡◌ {0} {A = Ω} (right_eq-ite_iff-simp_1 {0} Cloth
+  Cloth-coded s14 s15 Cloth-black-con Cloth-white-con i5) (Eqᵖ {0} Bool b false)) (coe 0 1 (i5. ◌≡◌ {0}
+  {A = Ω} s18 (Bool-not_eq_true b i5)) (coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s18 (imp_false-simp_1 s14 i5)) (λ i5. Allᵖ {0}
+  s17 (λ _. s8 s7 (λ h. ⊥ᵖ_elim (s9 Cloth-ctor_idx Cloth-white-con Cloth-black-con (≡ᵖ_elim {0} Cloth
+  Cloth-coded Cloth-white-con Cloth-black-con h))) i5))))) i4))) i3))) i2))) i1) Falseᵖ) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s10 s11) (and_true Falseᵖ i1)) (λ i1. Andᵖ (Bool-false_eq_true i1) (eq_self {0} {α = Bool}
+  true i1)))) i) (s8 s2 (λ h. ⊥ᵖ_elim (s9 Cloth-ctor_idx Cloth-white-con Cloth-neutral-con (≡ᵖ_elim {0}
+  Cloth Cloth-coded Cloth-white-con Cloth-neutral-con h))) i))) s12 in
+  let s14 : Ω = Allᵖ {0} Bool (λ a. Avoidsᵖ rabbi_yochanan_b_napacha a Cloth-black-con) in
+  let s15 : Ω = Eqᵖ {0} Cloth Cloth-black-con Cloth-neutral-con in
+  let s16 : Ω = Eqᵖ {0} Cloth Cloth-black-con Cloth-white-con in
+  let s17 = coe 1 0 (i. El (Iffᵖ ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Allᵖ {0}
+  Bool (λ a. Andᵖ s3 (s4 Cloth-black-con (ite {0} {α = Cloth} (Eqᵖ {0} Bool a true) ⦃h = inst_decidable_eq_bool
+  a true⦄ Cloth-black-con Cloth-white-con)))) (s5 (λ a. Eqᵖ {0} Bool a false) i2)) (λ i2. Allᵖ {0} Bool
+  (λ b.
+  let s18 : Ω = Eqᵖ {0} Bool b true in
+  let s19 : Decidable s18 = inst_decidable_eq_bool b true in
+  let s20 : Cloth = ite {0} {α = Cloth} s18 ⦃h = s19⦄ Cloth-black-con Cloth-white-con in
+  let s21 : Ω = Eqᵖ {0} Bool b false in
+  let s22 : Ω = Allᵖ {0} (El (Notᵖ s18)) (λ _. s16) in
+  (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s3 (s4 Cloth-black-con s20)) (true_and s21 i3)) (λ i3. Andᵖ (s6
+  rabbi_yochanan_b_napacha i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} Cloth Cloth-black-con s20))
+  (Bool-not_eq_true b i4)) (λ i4. Notᵖ ((coe 1 0 (i5. ◌≡◌ {0} {A = Ω} (left_eq-ite_iff-simp_1 {0} Cloth
+  Cloth-coded s18 s19 Cloth-black-con Cloth-white-con i5) s18) (coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s22 (Bool-not_eq_false
+  b i5)) (coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s22 (imp_false-simp_1 s21 i5)) (λ i5. Allᵖ {0} (El (Bool-not_eq_true
+  b i5)) (λ _. s8 s16 (λ h. ⊥ᵖ_elim (s9 Cloth-ctor_idx Cloth-black-con Cloth-white-con (≡ᵖ_elim {0} Cloth
+  Cloth-coded Cloth-black-con Cloth-white-con h))) i5))))) i4))) i3))) i2))) i1) Falseᵖ) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ (Eqᵖ {0} Bool false false) (Eqᵖ {0} Bool true false)) (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Bool} false i1) (Bool-true_eq_false i1)))) i) (s8 s15 (λ h. ⊥ᵖ_elim (s9 Cloth-ctor_idx
+  Cloth-black-con Cloth-neutral-con (≡ᵖ_elim {0} Cloth Cloth-coded Cloth-black-con Cloth-neutral-con h))) i)))
+  s12 in
+  let s18 : Ω = Allᵖ {0} Bool (λ a. Avoidsᵖ rabbi_yochanan_b_napacha a Cloth-neutral-con) in
+  let s19 : Ω = Eqᵖ {0} Cloth Cloth-neutral-con Cloth-neutral-con in
+  let s20 : Decidable s10 = inst_decidable_eq_bool false true in
+  let s21 : Ω = Eqᵖ {0} Cloth Cloth-neutral-con (ite {0} {α = Cloth} s10 ⦃h = s20⦄ Cloth-black-con Cloth-white-con) in
+  let s22 : Ω = Notᵖ s21 in
+  let s23 : Decidable s11 = inst_decidable_eq_bool true true in
+  let s24 : Ω = Eqᵖ {0} Cloth Cloth-neutral-con (ite {0} {α = Cloth} s11 ⦃h = s23⦄ Cloth-black-con Cloth-white-con) in
+  let s25 : Ω = Notᵖ s24 in
+  let s26 = coe 1 0 (i. El (Iffᵖ ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Allᵖ {0}
+  Bool (λ a. Andᵖ s3 (Notᵖ (Eqᵖ {0} Cloth Cloth-neutral-con (ite {0} {α = Cloth} (Eqᵖ {0} Bool a true)
+  ⦃h = inst_decidable_eq_bool a true⦄ Cloth-black-con Cloth-white-con))))) (s5 (λ a. Notᵖ (Eqᵖ {0} Cloth
+  Cloth-neutral-con (ite {0} {α = Cloth} (Eqᵖ {0} Bool a true) ⦃h = inst_decidable_eq_bool a true⦄ Cloth-black-con
+  Cloth-white-con))) i2)) (λ i2. Allᵖ {0} Bool (λ b.
+  let s27 : Ω = Notᵖ (Eqᵖ {0} Cloth Cloth-neutral-con (ite {0} {α = Cloth} (Eqᵖ {0} Bool b true) ⦃h = inst_decidable_eq_bool
+  b true⦄ Cloth-black-con Cloth-white-con)) in
+  (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s3 s27) (true_and s27 i3)) (λ i3. Andᵖ (s6 rabbi_yochanan_b_napacha
+  i3) s27)) i2))) i1) Trueᵖ) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s22 s25) (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s22 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s21 (s8 (Eqᵖ {0} Cloth Cloth-neutral-con Cloth-white-con) (λ h. ⊥ᵖ_elim (s9 Cloth-ctor_idx Cloth-neutral-con
+  Cloth-white-con (≡ᵖ_elim {0} Cloth Cloth-coded Cloth-neutral-con Cloth-white-con h))) i3)) (λ i3. Eqᵖ {0}
+  Cloth Cloth-neutral-con (ite-eq_right_of_eq_false {0} Cloth Cloth-coded s10 s20 Cloth-black-con Cloth-white-con
+  Bool-false_eq_true i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s25 (not_false_eq_true i2)) (λ i2. Notᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s24 (s8 (Eqᵖ {0} Cloth Cloth-neutral-con Cloth-black-con) (λ h. ⊥ᵖ_elim
+  (s9 Cloth-ctor_idx Cloth-neutral-con Cloth-black-con (≡ᵖ_elim {0} Cloth Cloth-coded Cloth-neutral-con Cloth-black-con
+  h))) i3)) (λ i3. Eqᵖ {0} Cloth Cloth-neutral-con (ite-eq_left_of_eq_true {0} Cloth Cloth-coded s11 s23 Cloth-black-con
+  Cloth-white-con (eq_self {0} {α = Bool} true) i3))) i2))) i1)))) i) (eq_self {0} {α = Cloth} Cloth-neutral-con
+  i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Cloth-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Cloth} c t → ◌↔◌ {0, 0} ((b : Bool) → Avoids rabbi_yochanan_b_napacha
+  b c) (◌≡◌ {0} {A = Cloth} c Cloth-neutral-con)} c (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((b : Bool) → Avoids
+  rabbi_yochanan_b_napacha b (h i)) (◌≡◌ {0} {A = Cloth} (h i) Cloth-neutral-con)) (λ x. ≡ᵖ_elim {0}
+  Cloth Cloth-coded Cloth-white-con Cloth-neutral-con (↔ᵖ_mp s1 s2 s13 (∀ᵖ_intro {0} Bool (λ a. Avoidsᵖ
+  rabbi_yochanan_b_napacha a Cloth-white-con) (λ b. (x b).out))), λ x b. record { out = ∀ᵖ_elim {0} Bool (λ a. Avoidsᵖ
+  rabbi_yochanan_b_napacha a Cloth-white-con) (↔ᵖ_mpr s1 s2 s13 (≡ᵖ_intro {0} Cloth Cloth-white-con Cloth-neutral-con
+  x)) b })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((b : Bool) → Avoids rabbi_yochanan_b_napacha b (h i)) (◌≡◌ {0}
+  {A = Cloth} (h i) Cloth-neutral-con)) (λ x. ≡ᵖ_elim {0} Cloth Cloth-coded Cloth-black-con Cloth-neutral-con
+  (↔ᵖ_mp s14 s15 s17 (∀ᵖ_intro {0} Bool (λ a. Avoidsᵖ rabbi_yochanan_b_napacha a Cloth-black-con) (λ b. (x
+  b).out))), λ x b. record { out = ∀ᵖ_elim {0} Bool (λ a. Avoidsᵖ rabbi_yochanan_b_napacha a Cloth-black-con)
+  (↔ᵖ_mpr s14 s15 s17 (≡ᵖ_intro {0} Cloth Cloth-black-con Cloth-neutral-con x)) b })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((b : Bool) → Avoids rabbi_yochanan_b_napacha b (h i)) (◌≡◌ {0} {A = Cloth} (h i) Cloth-neutral-con))
+  (λ x. ≡ᵖ_elim {0} Cloth Cloth-coded Cloth-neutral-con Cloth-neutral-con (↔ᵖ_mp s18 s19 s26 (∀ᵖ_intro {0}
+  Bool (λ a. Avoidsᵖ rabbi_yochanan_b_napacha a Cloth-neutral-con) (λ b. (x b).out))), λ x b. record { out = ∀ᵖ_elim {0}
+  Bool (λ a. Avoidsᵖ rabbi_yochanan_b_napacha a Cloth-neutral-con) (↔ᵖ_mpr s18 s19 s26 (≡ᵖ_intro {0}
+  Cloth Cloth-neutral-con Cloth-neutral-con x)) b })) (λ _. c)
+
+pub white_case : (b : Bool) → ◌↔◌ {0, 0} (Avoids rabbi_yochanan_b_napacha b Cloth-white-con) (◌≡◌ {0}
+    {A = Bool} b true)
+white_case b =
+  let s1 : Ω = Avoidsᵖ rabbi_yochanan_b_napacha false Cloth-white-con in
+  let s2 : Ω = Eqᵖ {0} Bool false true in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s4 = ◌≢ᵖ◌ {0} {A = Cloth} in
+  let s5 : Decidable s2 = inst_decidable_eq_bool false true in
+  let s6 = eq_self {0} {α = Person} in
+  let s7 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s3 (s4 Cloth-white-con (ite {0}
+  {α = Cloth} s2 ⦃h = s5⦄ Cloth-black-con Cloth-white-con))) (and_false Trueᵖ i1)) (λ i1. Andᵖ (s6 rabbi_yochanan_b_napacha
+  i1) ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (s4 Cloth-white-con (ite-eq_right_of_eq_false {0} Cloth Cloth-coded
+  s2 s5 Cloth-black-con Cloth-white-con Bool-false_eq_true i2)) Falseᵖ) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ
+  (Eqᵖ {0} Cloth Cloth-white-con Cloth-white-con)) (not_true_eq_false i2)) (λ i2. Notᵖ (eq_self {0} {α = Cloth}
+  Cloth-white-con i2)))) i1))) i) (Bool-false_eq_true i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s8 : Ω = Avoidsᵖ rabbi_yochanan_b_napacha true Cloth-white-con in
+  let s9 : Ω = Eqᵖ {0} Bool true true in
+  let s10 : Decidable s9 = inst_decidable_eq_bool true true in
+  let s11 = eq_self {0} {α = Bool} in
+  let s12 : Ω = Eqᵖ {0} Cloth Cloth-white-con Cloth-black-con in
+  let s13 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s3 (s4 Cloth-white-con (ite {0}
+  {α = Cloth} s9 ⦃h = s10⦄ Cloth-black-con Cloth-white-con))) (and_self Trueᵖ i1)) (λ i1. Andᵖ (s6 rabbi_yochanan_b_napacha
+  i1) ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (s4 Cloth-white-con (ite-eq_left_of_eq_true {0} Cloth Cloth-coded s9
+  s10 Cloth-black-con Cloth-white-con (s11 true) i2)) Trueᵖ) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s12)
+  (not_false_eq_true i2)) (λ i2. Notᵖ (eq_false {p = s12} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Cloth}
+  Cloth-ctor_idx {a = Cloth-white-con} {b = Cloth-black-con} (≡ᵖ_elim {0} Cloth Cloth-coded Cloth-white-con
+  Cloth-black-con h))) i2)))) i1))) i) (s11 true i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → ◌↔◌ {0, 0} (Avoids rabbi_yochanan_b_napacha
+  b Cloth-white-con) (◌≡◌ {0} {A = Bool} b true)} b (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Avoids rabbi_yochanan_b_napacha
+  (h i) Cloth-white-con) (◌≡◌ {0} {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded false true
+  (↔ᵖ_mp s1 s2 s7 x.out), λ x. record { out = ↔ᵖ_mpr s1 s2 s7 (≡ᵖ_intro {0} Bool false true x) }))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Avoids rabbi_yochanan_b_napacha (h i) Cloth-white-con) (◌≡◌ {0} {A = Bool}
+  (h i) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mp s8 s9 s13 x.out), λ x. record { out = ↔ᵖ_mpr
+  s8 s9 s13 (≡ᵖ_intro {0} Bool true true x) })) (λ _. b)

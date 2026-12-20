@@ -1,0 +1,313 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Ne-symm, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∨ᵖ_left, ∨ᵖ_right
+from ml.Init.Prelude use Bool-not, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_eq_nat, inst_decidable_not, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_true, false_and, false_or, iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, or_false, true_and
+from ml.VerifiedTalmud.Catalog use rabbi_akiva, rabbi_eliezer_b_hyrcanus
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Payment : Type 0 where
+  Payment-half_ransom-con : Payment
+  Payment-slave_payment-con : Payment
+
+abbrev pub Payment-vcode : Payment → V⁰ {0}
+Payment-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Payment-half_ransom-con ↦ ind_tag {0} 0 (ind_nil {0}) | Payment-slave_payment-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Payment-vinj : (x : Payment) → (x1 : Payment) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Payment-vcode
+    x) (Payment-vcode x1)) → Id {0} Payment x x1
+Payment-vinj = λ x. elim x as (λ x1. (x2 : Payment) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Payment-vcode x1)
+  (Payment-vcode x2)) → Id {0} Payment x1 x2) [ Payment-half_ransom-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Payment-vcode Payment-half_ransom-con) (Payment-vcode x2)) → Id {0} Payment Payment-half_ransom-con
+  x2) [ Payment-half_ransom-con ↦ λ _. same_refl {0} Payment Payment-half_ransom-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Payment-slave_payment-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Payment-vcode Payment-slave_payment-con) (Payment-vcode x2)) → Id {0} Payment Payment-slave_payment-con x2)
+  [ Payment-slave_payment-con ↦ λ _. same_refl {0} Payment Payment-slave_payment-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Payment-coded : Coded {0} Payment
+Payment-coded = record { code = Payment-vcode; inj = Payment-vinj }
+
+abbrev pub Payment-cases_on {ℓu} : {motive : Payment → Type ℓu} (t : Payment) (halfRansom : motive Payment-half_ransom-con)
+    (slavePayment : motive Payment-slave_payment-con) → motive t
+Payment-cases_on {motive} t halfRansom slavePayment = elim t as (λ t1. motive t1) [ Payment-half_ransom-con ↦ halfRansom
+  | Payment-slave_payment-con ↦ slavePayment ]
+
+abbrev pub Payment-ctor_idx : (x : Payment) → ℕ
+Payment-ctor_idx x = elim x as (λ _. ℕ) [ Payment-half_ransom-con ↦ 0 | Payment-slave_payment-con ↦ 1 ]
+
+abbrev pub Payment-of_nat : (x : ℕ) → Payment
+Payment-of_nat x = elim (Nat-ble x 0) as (λ _. Payment) [ false ↦ Payment-slave_payment-con | true ↦ Payment-half_ransom-con ]
+
+abbrev pub Payment-of_nat_ctor_idx : (x : Payment) → ◌≡◌ {0} {A = Payment} (Payment-of_nat (Payment-ctor_idx
+    x)) x
+Payment-of_nat_ctor_idx = λ x. Payment-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Payment} (Payment-of_nat
+  (Payment-ctor_idx x1)) x1} x (λ _. Payment-half_ransom-con) (λ _. Payment-slave_payment-con)
+
+abbrev pub inst_decidable_eq_payment-proof_2 : (x : Payment) →
+    let s1 : ℕ = Payment-ctor_idx x in
+    (y : Payment) → (h : ◌≡◌ {0} {A = ℕ} s1 (Payment-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Payment}
+    x y → El Falseᵖ
+inst_decidable_eq_payment-proof_2 = λ x.
+  let s1 : ℕ = Payment-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Payment-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+pub data Basis : Type 0 where
+  Basis-free_clause-con : Basis
+  Basis-ransom_clause-con : Basis
+  Basis-verbal_link-con : Basis
+
+abbrev pub Basis-vcode : Basis → V⁰ {0}
+Basis-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Basis-free_clause-con ↦ ind_tag {0} 0 (ind_nil {0}) | Basis-ransom_clause-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Basis-verbal_link-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Basis-vinj : (x : Basis) → (x1 : Basis) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Basis-vcode x) (Basis-vcode
+    x1)) → Id {0} Basis x x1
+Basis-vinj = λ x. elim x as (λ x1. (x2 : Basis) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Basis-vcode x1) (Basis-vcode
+  x2)) → Id {0} Basis x1 x2) [ Basis-free_clause-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Basis-vcode Basis-free_clause-con) (Basis-vcode x2)) → Id {0} Basis Basis-free_clause-con x2) [ Basis-free_clause-con ↦ λ _. same_refl {0}
+  Basis Basis-free_clause-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Basis-ransom_clause-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Basis-vcode Basis-ransom_clause-con) (Basis-vcode x2)) → Id {0}
+  Basis Basis-ransom_clause-con x2) [ Basis-ransom_clause-con ↦ λ _. same_refl {0} Basis Basis-ransom_clause-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Basis-verbal_link-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Basis-vcode Basis-verbal_link-con) (Basis-vcode x2)) → Id {0} Basis Basis-verbal_link-con x2)
+  [ Basis-verbal_link-con ↦ λ _. same_refl {0} Basis Basis-verbal_link-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] ]
+
+abbrev pub Basis-coded : Coded {0} Basis
+Basis-coded = record { code = Basis-vcode; inj = Basis-vinj }
+
+abbrev pub inst_decidable_eq_payment : DecidableEq {0} Payment
+inst_decidable_eq_payment = λ x y.
+  let s1 : ℕ = Payment-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Payment x y in
+  let s3 : ℕ = Payment-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Payment = Payment-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Payment x (Payment-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Payment (Payment-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Payment (Payment-of_nat s1) s5 (λ i. Payment-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_payment-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Payment Payment-coded x y h1))))
+
+abbrev pub Routeᵖ : (p : Person) (k : Payment) (b : Basis) → Ω
+Routeᵖ p k b = Orᵖ (Andᵖ (Eqᵖ {0} Person p rabbi_eliezer_b_hyrcanus) (Eqᵖ {0} Basis b (ite {0} {α = Basis}
+  (Eqᵖ {0} Payment k Payment-half_ransom-con) ⦃h = inst_decidable_eq_payment k Payment-half_ransom-con⦄ Basis-free_clause-con
+  Basis-ransom_clause-con))) (Andᵖ (Eqᵖ {0} Person p rabbi_akiva) (Eqᵖ {0} Basis b (ite {0} {α = Basis} (Eqᵖ {0}
+  Payment k Payment-slave_payment-con) ⦃h = inst_decidable_eq_payment k Payment-slave_payment-con⦄ Basis-free_clause-con
+  Basis-verbal_link-con)))
+
+pub record Route (p : Person) (k : Payment) (b : Basis) : Type 0 where
+  pub out : El (Routeᵖ p k b)
+
+abbrev pub Basis-cases_on {ℓu} : {motive : Basis → Type ℓu} (t : Basis) (freeClause : motive Basis-free_clause-con)
+    (ransomClause : motive Basis-ransom_clause-con) (verbalLink : motive Basis-verbal_link-con) → motive t
+Basis-cases_on {motive} t freeClause ransomClause verbalLink = elim t as (λ t1. motive t1) [ Basis-free_clause-con ↦ freeClause
+  | Basis-ransom_clause-con ↦ ransomClause | Basis-verbal_link-con ↦ verbalLink ]
+
+abbrev pub Basis-ctor_idx : (x : Basis) → ℕ
+Basis-ctor_idx x = elim x as (λ _. ℕ) [ Basis-free_clause-con ↦ 0 | Basis-ransom_clause-con ↦ 1 | Basis-verbal_link-con ↦ 2 ]
+
+abbrev pub Basis-of_nat : (x : ℕ) → Basis
+Basis-of_nat x = elim (Nat-ble x 0) as (λ _. Basis) [ false ↦ elim (Nat-ble x 1) as (λ _. Basis) [ false ↦ Basis-verbal_link-con
+  | true ↦ Basis-ransom_clause-con ] | true ↦ Basis-free_clause-con ]
+
+abbrev pub Basis-of_nat_ctor_idx : (x : Basis) → ◌≡◌ {0} {A = Basis} (Basis-of_nat (Basis-ctor_idx x)) x
+Basis-of_nat_ctor_idx = λ x. Basis-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Basis} (Basis-of_nat (Basis-ctor_idx
+  x1)) x1} x (λ _. Basis-free_clause-con) (λ _. Basis-ransom_clause-con) (λ _. Basis-verbal_link-con)
+
+abbrev pub inst_decidable_eq_basis-proof_2 : (x : Basis) →
+    let s1 : ℕ = Basis-ctor_idx x in
+    (y : Basis) → (h : ◌≡◌ {0} {A = ℕ} s1 (Basis-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Basis} x
+    y → El Falseᵖ
+inst_decidable_eq_basis-proof_2 = λ x.
+  let s1 : ℕ = Basis-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Basis-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_basis : DecidableEq {0} Basis
+inst_decidable_eq_basis = λ x y.
+  let s1 : ℕ = Basis-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Basis x y in
+  let s3 : ℕ = Basis-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Basis = Basis-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Basis x (Basis-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Basis (Basis-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Basis (Basis-of_nat s1) s5 (λ i. Basis-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_basis-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Basis Basis-coded x y h1))))
+
+pub distinct : (k : Payment) (a b : Basis) (ha : Route rabbi_eliezer_b_hyrcanus k a) (hb : Route rabbi_akiva k b) →
+    ◌≡◌ {0} {A = Basis} a b → ⊥
+distinct k a b ha hb =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_akiva in
+  let s2 : Decidable s1 = inst_decidable_eq_person rabbi_eliezer_b_hyrcanus rabbi_akiva in
+  let s3 = ◌≡◌ {0} {A = Basis} a b → ⊥ in
+  let s4 : Ω = Eqᵖ {0} Basis a Basis-free_clause-con in
+  let s5 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_eliezer_b_hyrcanus in
+  let s6 : Ω = Eqᵖ {0} Payment Payment-half_ransom-con Payment-half_ransom-con in
+  let s7 : Decidable s6 = inst_decidable_eq_payment Payment-half_ransom-con Payment-half_ransom-con in
+  let s8 : Basis = ite {0} {α = Basis} s6 ⦃h = s7⦄ Basis-free_clause-con Basis-ransom_clause-con in
+  let s9 = eq_self {0} {α = Person} in
+  let s10 = ite-eq_left_of_eq_true {0} Basis Basis-coded s6 s7 in
+  let s11 = eq_self {0} {α = Payment} Payment-half_ransom-con in
+  let s12 : Ω = Eqᵖ {0} Payment Payment-half_ransom-con Payment-slave_payment-con in
+  let s13 : Decidable s12 = inst_decidable_eq_payment Payment-half_ransom-con Payment-slave_payment-con in
+  let s14 : Basis = ite {0} {α = Basis} s12 ⦃h = s13⦄ Basis-free_clause-con Basis-verbal_link-con in
+  let s15 = λ (p : Ω). eq_false {p = p} in
+  let s16 = ite-eq_right_of_eq_false {0} Basis Basis-coded s12 s13 in
+  let s17 = s15 s12 (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Payment} Payment-ctor_idx {a = Payment-half_ransom-con}
+  {b = Payment-slave_payment-con} (≡ᵖ_elim {0} Payment Payment-coded Payment-half_ransom-con Payment-slave_payment-con
+  h))) in
+  let s18 : Ω = Eqᵖ {0} Basis b Basis-verbal_link-con in
+  let s19 : Ω = Eqᵖ {0} Person rabbi_akiva rabbi_eliezer_b_hyrcanus in
+  let s20 : Ω = Eqᵖ {0} Basis b Basis-free_clause-con in
+  let s21 = Ne-symm {0} {α = Person} {a = rabbi_eliezer_b_hyrcanus} {b = rabbi_akiva} in
+  let s22 : Ω = Eqᵖ {0} Person rabbi_akiva rabbi_akiva in
+  let s23 : Ω = Eqᵖ {0} Basis Basis-free_clause-con Basis-verbal_link-con in
+  let s24 : Ω = Eqᵖ {0} Basis a Basis-ransom_clause-con in
+  let s25 : Ω = Eqᵖ {0} Payment Payment-slave_payment-con Payment-half_ransom-con in
+  let s26 : Decidable s25 = inst_decidable_eq_payment Payment-slave_payment-con Payment-half_ransom-con in
+  let s27 : Basis = ite {0} {α = Basis} s25 ⦃h = s26⦄ Basis-free_clause-con Basis-ransom_clause-con in
+  let s28 = ite-eq_right_of_eq_false {0} Basis Basis-coded s25 s26 in
+  let s29 = s15 s25 (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Payment} Payment-ctor_idx {a = Payment-slave_payment-con}
+  {b = Payment-half_ransom-con} (≡ᵖ_elim {0} Payment Payment-coded Payment-slave_payment-con Payment-half_ransom-con
+  h))) in
+  let s30 : Ω = Eqᵖ {0} Payment Payment-slave_payment-con Payment-slave_payment-con in
+  let s31 : Decidable s30 = inst_decidable_eq_payment Payment-slave_payment-con Payment-slave_payment-con in
+  let s32 : Basis = ite {0} {α = Basis} s30 ⦃h = s31⦄ Basis-free_clause-con Basis-verbal_link-con in
+  let s33 = ite-eq_left_of_eq_true {0} Basis Basis-coded s30 s31 in
+  let s34 = eq_self {0} {α = Payment} Payment-slave_payment-con in
+  let s35 : Ω = Eqᵖ {0} Basis Basis-ransom_clause-con Basis-free_clause-con in
+  let ne : ◌≡◌ {0} {A = Person} rabbi_eliezer_b_hyrcanus rabbi_akiva → ⊥ = λ x. ¬ᵖ_elim s1 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rabbi_eliezer_b_hyrcanus rabbi_akiva) (inst_decidable_not {p = s1} ⦃dp = s2⦄)
+  (Eq-refl {0} {α = Bool} (Bool-not s2.decide))) (≡ᵖ_intro {0} Person rabbi_eliezer_b_hyrcanus rabbi_akiva
+  x) in Payment-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Payment} k t → s3} k (λ h. (coe 1 0 (i. Route
+  rabbi_eliezer_b_hyrcanus (h i) a → Route rabbi_akiva (h i) b → s3) (λ ha1 hb1. coe 1 0 (i. ◌≡◌ {0}
+  {A = Basis} (≡ᵖ_elim {0} Basis Basis-coded a Basis-free_clause-con (coe 0 1 (i1. El (or_false s4 i1)) (coe 0 1 (i1. El
+  (Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s5 (Eqᵖ {0} Basis a s8)) (true_and s4 i2)) (λ i2. Andᵖ
+  (s9 rabbi_eliezer_b_hyrcanus i2) (Eqᵖ {0} Basis a (s10 Basis-free_clause-con Basis-ransom_clause-con s11 i2))))
+  i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s1 (Eqᵖ {0} Basis a s14)) (false_and (Eqᵖ {0} Basis a Basis-verbal_link-con)
+  i2)) (λ i2. Andᵖ (s15 s1 (λ x. ne (≡ᵖ_elim {0} Person Person-coded rabbi_eliezer_b_hyrcanus rabbi_akiva
+  x)) i2) (Eqᵖ {0} Basis a (s16 Basis-free_clause-con Basis-verbal_link-con s17 i2)))) i1))) ha1.out)) i) b →
+  ⊥) (coe 1 0 (i. ◌≡◌ {0} {A = Basis} Basis-free_clause-con (≡ᵖ_elim {0} Basis Basis-coded b Basis-verbal_link-con
+  (coe 0 1 (i1. El (false_or s18 i1)) (coe 0 1 (i1. El (Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s19
+  (Eqᵖ {0} Basis b s8)) (false_and s20 i2)) (λ i2. Andᵖ (s15 s19 (λ x. s21 ne (≡ᵖ_elim {0} Person Person-coded
+  rabbi_akiva rabbi_eliezer_b_hyrcanus x)) i2) (Eqᵖ {0} Basis b (s10 Basis-free_clause-con Basis-ransom_clause-con
+  s11 i2)))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s22 (Eqᵖ {0} Basis b s14)) (true_and s18 i2)) (λ i2. Andᵖ
+  (s9 rabbi_akiva i2) (Eqᵖ {0} Basis b (s16 Basis-free_clause-con Basis-verbal_link-con s17 i2)))) i1))) hb1.out))
+  i) → ⊥) (λ x. ¬ᵖ_elim s23 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Basis} Basis-free_clause-con Basis-verbal_link-con)
+  (inst_decidable_not {p = s23} ⦃dp = inst_decidable_eq_basis Basis-free_clause-con Basis-verbal_link-con⦄)
+  (λ _. true)) (≡ᵖ_intro {0} Basis Basis-free_clause-con Basis-verbal_link-con x))))) ha hb) (λ h. (coe 1 0 (i. Route
+  rabbi_eliezer_b_hyrcanus (h i) a → Route rabbi_akiva (h i) b → s3) (λ ha1 hb1. coe 1 0 (i. ◌≡◌ {0}
+  {A = Basis} (≡ᵖ_elim {0} Basis Basis-coded a Basis-ransom_clause-con (coe 0 1 (i1. El (or_false s24 i1)) (coe 0 1 (i1. El
+  (Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s5 (Eqᵖ {0} Basis a s27)) (true_and s24 i2)) (λ i2. Andᵖ
+  (s9 rabbi_eliezer_b_hyrcanus i2) (Eqᵖ {0} Basis a (s28 Basis-free_clause-con Basis-ransom_clause-con s29 i2))))
+  i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s1 (Eqᵖ {0} Basis a s32)) (false_and s4 i2)) (λ i2. Andᵖ
+  (s15 s1 (λ x. ne (≡ᵖ_elim {0} Person Person-coded rabbi_eliezer_b_hyrcanus rabbi_akiva x)) i2) (Eqᵖ {0}
+  Basis a (s33 Basis-free_clause-con Basis-verbal_link-con s34 i2)))) i1))) ha1.out)) i) b → ⊥) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Basis} Basis-ransom_clause-con (≡ᵖ_elim {0} Basis Basis-coded b Basis-free_clause-con (coe 0 1 (i1. El
+  (false_or s20 i1)) (coe 0 1 (i1. El (Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s19 (Eqᵖ {0} Basis
+  b s27)) (false_and (Eqᵖ {0} Basis b Basis-ransom_clause-con) i2)) (λ i2. Andᵖ (s15 s19 (λ x. s21 ne (≡ᵖ_elim {0}
+  Person Person-coded rabbi_akiva rabbi_eliezer_b_hyrcanus x)) i2) (Eqᵖ {0} Basis b (s28 Basis-free_clause-con
+  Basis-ransom_clause-con s29 i2)))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s22 (Eqᵖ {0} Basis b s32))
+  (true_and s20 i2)) (λ i2. Andᵖ (s9 rabbi_akiva i2) (Eqᵖ {0} Basis b (s33 Basis-free_clause-con Basis-verbal_link-con
+  s34 i2)))) i1))) hb1.out)) i) → ⊥) (λ x. ¬ᵖ_elim s35 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Basis}
+  Basis-ransom_clause-con Basis-free_clause-con) (inst_decidable_not {p = s35} ⦃dp = inst_decidable_eq_basis Basis-ransom_clause-con
+  Basis-free_clause-con⦄) (λ _. true)) (≡ᵖ_intro {0} Basis Basis-ransom_clause-con Basis-free_clause-con
+  x))))) ha hb) (λ _. k)
+
+pub same_scope : (k : Payment) → (∥◌∥₁ {0} ((b : Basis) × Route rabbi_eliezer_b_hyrcanus k b)) × ∥◌∥₁ {0}
+    ((b : Basis) × Route rabbi_akiva k b)
+same_scope k =
+  let s1 : Basis = ite {0} {α = Basis} (Eqᵖ {0} Payment k Payment-half_ransom-con) ⦃h = inst_decidable_eq_payment
+  k Payment-half_ransom-con⦄ Basis-free_clause-con Basis-ransom_clause-con in
+  let s2 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_eliezer_b_hyrcanus in
+  let s3 : Ω = Eqᵖ {0} Basis s1 s1 in
+  let s4 : Basis = ite {0} {α = Basis} (Eqᵖ {0} Payment k Payment-slave_payment-con) ⦃h = inst_decidable_eq_payment
+  k Payment-slave_payment-con⦄ Basis-free_clause-con Basis-verbal_link-con in
+  let s5 : Ω = Eqᵖ {0} Person rabbi_akiva rabbi_akiva in
+  let s6 : Ω = Eqᵖ {0} Basis s4 s4 in
+  (∣◌∣₁ (s1, record { out = ∨ᵖ_left (Andᵖ s2 s3) (Andᵖ (Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus
+  rabbi_akiva) (Eqᵖ {0} Basis s1 s4)) (∧ᵖ_intro s2 s3 (≡ᵖ_intro {0} Person rabbi_eliezer_b_hyrcanus rabbi_eliezer_b_hyrcanus
+  (λ _. rabbi_eliezer_b_hyrcanus)) (≡ᵖ_intro {0} Basis s1 s1 (λ _. s1))) }), ∣◌∣₁ (s4, record { out = ∨ᵖ_right
+  (Andᵖ (Eqᵖ {0} Person rabbi_akiva rabbi_eliezer_b_hyrcanus) (Eqᵖ {0} Basis s4 s1)) (Andᵖ s5 s6) (∧ᵖ_intro
+  s5 s6 (≡ᵖ_intro {0} Person rabbi_akiva rabbi_akiva (λ _. rabbi_akiva)) (≡ᵖ_intro {0} Basis s4 s4 (λ _. s4))) }))
+
+pub read_back : (p : Person) (k : Payment) (h : Route p k Basis-free_clause-con) → ◌↔◌ {0, 0} (◌≡◌ {0}
+    {A = Person} p rabbi_akiva) (◌≡◌ {0} {A = Payment} k Payment-slave_payment-con)
+read_back p k h =
+  let s1 = ◌≡◌ {0} {A = Person} p rabbi_akiva in
+  let s2 : Ω = Eqᵖ {0} Person p rabbi_akiva in
+  let s3 : Ω = Eqᵖ {0} Payment Payment-half_ransom-con Payment-slave_payment-con in
+  let s4 = λ (p1 : Ω). eq_false {p = p1} in
+  let s5 : Ω = Eqᵖ {0} Person rabbi_eliezer_b_hyrcanus rabbi_akiva in
+  let s6 : Decidable s5 = inst_decidable_eq_person rabbi_eliezer_b_hyrcanus rabbi_akiva in
+  let s7 : Ω = Eqᵖ {0} Person p rabbi_eliezer_b_hyrcanus in
+  let s8 : Ω = Eqᵖ {0} Payment Payment-half_ransom-con Payment-half_ransom-con in
+  let s9 : Decidable s8 = inst_decidable_eq_payment Payment-half_ransom-con Payment-half_ransom-con in
+  let s10 : Ω = Eqᵖ {0} Basis Basis-free_clause-con (ite {0} {α = Basis} s8 ⦃h = s9⦄ Basis-free_clause-con
+  Basis-ransom_clause-con) in
+  let s11 : Decidable s3 = inst_decidable_eq_payment Payment-half_ransom-con Payment-slave_payment-con in
+  let s12 : Ω = Eqᵖ {0} Basis Basis-free_clause-con (ite {0} {α = Basis} s3 ⦃h = s11⦄ Basis-free_clause-con
+  Basis-verbal_link-con) in
+  let s13 = no_confusion_of_nat {0} {α = Payment} Payment-ctor_idx {a = Payment-half_ransom-con} {b = Payment-slave_payment-con} in
+  let s14 : Ω = Eqᵖ {0} Payment Payment-slave_payment-con Payment-slave_payment-con in
+  let s15 : Ω = Eqᵖ {0} Payment Payment-slave_payment-con Payment-half_ransom-con in
+  let s16 : Decidable s15 = inst_decidable_eq_payment Payment-slave_payment-con Payment-half_ransom-con in
+  let s17 : Ω = Eqᵖ {0} Basis Basis-free_clause-con (ite {0} {α = Basis} s15 ⦃h = s16⦄ Basis-free_clause-con
+  Basis-ransom_clause-con) in
+  let s18 : Decidable s14 = inst_decidable_eq_payment Payment-slave_payment-con Payment-slave_payment-con in
+  let s19 : Ω = Eqᵖ {0} Basis Basis-free_clause-con (ite {0} {α = Basis} s14 ⦃h = s18⦄ Basis-free_clause-con
+  Basis-verbal_link-con) in
+  Payment-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Payment} k t → ◌↔◌ {0, 0} s1 (◌≡◌ {0} {A = Payment}
+  k Payment-slave_payment-con)} k (λ h1. (coe 1 0 (i. Route p (h1 i) Basis-free_clause-con → ◌↔◌ {0, 0}
+  s1 (◌≡◌ {0} {A = Payment} (h1 i) Payment-slave_payment-con)) (λ h2.
+  let s20 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s2 (s4 s5 (¬ᵖ_elim s5 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rabbi_eliezer_b_hyrcanus rabbi_akiva) (inst_decidable_not {p = s5} ⦃dp = s6⦄)
+  (Eq-refl {0} {α = Bool} (Bool-not s6.decide)))) i1)) (λ i1. Eqᵖ {0} Person (≡ᵖ_elim {0} Person Person-coded
+  p rabbi_eliezer_b_hyrcanus (coe 0 1 (i2. El (or_false s7 i2)) (coe 0 1 (i2. El (Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s7 s10) (and_true s7 i3)) (λ i3. Andᵖ s7 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s10 (eq_self {0}
+  {α = Basis} Basis-free_clause-con i4)) (λ i4. Eqᵖ {0} Basis Basis-free_clause-con (ite-eq_left_of_eq_true {0}
+  Basis Basis-coded s8 s9 Basis-free_clause-con Basis-ransom_clause-con (eq_self {0} {α = Payment} Payment-half_ransom-con)
+  i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s2 s12) (and_false s2 i3)) (λ i3. Andᵖ s2 ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s12 (s4 (Eqᵖ {0} Basis Basis-free_clause-con Basis-verbal_link-con) (λ h3. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Basis} Basis-ctor_idx {a = Basis-free_clause-con} {b = Basis-verbal_link-con} (≡ᵖ_elim {0} Basis Basis-coded
+  Basis-free_clause-con Basis-verbal_link-con h3))) i4)) (λ i4. Eqᵖ {0} Basis Basis-free_clause-con (ite-eq_right_of_eq_false {0}
+  Basis Basis-coded s3 s11 Basis-free_clause-con Basis-verbal_link-con (s4 s3 (λ h3. ⊥ᵖ_elim (s13 (≡ᵖ_elim {0}
+  Payment Payment-coded Payment-half_ransom-con Payment-slave_payment-con h3)))) i4))) i3))) i2))) h2.out)) i1)
+  rabbi_akiva)) i) (s4 s3 (λ h3. ⊥ᵖ_elim (s13 (≡ᵖ_elim {0} Payment Payment-coded Payment-half_ransom-con
+  Payment-slave_payment-con h3))) i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} Payment Payment-coded Payment-half_ransom-con Payment-slave_payment-con (↔ᵖ_mp s2 s3
+  s20 (≡ᵖ_intro {0} Person p rabbi_akiva x)), λ x. ≡ᵖ_elim {0} Person Person-coded p rabbi_akiva (↔ᵖ_mpr
+  s2 s3 s20 (≡ᵖ_intro {0} Payment Payment-half_ransom-con Payment-slave_payment-con x))))) h) (λ h1. (coe 1 0 (i. Route
+  p (h1 i) Basis-free_clause-con → ◌↔◌ {0, 0} s1 (◌≡◌ {0} {A = Payment} (h1 i) Payment-slave_payment-con))
+  (λ h2.
+  let s20 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s2 (eq_self {0} {α = Person} rabbi_akiva
+  i1)) (λ i1. Eqᵖ {0} Person (≡ᵖ_elim {0} Person Person-coded p rabbi_akiva (coe 0 1 (i2. El (false_or s2
+  i2)) (coe 0 1 (i2. El (Orᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s17) (and_false s7 i3)) (λ i3. Andᵖ
+  s7 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s17 (s4 (Eqᵖ {0} Basis Basis-free_clause-con Basis-ransom_clause-con)
+  (λ h3. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Basis} Basis-ctor_idx {a = Basis-free_clause-con} {b = Basis-ransom_clause-con}
+  (≡ᵖ_elim {0} Basis Basis-coded Basis-free_clause-con Basis-ransom_clause-con h3))) i4)) (λ i4. Eqᵖ {0}
+  Basis Basis-free_clause-con (ite-eq_right_of_eq_false {0} Basis Basis-coded s15 s16 Basis-free_clause-con Basis-ransom_clause-con
+  (s4 s15 (λ h3. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Payment} Payment-ctor_idx {a = Payment-slave_payment-con}
+  {b = Payment-half_ransom-con} (≡ᵖ_elim {0} Payment Payment-coded Payment-slave_payment-con Payment-half_ransom-con
+  h3)))) i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s2 s19) (and_true s2 i3)) (λ i3. Andᵖ
+  s2 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s19 (eq_self {0} {α = Basis} Basis-free_clause-con i4)) (λ i4. Eqᵖ {0}
+  Basis Basis-free_clause-con (ite-eq_left_of_eq_true {0} Basis Basis-coded s14 s18 Basis-free_clause-con Basis-verbal_link-con
+  (eq_self {0} {α = Payment} Payment-slave_payment-con) i4))) i3))) i2))) h2.out)) i1) rabbi_akiva)) i) (eq_self {0}
+  {α = Payment} Payment-slave_payment-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} Payment Payment-coded Payment-slave_payment-con Payment-slave_payment-con (↔ᵖ_mp s2
+  s14 s20 (≡ᵖ_intro {0} Person p rabbi_akiva x)), λ x. ≡ᵖ_elim {0} Person Person-coded p rabbi_akiva (↔ᵖ_mpr
+  s2 s14 s20 (≡ᵖ_intro {0} Payment Payment-slave_payment-con Payment-slave_payment-con x))))) h) (λ _. k)

@@ -1,0 +1,356 @@
+from ml.Base.Classes use Membership-mem
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff, inst_lawful_b_eq
+from ml.Init.Data.List.Basic use List-Nodup, List-Nodupᵖ, List-drop, List-inst_decidable_mem_of_lawful_b_eq, List-inst_membership, List-nodup_decidable, List-take
+from ml.Init.Prelude use Bool-and, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-append, List-coded, List-cons-con, List-length, List-nil-con, String, String-coded, String-of_list, dite', inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Activity : Type 0 where
+  Activity-visit-con : Activity
+  Activity-hire-con : Activity
+  Activity-dismiss-con : Activity
+  Activity-receive-con : Activity
+  Activity-dispatch-con : Activity
+
+abbrev pub Activity-vcode : Activity → V⁰ {0}
+Activity-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Activity-visit-con ↦ ind_tag {0} 0 (ind_nil {0}) | Activity-hire-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Activity-dismiss-con ↦ ind_tag {0} 2 (ind_nil {0}) | Activity-receive-con ↦ ind_tag {0}
+  3 (ind_nil {0}) | Activity-dispatch-con ↦ ind_tag {0} 4 (ind_nil {0}) ]
+
+abbrev pub Activity-vinj : (x : Activity) → (x1 : Activity) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Activity-vcode
+    x) (Activity-vcode x1)) → Id {0} Activity x x1
+Activity-vinj = λ x. elim x as (λ x1. (x2 : Activity) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Activity-vcode
+  x1) (Activity-vcode x2)) → Id {0} Activity x1 x2) [ Activity-visit-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Activity-vcode Activity-visit-con) (Activity-vcode x2)) → Id {0} Activity Activity-visit-con
+  x2) [ Activity-visit-con ↦ λ _. same_refl {0} Activity Activity-visit-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | Activity-hire-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Activity-vcode
+  Activity-hire-con) (Activity-vcode x2)) → Id {0} Activity Activity-hire-con x2) [ Activity-hire-con ↦ λ _. same_refl {0}
+  Activity Activity-hire-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Activity-dismiss-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Activity-vcode Activity-dismiss-con) (Activity-vcode x2)) → Id {0}
+  Activity Activity-dismiss-con x2) [ Activity-dismiss-con ↦ λ _. same_refl {0} Activity Activity-dismiss-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Activity-receive-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Activity-vcode Activity-receive-con) (Activity-vcode x2)) → Id {0} Activity Activity-receive-con
+  x2) [ Activity-receive-con ↦ λ _. same_refl {0} Activity Activity-receive-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] | Activity-dispatch-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Activity-vcode
+  Activity-dispatch-con) (Activity-vcode x2)) → Id {0} Activity Activity-dispatch-con x2) [ Activity-dispatch-con ↦ λ _. same_refl {0}
+  Activity Activity-dispatch-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Activity-coded : Coded {0} Activity
+Activity-coded = record { code = Activity-vcode; inj = Activity-vinj }
+
+abbrev pub staff : List {0} Activity
+staff = List-cons-con Activity-hire-con (List-cons-con Activity-dismiss-con List-nil-con)
+
+abbrev pub produce : List {0} Activity
+produce = List-cons-con Activity-receive-con (List-cons-con Activity-dispatch-con List-nil-con)
+
+abbrev pub management : List {0} Activity
+management = List-append {0} {α = Activity} ⦃cα = Activity-coded⦄ staff produce
+
+abbrev pub Activity-cases_on {ℓu} : {motive : Activity → Type ℓu} (t : Activity) (visit : motive Activity-visit-con)
+    (hire : motive Activity-hire-con) (dismiss : motive Activity-dismiss-con) (receive : motive Activity-receive-con)
+    (dispatch : motive Activity-dispatch-con) → motive t
+Activity-cases_on {motive} t visit hire dismiss receive dispatch = elim t as (λ t1. motive t1) [ Activity-visit-con ↦ visit
+  | Activity-hire-con ↦ hire | Activity-dismiss-con ↦ dismiss | Activity-receive-con ↦ receive | Activity-dispatch-con ↦ dispatch ]
+
+abbrev pub Activity-ctor_idx : (x : Activity) → ℕ
+Activity-ctor_idx x = elim x as (λ _. ℕ) [ Activity-visit-con ↦ 0 | Activity-hire-con ↦ 1 | Activity-dismiss-con ↦ 2
+  | Activity-receive-con ↦ 3 | Activity-dispatch-con ↦ 4 ]
+
+abbrev pub Activity-of_nat : (x : ℕ) → Activity
+Activity-of_nat x = elim (Nat-ble x 1) as (λ _. Activity) [ false ↦ elim (Nat-ble x 2) as (λ _. Activity) [
+  false ↦ elim (Nat-ble x 3) as (λ _. Activity) [ false ↦ Activity-dispatch-con | true ↦ Activity-receive-con ]
+  | true ↦ Activity-dismiss-con ] | true ↦ elim (Nat-ble x 0) as (λ _. Activity) [ false ↦ Activity-hire-con
+  | true ↦ Activity-visit-con ] ]
+
+abbrev pub Activity-of_nat_ctor_idx : (x : Activity) → ◌≡◌ {0} {A = Activity} (Activity-of_nat (Activity-ctor_idx
+    x)) x
+Activity-of_nat_ctor_idx = λ x. Activity-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Activity} (Activity-of_nat
+  (Activity-ctor_idx x1)) x1} x (λ _. Activity-visit-con) (λ _. Activity-hire-con) (λ _. Activity-dismiss-con)
+  (λ _. Activity-receive-con) (λ _. Activity-dispatch-con)
+
+abbrev pub paragraph11 : List {0} String
+paragraph11 =
+  let s1 : Char = Char-of_nat 1514 in
+  let s2 : Char = Char-of_nat 1504 in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : Char = Char-of_nat 1489 in
+  let s5 : Char = Char-of_nat 1497 in
+  let s6 : Char = Char-of_nat 1502 in
+  let s7 : Char = Char-of_nat 1512 in
+  let s8 : Char = Char-of_nat 1493 in
+  let s9 : Char = Char-of_nat 1500 in
+  let s10 : List {0} Char = List-cons-con s9 (List-cons-con s3 List-nil-con) in
+  let s11 : String = String-of_list (List-cons-con s6 (List-cons-con (Char-of_nat 1499) (List-cons-con s2 (List-cons-con
+  s5 (List-cons-con (Char-of_nat 1505) List-nil-con))))) in
+  let s12 : String = String-of_list (List-cons-con s9 (List-cons-con s8 List-nil-con)) in
+  let s13 : String = String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con s8 (List-cons-con (Char-of_nat
+  1506) (List-cons-con s9 (List-cons-con s5 (List-cons-con (Char-of_nat 1503) List-nil-con)))))) in
+  let s14 : String = String-of_list (List-cons-con s8 (List-cons-con s6 (List-cons-con s8 (List-cons-con (Char-of_nat
+  1510) (List-cons-con s5 (List-cons-con s3 List-nil-con)))))) in
+  let s15 : String = String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con s5 (List-cons-con s7 (List-cons-con
+  s8 (List-cons-con s1 List-nil-con))))) in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con s2 (List-cons-con s3 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s4 (List-cons-con (Char-of_nat 1503) List-nil-con))) (List-cons-con (String-of_list
+  (List-cons-con s4 (List-cons-con s5 (List-cons-con s1 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1513) (List-cons-con s3 (List-cons-con s6 (List-cons-con s7 (List-cons-con s8 List-nil-con))))))
+  (List-cons-con (String-of_list s10) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con
+  s2 (List-cons-con (Char-of_nat 1499) (List-cons-con s2 (List-cons-con (Char-of_nat 1505) List-nil-con)))))) (List-cons-con
+  (String-of_list (List-cons-con s8 (List-cons-con s5 (List-cons-con s8 (List-cons-con (Char-of_nat 1510) (List-cons-con
+  s3 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s7 (List-cons-con (Char-of_nat
+  1490) (List-cons-con s9 (List-cons-con s5 (List-cons-con s8 List-nil-con))))))) (List-cons-con (String-of_list
+  (List-cons-con s3 s10)) (List-cons-con s11 (List-cons-con s12 (List-cons-con s13 (List-cons-con s14 (List-cons-con
+  s12 (List-cons-con s13 (List-cons-con s11 (List-cons-con s12 (List-cons-con s15 (List-cons-con s14 (List-cons-con
+  s12 (List-cons-con s15 List-nil-con))))))))))))))))))))
+
+abbrev pub paragraph12 : List {0} String
+paragraph12 =
+  let s1 : Char = Char-of_nat 1493 in
+  let s2 : Char = Char-of_nat 1502 in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : Char = Char-of_nat 1497 in
+  let s5 : Char = Char-of_nat 1492 in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con s2 (List-cons-con s3 (List-cons-con s4 List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1504) (List-cons-con
+  s3 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con (Char-of_nat 1504) (List-cons-con
+  s4 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s2 (List-cons-con (Char-of_nat 1513) (List-cons-con
+  s1 (List-cons-con (Char-of_nat 1501) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1491) (List-cons-con s2 (List-cons-con s1 (List-cons-con (Char-of_nat 1512) (List-cons-con s1 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con s5 List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con s5 (List-cons-con (Char-of_nat 1514) (List-cons-con s4 (List-cons-con (Char-of_nat
+  1512) (List-cons-con s3 List-nil-con)))))) List-nil-con))))))
+
+abbrev pub Talmud-HouseholdManagerAndTheFrequentVisitor-words : List {0} String
+Talmud-HouseholdManagerAndTheFrequentVisitor-words = List-append {0} {α = String} ⦃cα = String-coded⦄ paragraph11
+  paragraph12
+
+abbrev pub inst_decidable_eq_activity-proof_2 : (x : Activity) →
+    let s1 : ℕ = Activity-ctor_idx x in
+    (y : Activity) → (h : ◌≡◌ {0} {A = ℕ} s1 (Activity-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Activity}
+    x y → El Falseᵖ
+inst_decidable_eq_activity-proof_2 = λ x.
+  let s1 : ℕ = Activity-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Activity-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_activity : DecidableEq {0} Activity
+inst_decidable_eq_activity = λ x y.
+  let s1 : ℕ = Activity-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Activity x y in
+  let s3 : ℕ = Activity-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Activity = Activity-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Activity x (Activity-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Activity (Activity-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Activity (Activity-of_nat s1) s5 (λ i. Activity-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_activity-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Activity Activity-coded x y h1))))
+
+pub Talmud-HouseholdManagerAndTheFrequentVisitor-textual_case : (a : Activity) →
+    let s1 : Char = Char-of_nat 1500 in
+    let s2 : Char = Char-of_nat 1488 in
+    let s3 : Char = Char-of_nat 1504 in
+    let s4 : Char = Char-of_nat 1493 in
+    let s5 : Char = Char-of_nat 1497 in
+    let s6 : String = String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1499) (List-cons-con
+    s3 (List-cons-con s5 (List-cons-con (Char-of_nat 1505) List-nil-con))))) in
+    let s7 : String = String-of_list (List-cons-con s1 (List-cons-con s4 List-nil-con)) in
+    let s8 : String = String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con s4 (List-cons-con (Char-of_nat
+    1506) (List-cons-con s1 (List-cons-con s5 (List-cons-con (Char-of_nat 1503) List-nil-con)))))) in
+    let s9 : String = String-of_list (List-cons-con s4 (List-cons-con (Char-of_nat 1502) (List-cons-con s4 (List-cons-con
+    (Char-of_nat 1510) (List-cons-con s5 (List-cons-con s2 List-nil-con)))))) in
+    let s10 : String = String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con s5 (List-cons-con (Char-of_nat
+    1512) (List-cons-con s4 (List-cons-con (Char-of_nat 1514) List-nil-con))))) in
+    ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 4 Talmud-HouseholdManagerAndTheFrequentVisitor-words)) (List-cons-con
+    (String-of_list (List-cons-con s1 (List-cons-con s2 List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1513) (List-cons-con s3 (List-cons-con (Char-of_nat 1499) (List-cons-con s3 (List-cons-con (Char-of_nat
+    1505) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s5 (List-cons-con s4
+    (List-cons-con (Char-of_nat 1510) (List-cons-con s2 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1489) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1490) (List-cons-con s1 (List-cons-con
+    s5 (List-cons-con s4 List-nil-con))))))) List-nil-con))))) × ◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 12 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 9 Talmud-HouseholdManagerAndTheFrequentVisitor-words))
+    (List-cons-con s6 (List-cons-con s7 (List-cons-con s8 (List-cons-con s9 (List-cons-con s7 (List-cons-con s8
+    (List-cons-con s6 (List-cons-con s7 (List-cons-con s10 (List-cons-con s9 (List-cons-con s7 (List-cons-con s10
+    List-nil-con))))))))))))) × ◌↔◌ {0, 0} (Membership-mem {0, 0} {α = Activity} {γ = List {0} Activity}
+    ⦃i = List-inst_membership {0} {α = Activity}⦄ management a → ⊥) (◌≡◌ {0} {A = Activity} a Activity-visit-con)
+Talmud-HouseholdManagerAndTheFrequentVisitor-textual_case a =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  4 Talmud-HouseholdManagerAndTheFrequentVisitor-words) in
+  let s4 : Char = Char-of_nat 1500 in
+  let s5 : Char = Char-of_nat 1488 in
+  let s6 : Char = Char-of_nat 1504 in
+  let s7 : Char = Char-of_nat 1493 in
+  let s8 : Char = Char-of_nat 1497 in
+  let s9 : s1 = List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s5 List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con s6 (List-cons-con (Char-of_nat 1499) (List-cons-con
+  s6 (List-cons-con (Char-of_nat 1505) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con
+  s8 (List-cons-con s7 (List-cons-con (Char-of_nat 1510) (List-cons-con s5 List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1490) (List-cons-con
+  s4 (List-cons-con s8 (List-cons-con s7 List-nil-con))))))) List-nil-con))) in
+  let s10 : Ω = Eqᵖ {0} s1 s3 s9 in
+  let s11 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 12 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  9 Talmud-HouseholdManagerAndTheFrequentVisitor-words) in
+  let s12 : String = String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1499) (List-cons-con
+  s6 (List-cons-con s8 (List-cons-con (Char-of_nat 1505) List-nil-con))))) in
+  let s13 : String = String-of_list (List-cons-con s4 (List-cons-con s7 List-nil-con)) in
+  let s14 : String = String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con s7 (List-cons-con (Char-of_nat
+  1506) (List-cons-con s4 (List-cons-con s8 (List-cons-con (Char-of_nat 1503) List-nil-con)))))) in
+  let s15 : String = String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1502) (List-cons-con s7 (List-cons-con
+  (Char-of_nat 1510) (List-cons-con s8 (List-cons-con s5 List-nil-con)))))) in
+  let s16 : String = String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con s8 (List-cons-con (Char-of_nat
+  1512) (List-cons-con s7 (List-cons-con (Char-of_nat 1514) List-nil-con))))) in
+  let s17 : s1 = List-cons-con s12 (List-cons-con s13 (List-cons-con s14 (List-cons-con s15 (List-cons-con s13 (List-cons-con
+  s14 (List-cons-con s12 (List-cons-con s13 (List-cons-con s16 (List-cons-con s15 (List-cons-con s13 (List-cons-con
+  s16 List-nil-con))))))))))) in
+  let s18 : Ω = Eqᵖ {0} s1 s11 s17 in
+  let s19 : Ω = Andᵖ s10 s18 in
+  let s20 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s21 : Decidable s10 = s20 s3 s9 in
+  let s22 : Decidable s18 = s20 s11 s17 in
+  let s23 : El s19 = of_decide-eq_true s19 (inst_decidable_and {p = s10} {q = s18} ⦃dp = s21⦄ ⦃dq = s22⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s21.decide s22.decide)) in
+  let s24 = Membership-mem {0, 0} {α = Activity} {γ = List {0} Activity} ⦃i = List-inst_membership {0} {α = Activity}⦄ in
+  let s25 : List {0} Activity → Activity → Ω = (List-inst_membership {0} {α = Activity}).mem in
+  let s26 : Ω = s25 management Activity-visit-con in
+  let s27 : Ω = Notᵖ s26 in
+  let s28 : Ω = Eqᵖ {0} Activity Activity-visit-con Activity-visit-con in
+  let s29 : Ω = Iffᵖ s27 s28 in
+  let s30 = List-inst_decidable_mem_of_lawful_b_eq {0} {α = Activity} ⦃cα = Activity-coded⦄ ⦃i1 = inst_b_eq_of_decidable_eq {0}
+  {α = Activity} ⦃i1 = inst_decidable_eq_activity⦄⦄ ⦃i2 = inst_lawful_b_eq {0} Activity Activity-coded
+  inst_decidable_eq_activity⦄ in
+  let s31 : El s29 = of_decide-eq_true s29 (inst_decidable_iff {p = s27} {q = s28} ⦃dp = inst_decidable_not {p = s26}
+  ⦃dp = s30 Activity-visit-con management⦄⦄ ⦃dq = inst_decidable_eq_activity Activity-visit-con Activity-visit-con⦄)
+  (λ _. true) in
+  let s32 : Ω = s25 management Activity-hire-con in
+  let s33 : Ω = Notᵖ s32 in
+  let s34 : Ω = Eqᵖ {0} Activity Activity-hire-con Activity-visit-con in
+  let s35 : Ω = Iffᵖ s33 s34 in
+  let s36 : El s35 = of_decide-eq_true s35 (inst_decidable_iff {p = s33} {q = s34} ⦃dp = inst_decidable_not {p = s32}
+  ⦃dp = s30 Activity-hire-con management⦄⦄ ⦃dq = inst_decidable_eq_activity Activity-hire-con Activity-visit-con⦄)
+  (λ _. true) in
+  let s37 : Ω = s25 management Activity-dismiss-con in
+  let s38 : Ω = Notᵖ s37 in
+  let s39 : Ω = Eqᵖ {0} Activity Activity-dismiss-con Activity-visit-con in
+  let s40 : Ω = Iffᵖ s38 s39 in
+  let s41 : El s40 = of_decide-eq_true s40 (inst_decidable_iff {p = s38} {q = s39} ⦃dp = inst_decidable_not {p = s37}
+  ⦃dp = s30 Activity-dismiss-con management⦄⦄ ⦃dq = inst_decidable_eq_activity Activity-dismiss-con Activity-visit-con⦄)
+  (λ _. true) in
+  let s42 : Ω = s25 management Activity-receive-con in
+  let s43 : Ω = Notᵖ s42 in
+  let s44 : Ω = Eqᵖ {0} Activity Activity-receive-con Activity-visit-con in
+  let s45 : Ω = Iffᵖ s43 s44 in
+  let s46 : El s45 = of_decide-eq_true s45 (inst_decidable_iff {p = s43} {q = s44} ⦃dp = inst_decidable_not {p = s42}
+  ⦃dp = s30 Activity-receive-con management⦄⦄ ⦃dq = inst_decidable_eq_activity Activity-receive-con Activity-visit-con⦄)
+  (λ _. true) in
+  let s47 : Ω = s25 management Activity-dispatch-con in
+  let s48 : Ω = Notᵖ s47 in
+  let s49 : Ω = Eqᵖ {0} Activity Activity-dispatch-con Activity-visit-con in
+  let s50 : Ω = Iffᵖ s48 s49 in
+  let s51 : El s50 = of_decide-eq_true s50 (inst_decidable_iff {p = s48} {q = s49} ⦃dp = inst_decidable_not {p = s47}
+  ⦃dp = s30 Activity-dispatch-con management⦄⦄ ⦃dq = inst_decidable_eq_activity Activity-dispatch-con Activity-visit-con⦄)
+  (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s3 s9 (∧ᵖ_left s10 s18 s23), ≡ᵖ_elim {0} s1 s2 s11 s17 (∧ᵖ_right s10 s18 s23)),
+  Activity-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Activity} a t → ◌↔◌ {0, 0} (s24 management a →
+  ⊥) (◌≡◌ {0} {A = Activity} a Activity-visit-con)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s24 management
+  (h i) → ⊥) (◌≡◌ {0} {A = Activity} (h i) Activity-visit-con)) (λ x. ≡ᵖ_elim {0} Activity Activity-coded
+  Activity-visit-con Activity-visit-con (↔ᵖ_mp s27 s28 s31 (¬ᵖ_intro s26 (λ x1. x (record { out = x1 })))),
+  λ x x1. ¬ᵖ_elim s26 (↔ᵖ_mpr s27 s28 s31 (≡ᵖ_intro {0} Activity Activity-visit-con Activity-visit-con
+  x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s24 management (h i) → ⊥) (◌≡◌ {0} {A = Activity}
+  (h i) Activity-visit-con)) (λ x. ≡ᵖ_elim {0} Activity Activity-coded Activity-hire-con Activity-visit-con
+  (↔ᵖ_mp s33 s34 s36 (¬ᵖ_intro s32 (λ x1. x (record { out = x1 })))), λ x x1. ¬ᵖ_elim s32 (↔ᵖ_mpr
+  s33 s34 s36 (≡ᵖ_intro {0} Activity Activity-hire-con Activity-visit-con x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (s24 management (h i) → ⊥) (◌≡◌ {0} {A = Activity} (h i) Activity-visit-con)) (λ x. ≡ᵖ_elim {0}
+  Activity Activity-coded Activity-dismiss-con Activity-visit-con (↔ᵖ_mp s38 s39 s41 (¬ᵖ_intro s37 (λ x1. x
+  (record { out = x1 })))), λ x x1. ¬ᵖ_elim s37 (↔ᵖ_mpr s38 s39 s41 (≡ᵖ_intro {0} Activity Activity-dismiss-con
+  Activity-visit-con x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s24 management (h i) → ⊥) (◌≡◌ {0}
+  {A = Activity} (h i) Activity-visit-con)) (λ x. ≡ᵖ_elim {0} Activity Activity-coded Activity-receive-con
+  Activity-visit-con (↔ᵖ_mp s43 s44 s46 (¬ᵖ_intro s42 (λ x1. x (record { out = x1 })))), λ x x1. ¬ᵖ_elim
+  s42 (↔ᵖ_mpr s43 s44 s46 (≡ᵖ_intro {0} Activity Activity-receive-con Activity-visit-con x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (s24 management (h i) → ⊥) (◌≡◌ {0} {A = Activity} (h i) Activity-visit-con)) (λ x. ≡ᵖ_elim {0}
+  Activity Activity-coded Activity-dispatch-con Activity-visit-con (↔ᵖ_mp s48 s49 s51 (¬ᵖ_intro s47 (λ x1. x
+  (record { out = x1 })))), λ x x1. ¬ᵖ_elim s47 (↔ᵖ_mpr s48 s49 s51 (≡ᵖ_intro {0} Activity Activity-dispatch-con
+  Activity-visit-con x)) x1.out)) (λ _. a))
+
+pub Talmud-HouseholdManagerAndTheFrequentVisitor-consequence : ((◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 9 Talmud-HouseholdManagerAndTheFrequentVisitor-words))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1499) (List-cons-con
+    (Char-of_nat 1504) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1505) List-nil-con)))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1493) List-nil-con))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat
+    1506) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1503)
+    List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat
+    1502) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1510) (List-cons-con (Char-of_nat 1497)
+    (List-cons-con (Char-of_nat 1488) List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1500) (List-cons-con (Char-of_nat 1493) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1508) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1500)
+    (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1503) List-nil-con))))))) List-nil-con))))))) ×
+    ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String}
+    ⦃cα = String-coded⦄ 15 Talmud-HouseholdManagerAndTheFrequentVisitor-words)) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1504) (List-cons-con
+    (Char-of_nat 1497) (List-cons-con (Char-of_nat 1505) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1500) (List-cons-con (Char-of_nat 1493) List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1508) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat
+    1493) (List-cons-con (Char-of_nat 1514) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1493) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1510)
+    (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1488) List-nil-con))))))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1493) List-nil-con))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1512) (List-cons-con
+    (Char-of_nat 1493) (List-cons-con (Char-of_nat 1514) List-nil-con)))))) List-nil-con))))))) × ((List-Nodup {0}
+    {α = Activity} management) × ((◌≡◌ {0} {A = ℕ} (List-length {0} {α = Activity} management) 4) ×
+    ◌≡◌ {0} {A = ℕ} (List-length {0} {α = Activity} staff) (List-length {0} {α = Activity} produce)))
+Talmud-HouseholdManagerAndTheFrequentVisitor-consequence =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  9 Talmud-HouseholdManagerAndTheFrequentVisitor-words) in
+  let s4 : Char = Char-of_nat 1497 in
+  let s5 : String = String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1499) (List-cons-con
+  (Char-of_nat 1504) (List-cons-con s4 (List-cons-con (Char-of_nat 1505) List-nil-con))))) in
+  let s6 : Char = Char-of_nat 1493 in
+  let s7 : String = String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con s6 List-nil-con)) in
+  let s8 : String = String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con s6 (List-cons-con (Char-of_nat
+  1506) (List-cons-con (Char-of_nat 1500) (List-cons-con s4 (List-cons-con (Char-of_nat 1503) List-nil-con)))))) in
+  let s9 : String = String-of_list (List-cons-con s6 (List-cons-con (Char-of_nat 1502) (List-cons-con s6 (List-cons-con
+  (Char-of_nat 1510) (List-cons-con s4 (List-cons-con (Char-of_nat 1488) List-nil-con)))))) in
+  let s10 : s1 = List-cons-con s5 (List-cons-con s7 (List-cons-con s8 (List-cons-con s9 (List-cons-con s7 (List-cons-con
+  s8 List-nil-con))))) in
+  let s11 : Ω = Eqᵖ {0} s1 s3 s10 in
+  let s12 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  15 Talmud-HouseholdManagerAndTheFrequentVisitor-words) in
+  let s13 : String = String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con s4 (List-cons-con (Char-of_nat
+  1512) (List-cons-con s6 (List-cons-con (Char-of_nat 1514) List-nil-con))))) in
+  let s14 : s1 = List-cons-con s5 (List-cons-con s7 (List-cons-con s13 (List-cons-con s9 (List-cons-con s7 (List-cons-con
+  s13 List-nil-con))))) in
+  let s15 : Ω = Eqᵖ {0} s1 s12 s14 in
+  let s16 : Ω = Andᵖ s11 s15 in
+  let s17 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s18 : Decidable s11 = s17 s3 s10 in
+  let s19 : Decidable s15 = s17 s12 s14 in
+  let s20 : El s16 = of_decide-eq_true s16 (inst_decidable_and {p = s11} {q = s15} ⦃dp = s18⦄ ⦃dq = s19⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s18.decide s19.decide)) in
+  let s21 : Ω = List-Nodupᵖ {0} {α = Activity} management in
+  let s22 = List-length {0} {α = Activity} in
+  let s23 : ℕ = s22 management in
+  let s24 : Ω = Eqᵖ {0} ℕ s23 4 in
+  let s25 : ℕ = s22 staff in
+  let s26 : ℕ = s22 produce in
+  let s27 : Ω = Eqᵖ {0} ℕ s25 s26 in
+  let s28 : Ω = Andᵖ s24 s27 in
+  let s29 : Ω = Andᵖ s21 s28 in
+  let s30 : El s29 = of_decide-eq_true s29 (inst_decidable_and {p = s21} {q = s28} ⦃dp = List-nodup_decidable {0}
+  {α = Activity} ⦃cα = Activity-coded⦄ ⦃i1 = inst_decidable_eq_activity⦄ management⦄ ⦃dq = inst_decidable_and
+  {p = s24} {q = s27} ⦃dp = inst_decidable_eq_nat s23 4⦄ ⦃dq = inst_decidable_eq_nat s25 s26⦄⦄) (λ _. true) in
+  let s31 = ∧ᵖ_right s21 s28 s30 in
+  ((≡ᵖ_elim {0} s1 s2 s3 s10 (∧ᵖ_left s11 s15 s20), ≡ᵖ_elim {0} s1 s2 s12 s14 (∧ᵖ_right s11 s15
+  s20)), (record { out = ∧ᵖ_left s21 s28 s30 }, (≡ᵖ_elim {0} ℕ ℕ_coded s23 4 (∧ᵖ_left s24 s27 s31),
+  ≡ᵖ_elim {0} ℕ ℕ_coded s25 s26 (∧ᵖ_right s24 s27 s31))))

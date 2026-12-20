@@ -1,0 +1,238 @@
+from ml.Base.Classes use Membership-mem
+from ml.Base.Data use Bool, Bool-coded, Prod, Prod-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_b_eq_prod, inst_decidable_iff, inst_lawful_b_eq, inst_lawful_b_eq_bool
+from ml.Init.Data.List.Basic use List-elem, List-inst_decidable_mem_of_lawful_b_eq, List-inst_membership
+from ml.Init.Data.Option.Basic use Option-inst_b_eq, Option-inst_lawful_b_eq
+from ml.Init.Data.Prod use Prod-inst_lawful_b_eq
+from ml.Init.Prelude use BEq, Bool-and, Bool-beq, Bool-cases_on, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-cons-con, List-nil-con, Option, Option-coded, Option-none-con, Option-some-con, dite', inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_nat, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_meir, rabbi_shimon_b_lakish, rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Question : Type 0 where
+  Question-impure-con : Question
+  Question-burn-con : Question
+
+abbrev pub Question-vcode : Question → V⁰ {0}
+Question-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Question-impure-con ↦ ind_tag {0} 0 (ind_nil {0}) | Question-burn-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Question-vinj : (x : Question) → (x1 : Question) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Question-vcode
+    x) (Question-vcode x1)) → Id {0} Question x x1
+Question-vinj = λ x. elim x as (λ x1. (x2 : Question) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Question-vcode
+  x1) (Question-vcode x2)) → Id {0} Question x1 x2) [ Question-impure-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Question-vcode Question-impure-con) (Question-vcode x2)) → Id {0} Question Question-impure-con
+  x2) [ Question-impure-con ↦ λ _. same_refl {0} Question Question-impure-con | _ ↦ λ p. same_apart _ _ _
+  _ _ p tt ] | Question-burn-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Question-vcode
+  Question-burn-con) (Question-vcode x2)) → Id {0} Question Question-burn-con x2) [ Question-burn-con ↦ λ _. same_refl {0}
+  Question Question-burn-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Question-coded : Coded {0} Question
+Question-coded = record { code = Question-vcode; inj = Question-vinj }
+
+abbrev pub replies : List {0} (Prod {0, 0} Question (Prod {0, 0} (Option {0} Person) Bool))
+replies = List-cons-con (record { 0 = Question-impure-con; 1 = record { 0 = Option-some-con rabbi_meir; 1 = false } })
+  (List-cons-con (record { 0 = Question-impure-con; 1 = record { 0 = Option-none-con; 1 = true } }) (List-cons-con
+  (record { 0 = Question-burn-con; 1 = record { 0 = Option-some-con rabbi_shimon_b_lakish; 1 = true } }) (List-cons-con
+  (record { 0 = Question-burn-con; 1 = record { 0 = Option-some-con rabbi_yochanan_b_napacha; 1 = false } }) List-nil-con)))
+
+abbrev pub Question-cases_on {ℓu} : {motive : Question → Type ℓu} (t : Question) (impure : motive Question-impure-con)
+    (burn : motive Question-burn-con) → motive t
+Question-cases_on {motive} t impure burn = elim t as (λ t1. motive t1) [ Question-impure-con ↦ impure | Question-burn-con ↦ burn ]
+
+abbrev pub Question-ctor_idx : (x : Question) → ℕ
+Question-ctor_idx x = elim x as (λ _. ℕ) [ Question-impure-con ↦ 0 | Question-burn-con ↦ 1 ]
+
+abbrev pub Question-of_nat : (x : ℕ) → Question
+Question-of_nat x = elim (Nat-ble x 0) as (λ _. Question) [ false ↦ Question-burn-con | true ↦ Question-impure-con ]
+
+abbrev pub Question-of_nat_ctor_idx : (x : Question) → ◌≡◌ {0} {A = Question} (Question-of_nat (Question-ctor_idx
+    x)) x
+Question-of_nat_ctor_idx = λ x. Question-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Question} (Question-of_nat
+  (Question-ctor_idx x1)) x1} x (λ _. Question-impure-con) (λ _. Question-burn-con)
+
+abbrev pub inst_decidable_eq_question-proof_2 : (x : Question) →
+    let s1 : ℕ = Question-ctor_idx x in
+    (y : Question) → (h : ◌≡◌ {0} {A = ℕ} s1 (Question-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Question}
+    x y → El Falseᵖ
+inst_decidable_eq_question-proof_2 = λ x.
+  let s1 : ℕ = Question-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Question-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_question : DecidableEq {0} Question
+inst_decidable_eq_question = λ x y.
+  let s1 : ℕ = Question-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Question x y in
+  let s3 : ℕ = Question-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Question = Question-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Question x (Question-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Question (Question-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Question (Question-of_nat s1) s5 (λ i. Question-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_question-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Question Question-coded x y h1))))
+
+pub distinguish : (q : Question) (b : Bool) → ◌↔◌ {0, 0} (Membership-mem {0, 0} {α = Prod {0, 0} Question
+    (Prod {0, 0} (Option {0} Person) Bool)} {γ = List {0} (Prod {0, 0} Question (Prod {0, 0} (Option {0} Person)
+    Bool))} ⦃i = List-inst_membership {0} {α = Prod {0, 0} Question (Prod {0, 0} (Option {0} Person) Bool)}⦄
+    replies (record { 0 = q; 1 = record { 0 = Option-some-con rabbi_yochanan_b_napacha; 1 = b } })) ((◌≡◌ {0}
+    {A = Question} q Question-burn-con) × ◌≡◌ {0} {A = Bool} b false)
+distinguish q b =
+  let s1 = Option {0} Person in
+  let s2 = Prod {0, 0} s1 Bool in
+  let s3 = Prod {0, 0} Question s2 in
+  let s4 = List {0} s3 in
+  let s5 = Membership-mem {0, 0} {α = s3} {γ = s4} ⦃i = List-inst_membership {0} {α = s3}⦄ in
+  let s6 : s2 = record { 0 = Option-some-con rabbi_yochanan_b_napacha; 1 = b } in
+  let s7 = ◌≡◌ {0} {A = Bool} b false in
+  let s8 = ◌≡◌ {0} {A = Question} Question-impure-con Question-burn-con in
+  let s9 : Ω = Eqᵖ {0} Question Question-impure-con Question-burn-con in
+  let s10 : Ω = Eqᵖ {0} Bool false false in
+  let s11 : s4 → s3 → Ω = (List-inst_membership {0} {α = s3}).mem in
+  let s12 : s2 = record { 0 = Option-some-con rabbi_yochanan_b_napacha; 1 = false } in
+  let s13 : s3 = record { 0 = Question-impure-con; 1 = s12 } in
+  let s14 : Ω = s11 replies s13 in
+  let s15 : Ω = Andᵖ s9 s10 in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s18 : Coded {0} s2 = Prod-coded {0, 0} s1 ⦃cα = s17⦄ Bool ⦃cβ = Bool-coded⦄ in
+  let s19 : BEq {0} Question = inst_b_eq_of_decidable_eq {0} {α = Question} ⦃i1 = inst_decidable_eq_question⦄ in
+  let s20 : BEq {0} Person = inst_b_eq_of_decidable_eq {0} {α = Person} ⦃i1 = inst_decidable_eq_person⦄ in
+  let s21 : BEq {0} s1 = Option-inst_b_eq {0} {α = Person} ⦃i1 = s20⦄ in
+  let s22 : BEq {0} Bool = inst_b_eq_of_decidable_eq {0} {α = Bool} ⦃i1 = inst_decidable_eq_bool⦄ in
+  let s23 : BEq {0} s2 = inst_b_eq_prod {0, 0} {α = s1} {β = Bool} ⦃i1 = s21⦄ ⦃i2 = s22⦄ in
+  let s24 : BEq {0} s3 = inst_b_eq_prod {0, 0} {α = Question} {β = s2} ⦃i1 = s19⦄ ⦃i2 = s23⦄ in
+  let s25 = List-inst_decidable_mem_of_lawful_b_eq {0} {α = s3} ⦃cα = Prod-coded {0, 0} Question ⦃cα = Question-coded⦄
+  s2 ⦃cβ = s18⦄⦄ ⦃i1 = s24⦄ ⦃i2 = Prod-inst_lawful_b_eq {0, 0} Question Question-coded s2 s18 s19 s23
+  (inst_lawful_b_eq {0} Question Question-coded inst_decidable_eq_question) (Prod-inst_lawful_b_eq {0, 0} s1 s17
+  Bool Bool-coded s21 s22 (Option-inst_lawful_b_eq {0} Person Person-coded s20 (inst_lawful_b_eq {0} Person Person-coded
+  inst_decidable_eq_person)) inst_lawful_b_eq_bool)⦄ in
+  let s26 : Decidable s9 = inst_decidable_eq_question Question-impure-con Question-burn-con in
+  let s27 : Decidable s10 = inst_decidable_eq_bool false false in
+  let s28 = Eq-refl {0} {α = Bool} in
+  let s29 = List-elem {0} {α = s3} ⦃i1 = s24⦄ in
+  let s30 : Bool = s26.decide in
+  let s31 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s14} {q = s15} ⦃dp = s25 s13 replies⦄ ⦃dq = inst_decidable_and
+  {p = s9} {q = s10} ⦃dp = s26⦄ ⦃dq = s27⦄⦄) (s28 (Bool-beq (Bool-beq (s29 s13 replies) true) (Bool-and
+  s30 (Bool-beq false false)))) in
+  let s32 : Ω = Eqᵖ {0} Bool true false in
+  let s33 : s2 = record { 0 = Option-some-con rabbi_yochanan_b_napacha; 1 = true } in
+  let s34 : s3 = record { 0 = Question-impure-con; 1 = s33 } in
+  let s35 : Ω = s11 replies s34 in
+  let s36 : Ω = Andᵖ s9 s32 in
+  let s37 : Ω = Iffᵖ s35 s36 in
+  let s38 : Decidable s32 = inst_decidable_eq_bool true false in
+  let s39 : El s37 = of_decide-eq_true s37 (inst_decidable_iff {p = s35} {q = s36} ⦃dp = s25 s34 replies⦄ ⦃dq = inst_decidable_and
+  {p = s9} {q = s32} ⦃dp = s26⦄ ⦃dq = s38⦄⦄) (s28 (Bool-beq (Bool-beq (s29 s34 replies) true) (Bool-and
+  s30 (Bool-beq true false)))) in
+  let s40 = ◌≡◌ {0} {A = Question} Question-burn-con Question-burn-con in
+  let s41 : Ω = Eqᵖ {0} Question Question-burn-con Question-burn-con in
+  let s42 : s3 = record { 0 = Question-burn-con; 1 = s12 } in
+  let s43 : Ω = s11 replies s42 in
+  let s44 : Ω = Andᵖ s41 s10 in
+  let s45 : Ω = Iffᵖ s43 s44 in
+  let s46 : Decidable s41 = inst_decidable_eq_question Question-burn-con Question-burn-con in
+  let s47 : Bool = s46.decide in
+  let s48 : El s45 = of_decide-eq_true s45 (inst_decidable_iff {p = s43} {q = s44} ⦃dp = s25 s42 replies⦄ ⦃dq = inst_decidable_and
+  {p = s41} {q = s10} ⦃dp = s46⦄ ⦃dq = s27⦄⦄) (s28 (Bool-beq (Bool-beq (s29 s42 replies) true) (Bool-and
+  s47 (Bool-beq false false)))) in
+  let s49 : s3 = record { 0 = Question-burn-con; 1 = s33 } in
+  let s50 : Ω = s11 replies s49 in
+  let s51 : Ω = Andᵖ s41 s32 in
+  let s52 : Ω = Iffᵖ s50 s51 in
+  let s53 : El s52 = of_decide-eq_true s52 (inst_decidable_iff {p = s50} {q = s51} ⦃dp = s25 s49 replies⦄ ⦃dq = inst_decidable_and
+  {p = s41} {q = s32} ⦃dp = s46⦄ ⦃dq = s38⦄⦄) (s28 (Bool-beq (Bool-beq (s29 s49 replies) true) (Bool-and
+  s47 (Bool-beq true false)))) in
+  Question-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Question} q t → ◌↔◌ {0, 0} (s5 replies (record {
+  0 = q; 1 = s6 })) ((◌≡◌ {0} {A = Question} q Question-burn-con) × s7)} q (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (s5 replies (record { 0 = h i; 1 = s6 })) ((◌≡◌ {0} {A = Question} (h i) Question-burn-con) × s7)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} b t → ◌↔◌ {0, 0} (s5 replies (record { 0 = Question-impure-con;
+  1 = s6 })) (s8 × s7)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (s5 replies (record { 0 = Question-impure-con; 1 = record {
+  0 = Option-some-con rabbi_yochanan_b_napacha; 1 = h1 i } })) (s8 × ◌≡◌ {0} {A = Bool} (h1 i) false)) (λ x.
+  let s54 = ↔ᵖ_mp s14 s15 s31 x.out in
+  (≡ᵖ_elim {0} Question Question-coded Question-impure-con Question-burn-con (∧ᵖ_left s9 s10 s54), ≡ᵖ_elim {0}
+  Bool Bool-coded false false (∧ᵖ_right s9 s10 s54)), λ x. record { out = ↔ᵖ_mpr s14 s15 s31 (∧ᵖ_intro
+  s9 s10 (≡ᵖ_intro {0} Question Question-impure-con Question-burn-con x.0) (≡ᵖ_intro {0} Bool false false
+  x.1)) })) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (s5 replies (record { 0 = Question-impure-con; 1 = record { 0 = Option-some-con
+  rabbi_yochanan_b_napacha; 1 = h1 i } })) (s8 × ◌≡◌ {0} {A = Bool} (h1 i) false)) (λ x.
+  let s54 = ↔ᵖ_mp s35 s36 s39 x.out in
+  (≡ᵖ_elim {0} Question Question-coded Question-impure-con Question-burn-con (∧ᵖ_left s9 s32 s54), ≡ᵖ_elim {0}
+  Bool Bool-coded true false (∧ᵖ_right s9 s32 s54)), λ x. record { out = ↔ᵖ_mpr s35 s36 s39 (∧ᵖ_intro
+  s9 s32 (≡ᵖ_intro {0} Question Question-impure-con Question-burn-con x.0) (≡ᵖ_intro {0} Bool true false
+  x.1)) })) (λ _. b))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s5 replies (record { 0 = h i; 1 = s6 })) ((◌≡◌ {0}
+  {A = Question} (h i) Question-burn-con) × s7)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b
+  t → ◌↔◌ {0, 0} (s5 replies (record { 0 = Question-burn-con; 1 = s6 })) (s40 × s7)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (s5 replies (record { 0 = Question-burn-con; 1 = record { 0 = Option-some-con rabbi_yochanan_b_napacha; 1 = h1
+  i } })) (s40 × ◌≡◌ {0} {A = Bool} (h1 i) false)) (λ x.
+  let s54 = ↔ᵖ_mp s43 s44 s48 x.out in
+  (≡ᵖ_elim {0} Question Question-coded Question-burn-con Question-burn-con (∧ᵖ_left s41 s10 s54), ≡ᵖ_elim {0}
+  Bool Bool-coded false false (∧ᵖ_right s41 s10 s54)), λ x. record { out = ↔ᵖ_mpr s43 s44 s48 (∧ᵖ_intro
+  s41 s10 (≡ᵖ_intro {0} Question Question-burn-con Question-burn-con x.0) (≡ᵖ_intro {0} Bool false false
+  x.1)) })) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (s5 replies (record { 0 = Question-burn-con; 1 = record { 0 = Option-some-con
+  rabbi_yochanan_b_napacha; 1 = h1 i } })) (s40 × ◌≡◌ {0} {A = Bool} (h1 i) false)) (λ x.
+  let s54 = ↔ᵖ_mp s50 s51 s53 x.out in
+  (≡ᵖ_elim {0} Question Question-coded Question-burn-con Question-burn-con (∧ᵖ_left s41 s32 s54), ≡ᵖ_elim {0}
+  Bool Bool-coded true false (∧ᵖ_right s41 s32 s54)), λ x. record { out = ↔ᵖ_mpr s50 s51 s53 (∧ᵖ_intro
+  s41 s32 (≡ᵖ_intro {0} Question Question-burn-con Question-burn-con x.0) (≡ᵖ_intro {0} Bool true false
+  x.1)) })) (λ _. b))) (λ _. q)
+
+pub two_issues : (Membership-mem {0, 0} {α = Prod {0, 0} Question (Prod {0, 0} (Option {0} Person) Bool)} {γ = List {0}
+    (Prod {0, 0} Question (Prod {0, 0} (Option {0} Person) Bool))} ⦃i = List-inst_membership {0} {α = Prod {0, 0}
+    Question (Prod {0, 0} (Option {0} Person) Bool)}⦄ replies (record { 0 = Question-impure-con; 1 = record {
+    0 = Option-none-con; 1 = true } })) × ((Membership-mem {0, 0} {α = Prod {0, 0} Question (Prod {0, 0} (Option {0}
+    Person) Bool)} {γ = List {0} (Prod {0, 0} Question (Prod {0, 0} (Option {0} Person) Bool))} ⦃i = List-inst_membership {0}
+    {α = Prod {0, 0} Question (Prod {0, 0} (Option {0} Person) Bool)}⦄ replies (record { 0 = Question-burn-con;
+    1 = record { 0 = Option-some-con rabbi_yochanan_b_napacha; 1 = false } })) × ((Membership-mem {0, 0} {α = Prod {0, 0}
+    Question (Prod {0, 0} (Option {0} Person) Bool)} {γ = List {0} (Prod {0, 0} Question (Prod {0, 0} (Option {0}
+    Person) Bool))} ⦃i = List-inst_membership {0} {α = Prod {0, 0} Question (Prod {0, 0} (Option {0} Person)
+    Bool)}⦄ replies (record { 0 = Question-impure-con; 1 = record { 0 = Option-some-con rabbi_meir; 1 = false } })) ×
+    Membership-mem {0, 0} {α = Prod {0, 0} Question (Prod {0, 0} (Option {0} Person) Bool)} {γ = List {0} (Prod {0, 0}
+    Question (Prod {0, 0} (Option {0} Person) Bool))} ⦃i = List-inst_membership {0} {α = Prod {0, 0} Question
+    (Prod {0, 0} (Option {0} Person) Bool)}⦄ replies (record { 0 = Question-burn-con; 1 = record { 0 = Option-some-con
+    rabbi_shimon_b_lakish; 1 = true } })))
+two_issues =
+  let s1 = Option {0} Person in
+  let s2 = Prod {0, 0} s1 Bool in
+  let s3 = Prod {0, 0} Question s2 in
+  let s4 : s3 = record { 0 = Question-impure-con; 1 = record { 0 = Option-none-con; 1 = true } } in
+  let s5 : List {0} s3 → s3 → Ω = (List-inst_membership {0} {α = s3}).mem in
+  let s6 : Ω = s5 replies s4 in
+  let s7 : s3 = record { 0 = Question-burn-con; 1 = record { 0 = Option-some-con rabbi_yochanan_b_napacha; 1 = false } } in
+  let s8 : Ω = s5 replies s7 in
+  let s9 : s3 = record { 0 = Question-impure-con; 1 = record { 0 = Option-some-con rabbi_meir; 1 = false } } in
+  let s10 : Ω = s5 replies s9 in
+  let s11 : s3 = record { 0 = Question-burn-con; 1 = record { 0 = Option-some-con rabbi_shimon_b_lakish; 1 = true } } in
+  let s12 : Ω = s5 replies s11 in
+  let s13 : Ω = Andᵖ s10 s12 in
+  let s14 : Ω = Andᵖ s8 s13 in
+  let s15 : Ω = Andᵖ s6 s14 in
+  let s16 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s17 : Coded {0} s2 = Prod-coded {0, 0} s1 ⦃cα = s16⦄ Bool ⦃cβ = Bool-coded⦄ in
+  let s18 : BEq {0} Question = inst_b_eq_of_decidable_eq {0} {α = Question} ⦃i1 = inst_decidable_eq_question⦄ in
+  let s19 : BEq {0} Person = inst_b_eq_of_decidable_eq {0} {α = Person} ⦃i1 = inst_decidable_eq_person⦄ in
+  let s20 : BEq {0} s1 = Option-inst_b_eq {0} {α = Person} ⦃i1 = s19⦄ in
+  let s21 : BEq {0} Bool = inst_b_eq_of_decidable_eq {0} {α = Bool} ⦃i1 = inst_decidable_eq_bool⦄ in
+  let s22 : BEq {0} s2 = inst_b_eq_prod {0, 0} {α = s1} {β = Bool} ⦃i1 = s20⦄ ⦃i2 = s21⦄ in
+  let s23 : BEq {0} s3 = inst_b_eq_prod {0, 0} {α = Question} {β = s2} ⦃i1 = s18⦄ ⦃i2 = s22⦄ in
+  let s24 = List-inst_decidable_mem_of_lawful_b_eq {0} {α = s3} ⦃cα = Prod-coded {0, 0} Question ⦃cα = Question-coded⦄
+  s2 ⦃cβ = s17⦄⦄ ⦃i1 = s23⦄ ⦃i2 = Prod-inst_lawful_b_eq {0, 0} Question Question-coded s2 s17 s18 s22
+  (inst_lawful_b_eq {0} Question Question-coded inst_decidable_eq_question) (Prod-inst_lawful_b_eq {0, 0} s1 s16
+  Bool Bool-coded s20 s21 (Option-inst_lawful_b_eq {0} Person Person-coded s19 (inst_lawful_b_eq {0} Person Person-coded
+  inst_decidable_eq_person)) inst_lawful_b_eq_bool)⦄ in
+  let s25 = List-elem {0} {α = s3} ⦃i1 = s23⦄ in
+  let s26 : El s15 = of_decide-eq_true s15 (inst_decidable_and {p = s6} {q = s14} ⦃dp = s24 s4 replies⦄ ⦃dq = inst_decidable_and
+  {p = s8} {q = s13} ⦃dp = s24 s7 replies⦄ ⦃dq = inst_decidable_and {p = s10} {q = s12} ⦃dp = s24 s9 replies⦄
+  ⦃dq = s24 s11 replies⦄⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq (s25 s4 replies) true) (Bool-and
+  (Bool-beq (s25 s7 replies) true) (Bool-and (Bool-beq (s25 s9 replies) true) (Bool-beq (s25 s11 replies) true))))) in
+  let s27 = ∧ᵖ_right s6 s14 s26 in
+  let s28 = ∧ᵖ_right s8 s13 s27 in
+  (record { out = ∧ᵖ_left s6 s14 s26 }, (record { out = ∧ᵖ_left s8 s13 s27 }, (record { out = ∧ᵖ_left
+  s10 s12 s28 }, record { out = ∧ᵖ_right s10 s12 s28 })))

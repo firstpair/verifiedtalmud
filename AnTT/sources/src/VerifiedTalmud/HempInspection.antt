@@ -1,0 +1,346 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_self
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.Bool use Bool-true_eq_false
+from ml.Init.Data.Option.Basic use Option-decidable_none_eq, Option-inst_decidable_eq
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Option, Option-none-con, Option-some-con, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from ml.Init.PropLemmas use forall_prop_decidable
+from ml.Init.SimpLemmas use false_and, false_or, not_true_eq_false
+from ml.VerifiedTalmud.Catalog use rabbi_yose_b_chalafta
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Origin : Type 0 where
+  Origin-local-con : Origin
+  Origin-coast-con : Origin
+  Origin-overseas-con : Origin
+
+abbrev pub Origin-vcode : Origin → V⁰ {0}
+Origin-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Origin-local-con ↦ ind_tag {0} 0 (ind_nil {0}) | Origin-coast-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Origin-overseas-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Origin-vinj : (x : Origin) → (x1 : Origin) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Origin-vcode
+    x) (Origin-vcode x1)) → Id {0} Origin x x1
+Origin-vinj = λ x. elim x as (λ x1. (x2 : Origin) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Origin-vcode x1)
+  (Origin-vcode x2)) → Id {0} Origin x1 x2) [ Origin-local-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Origin-vcode Origin-local-con) (Origin-vcode x2)) → Id {0} Origin Origin-local-con x2) [ Origin-local-con ↦ λ _. same_refl {0}
+  Origin Origin-local-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Origin-coast-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Origin-vcode Origin-coast-con) (Origin-vcode x2)) → Id {0} Origin Origin-coast-con
+  x2) [ Origin-coast-con ↦ λ _. same_refl {0} Origin Origin-coast-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Origin-overseas-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Origin-vcode Origin-overseas-con)
+  (Origin-vcode x2)) → Id {0} Origin Origin-overseas-con x2) [ Origin-overseas-con ↦ λ _. same_refl {0} Origin
+  Origin-overseas-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Origin-coded : Coded {0} Origin
+Origin-coded = record { code = Origin-vcode; inj = Origin-vinj }
+
+abbrev pub Origin-of_nat : (x : ℕ) → Origin
+Origin-of_nat x = elim (Nat-ble x 0) as (λ _. Origin) [ false ↦ elim (Nat-ble x 1) as (λ _. Origin) [ false ↦ Origin-overseas-con
+  | true ↦ Origin-coast-con ] | true ↦ Origin-local-con ]
+
+abbrev pub Origin-cases_on {ℓu} : {motive : Origin → Type ℓu} (t : Origin) (local : motive Origin-local-con)
+    (coast : motive Origin-coast-con) (overseas : motive Origin-overseas-con) → motive t
+Origin-cases_on {motive} t local coast overseas = elim t as (λ t1. motive t1) [ Origin-local-con ↦ local | Origin-coast-con ↦ coast
+  | Origin-overseas-con ↦ overseas ]
+
+abbrev pub Origin-ctor_idx : (x : Origin) → ℕ
+Origin-ctor_idx x = elim x as (λ _. ℕ) [ Origin-local-con ↦ 0 | Origin-coast-con ↦ 1 | Origin-overseas-con ↦ 2 ]
+
+abbrev pub Origin-of_nat_ctor_idx : (x : Origin) → ◌≡◌ {0} {A = Origin} (Origin-of_nat (Origin-ctor_idx
+    x)) x
+Origin-of_nat_ctor_idx = λ x. Origin-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Origin} (Origin-of_nat (Origin-ctor_idx
+  x1)) x1} x (λ _. Origin-local-con) (λ _. Origin-coast-con) (λ _. Origin-overseas-con)
+
+abbrev pub Inspectᵖ : (p : Option {0} Person) (o : Origin) (exemptShoe : Bool) → Ω
+Inspectᵖ p o exemptShoe = Andᵖ (Eqᵖ {0} Bool exemptShoe false) (Orᵖ (◌≢ᵖ◌ {0} {A = Option {0} Person}
+  p (Option-some-con rabbi_yose_b_chalafta)) (Eqᵖ {0} Origin o Origin-local-con))
+
+pub record Inspect (p : Option {0} Person) (o : Origin) (exemptShoe : Bool) : Type 0 where
+  pub out : El (Inspectᵖ p o exemptShoe)
+
+abbrev pub inst_decidable_eq_origin-proof_2 : (x : Origin) →
+    let s1 : ℕ = Origin-ctor_idx x in
+    (y : Origin) → (h : ◌≡◌ {0} {A = ℕ} s1 (Origin-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Origin}
+    x y → El Falseᵖ
+inst_decidable_eq_origin-proof_2 = λ x.
+  let s1 : ℕ = Origin-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Origin-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_origin : DecidableEq {0} Origin
+inst_decidable_eq_origin = λ x y.
+  let s1 : ℕ = Origin-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Origin x y in
+  let s3 : ℕ = Origin-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Origin = Origin-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Origin x (Origin-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Origin (Origin-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Origin (Origin-of_nat s1) s5 (λ i. Origin-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_origin-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Origin Origin-coded x y h1))))
+
+pub difference : (o : Origin) (s : Bool) → ◌↔◌ {0, 0} ((Inspect Option-none-con o s) × (Inspect (Option-some-con
+    rabbi_yose_b_chalafta) o s → ⊥)) ((◌≡◌ {0} {A = Bool} s false) × ◌∨₁◌ {0, 0} (◌≡◌ {0}
+    {A = Origin} o Origin-coast-con) (◌≡◌ {0} {A = Origin} o Origin-overseas-con))
+difference o s =
+  let s2 = Option {0} Person in
+  let s3 = ◌≡◌ {0} {A = Bool} s false in
+  let s4 = ◌≡◌ {0} {A = Origin} Origin-local-con Origin-coast-con in
+  let s5 = ◌≡◌ {0} {A = Origin} Origin-local-con Origin-overseas-con in
+  let s6 = ◌∨₁◌ {0, 0} s4 s5 in
+  let s7 : Ω = Eqᵖ {0} Bool false false in
+  let s8 : Ω = Eqᵖ {0} Origin Origin-local-con Origin-coast-con in
+  let s9 : Ω = Eqᵖ {0} Origin Origin-local-con Origin-overseas-con in
+  let s10 : Ω = Orᵖ s8 s9 in
+  let s11 : Ω = Inspectᵖ Option-none-con Origin-local-con false in
+  let s12 : Ω = Inspectᵖ (Option-some-con rabbi_yose_b_chalafta) Origin-local-con false in
+  let s13 : Ω = Notᵖ s12 in
+  let s14 : Ω = Andᵖ s11 s13 in
+  let s15 : Ω = Andᵖ s7 s10 in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : Ω = ◌≢ᵖ◌ {0} {A = s2} Option-none-con (Option-some-con rabbi_yose_b_chalafta) in
+  let s18 : Ω = Eqᵖ {0} Origin Origin-local-con Origin-local-con in
+  let s19 : Ω = Orᵖ s17 s18 in
+  let s20 : Decidable s7 = inst_decidable_eq_bool false false in
+  let s21 : Ω = Eqᵖ {0} s2 Option-none-con (Option-some-con rabbi_yose_b_chalafta) in
+  let s22 : Decidable s21 = Option-decidable_none_eq {0} {α = Person} ⦃cα = Person-coded⦄ (Option-some-con
+  rabbi_yose_b_chalafta) in
+  let s23 : Decidable s17 = inst_decidable_not {p = s21} ⦃dp = s22⦄ in
+  let s24 : Decidable s18 = inst_decidable_eq_origin Origin-local-con Origin-local-con in
+  let s25 : Decidable s19 = inst_decidable_or {p = s17} {q = s18} ⦃dp = s23⦄ ⦃dq = s24⦄ in
+  let s26 : Ω = ◌≢ᵖ◌ {0} {A = s2} (Option-some-con rabbi_yose_b_chalafta) (Option-some-con rabbi_yose_b_chalafta) in
+  let s27 : Ω = Orᵖ s26 s18 in
+  let s28 : Ω = Eqᵖ {0} s2 (Option-some-con rabbi_yose_b_chalafta) (Option-some-con rabbi_yose_b_chalafta) in
+  let s29 : Decidable s28 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄
+  (Option-some-con rabbi_yose_b_chalafta) (Option-some-con rabbi_yose_b_chalafta) in
+  let s30 : Decidable s26 = inst_decidable_not {p = s28} ⦃dp = s29⦄ in
+  let s31 : Decidable s27 = inst_decidable_or {p = s26} {q = s18} ⦃dp = s30⦄ ⦃dq = s24⦄ in
+  let s32 : Decidable s8 = inst_decidable_eq_origin Origin-local-con Origin-coast-con in
+  let s33 : Decidable s9 = inst_decidable_eq_origin Origin-local-con Origin-overseas-con in
+  let s34 : Decidable s10 = inst_decidable_or {p = s8} {q = s9} ⦃dp = s32⦄ ⦃dq = s33⦄ in
+  let s35 = Eq-refl {0} {α = Bool} in
+  let s36 : Bool = Bool-beq false false in
+  let s37 : Bool = Bool-not s22.decide in
+  let s38 : Bool = s24.decide in
+  let s39 : Bool = Bool-not s29.decide in
+  let s40 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s14} {q = s15} ⦃dp = inst_decidable_and {p = s11}
+  {q = s13} ⦃dp = inst_decidable_and {p = s7} {q = s19} ⦃dp = s20⦄ ⦃dq = s25⦄⦄ ⦃dq = inst_decidable_not
+  {p = s12} ⦃dp = inst_decidable_and {p = s7} {q = s27} ⦃dp = s20⦄ ⦃dq = s31⦄⦄⦄⦄ ⦃dq = inst_decidable_and
+  {p = s7} {q = s10} ⦃dp = s20⦄ ⦃dq = s34⦄⦄) (s35 (Bool-beq (Bool-and (Bool-and s36 (Bool-or s37 s38))
+  (Bool-not (Bool-and s36 (Bool-or s39 s38)))) (Bool-and s36 (Bool-or s32.decide s33.decide)))) in
+  let s41 = ≡ᵖ_elim {0} Origin Origin-coded Origin-local-con Origin-coast-con in
+  let s42 = ≡ᵖ_elim {0} Origin Origin-coded Origin-local-con Origin-overseas-con in
+  let s43 = ≡ᵖ_intro {0} Origin Origin-local-con Origin-coast-con in
+  let s44 = ≡ᵖ_intro {0} Origin Origin-local-con Origin-overseas-con in
+  let s45 : Ω = Eqᵖ {0} Bool true false in
+  let s46 : Ω = Inspectᵖ Option-none-con Origin-local-con true in
+  let s47 : Ω = Inspectᵖ (Option-some-con rabbi_yose_b_chalafta) Origin-local-con true in
+  let s48 : Ω = Notᵖ s47 in
+  let s49 : Ω = Andᵖ s46 s48 in
+  let s50 : Ω = Andᵖ s45 s10 in
+  let s51 : Ω = Iffᵖ s49 s50 in
+  let s52 : Decidable s45 = inst_decidable_eq_bool true false in
+  let s53 : El s51 = of_decide-eq_true s51 (inst_decidable_iff {p = s49} {q = s50} ⦃dp = inst_decidable_and {p = s46}
+  {q = s48} ⦃dp = inst_decidable_and {p = s45} {q = s19} ⦃dp = s52⦄ ⦃dq = s25⦄⦄ ⦃dq = inst_decidable_not
+  {p = s47} ⦃dp = inst_decidable_and {p = s45} {q = s27} ⦃dp = s52⦄ ⦃dq = s31⦄⦄⦄⦄ ⦃dq = inst_decidable_and
+  {p = s45} {q = s10} ⦃dp = s52⦄ ⦃dq = s34⦄⦄) (λ _. true) in
+  let s54 = ◌≡◌ {0} {A = Origin} Origin-coast-con Origin-coast-con in
+  let s55 = ◌≡◌ {0} {A = Origin} Origin-coast-con Origin-overseas-con in
+  let s56 = ◌∨₁◌ {0, 0} s54 s55 in
+  let s57 : Ω = Eqᵖ {0} Origin Origin-coast-con Origin-coast-con in
+  let s58 : Ω = Eqᵖ {0} Origin Origin-coast-con Origin-overseas-con in
+  let s59 : Ω = Orᵖ s57 s58 in
+  let s60 : Ω = Inspectᵖ Option-none-con Origin-coast-con false in
+  let s61 : Ω = Inspectᵖ (Option-some-con rabbi_yose_b_chalafta) Origin-coast-con false in
+  let s62 : Ω = Notᵖ s61 in
+  let s63 : Ω = Andᵖ s60 s62 in
+  let s64 : Ω = Andᵖ s7 s59 in
+  let s65 : Ω = Iffᵖ s63 s64 in
+  let s66 : Ω = Eqᵖ {0} Origin Origin-coast-con Origin-local-con in
+  let s67 : Ω = Orᵖ s17 s66 in
+  let s68 : Decidable s66 = inst_decidable_eq_origin Origin-coast-con Origin-local-con in
+  let s69 : Decidable s67 = inst_decidable_or {p = s17} {q = s66} ⦃dp = s23⦄ ⦃dq = s68⦄ in
+  let s70 : Ω = Orᵖ s26 s66 in
+  let s71 : Decidable s70 = inst_decidable_or {p = s26} {q = s66} ⦃dp = s30⦄ ⦃dq = s68⦄ in
+  let s72 : Decidable s57 = inst_decidable_eq_origin Origin-coast-con Origin-coast-con in
+  let s73 : Decidable s58 = inst_decidable_eq_origin Origin-coast-con Origin-overseas-con in
+  let s74 : Decidable s59 = inst_decidable_or {p = s57} {q = s58} ⦃dp = s72⦄ ⦃dq = s73⦄ in
+  let s75 : Bool = s68.decide in
+  let s76 : El s65 = of_decide-eq_true s65 (inst_decidable_iff {p = s63} {q = s64} ⦃dp = inst_decidable_and {p = s60}
+  {q = s62} ⦃dp = inst_decidable_and {p = s7} {q = s67} ⦃dp = s20⦄ ⦃dq = s69⦄⦄ ⦃dq = inst_decidable_not
+  {p = s61} ⦃dp = inst_decidable_and {p = s7} {q = s70} ⦃dp = s20⦄ ⦃dq = s71⦄⦄⦄⦄ ⦃dq = inst_decidable_and
+  {p = s7} {q = s59} ⦃dp = s20⦄ ⦃dq = s74⦄⦄) (s35 (Bool-beq (Bool-and (Bool-and s36 (Bool-or s37 s75))
+  (Bool-not (Bool-and s36 (Bool-or s39 s75)))) (Bool-and s36 (Bool-or s72.decide s73.decide)))) in
+  let s77 = ≡ᵖ_elim {0} Origin Origin-coded Origin-coast-con Origin-coast-con in
+  let s78 = ≡ᵖ_elim {0} Origin Origin-coded Origin-coast-con Origin-overseas-con in
+  let s79 = ≡ᵖ_intro {0} Origin Origin-coast-con Origin-coast-con in
+  let s80 = ≡ᵖ_intro {0} Origin Origin-coast-con Origin-overseas-con in
+  let s81 : Ω = Inspectᵖ Option-none-con Origin-coast-con true in
+  let s82 : Ω = Inspectᵖ (Option-some-con rabbi_yose_b_chalafta) Origin-coast-con true in
+  let s83 : Ω = Notᵖ s82 in
+  let s84 : Ω = Andᵖ s81 s83 in
+  let s85 : Ω = Andᵖ s45 s59 in
+  let s86 : Ω = Iffᵖ s84 s85 in
+  let s87 : El s86 = of_decide-eq_true s86 (inst_decidable_iff {p = s84} {q = s85} ⦃dp = inst_decidable_and {p = s81}
+  {q = s83} ⦃dp = inst_decidable_and {p = s45} {q = s67} ⦃dp = s52⦄ ⦃dq = s69⦄⦄ ⦃dq = inst_decidable_not
+  {p = s82} ⦃dp = inst_decidable_and {p = s45} {q = s70} ⦃dp = s52⦄ ⦃dq = s71⦄⦄⦄⦄ ⦃dq = inst_decidable_and
+  {p = s45} {q = s59} ⦃dp = s52⦄ ⦃dq = s74⦄⦄) (λ _. true) in
+  let s88 = ◌≡◌ {0} {A = Origin} Origin-overseas-con Origin-coast-con in
+  let s89 = ◌≡◌ {0} {A = Origin} Origin-overseas-con Origin-overseas-con in
+  let s90 = ◌∨₁◌ {0, 0} s88 s89 in
+  let s91 : Ω = Eqᵖ {0} Origin Origin-overseas-con Origin-coast-con in
+  let s92 : Ω = Eqᵖ {0} Origin Origin-overseas-con Origin-overseas-con in
+  let s93 : Ω = Orᵖ s91 s92 in
+  let s94 : Ω = Inspectᵖ Option-none-con Origin-overseas-con false in
+  let s95 : Ω = Inspectᵖ (Option-some-con rabbi_yose_b_chalafta) Origin-overseas-con false in
+  let s96 : Ω = Notᵖ s95 in
+  let s97 : Ω = Andᵖ s94 s96 in
+  let s98 : Ω = Andᵖ s7 s93 in
+  let s99 : Ω = Iffᵖ s97 s98 in
+  let s100 : Ω = Eqᵖ {0} Origin Origin-overseas-con Origin-local-con in
+  let s101 : Ω = Orᵖ s17 s100 in
+  let s102 : Decidable s100 = inst_decidable_eq_origin Origin-overseas-con Origin-local-con in
+  let s103 : Decidable s101 = inst_decidable_or {p = s17} {q = s100} ⦃dp = s23⦄ ⦃dq = s102⦄ in
+  let s104 : Ω = Orᵖ s26 s100 in
+  let s105 : Decidable s104 = inst_decidable_or {p = s26} {q = s100} ⦃dp = s30⦄ ⦃dq = s102⦄ in
+  let s106 : Decidable s91 = inst_decidable_eq_origin Origin-overseas-con Origin-coast-con in
+  let s107 : Decidable s92 = inst_decidable_eq_origin Origin-overseas-con Origin-overseas-con in
+  let s108 : Decidable s93 = inst_decidable_or {p = s91} {q = s92} ⦃dp = s106⦄ ⦃dq = s107⦄ in
+  let s109 : Bool = s102.decide in
+  let s110 : El s99 = of_decide-eq_true s99 (inst_decidable_iff {p = s97} {q = s98} ⦃dp = inst_decidable_and {p = s94}
+  {q = s96} ⦃dp = inst_decidable_and {p = s7} {q = s101} ⦃dp = s20⦄ ⦃dq = s103⦄⦄ ⦃dq = inst_decidable_not
+  {p = s95} ⦃dp = inst_decidable_and {p = s7} {q = s104} ⦃dp = s20⦄ ⦃dq = s105⦄⦄⦄⦄ ⦃dq = inst_decidable_and
+  {p = s7} {q = s93} ⦃dp = s20⦄ ⦃dq = s108⦄⦄) (s35 (Bool-beq (Bool-and (Bool-and s36 (Bool-or s37 s109))
+  (Bool-not (Bool-and s36 (Bool-or s39 s109)))) (Bool-and s36 (Bool-or s106.decide s107.decide)))) in
+  let s111 = ≡ᵖ_elim {0} Origin Origin-coded Origin-overseas-con Origin-coast-con in
+  let s112 = ≡ᵖ_elim {0} Origin Origin-coded Origin-overseas-con Origin-overseas-con in
+  let s113 = ≡ᵖ_intro {0} Origin Origin-overseas-con Origin-coast-con in
+  let s114 = ≡ᵖ_intro {0} Origin Origin-overseas-con Origin-overseas-con in
+  let s115 : Ω = Inspectᵖ Option-none-con Origin-overseas-con true in
+  let s116 : Ω = Inspectᵖ (Option-some-con rabbi_yose_b_chalafta) Origin-overseas-con true in
+  let s117 : Ω = Notᵖ s116 in
+  let s118 : Ω = Andᵖ s115 s117 in
+  let s119 : Ω = Andᵖ s45 s93 in
+  let s120 : Ω = Iffᵖ s118 s119 in
+  let s121 : El s120 = of_decide-eq_true s120 (inst_decidable_iff {p = s118} {q = s119} ⦃dp = inst_decidable_and
+  {p = s115} {q = s117} ⦃dp = inst_decidable_and {p = s45} {q = s101} ⦃dp = s52⦄ ⦃dq = s103⦄⦄ ⦃dq = inst_decidable_not
+  {p = s116} ⦃dp = inst_decidable_and {p = s45} {q = s104} ⦃dp = s52⦄ ⦃dq = s105⦄⦄⦄⦄ ⦃dq = inst_decidable_and
+  {p = s45} {q = s93} ⦃dp = s52⦄ ⦃dq = s108⦄⦄) (λ _. true) in
+  Origin-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Origin} o t → ◌↔◌ {0, 0} ((Inspect Option-none-con
+  o s) × (Inspect (Option-some-con rabbi_yose_b_chalafta) o s → ⊥)) (s3 × ◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Origin} o Origin-coast-con) (◌≡◌ {0} {A = Origin} o Origin-overseas-con))} o (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Inspect Option-none-con (h i) s) × (Inspect (Option-some-con rabbi_yose_b_chalafta) (h i) s → ⊥)) (s3 ×
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Origin} (h i) Origin-coast-con) (◌≡◌ {0} {A = Origin} (h i) Origin-overseas-con)))
+  (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} s t → ◌↔◌ {0, 0} ((Inspect Option-none-con
+  Origin-local-con s) × (Inspect (Option-some-con rabbi_yose_b_chalafta) Origin-local-con s → ⊥)) (s3 × s6)}
+  s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Inspect Option-none-con Origin-local-con (h1 i)) × (Inspect (Option-some-con
+  rabbi_yose_b_chalafta) Origin-local-con (h1 i) → ⊥)) ((◌≡◌ {0} {A = Bool} (h1 i) false) × s6)) (λ x.
+  let s122 = ↔ᵖ_mp s14 s15 s40 (∧ᵖ_intro s11 s13 x.0.out (¬ᵖ_intro s12 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s7 s10 s122), ∨ᵖ_elim {0, 0} s8 s9 s4 s5 s41 s42
+  (∧ᵖ_right s7 s10 s122)), λ x.
+  let s122 = ↔ᵖ_mpr s14 s15 s40 (∧ᵖ_intro s7 s10 (≡ᵖ_intro {0} Bool false false x.0) (∨ᵖ_intro {0, 0}
+  s8 s9 s4 s5 s43 s44 x.1)) in
+  (record { out = ∧ᵖ_left s11 s13 s122 }, λ x1. ¬ᵖ_elim s12 (∧ᵖ_right s11 s13 s122) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Inspect Option-none-con Origin-local-con (h1 i)) × (Inspect (Option-some-con rabbi_yose_b_chalafta) Origin-local-con
+  (h1 i) → ⊥)) ((◌≡◌ {0} {A = Bool} (h1 i) false) × s6)) (λ x.
+  let s122 = ↔ᵖ_mp s49 s50 s53 (∧ᵖ_intro s46 s48 x.0.out (¬ᵖ_intro s47 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s45 s10 s122), ∨ᵖ_elim {0, 0} s8 s9 s4 s5 s41 s42
+  (∧ᵖ_right s45 s10 s122)), λ x.
+  let s122 = ↔ᵖ_mpr s49 s50 s53 (∧ᵖ_intro s45 s10 (≡ᵖ_intro {0} Bool true false x.0) (∨ᵖ_intro {0, 0}
+  s8 s9 s4 s5 s43 s44 x.1)) in
+  (record { out = ∧ᵖ_left s46 s48 s122 }, λ x1. ¬ᵖ_elim s47 (∧ᵖ_right s46 s48 s122) x1.out))) (λ _. s)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Inspect Option-none-con (h i) s) × (Inspect (Option-some-con rabbi_yose_b_chalafta)
+  (h i) s → ⊥)) (s3 × ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Origin} (h i) Origin-coast-con) (◌≡◌ {0}
+  {A = Origin} (h i) Origin-overseas-con))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} s t →
+  ◌↔◌ {0, 0} ((Inspect Option-none-con Origin-coast-con s) × (Inspect (Option-some-con rabbi_yose_b_chalafta)
+  Origin-coast-con s → ⊥)) (s3 × s56)} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Inspect Option-none-con Origin-coast-con
+  (h1 i)) × (Inspect (Option-some-con rabbi_yose_b_chalafta) Origin-coast-con (h1 i) → ⊥)) ((◌≡◌ {0}
+  {A = Bool} (h1 i) false) × s56)) (λ x.
+  let s122 = ↔ᵖ_mp s63 s64 s76 (∧ᵖ_intro s60 s62 x.0.out (¬ᵖ_intro s61 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s7 s59 s122), ∨ᵖ_elim {0, 0} s57 s58 s54 s55 s77
+  s78 (∧ᵖ_right s7 s59 s122)), λ x.
+  let s122 = ↔ᵖ_mpr s63 s64 s76 (∧ᵖ_intro s7 s59 (≡ᵖ_intro {0} Bool false false x.0) (∨ᵖ_intro {0, 0}
+  s57 s58 s54 s55 s79 s80 x.1)) in
+  (record { out = ∧ᵖ_left s60 s62 s122 }, λ x1. ¬ᵖ_elim s61 (∧ᵖ_right s60 s62 s122) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Inspect Option-none-con Origin-coast-con (h1 i)) × (Inspect (Option-some-con rabbi_yose_b_chalafta) Origin-coast-con
+  (h1 i) → ⊥)) ((◌≡◌ {0} {A = Bool} (h1 i) false) × s56)) (λ x.
+  let s122 = ↔ᵖ_mp s84 s85 s87 (∧ᵖ_intro s81 s83 x.0.out (¬ᵖ_intro s82 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s45 s59 s122), ∨ᵖ_elim {0, 0} s57 s58 s54 s55 s77
+  s78 (∧ᵖ_right s45 s59 s122)), λ x.
+  let s122 = ↔ᵖ_mpr s84 s85 s87 (∧ᵖ_intro s45 s59 (≡ᵖ_intro {0} Bool true false x.0) (∨ᵖ_intro {0, 0}
+  s57 s58 s54 s55 s79 s80 x.1)) in
+  (record { out = ∧ᵖ_left s81 s83 s122 }, λ x1. ¬ᵖ_elim s82 (∧ᵖ_right s81 s83 s122) x1.out))) (λ _. s)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Inspect Option-none-con (h i) s) × (Inspect (Option-some-con rabbi_yose_b_chalafta)
+  (h i) s → ⊥)) (s3 × ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Origin} (h i) Origin-coast-con) (◌≡◌ {0}
+  {A = Origin} (h i) Origin-overseas-con))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} s t →
+  ◌↔◌ {0, 0} ((Inspect Option-none-con Origin-overseas-con s) × (Inspect (Option-some-con rabbi_yose_b_chalafta)
+  Origin-overseas-con s → ⊥)) (s3 × s90)} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Inspect Option-none-con
+  Origin-overseas-con (h1 i)) × (Inspect (Option-some-con rabbi_yose_b_chalafta) Origin-overseas-con (h1 i) →
+  ⊥)) ((◌≡◌ {0} {A = Bool} (h1 i) false) × s90)) (λ x.
+  let s122 = ↔ᵖ_mp s97 s98 s110 (∧ᵖ_intro s94 s96 x.0.out (¬ᵖ_intro s95 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_left s7 s93 s122), ∨ᵖ_elim {0, 0} s91 s92 s88 s89 s111
+  s112 (∧ᵖ_right s7 s93 s122)), λ x.
+  let s122 = ↔ᵖ_mpr s97 s98 s110 (∧ᵖ_intro s7 s93 (≡ᵖ_intro {0} Bool false false x.0) (∨ᵖ_intro {0, 0}
+  s91 s92 s88 s89 s113 s114 x.1)) in
+  (record { out = ∧ᵖ_left s94 s96 s122 }, λ x1. ¬ᵖ_elim s95 (∧ᵖ_right s94 s96 s122) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Inspect Option-none-con Origin-overseas-con (h1 i)) × (Inspect (Option-some-con rabbi_yose_b_chalafta) Origin-overseas-con
+  (h1 i) → ⊥)) ((◌≡◌ {0} {A = Bool} (h1 i) false) × s90)) (λ x.
+  let s122 = ↔ᵖ_mp s118 s119 s121 (∧ᵖ_intro s115 s117 x.0.out (¬ᵖ_intro s116 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_left s45 s93 s122), ∨ᵖ_elim {0, 0} s91 s92 s88 s89 s111
+  s112 (∧ᵖ_right s45 s93 s122)), λ x.
+  let s122 = ↔ᵖ_mpr s118 s119 s121 (∧ᵖ_intro s45 s93 (≡ᵖ_intro {0} Bool true false x.0) (∨ᵖ_intro {0, 0}
+  s91 s92 s88 s89 s113 s114 x.1)) in
+  (record { out = ∧ᵖ_left s115 s117 s122 }, λ x1. ¬ᵖ_elim s116 (∧ᵖ_right s115 s117 s122) x1.out))) (λ _. s)))
+  (λ _. o)
+
+pub independent : (s : Bool) → ◌↔◌ {0, 0} ((o : Origin) → Inspect (Option-some-con rabbi_yose_b_chalafta)
+    o s → ⊥) (◌≡◌ {0} {A = Bool} s true)
+independent s =
+  let s2 = Option {0} Person in
+  let s3 : Ω = Inspectᵖ (Option-some-con rabbi_yose_b_chalafta) Origin-local-con false in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 = El s4 in
+  let s6 = Eqᵖ {0} Bool false true in
+  let s7 : Ω = ◌≢ᵖ◌ {0} {A = s2} (Option-some-con rabbi_yose_b_chalafta) (Option-some-con rabbi_yose_b_chalafta) in
+  let s8 : Ω = Eqᵖ {0} Origin Origin-local-con Origin-local-con in
+  let s9 : Ω = Orᵖ s7 s8 in
+  let s10 : Ω = Eqᵖ {0} s2 (Option-some-con rabbi_yose_b_chalafta) (Option-some-con rabbi_yose_b_chalafta) in
+  let s11 : Decidable s9 = inst_decidable_or {p = s7} {q = s8} ⦃dp = inst_decidable_not {p = s10} ⦃dp = Option-inst_decidable_eq {0}
+  {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ (Option-some-con rabbi_yose_b_chalafta)
+  (Option-some-con rabbi_yose_b_chalafta)⦄⦄ ⦃dq = inst_decidable_eq_origin Origin-local-con Origin-local-con⦄ in
+  let s12 : Decidable s4 = inst_decidable_not {p = s3} ⦃dp = inst_decidable_and {p = Eqᵖ {0} Bool false false}
+  {q = s9} ⦃dp = inst_decidable_eq_bool false false⦄ ⦃dq = s11⦄⦄ in
+  let s13 : Ω = Inspectᵖ (Option-some-con rabbi_yose_b_chalafta) Origin-local-con true in
+  let s14 : Ω = Notᵖ s13 in
+  let s15 = El s14 in
+  let s16 = Eqᵖ {0} Bool true true in
+  let s17 : Ω = Eqᵖ {0} Bool true false in
+  (λ h.
+  let this : Inspect (Option-some-con rabbi_yose_b_chalafta) Origin-local-con s → ⊥ = h Origin-local-con in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} s t → ◌≡◌ {0} {A = Bool} s true} s (λ h1. (coe 1 0 (i. (Inspect
+  (Option-some-con rabbi_yose_b_chalafta) Origin-local-con (h1 i) → ⊥) → ◌≡◌ {0} {A = Bool} (h1 i) true)
+  (λ this1. ≡ᵖ_elim {0} Bool Bool-coded false true (∀ᵖ_elim {0} s5 (λ _. s6) (of_decide-eq_true (Allᵖ {0}
+  s5 (λ _. s6)) (forall_prop_decidable {p = s4} (λ _. s6) ⦃hp = s12⦄ ⦃hP = λ _. inst_decidable_eq_bool
+  false true⦄) (Eq-refl {0} {α = Bool} (dite' {0} {α = Bool} s4 ⦃h = s12⦄ (λ _. Bool-beq false true) (λ _. true))))
+  (¬ᵖ_intro s3 (λ x. this1 (record { out = x })))))) this) (λ h1. (coe 1 0 (i. (Inspect (Option-some-con rabbi_yose_b_chalafta)
+  Origin-local-con (h1 i) → ⊥) → ◌≡◌ {0} {A = Bool} (h1 i) true) (λ this1. ≡ᵖ_elim {0} Bool Bool-coded
+  true true (∀ᵖ_elim {0} s15 (λ _. s16) (of_decide-eq_true (Allᵖ {0} s15 (λ _. s16)) (forall_prop_decidable
+  {p = s14} (λ _. s16) ⦃hp = inst_decidable_not {p = s13} ⦃dp = inst_decidable_and {p = s17} {q = s9} ⦃dp = inst_decidable_eq_bool
+  true false⦄ ⦃dq = s11⦄⦄⦄ ⦃hP = λ _. inst_decidable_eq_bool true true⦄) (λ _. true)) (¬ᵖ_intro
+  s13 (λ x. this1 (record { out = x })))))) this) (λ _. s), λ a. coe 1 0 (i. (o : Origin) → Inspect (Option-some-con
+  rabbi_yose_b_chalafta) o (a i) → ⊥) (λ o x.
+  let s18 : Ω = Eqᵖ {0} Origin o Origin-local-con in
+  let s19 : Ω = Orᵖ s7 s18 in
+  ⊥ᵖ_elim (coe 0 1 (i. El (false_and s18 i)) (∧ᵖ_intro Falseᵖ s18 (coe 0 1 (i. El (Bool-true_eq_false
+  i)) (∧ᵖ_left s17 s19 x.out)) (coe 0 1 (i. El (false_or s18 i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s10) (not_true_eq_false i1)) (λ i1. Notᵖ (eq_self {0} {α = s2} (Option-some-con rabbi_yose_b_chalafta)
+  i1))) i) s18)) (∧ᵖ_right s17 s19 x.out)))))))

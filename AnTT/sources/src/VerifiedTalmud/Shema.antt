@@ -1,0 +1,57 @@
+from ml.Base.Data use Bool, false, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_intro
+from ml.Base.Notation use ◌<◌, ◌≤◌
+from ml.Base.Prop use El, Ω
+from ml.Init.Data.Nat.Basic use Nat-le_of_lt, Nat-le_of_not_gt, Nat-not_lt_of_ge
+from ml.Init.Prelude use Nat-le_trans, Nat-lt_trans, inst_le_nat, inst_lt_nat
+from std.Logic use ◌↔◌
+
+pub record Night : Type 0 where
+  pub opening : ℕ
+  pub first_watch_end : ℕ
+  pub midnight : ℕ
+  pub dawn : ℕ
+  pub starts : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ opening first_watch_end
+  pub early : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ first_watch_end midnight
+  pub late : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ midnight dawn
+
+pub data Talmud-Shema-Rule : Type 0 where
+  Rule-first_watch-con : Talmud-Shema-Rule
+  Rule-midnight-con : Talmud-Shema-Rule
+  Rule-dawn-con : Talmud-Shema-Rule
+
+abbrev pub deadline : (n : Night) (a : Talmud-Shema-Rule) → ℕ
+deadline n a = elim a as (λ _. ℕ) [ Rule-first_watch-con ↦ n.first_watch_end | Rule-midnight-con ↦ n.midnight
+  | Rule-dawn-con ↦ n.dawn ]
+
+abbrev pub OnTimeᵖ : (n : Night) (r : Talmud-Shema-Rule) (t : ℕ) → Ω
+OnTimeᵖ n r t = Andᵖ ((inst_le_nat).le n.opening t) ((inst_lt_nat).lt t (deadline n r))
+
+pub record OnTime (n : Night) (r : Talmud-Shema-Rule) (t : ℕ) : Type 0 where
+  pub out : El (OnTimeᵖ n r t)
+
+abbrev pub StillOwedᵖ : (n : Night) (t : ℕ) (alreadyRead : Bool) → Ω
+StillOwedᵖ n t alreadyRead = Andᵖ (Eqᵖ {0} Bool alreadyRead false) (OnTimeᵖ n Rule-dawn-con t)
+
+pub record StillOwed (n : Night) (t : ℕ) (alreadyRead : Bool) : Type 0 where
+  pub out : El (StillOwedᵖ n t alreadyRead)
+
+abbrev pub missed_safeguard_iff : (n : Night) →
+    let s1 : ℕ = n.midnight in
+    (t : ℕ) → ◌↔◌ {0, 0} ((StillOwed n t false) × (OnTime n Rule-midnight-con t → ⊥)) ((◌≤◌ {0}
+    {α = ℕ} ⦃i = inst_le_nat⦄ s1 t) × ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ t n.dawn)
+missed_safeguard_iff = λ n.
+  let s1 : ℕ = n.midnight in
+  λ t.
+  let s2 : Ω = Eqᵖ {0} Bool false false in
+  let s3 : Ω = (inst_le_nat).le n.opening t in
+  let s4 : Ω = (inst_lt_nat).lt t (deadline n Rule-midnight-con) in
+  let s5 : Ω = (inst_lt_nat).lt t (deadline n Rule-dawn-con) in
+  let s6 : Ω = OnTimeᵖ n Rule-dawn-con t in
+  (λ a.
+  let s7 : El s6 = ∧ᵖ_right s2 s6 a.0.out in
+  (Nat-le_of_not_gt t s1 (λ h. a.1 (record { out = ∧ᵖ_intro s3 s4 (∧ᵖ_left s3 s5 s7) h.out })), record {
+  out = ∧ᵖ_right s3 s5 s7 }), λ a. (record { out = ∧ᵖ_intro s2 s6 (≡ᵖ_intro {0} Bool false false (λ _. false))
+  (∧ᵖ_intro s3 s5 (Nat-le_trans n.opening s1 t (Nat-le_of_lt n.opening s1 (Nat-lt_trans n.opening n.first_watch_end
+  s1 n.starts n.early)) a.0).out a.1.out) }, λ h. Nat-not_lt_of_ge s1 t (record { out = a.0.out }) (record { out = ∧ᵖ_right
+  s3 s4 h.out })))

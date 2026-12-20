@@ -1,0 +1,75 @@
+from ml.Base.Data use false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, ¬ᵖ_elim, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Option, Option-none-con, Option-some-con, dite', inst_decidable_eq_nat
+from std.Path use ◌≡◌
+
+pub data Topic : Type 0 where
+  Topic-sewing-con : Topic
+  Topic-tearing_to_sew-con : Topic
+  Topic-anger_or_loss-con : Topic
+
+abbrev pub Topic-vcode : Topic → V⁰ {0}
+Topic-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Topic-sewing-con ↦ ind_tag {0} 0 (ind_nil {0}) | Topic-tearing_to_sew-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Topic-anger_or_loss-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Topic-vinj : (x : Topic) → (x1 : Topic) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Topic-vcode x) (Topic-vcode
+    x1)) → Id {0} Topic x x1
+Topic-vinj = λ x. elim x as (λ x1. (x2 : Topic) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Topic-vcode x1) (Topic-vcode
+  x2)) → Id {0} Topic x1 x2) [ Topic-sewing-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Topic-vcode Topic-sewing-con) (Topic-vcode x2)) → Id {0} Topic Topic-sewing-con x2) [ Topic-sewing-con ↦ λ _. same_refl {0}
+  Topic Topic-sewing-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Topic-tearing_to_sew-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Topic-vcode Topic-tearing_to_sew-con) (Topic-vcode x2)) → Id {0}
+  Topic Topic-tearing_to_sew-con x2) [ Topic-tearing_to_sew-con ↦ λ _. same_refl {0} Topic Topic-tearing_to_sew-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Topic-anger_or_loss-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Topic-vcode Topic-anger_or_loss-con) (Topic-vcode x2)) → Id {0} Topic Topic-anger_or_loss-con
+  x2) [ Topic-anger_or_loss-con ↦ λ _. same_refl {0} Topic Topic-anger_or_loss-con | _ ↦ λ p. same_apart _
+  _ _ _ _ p tt ] ]
+
+abbrev pub Topic-coded : Coded {0} Topic
+Topic-coded = record { code = Topic-vcode; inj = Topic-vinj }
+
+abbrev pub Topic-cases_on {ℓu} : {motive : Topic → Type ℓu} (t : Topic) (sewing : motive Topic-sewing-con)
+    (tearingToSew : motive Topic-tearing_to_sew-con) (angerOrLoss : motive Topic-anger_or_loss-con) → motive t
+Topic-cases_on {motive} t sewing tearingToSew angerOrLoss = elim t as (λ t1. motive t1) [ Topic-sewing-con ↦ sewing
+  | Topic-tearing_to_sew-con ↦ tearingToSew | Topic-anger_or_loss-con ↦ angerOrLoss ]
+
+abbrev pub Topic-ctor_idx : (x : Topic) → ℕ
+Topic-ctor_idx x = elim x as (λ _. ℕ) [ Topic-sewing-con ↦ 0 | Topic-tearing_to_sew-con ↦ 1 | Topic-anger_or_loss-con ↦ 2 ]
+
+abbrev pub Topic-of_nat : (x : ℕ) → Topic
+Topic-of_nat x = elim (Nat-ble x 0) as (λ _. Topic) [ false ↦ elim (Nat-ble x 1) as (λ _. Topic) [ false ↦ Topic-anger_or_loss-con
+  | true ↦ Topic-tearing_to_sew-con ] | true ↦ Topic-sewing-con ]
+
+abbrev pub Topic-of_nat_ctor_idx : (x : Topic) → ◌≡◌ {0} {A = Topic} (Topic-of_nat (Topic-ctor_idx x)) x
+Topic-of_nat_ctor_idx = λ x. Topic-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Topic} (Topic-of_nat (Topic-ctor_idx
+  x1)) x1} x (λ _. Topic-sewing-con) (λ _. Topic-tearing_to_sew-con) (λ _. Topic-anger_or_loss-con)
+
+abbrev pub inst_decidable_eq_topic-proof_2 : (x : Topic) →
+    let s1 : ℕ = Topic-ctor_idx x in
+    (y : Topic) → (h : ◌≡◌ {0} {A = ℕ} s1 (Topic-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Topic} x
+    y → El Falseᵖ
+inst_decidable_eq_topic-proof_2 = λ x.
+  let s1 : ℕ = Topic-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Topic-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_topic : DecidableEq {0} Topic
+inst_decidable_eq_topic = λ x y.
+  let s1 : ℕ = Topic-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Topic x y in
+  let s3 : ℕ = Topic-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Topic = Topic-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Topic x (Topic-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Topic (Topic-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Topic (Topic-of_nat s1) s5 (λ i. Topic-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_topic-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Topic Topic-coded x y h1))))
+
+abbrev pub leads_to : (a : Topic) → Option {0} Topic
+leads_to a = elim a as (λ _. Option {0} Topic) [ Topic-sewing-con ↦ Option-some-con Topic-tearing_to_sew-con
+  | Topic-tearing_to_sew-con ↦ Option-some-con Topic-anger_or_loss-con | Topic-anger_or_loss-con ↦ Option-none-con ]

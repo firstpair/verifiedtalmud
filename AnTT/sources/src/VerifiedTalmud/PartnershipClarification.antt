@@ -1,0 +1,199 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Bool-not, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rabi, rabban_shimon_b_gamliel__ii_
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Status : Type 0 where
+  Status-mixed-con : Status
+  Status-obligated-con : Status
+  Status-exempt-con : Status
+
+abbrev pub Status-vcode : Status → V⁰ {0}
+Status-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Status-mixed-con ↦ ind_tag {0} 0 (ind_nil {0}) | Status-obligated-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Status-exempt-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Status-vinj : (x : Status) → (x1 : Status) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode
+    x) (Status-vcode x1)) → Id {0} Status x x1
+Status-vinj = λ x. elim x as (λ x1. (x2 : Status) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode x1)
+  (Status-vcode x2)) → Id {0} Status x1 x2) [ Status-mixed-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Status-vcode Status-mixed-con) (Status-vcode x2)) → Id {0} Status Status-mixed-con x2) [ Status-mixed-con ↦ λ _. same_refl {0}
+  Status Status-mixed-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Status-obligated-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode Status-obligated-con) (Status-vcode x2)) → Id {0}
+  Status Status-obligated-con x2) [ Status-obligated-con ↦ λ _. same_refl {0} Status Status-obligated-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Status-exempt-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode
+  Status-exempt-con) (Status-vcode x2)) → Id {0} Status Status-exempt-con x2) [ Status-exempt-con ↦ λ _. same_refl {0}
+  Status Status-exempt-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Status-coded : Coded {0} Status
+Status-coded = record { code = Status-vcode; inj = Status-vinj }
+
+abbrev pub Status-cases_on {ℓu} : {motive : Status → Type ℓu} (t : Status) (mixed : motive Status-mixed-con)
+    (obligated : motive Status-obligated-con) (exempt : motive Status-exempt-con) → motive t
+Status-cases_on {motive} t mixed obligated exempt = elim t as (λ t1. motive t1) [ Status-mixed-con ↦ mixed | Status-obligated-con ↦ obligated
+  | Status-exempt-con ↦ exempt ]
+
+abbrev pub Status-ctor_idx : (x : Status) → ℕ
+Status-ctor_idx x = elim x as (λ _. ℕ) [ Status-mixed-con ↦ 0 | Status-obligated-con ↦ 1 | Status-exempt-con ↦ 2 ]
+
+abbrev pub Status-of_nat : (x : ℕ) → Status
+Status-of_nat x = elim (Nat-ble x 0) as (λ _. Status) [ false ↦ elim (Nat-ble x 1) as (λ _. Status) [ false ↦ Status-exempt-con
+  | true ↦ Status-obligated-con ] | true ↦ Status-mixed-con ]
+
+abbrev pub Status-of_nat_ctor_idx : (x : Status) → ◌≡◌ {0} {A = Status} (Status-of_nat (Status-ctor_idx
+    x)) x
+Status-of_nat_ctor_idx = λ x. Status-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Status} (Status-of_nat (Status-ctor_idx
+  x1)) x1} x (λ _. Status-mixed-con) (λ _. Status-obligated-con) (λ _. Status-exempt-con)
+
+abbrev pub inst_decidable_eq_status-proof_2 : (x : Status) →
+    let s1 : ℕ = Status-ctor_idx x in
+    (y : Status) → (h : ◌≡◌ {0} {A = ℕ} s1 (Status-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Status}
+    x y → El Falseᵖ
+inst_decidable_eq_status-proof_2 = λ x.
+  let s1 : ℕ = Status-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Status-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_status : DecidableEq {0} Status
+inst_decidable_eq_status = λ x y.
+  let s1 : ℕ = Status-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Status x y in
+  let s3 : ℕ = Status-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Status = Status-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Status x (Status-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Status (Status-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Status (Status-of_nat s1) s5 (λ i. Status-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_status-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Status Status-coded x y h1))))
+
+abbrev pub share : (p : Person) (israel : Bool) → Status
+share p israel = ite {0} {α = Status} (Eqᵖ {0} Person p Talmud-Catalog-rabi) ⦃h = inst_decidable_eq_person
+  p Talmud-Catalog-rabi⦄ Status-mixed-con (ite {0} {α = Status} (Eqᵖ {0} Bool israel true) ⦃h = inst_decidable_eq_bool
+  israel true⦄ Status-obligated-con Status-exempt-con)
+
+pub separated : (a b : Bool) → ◌≡◌ {0} {A = Status} (share Talmud-Catalog-rabi a) (share rabban_shimon_b_gamliel__ii_
+    b) → ⊥
+separated a b =
+  let s1 : Status = share rabban_shimon_b_gamliel__ii_ b in
+  let s2 : Status = share Talmud-Catalog-rabi false in
+  let s3 : Status = share rabban_shimon_b_gamliel__ii_ false in
+  let s4 : Ω = Eqᵖ {0} Status s2 s3 in
+  let s5 = ◌≢ᵖ◌ {0} {A = Status} in
+  let s6 : Decidable s4 = inst_decidable_eq_status s2 s3 in
+  let s7 = Eq-refl {0} {α = Bool} in
+  let s8 : Status = share rabban_shimon_b_gamliel__ii_ true in
+  let s9 : Ω = Eqᵖ {0} Status s2 s8 in
+  let s10 : Decidable s9 = inst_decidable_eq_status s2 s8 in
+  let s11 : Status = share Talmud-Catalog-rabi true in
+  let s12 : Ω = Eqᵖ {0} Status s11 s3 in
+  let s13 : Decidable s12 = inst_decidable_eq_status s11 s3 in
+  let s14 : Ω = Eqᵖ {0} Status s11 s8 in
+  let s15 : Decidable s14 = inst_decidable_eq_status s11 s8 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} a t → ◌≡◌ {0} {A = Status} (share Talmud-Catalog-rabi
+  a) s1 → ⊥} a (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Status} (share Talmud-Catalog-rabi (h i)) s1 → ⊥) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} b t → ◌≡◌ {0} {A = Status} s2 s1 → ⊥} b (λ h1. coe 1 0 (i. ◌≡◌ {0}
+  {A = Status} s2 (share rabban_shimon_b_gamliel__ii_ (h1 i)) → ⊥) (λ x. ¬ᵖ_elim s4 (of_decide-eq_true (s5
+  s2 s3) (inst_decidable_not {p = s4} ⦃dp = s6⦄) (s7 (Bool-not s6.decide))) (≡ᵖ_intro {0} Status s2 s3 x)))
+  (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Status} s2 (share rabban_shimon_b_gamliel__ii_ (h1 i)) → ⊥) (λ x. ¬ᵖ_elim
+  s9 (of_decide-eq_true (s5 s2 s8) (inst_decidable_not {p = s9} ⦃dp = s10⦄) (s7 (Bool-not s10.decide))) (≡ᵖ_intro {0}
+  Status s2 s8 x))) (λ _. b))) (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Status} (share Talmud-Catalog-rabi (h i))
+  s1 → ⊥) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → ◌≡◌ {0} {A = Status} s11
+  s1 → ⊥} b (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Status} s11 (share rabban_shimon_b_gamliel__ii_ (h1 i)) →
+  ⊥) (λ x. ¬ᵖ_elim s12 (of_decide-eq_true (s5 s11 s3) (inst_decidable_not {p = s12} ⦃dp = s13⦄) (s7 (Bool-not
+  s13.decide))) (≡ᵖ_intro {0} Status s11 s3 x))) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Status} s11 (share rabban_shimon_b_gamliel__ii_
+  (h1 i)) → ⊥) (λ x. ¬ᵖ_elim s14 (of_decide-eq_true (s5 s11 s8) (inst_decidable_not {p = s14} ⦃dp = s15⦄)
+  (s7 (Bool-not s15.decide))) (≡ᵖ_intro {0} Status s11 s8 x))) (λ _. b))) (λ _. a)
+
+pub identify : (a b : Bool) → (◌≡◌ {0} {A = Status} (share Talmud-Catalog-rabi a) (share Talmud-Catalog-rabi
+    b)) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} (share rabban_shimon_b_gamliel__ii_ a) (share rabban_shimon_b_gamliel__ii_
+    b)) (◌≡◌ {0} {A = Bool} a b)
+identify a b =
+  let s1 : Status = share Talmud-Catalog-rabi b in
+  let s2 : Status = share rabban_shimon_b_gamliel__ii_ b in
+  let s3 : Status = share Talmud-Catalog-rabi false in
+  let s4 : Status = share rabban_shimon_b_gamliel__ii_ false in
+  let s5 : Ω = Eqᵖ {0} Status s3 s3 in
+  let s6 : Ω = Eqᵖ {0} Status s4 s4 in
+  let s7 : Ω = Eqᵖ {0} Bool false false in
+  let s8 : Ω = Iffᵖ s6 s7 in
+  let s9 : Ω = Andᵖ s5 s8 in
+  let s10 : Decidable s5 = inst_decidable_eq_status s3 s3 in
+  let s11 : Decidable s6 = inst_decidable_eq_status s4 s4 in
+  let s12 = Eq-refl {0} {α = Bool} in
+  let s13 : El s9 = of_decide-eq_true s9 (inst_decidable_and {p = s5} {q = s8} ⦃dp = s10⦄ ⦃dq = inst_decidable_iff
+  {p = s6} {q = s7} ⦃dp = s11⦄ ⦃dq = inst_decidable_eq_bool false false⦄⦄) (s12 (Bool-and s10.decide (Bool-beq
+  s11.decide (Bool-beq false false)))) in
+  let s14 = ∧ᵖ_right s5 s8 s13 in
+  let s15 : Status = share Talmud-Catalog-rabi true in
+  let s16 : Ω = Eqᵖ {0} Status s3 s15 in
+  let s17 : Status = share rabban_shimon_b_gamliel__ii_ true in
+  let s18 : Ω = Eqᵖ {0} Status s4 s17 in
+  let s19 : Ω = Eqᵖ {0} Bool false true in
+  let s20 : Ω = Iffᵖ s18 s19 in
+  let s21 : Ω = Andᵖ s16 s20 in
+  let s22 : Decidable s16 = inst_decidable_eq_status s3 s15 in
+  let s23 : Decidable s18 = inst_decidable_eq_status s4 s17 in
+  let s24 : El s21 = of_decide-eq_true s21 (inst_decidable_and {p = s16} {q = s20} ⦃dp = s22⦄ ⦃dq = inst_decidable_iff
+  {p = s18} {q = s19} ⦃dp = s23⦄ ⦃dq = inst_decidable_eq_bool false true⦄⦄) (s12 (Bool-and s22.decide
+  (Bool-beq s23.decide (Bool-beq false true)))) in
+  let s25 = ∧ᵖ_right s16 s20 s24 in
+  let s26 : Ω = Eqᵖ {0} Status s15 s3 in
+  let s27 : Ω = Eqᵖ {0} Status s17 s4 in
+  let s28 : Ω = Eqᵖ {0} Bool true false in
+  let s29 : Ω = Iffᵖ s27 s28 in
+  let s30 : Ω = Andᵖ s26 s29 in
+  let s31 : Decidable s26 = inst_decidable_eq_status s15 s3 in
+  let s32 : Decidable s27 = inst_decidable_eq_status s17 s4 in
+  let s33 : El s30 = of_decide-eq_true s30 (inst_decidable_and {p = s26} {q = s29} ⦃dp = s31⦄ ⦃dq = inst_decidable_iff
+  {p = s27} {q = s28} ⦃dp = s32⦄ ⦃dq = inst_decidable_eq_bool true false⦄⦄) (s12 (Bool-and s31.decide
+  (Bool-beq s32.decide (Bool-beq true false)))) in
+  let s34 = ∧ᵖ_right s26 s29 s33 in
+  let s35 : Ω = Eqᵖ {0} Status s15 s15 in
+  let s36 : Ω = Eqᵖ {0} Status s17 s17 in
+  let s37 : Ω = Eqᵖ {0} Bool true true in
+  let s38 : Ω = Iffᵖ s36 s37 in
+  let s39 : Ω = Andᵖ s35 s38 in
+  let s40 : Decidable s35 = inst_decidable_eq_status s15 s15 in
+  let s41 : Decidable s36 = inst_decidable_eq_status s17 s17 in
+  let s42 : El s39 = of_decide-eq_true s39 (inst_decidable_and {p = s35} {q = s38} ⦃dp = s40⦄ ⦃dq = inst_decidable_iff
+  {p = s36} {q = s37} ⦃dp = s41⦄ ⦃dq = inst_decidable_eq_bool true true⦄⦄) (s12 (Bool-and s40.decide (Bool-beq
+  s41.decide (Bool-beq true true)))) in
+  let s43 = ∧ᵖ_right s35 s38 s42 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} a t → (◌≡◌ {0} {A = Status} (share Talmud-Catalog-rabi
+  a) s1) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} (share rabban_shimon_b_gamliel__ii_ a) s2) (◌≡◌ {0}
+  {A = Bool} a b)} a (λ h. coe 1 0 (i. (◌≡◌ {0} {A = Status} (share Talmud-Catalog-rabi (h i)) s1) × ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Status} (share rabban_shimon_b_gamliel__ii_ (h i)) s2) (◌≡◌ {0} {A = Bool} (h i) b))
+  (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → (◌≡◌ {0} {A = Status} s3 s1) × ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Status} s4 s2) (◌≡◌ {0} {A = Bool} false b)} b (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Status}
+  s3 (share Talmud-Catalog-rabi (h1 i))) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} s4 (share rabban_shimon_b_gamliel__ii_
+  (h1 i))) (◌≡◌ {0} {A = Bool} false (h1 i))) (≡ᵖ_elim {0} Status Status-coded s3 s3 (∧ᵖ_left s5 s8
+  s13), (λ x. ≡ᵖ_elim {0} Bool Bool-coded false false (↔ᵖ_mp s6 s7 s14 (≡ᵖ_intro {0} Status s4 s4 x)),
+  λ x. ≡ᵖ_elim {0} Status Status-coded s4 s4 (↔ᵖ_mpr s6 s7 s14 (≡ᵖ_intro {0} Bool false false x)))))
+  (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Status} s3 (share Talmud-Catalog-rabi (h1 i))) × ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Status} s4 (share rabban_shimon_b_gamliel__ii_ (h1 i))) (◌≡◌ {0} {A = Bool} false (h1 i))) (≡ᵖ_elim {0}
+  Status Status-coded s3 s15 (∧ᵖ_left s16 s20 s24), (λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mp
+  s18 s19 s25 (≡ᵖ_intro {0} Status s4 s17 x)), λ x. ≡ᵖ_elim {0} Status Status-coded s4 s17 (↔ᵖ_mpr
+  s18 s19 s25 (≡ᵖ_intro {0} Bool false true x))))) (λ _. b))) (λ h. coe 1 0 (i. (◌≡◌ {0} {A = Status}
+  (share Talmud-Catalog-rabi (h i)) s1) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} (share rabban_shimon_b_gamliel__ii_
+  (h i)) s2) (◌≡◌ {0} {A = Bool} (h i) b)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t →
+  (◌≡◌ {0} {A = Status} s15 s1) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} s17 s2) (◌≡◌ {0} {A = Bool}
+  true b)} b (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Status} s15 (share Talmud-Catalog-rabi (h1 i))) × ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Status} s17 (share rabban_shimon_b_gamliel__ii_ (h1 i))) (◌≡◌ {0} {A = Bool} true (h1
+  i))) (≡ᵖ_elim {0} Status Status-coded s15 s3 (∧ᵖ_left s26 s29 s33), (λ x. ≡ᵖ_elim {0} Bool Bool-coded
+  true false (↔ᵖ_mp s27 s28 s34 (≡ᵖ_intro {0} Status s17 s4 x)), λ x. ≡ᵖ_elim {0} Status Status-coded
+  s17 s4 (↔ᵖ_mpr s27 s28 s34 (≡ᵖ_intro {0} Bool true false x))))) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Status}
+  s15 (share Talmud-Catalog-rabi (h1 i))) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} s17 (share rabban_shimon_b_gamliel__ii_
+  (h1 i))) (◌≡◌ {0} {A = Bool} true (h1 i))) (≡ᵖ_elim {0} Status Status-coded s15 s15 (∧ᵖ_left s35
+  s38 s42), (λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mp s36 s37 s43 (≡ᵖ_intro {0} Status s17
+  s17 x)), λ x. ≡ᵖ_elim {0} Status Status-coded s17 s17 (↔ᵖ_mpr s36 s37 s43 (≡ᵖ_intro {0} Bool true
+  true x))))) (λ _. b))) (λ _. a)

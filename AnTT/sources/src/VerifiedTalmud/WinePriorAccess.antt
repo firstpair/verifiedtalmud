@@ -1,0 +1,204 @@
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.SimpLemmas use and_false, and_self, and_true, iff_self, not_false_eq_true, not_true_eq_false
+from ml.VerifiedTalmud.Catalog use rav_ashi
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Situation : Type 0 where
+  Situation-point-con : Situation
+  Situation-wine-con : Situation
+  Situation-across_river-con : Situation
+
+abbrev pub Situation-vcode : Situation → V⁰ {0}
+Situation-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Situation-point-con ↦ ind_tag {0} 0 (ind_nil {0}) | Situation-wine-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Situation-across_river-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Situation-vinj : (x : Situation) → (x1 : Situation) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Situation-vcode
+    x) (Situation-vcode x1)) → Id {0} Situation x x1
+Situation-vinj = λ x. elim x as (λ x1. (x2 : Situation) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Situation-vcode
+  x1) (Situation-vcode x2)) → Id {0} Situation x1 x2) [ Situation-point-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Situation-vcode Situation-point-con) (Situation-vcode x2)) → Id {0} Situation
+  Situation-point-con x2) [ Situation-point-con ↦ λ _. same_refl {0} Situation Situation-point-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Situation-wine-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Situation-vcode
+  Situation-wine-con) (Situation-vcode x2)) → Id {0} Situation Situation-wine-con x2) [ Situation-wine-con ↦ λ _. same_refl {0}
+  Situation Situation-wine-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Situation-across_river-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Situation-vcode Situation-across_river-con) (Situation-vcode x2)) →
+  Id {0} Situation Situation-across_river-con x2) [ Situation-across_river-con ↦ λ _. same_refl {0} Situation
+  Situation-across_river-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Situation-coded : Coded {0} Situation
+Situation-coded = record { code = Situation-vcode; inj = Situation-vinj }
+
+abbrev pub Handledᵖ : (s : Situation) → Ω
+Handledᵖ s = ◌≢ᵖ◌ {0} {A = Situation} s Situation-point-con
+
+pub record Handled (s : Situation) : Type 0 where
+  pub out : El (Handledᵖ s)
+
+abbrev pub Priorᵖ : (s : Situation) → Ω
+Priorᵖ s = Eqᵖ {0} Situation s Situation-wine-con
+
+abbrev pub Liableᵖ : (p : Person) (s : Situation) → Ω
+Liableᵖ p s = Andᵖ (Eqᵖ {0} Person p rav_ashi) (Andᵖ (Handledᵖ s) (Notᵖ (Priorᵖ s)))
+
+pub record Liable (p : Person) (s : Situation) : Type 0 where
+  pub out : El (Liableᵖ p s)
+
+abbrev pub Situation-cases_on {ℓu} : {motive : Situation → Type ℓu} (t : Situation) (point : motive Situation-point-con)
+    (wine : motive Situation-wine-con) (acrossRiver : motive Situation-across_river-con) → motive t
+Situation-cases_on {motive} t point wine acrossRiver = elim t as (λ t1. motive t1) [ Situation-point-con ↦ point
+  | Situation-wine-con ↦ wine | Situation-across_river-con ↦ acrossRiver ]
+
+abbrev pub Situation-ctor_idx : (x : Situation) → ℕ
+Situation-ctor_idx x = elim x as (λ _. ℕ) [ Situation-point-con ↦ 0 | Situation-wine-con ↦ 1 | Situation-across_river-con ↦ 2 ]
+
+pub exception : (s : Situation) → ◌↔◌ {0, 0} ((Handled s) × (Liable rav_ashi s → ⊥)) (◌≡◌ {0}
+    {A = Situation} s Situation-wine-con)
+exception s =
+  let s2 : Ω = Handledᵖ Situation-point-con in
+  let s3 : Ω = Liableᵖ rav_ashi Situation-point-con in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = Eqᵖ {0} Situation Situation-point-con Situation-wine-con in
+  let s7 : Ω = Notᵖ (Eqᵖ {0} Situation Situation-point-con Situation-point-con) in
+  let s8 : ◌≡◌ {0} {A = Ω} s7 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s7 (not_true_eq_false i)) (λ i. Notᵖ
+  (eq_self {0} {α = Situation} Situation-point-con i)) in
+  let s9 : Ω = Eqᵖ {0} Person rav_ashi rav_ashi in
+  let s10 : Ω = Notᵖ (Priorᵖ Situation-point-con) in
+  let s11 : Ω = Andᵖ s2 s10 in
+  let s12 = eq_self {0} {α = Person} in
+  let s13 = λ (p : Ω). eq_false {p = p} in
+  let s14 = λ (f : Situation → ℕ) (t : Situation) (b : Situation). no_confusion_of_nat {0} {α = Situation}
+  f {a = t} {b = b} in
+  let s15 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s16 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  (s8 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s4 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s9 s11) (and_false Trueᵖ i3)) (λ i3. Andᵖ (s12 rav_ashi i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s11 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s8 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s10 (not_false_eq_true
+  i5)) (λ i5. Notᵖ (s13 s6 (λ h. ⊥ᵖ_elim (s14 Situation-ctor_idx Situation-point-con Situation-wine-con
+  (≡ᵖ_elim {0} Situation Situation-coded Situation-point-con Situation-wine-con h))) i5))) i4))) i3))) i2)))
+  i1))) i) (s13 s6 (λ h. ⊥ᵖ_elim (s14 Situation-ctor_idx Situation-point-con Situation-wine-con (≡ᵖ_elim {0}
+  Situation Situation-coded Situation-point-con Situation-wine-con h))) i))) s15 in
+  let s17 : Ω = Handledᵖ Situation-wine-con in
+  let s18 : Ω = Liableᵖ rav_ashi Situation-wine-con in
+  let s19 : Ω = Notᵖ s18 in
+  let s20 : Ω = Andᵖ s17 s19 in
+  let s21 : Ω = Eqᵖ {0} Situation Situation-wine-con Situation-wine-con in
+  let s22 : Ω = Eqᵖ {0} Situation Situation-wine-con Situation-point-con in
+  let s23 : Ω = Notᵖ s22 in
+  let s24 : ◌≡◌ {0} {A = Ω} s23 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s23 (not_false_eq_true i)) (λ i. Notᵖ
+  (s13 s22 (λ h. ⊥ᵖ_elim (s14 Situation-ctor_idx Situation-wine-con Situation-point-con (≡ᵖ_elim {0} Situation
+  Situation-coded Situation-wine-con Situation-point-con h))) i)) in
+  let s25 : Ω = Notᵖ (Priorᵖ Situation-wine-con) in
+  let s26 : Ω = Andᵖ s17 s25 in
+  let s27 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s20 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  (s24 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s19 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s9 s26) (and_false Trueᵖ i3)) (λ i3. Andᵖ (s12 rav_ashi i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s26 (and_false Trueᵖ i4)) (λ i4. Andᵖ (s24 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s25 (not_true_eq_false
+  i5)) (λ i5. Notᵖ (eq_self {0} {α = Situation} Situation-wine-con i5))) i4))) i3))) i2))) i1))) i) (eq_self {0}
+  {α = Situation} Situation-wine-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s28 : Ω = Handledᵖ Situation-across_river-con in
+  let s29 : Ω = Liableᵖ rav_ashi Situation-across_river-con in
+  let s30 : Ω = Notᵖ s29 in
+  let s31 : Ω = Andᵖ s28 s30 in
+  let s32 : Ω = Eqᵖ {0} Situation Situation-across_river-con Situation-wine-con in
+  let s33 : Ω = Eqᵖ {0} Situation Situation-across_river-con Situation-point-con in
+  let s34 : Ω = Notᵖ s33 in
+  let s35 : ◌≡◌ {0} {A = Ω} s34 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s34 (not_false_eq_true i)) (λ i. Notᵖ
+  (s13 s33 (λ h. ⊥ᵖ_elim (s14 Situation-ctor_idx Situation-across_river-con Situation-point-con (≡ᵖ_elim {0}
+  Situation Situation-coded Situation-across_river-con Situation-point-con h))) i)) in
+  let s36 : Ω = Notᵖ (Priorᵖ Situation-across_river-con) in
+  let s37 : Ω = Andᵖ s28 s36 in
+  let s38 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s31 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (s35 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s30 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s9 s37) (and_self Trueᵖ i3)) (λ i3. Andᵖ (s12 rav_ashi i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s37 (and_self Trueᵖ i4)) (λ i4. Andᵖ (s35 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s36 (not_false_eq_true
+  i5)) (λ i5. Notᵖ (s13 s32 (λ h. ⊥ᵖ_elim (s14 Situation-ctor_idx Situation-across_river-con Situation-wine-con
+  (≡ᵖ_elim {0} Situation Situation-coded Situation-across_river-con Situation-wine-con h))) i5))) i4))) i3)))
+  i2))) i1))) i) (s13 s32 (λ h. ⊥ᵖ_elim (s14 Situation-ctor_idx Situation-across_river-con Situation-wine-con
+  (≡ᵖ_elim {0} Situation Situation-coded Situation-across_river-con Situation-wine-con h))) i))) s15 in
+  Situation-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Situation} s t → ◌↔◌ {0, 0} ((Handled s) ×
+  (Liable rav_ashi s → ⊥)) (◌≡◌ {0} {A = Situation} s Situation-wine-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Handled (h i)) × (Liable rav_ashi (h i) → ⊥)) (◌≡◌ {0} {A = Situation} (h i) Situation-wine-con))
+  (λ x. ≡ᵖ_elim {0} Situation Situation-coded Situation-point-con Situation-wine-con (↔ᵖ_mp s5 s6 s16 (∧ᵖ_intro
+  s2 s4 x.0.out (¬ᵖ_intro s3 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s39 = ↔ᵖ_mpr s5 s6 s16 (≡ᵖ_intro {0} Situation Situation-point-con Situation-wine-con x) in
+  (record { out = ∧ᵖ_left s2 s4 s39 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s39) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Handled (h i)) × (Liable rav_ashi (h i) → ⊥)) (◌≡◌ {0} {A = Situation} (h i) Situation-wine-con))
+  (λ x. ≡ᵖ_elim {0} Situation Situation-coded Situation-wine-con Situation-wine-con (↔ᵖ_mp s20 s21 s27
+  (∧ᵖ_intro s17 s19 x.0.out (¬ᵖ_intro s18 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s39 = ↔ᵖ_mpr s20 s21 s27 (≡ᵖ_intro {0} Situation Situation-wine-con Situation-wine-con x) in
+  (record { out = ∧ᵖ_left s17 s19 s39 }, λ x1. ¬ᵖ_elim s18 (∧ᵖ_right s17 s19 s39) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Handled (h i)) × (Liable rav_ashi (h i) → ⊥)) (◌≡◌ {0} {A = Situation} (h i) Situation-wine-con))
+  (λ x. ≡ᵖ_elim {0} Situation Situation-coded Situation-across_river-con Situation-wine-con (↔ᵖ_mp s31
+  s32 s38 (∧ᵖ_intro s28 s30 x.0.out (¬ᵖ_intro s29 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s39 = ↔ᵖ_mpr s31 s32 s38 (≡ᵖ_intro {0} Situation Situation-across_river-con Situation-wine-con x) in
+  (record { out = ∧ᵖ_left s28 s30 s39 }, λ x1. ¬ᵖ_elim s29 (∧ᵖ_right s28 s30 s39) x1.out))) (λ _. s)
+
+pub river : (s : Situation) → ◌↔◌ {0, 0} (Liable rav_ashi s) (◌≡◌ {0} {A = Situation} s Situation-across_river-con)
+river s =
+  let s2 : Ω = Liableᵖ rav_ashi Situation-point-con in
+  let s3 : Ω = Eqᵖ {0} Situation Situation-point-con Situation-across_river-con in
+  let s4 : Ω = Eqᵖ {0} Person rav_ashi rav_ashi in
+  let s5 : Ω = Notᵖ (Priorᵖ Situation-point-con) in
+  let s6 : Ω = Andᵖ (Handledᵖ Situation-point-con) s5 in
+  let s7 = eq_self {0} {α = Person} in
+  let s8 = λ (p : Ω). eq_false {p = p} in
+  let s9 = λ (f : Situation → ℕ) (t : Situation) (b : Situation). no_confusion_of_nat {0} {α = Situation}
+  f {a = t} {b = b} in
+  let s10 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s11 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s4 s6) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (s7 rav_ashi i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s6 (and_true Falseᵖ i2)) (λ i2. Andᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} Situation Situation-point-con Situation-point-con)) (not_true_eq_false
+  i3)) (λ i3. Notᵖ (eq_self {0} {α = Situation} Situation-point-con i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s5 (not_false_eq_true i3)) (λ i3. Notᵖ (s8 (Eqᵖ {0} Situation Situation-point-con Situation-wine-con) (λ h. ⊥ᵖ_elim
+  (s9 Situation-ctor_idx Situation-point-con Situation-wine-con (≡ᵖ_elim {0} Situation Situation-coded Situation-point-con
+  Situation-wine-con h))) i3))) i2))) i1))) i) (s8 s3 (λ h. ⊥ᵖ_elim (s9 Situation-ctor_idx Situation-point-con
+  Situation-across_river-con (≡ᵖ_elim {0} Situation Situation-coded Situation-point-con Situation-across_river-con
+  h))) i))) s10 in
+  let s12 : Ω = Liableᵖ rav_ashi Situation-wine-con in
+  let s13 : Ω = Eqᵖ {0} Situation Situation-wine-con Situation-across_river-con in
+  let s14 : Ω = Notᵖ (Priorᵖ Situation-wine-con) in
+  let s15 : Ω = Andᵖ (Handledᵖ Situation-wine-con) s14 in
+  let s16 : Ω = Eqᵖ {0} Situation Situation-wine-con Situation-point-con in
+  let s17 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s4 s15) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (s7 rav_ashi i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s15 (and_false Trueᵖ i2)) (λ i2. Andᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ s16) (not_false_eq_true i3)) (λ i3. Notᵖ (s8 s16 (λ h. ⊥ᵖ_elim
+  (s9 Situation-ctor_idx Situation-wine-con Situation-point-con (≡ᵖ_elim {0} Situation Situation-coded Situation-wine-con
+  Situation-point-con h))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s14 (not_true_eq_false i3)) (λ i3. Notᵖ
+  (eq_self {0} {α = Situation} Situation-wine-con i3))) i2))) i1))) i) (s8 s13 (λ h. ⊥ᵖ_elim (s9 Situation-ctor_idx
+  Situation-wine-con Situation-across_river-con (≡ᵖ_elim {0} Situation Situation-coded Situation-wine-con Situation-across_river-con
+  h))) i))) s10 in
+  let s18 : Ω = Liableᵖ rav_ashi Situation-across_river-con in
+  let s19 : Ω = Eqᵖ {0} Situation Situation-across_river-con Situation-across_river-con in
+  let s20 : Ω = Notᵖ (Priorᵖ Situation-across_river-con) in
+  let s21 : Ω = Andᵖ (Handledᵖ Situation-across_river-con) s20 in
+  let s22 : Ω = Eqᵖ {0} Situation Situation-across_river-con Situation-point-con in
+  let s23 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s4 s21) (and_self Trueᵖ i1))
+  (λ i1. Andᵖ (s7 rav_ashi i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s21 (and_self Trueᵖ i2)) (λ i2. Andᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ s22) (not_false_eq_true i3)) (λ i3. Notᵖ (s8 s22 (λ h. ⊥ᵖ_elim
+  (s9 Situation-ctor_idx Situation-across_river-con Situation-point-con (≡ᵖ_elim {0} Situation Situation-coded
+  Situation-across_river-con Situation-point-con h))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s20 (not_false_eq_true
+  i3)) (λ i3. Notᵖ (s8 (Eqᵖ {0} Situation Situation-across_river-con Situation-wine-con) (λ h. ⊥ᵖ_elim
+  (s9 Situation-ctor_idx Situation-across_river-con Situation-wine-con (≡ᵖ_elim {0} Situation Situation-coded
+  Situation-across_river-con Situation-wine-con h))) i3))) i2))) i1))) i) (eq_self {0} {α = Situation} Situation-across_river-con
+  i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Situation-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Situation} s t → ◌↔◌ {0, 0} (Liable rav_ashi
+  s) (◌≡◌ {0} {A = Situation} s Situation-across_river-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Liable
+  rav_ashi (h i)) (◌≡◌ {0} {A = Situation} (h i) Situation-across_river-con)) (λ x. ≡ᵖ_elim {0} Situation
+  Situation-coded Situation-point-con Situation-across_river-con (↔ᵖ_mp s2 s3 s11 x.out), λ x. record { out = ↔ᵖ_mpr
+  s2 s3 s11 (≡ᵖ_intro {0} Situation Situation-point-con Situation-across_river-con x) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Liable rav_ashi (h i)) (◌≡◌ {0} {A = Situation} (h i) Situation-across_river-con)) (λ x. ≡ᵖ_elim {0}
+  Situation Situation-coded Situation-wine-con Situation-across_river-con (↔ᵖ_mp s12 s13 s17 x.out), λ x. record {
+  out = ↔ᵖ_mpr s12 s13 s17 (≡ᵖ_intro {0} Situation Situation-wine-con Situation-across_river-con x) }))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Liable rav_ashi (h i)) (◌≡◌ {0} {A = Situation} (h i) Situation-across_river-con))
+  (λ x. ≡ᵖ_elim {0} Situation Situation-coded Situation-across_river-con Situation-across_river-con (↔ᵖ_mp
+  s18 s19 s23 x.out), λ x. record { out = ↔ᵖ_mpr s18 s19 s23 (≡ᵖ_intro {0} Situation Situation-across_river-con
+  Situation-across_river-con x) })) (λ _. s)

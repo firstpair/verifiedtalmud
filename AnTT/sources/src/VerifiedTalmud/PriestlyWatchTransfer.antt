@@ -1,0 +1,199 @@
+from ml.Base.Data use Bool, Prod, Prod-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_eq_prod, inst_decidable_iff
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.Prelude use Bool-and, Bool-beq, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Option, Option-none-con, Option-some-con, dite', inst_decidable_and, inst_decidable_eq_nat, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_yehudah_b_ilai, yehoyariv
+from ml.VerifiedTalmud.CatalogAdditions use watch_of_jedaiah
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Watch : Type 0 where
+  Watch-joiarib-con : Watch
+  Watch-jedaiah-con : Watch
+
+abbrev pub Watch-vcode : Watch → V⁰ {0}
+Watch-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Watch-joiarib-con ↦ ind_tag {0} 0 (ind_nil {0}) | Watch-jedaiah-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Watch-vinj : (x : Watch) → (x1 : Watch) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Watch-vcode x) (Watch-vcode
+    x1)) → Id {0} Watch x x1
+Watch-vinj = λ x. elim x as (λ x1. (x2 : Watch) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Watch-vcode x1) (Watch-vcode
+  x2)) → Id {0} Watch x1 x2) [ Watch-joiarib-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Watch-vcode Watch-joiarib-con) (Watch-vcode x2)) → Id {0} Watch Watch-joiarib-con x2) [ Watch-joiarib-con ↦ λ _. same_refl {0}
+  Watch Watch-joiarib-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Watch-jedaiah-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Watch-vcode Watch-jedaiah-con) (Watch-vcode x2)) → Id {0} Watch Watch-jedaiah-con
+  x2) [ Watch-jedaiah-con ↦ λ _. same_refl {0} Watch Watch-jedaiah-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Watch-coded : Coded {0} Watch
+Watch-coded = record { code = Watch-vcode; inj = Watch-vinj }
+
+abbrev pub Watch-cases_on {ℓu} : {motive : Watch → Type ℓu} (t : Watch) (joiarib : motive Watch-joiarib-con)
+    (jedaiah : motive Watch-jedaiah-con) → motive t
+Watch-cases_on {motive} t joiarib jedaiah = elim t as (λ t1. motive t1) [ Watch-joiarib-con ↦ joiarib | Watch-jedaiah-con ↦ jedaiah ]
+
+abbrev pub Watch-ctor_idx : (x : Watch) → ℕ
+Watch-ctor_idx x = elim x as (λ _. ℕ) [ Watch-joiarib-con ↦ 0 | Watch-jedaiah-con ↦ 1 ]
+
+abbrev pub Watch-of_nat : (x : ℕ) → Watch
+Watch-of_nat x = elim (Nat-ble x 0) as (λ _. Watch) [ false ↦ Watch-jedaiah-con | true ↦ Watch-joiarib-con ]
+
+abbrev pub Watch-of_nat_ctor_idx : (x : Watch) → ◌≡◌ {0} {A = Watch} (Watch-of_nat (Watch-ctor_idx x)) x
+Watch-of_nat_ctor_idx = λ x. Watch-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Watch} (Watch-of_nat (Watch-ctor_idx
+  x1)) x1} x (λ _. Watch-joiarib-con) (λ _. Watch-jedaiah-con)
+
+abbrev pub inst_decidable_eq_watch-proof_2 : (x : Watch) →
+    let s1 : ℕ = Watch-ctor_idx x in
+    (y : Watch) → (h : ◌≡◌ {0} {A = ℕ} s1 (Watch-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Watch} x
+    y → El Falseᵖ
+inst_decidable_eq_watch-proof_2 = λ x.
+  let s1 : ℕ = Watch-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Watch-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_watch : DecidableEq {0} Watch
+inst_decidable_eq_watch = λ x y.
+  let s1 : ℕ = Watch-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Watch x y in
+  let s3 : ℕ = Watch-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Watch = Watch-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Watch x (Watch-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Watch (Watch-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Watch (Watch-of_nat s1) s5 (λ i. Watch-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_watch-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Watch Watch-coded x y h1))))
+
+abbrev pub watch_name : (a : Watch) → Person
+watch_name a = elim a as (λ _. Person) [ Watch-joiarib-con ↦ yehoyariv | Watch-jedaiah-con ↦ watch_of_jedaiah ]
+
+abbrev pub after : (p : Option {0} Person) (money animal : Watch) → Prod {0, 0} Watch Watch
+after p money animal = ite {0} {α = Prod {0, 0} Watch Watch} (Eqᵖ {0} (Option {0} Person) p (Option-some-con
+  rabbi_yehudah_b_ilai)) ⦃h = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄
+  p (Option-some-con rabbi_yehudah_b_ilai)⦄ (record { 0 = animal; 1 = animal }) (record { 0 = money; 1 = money })
+
+pub Talmud-PriestlyWatchTransfer-agreement : (m a : Watch) → ((◌≡◌ {0} {A = Person} (watch_name (after (Option-some-con
+    rabbi_yehudah_b_ilai) Watch-jedaiah-con Watch-joiarib-con).0) yehoyariv) × ◌≡◌ {0} {A = Person} (watch_name
+    (after Option-none-con Watch-jedaiah-con Watch-joiarib-con).1) watch_of_jedaiah) × ◌↔◌ {0, 0} (◌≡◌ {0}
+    {A = Prod {0, 0} Watch Watch} (after (Option-some-con rabbi_yehudah_b_ilai) m a) (after Option-none-con m a))
+    (◌≡◌ {0} {A = Watch} m a)
+Talmud-PriestlyWatchTransfer-agreement m a =
+  let s1 = Prod {0, 0} Watch Watch in
+  let s2 : s1 = after (Option-some-con rabbi_yehudah_b_ilai) Watch-jedaiah-con Watch-joiarib-con in
+  let s3 : Person = watch_name s2.0 in
+  let s4 : Ω = Eqᵖ {0} Person s3 yehoyariv in
+  let s5 : s1 = after Option-none-con Watch-jedaiah-con Watch-joiarib-con in
+  let s6 : Person = watch_name s5.1 in
+  let s7 : Ω = Eqᵖ {0} Person s6 watch_of_jedaiah in
+  let s8 : Ω = Andᵖ s4 s7 in
+  let s9 : Decidable s4 = inst_decidable_eq_person s3 yehoyariv in
+  let s10 : Decidable s7 = inst_decidable_eq_person s6 watch_of_jedaiah in
+  let s11 = Eq-refl {0} {α = Bool} in
+  let s12 : El s8 = of_decide-eq_true s8 (inst_decidable_and {p = s4} {q = s7} ⦃dp = s9⦄ ⦃dq = s10⦄) (s11
+  (Bool-and s9.decide s10.decide)) in
+  let s13 : s1 = after (Option-some-con rabbi_yehudah_b_ilai) Watch-joiarib-con Watch-joiarib-con in
+  let s14 : s1 = after Option-none-con Watch-joiarib-con Watch-joiarib-con in
+  let s15 : Ω = Eqᵖ {0} s1 s13 s14 in
+  let s16 : Ω = Eqᵖ {0} Watch Watch-joiarib-con Watch-joiarib-con in
+  let s17 : Ω = Iffᵖ s15 s16 in
+  let s18 = inst_decidable_eq_prod {0, 0} {α = Watch} ⦃cα = Watch-coded⦄ {β = Watch} ⦃cβ = Watch-coded⦄
+  ⦃h = inst_decidable_eq_watch⦄ ⦃h' = inst_decidable_eq_watch⦄ in
+  let s19 : Decidable s15 = s18 s13 s14 in
+  let s20 : Decidable s16 = inst_decidable_eq_watch Watch-joiarib-con Watch-joiarib-con in
+  let s21 : El s17 = of_decide-eq_true s17 (inst_decidable_iff {p = s15} {q = s16} ⦃dp = s19⦄ ⦃dq = s20⦄)
+  (s11 (Bool-beq s19.decide s20.decide)) in
+  let s22 : Coded {0} s1 = Prod-coded {0, 0} Watch ⦃cα = Watch-coded⦄ Watch ⦃cβ = Watch-coded⦄ in
+  let s23 : s1 = after (Option-some-con rabbi_yehudah_b_ilai) Watch-joiarib-con Watch-jedaiah-con in
+  let s24 : s1 = after Option-none-con Watch-joiarib-con Watch-jedaiah-con in
+  let s25 : Ω = Eqᵖ {0} s1 s23 s24 in
+  let s26 : Ω = Eqᵖ {0} Watch Watch-joiarib-con Watch-jedaiah-con in
+  let s27 : Ω = Iffᵖ s25 s26 in
+  let s28 : Decidable s25 = s18 s23 s24 in
+  let s29 : Decidable s26 = inst_decidable_eq_watch Watch-joiarib-con Watch-jedaiah-con in
+  let s30 : El s27 = of_decide-eq_true s27 (inst_decidable_iff {p = s25} {q = s26} ⦃dp = s28⦄ ⦃dq = s29⦄)
+  (s11 (Bool-beq s28.decide s29.decide)) in
+  let s31 : Ω = Eqᵖ {0} s1 s2 s5 in
+  let s32 : Ω = Eqᵖ {0} Watch Watch-jedaiah-con Watch-joiarib-con in
+  let s33 : Ω = Iffᵖ s31 s32 in
+  let s34 : Decidable s31 = s18 s2 s5 in
+  let s35 : Decidable s32 = inst_decidable_eq_watch Watch-jedaiah-con Watch-joiarib-con in
+  let s36 : El s33 = of_decide-eq_true s33 (inst_decidable_iff {p = s31} {q = s32} ⦃dp = s34⦄ ⦃dq = s35⦄)
+  (s11 (Bool-beq s34.decide s35.decide)) in
+  let s37 : s1 = after (Option-some-con rabbi_yehudah_b_ilai) Watch-jedaiah-con Watch-jedaiah-con in
+  let s38 : s1 = after Option-none-con Watch-jedaiah-con Watch-jedaiah-con in
+  let s39 : Ω = Eqᵖ {0} s1 s37 s38 in
+  let s40 : Ω = Eqᵖ {0} Watch Watch-jedaiah-con Watch-jedaiah-con in
+  let s41 : Ω = Iffᵖ s39 s40 in
+  let s42 : Decidable s39 = s18 s37 s38 in
+  let s43 : Decidable s40 = inst_decidable_eq_watch Watch-jedaiah-con Watch-jedaiah-con in
+  let s44 : El s41 = of_decide-eq_true s41 (inst_decidable_iff {p = s39} {q = s40} ⦃dp = s42⦄ ⦃dq = s43⦄)
+  (s11 (Bool-beq s42.decide s43.decide)) in
+  ((≡ᵖ_elim {0} Person Person-coded s3 yehoyariv (∧ᵖ_left s4 s7 s12), ≡ᵖ_elim {0} Person Person-coded
+  s6 watch_of_jedaiah (∧ᵖ_right s4 s7 s12)), Watch-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Watch} m
+  t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (after (Option-some-con rabbi_yehudah_b_ilai) m a) (after Option-none-con
+  m a)) (◌≡◌ {0} {A = Watch} m a)} m (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (after (Option-some-con
+  rabbi_yehudah_b_ilai) (h i) a) (after Option-none-con (h i) a)) (◌≡◌ {0} {A = Watch} (h i) a)) (Watch-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Watch} a t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (after (Option-some-con
+  rabbi_yehudah_b_ilai) Watch-joiarib-con a) (after Option-none-con Watch-joiarib-con a)) (◌≡◌ {0} {A = Watch}
+  Watch-joiarib-con a)} a (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (after (Option-some-con rabbi_yehudah_b_ilai)
+  Watch-joiarib-con (h1 i)) (after Option-none-con Watch-joiarib-con (h1 i))) (◌≡◌ {0} {A = Watch} Watch-joiarib-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Watch Watch-coded Watch-joiarib-con Watch-joiarib-con (↔ᵖ_mp s15 s16 s21 (≡ᵖ_intro {0}
+  s1 s13 s14 x)), λ x. ≡ᵖ_elim {0} s1 s22 s13 s14 (↔ᵖ_mpr s15 s16 s21 (≡ᵖ_intro {0} Watch Watch-joiarib-con
+  Watch-joiarib-con x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (after (Option-some-con rabbi_yehudah_b_ilai)
+  Watch-joiarib-con (h1 i)) (after Option-none-con Watch-joiarib-con (h1 i))) (◌≡◌ {0} {A = Watch} Watch-joiarib-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Watch Watch-coded Watch-joiarib-con Watch-jedaiah-con (↔ᵖ_mp s25 s26 s30 (≡ᵖ_intro {0}
+  s1 s23 s24 x)), λ x. ≡ᵖ_elim {0} s1 s22 s23 s24 (↔ᵖ_mpr s25 s26 s30 (≡ᵖ_intro {0} Watch Watch-joiarib-con
+  Watch-jedaiah-con x)))) (λ _. a))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (after (Option-some-con
+  rabbi_yehudah_b_ilai) (h i) a) (after Option-none-con (h i) a)) (◌≡◌ {0} {A = Watch} (h i) a)) (Watch-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Watch} a t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (after (Option-some-con
+  rabbi_yehudah_b_ilai) Watch-jedaiah-con a) (after Option-none-con Watch-jedaiah-con a)) (◌≡◌ {0} {A = Watch}
+  Watch-jedaiah-con a)} a (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (after (Option-some-con rabbi_yehudah_b_ilai)
+  Watch-jedaiah-con (h1 i)) (after Option-none-con Watch-jedaiah-con (h1 i))) (◌≡◌ {0} {A = Watch} Watch-jedaiah-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Watch Watch-coded Watch-jedaiah-con Watch-joiarib-con (↔ᵖ_mp s31 s32 s36 (≡ᵖ_intro {0}
+  s1 s2 s5 x)), λ x. ≡ᵖ_elim {0} s1 s22 s2 s5 (↔ᵖ_mpr s31 s32 s36 (≡ᵖ_intro {0} Watch Watch-jedaiah-con
+  Watch-joiarib-con x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (after (Option-some-con rabbi_yehudah_b_ilai)
+  Watch-jedaiah-con (h1 i)) (after Option-none-con Watch-jedaiah-con (h1 i))) (◌≡◌ {0} {A = Watch} Watch-jedaiah-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Watch Watch-coded Watch-jedaiah-con Watch-jedaiah-con (↔ᵖ_mp s39 s40 s44 (≡ᵖ_intro {0}
+  s1 s37 s38 x)), λ x. ≡ᵖ_elim {0} s1 s22 s37 s38 (↔ᵖ_mpr s39 s40 s44 (≡ᵖ_intro {0} Watch Watch-jedaiah-con
+  Watch-jedaiah-con x)))) (λ _. a))) (λ _. m))
+
+pub initial : ((◌≡◌ {0} {A = Person} (watch_name (after (Option-some-con rabbi_yehudah_b_ilai) Watch-jedaiah-con
+    Watch-joiarib-con).0) yehoyariv) × ◌≡◌ {0} {A = Person} (watch_name (after Option-none-con Watch-jedaiah-con
+    Watch-joiarib-con).1) watch_of_jedaiah) × ((◌≡◌ {0} {A = Prod {0, 0} Watch Watch} (after (Option-some-con
+    rabbi_yehudah_b_ilai) Watch-jedaiah-con Watch-joiarib-con) (record { 0 = Watch-joiarib-con; 1 = Watch-joiarib-con })) ×
+    ◌≡◌ {0} {A = Prod {0, 0} Watch Watch} (after Option-none-con Watch-jedaiah-con Watch-joiarib-con) (record {
+    0 = Watch-jedaiah-con; 1 = Watch-jedaiah-con }))
+initial =
+  let s1 = Prod {0, 0} Watch Watch in
+  let s2 : s1 = after (Option-some-con rabbi_yehudah_b_ilai) Watch-jedaiah-con Watch-joiarib-con in
+  let s3 : Person = watch_name s2.0 in
+  let s4 : Ω = Eqᵖ {0} Person s3 yehoyariv in
+  let s5 : s1 = after Option-none-con Watch-jedaiah-con Watch-joiarib-con in
+  let s6 : Person = watch_name s5.1 in
+  let s7 : Ω = Eqᵖ {0} Person s6 watch_of_jedaiah in
+  let s8 : Ω = Andᵖ s4 s7 in
+  let s9 : Decidable s4 = inst_decidable_eq_person s3 yehoyariv in
+  let s10 : Decidable s7 = inst_decidable_eq_person s6 watch_of_jedaiah in
+  let s11 = Eq-refl {0} {α = Bool} in
+  let s12 : El s8 = of_decide-eq_true s8 (inst_decidable_and {p = s4} {q = s7} ⦃dp = s9⦄ ⦃dq = s10⦄) (s11
+  (Bool-and s9.decide s10.decide)) in
+  let s13 : Coded {0} s1 = Prod-coded {0, 0} Watch ⦃cα = Watch-coded⦄ Watch ⦃cβ = Watch-coded⦄ in
+  let s14 : Ω = Eqᵖ {0} s1 s2 (record { 0 = Watch-joiarib-con; 1 = Watch-joiarib-con }) in
+  let s15 : Ω = Eqᵖ {0} s1 s5 (record { 0 = Watch-jedaiah-con; 1 = Watch-jedaiah-con }) in
+  let s16 : Ω = Andᵖ s14 s15 in
+  let s17 = inst_decidable_eq_prod {0, 0} {α = Watch} ⦃cα = Watch-coded⦄ {β = Watch} ⦃cβ = Watch-coded⦄
+  ⦃h = inst_decidable_eq_watch⦄ ⦃h' = inst_decidable_eq_watch⦄ in
+  let s18 : Decidable s14 = s17 s2 (record { 0 = Watch-joiarib-con; 1 = Watch-joiarib-con }) in
+  let s19 : Decidable s15 = s17 s5 (record { 0 = Watch-jedaiah-con; 1 = Watch-jedaiah-con }) in
+  let s20 : El s16 = of_decide-eq_true s16 (inst_decidable_and {p = s14} {q = s15} ⦃dp = s18⦄ ⦃dq = s19⦄)
+  (s11 (Bool-and s18.decide s19.decide)) in
+  ((≡ᵖ_elim {0} Person Person-coded s3 yehoyariv (∧ᵖ_left s4 s7 s12), ≡ᵖ_elim {0} Person Person-coded
+  s6 watch_of_jedaiah (∧ᵖ_right s4 s7 s12)), (≡ᵖ_elim {0} s1 s13 s2 (record { 0 = Watch-joiarib-con; 1 = Watch-joiarib-con })
+  (∧ᵖ_left s14 s15 s20), ≡ᵖ_elim {0} s1 s13 s5 (record { 0 = Watch-jedaiah-con; 1 = Watch-jedaiah-con })
+  (∧ᵖ_right s14 s15 s20)))

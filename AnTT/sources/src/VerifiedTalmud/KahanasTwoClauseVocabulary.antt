@@ -1,0 +1,216 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, ¬ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.GetElem use List-get?internal
+from ml.Init.Prelude use Bool-and, Bool-not, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons-con, List-nil-con, Option, Option-coded, Option-some-con, String, String-coded, String-of_list, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, ite, of_decide-eq_true
+from std.Path use ◌≡◌
+
+pub data Subject : Type 0 where
+  Subject-ordinary-con : Subject
+  Subject-sacred-con : Subject
+
+abbrev pub Subject-vcode : Subject → V⁰ {0}
+Subject-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Subject-ordinary-con ↦ ind_tag {0} 0 (ind_nil {0}) | Subject-sacred-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Subject-vinj : (x : Subject) → (x1 : Subject) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Subject-vcode
+    x) (Subject-vcode x1)) → Id {0} Subject x x1
+Subject-vinj = λ x. elim x as (λ x1. (x2 : Subject) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Subject-vcode x1)
+  (Subject-vcode x2)) → Id {0} Subject x1 x2) [ Subject-ordinary-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Subject-vcode Subject-ordinary-con) (Subject-vcode x2)) → Id {0} Subject Subject-ordinary-con
+  x2) [ Subject-ordinary-con ↦ λ _. same_refl {0} Subject Subject-ordinary-con | _ ↦ λ p. same_apart _ _ _
+  _ _ p tt ] | Subject-sacred-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Subject-vcode
+  Subject-sacred-con) (Subject-vcode x2)) → Id {0} Subject Subject-sacred-con x2) [ Subject-sacred-con ↦ λ _. same_refl {0}
+  Subject Subject-sacred-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Subject-coded : Coded {0} Subject
+Subject-coded = record { code = Subject-vcode; inj = Subject-vinj }
+
+abbrev pub Subject-of_nat : (x : ℕ) → Subject
+Subject-of_nat x = elim (Nat-ble x 0) as (λ _. Subject) [ false ↦ Subject-sacred-con | true ↦ Subject-ordinary-con ]
+
+abbrev pub Subject-cases_on {ℓu} : {motive : Subject → Type ℓu} (t : Subject) (ordinary : motive Subject-ordinary-con)
+    (sacred : motive Subject-sacred-con) → motive t
+Subject-cases_on {motive} t ordinary sacred = elim t as (λ t1. motive t1) [ Subject-ordinary-con ↦ ordinary | Subject-sacred-con ↦ sacred ]
+
+abbrev pub Subject-ctor_idx : (x : Subject) → ℕ
+Subject-ctor_idx x = elim x as (λ _. ℕ) [ Subject-ordinary-con ↦ 0 | Subject-sacred-con ↦ 1 ]
+
+abbrev pub Subject-of_nat_ctor_idx : (x : Subject) → ◌≡◌ {0} {A = Subject} (Subject-of_nat (Subject-ctor_idx
+    x)) x
+Subject-of_nat_ctor_idx = λ x. Subject-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Subject} (Subject-of_nat
+  (Subject-ctor_idx x1)) x1} x (λ _. Subject-ordinary-con) (λ _. Subject-sacred-con)
+
+abbrev pub inst_decidable_eq_subject-proof_2 : (x : Subject) →
+    let s1 : ℕ = Subject-ctor_idx x in
+    (y : Subject) → (h : ◌≡◌ {0} {A = ℕ} s1 (Subject-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Subject}
+    x y → El Falseᵖ
+inst_decidable_eq_subject-proof_2 = λ x.
+  let s1 : ℕ = Subject-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Subject-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_subject : DecidableEq {0} Subject
+inst_decidable_eq_subject = λ x y.
+  let s1 : ℕ = Subject-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Subject x y in
+  let s3 : ℕ = Subject-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Subject = Subject-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Subject x (Subject-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Subject (Subject-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Subject (Subject-of_nat s1) s5 (λ i. Subject-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_subject-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Subject Subject-coded x y h1))))
+
+abbrev pub expected : (s : Subject) → String
+expected s =
+  let s2 : Bool = (inst_decidable_eq_subject s Subject-ordinary-con).decide in
+  ite {0} {α = String} (Eqᵖ {0} Bool s2 true) ⦃h = inst_decidable_eq_bool s2 true⦄ (String-of_list (List-cons-con
+  (Char-of_nat 1492) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat
+  1495) (List-cons-con (Char-of_nat 1496) List-nil-con)))))) (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con
+  (Char-of_nat 1502) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat
+  1511) List-nil-con))))))
+
+abbrev pub Talmud-KahanasTwoClauseVocabulary-words : List {0} String
+Talmud-KahanasTwoClauseVocabulary-words =
+  let s1 : Char = Char-of_nat 1488 in
+  let s2 : Char = Char-of_nat 1502 in
+  let s3 : Char = Char-of_nat 1512 in
+  let s4 : Char = Char-of_nat 1489 in
+  let s5 : Char = Char-of_nat 1492 in
+  let s6 : Char = Char-of_nat 1497 in
+  let s7 : Char = Char-of_nat 1505 in
+  let s8 : Char = Char-of_nat 1514 in
+  let s9 : Char = Char-of_nat 1513 in
+  let s10 : String = String-of_list (List-cons-con s3 (List-cons-con s6 (List-cons-con s9 (List-cons-con s1 List-nil-con)))) in
+  let s11 : Char = Char-of_nat 1493 in
+  let s12 : Char = Char-of_nat 1500 in
+  let s13 : Char = Char-of_nat 1511 in
+  let s14 : Char = Char-of_nat 1491 in
+  let s15 : String = String-of_list (List-cons-con s4 (List-cons-con s13 (List-cons-con s14 (List-cons-con s9 (List-cons-con
+  s6 (List-cons-con (Char-of_nat 1501) List-nil-con)))))) in
+  let s16 : List {0} Char = List-cons-con s1 (List-cons-con s6 List-nil-con) in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con s2 (List-cons-con s3 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s3 (List-cons-con s4 List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1499) (List-cons-con s5 (List-cons-con (Char-of_nat 1504) (List-cons-con s1 List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con s2 (List-cons-con s6 (List-cons-con s7 (List-cons-con s8 (List-cons-con s4 (List-cons-con
+  s3 (List-cons-con s1 List-nil-con)))))))) (List-cons-con s10 (List-cons-con (String-of_list (List-cons-con s4
+  (List-cons-con (Char-of_nat 1495) (List-cons-con s11 (List-cons-con s12 (List-cons-con s6 (List-cons-con (Char-of_nat
+  1503) List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s11 (List-cons-con s7 (List-cons-con s6
+  (List-cons-con (Char-of_nat 1508) (List-cons-con s1 List-nil-con)))))) (List-cons-con s15 (List-cons-con (String-of_list
+  (List-cons-con s2 (List-cons-con s2 s16))) (List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s14
+  (List-cons-con s13 (List-cons-con s8 (List-cons-con (Char-of_nat 1504) (List-cons-con s6 List-nil-con))))))) (List-cons-con
+  (String-of_list (List-cons-con s5 (List-cons-con s9 (List-cons-con s11 (List-cons-con (Char-of_nat 1495) (List-cons-con
+  (Char-of_nat 1496) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s11 s16)) (List-cons-con (String-of_list
+  (List-cons-con s7 (List-cons-con s12 (List-cons-con s13 (List-cons-con s1 List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con s14 (List-cons-con (Char-of_nat 1506) (List-cons-con s8 (List-cons-con (Char-of_nat 1498) List-nil-con)))))
+  (List-cons-con s10 (List-cons-con s15 (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s2 (List-cons-con
+  s11 (List-cons-con s12 (List-cons-con s13 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s2
+  (List-cons-con s6 (List-cons-con s4 (List-cons-con (Char-of_nat 1506) (List-cons-con s6 List-nil-con)))))) (List-cons-con
+  (String-of_list (List-cons-con s12 (List-cons-con s6 (List-cons-con s5 List-nil-con)))) List-nil-con))))))))))))))))))
+
+pub Talmud-KahanasTwoClauseVocabulary-consequence : (◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 11 Talmud-KahanasTwoClauseVocabulary-words))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1488) (List-cons-con
+    (Char-of_nat 1497) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1505) (List-cons-con
+    (Char-of_nat 1500) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1488) List-nil-con))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat
+    1514) (List-cons-con (Char-of_nat 1498) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1512) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1488)
+    List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat
+    1511) (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1497)
+    (List-cons-con (Char-of_nat 1501) List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1492) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1500)
+    (List-cons-con (Char-of_nat 1511) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1502) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1506)
+    (List-cons-con (Char-of_nat 1497) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1500) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1492) List-nil-con)))) List-nil-con))))))))) ×
+    ((◌≡◌ {0} {A = Option {0} String} (List-get?internal {0} {α = String} ⦃cα = String-coded⦄ Talmud-KahanasTwoClauseVocabulary-words
+    16) (Option-some-con (expected Subject-sacred-con))) × (◌≡◌ {0} {A = String} (expected Subject-sacred-con)
+    (expected Subject-ordinary-con) → ⊥))
+Talmud-KahanasTwoClauseVocabulary-consequence =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  11 Talmud-KahanasTwoClauseVocabulary-words) in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : Char = Char-of_nat 1497 in
+  let s5 : Char = Char-of_nat 1500 in
+  let s6 : Char = Char-of_nat 1511 in
+  let s7 : s1 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1493) (List-cons-con s3 (List-cons-con
+  s4 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1505) (List-cons-con s5 (List-cons-con
+  s6 (List-cons-con s3 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1491) (List-cons-con
+  (Char-of_nat 1506) (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat 1498) List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con s4 (List-cons-con (Char-of_nat 1513) (List-cons-con
+  s3 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1489) (List-cons-con s6 (List-cons-con
+  (Char-of_nat 1491) (List-cons-con (Char-of_nat 1513) (List-cons-con s4 (List-cons-con (Char-of_nat 1501) List-nil-con)))))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1502) (List-cons-con
+  (Char-of_nat 1493) (List-cons-con s5 (List-cons-con s6 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1502) (List-cons-con s4 (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1506) (List-cons-con
+  s4 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s4 (List-cons-con (Char-of_nat
+  1492) List-nil-con)))) List-nil-con))))))) in
+  let s8 : Ω = Eqᵖ {0} s1 s2 s7 in
+  let s9 : Decidable s8 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s7 in
+  let s10 = Eq-refl {0} {α = Bool} in
+  let s11 = Option {0} String in
+  let s12 : s11 = List-get?internal {0} {α = String} ⦃cα = String-coded⦄ Talmud-KahanasTwoClauseVocabulary-words
+  16 in
+  let s13 : String = expected Subject-sacred-con in
+  let s14 : Ω = Eqᵖ {0} s11 s12 (Option-some-con s13) in
+  let s15 : String = expected Subject-ordinary-con in
+  let s16 : Ω = ◌≢ᵖ◌ {0} {A = String} s13 s15 in
+  let s17 : Ω = Andᵖ s14 s16 in
+  let s18 : Decidable s14 = Option-inst_decidable_eq {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s12 (Option-some-con s13) in
+  let s19 : Ω = Eqᵖ {0} String s13 s15 in
+  let s20 : Decidable s19 = inst_decidable_eq_string s13 s15 in
+  let s21 : El s17 = of_decide-eq_true s17 (inst_decidable_and {p = s14} {q = s16} ⦃dp = s18⦄ ⦃dq = inst_decidable_not
+  {p = s19} ⦃dp = s20⦄⦄) (s10 (Bool-and s18.decide (Bool-not s20.decide))) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s7 (of_decide-eq_true s8 s9 (s10
+  s9.decide)), (≡ᵖ_elim {0} s11 (Option-coded {0} {α = String} ⦃cα = String-coded⦄) s12 (Option-some-con
+  s13) (∧ᵖ_left s14 s16 s21), λ x. ¬ᵖ_elim s19 (∧ᵖ_right s14 s16 s21) (≡ᵖ_intro {0} String s13 s15
+  x)))
+
+pub Talmud-KahanasTwoClauseVocabulary-textual_case : (◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 8 Talmud-KahanasTwoClauseVocabulary-words))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1502) (List-cons-con
+    (Char-of_nat 1488) (List-cons-con (Char-of_nat 1497) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1502) (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat
+    1514) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1497) List-nil-con))))))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat
+    1493) (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1496) List-nil-con)))))) List-nil-con)))) ×
+    ◌≡◌ {0} {A = Option {0} String} (List-get?internal {0} {α = String} ⦃cα = String-coded⦄ Talmud-KahanasTwoClauseVocabulary-words
+    10) (Option-some-con (expected Subject-ordinary-con))
+Talmud-KahanasTwoClauseVocabulary-textual_case =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  8 Talmud-KahanasTwoClauseVocabulary-words) in
+  let s3 : Char = Char-of_nat 1502 in
+  let s4 : s1 = List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s3 (List-cons-con (Char-of_nat 1488)
+  (List-cons-con (Char-of_nat 1497) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con
+  (Char-of_nat 1491) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat
+  1504) (List-cons-con (Char-of_nat 1497) List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1492) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1495) (List-cons-con
+  (Char-of_nat 1496) List-nil-con)))))) List-nil-con)) in
+  let s5 : Ω = Eqᵖ {0} s1 s2 s4 in
+  let s6 : Decidable s5 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s4 in
+  let s7 = Eq-refl {0} {α = Bool} in
+  let s8 = Option {0} String in
+  let s9 : s8 = List-get?internal {0} {α = String} ⦃cα = String-coded⦄ Talmud-KahanasTwoClauseVocabulary-words
+  10 in
+  let s10 : String = expected Subject-ordinary-con in
+  let s11 : Ω = Eqᵖ {0} s8 s9 (Option-some-con s10) in
+  let s12 : Decidable s11 = Option-inst_decidable_eq {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s9 (Option-some-con s10) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s4 (of_decide-eq_true s5 s6 (s7
+  s6.decide)), ≡ᵖ_elim {0} s8 (Option-coded {0} {α = String} ⦃cα = String-coded⦄) s9 (Option-some-con
+  s10) (of_decide-eq_true s11 s12 (s7 s12.decide)))

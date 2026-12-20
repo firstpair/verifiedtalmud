@@ -1,0 +1,517 @@
+from ml.Base.Cases use void
+from ml.Base.Classes use Membership-mem
+from ml.Base.Codes use U, U-coded
+from ml.Base.Data use Bool, Bool-rec, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use El-coded', Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, Π_coded', ↔ᵖ_mp, ↔ᵖ_mpr, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_field, ind_nil, ind_tag, same_apart, same_field, same_refl, same_untag
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, no_confusion_of_nat
+from ml.Base.Nat use Nat-ble, Nat-shift_right
+from ml.Base.Primitives use Eq-ndrec, Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_lawful_b_eq
+from ml.Init.Data.List.Basic use List-elem, List-inst_decidable_mem_of_lawful_b_eq, List-inst_membership, List-map-cons, List-map-nil
+from ml.Init.Data.List.Lemmas use List-mem-cons-simp_1, List-not_mem-nil-simp_1
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Prelude use BEq, Bool-beq, Bool-not, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Eq-ndrec_symm, List, List-cons-con, List-ctor_idx, List-map, List-nil-con, Nat-dec_eq, Nat-ne_of_beq-eq_false, PULift, PULift-coded, PUnit, String, String-coded, String-of_list, Unit-unit, dite', id, inst_b_eq_of_decidable_eq, inst_decidable_eq_string, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use iff_self, or_false
+from ml.VerifiedTalmud.Catalog use moses
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Voice : Type 0 where
+  Voice-hearers-con : Voice
+  Voice-divine-con : Voice
+  Voice-speaker-con : Person → Voice
+
+abbrev pub Voice-vcode : Voice → V⁰ {0}
+Voice-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Voice-hearers-con ↦ ind_tag {0} 0 (ind_nil {0}) | Voice-divine-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Voice-speaker-con p ↦ ind_tag {0} 2 (ind_field {0, 0} Person Person-coded p) ]
+
+abbrev pub Voice-vinj : (x : Voice) → (x1 : Voice) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Voice-vcode x) (Voice-vcode
+    x1)) → Id {0} Voice x x1
+Voice-vinj = λ x. elim x as (λ x1. (x2 : Voice) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Voice-vcode x1) (Voice-vcode
+  x2)) → Id {0} Voice x1 x2) [ Voice-hearers-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Voice-vcode Voice-hearers-con) (Voice-vcode x2)) → Id {0} Voice Voice-hearers-con x2) [ Voice-hearers-con ↦ λ _. same_refl {0}
+  Voice Voice-hearers-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Voice-divine-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Voice-vcode Voice-divine-con) (Voice-vcode x2)) → Id {0} Voice Voice-divine-con
+  x2) [ Voice-divine-con ↦ λ _. same_refl {0} Voice Voice-divine-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Voice-speaker-con p ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Voice-vcode (Voice-speaker-con
+  p)) (Voice-vcode x2)) → Id {0} Voice (Voice-speaker-con p) x2) [ Voice-speaker-con p1 ↦ λ p2. J {0, 0} Person
+  p (λ w _. Id {0} Voice (Voice-speaker-con p) (Voice-speaker-con w)) (same_refl {0} Voice (Voice-speaker-con p))
+  p1 (same_field {0, 0} Person Person-coded p p1 (same_untag {0} _ _ _ p2)) | _ ↦ λ p1. same_apart _ _ _ _ _
+  p1 tt ] ]
+
+abbrev pub Voice-coded : Coded {0} Voice
+Voice-coded = record { code = Voice-vcode; inj = Voice-vinj }
+
+abbrev pub Voice-rec {ℓu} : {motive : Voice → Type ℓu} (hearers : motive Voice-hearers-con) (divine : motive
+    Voice-divine-con) (speaker : (p : Person) → motive (Voice-speaker-con p)) (t : Voice) → motive t
+Voice-rec {motive} hearers divine speaker t = elim t as (λ t1. motive t1) [ Voice-hearers-con ↦ hearers | Voice-divine-con ↦ divine
+  | Voice-speaker-con p ↦ speaker p ]
+
+abbrev pub Voice-cases_on {ℓu} : {motive : Voice → Type ℓu} (t : Voice) (hearers : motive Voice-hearers-con)
+    (divine : motive Voice-divine-con) (speaker : (p : Person) → motive (Voice-speaker-con p)) → motive t
+Voice-cases_on {motive} t hearers divine speaker = elim t as (λ t1. motive t1) [ Voice-hearers-con ↦ hearers
+  | Voice-divine-con ↦ divine | Voice-speaker-con p ↦ speaker p ]
+
+abbrev pub Voice-ctor_idx : (x : Voice) → ℕ
+Voice-ctor_idx x = elim x as (λ _. ℕ) [ Voice-hearers-con ↦ 0 | Voice-divine-con ↦ 1 | Voice-speaker-con _ ↦ 2 ]
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_4 : (p : Person) → ◌≡◌ {0} {A = Voice} Voice-divine-con
+    (Voice-speaker-con p) → El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_4 p = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Voice}
+  Voice-ctor_idx {a = Voice-divine-con} {b = Voice-speaker-con p} h))
+
+pub authorities-sparse_cases_on_1-aux1 {ℓu_1 ℓu} : (α : Type ℓu) → El (Nat-HasNotBitᵖ 2 (List-ctor_idx {ℓu}
+    {α = α} List-nil-con))
+unfolding Nat-bitwise
+authorities-sparse_cases_on_1-aux1 α = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 2 0)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 2 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  2 0)) 1 x))
+
+abbrev pub authorities-sparse_cases_on_1 {ℓu_1 ℓu} : {α : Type ℓu} {motive : List {ℓu} α → Type ℓu_1}
+    (t : List {ℓu} α) (cons' : (head : α) → (tail : List {ℓu} α) → motive (List-cons-con head tail))
+    (else : El (Nat-HasNotBitᵖ 2 (List-ctor_idx {ℓu} {α = α} t)) → motive t) → motive t
+authorities-sparse_cases_on_1 {α} {motive} t cons' else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 2 (List-ctor_idx {ℓu}
+  {α = α} t1)) → motive t1) → motive t1) [ List-nil-con ↦ λ else1. else1 (authorities-sparse_cases_on_1-aux1 {ℓu_1, ℓu}
+  α) | List-cons-con head tail ↦ λ _. cons' head tail ]) else
+
+pub authorities-sparse_cases_on_2-aux1 {ℓu_1 ℓu} : (α : Type ℓu) (head : α) (tail : List {ℓu} α) →
+    El (Nat-HasNotBitᵖ 1 (List-ctor_idx {ℓu} {α = α} (List-cons-con head tail)))
+unfolding Nat-bitwise
+authorities-sparse_cases_on_2-aux1 α head tail = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 1 1))
+  1) (λ x. Nat-ne_of_beq-eq_false (Nat-land 1 (Nat-shift_right 1 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded
+  (Nat-land 1 (Nat-shift_right 1 1)) 1 x))
+
+abbrev pub authorities-sparse_cases_on_2 {ℓu_1 ℓu} : {α : Type ℓu} {motive : List {ℓu} α → Type ℓu_1}
+    (t : List {ℓu} α) (nil' : motive List-nil-con) (else : El (Nat-HasNotBitᵖ 1 (List-ctor_idx {ℓu} {α = α}
+    t)) → motive t) → motive t
+authorities-sparse_cases_on_2 {α} {motive} t nil' else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 1 (List-ctor_idx {ℓu}
+  {α = α} t1)) → motive t1) → motive t1) [ List-nil-con ↦ λ _. nil' | List-cons-con head tail ↦ λ else1. else1
+  (authorities-sparse_cases_on_2-aux1 {ℓu_1, ℓu} α head tail) ]) else
+
+abbrev pub authorities-match_1 {ℓu_1} : (motive : List {0} String → Type ℓu_1) (x : List {0} String) (h_1 : PUnit {0} →
+    motive (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1500) (List-cons-con
+    (Char-of_nat 1488) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1506) (List-cons-con
+    (Char-of_nat 1500) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1491) (List-cons-con
+    (Char-of_nat 1506) (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat
+    1501) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat
+    1504) (List-cons-con (Char-of_nat 1497) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1502) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1497)
+    (List-cons-con (Char-of_nat 1506) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1488) (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1501)
+    List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat
+    1500) (List-cons-con (Char-of_nat 1488) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1506) (List-cons-con (Char-of_nat 1500) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1491) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1514) List-nil-con)))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1511) (List-cons-con
+    (Char-of_nat 1493) (List-cons-con (Char-of_nat 1501) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1493) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1500) List-nil-con)))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat
+    1514) (List-cons-con (Char-of_nat 1497) List-nil-con))))) List-nil-con))))))))))))) (h_2 : (x1 : List {0} String) →
+    motive x1) → motive x
+authorities-match_1 motive x h_1 h_2 =
+  let s1 = List {0} String in
+  let s2 = List {0} Char in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : s2 = List-cons-con (Char-of_nat 1500) (List-cons-con s3 List-nil-con) in
+  let s5 : String = String-of_list (List-cons-con (Char-of_nat 1513) s4) in
+  let s6 : Char = Char-of_nat 1506 in
+  let s7 : s2 = List-cons-con s6 (List-cons-con (Char-of_nat 1500) List-nil-con) in
+  let s8 : String = String-of_list s7 in
+  let s9 : Char = Char-of_nat 1491 in
+  let s10 : Char = Char-of_nat 1514 in
+  let s11 : s2 = List-cons-con s10 (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1501) List-nil-con)) in
+  let s12 : String = String-of_list (List-cons-con s9 (List-cons-con s6 s11)) in
+  let s13 : Char = Char-of_nat 1497 in
+  let s14 : String = String-of_list (List-cons-con s3 (List-cons-con (Char-of_nat 1504) (List-cons-con s13 List-nil-con))) in
+  let s15 : String = String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1513) (List-cons-con
+  (Char-of_nat 1489) (List-cons-con s13 (List-cons-con s6 List-nil-con))))) in
+  let s16 : String = String-of_list (List-cons-con s3 s11) in
+  let s17 : String = String-of_list (List-cons-con s3 s4) in
+  let s18 : String = String-of_list (List-cons-con s9 (List-cons-con s6 (List-cons-con s10 List-nil-con))) in
+  let s19 : String = String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1502) (List-cons-con
+  (Char-of_nat 1511) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1501) List-nil-con))))) in
+  let s20 : String = String-of_list (List-cons-con (Char-of_nat 1493) s7) in
+  let s21 : String = String-of_list (List-cons-con s9 (List-cons-con s6 (List-cons-con s10 (List-cons-con s13 List-nil-con)))) in
+  authorities-sparse_cases_on_1 {ℓu_1, 0} {α = String} {motive = motive} x (λ head tail. dite' {ℓu_1} {α = motive
+  (List-cons-con head tail)} (Eqᵖ {0} String head s5) ⦃h = inst_decidable_eq_string head s5⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s5} {motive = λ head1. motive (List-cons-con head1 tail)} (authorities-sparse_cases_on_1 {ℓu_1, 0}
+  {α = String} {motive = λ x1. motive (List-cons-con s5 x1)} tail (λ head1 tail1.
+  let s22 : s1 = List-cons-con s5 (List-cons-con head1 tail1) in
+  dite' {ℓu_1} {α = motive s22} (Eqᵖ {0} String head1 s8) ⦃h = inst_decidable_eq_string head1 s8⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s8} {motive = λ head2. motive (List-cons-con s5 (List-cons-con head2
+  tail1))} (authorities-sparse_cases_on_1 {ℓu_1, 0} {α = String} {motive = λ x1. motive (List-cons-con s5 (List-cons-con
+  s8 x1))} tail1 (λ head2 tail2.
+  let s23 : s1 = List-cons-con s5 (List-cons-con s8 (List-cons-con head2 tail2)) in
+  dite' {ℓu_1} {α = motive s23} (Eqᵖ {0} String head2 s12) ⦃h = inst_decidable_eq_string head2 s12⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s12} {motive = λ head3. motive (List-cons-con s5 (List-cons-con s8
+  (List-cons-con head3 tail2)))} (authorities-sparse_cases_on_1 {ℓu_1, 0} {α = String} {motive = λ x1. motive
+  (List-cons-con s5 (List-cons-con s8 (List-cons-con s12 x1)))} tail2 (λ head3 tail3.
+  let s24 : s1 = List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con head3 tail3))) in
+  dite' {ℓu_1} {α = motive s24} (Eqᵖ {0} String head3 s14) ⦃h = inst_decidable_eq_string head3 s14⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s14} {motive = λ head4. motive (List-cons-con s5 (List-cons-con s8
+  (List-cons-con s12 (List-cons-con head4 tail3))))} (authorities-sparse_cases_on_1 {ℓu_1, 0} {α = String} {motive = λ x1. motive
+  (List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 x1))))} tail3 (λ head4 tail4.
+  let s25 : s1 = List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con head4 tail4)))) in
+  dite' {ℓu_1} {α = motive s25} (Eqᵖ {0} String head4 s15) ⦃h = inst_decidable_eq_string head4 s15⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s15} {motive = λ head5. motive (List-cons-con s5 (List-cons-con s8
+  (List-cons-con s12 (List-cons-con s14 (List-cons-con head5 tail4)))))} (authorities-sparse_cases_on_1 {ℓu_1, 0}
+  {α = String} {motive = λ x1. motive (List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14
+  (List-cons-con s15 x1)))))} tail4 (λ head5 tail5.
+  let s26 : s1 = List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con
+  head5 tail5))))) in
+  dite' {ℓu_1} {α = motive s26} (Eqᵖ {0} String head5 s16) ⦃h = inst_decidable_eq_string head5 s16⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s16} {motive = λ head6. motive (List-cons-con s5 (List-cons-con s8
+  (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con head6 tail5))))))} (authorities-sparse_cases_on_1 {ℓu_1, 0}
+  {α = String} {motive = λ x1. motive (List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14
+  (List-cons-con s15 (List-cons-con s16 x1))))))} tail5 (λ head6 tail6.
+  let s27 : s1 = List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con
+  s16 (List-cons-con head6 tail6)))))) in
+  dite' {ℓu_1} {α = motive s27} (Eqᵖ {0} String head6 s17) ⦃h = inst_decidable_eq_string head6 s17⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s17} {motive = λ head7. motive (List-cons-con s5 (List-cons-con s8
+  (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con head7 tail6)))))))}
+  (authorities-sparse_cases_on_1 {ℓu_1, 0} {α = String} {motive = λ x1. motive (List-cons-con s5 (List-cons-con
+  s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con s17 x1)))))))} tail6
+  (λ head7 tail7.
+  let s28 : s1 = List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con
+  s16 (List-cons-con s17 (List-cons-con head7 tail7))))))) in
+  dite' {ℓu_1} {α = motive s28} (Eqᵖ {0} String head7 s8) ⦃h = inst_decidable_eq_string head7 s8⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s8} {motive = λ head8. motive (List-cons-con s5 (List-cons-con s8
+  (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con s17 (List-cons-con
+  head8 tail7))))))))} (authorities-sparse_cases_on_1 {ℓu_1, 0} {α = String} {motive = λ x1. motive (List-cons-con
+  s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con
+  s17 (List-cons-con s8 x1))))))))} tail7 (λ head8 tail8.
+  let s29 : s1 = List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con
+  s16 (List-cons-con s17 (List-cons-con s8 (List-cons-con head8 tail8)))))))) in
+  dite' {ℓu_1} {α = motive s29} (Eqᵖ {0} String head8 s18) ⦃h = inst_decidable_eq_string head8 s18⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s18} {motive = λ head9. motive (List-cons-con s5 (List-cons-con s8
+  (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con s17 (List-cons-con
+  s8 (List-cons-con head9 tail8)))))))))} (authorities-sparse_cases_on_1 {ℓu_1, 0} {α = String} {motive = λ x1. motive
+  (List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16
+  (List-cons-con s17 (List-cons-con s8 (List-cons-con s18 x1)))))))))} tail8 (λ head9 tail9.
+  let s30 : s1 = List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con
+  s16 (List-cons-con s17 (List-cons-con s8 (List-cons-con s18 (List-cons-con head9 tail9))))))))) in
+  dite' {ℓu_1} {α = motive s30} (Eqᵖ {0} String head9 s19) ⦃h = inst_decidable_eq_string head9 s19⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s19} {motive = λ head10. motive (List-cons-con s5 (List-cons-con
+  s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con s17 (List-cons-con
+  s8 (List-cons-con s18 (List-cons-con head10 tail9))))))))))} (authorities-sparse_cases_on_1 {ℓu_1, 0} {α = String}
+  {motive = λ x1. motive (List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con
+  s15 (List-cons-con s16 (List-cons-con s17 (List-cons-con s8 (List-cons-con s18 (List-cons-con s19 x1))))))))))}
+  tail9 (λ head10 tail10.
+  let s31 : s1 = List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con
+  s16 (List-cons-con s17 (List-cons-con s8 (List-cons-con s18 (List-cons-con s19 (List-cons-con head10 tail10)))))))))) in
+  dite' {ℓu_1} {α = motive s31} (Eqᵖ {0} String head10 s20) ⦃h = inst_decidable_eq_string head10 s20⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s20} {motive = λ head11. motive (List-cons-con s5 (List-cons-con
+  s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con s17 (List-cons-con
+  s8 (List-cons-con s18 (List-cons-con s19 (List-cons-con head11 tail10)))))))))))} (authorities-sparse_cases_on_1 {ℓu_1, 0}
+  {α = String} {motive = λ x1. motive (List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14
+  (List-cons-con s15 (List-cons-con s16 (List-cons-con s17 (List-cons-con s8 (List-cons-con s18 (List-cons-con s19
+  (List-cons-con s20 x1)))))))))))} tail10 (λ head11 tail11.
+  let s32 : s1 = List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con
+  s16 (List-cons-con s17 (List-cons-con s8 (List-cons-con s18 (List-cons-con s19 (List-cons-con s20 (List-cons-con
+  head11 tail11))))))))))) in
+  dite' {ℓu_1} {α = motive s32} (Eqᵖ {0} String head11 s21) ⦃h = inst_decidable_eq_string head11 s21⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = s21} {motive = λ head12. motive (List-cons-con s5 (List-cons-con
+  s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con s17 (List-cons-con
+  s8 (List-cons-con s18 (List-cons-con s19 (List-cons-con s20 (List-cons-con head12 tail11))))))))))))} (authorities-sparse_cases_on_2 {ℓu_1, 0}
+  {α = String} {motive = λ x1. motive (List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14
+  (List-cons-con s15 (List-cons-con s16 (List-cons-con s17 (List-cons-con s8 (List-cons-con s18 (List-cons-con s19
+  (List-cons-con s20 (List-cons-con s21 x1))))))))))))} tail11 (h_1 Unit-unit) (λ _. h_2 (List-cons-con s5 (List-cons-con
+  s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con s17 (List-cons-con
+  s8 (List-cons-con s18 (List-cons-con s19 (List-cons-con s20 (List-cons-con s21 tail11)))))))))))))) {b = head11})
+  (λ _. h_2 s32)) (λ _. h_2 (List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con
+  s15 (List-cons-con s16 (List-cons-con s17 (List-cons-con s8 (List-cons-con s18 (List-cons-con s19 (List-cons-con
+  s20 tail10))))))))))))) {b = head10}) (λ _. h_2 s31)) (λ _. h_2 (List-cons-con s5 (List-cons-con s8 (List-cons-con
+  s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con s17 (List-cons-con s8 (List-cons-con
+  s18 (List-cons-con s19 tail9)))))))))))) {b = head9}) (λ _. h_2 s30)) (λ _. h_2 (List-cons-con s5 (List-cons-con
+  s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con s17 (List-cons-con
+  s8 (List-cons-con s18 tail8))))))))))) {b = head8}) (λ _. h_2 s29)) (λ _. h_2 (List-cons-con s5 (List-cons-con
+  s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con s17 (List-cons-con
+  s8 tail7)))))))))) {b = head7}) (λ _. h_2 s28)) (λ _. h_2 (List-cons-con s5 (List-cons-con s8 (List-cons-con
+  s12 (List-cons-con s14 (List-cons-con s15 (List-cons-con s16 (List-cons-con s17 tail6))))))))) {b = head6}) (λ _. h_2
+  s27)) (λ _. h_2 (List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 (List-cons-con s15
+  (List-cons-con s16 tail5)))))))) {b = head5}) (λ _. h_2 s26)) (λ _. h_2 (List-cons-con s5 (List-cons-con s8
+  (List-cons-con s12 (List-cons-con s14 (List-cons-con s15 tail4))))))) {b = head4}) (λ _. h_2 s25)) (λ _. h_2
+  (List-cons-con s5 (List-cons-con s8 (List-cons-con s12 (List-cons-con s14 tail3)))))) {b = head3}) (λ _. h_2
+  s24)) (λ _. h_2 (List-cons-con s5 (List-cons-con s8 (List-cons-con s12 tail2))))) {b = head2}) (λ _. h_2 s23))
+  (λ _. h_2 (List-cons-con s5 (List-cons-con s8 tail1)))) {b = head1}) (λ _. h_2 s22)) (λ _. h_2 (List-cons-con
+  s5 tail))) {b = head}) (λ _. h_2 (List-cons-con head tail))) (λ _. h_2 x)
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_1 : ◌≡◌ {0} {A = Voice} Voice-hearers-con Voice-divine-con →
+    El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_1 = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Voice}
+  Voice-ctor_idx {a = Voice-hearers-con} {b = Voice-divine-con} h))
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_2 : (p : Person) → (h : ◌≡◌ {0} {A = Voice} Voice-hearers-con
+    (Voice-speaker-con p)) → El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_2 = λ p. λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Voice} Voice-ctor_idx {a = Voice-hearers-con} {b = Voice-speaker-con p} h))
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_3 : ◌≡◌ {0} {A = Voice} Voice-divine-con Voice-hearers-con →
+    El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_3 = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Voice}
+  Voice-ctor_idx {a = Voice-divine-con} {b = Voice-hearers-con} h))
+
+abbrev pub authorities : (p : Person) (a : List {0} String) → List {0} Voice
+authorities p a = authorities-match_1 {0} (λ _. List {0} Voice) a (λ _. List-cons-con Voice-divine-con (List-cons-con
+  (Voice-speaker-con p) List-nil-con)) (λ _. List-nil-con)
+
+abbrev pub Talmud-OathAuthority-words : List {0} String
+Talmud-OathAuthority-words =
+  let s1 = List {0} Char in
+  let s2 : Char = Char-of_nat 1488 in
+  let s3 : s1 = List-cons-con (Char-of_nat 1500) (List-cons-con s2 List-nil-con) in
+  let s4 : Char = Char-of_nat 1506 in
+  let s5 : s1 = List-cons-con s4 (List-cons-con (Char-of_nat 1500) List-nil-con) in
+  let s6 : String = String-of_list s5 in
+  let s7 : Char = Char-of_nat 1491 in
+  let s8 : Char = Char-of_nat 1514 in
+  let s9 : s1 = List-cons-con s8 (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1501) List-nil-con)) in
+  let s10 : Char = Char-of_nat 1497 in
+  List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) s3)) (List-cons-con s6 (List-cons-con (String-of_list
+  (List-cons-con s7 (List-cons-con s4 s9))) (List-cons-con (String-of_list (List-cons-con s2 (List-cons-con (Char-of_nat
+  1504) (List-cons-con s10 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con
+  (Char-of_nat 1513) (List-cons-con (Char-of_nat 1489) (List-cons-con s10 (List-cons-con s4 List-nil-con)))))) (List-cons-con
+  (String-of_list (List-cons-con s2 s9)) (List-cons-con (String-of_list (List-cons-con s2 s3)) (List-cons-con s6
+  (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s4 (List-cons-con s8 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat
+  1511) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1501) List-nil-con)))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 1493) s5)) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s4 (List-cons-con
+  s8 (List-cons-con s10 List-nil-con))))) List-nil-con)))))))))))
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_5 : (p : Person) → (h : ◌≡◌ {0} {A = Voice} (Voice-speaker-con
+    p) Voice-hearers-con) → El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_5 = λ p. λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Voice} Voice-ctor_idx {a = Voice-speaker-con p} {b = Voice-hearers-con} h))
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_6 : (p : Person) → ◌≡◌ {0} {A = Voice} (Voice-speaker-con
+    p) Voice-divine-con → El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_6 p = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Voice}
+  Voice-ctor_idx {a = Voice-speaker-con p} {b = Voice-divine-con} h))
+
+abbrev pub Voice-CtorElimType {ℓu} : {motive : Voice → Type ℓu} ⦃cmotive : (t : Voice) → Coded {ℓu}
+    (motive t)⦄ (ctorIdx : ℕ) → Type ℓu
+Voice-CtorElimType {motive} ⦃cmotive⦄ ctorIdx =
+  let s1 = (p : Person) → motive (Voice-speaker-con p) in
+  (Bool-rec {ℓu + 1} {motive = λ _. U {ℓu}} (Bool-rec {ℓu + 1} {motive = λ _. U {ℓu}} (record { carrier = PULift {ℓu, ℓu}
+  s1; coded = PULift-coded {ℓu, ℓu} {α = s1} ⦃cα = Π_coded' {0, ℓu} Person (λ p. motive (Voice-speaker-con
+  p)) Person-coded (λ p. cmotive (Voice-speaker-con p))⦄ }) (record { carrier = PULift {ℓu, ℓu} (motive Voice-divine-con);
+  coded = PULift-coded {ℓu, ℓu} {α = motive Voice-divine-con} ⦃cα = cmotive Voice-divine-con⦄ }) (Nat-ble
+  ctorIdx 1)) (record { carrier = PULift {ℓu, ℓu} (motive Voice-hearers-con); coded = PULift-coded {ℓu, ℓu}
+  {α = motive Voice-hearers-con} ⦃cα = cmotive Voice-hearers-con⦄ }) (Nat-ble ctorIdx 0)).carrier
+
+abbrev pub Voice-ctor_elim {ℓu} : {motive : Voice → Type ℓu} ⦃cmotive : (t : Voice) → Coded {ℓu} (motive
+    t)⦄ (ctorIdx : ℕ) (t : Voice) (h : El (Eqᵖ {0} ℕ ctorIdx (Voice-ctor_idx t))) (k : Voice-CtorElimType {ℓu}
+    {motive = motive} ⦃cmotive = cmotive⦄ ctorIdx) → motive t
+Voice-ctor_elim {motive} ⦃cmotive⦄ ctorIdx t h k =
+  let s1 = Voice-CtorElimType {ℓu} {motive = motive} ⦃cmotive = cmotive⦄ in
+  Voice-cases_on {ℓu} {motive = λ t1. El (Eqᵖ {0} ℕ ctorIdx (Voice-ctor_idx t1)) → motive t1} t (λ h1. (Eq-ndrec {ℓu, 0}
+  {α = ℕ} ⦃cα = ℕ_coded⦄ {a = ctorIdx} {motive = λ ctorIdx1. s1 ctorIdx1} k {b = 0} h1).down) (λ h1. (Eq-ndrec {ℓu, 0}
+  {α = ℕ} ⦃cα = ℕ_coded⦄ {a = ctorIdx} {motive = λ ctorIdx1. s1 ctorIdx1} k {b = 1} h1).down) (λ p h1. (Eq-ndrec {ℓu, 0}
+  {α = ℕ} ⦃cα = ℕ_coded⦄ {a = ctorIdx} {motive = λ ctorIdx1. s1 ctorIdx1} k {b = 2} h1).down p) h
+
+abbrev pub Voice-hearers-elim {ℓu} : {motive : Voice → Type ℓu} ⦃cmotive : (t : Voice) → Coded {ℓu}
+    (motive t)⦄ (t : Voice) (h : El (Eqᵖ {0} ℕ (Voice-ctor_idx t) 0)) (hearers : motive Voice-hearers-con) →
+    motive t
+Voice-hearers-elim {motive} ⦃cmotive⦄ t h hearers = Voice-ctor_elim {ℓu} {motive = motive} ⦃cmotive = cmotive⦄
+  0 t (≡ᵖ_intro {0} ℕ 0 (Voice-ctor_idx t) (Eq-symm {0} {α = ℕ} {a = Voice-ctor_idx t} {b = 0} (≡ᵖ_elim {0}
+  ℕ ℕ_coded (Voice-ctor_idx t) 0 h))) (record { down = hearers })
+
+abbrev pub Voice-divine-elim {ℓu} : {motive : Voice → Type ℓu} ⦃cmotive : (t : Voice) → Coded {ℓu} (motive
+    t)⦄ (t : Voice) (h : El (Eqᵖ {0} ℕ (Voice-ctor_idx t) 1)) (divine : motive Voice-divine-con) → motive
+    t
+Voice-divine-elim {motive} ⦃cmotive⦄ t h divine = Voice-ctor_elim {ℓu} {motive = motive} ⦃cmotive = cmotive⦄
+  1 t (≡ᵖ_intro {0} ℕ 1 (Voice-ctor_idx t) (Eq-symm {0} {α = ℕ} {a = Voice-ctor_idx t} {b = 1} (≡ᵖ_elim {0}
+  ℕ ℕ_coded (Voice-ctor_idx t) 1 h))) (record { down = divine })
+
+abbrev pub Voice-speaker-elim {ℓu} : {motive : Voice → Type ℓu} ⦃cmotive : (t : Voice) → Coded {ℓu}
+    (motive t)⦄ (t : Voice) (h : El (Eqᵖ {0} ℕ (Voice-ctor_idx t) 2)) (speaker : (p : Person) → motive (Voice-speaker-con
+    p)) → motive t
+Voice-speaker-elim {motive} ⦃cmotive⦄ t h speaker = Voice-ctor_elim {ℓu} {motive = motive} ⦃cmotive = cmotive⦄
+  2 t (≡ᵖ_intro {0} ℕ 2 (Voice-ctor_idx t) (Eq-symm {0} {α = ℕ} {a = Voice-ctor_idx t} {b = 2} (≡ᵖ_elim {0}
+  ℕ ℕ_coded (Voice-ctor_idx t) 2 h))) (record { down = speaker })
+
+abbrev pub Voice-NoConfusionType {ℓu} : (P : Type ℓu) ⦃cP : Coded {ℓu} P⦄ (t t' : Voice) → Type ℓu
+Voice-NoConfusionType P ⦃cP⦄ t t' =
+  let s1 : ℕ = Voice-ctor_idx t' in
+  let s2 : U {ℓu} = record { carrier = P → P; coded = Π_coded' {ℓu, ℓu} P (λ _. P) cP (λ _. cP) } in
+  (Voice-rec {ℓu + 1} {motive = λ _. U {ℓu}} (dite' {ℓu + 1} {α = U {ℓu}} (Eqᵖ {0} ℕ s1 0) ⦃h = Nat-dec_eq
+  s1 0⦄ (λ h. Voice-hearers-elim {ℓu + 1} {motive = λ _. U {ℓu}} ⦃cmotive = λ _. U-coded {ℓu}⦄ t'
+  h s2) (λ _. record { carrier = P; coded = cP })) (dite' {ℓu + 1} {α = U {ℓu}} (Eqᵖ {0} ℕ s1 1) ⦃h = Nat-dec_eq
+  s1 1⦄ (λ h. Voice-divine-elim {ℓu + 1} {motive = λ _. U {ℓu}} ⦃cmotive = λ _. U-coded {ℓu}⦄ t'
+  h s2) (λ _. record { carrier = P; coded = cP })) (λ p. dite' {ℓu + 1} {α = U {ℓu}} (Eqᵖ {0} ℕ s1 2)
+  ⦃h = Nat-dec_eq s1 2⦄ (λ h. Voice-speaker-elim {ℓu + 1} {motive = λ _. U {ℓu}} ⦃cmotive = λ _. U-coded {ℓu}⦄
+  t' h (λ p1.
+  let s3 : Ω = Eqᵖ {0} Person p p1 in
+  let s4 = El s3 in
+  let s5 = s4 → P in
+  record { carrier = s5 → P; coded = Π_coded' {ℓu, ℓu} s5 (λ _. P) (Π_coded' {0, ℓu} s4 (λ _. P) (El-coded'
+  s3) (λ _. cP)) (λ _. cP) })) (λ _. record { carrier = P; coded = cP })) t).carrier
+
+abbrev pub Voice-no_confusion {ℓu} : {P : Type ℓu} ⦃cP : Coded {ℓu} P⦄ {t t' : Voice} (eq' : El (Eqᵖ {0}
+    Voice t t')) → Voice-NoConfusionType {ℓu} P ⦃cP = cP⦄ t t'
+Voice-no_confusion {P} ⦃cP⦄ {t} {t'} eq' =
+  let s1 = Voice-NoConfusionType {ℓu} P ⦃cP = cP⦄ in
+  Eq-ndrec {ℓu, 0} {α = Voice} ⦃cα = Voice-coded⦄ {a = t} {motive = λ t'1. s1 t t'1} (Voice-cases_on {ℓu}
+  {motive = λ t1. s1 t1 t1} t (λ k. k) (λ k. k) (λ p k. k (≡ᵖ_intro {0} Person p p (λ _. p)))) {b = t'}
+  eq'
+
+abbrev pub Voice-speaker-no_confusion {ℓu} : {P : Type ℓu} ⦃cP : Coded {ℓu} P⦄ {p p' : Person} (eq' : El
+    (Eqᵖ {0} Voice (Voice-speaker-con p) (Voice-speaker-con p'))) (k : El (Eqᵖ {0} Person p p') → P) → P
+Voice-speaker-no_confusion {P} ⦃cP⦄ {p} {p'} eq' k = id {ℓu} {α = P} (Voice-no_confusion {ℓu} {P = P} ⦃cP = cP⦄
+  {t = Voice-speaker-con p} {t' = Voice-speaker-con p'} eq' k)
+
+abbrev pub inst_decidable_eq_voice-dec_eq-proof_8 : (a : Person) → (b : Person) → (h : ◌≡◌ {0} {A = Person}
+    a b → ⊥) → ◌≡◌ {0} {A = Voice} (Voice-speaker-con a) (Voice-speaker-con b) → El Falseᵖ
+inst_decidable_eq_voice-dec_eq-proof_8 = λ a. λ b. λ h. λ n. Voice-speaker-no_confusion {0} {P = El Falseᵖ}
+  ⦃cP = El-coded' Falseᵖ⦄ {p = a} {p' = b} (≡ᵖ_intro {0} Voice (Voice-speaker-con a) (Voice-speaker-con
+  b) n) (λ p_eq. ⊥ᵖ_intro (h (≡ᵖ_elim {0} Person Person-coded a b p_eq)))
+
+abbrev pub inst_decidable_eq_voice-dec_eq : (x x' : Voice) → Decidable (Eqᵖ {0} Voice x x')
+inst_decidable_eq_voice-dec_eq x x' = elim x as (λ t. Decidable (Eqᵖ {0} Voice t x')) [ Voice-hearers-con ↦ elim x' as
+  (λ t. Decidable (Eqᵖ {0} Voice Voice-hearers-con t)) [ Voice-hearers-con ↦ Decidable-is_true {p = Eqᵖ {0}
+  Voice Voice-hearers-con Voice-hearers-con} (≡ᵖ_intro {0} Voice Voice-hearers-con Voice-hearers-con (λ _. Voice-hearers-con))
+  | Voice-divine-con ↦ Decidable-is_false {p = Eqᵖ {0} Voice Voice-hearers-con Voice-divine-con} (λ h. ⊥ᵖ_elim
+  (inst_decidable_eq_voice-dec_eq-proof_1 (≡ᵖ_elim {0} Voice Voice-coded Voice-hearers-con Voice-divine-con
+  h))) | Voice-speaker-con p ↦ Decidable-is_false {p = Eqᵖ {0} Voice Voice-hearers-con (Voice-speaker-con p)}
+  (λ h. ⊥ᵖ_elim (inst_decidable_eq_voice-dec_eq-proof_2 p (≡ᵖ_elim {0} Voice Voice-coded Voice-hearers-con
+  (Voice-speaker-con p) h))) ] | Voice-divine-con ↦ elim x' as (λ t. Decidable (Eqᵖ {0} Voice Voice-divine-con
+  t)) [ Voice-hearers-con ↦ Decidable-is_false {p = Eqᵖ {0} Voice Voice-divine-con Voice-hearers-con} (λ h. ⊥ᵖ_elim
+  (inst_decidable_eq_voice-dec_eq-proof_3 (≡ᵖ_elim {0} Voice Voice-coded Voice-divine-con Voice-hearers-con
+  h))) | Voice-divine-con ↦ Decidable-is_true {p = Eqᵖ {0} Voice Voice-divine-con Voice-divine-con} (≡ᵖ_intro {0}
+  Voice Voice-divine-con Voice-divine-con (λ _. Voice-divine-con)) | Voice-speaker-con p ↦ Decidable-is_false
+  {p = Eqᵖ {0} Voice Voice-divine-con (Voice-speaker-con p)} (λ h. ⊥ᵖ_elim (inst_decidable_eq_voice-dec_eq-proof_4
+  p (≡ᵖ_elim {0} Voice Voice-coded Voice-divine-con (Voice-speaker-con p) h))) ] | Voice-speaker-con p ↦ elim x' as
+  (λ t. Decidable (Eqᵖ {0} Voice (Voice-speaker-con p) t)) [ Voice-hearers-con ↦ Decidable-is_false {p = Eqᵖ {0}
+  Voice (Voice-speaker-con p) Voice-hearers-con} (λ h. ⊥ᵖ_elim (inst_decidable_eq_voice-dec_eq-proof_5 p (≡ᵖ_elim {0}
+  Voice Voice-coded (Voice-speaker-con p) Voice-hearers-con h))) | Voice-divine-con ↦ Decidable-is_false {p = Eqᵖ {0}
+  Voice (Voice-speaker-con p) Voice-divine-con} (λ h. ⊥ᵖ_elim (inst_decidable_eq_voice-dec_eq-proof_6 p (≡ᵖ_elim {0}
+  Voice Voice-coded (Voice-speaker-con p) Voice-divine-con h))) | Voice-speaker-con p1 ↦
+  let s1 : Ω = Eqᵖ {0} Voice (Voice-speaker-con p) (Voice-speaker-con p1) in
+  let s2 : Ω = Eqᵖ {0} Person p p1 in
+  dite' {0} {α = Decidable s1} s2 ⦃h = inst_decidable_eq_person p p1⦄ (Eq-ndrec {0, 0} {α = Person} ⦃cα = Person-coded⦄
+  {a = p} {motive = λ b. Decidable (Eqᵖ {0} Voice (Voice-speaker-con p) (Voice-speaker-con b))} (Decidable-is_true
+  {p = Eqᵖ {0} Voice (Voice-speaker-con p) (Voice-speaker-con p)} (≡ᵖ_intro {0} Voice (Voice-speaker-con p)
+  (Voice-speaker-con p) (λ _. Voice-speaker-con p))) {b = p1}) (λ h. Decidable-is_false {p = s1} (λ n. ⊥ᵖ_elim
+  (inst_decidable_eq_voice-dec_eq-proof_8 p p1 (λ x1. ¬ᵖ_elim s2 h (≡ᵖ_intro {0} Person p p1 x1)) (≡ᵖ_elim {0}
+  Voice Voice-coded (Voice-speaker-con p) (Voice-speaker-con p1) n)))) ] ]
+
+abbrev pub inst_decidable_eq_voice : DecidableEq {0} Voice
+inst_decidable_eq_voice = inst_decidable_eq_voice-dec_eq
+
+pub excluded : Membership-mem {0, 0} {α = Voice} {γ = List {0} Voice} ⦃i = List-inst_membership {0} {α = Voice}⦄
+    (authorities moses Talmud-OathAuthority-words) Voice-hearers-con → ⊥
+excluded =
+  let s1 : List {0} Voice = authorities moses Talmud-OathAuthority-words in
+  let s2 : Ω = (List-inst_membership {0} {α = Voice}).mem s1 Voice-hearers-con in
+  let s3 : BEq {0} Voice = inst_b_eq_of_decidable_eq {0} {α = Voice} ⦃i1 = inst_decidable_eq_voice⦄ in
+  λ x. ¬ᵖ_elim s2 (of_decide-eq_true (Notᵖ s2) (inst_decidable_not {p = s2} ⦃dp = List-inst_decidable_mem_of_lawful_b_eq {0}
+  {α = Voice} ⦃cα = Voice-coded⦄ ⦃i1 = s3⦄ ⦃i2 = inst_lawful_b_eq {0} Voice Voice-coded inst_decidable_eq_voice⦄
+  Voice-hearers-con s1⦄) (Eq-refl {0} {α = Bool} (Bool-not (Bool-beq (List-elem {0} {α = Voice} ⦃i1 = s3⦄
+  Voice-hearers-con s1) true)))) x.out
+
+abbrev pub authorities-match_1-eq_1 {ℓu_1} :
+    let s1 = List {0} String in
+    let s2 = List {0} Char in
+    let s3 : Char = Char-of_nat 1488 in
+    let s4 : s2 = List-cons-con (Char-of_nat 1500) (List-cons-con s3 List-nil-con) in
+    let s5 : Char = Char-of_nat 1506 in
+    let s6 : s2 = List-cons-con s5 (List-cons-con (Char-of_nat 1500) List-nil-con) in
+    let s7 : String = String-of_list s6 in
+    let s8 : Char = Char-of_nat 1491 in
+    let s9 : Char = Char-of_nat 1514 in
+    let s10 : s2 = List-cons-con s9 (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1501) List-nil-con)) in
+    let s11 : Char = Char-of_nat 1497 in
+    let s12 : s1 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) s4)) (List-cons-con s7 (List-cons-con
+    (String-of_list (List-cons-con s8 (List-cons-con s5 s10))) (List-cons-con (String-of_list (List-cons-con s3
+    (List-cons-con (Char-of_nat 1504) (List-cons-con s11 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1502) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1489) (List-cons-con s11 (List-cons-con
+    s5 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s3 s10)) (List-cons-con (String-of_list
+    (List-cons-con s3 s4)) (List-cons-con s7 (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con s5
+    (List-cons-con s9 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con
+    (Char-of_nat 1502) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat
+    1501) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1493) s6)) (List-cons-con
+    (String-of_list (List-cons-con s8 (List-cons-con s5 (List-cons-con s9 (List-cons-con s11 List-nil-con))))) List-nil-con))))))))))) in
+    (motive : s1 → Type ℓu_1) →
+    let s13 = motive s12 in
+    (h_1 : PUnit {0} → s13) → (h_2 : (x : s1) → motive x) →
+    let s14 : s13 = authorities-match_1 {ℓu_1} motive s12 h_1 h_2 in
+    ◌≡◌ {ℓu_1} {A = s13} s14 (h_1 Unit-unit)
+authorities-match_1-eq_1 =
+  let s1 = List {0} String in
+  let s2 = List {0} Char in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : s2 = List-cons-con (Char-of_nat 1500) (List-cons-con s3 List-nil-con) in
+  let s5 : Char = Char-of_nat 1506 in
+  let s6 : s2 = List-cons-con s5 (List-cons-con (Char-of_nat 1500) List-nil-con) in
+  let s7 : String = String-of_list s6 in
+  let s8 : Char = Char-of_nat 1491 in
+  let s9 : Char = Char-of_nat 1514 in
+  let s10 : s2 = List-cons-con s9 (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1501) List-nil-con)) in
+  let s11 : Char = Char-of_nat 1497 in
+  let s12 : s1 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) s4)) (List-cons-con s7 (List-cons-con
+  (String-of_list (List-cons-con s8 (List-cons-con s5 s10))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con
+  (Char-of_nat 1504) (List-cons-con s11 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1502) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1489) (List-cons-con s11 (List-cons-con s5
+  List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s3 s10)) (List-cons-con (String-of_list (List-cons-con
+  s3 s4)) (List-cons-con s7 (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con s5 (List-cons-con s9
+  List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat
+  1502) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1501) List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1493) s6)) (List-cons-con (String-of_list (List-cons-con
+  s8 (List-cons-con s5 (List-cons-con s9 (List-cons-con s11 List-nil-con))))) List-nil-con))))))))))) in
+  λ motive.
+  let s13 = motive s12 in
+  λ h_1. λ h_2.
+  let s14 : s13 = authorities-match_1 {ℓu_1} motive s12 h_1 h_2 in
+  λ _. s14
+
+pub reading : (v : Voice) → ◌↔◌ {0, 0} (Membership-mem {0, 0} {α = Voice} {γ = List {0} Voice} ⦃i = List-inst_membership {0}
+    {α = Voice}⦄ (authorities moses Talmud-OathAuthority-words) v) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Voice}
+    v Voice-divine-con) (◌≡◌ {0} {A = Voice} v (Voice-speaker-con moses)))
+reading v =
+  let s1 : Ω = Eqᵖ {0} Voice v Voice-divine-con in
+  let s2 : Ω = Eqᵖ {0} Voice v (Voice-speaker-con moses) in
+  let s3 = ◌≡◌ {0} {A = Voice} v Voice-divine-con in
+  let s4 = ◌≡◌ {0} {A = Voice} v (Voice-speaker-con moses) in
+  let s5 : List {0} Voice → Voice → Ω = (List-inst_membership {0} {α = Voice}).mem in
+  let s6 : Ω = s5 (authorities moses Talmud-OathAuthority-words) v in
+  let s7 : Ω = Orᵖ s1 s2 in
+  let s8 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (Orᵖ s1 ((coe 1 0 (i2. ◌≡◌ {0}
+  {A = Ω} (List-mem-cons-simp_1 {0} Voice Voice-coded (Voice-speaker-con moses) List-nil-con v i2) s2) (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s2 (s5 List-nil-con v)) (or_false s2 i2)) (λ i2. Orᵖ s2 (List-not_mem-nil-simp_1 {0} Voice
+  Voice-coded v i2)))) i1))) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (List-mem-cons-simp_1 {0} Voice Voice-coded
+  Voice-divine-con (List-cons-con (Voice-speaker-con moses) List-nil-con) v i1)) (λ i1. s5 (authorities-match_1-eq_1 {0}
+  (λ _. List {0} Voice) (λ _. List-cons-con Voice-divine-con (List-cons-con (Voice-speaker-con moses) List-nil-con))
+  (λ _. List-nil-con) i1) v))) i) s7)) (coe 1 0 (i. El (iff_self s7 i)) ⊤ᵖ_intro) in
+  (λ x. ∨ᵖ_elim {0, 0} s1 s2 s3 s4 (≡ᵖ_elim {0} Voice Voice-coded v Voice-divine-con) (≡ᵖ_elim {0}
+  Voice Voice-coded v (Voice-speaker-con moses)) (↔ᵖ_mp s6 s7 s8 x.out), λ x. record { out = ↔ᵖ_mpr s6
+  s7 s8 (∨ᵖ_intro {0, 0} s1 s2 s3 s4 (≡ᵖ_intro {0} Voice v Voice-divine-con) (≡ᵖ_intro {0} Voice v (Voice-speaker-con
+  moses)) x) })
+
+pub invariant : (f g : Voice → ℕ) (d : ◌≡◌ {0} {A = ℕ} (f Voice-divine-con) (g Voice-divine-con)) (s : ◌≡◌ {0}
+    {A = ℕ} (f (Voice-speaker-con moses)) (g (Voice-speaker-con moses))) → ◌≡◌ {0} {A = List {0} ℕ}
+    (List-map {0, 0} {α = Voice} {β = ℕ} ⦃cβ = ℕ_coded⦄ f (authorities moses Talmud-OathAuthority-words))
+    (List-map {0, 0} {α = Voice} {β = ℕ} ⦃cβ = ℕ_coded⦄ g (authorities moses Talmud-OathAuthority-words))
+invariant f g d s =
+  let s2 = List {0} ℕ in
+  let s3 = List-map {0, 0} {α = Voice} {β = ℕ} ⦃cβ = ℕ_coded⦄ in
+  let s4 = List {0} Voice in
+  let s5 : s4 = authorities moses Talmud-OathAuthority-words in
+  let s6 : s2 = s3 f s5 in
+  let s7 = λ (f1 : Voice → ℕ) (a : Voice) (x : s4). List-map-cons {0, 0} Voice ℕ ℕ_coded f1 a x in
+  let s8 : s4 = List-cons-con Voice-divine-con (List-cons-con (Voice-speaker-con moses) List-nil-con) in
+  let s9 : s2 = s3 g s5 in
+  let s10 : ℕ = g (Voice-speaker-con moses) in
+  coe 1 0 (i. ◌≡◌ {0} {A = s2} ((coe 0 1 (i1. ◌≡◌ {0} {A = s2} s6 (List-cons-con (d i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = s2} (s3 f (List-cons-con (Voice-speaker-con moses) List-nil-con)) (List-cons-con (s i2) (List-map-nil {0, 0}
+  Voice ℕ ℕ_coded f i2))) (s7 f (Voice-speaker-con moses) List-nil-con)) i1))) (coe 0 1 (i1. ◌≡◌ {0} {A = s2}
+  s6 (s7 f Voice-divine-con (List-cons-con (Voice-speaker-con moses) List-nil-con) i1)) (λ i1. s3 f (authorities-match_1-eq_1 {0}
+  (λ _. s4) (λ _. s8) (λ _. List-nil-con) i1)))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = s2} s9 (List-cons-con (g
+  Voice-divine-con) ((coe 0 1 (i2. ◌≡◌ {0} {A = s2} (s3 g (List-cons-con (Voice-speaker-con moses) List-nil-con))
+  (List-cons-con s10 (List-map-nil {0, 0} Voice ℕ ℕ_coded g i2))) (s7 g (Voice-speaker-con moses) List-nil-con))
+  i1))) (coe 0 1 (i1. ◌≡◌ {0} {A = s2} s9 (s7 g Voice-divine-con (List-cons-con (Voice-speaker-con moses)
+  List-nil-con) i1)) (λ i1. s3 g (authorities-match_1-eq_1 {0} (λ _. s4) (λ _. s8) (λ _. List-nil-con) i1))))
+  i)) (λ _. List-cons-con (g Voice-divine-con) (List-cons-con s10 List-nil-con))

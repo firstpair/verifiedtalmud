@@ -1,0 +1,95 @@
+from ml.Base.Cases use by_contra
+from ml.Base.Codes use Ω-coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Lemmas use Eq-symm, eq_false, eq_true
+from ml.Base.Logic use Allᵖ
+from ml.Base.Primitives use And-intro
+from ml.Base.Prop use El, Ω
+from ml.Init.Grind.Lemmas use eq_false_of_imp_eq_true, eq_false_of_not_eq_true, eq_true_of_not_eq_false, imp_eq_of_eq_true_left, not_eq_of_eq_false, not_eq_of_eq_true, or_eq_of_eq_false_left
+from ml.Init.Grind.Norm use Lean-Grind-not_not, iff_eq
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+abbrev pub Delayedᵖ : (immediate late : Ω) → Ω
+Delayedᵖ immediate late = Andᵖ (Notᵖ immediate) late
+
+pub record Delayed (immediate late : Ω) : Type 0 where
+  pub out : El (Delayedᵖ immediate late)
+
+abbrev pub Settlementᵖ : (immediate late collected waived : Ω) → Ω
+Settlementᵖ immediate late collected waived = Andᵖ (Iffᵖ collected (Orᵖ immediate late)) (Allᵖ {0} (El
+  waived) (λ _. Notᵖ collected))
+
+pub record Settlement (immediate late collected waived : Ω) : Type 0 where
+  pub out : El (Settlementᵖ immediate late collected waived)
+
+abbrev pub deferred_collection-proof_1_1 : (immediate : Ω) → (late : Ω) → (collected : Ω) → (waived : Ω) →
+    let s1 = ((El immediate → ⊥) → El waived) → ⊥ in
+    (h : (El immediate → ⊥) × El late) → ((◌↔◌ {0, 0} (El collected) (◌∨₁◌ {0, 0} (El immediate)
+    (El late))) × (El waived → El collected → ⊥)) → s1
+deferred_collection-proof_1_1 = λ immediate. λ late. λ collected. λ waived.
+  let s1 = ((El immediate → ⊥) → El waived) → ⊥ in
+  λ h.
+  let s2 = λ (immediate1 : Ω). eq_true {p = immediate1} in
+  let s3 : Ω = Orᵖ immediate late in
+  let s4 : Ω = Eqᵖ {0} Ω collected s3 in
+  let s5 : Ω = Allᵖ {0} (El (Notᵖ immediate)) (λ _. waived) in
+  let s6 : Ω = Allᵖ {0} (El waived) (λ _. Notᵖ collected) in
+  λ x.
+  let s7 : (El s4) × El s6 = And-intro {a = s4} {b = s6} (coe 0 1 (i. El (iff_eq collected s3 i)) (↔ᵖ_intro
+  collected s3 (λ x1. ∨ᵖ_intro {0, 0} immediate late (El immediate) (El late) (λ x2. x2) (λ x2. x2) (x.0.0
+  x1)) (λ x1. x.0.1 (∨ᵖ_elim {0, 0} immediate late (El immediate) (El late) (λ x2. x2) (λ x2. x2) x1))))
+  (∀ᵖ_intro {0} (El waived) (λ _. Notᵖ collected) (λ a. ¬ᵖ_intro collected (x.1 a))) in
+  by_contra {0} s1 (λ x1 _ _. x1) (λ x1. h.0 (coe 1 0 (i. El (eq_true_of_not_eq_false immediate (eq_false_of_imp_eq_true
+  (Notᵖ immediate) waived (s2 s5 (coe 0 1 (i1. El (Lean-Grind-not_not s5 i1)) (¬ᵖ_intro (Notᵖ s5) (λ x2. x1
+  (λ x3. ¬ᵖ_elim s5 x2 (∀ᵖ_intro {0} (El (Notᵖ immediate)) (λ _. waived) (λ a. x3 (¬ᵖ_elim immediate
+  a)))))))) (eq_false_of_imp_eq_true waived (Notᵖ collected) (s2 s6 s7.1) (not_eq_of_eq_true collected (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} collected (s2 late h.1 i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} collected (or_eq_of_eq_false_left immediate
+  late (eq_false {p = immediate} h.0) i1)) (≡ᵖ_elim {0} Ω Ω-coded collected s3 s7.0)))))) i)) ⊤ᵖ_intro))
+
+pub deferred_collection : (immediate late collected waived : Ω) (a : Delayed immediate late) (a' : Settlement immediate
+    late collected waived) → ((El immediate → ⊥) → El waived) → ⊥
+deferred_collection immediate late collected waived a a' =
+  let s1 : Ω = Iffᵖ collected (Orᵖ immediate late) in
+  let s2 : Ω = Allᵖ {0} (El waived) (λ _. Notᵖ collected) in
+  let s3 = ∧ᵖ_left s1 s2 a'.out in
+  deferred_collection-proof_1_1 immediate late collected waived (¬ᵖ_elim immediate (∧ᵖ_left (Notᵖ immediate)
+  late a.out), ∧ᵖ_right (Notᵖ immediate) late a.out) ((λ x. ∨ᵖ_elim {0, 0} immediate late (El immediate)
+  (El late) (λ x1. x1) (λ x1. x1) (↔ᵖ_mp collected (Orᵖ immediate late) s3 x), λ x. ↔ᵖ_mpr collected
+  (Orᵖ immediate late) s3 (∨ᵖ_intro {0, 0} immediate late (El immediate) (El late) (λ x1. x1) (λ x1. x1)
+  x)), λ a1. ¬ᵖ_elim collected (∀ᵖ_elim {0} (El waived) (λ _. Notᵖ collected) (∧ᵖ_right s1 s2 a'.out)
+  a1))
+
+abbrev pub missing_premise-proof_1_1 : (immediate : Ω) → (late : Ω) → (collected : Ω) → (waived : Ω) →
+    (h : El immediate → ⊥) → ((◌↔◌ {0, 0} (El collected) (◌∨₁◌ {0, 0} (El immediate) (El late))) ×
+    (El waived → El collected → ⊥)) → ((El immediate → ⊥) → El waived) → El late → ⊥
+missing_premise-proof_1_1 = λ immediate. λ late. λ collected. λ waived. λ h.
+  let s1 : Ω = Orᵖ immediate late in
+  let s2 : Ω = Eqᵖ {0} Ω collected s1 in
+  let s3 : Ω = Allᵖ {0} (El waived) (λ _. Notᵖ collected) in
+  let s4 : Ω = Allᵖ {0} (El (Notᵖ immediate)) (λ _. waived) in
+  λ x h_2.
+  let s5 : (El s2) × El s3 = And-intro {a = s2} {b = s3} (coe 0 1 (i. El (iff_eq collected s1 i)) (↔ᵖ_intro
+  collected s1 (λ x1. ∨ᵖ_intro {0, 0} immediate late (El immediate) (El late) (λ x2. x2) (λ x2. x2) (x.0.0
+  x1)) (λ x1. x.0.1 (∨ᵖ_elim {0, 0} immediate late (El immediate) (El late) (λ x2. x2) (λ x2. x2) x1))))
+  (∀ᵖ_intro {0} (El waived) (λ _. Notᵖ collected) (λ a. ¬ᵖ_intro collected (x.1 a))) in
+  by_contra {0} (El late → ⊥) (λ x1 _ _. x1) (λ x1. ⊥ᵖ_elim (coe 0 1 (i. El (eq_false_of_not_eq_true collected
+  (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ collected) (eq_true {p = s3} s5.1 i1)) (Eq-symm {0} {α = Ω} {a = s3}
+  {b = Notᵖ collected} (imp_eq_of_eq_true_left waived (Notᵖ collected) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  waived (eq_true {p = s4} (∀ᵖ_intro {0} (El (Notᵖ immediate)) (λ _. waived) (λ a. h_2 (¬ᵖ_elim immediate
+  a))) i1)) (Eq-symm {0} {α = Ω} {a = s4} {b = waived} (imp_eq_of_eq_true_left (Notᵖ immediate) waived (not_eq_of_eq_false
+  immediate (eq_false {p = immediate} h)))))))) i)) (coe 1 0 (i. El (≡ᵖ_elim {0} Ω Ω-coded collected s1 s5.0
+  i)) (coe 1 0 (i. El (or_eq_of_eq_false_left immediate late (eq_false {p = immediate} h) i)) (coe 0 1 (i. El (Lean-Grind-not_not
+  late i)) (¬ᵖ_intro (Notᵖ late) (λ x2. x1 (¬ᵖ_elim late x2))))))))
+
+pub missing_premise : (immediate late collected waived : Ω) (a : El immediate → ⊥) (a' : Settlement immediate
+    late collected waived) (a'' : (El immediate → ⊥) → El waived) → El late → ⊥
+missing_premise immediate late collected waived a a' a'' =
+  let s1 : Ω = Iffᵖ collected (Orᵖ immediate late) in
+  let s2 : Ω = Allᵖ {0} (El waived) (λ _. Notᵖ collected) in
+  let s3 = ∧ᵖ_left s1 s2 a'.out in
+  missing_premise-proof_1_1 immediate late collected waived a ((λ x. ∨ᵖ_elim {0, 0} immediate late (El immediate)
+  (El late) (λ x1. x1) (λ x1. x1) (↔ᵖ_mp collected (Orᵖ immediate late) s3 x), λ x. ↔ᵖ_mpr collected
+  (Orᵖ immediate late) s3 (∨ᵖ_intro {0, 0} immediate late (El immediate) (El late) (λ x1. x1) (λ x1. x1)
+  x)), λ a1. ¬ᵖ_elim collected (∀ᵖ_elim {0} (El waived) (λ _. Notᵖ collected) (∧ᵖ_right s1 s2 a'.out)
+  a1)) a''

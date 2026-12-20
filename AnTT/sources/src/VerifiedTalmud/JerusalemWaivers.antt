@@ -1,0 +1,305 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, PUnit, Unit-unit, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_yoshiah
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Stage : Type 0 where
+  Stage-before-con : Stage
+  Stage-pending-con : Stage
+  Stage-done-con : Stage
+
+abbrev pub Stage-vcode : Stage → V⁰ {0}
+Stage-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Stage-before-con ↦ ind_tag {0} 0 (ind_nil {0}) | Stage-pending-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Stage-done-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Stage-vinj : (x : Stage) → (x1 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x) (Stage-vcode
+    x1)) → Id {0} Stage x x1
+Stage-vinj = λ x. elim x as (λ x1. (x2 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x1) (Stage-vcode
+  x2)) → Id {0} Stage x1 x2) [ Stage-before-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Stage-vcode Stage-before-con) (Stage-vcode x2)) → Id {0} Stage Stage-before-con x2) [ Stage-before-con ↦ λ _. same_refl {0}
+  Stage Stage-before-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Stage-pending-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode Stage-pending-con) (Stage-vcode x2)) → Id {0} Stage Stage-pending-con
+  x2) [ Stage-pending-con ↦ λ _. same_refl {0} Stage Stage-pending-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Stage-done-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode Stage-done-con)
+  (Stage-vcode x2)) → Id {0} Stage Stage-done-con x2) [ Stage-done-con ↦ λ _. same_refl {0} Stage Stage-done-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Stage-coded : Coded {0} Stage
+Stage-coded = record { code = Stage-vcode; inj = Stage-vinj }
+
+pub data Talmud-JerusalemWaivers-Kind : Type 0 where
+  Kind-wife-con : Talmud-JerusalemWaivers-Kind
+  Kind-son-con : Talmud-JerusalemWaivers-Kind
+
+abbrev pub Talmud-JerusalemWaivers-Kind-cases_on {ℓu} : {motive : Talmud-JerusalemWaivers-Kind → Type ℓu}
+    (t : Talmud-JerusalemWaivers-Kind) (wife : motive Kind-wife-con) (son : motive Kind-son-con) → motive t
+Talmud-JerusalemWaivers-Kind-cases_on {motive} t wife son = elim t as (λ t1. motive t1) [ Kind-wife-con ↦ wife
+  | Kind-son-con ↦ son ]
+
+abbrev pub Waive-match_1 {ℓu_1} : (motive : Talmud-JerusalemWaivers-Kind → Type ℓu_1) (k : Talmud-JerusalemWaivers-Kind)
+    (h_1 : PUnit {0} → motive Kind-wife-con) (h_2 : PUnit {0} → motive Kind-son-con) → motive k
+Waive-match_1 motive k h_1 h_2 = Talmud-JerusalemWaivers-Kind-cases_on {ℓu_1} {motive = motive} k (h_1 Unit-unit)
+  (h_2 Unit-unit)
+
+abbrev pub Waiveᵖ : (p : Person) (k : Talmud-JerusalemWaivers-Kind) (s : Stage) → Ω
+Waiveᵖ p k s = Andᵖ (Eqᵖ {0} Person p rabbi_yoshiah) (elim k as (λ _. Ω) [ Kind-wife-con ↦ Orᵖ (Eqᵖ {0}
+  Stage s Stage-before-con) (Eqᵖ {0} Stage s Stage-pending-con) | Kind-son-con ↦ ◌≢ᵖ◌ {0} {A = Stage}
+  s Stage-done-con ])
+
+pub record Waive (p : Person) (k : Talmud-JerusalemWaivers-Kind) (s : Stage) : Type 0 where
+  pub out : El (Waiveᵖ p k s)
+
+abbrev pub Stage-cases_on {ℓu} : {motive : Stage → Type ℓu} (t : Stage) (before : motive Stage-before-con)
+    (pending : motive Stage-pending-con) (done : motive Stage-done-con) → motive t
+Stage-cases_on {motive} t before pending done = elim t as (λ t1. motive t1) [ Stage-before-con ↦ before | Stage-pending-con ↦ pending
+  | Stage-done-con ↦ done ]
+
+abbrev pub Stage-ctor_idx : (x : Stage) → ℕ
+Stage-ctor_idx x = elim x as (λ _. ℕ) [ Stage-before-con ↦ 0 | Stage-pending-con ↦ 1 | Stage-done-con ↦ 2 ]
+
+abbrev pub Stage-of_nat : (x : ℕ) → Stage
+Stage-of_nat x = elim (Nat-ble x 0) as (λ _. Stage) [ false ↦ elim (Nat-ble x 1) as (λ _. Stage) [ false ↦ Stage-done-con
+  | true ↦ Stage-pending-con ] | true ↦ Stage-before-con ]
+
+abbrev pub Stage-of_nat_ctor_idx : (x : Stage) → ◌≡◌ {0} {A = Stage} (Stage-of_nat (Stage-ctor_idx x)) x
+Stage-of_nat_ctor_idx = λ x. Stage-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Stage} (Stage-of_nat (Stage-ctor_idx
+  x1)) x1} x (λ _. Stage-before-con) (λ _. Stage-pending-con) (λ _. Stage-done-con)
+
+abbrev pub inst_decidable_eq_stage-proof_2 : (x : Stage) →
+    let s1 : ℕ = Stage-ctor_idx x in
+    (y : Stage) → (h : ◌≡◌ {0} {A = ℕ} s1 (Stage-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Stage} x
+    y → El Falseᵖ
+inst_decidable_eq_stage-proof_2 = λ x.
+  let s1 : ℕ = Stage-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Stage-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_stage : DecidableEq {0} Stage
+inst_decidable_eq_stage = λ x y.
+  let s1 : ℕ = Stage-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Stage x y in
+  let s3 : ℕ = Stage-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Stage = Stage-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Stage x (Stage-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Stage (Stage-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Stage (Stage-of_nat s1) s5 (λ i. Stage-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_stage-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Stage Stage-coded x y h1))))
+
+pub parallel : (s : Stage) → ◌↔◌ {0, 0} (Waive rabbi_yoshiah Kind-wife-con s) (Waive rabbi_yoshiah Kind-son-con
+    s)
+parallel s =
+  let s2 : Ω = Waiveᵖ rabbi_yoshiah Kind-wife-con Stage-before-con in
+  let s3 : Ω = Waiveᵖ rabbi_yoshiah Kind-son-con Stage-before-con in
+  let s4 : Ω = Iffᵖ s2 s3 in
+  let s5 : Ω = Eqᵖ {0} Person rabbi_yoshiah rabbi_yoshiah in
+  let s6 = PUnit {0} → Ω in
+  let s7 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-before-con in
+  let s8 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-pending-con in
+  let s9 : s6 = λ _. Orᵖ s7 s8 in
+  let s10 = ◌≢ᵖ◌ {0} {A = Stage} in
+  let s11 : s6 = λ _. s10 Stage-before-con Stage-done-con in
+  let s12 : Decidable s5 = inst_decidable_eq_person rabbi_yoshiah rabbi_yoshiah in
+  let s13 : Decidable s7 = inst_decidable_eq_stage Stage-before-con Stage-before-con in
+  let s14 : Decidable s8 = inst_decidable_eq_stage Stage-before-con Stage-pending-con in
+  let s15 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-done-con in
+  let s16 : Decidable s15 = inst_decidable_eq_stage Stage-before-con Stage-done-con in
+  let s17 = Eq-refl {0} {α = Bool} in
+  let s18 : Bool = s12.decide in
+  let s19 : El s4 = of_decide-eq_true s4 (inst_decidable_iff {p = s2} {q = s3} ⦃dp = inst_decidable_and {p = s5}
+  {q = Waive-match_1 {0} (λ _. Ω) Kind-wife-con s9 s11} ⦃dp = s12⦄ ⦃dq = inst_decidable_or {p = s7} {q = s8}
+  ⦃dp = s13⦄ ⦃dq = s14⦄⦄⦄ ⦃dq = inst_decidable_and {p = s5} {q = Waive-match_1 {0} (λ _. Ω) Kind-son-con
+  s9 s11} ⦃dp = s12⦄ ⦃dq = inst_decidable_not {p = s15} ⦃dp = s16⦄⦄⦄) (s17 (Bool-beq (Bool-and s18
+  (Bool-or s13.decide s14.decide)) (Bool-and s18 (Bool-not s16.decide)))) in
+  let s20 : Ω = Waiveᵖ rabbi_yoshiah Kind-wife-con Stage-pending-con in
+  let s21 : Ω = Waiveᵖ rabbi_yoshiah Kind-son-con Stage-pending-con in
+  let s22 : Ω = Iffᵖ s20 s21 in
+  let s23 : Ω = Eqᵖ {0} Stage Stage-pending-con Stage-before-con in
+  let s24 : Ω = Eqᵖ {0} Stage Stage-pending-con Stage-pending-con in
+  let s25 : s6 = λ _. Orᵖ s23 s24 in
+  let s26 : s6 = λ _. s10 Stage-pending-con Stage-done-con in
+  let s27 : Decidable s23 = inst_decidable_eq_stage Stage-pending-con Stage-before-con in
+  let s28 : Decidable s24 = inst_decidable_eq_stage Stage-pending-con Stage-pending-con in
+  let s29 : Ω = Eqᵖ {0} Stage Stage-pending-con Stage-done-con in
+  let s30 : Decidable s29 = inst_decidable_eq_stage Stage-pending-con Stage-done-con in
+  let s31 : El s22 = of_decide-eq_true s22 (inst_decidable_iff {p = s20} {q = s21} ⦃dp = inst_decidable_and {p = s5}
+  {q = Waive-match_1 {0} (λ _. Ω) Kind-wife-con s25 s26} ⦃dp = s12⦄ ⦃dq = inst_decidable_or {p = s23} {q = s24}
+  ⦃dp = s27⦄ ⦃dq = s28⦄⦄⦄ ⦃dq = inst_decidable_and {p = s5} {q = Waive-match_1 {0} (λ _. Ω) Kind-son-con
+  s25 s26} ⦃dp = s12⦄ ⦃dq = inst_decidable_not {p = s29} ⦃dp = s30⦄⦄⦄) (s17 (Bool-beq (Bool-and s18
+  (Bool-or s27.decide s28.decide)) (Bool-and s18 (Bool-not s30.decide)))) in
+  let s32 : Ω = Waiveᵖ rabbi_yoshiah Kind-wife-con Stage-done-con in
+  let s33 : Ω = Waiveᵖ rabbi_yoshiah Kind-son-con Stage-done-con in
+  let s34 : Ω = Iffᵖ s32 s33 in
+  let s35 : Ω = Eqᵖ {0} Stage Stage-done-con Stage-before-con in
+  let s36 : Ω = Eqᵖ {0} Stage Stage-done-con Stage-pending-con in
+  let s37 : s6 = λ _. Orᵖ s35 s36 in
+  let s38 : s6 = λ _. s10 Stage-done-con Stage-done-con in
+  let s39 : Decidable s35 = inst_decidable_eq_stage Stage-done-con Stage-before-con in
+  let s40 : Decidable s36 = inst_decidable_eq_stage Stage-done-con Stage-pending-con in
+  let s41 : Ω = Eqᵖ {0} Stage Stage-done-con Stage-done-con in
+  let s42 : Decidable s41 = inst_decidable_eq_stage Stage-done-con Stage-done-con in
+  let s43 : El s34 = of_decide-eq_true s34 (inst_decidable_iff {p = s32} {q = s33} ⦃dp = inst_decidable_and {p = s5}
+  {q = Waive-match_1 {0} (λ _. Ω) Kind-wife-con s37 s38} ⦃dp = s12⦄ ⦃dq = inst_decidable_or {p = s35} {q = s36}
+  ⦃dp = s39⦄ ⦃dq = s40⦄⦄⦄ ⦃dq = inst_decidable_and {p = s5} {q = Waive-match_1 {0} (λ _. Ω) Kind-son-con
+  s37 s38} ⦃dp = s12⦄ ⦃dq = inst_decidable_not {p = s41} ⦃dp = s42⦄⦄⦄) (s17 (Bool-beq (Bool-and s18
+  (Bool-or s39.decide s40.decide)) (Bool-and s18 (Bool-not s42.decide)))) in
+  Stage-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Stage} s t → ◌↔◌ {0, 0} (Waive rabbi_yoshiah Kind-wife-con
+  s) (Waive rabbi_yoshiah Kind-son-con s)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Waive rabbi_yoshiah Kind-wife-con
+  (h i)) (Waive rabbi_yoshiah Kind-son-con (h i))) (λ x. record { out = ↔ᵖ_mp s2 s3 s19 x.out }, λ x. record {
+  out = ↔ᵖ_mpr s2 s3 s19 x.out })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Waive rabbi_yoshiah Kind-wife-con (h
+  i)) (Waive rabbi_yoshiah Kind-son-con (h i))) (λ x. record { out = ↔ᵖ_mp s20 s21 s31 x.out }, λ x. record {
+  out = ↔ᵖ_mpr s20 s21 s31 x.out })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Waive rabbi_yoshiah Kind-wife-con
+  (h i)) (Waive rabbi_yoshiah Kind-son-con (h i))) (λ x. record { out = ↔ᵖ_mp s32 s33 s43 x.out }, λ x. record {
+  out = ↔ᵖ_mpr s32 s33 s43 x.out })) (λ _. s)
+
+pub extension : (k : Talmud-JerusalemWaivers-Kind) (s : Stage) → ◌↔◌ {0, 0} ((Waive rabbi_yoshiah k s) ×
+    (◌≡◌ {0} {A = Stage} s Stage-before-con → ⊥)) (◌≡◌ {0} {A = Stage} s Stage-pending-con)
+extension k s =
+  let s2 = ◌≡◌ {0} {A = Stage} s Stage-before-con → ⊥ in
+  let s3 = ◌≡◌ {0} {A = Stage} s Stage-pending-con in
+  let s4 : Ω = Waiveᵖ rabbi_yoshiah Kind-wife-con Stage-before-con in
+  let s5 = ◌≢ᵖ◌ {0} {A = Stage} in
+  let s6 : Ω = s5 Stage-before-con Stage-before-con in
+  let s7 : Ω = Andᵖ s4 s6 in
+  let s8 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-pending-con in
+  let s9 : Ω = Iffᵖ s7 s8 in
+  let s10 : Ω = Eqᵖ {0} Person rabbi_yoshiah rabbi_yoshiah in
+  let s11 = PUnit {0} → Ω in
+  let s12 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-before-con in
+  let s13 : s11 = λ _. Orᵖ s12 s8 in
+  let s14 : s11 = λ _. s5 Stage-before-con Stage-done-con in
+  let s15 : Decidable s10 = inst_decidable_eq_person rabbi_yoshiah rabbi_yoshiah in
+  let s16 : Decidable s12 = inst_decidable_eq_stage Stage-before-con Stage-before-con in
+  let s17 : Decidable s8 = inst_decidable_eq_stage Stage-before-con Stage-pending-con in
+  let s18 : Decidable s6 = inst_decidable_not {p = s12} ⦃dp = s16⦄ in
+  let s19 = Eq-refl {0} {α = Bool} in
+  let s20 : Bool = s15.decide in
+  let s21 : Bool = s16.decide in
+  let s22 : Bool = s17.decide in
+  let s23 : Bool = Bool-not s21 in
+  let s24 : El s9 = of_decide-eq_true s9 (inst_decidable_iff {p = s7} {q = s8} ⦃dp = inst_decidable_and {p = s4}
+  {q = s6} ⦃dp = inst_decidable_and {p = s10} {q = Waive-match_1 {0} (λ _. Ω) Kind-wife-con s13 s14} ⦃dp = s15⦄
+  ⦃dq = inst_decidable_or {p = s12} {q = s8} ⦃dp = s16⦄ ⦃dq = s17⦄⦄⦄ ⦃dq = s18⦄⦄ ⦃dq = s17⦄)
+  (s19 (Bool-beq (Bool-and (Bool-and s20 (Bool-or s21 s22)) s23) s22)) in
+  let s25 : Ω = Waiveᵖ rabbi_yoshiah Kind-wife-con Stage-pending-con in
+  let s26 : Ω = s5 Stage-pending-con Stage-before-con in
+  let s27 : Ω = Andᵖ s25 s26 in
+  let s28 : Ω = Eqᵖ {0} Stage Stage-pending-con Stage-pending-con in
+  let s29 : Ω = Iffᵖ s27 s28 in
+  let s30 : Ω = Eqᵖ {0} Stage Stage-pending-con Stage-before-con in
+  let s31 : s11 = λ _. Orᵖ s30 s28 in
+  let s32 : s11 = λ _. s5 Stage-pending-con Stage-done-con in
+  let s33 : Decidable s30 = inst_decidable_eq_stage Stage-pending-con Stage-before-con in
+  let s34 : Decidable s28 = inst_decidable_eq_stage Stage-pending-con Stage-pending-con in
+  let s35 : Decidable s26 = inst_decidable_not {p = s30} ⦃dp = s33⦄ in
+  let s36 : Bool = s33.decide in
+  let s37 : Bool = s34.decide in
+  let s38 : Bool = Bool-not s36 in
+  let s39 : El s29 = of_decide-eq_true s29 (inst_decidable_iff {p = s27} {q = s28} ⦃dp = inst_decidable_and {p = s25}
+  {q = s26} ⦃dp = inst_decidable_and {p = s10} {q = Waive-match_1 {0} (λ _. Ω) Kind-wife-con s31 s32} ⦃dp = s15⦄
+  ⦃dq = inst_decidable_or {p = s30} {q = s28} ⦃dp = s33⦄ ⦃dq = s34⦄⦄⦄ ⦃dq = s35⦄⦄ ⦃dq = s34⦄)
+  (s19 (Bool-beq (Bool-and (Bool-and s20 (Bool-or s36 s37)) s38) s37)) in
+  let s40 : Ω = Waiveᵖ rabbi_yoshiah Kind-wife-con Stage-done-con in
+  let s41 : Ω = s5 Stage-done-con Stage-before-con in
+  let s42 : Ω = Andᵖ s40 s41 in
+  let s43 : Ω = Eqᵖ {0} Stage Stage-done-con Stage-pending-con in
+  let s44 : Ω = Iffᵖ s42 s43 in
+  let s45 : Ω = Eqᵖ {0} Stage Stage-done-con Stage-before-con in
+  let s46 : s11 = λ _. Orᵖ s45 s43 in
+  let s47 : s11 = λ _. s5 Stage-done-con Stage-done-con in
+  let s48 : Decidable s45 = inst_decidable_eq_stage Stage-done-con Stage-before-con in
+  let s49 : Decidable s43 = inst_decidable_eq_stage Stage-done-con Stage-pending-con in
+  let s50 : Decidable s41 = inst_decidable_not {p = s45} ⦃dp = s48⦄ in
+  let s51 : Bool = s48.decide in
+  let s52 : Bool = s49.decide in
+  let s53 : Bool = Bool-not s51 in
+  let s54 : El s44 = of_decide-eq_true s44 (inst_decidable_iff {p = s42} {q = s43} ⦃dp = inst_decidable_and {p = s40}
+  {q = s41} ⦃dp = inst_decidable_and {p = s10} {q = Waive-match_1 {0} (λ _. Ω) Kind-wife-con s46 s47} ⦃dp = s15⦄
+  ⦃dq = inst_decidable_or {p = s45} {q = s43} ⦃dp = s48⦄ ⦃dq = s49⦄⦄⦄ ⦃dq = s50⦄⦄ ⦃dq = s49⦄)
+  (s19 (Bool-beq (Bool-and (Bool-and s20 (Bool-or s51 s52)) s53) s52)) in
+  let s55 : Ω = Waiveᵖ rabbi_yoshiah Kind-son-con Stage-before-con in
+  let s56 : Ω = Andᵖ s55 s6 in
+  let s57 : Ω = Iffᵖ s56 s8 in
+  let s58 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-done-con in
+  let s59 : Decidable s58 = inst_decidable_eq_stage Stage-before-con Stage-done-con in
+  let s60 : El s57 = of_decide-eq_true s57 (inst_decidable_iff {p = s56} {q = s8} ⦃dp = inst_decidable_and {p = s55}
+  {q = s6} ⦃dp = inst_decidable_and {p = s10} {q = Waive-match_1 {0} (λ _. Ω) Kind-son-con s13 s14} ⦃dp = s15⦄
+  ⦃dq = inst_decidable_not {p = s58} ⦃dp = s59⦄⦄⦄ ⦃dq = s18⦄⦄ ⦃dq = s17⦄) (s19 (Bool-beq (Bool-and
+  (Bool-and s20 (Bool-not s59.decide)) s23) s22)) in
+  let s61 : Ω = Waiveᵖ rabbi_yoshiah Kind-son-con Stage-pending-con in
+  let s62 : Ω = Andᵖ s61 s26 in
+  let s63 : Ω = Iffᵖ s62 s28 in
+  let s64 : Ω = Eqᵖ {0} Stage Stage-pending-con Stage-done-con in
+  let s65 : Decidable s64 = inst_decidable_eq_stage Stage-pending-con Stage-done-con in
+  let s66 : El s63 = of_decide-eq_true s63 (inst_decidable_iff {p = s62} {q = s28} ⦃dp = inst_decidable_and {p = s61}
+  {q = s26} ⦃dp = inst_decidable_and {p = s10} {q = Waive-match_1 {0} (λ _. Ω) Kind-son-con s31 s32} ⦃dp = s15⦄
+  ⦃dq = inst_decidable_not {p = s64} ⦃dp = s65⦄⦄⦄ ⦃dq = s35⦄⦄ ⦃dq = s34⦄) (s19 (Bool-beq (Bool-and
+  (Bool-and s20 (Bool-not s65.decide)) s38) s37)) in
+  let s67 : Ω = Waiveᵖ rabbi_yoshiah Kind-son-con Stage-done-con in
+  let s68 : Ω = Andᵖ s67 s41 in
+  let s69 : Ω = Iffᵖ s68 s43 in
+  let s70 : Ω = Eqᵖ {0} Stage Stage-done-con Stage-done-con in
+  let s71 : Decidable s70 = inst_decidable_eq_stage Stage-done-con Stage-done-con in
+  let s72 : El s69 = of_decide-eq_true s69 (inst_decidable_iff {p = s68} {q = s43} ⦃dp = inst_decidable_and {p = s67}
+  {q = s41} ⦃dp = inst_decidable_and {p = s10} {q = Waive-match_1 {0} (λ _. Ω) Kind-son-con s46 s47} ⦃dp = s15⦄
+  ⦃dq = inst_decidable_not {p = s70} ⦃dp = s71⦄⦄⦄ ⦃dq = s50⦄⦄ ⦃dq = s49⦄) (s19 (Bool-beq (Bool-and
+  (Bool-and s20 (Bool-not s71.decide)) s53) s52)) in
+  Talmud-JerusalemWaivers-Kind-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-JerusalemWaivers-Kind} k t →
+  ◌↔◌ {0, 0} ((Waive rabbi_yoshiah k s) × s2) s3} k (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Waive rabbi_yoshiah
+  (h i) s) × s2) s3) (Stage-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Stage} s t → ◌↔◌ {0, 0} ((Waive
+  rabbi_yoshiah Kind-wife-con s) × s2) s3} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Waive rabbi_yoshiah Kind-wife-con
+  (h1 i)) × (◌≡◌ {0} {A = Stage} (h1 i) Stage-before-con → ⊥)) (◌≡◌ {0} {A = Stage} (h1 i) Stage-pending-con))
+  (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-pending-con (↔ᵖ_mp s7 s8 s24 (∧ᵖ_intro
+  s4 s6 x.0.out (¬ᵖ_intro s12 (λ x1. x.1 (≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-before-con
+  x1))))), λ x.
+  let s73 = ↔ᵖ_mpr s7 s8 s24 (≡ᵖ_intro {0} Stage Stage-before-con Stage-pending-con x) in
+  (record { out = ∧ᵖ_left s4 s6 s73 }, λ x1. ¬ᵖ_elim s12 (∧ᵖ_right s4 s6 s73) (≡ᵖ_intro {0} Stage
+  Stage-before-con Stage-before-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Waive rabbi_yoshiah Kind-wife-con
+  (h1 i)) × (◌≡◌ {0} {A = Stage} (h1 i) Stage-before-con → ⊥)) (◌≡◌ {0} {A = Stage} (h1 i) Stage-pending-con))
+  (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-pending-con Stage-pending-con (↔ᵖ_mp s27 s28 s39 (∧ᵖ_intro
+  s25 s26 x.0.out (¬ᵖ_intro s30 (λ x1. x.1 (≡ᵖ_elim {0} Stage Stage-coded Stage-pending-con Stage-before-con
+  x1))))), λ x.
+  let s73 = ↔ᵖ_mpr s27 s28 s39 (≡ᵖ_intro {0} Stage Stage-pending-con Stage-pending-con x) in
+  (record { out = ∧ᵖ_left s25 s26 s73 }, λ x1. ¬ᵖ_elim s30 (∧ᵖ_right s25 s26 s73) (≡ᵖ_intro {0}
+  Stage Stage-pending-con Stage-before-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Waive rabbi_yoshiah Kind-wife-con
+  (h1 i)) × (◌≡◌ {0} {A = Stage} (h1 i) Stage-before-con → ⊥)) (◌≡◌ {0} {A = Stage} (h1 i) Stage-pending-con))
+  (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-done-con Stage-pending-con (↔ᵖ_mp s42 s43 s54 (∧ᵖ_intro
+  s40 s41 x.0.out (¬ᵖ_intro s45 (λ x1. x.1 (≡ᵖ_elim {0} Stage Stage-coded Stage-done-con Stage-before-con
+  x1))))), λ x.
+  let s73 = ↔ᵖ_mpr s42 s43 s54 (≡ᵖ_intro {0} Stage Stage-done-con Stage-pending-con x) in
+  (record { out = ∧ᵖ_left s40 s41 s73 }, λ x1. ¬ᵖ_elim s45 (∧ᵖ_right s40 s41 s73) (≡ᵖ_intro {0}
+  Stage Stage-done-con Stage-before-con x1)))) (λ _. s))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Waive rabbi_yoshiah
+  (h i) s) × s2) s3) (Stage-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Stage} s t → ◌↔◌ {0, 0} ((Waive
+  rabbi_yoshiah Kind-son-con s) × s2) s3} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Waive rabbi_yoshiah Kind-son-con
+  (h1 i)) × (◌≡◌ {0} {A = Stage} (h1 i) Stage-before-con → ⊥)) (◌≡◌ {0} {A = Stage} (h1 i) Stage-pending-con))
+  (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-pending-con (↔ᵖ_mp s56 s8 s60 (∧ᵖ_intro
+  s55 s6 x.0.out (¬ᵖ_intro s12 (λ x1. x.1 (≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-before-con
+  x1))))), λ x.
+  let s73 = ↔ᵖ_mpr s56 s8 s60 (≡ᵖ_intro {0} Stage Stage-before-con Stage-pending-con x) in
+  (record { out = ∧ᵖ_left s55 s6 s73 }, λ x1. ¬ᵖ_elim s12 (∧ᵖ_right s55 s6 s73) (≡ᵖ_intro {0} Stage
+  Stage-before-con Stage-before-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Waive rabbi_yoshiah Kind-son-con
+  (h1 i)) × (◌≡◌ {0} {A = Stage} (h1 i) Stage-before-con → ⊥)) (◌≡◌ {0} {A = Stage} (h1 i) Stage-pending-con))
+  (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-pending-con Stage-pending-con (↔ᵖ_mp s62 s28 s66 (∧ᵖ_intro
+  s61 s26 x.0.out (¬ᵖ_intro s30 (λ x1. x.1 (≡ᵖ_elim {0} Stage Stage-coded Stage-pending-con Stage-before-con
+  x1))))), λ x.
+  let s73 = ↔ᵖ_mpr s62 s28 s66 (≡ᵖ_intro {0} Stage Stage-pending-con Stage-pending-con x) in
+  (record { out = ∧ᵖ_left s61 s26 s73 }, λ x1. ¬ᵖ_elim s30 (∧ᵖ_right s61 s26 s73) (≡ᵖ_intro {0}
+  Stage Stage-pending-con Stage-before-con x1)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Waive rabbi_yoshiah Kind-son-con
+  (h1 i)) × (◌≡◌ {0} {A = Stage} (h1 i) Stage-before-con → ⊥)) (◌≡◌ {0} {A = Stage} (h1 i) Stage-pending-con))
+  (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-done-con Stage-pending-con (↔ᵖ_mp s68 s43 s72 (∧ᵖ_intro
+  s67 s41 x.0.out (¬ᵖ_intro s45 (λ x1. x.1 (≡ᵖ_elim {0} Stage Stage-coded Stage-done-con Stage-before-con
+  x1))))), λ x.
+  let s73 = ↔ᵖ_mpr s68 s43 s72 (≡ᵖ_intro {0} Stage Stage-done-con Stage-pending-con x) in
+  (record { out = ∧ᵖ_left s67 s41 s73 }, λ x1. ¬ᵖ_elim s45 (∧ᵖ_right s67 s41 s73) (≡ᵖ_intro {0}
+  Stage Stage-done-con Stage-before-con x1)))) (λ _. s))) (λ _. k)

@@ -1,0 +1,74 @@
+from ml.Base.Data use Bool
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Lemmas use eq_self
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl, propext
+from ml.Base.Prop use El, Ω
+from ml.Init.Prelude use Bool-and, Bool-not, Decidable, inst_decidable_and, inst_decidable_not, of_decide-eq_true
+from ml.Init.PropLemmas use forall_eq-simp_1
+from ml.Init.SimpLemmas use iff_self, true_and
+from ml.VerifiedTalmud.Catalog use issachar, moses, rabbi_yonatan
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+abbrev pub Explicitᵖ : (speaker group : Person) → Ω
+Explicitᵖ speaker group = Andᵖ (Eqᵖ {0} Person speaker rabbi_yonatan) (Eqᵖ {0} Person group issachar)
+
+pub record Explicit (speaker group : Person) : Type 0 where
+  pub out : El (Explicitᵖ speaker group)
+
+pub explicit_difference : (Explicit rabbi_yonatan issachar) × (Explicit rabbi_yonatan moses → ⊥)
+explicit_difference =
+  let s1 : Ω = Explicitᵖ rabbi_yonatan issachar in
+  let s2 : Ω = Explicitᵖ rabbi_yonatan moses in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Eqᵖ {0} Person rabbi_yonatan rabbi_yonatan in
+  let s5 : Ω = Eqᵖ {0} Person issachar issachar in
+  let s6 : Ω = Andᵖ s4 s5 in
+  let s7 : Ω = Eqᵖ {0} Person moses issachar in
+  let s8 : Ω = Andᵖ s4 s7 in
+  let s9 : Ω = Notᵖ s8 in
+  let s10 : Ω = Andᵖ s6 s9 in
+  let s11 : Decidable s4 = inst_decidable_eq_person rabbi_yonatan rabbi_yonatan in
+  let s12 : Decidable s5 = inst_decidable_eq_person issachar issachar in
+  let s13 : Decidable s7 = inst_decidable_eq_person moses issachar in
+  let s14 : Bool = s11.decide in
+  let s15 : El s10 = of_decide-eq_true s10 (inst_decidable_and {p = s6} {q = s9} ⦃dp = inst_decidable_and {p = s4}
+  {q = s5} ⦃dp = s11⦄ ⦃dq = s12⦄⦄ ⦃dq = inst_decidable_not {p = s8} ⦃dp = inst_decidable_and {p = s4}
+  {q = s7} ⦃dp = s11⦄ ⦃dq = s13⦄⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-and s14 s12.decide) (Bool-not
+  (Bool-and s14 s13.decide)))) in
+  (record { out = ∧ᵖ_left s1 s3 s15 }, λ x. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s15) x.out)
+
+abbrev pub Compatibleᵖ : (actual : Person → Ω) → Ω
+Compatibleᵖ actual = Allᵖ {0} Person (λ p. Allᵖ {0} (El (Explicitᵖ rabbi_yonatan p)) (λ _. actual p))
+
+pub record Compatible (actual : Person → Ω) : Type 0 where
+  pub out : El (Compatibleᵖ actual)
+
+pub evidence : (f : Person → Ω) → ◌↔◌ {0, 0} (Compatible f) (El (f issachar))
+evidence f =
+  let s1 : Ω = f issachar in
+  let s2 : Ω = Eqᵖ {0} Person rabbi_yonatan rabbi_yonatan in
+  let s3 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Allᵖ {0} Person (λ a. Allᵖ {0} (El
+  (Andᵖ s2 (Eqᵖ {0} Person a issachar))) (λ _. f a))) (forall_eq-simp_1 {0} Person Person-coded f issachar
+  i1)) (λ i1. Allᵖ {0} Person (λ p.
+  let s4 : Ω = Eqᵖ {0} Person p issachar in
+  Allᵖ {0} (El ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s2 s4) (true_and s4 i2)) (λ i2. Andᵖ (eq_self {0}
+  {α = Person} rabbi_yonatan i2) s4)) i1)) (λ _. f p)))) i) s1)) (coe 1 0 (i. El (iff_self s1 i)) ⊤ᵖ_intro) in
+  (λ x. ↔ᵖ_mp (Compatibleᵖ f) s1 s3 x.out, λ x. record { out = ↔ᵖ_mpr (Compatibleᵖ f) s1 s3 x })
+
+abbrev pub omission-simp_1_1 : (f : Person → Ω) → ◌≡◌ {0} {A = Ω} (Compatibleᵖ f) (f issachar)
+omission-simp_1_1 f = propext {a = Compatibleᵖ f} {b = f issachar} (λ x. (evidence f).0 (record { out = x }),
+  λ x. ((evidence f).1 x).out)
+
+pub omission : ∥◌∥₁ {0} ((f : Person → Ω) × ∥◌∥₁ {0} ((g : Person → Ω) × ((Compatible f) ×
+    ((Compatible g) × ((El (f moses)) × (El (g moses) → ⊥))))))
+omission =
+  let s1 : Ω = Eqᵖ {0} Person moses issachar in
+  let s2 : Decidable s1 = inst_decidable_eq_person moses issachar in
+  ∣◌∣₁ (λ _. Trueᵖ, ∣◌∣₁ (λ a. Eqᵖ {0} Person a issachar, (record { out = coe 1 0 (i. El (omission-simp_1_1
+  (λ _. Trueᵖ) i)) ⊤ᵖ_intro }, (record { out = coe 1 0 (i. El (omission-simp_1_1 (λ a. Eqᵖ {0} Person
+  a issachar) i)) (≡ᵖ_intro {0} Person issachar issachar (λ _. issachar)) }, (⊤ᵖ_intro, λ a. ⊥ᵖ_elim
+  (∀ᵖ_elim {0} (El s1) (λ _. Falseᵖ) (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} moses issachar) (inst_decidable_not
+  {p = s1} ⦃dp = s2⦄) (Eq-refl {0} {α = Bool} (Bool-not s2.decide))) a))))))

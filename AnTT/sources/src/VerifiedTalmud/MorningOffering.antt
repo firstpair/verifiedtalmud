@@ -1,0 +1,197 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use Allᵖ
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∨ᵖ_right
+from ml.Init.Core use inst_decidable_false, inst_decidable_iff
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from ml.Init.PropLemmas use forall_prop_decidable
+from ml.VerifiedTalmud.Catalog use rabbi_abahu, rabbi_yose_b_zevida
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Offering : Type 0 where
+  Offering-passover-con : Offering
+  Offering-burnt-con : Offering
+
+abbrev pub Offering-vcode : Offering → V⁰ {0}
+Offering-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Offering-passover-con ↦ ind_tag {0} 0 (ind_nil {0}) | Offering-burnt-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Offering-vinj : (x : Offering) → (x1 : Offering) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Offering-vcode
+    x) (Offering-vcode x1)) → Id {0} Offering x x1
+Offering-vinj = λ x. elim x as (λ x1. (x2 : Offering) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Offering-vcode
+  x1) (Offering-vcode x2)) → Id {0} Offering x1 x2) [ Offering-passover-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Offering-vcode Offering-passover-con) (Offering-vcode x2)) → Id {0} Offering
+  Offering-passover-con x2) [ Offering-passover-con ↦ λ _. same_refl {0} Offering Offering-passover-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Offering-burnt-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Offering-vcode
+  Offering-burnt-con) (Offering-vcode x2)) → Id {0} Offering Offering-burnt-con x2) [ Offering-burnt-con ↦ λ _. same_refl {0}
+  Offering Offering-burnt-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Offering-coded : Coded {0} Offering
+Offering-coded = record { code = Offering-vcode; inj = Offering-vinj }
+
+abbrev pub Offering-cases_on {ℓu} : {motive : Offering → Type ℓu} (t : Offering) (passover : motive Offering-passover-con)
+    (burnt : motive Offering-burnt-con) → motive t
+Offering-cases_on {motive} t passover burnt = elim t as (λ t1. motive t1) [ Offering-passover-con ↦ passover
+  | Offering-burnt-con ↦ burnt ]
+
+abbrev pub Offering-of_nat : (x : ℕ) → Offering
+Offering-of_nat x = elim (Nat-ble x 0) as (λ _. Offering) [ false ↦ Offering-burnt-con | true ↦ Offering-passover-con ]
+
+abbrev pub Offering-ctor_idx : (x : Offering) → ℕ
+Offering-ctor_idx x = elim x as (λ _. ℕ) [ Offering-passover-con ↦ 0 | Offering-burnt-con ↦ 1 ]
+
+abbrev pub BarredEarlyᵖ : (p : Person) (o : Offering) → Ω
+BarredEarlyᵖ p o = Orᵖ (Andᵖ (Eqᵖ {0} Person p rabbi_abahu) (Eqᵖ {0} Offering o Offering-passover-con))
+  (Andᵖ (Eqᵖ {0} Person p rabbi_yose_b_zevida) (Eqᵖ {0} Offering o Offering-passover-con))
+
+pub record BarredEarly (p : Person) (o : Offering) : Type 0 where
+  pub out : El (BarredEarlyᵖ p o)
+
+abbrev pub Delayedᵖ : (o : Offering) → Ω
+Delayedᵖ o = Orᵖ (Eqᵖ {0} Offering o Offering-passover-con) (Eqᵖ {0} Offering o Offering-burnt-con)
+
+pub record Delayed (o : Offering) : Type 0 where
+  pub out : El (Delayedᵖ o)
+
+abbrev pub Offering-of_nat_ctor_idx : (x : Offering) → ◌≡◌ {0} {A = Offering} (Offering-of_nat (Offering-ctor_idx
+    x)) x
+Offering-of_nat_ctor_idx = λ x. Offering-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Offering} (Offering-of_nat
+  (Offering-ctor_idx x1)) x1} x (λ _. Offering-passover-con) (λ _. Offering-burnt-con)
+
+abbrev pub inst_decidable_eq_offering-proof_2 : (x : Offering) →
+    let s1 : ℕ = Offering-ctor_idx x in
+    (y : Offering) → (h : ◌≡◌ {0} {A = ℕ} s1 (Offering-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Offering}
+    x y → El Falseᵖ
+inst_decidable_eq_offering-proof_2 = λ x.
+  let s1 : ℕ = Offering-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Offering-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_offering : DecidableEq {0} Offering
+inst_decidable_eq_offering = λ x y.
+  let s1 : ℕ = Offering-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Offering x y in
+  let s3 : ℕ = Offering-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Offering = Offering-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Offering x (Offering-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Offering (Offering-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Offering (Offering-of_nat s1) s5 (λ i. Offering-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_offering-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Offering Offering-coded x y h1))))
+
+pub no_transfer : ((o : Offering) → Delayed o → ◌↔◌ {0, 0} (BarredEarly rabbi_yose_b_zevida o) (BarredEarly
+    rabbi_abahu Offering-passover-con)) → ⊥
+no_transfer =
+  let s1 : Ω = BarredEarlyᵖ rabbi_yose_b_zevida Offering-burnt-con in
+  let s2 = El s1 in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_yose_b_zevida rabbi_abahu in
+  let s4 : Ω = Eqᵖ {0} Offering Offering-burnt-con Offering-passover-con in
+  let s5 : Ω = Eqᵖ {0} Person rabbi_yose_b_zevida rabbi_yose_b_zevida in
+  let s6 : Decidable s4 = inst_decidable_eq_offering Offering-burnt-con Offering-passover-con in
+  let s7 : Decidable s1 = inst_decidable_or {p = Andᵖ s3 s4} {q = Andᵖ s5 s4} ⦃dp = inst_decidable_and {p = s3}
+  {q = s4} ⦃dp = inst_decidable_eq_person rabbi_yose_b_zevida rabbi_abahu⦄ ⦃dq = s6⦄⦄ ⦃dq = inst_decidable_and
+  {p = s5} {q = s4} ⦃dp = inst_decidable_eq_person rabbi_yose_b_zevida rabbi_yose_b_zevida⦄ ⦃dq = s6⦄⦄ in
+  let s8 = Eq-refl {0} {α = Bool} in
+  let s9 : Ω = Eqᵖ {0} Person rabbi_abahu rabbi_abahu in
+  let s10 : Ω = Eqᵖ {0} Offering Offering-passover-con Offering-passover-con in
+  let s11 : Ω = Eqᵖ {0} Person rabbi_abahu rabbi_yose_b_zevida in
+  let s12 : Decidable s9 = inst_decidable_eq_person rabbi_abahu rabbi_abahu in
+  let s13 : Decidable s10 = inst_decidable_eq_offering Offering-passover-con Offering-passover-con in
+  let s14 : Decidable s11 = inst_decidable_eq_person rabbi_abahu rabbi_yose_b_zevida in
+  let s15 : Bool = s13.decide in
+  λ f. ⊥ᵖ_elim (∀ᵖ_elim {0} s2 (λ _. Falseᵖ) (of_decide-eq_true (Allᵖ {0} s2 (λ _. Falseᵖ)) (forall_prop_decidable
+  {p = s1} (λ _. Falseᵖ) ⦃hp = s7⦄ ⦃hP = λ _. inst_decidable_false⦄) (s8 (dite' {0} {α = Bool} s1 ⦃h = s7⦄
+  (λ _. false) (λ _. true)))) ((f Offering-burnt-con (record { out = ∨ᵖ_right s4 (Eqᵖ {0} Offering Offering-burnt-con
+  Offering-burnt-con) (≡ᵖ_intro {0} Offering Offering-burnt-con Offering-burnt-con (λ _. Offering-burnt-con)) })).1
+  (record { out = of_decide-eq_true (BarredEarlyᵖ rabbi_abahu Offering-passover-con) (inst_decidable_or {p = Andᵖ
+  s9 s10} {q = Andᵖ s11 s10} ⦃dp = inst_decidable_and {p = s9} {q = s10} ⦃dp = s12⦄ ⦃dq = s13⦄⦄ ⦃dq = inst_decidable_and
+  {p = s11} {q = s10} ⦃dp = s14⦄ ⦃dq = s13⦄⦄) (s8 (Bool-or (Bool-and s12.decide s15) (Bool-and s14.decide
+  s15))) })).out)
+
+pub distinction : (o : Offering) → ◌↔◌ {0, 0} ((Delayed o) × (BarredEarly rabbi_yose_b_zevida o → ⊥))
+    (◌≡◌ {0} {A = Offering} o Offering-burnt-con)
+distinction o =
+  let s1 = ◌≡◌ {0} {A = Offering} o Offering-passover-con in
+  let s2 = ◌≡◌ {0} {A = Offering} o Offering-burnt-con in
+  let s3 = ◌↔◌ {0, 0} ((◌∨₁◌ {0, 0} s1 s2) × (BarredEarly rabbi_yose_b_zevida o → ⊥)) s2 in
+  let s4 : Ω = Eqᵖ {0} Offering Offering-passover-con Offering-passover-con in
+  let s5 : Ω = Eqᵖ {0} Offering Offering-passover-con Offering-burnt-con in
+  let s6 : Ω = Orᵖ s4 s5 in
+  let s7 : Ω = BarredEarlyᵖ rabbi_yose_b_zevida Offering-passover-con in
+  let s8 : Ω = Notᵖ s7 in
+  let s9 : Ω = Andᵖ s6 s8 in
+  let s10 : Ω = Iffᵖ s9 s5 in
+  let s11 : Decidable s4 = inst_decidable_eq_offering Offering-passover-con Offering-passover-con in
+  let s12 : Decidable s5 = inst_decidable_eq_offering Offering-passover-con Offering-burnt-con in
+  let s13 : Ω = Eqᵖ {0} Person rabbi_yose_b_zevida rabbi_abahu in
+  let s14 : Ω = Eqᵖ {0} Person rabbi_yose_b_zevida rabbi_yose_b_zevida in
+  let s15 : Decidable s13 = inst_decidable_eq_person rabbi_yose_b_zevida rabbi_abahu in
+  let s16 : Decidable s14 = inst_decidable_eq_person rabbi_yose_b_zevida rabbi_yose_b_zevida in
+  let s17 = Eq-refl {0} {α = Bool} in
+  let s18 : Bool = s11.decide in
+  let s19 : Bool = s12.decide in
+  let s20 : Bool = s15.decide in
+  let s21 : Bool = s16.decide in
+  let s22 : El s10 = of_decide-eq_true s10 (inst_decidable_iff {p = s9} {q = s5} ⦃dp = inst_decidable_and {p = s6}
+  {q = s8} ⦃dp = inst_decidable_or {p = s4} {q = s5} ⦃dp = s11⦄ ⦃dq = s12⦄⦄ ⦃dq = inst_decidable_not
+  {p = s7} ⦃dp = inst_decidable_or {p = Andᵖ s13 s4} {q = Andᵖ s14 s4} ⦃dp = inst_decidable_and {p = s13}
+  {q = s4} ⦃dp = s15⦄ ⦃dq = s11⦄⦄ ⦃dq = inst_decidable_and {p = s14} {q = s4} ⦃dp = s16⦄ ⦃dq = s11⦄⦄⦄⦄⦄
+  ⦃dq = s12⦄) (s17 (Bool-beq (Bool-and (Bool-or s18 s19) (Bool-not (Bool-or (Bool-and s20 s18) (Bool-and s21
+  s18)))) s19)) in
+  let s23 = ◌≡◌ {0} {A = Offering} Offering-passover-con Offering-passover-con in
+  let s24 = ◌≡◌ {0} {A = Offering} Offering-passover-con Offering-burnt-con in
+  let s25 : Ω = Eqᵖ {0} Offering Offering-burnt-con Offering-passover-con in
+  let s26 : Ω = Eqᵖ {0} Offering Offering-burnt-con Offering-burnt-con in
+  let s27 : Ω = Orᵖ s25 s26 in
+  let s28 : Ω = BarredEarlyᵖ rabbi_yose_b_zevida Offering-burnt-con in
+  let s29 : Ω = Notᵖ s28 in
+  let s30 : Ω = Andᵖ s27 s29 in
+  let s31 : Ω = Iffᵖ s30 s26 in
+  let s32 : Decidable s25 = inst_decidable_eq_offering Offering-burnt-con Offering-passover-con in
+  let s33 : Decidable s26 = inst_decidable_eq_offering Offering-burnt-con Offering-burnt-con in
+  let s34 : Bool = s32.decide in
+  let s35 : Bool = s33.decide in
+  let s36 : El s31 = of_decide-eq_true s31 (inst_decidable_iff {p = s30} {q = s26} ⦃dp = inst_decidable_and {p = s27}
+  {q = s29} ⦃dp = inst_decidable_or {p = s25} {q = s26} ⦃dp = s32⦄ ⦃dq = s33⦄⦄ ⦃dq = inst_decidable_not
+  {p = s28} ⦃dp = inst_decidable_or {p = Andᵖ s13 s25} {q = Andᵖ s14 s25} ⦃dp = inst_decidable_and {p = s13}
+  {q = s25} ⦃dp = s15⦄ ⦃dq = s32⦄⦄ ⦃dq = inst_decidable_and {p = s14} {q = s25} ⦃dp = s16⦄ ⦃dq = s32⦄⦄⦄⦄⦄
+  ⦃dq = s33⦄) (s17 (Bool-beq (Bool-and (Bool-or s34 s35) (Bool-not (Bool-or (Bool-and s20 s34) (Bool-and s21
+  s34)))) s35)) in
+  let s37 = ◌≡◌ {0} {A = Offering} Offering-burnt-con Offering-passover-con in
+  let s38 = ◌≡◌ {0} {A = Offering} Offering-burnt-con Offering-burnt-con in
+  let s39 : s3 = Offering-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Offering} o t → s3} o (λ h. coe 1 0 (i.
+  let s40 = ◌≡◌ {0} {A = Offering} (h i) Offering-burnt-con in
+  ◌↔◌ {0, 0} ((◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Offering} (h i) Offering-passover-con) s40) × (BarredEarly
+  rabbi_yose_b_zevida (h i) → ⊥)) s40) (λ x. ≡ᵖ_elim {0} Offering Offering-coded Offering-passover-con
+  Offering-burnt-con (↔ᵖ_mp s9 s5 s22 (∧ᵖ_intro s6 s8 (∨ᵖ_intro {0, 0} s4 s5 s23 s24 (≡ᵖ_intro {0}
+  Offering Offering-passover-con Offering-passover-con) (≡ᵖ_intro {0} Offering Offering-passover-con Offering-burnt-con)
+  x.0) (¬ᵖ_intro s7 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s40 = ↔ᵖ_mpr s9 s5 s22 (≡ᵖ_intro {0} Offering Offering-passover-con Offering-burnt-con x) in
+  (∨ᵖ_elim {0, 0} s4 s5 s23 s24 (≡ᵖ_elim {0} Offering Offering-coded Offering-passover-con Offering-passover-con)
+  (≡ᵖ_elim {0} Offering Offering-coded Offering-passover-con Offering-burnt-con) (∧ᵖ_left s6 s8 s40), λ x1. ¬ᵖ_elim
+  s7 (∧ᵖ_right s6 s8 s40) x1.out))) (λ h. coe 1 0 (i.
+  let s40 = ◌≡◌ {0} {A = Offering} (h i) Offering-burnt-con in
+  ◌↔◌ {0, 0} ((◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Offering} (h i) Offering-passover-con) s40) × (BarredEarly
+  rabbi_yose_b_zevida (h i) → ⊥)) s40) (λ x. ≡ᵖ_elim {0} Offering Offering-coded Offering-burnt-con Offering-burnt-con
+  (↔ᵖ_mp s30 s26 s36 (∧ᵖ_intro s27 s29 (∨ᵖ_intro {0, 0} s25 s26 s37 s38 (≡ᵖ_intro {0} Offering Offering-burnt-con
+  Offering-passover-con) (≡ᵖ_intro {0} Offering Offering-burnt-con Offering-burnt-con) x.0) (¬ᵖ_intro s28
+  (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s40 = ↔ᵖ_mpr s30 s26 s36 (≡ᵖ_intro {0} Offering Offering-burnt-con Offering-burnt-con x) in
+  (∨ᵖ_elim {0, 0} s25 s26 s37 s38 (≡ᵖ_elim {0} Offering Offering-coded Offering-burnt-con Offering-passover-con)
+  (≡ᵖ_elim {0} Offering Offering-coded Offering-burnt-con Offering-burnt-con) (∧ᵖ_left s27 s29 s40), λ x1. ¬ᵖ_elim
+  s28 (∧ᵖ_right s27 s29 s40) x1.out))) (λ _. o) in
+  let s40 : Ω = Eqᵖ {0} Offering o Offering-passover-con in
+  let s41 : Ω = Eqᵖ {0} Offering o Offering-burnt-con in
+  (λ x. s39.0 (∨ᵖ_elim {0, 0} s40 s41 s1 s2 (≡ᵖ_elim {0} Offering Offering-coded o Offering-passover-con)
+  (≡ᵖ_elim {0} Offering Offering-coded o Offering-burnt-con) x.0.out, x.1), λ x.
+  let s42 = s39.1 x in
+  (record { out = ∨ᵖ_intro {0, 0} s40 s41 s1 s2 (≡ᵖ_intro {0} Offering o Offering-passover-con) (≡ᵖ_intro {0}
+  Offering o Offering-burnt-con) s42.0 }, s42.1))

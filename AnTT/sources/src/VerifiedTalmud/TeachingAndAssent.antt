@@ -1,0 +1,26 @@
+from ml.Base.Explicit use Andᵖ, Falseᵖ, Notᵖ, ¬ᵖ_elim, ∀ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ⊥ᵖ_elim
+from ml.Base.Prop use El, Ω
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rabi
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+abbrev pub Reportᵖ : (teaches agrees : Person → Ω) → Ω
+Reportᵖ teaches agrees = Andᵖ (teaches Talmud-Catalog-rabi) (Notᵖ (agrees Talmud-Catalog-rabi))
+
+pub record Report (teaches agrees : Person → Ω) : Type 0 where
+  pub out : El (Reportᵖ teaches agrees)
+
+pub failure : (t a : Person → Ω) (h : (El (t Talmud-Catalog-rabi)) × (El (a Talmud-Catalog-rabi) → ⊥)) →
+    ((x : Person) → El (t x) → El (a x)) → ⊥
+failure t a h = λ k. h.1 (k Talmud-Catalog-rabi h.0)
+
+pub separation : (t a : Person → Ω) (p : Person) (h : Report t a) (k : El (a p)) → (◌≡◌ {0} {A = Person}
+    p Talmud-Catalog-rabi → ⊥) × (((p1 : Person) → ◌↔◌ {0, 0} (El (t p1)) (El (a p1))) → ⊥)
+separation t a p h k =
+  let s1 : Ω = a Talmud-Catalog-rabi in
+  let s2 : Ω = Notᵖ s1 in
+  let s3 : Ω = t Talmud-Catalog-rabi in
+  let s4 : El s2 = ∧ᵖ_right s3 s2 h.out in
+  (λ e. (coe 1 0 (i. El (a (e i)) → ⊥) (λ k1. ⊥ᵖ_elim (∀ᵖ_elim {0} (El s1) (λ _. Falseᵖ) s4 k1)))
+  k, λ e. failure t a (∧ᵖ_left s3 s2 h.out, ¬ᵖ_elim s1 s4) (λ z. (e z).0))

@@ -1,0 +1,291 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons, List-cons-con, List-nil-con, String, String-coded, String-of_list, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_yitzhak
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Example : Type 0 where
+  Example-bread-con : Example
+  Example-fresh-con : Example
+
+abbrev pub Example-vcode : Example → V⁰ {0}
+Example-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Example-bread-con ↦ ind_tag {0} 0 (ind_nil {0}) | Example-fresh-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Example-vinj : (x : Example) → (x1 : Example) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Example-vcode
+    x) (Example-vcode x1)) → Id {0} Example x x1
+Example-vinj = λ x. elim x as (λ x1. (x2 : Example) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Example-vcode x1)
+  (Example-vcode x2)) → Id {0} Example x1 x2) [ Example-bread-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Example-vcode Example-bread-con) (Example-vcode x2)) → Id {0} Example Example-bread-con x2)
+  [ Example-bread-con ↦ λ _. same_refl {0} Example Example-bread-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Example-fresh-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Example-vcode Example-fresh-con)
+  (Example-vcode x2)) → Id {0} Example Example-fresh-con x2) [ Example-fresh-con ↦ λ _. same_refl {0} Example
+  Example-fresh-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Example-coded : Coded {0} Example
+Example-coded = record { code = Example-vcode; inj = Example-vinj }
+
+abbrev pub Example-cases_on {ℓu} : {motive : Example → Type ℓu} (t : Example) (bread : motive Example-bread-con)
+    (fresh : motive Example-fresh-con) → motive t
+Example-cases_on {motive} t bread fresh = elim t as (λ t1. motive t1) [ Example-bread-con ↦ bread | Example-fresh-con ↦ fresh ]
+
+abbrev pub Example-ctor_idx : (x : Example) → ℕ
+Example-ctor_idx x = elim x as (λ _. ℕ) [ Example-bread-con ↦ 0 | Example-fresh-con ↦ 1 ]
+
+abbrev pub Example-of_nat : (x : ℕ) → Example
+Example-of_nat x = elim (Nat-ble x 0) as (λ _. Example) [ false ↦ Example-fresh-con | true ↦ Example-bread-con ]
+
+abbrev pub Example-of_nat_ctor_idx : (x : Example) → ◌≡◌ {0} {A = Example} (Example-of_nat (Example-ctor_idx
+    x)) x
+Example-of_nat_ctor_idx = λ x. Example-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Example} (Example-of_nat
+  (Example-ctor_idx x1)) x1} x (λ _. Example-bread-con) (λ _. Example-fresh-con)
+
+abbrev pub inst_decidable_eq_example-proof_2 : (x : Example) →
+    let s1 : ℕ = Example-ctor_idx x in
+    (y : Example) → (h : ◌≡◌ {0} {A = ℕ} s1 (Example-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Example}
+    x y → El Falseᵖ
+inst_decidable_eq_example-proof_2 = λ x.
+  let s1 : ℕ = Example-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Example-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_example : DecidableEq {0} Example
+inst_decidable_eq_example = λ x y.
+  let s1 : ℕ = Example-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Example x y in
+  let s3 : ℕ = Example-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Example = Example-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Example x (Example-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Example (Example-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Example (Example-of_nat s1) s5 (λ i. Example-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_example-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Example Example-coded x y h1))))
+
+abbrev pub Talmud-TwoRepliesForParchedGrain-words : List {0} String
+Talmud-TwoRepliesForParchedGrain-words =
+  let s1 = List-cons {0} {α = String} in
+  let s2 = List {0} Char in
+  let s3 : Char = Char-of_nat 1488 in
+  let s4 : Char = Char-of_nat 1502 in
+  let s5 : Char = Char-of_nat 1512 in
+  let s6 : Char = Char-of_nat 1500 in
+  let s7 : Char = Char-of_nat 1489 in
+  let s8 : Char = Char-of_nat 1497 in
+  let s9 : Char = Char-of_nat 1495 in
+  let s10 : Char = Char-of_nat 1511 in
+  let s11 : String = String-of_list (List-cons-con s6 (List-cons-con s3 List-nil-con)) in
+  let s12 : Char = Char-of_nat 1504 in
+  let s13 : Char = Char-of_nat 1499 in
+  let s14 : Char = Char-of_nat 1514 in
+  let s15 : Char = Char-of_nat 1493 in
+  let s16 : s2 = List-cons-con s6 (List-cons-con s9 (List-cons-con (Char-of_nat 1501) List-nil-con)) in
+  let s17 : s2 = List-cons-con s13 (List-cons-con s5 (List-cons-con s4 (List-cons-con s6 List-nil-con))) in
+  let s18 : s2 = List-cons-con s3 (List-cons-con s8 List-nil-con) in
+  let s19 : String = String-of_list (List-cons-con (Char-of_nat 1508) (List-cons-con s5 (List-cons-con s13 (List-cons-con
+  s14 List-nil-con)))) in
+  let s20 : Char = Char-of_nat 1492 in
+  let s21 : Char = Char-of_nat 1513 in
+  let s22 : String = String-of_list (List-cons-con s8 (List-cons-con s15 (List-cons-con s13 (List-cons-con s8 (List-cons-con
+  s9 List-nil-con))))) in
+  s1 (String-of_list (List-cons-con s3 (List-cons-con s4 (List-cons-con s5 List-nil-con)))) (List-cons-con (String-of_list
+  (List-cons-con s6 (List-cons-con (Char-of_nat 1498) List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+  s5 (List-cons-con s7 (List-cons-con s8 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con
+  (Char-of_nat 1510) (List-cons-con s9 (List-cons-con s10 List-nil-con))))) (List-cons-con s11 (List-cons-con (String-of_list
+  (List-cons-con s12 (List-cons-con s13 (List-cons-con s14 (List-cons-con s15 (List-cons-con s7 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con s5 (List-cons-con s3 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s10 (List-cons-con s6 (List-cons-con s8 List-nil-con)))) (s1 (String-of_list (List-cons-con
+  s15 (List-cons-con s12 (List-cons-con s8 (List-cons-con s6 (List-cons-con (Char-of_nat 1507) List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s4 s16)) (List-cons-con (String-of_list (List-cons-con s15 s17))
+  (List-cons-con (String-of_list (List-cons-con s4 s18)) (List-cons-con s19 (List-cons-con (String-of_list s18)
+  (List-cons-con s19 (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s20 List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con s6 s16)) (s1 (String-of_list (List-cons-con s21 (List-cons-con s13 (List-cons-con
+  (Char-of_nat 1503) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s12 (List-cons-con s14 (List-cons-con
+  s5 (List-cons-con s7 (List-cons-con s20 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con
+  (Char-of_nat 1510) (List-cons-con s6 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s9 (List-cons-con
+  s6 (List-cons-con s20 List-nil-con)))) (List-cons-con (String-of_list s17) (List-cons-con s22 (List-cons-con (String-of_list
+  (List-cons-con s15 s18)) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s21 (List-cons-con s15
+  (List-cons-con (Char-of_nat 1501) List-nil-con))))) (s1 (String-of_list (List-cons-con (Char-of_nat 1491) s17))
+  (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con s12 (List-cons-con s21 (List-cons-con s14 (List-cons-con
+  s12 (List-cons-con s20 List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s4 (List-cons-con s7 (List-cons-con
+  s5 (List-cons-con s8 (List-cons-con s8 (List-cons-con s14 (List-cons-con s15 List-nil-con)))))))) (List-cons-con
+  (String-of_list s16) (List-cons-con s22 (List-cons-con (String-of_list (List-cons-con s20 (List-cons-con s6 (List-cons-con
+  s13 (List-cons-con (Char-of_nat 1498) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con
+  s15 (List-cons-con s10 (List-cons-con s20 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1491) (List-cons-con s4 (List-cons-con s8 (List-cons-con s8 (List-cons-con s14 (List-cons-con s5 List-nil-con)))))))
+  List-nil-con)))))))))))))))))))))))))))))))))
+
+abbrev pub Talmud-TwoRepliesForParchedGrain-in_passage : (p : Person) → Bool
+Talmud-TwoRepliesForParchedGrain-in_passage p = ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_yitzhak) ⦃h = inst_decidable_eq_person
+  p rabbi_yitzhak⦄ (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  2 Talmud-TwoRepliesForParchedGrain-words)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con
+  (Char-of_nat 1489) (List-cons-con (Char-of_nat 1497) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1497) (List-cons-con (Char-of_nat 1510) (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat
+  1511) List-nil-con))))) List-nil-con))).decide false
+
+abbrev pub Unchangedᵖ : (x : Example) → Ω
+Unchangedᵖ x = Eqᵖ {0} Example x Example-fresh-con
+
+pub record Unchanged (x : Example) : Type 0 where
+  pub out : El (Unchangedᵖ x)
+
+abbrev pub Challahᵖ : (x : Example) → Ω
+Challahᵖ x = Eqᵖ {0} Example x Example-bread-con
+
+pub record Challah (x : Example) : Type 0 where
+  pub out : El (Challahᵖ x)
+
+pub Talmud-TwoRepliesForParchedGrain-consequence : (x : Example) → ((◌≡◌ {0} {A = Bool} (Talmud-TwoRepliesForParchedGrain-in_passage
+    rabbi_yitzhak) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    8 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 23 Talmud-TwoRepliesForParchedGrain-words)) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat
+    1497) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat
+    1513) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1501) List-nil-con))))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1512) (List-cons-con
+    (Char-of_nat 1502) (List-cons-con (Char-of_nat 1500) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1500) (List-cons-con (Char-of_nat 1488) List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1504) (List-cons-con (Char-of_nat 1513) (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat
+    1504) (List-cons-con (Char-of_nat 1492) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1502) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1497)
+    (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat 1493) List-nil-con))))))))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1495) (List-cons-con
+    (Char-of_nat 1501) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1497) (List-cons-con
+    (Char-of_nat 1493) (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+    1495) List-nil-con)))))) List-nil-con))))))))) × ((◌↔◌ {0, 0} (Unchanged x → ⊥) (◌≡◌ {0} {A = Example}
+    x Example-bread-con)) × ◌↔◌ {0, 0} (Challah x → ⊥) (◌≡◌ {0} {A = Example} x Example-fresh-con))
+Talmud-TwoRepliesForParchedGrain-consequence x =
+  let s1 : Bool = Talmud-TwoRepliesForParchedGrain-in_passage rabbi_yitzhak in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  23 Talmud-TwoRepliesForParchedGrain-words) in
+  let s5 : Char = Char-of_nat 1493 in
+  let s6 : Char = Char-of_nat 1497 in
+  let s7 : Char = Char-of_nat 1502 in
+  let s8 : Char = Char-of_nat 1500 in
+  let s9 : s3 = List-cons-con (String-of_list (List-cons-con s5 (List-cons-con (Char-of_nat 1488) (List-cons-con
+  s6 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1513) (List-cons-con
+  s5 (List-cons-con (Char-of_nat 1501) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1491) (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1512) (List-cons-con s7 (List-cons-con s8
+  List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con (Char-of_nat 1488) List-nil-con)))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1513) (List-cons-con
+  (Char-of_nat 1514) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1492) List-nil-con)))))) (List-cons-con
+  (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1512) (List-cons-con
+  s6 (List-cons-con s6 (List-cons-con (Char-of_nat 1514) (List-cons-con s5 List-nil-con)))))))) (List-cons-con (String-of_list
+  (List-cons-con s8 (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1501) List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s6 (List-cons-con s5 (List-cons-con (Char-of_nat 1499) (List-cons-con s6 (List-cons-con
+  (Char-of_nat 1495) List-nil-con)))))) List-nil-con))))))) in
+  let s10 : Ω = Eqᵖ {0} s3 s4 s9 in
+  let s11 : Ω = Andᵖ s2 s10 in
+  let s12 : Decidable s10 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s9 in
+  let s13 : El s11 = of_decide-eq_true s11 (inst_decidable_and {p = s2} {q = s10} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = s12⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s12.decide)) in
+  let s14 : Ω = Unchangedᵖ Example-bread-con in
+  let s15 : Ω = Notᵖ s14 in
+  let s16 : Ω = Eqᵖ {0} Example Example-bread-con Example-bread-con in
+  let s17 : Ω = Iffᵖ s15 s16 in
+  let s18 : Ω = Challahᵖ Example-bread-con in
+  let s19 : Ω = Notᵖ s18 in
+  let s20 : Ω = Eqᵖ {0} Example Example-bread-con Example-fresh-con in
+  let s21 : Ω = Iffᵖ s19 s20 in
+  let s22 : Ω = Andᵖ s17 s21 in
+  let s23 : Decidable s14 = inst_decidable_eq_example Example-bread-con Example-fresh-con in
+  let s24 : Decidable s16 = inst_decidable_eq_example Example-bread-con Example-bread-con in
+  let s25 : El s22 = of_decide-eq_true s22 (inst_decidable_and {p = s17} {q = s21} ⦃dp = inst_decidable_iff {p = s15}
+  {q = s16} ⦃dp = inst_decidable_not {p = s14} ⦃dp = s23⦄⦄ ⦃dq = s24⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s19} {q = s20} ⦃dp = inst_decidable_not {p = s18} ⦃dp = s24⦄⦄ ⦃dq = s23⦄⦄) (λ _. true) in
+  let s26 = ∧ᵖ_left s17 s21 s25 in
+  let s27 = ∧ᵖ_right s17 s21 s25 in
+  let s28 : Ω = Unchangedᵖ Example-fresh-con in
+  let s29 : Ω = Notᵖ s28 in
+  let s30 : Ω = Eqᵖ {0} Example Example-fresh-con Example-bread-con in
+  let s31 : Ω = Iffᵖ s29 s30 in
+  let s32 : Ω = Challahᵖ Example-fresh-con in
+  let s33 : Ω = Notᵖ s32 in
+  let s34 : Ω = Eqᵖ {0} Example Example-fresh-con Example-fresh-con in
+  let s35 : Ω = Iffᵖ s33 s34 in
+  let s36 : Ω = Andᵖ s31 s35 in
+  let s37 : Decidable s28 = inst_decidable_eq_example Example-fresh-con Example-fresh-con in
+  let s38 : Decidable s30 = inst_decidable_eq_example Example-fresh-con Example-bread-con in
+  let s39 : El s36 = of_decide-eq_true s36 (inst_decidable_and {p = s31} {q = s35} ⦃dp = inst_decidable_iff {p = s29}
+  {q = s30} ⦃dp = inst_decidable_not {p = s28} ⦃dp = s37⦄⦄ ⦃dq = s38⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s33} {q = s34} ⦃dp = inst_decidable_not {p = s32} ⦃dp = s38⦄⦄ ⦃dq = s37⦄⦄) (λ _. true) in
+  let s40 = ∧ᵖ_left s31 s35 s39 in
+  let s41 = ∧ᵖ_right s31 s35 s39 in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s10 s13), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s9 (∧ᵖ_right s2 s10 s13)), Example-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Example} x t → (◌↔◌ {0, 0} (Unchanged x → ⊥) (◌≡◌ {0} {A = Example} x Example-bread-con)) ×
+  ◌↔◌ {0, 0} (Challah x → ⊥) (◌≡◌ {0} {A = Example} x Example-fresh-con)} x (λ h. coe 1 0 (i. (◌↔◌ {0, 0}
+  (Unchanged (h i) → ⊥) (◌≡◌ {0} {A = Example} (h i) Example-bread-con)) × ◌↔◌ {0, 0} (Challah
+  (h i) → ⊥) (◌≡◌ {0} {A = Example} (h i) Example-fresh-con)) ((λ x1. ≡ᵖ_elim {0} Example Example-coded
+  Example-bread-con Example-bread-con (↔ᵖ_mp s15 s16 s26 (¬ᵖ_intro s14 (λ x2. x1 (record { out = x2 })))),
+  λ x1 x2. ¬ᵖ_elim s14 (↔ᵖ_mpr s15 s16 s26 (≡ᵖ_intro {0} Example Example-bread-con Example-bread-con
+  x1)) x2.out), (λ x1. ≡ᵖ_elim {0} Example Example-coded Example-bread-con Example-fresh-con (↔ᵖ_mp s19
+  s20 s27 (¬ᵖ_intro s18 (λ x2. x1 (record { out = x2 })))), λ x1 x2. ¬ᵖ_elim s18 (↔ᵖ_mpr s19 s20 s27
+  (≡ᵖ_intro {0} Example Example-bread-con Example-fresh-con x1)) x2.out))) (λ h. coe 1 0 (i. (◌↔◌ {0, 0}
+  (Unchanged (h i) → ⊥) (◌≡◌ {0} {A = Example} (h i) Example-bread-con)) × ◌↔◌ {0, 0} (Challah
+  (h i) → ⊥) (◌≡◌ {0} {A = Example} (h i) Example-fresh-con)) ((λ x1. ≡ᵖ_elim {0} Example Example-coded
+  Example-fresh-con Example-bread-con (↔ᵖ_mp s29 s30 s40 (¬ᵖ_intro s28 (λ x2. x1 (record { out = x2 })))),
+  λ x1 x2. ¬ᵖ_elim s28 (↔ᵖ_mpr s29 s30 s40 (≡ᵖ_intro {0} Example Example-fresh-con Example-bread-con
+  x1)) x2.out), (λ x1. ≡ᵖ_elim {0} Example Example-coded Example-fresh-con Example-fresh-con (↔ᵖ_mp s33
+  s34 s41 (¬ᵖ_intro s32 (λ x2. x1 (record { out = x2 })))), λ x1 x2. ¬ᵖ_elim s32 (↔ᵖ_mpr s33 s34 s41
+  (≡ᵖ_intro {0} Example Example-fresh-con Example-fresh-con x1)) x2.out))) (λ _. x))
+
+pub Talmud-TwoRepliesForParchedGrain-textual_case : ((◌≡◌ {0} {A = Bool} (Talmud-TwoRepliesForParchedGrain-in_passage
+    rabbi_yitzhak) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    8 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 15 Talmud-TwoRepliesForParchedGrain-words)) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1492) List-nil-con))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat
+    1495) (List-cons-con (Char-of_nat 1501) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1513) (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1503) List-nil-con)))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat 1512) (List-cons-con
+    (Char-of_nat 1489) (List-cons-con (Char-of_nat 1492) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1488) (List-cons-con (Char-of_nat 1510) (List-cons-con (Char-of_nat 1500) List-nil-con)))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat
+    1492) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat
+    1512) (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1500) List-nil-con))))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1499) (List-cons-con
+    (Char-of_nat 1497) (List-cons-con (Char-of_nat 1495) List-nil-con)))))) List-nil-con))))))))) × (((x : Example) →
+    Challah x) → ⊥)
+Talmud-TwoRepliesForParchedGrain-textual_case =
+  let s1 : Bool = Talmud-TwoRepliesForParchedGrain-in_passage rabbi_yitzhak in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  15 Talmud-TwoRepliesForParchedGrain-words) in
+  let s5 : Char = Char-of_nat 1492 in
+  let s6 : Char = Char-of_nat 1500 in
+  let s7 : Char = Char-of_nat 1495 in
+  let s8 : Char = Char-of_nat 1499 in
+  let s9 : s3 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con s5 List-nil-con)))
+  (List-cons-con (String-of_list (List-cons-con s6 (List-cons-con s6 (List-cons-con s7 (List-cons-con (Char-of_nat
+  1501) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con s8 (List-cons-con
+  (Char-of_nat 1503) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1504) (List-cons-con
+  (Char-of_nat 1514) (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1489) (List-cons-con s5 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1510) (List-cons-con
+  s6 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s6 (List-cons-con s5 List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con s8 (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat
+  1502) (List-cons-con s6 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1497) (List-cons-con
+  (Char-of_nat 1493) (List-cons-con s8 (List-cons-con (Char-of_nat 1497) (List-cons-con s7 List-nil-con)))))) List-nil-con))))))) in
+  let s10 : Ω = Eqᵖ {0} s3 s4 s9 in
+  let s11 : Ω = Andᵖ s2 s10 in
+  let s12 : Decidable s10 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s9 in
+  let s13 : El s11 = of_decide-eq_true s11 (inst_decidable_and {p = s2} {q = s10} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = s12⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s12.decide)) in
+  let s14 : Ω = Challahᵖ Example-fresh-con in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s10 s13), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s9 (∧ᵖ_right s2 s10 s13)), λ h. ⊥ᵖ_elim (∀ᵖ_elim {0} (El s14) (λ _. Falseᵖ)
+  (of_decide-eq_true (Notᵖ s14) (inst_decidable_not {p = s14} ⦃dp = inst_decidable_eq_example Example-fresh-con
+  Example-bread-con⦄) (λ _. true)) (h Example-fresh-con).out))

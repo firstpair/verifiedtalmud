@@ -1,0 +1,125 @@
+from ml.Base.Cases use by_cases, or_rec, void
+from ml.Base.Data use Bool, Bool-coded, false, true
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro
+from ml.Base.Lemmas use Iff-rfl, Nonempty-elim
+from ml.Base.Logic use Allᵖ, Nonemptyᵖ
+from ml.Base.Primitives use Or-inl, Or-inr, Or-rec, propext
+from ml.Base.Prop use El, Ω
+from ml.Init.Core use Decidable-of_not_not, iff_of_false, iff_of_true', mt, not_not_intro
+from ml.Init.Prelude use Bool-Reflects, Bool-Reflectsᵖ, Bool-cases_on, Decidable, dite'
+from ml.Init.SimpLemmas use Decidable-decide-congr_simp, decide-eq_true_eq, iff_self
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+abbrev pub not_or_intro : (a b : Ω) (ha : El a → ⊥) (hb : El b → ⊥) → ◌∨₁◌ {0, 0} (El a) (El
+    b) → ⊥
+not_or_intro a b ha hb = λ x. or_rec {0, 0, 0} (El a) (El b) ⊥ (λ x1 _ _. x1) x ha hb
+
+abbrev pub exists_prop_decidable-match_3 : (p : Ω) → (P : El p → Ω) → (h : El p) → (motive : Decidable
+    (P h) → Ω) → (x : Decidable (P h)) → (h_1 : (h2 : El (P h)) → El (motive (record { decide = true; reflects_decide = record {
+    out = h2 } }))) → (h_2 : (h2 : El (P h) → ⊥) → El (motive (record { decide = false; reflects_decide = record {
+    out = ¬ᵖ_intro (P h) h2 } }))) → El (motive x)
+exists_prop_decidable-match_3 = λ p. λ P. λ h. λ motive. λ x. λ h_1. λ h_2. Bool-cases_on {0} {motive = λ x1. (reflects_decide : Bool-Reflects
+  x1 (P h)) → El (motive (record { decide = x1; reflects_decide = reflects_decide }))} x.decide (λ reflects_decide. h_2
+  (¬ᵖ_elim (P h) reflects_decide.out)) (λ reflects_decide. h_1 reflects_decide.out) x.reflects_decide
+
+abbrev pub exists_prop_decidable-match_5 : (p : Ω) → (motive : Decidable p → Ω) → (hp : Decidable p) →
+    (h_1 : (h : El p) → El (motive (record { decide = true; reflects_decide = record { out = h } }))) → (h_2 : (h : El
+    p → ⊥) → El (motive (record { decide = false; reflects_decide = record { out = ¬ᵖ_intro p h } }))) →
+    El (motive hp)
+exists_prop_decidable-match_5 = λ p. λ motive. λ hp. λ h_1. λ h_2. Bool-cases_on {0} {motive = λ x. (reflects_decide : Bool-Reflects
+  x p) → El (motive (record { decide = x; reflects_decide = reflects_decide }))} hp.decide (λ reflects_decide. h_2
+  (¬ᵖ_elim p reflects_decide.out)) (λ reflects_decide. h_1 reflects_decide.out) hp.reflects_decide
+
+abbrev pub forall_prop_decidable : {p : Ω} (P : El p → Ω) ⦃hp : Decidable p⦄ ⦃hP : (h : El p) → Decidable
+    (P h)⦄ → Decidable (Allᵖ {0} (El p) (λ h. P h))
+forall_prop_decidable {p} P ⦃hp⦄ ⦃hP⦄ =
+  let s1 : Ω = Allᵖ {0} (El p) P in
+  record { decide = dite' {0} {α = Bool} p ⦃h = hp⦄ (λ h. (hP h).decide) (λ _. true); reflects_decide = record {
+  out = exists_prop_decidable-match_5 p (λ hp1. Bool-Reflectsᵖ (dite' {0} {α = Bool} p ⦃h = hp1⦄ (λ h. (hP
+  h).decide) (λ _. true)) s1) hp (λ h. exists_prop_decidable-match_3 p P h (λ x. Bool-Reflectsᵖ x.decide s1)
+  (hP h) (λ h2. ∀ᵖ_intro {0} (El p) P (λ _. h2)) (λ h2. ∀ᵖ_intro {0} (El s1) (λ _. Falseᵖ) (λ al. void {0}
+  (El Falseᵖ) (h2 (∀ᵖ_elim {0} (El p) P al h))))) (λ h. ∀ᵖ_intro {0} (El p) P (λ h2. void {0} (El (P
+  h2)) (h h2))) } }
+
+abbrev pub forall_const {ℓu_1} : (b : Ω) (α : Type ℓu_1) (i : El (Nonemptyᵖ {ℓu_1} α)) → ◌↔◌ {ℓu_1, 0}
+    (α → El b) (El b)
+forall_const b α i = (Nonempty-elim {ℓu_1} {α = α} {p = b} i, λ hb _. hb)
+
+abbrev pub decide-eq_true_iff : (p : Ω) → (i1 : Decidable p) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} i1.decide
+    true) (El p)
+decide-eq_true_iff = λ p. λ i1.
+  let s1 : Ω = Eqᵖ {0} Bool i1.decide true in
+  let s2 = coe 1 0 (i. El (Iffᵖ (decide-eq_true_eq p i1 i) p)) (coe 1 0 (i. El (iff_self p i)) ⊤ᵖ_intro) in
+  (λ x. ↔ᵖ_mp s1 p s2 (≡ᵖ_intro {0} Bool i1.decide true x), λ x. ≡ᵖ_elim {0} Bool Bool-coded i1.decide
+  true (↔ᵖ_mpr s1 p s2 x))
+
+abbrev pub decide-eq-decide : (p : Ω) → (q : Ω) → (x : Decidable p) → (x' : Decidable q) → ◌↔◌ {0, 0}
+    (◌≡◌ {0} {A = Bool} x.decide x'.decide) (◌↔◌ {0, 0} (El p) (El q))
+decide-eq-decide = λ p. λ q. λ x. λ x'.
+  let s1 = λ (p1 : Ω) (q1 : Ω). propext {a = p1} {b = q1} in
+  (λ h. coe 0 1 (i. ◌↔◌ {0, 0} (El (s1 (Eqᵖ {0} Bool x.decide true) p (λ x1. (decide-eq_true_iff p x).0
+  (≡ᵖ_elim {0} Bool Bool-coded x.decide true x1), λ x1. ≡ᵖ_intro {0} Bool x.decide true ((decide-eq_true_iff
+  p x).1 x1)) i)) (El q)) (coe 1 0 (i. ◌↔◌ {0, 0} (El (Eqᵖ {0} Bool (h i) true)) (El q)) (coe 1 0 (i. ◌↔◌ {0, 0}
+  (El (s1 (Eqᵖ {0} Bool x'.decide true) q (λ x1. (decide-eq_true_iff q x').0 (≡ᵖ_elim {0} Bool Bool-coded
+  x'.decide true x1), λ x1. ≡ᵖ_intro {0} Bool x'.decide true ((decide-eq_true_iff q x').1 x1)) i)) (El q))
+  (Iff-rfl {a = q}))), λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (Decidable-decide-congr_simp p q (s1 p q h) x
+  x' i) x'.decide) (λ _. x'.decide))
+
+abbrev pub decide-eq-decide-simp_1 : (p : Ω) → (q : Ω) → (x : Decidable p) → (x' : Decidable q) →
+    let s1 : Ω = Eqᵖ {0} Bool x.decide x'.decide in
+    ◌≡◌ {0} {A = Ω} s1 (Iffᵖ p q)
+decide-eq-decide-simp_1 = λ p. λ q. λ x. λ x'.
+  let s1 : Ω = Eqᵖ {0} Bool x.decide x'.decide in
+  let s2 : ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} x.decide x'.decide) (◌↔◌ {0, 0} (El p) (El q)) = decide-eq-decide
+  p q x x' in
+  propext {a = s1} {b = Iffᵖ p q} (λ x1.
+  let s3 = s2.0 (≡ᵖ_elim {0} Bool Bool-coded x.decide x'.decide x1) in
+  ↔ᵖ_intro p q s3.0 s3.1, λ x1. ≡ᵖ_intro {0} Bool x.decide x'.decide (s2.1 (↔ᵖ_mp p q x1, ↔ᵖ_mpr
+  p q x1)))
+
+abbrev pub Decidable-iff_iff_and_or_not_and_not : (a : Ω) → (b : Ω) →
+    let s1 = ◌↔◌ {0, 0} (El a) (El b) in
+    let s2 = (El a) × El b in
+    let s3 = (El a → ⊥) × (El b → ⊥) in
+    let s4 = ◌∨₁◌ {0, 0} s2 s3 in
+    (i1 : Decidable b) → ◌↔◌ {0, 0} s1 s4
+Decidable-iff_iff_and_or_not_and_not = λ a. λ b.
+  let s1 = ◌↔◌ {0, 0} (El a) (El b) in
+  let s2 = (El a) × El b in
+  let s3 = (El a → ⊥) × (El b → ⊥) in
+  let s4 = ◌∨₁◌ {0, 0} s2 s3 in
+  λ i1.
+  let s5 : Ω = Andᵖ a b in
+  let s6 : Ω = Andᵖ (Notᵖ a) (Notᵖ b) in
+  let s7 = El s5 in
+  let s8 = El s6 in
+  (λ e. by_cases {0, 0} (El b) (λ x _ _. x) s4 (λ h. ∨ᵖ_elim {0, 0} s5 s6 s2 s3 (λ x. (∧ᵖ_left a b x,
+  ∧ᵖ_right a b x)) (λ x. (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) (Notᵖ b) x), ¬ᵖ_elim b (∧ᵖ_right (Notᵖ
+  a) (Notᵖ b) x))) (∨ᵖ_intro {0, 0} s5 s6 s7 s8 (λ x. x) (λ x. x) (Or-inl {a = s5} {b = s6} (∧ᵖ_intro
+  a b (e.1 h) h)))) (λ h. ∨ᵖ_elim {0, 0} s5 s6 s2 s3 (λ x. (∧ᵖ_left a b x, ∧ᵖ_right a b x)) (λ x. (¬ᵖ_elim
+  a (∧ᵖ_left (Notᵖ a) (Notᵖ b) x), ¬ᵖ_elim b (∧ᵖ_right (Notᵖ a) (Notᵖ b) x))) (∨ᵖ_intro {0, 0}
+  s5 s6 s7 s8 (λ x. x) (λ x. x) (Or-inr {a = s5} {b = s6} (∧ᵖ_intro (Notᵖ a) (Notᵖ b) (¬ᵖ_intro a (mt
+  a b e.0 h)) (¬ᵖ_intro b h))))), λ t.
+  let s9 = Or-rec {a = s5} {b = s6} {motive = λ _. Iffᵖ a b} (λ x.
+  let s10 : s1 = iff_of_true' a b (∧ᵖ_left a b x) (∧ᵖ_right a b x) in
+  ↔ᵖ_intro a b s10.0 s10.1) (λ x.
+  let s10 : s1 = iff_of_false a b (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) (Notᵖ b) x)) (¬ᵖ_elim b (∧ᵖ_right
+  (Notᵖ a) (Notᵖ b) x)) in
+  ↔ᵖ_intro a b s10.0 s10.1) (∨ᵖ_elim {0, 0} s5 s6 s7 s8 (λ x. x) (λ x. x) (∨ᵖ_intro {0, 0} s5 s6 s2
+  s3 (λ x. ∧ᵖ_intro a b x.0 x.1) (λ x. ∧ᵖ_intro (Notᵖ a) (Notᵖ b) (¬ᵖ_intro a x.0) (¬ᵖ_intro
+  b x.1)) t)) in
+  (↔ᵖ_mp a b s9, ↔ᵖ_mpr a b s9))
+
+abbrev pub Decidable-not_not : (p : Ω) (i1 : Decidable p) → ◌↔◌ {0, 0} ((El p → ⊥) → ⊥) (El p)
+Decidable-not_not p i1 = (Decidable-of_not_not p i1, not_not_intro p)
+
+abbrev pub forall_const-simp_1 {ℓu_1} : (b : Ω) → (α : Type ℓu_1) →
+    let s1 : Ω = Allᵖ {ℓu_1} α (λ _. b) in
+    (i : El (Nonemptyᵖ {ℓu_1} α)) → ◌≡◌ {0} {A = Ω} s1 b
+forall_const-simp_1 = λ b. λ α.
+  let s1 : Ω = Allᵖ {ℓu_1} α (λ _. b) in
+  λ i.
+  let s2 : ◌↔◌ {ℓu_1, 0} (α → El b) (El b) = forall_const {ℓu_1} b α i in
+  propext {a = s1} {b = b} (λ h₂. s2.0 (∀ᵖ_elim {ℓu_1} α (λ _. b) h₂), λ x. ∀ᵖ_intro {ℓu_1}
+  α (λ _. b) (s2.1 x))

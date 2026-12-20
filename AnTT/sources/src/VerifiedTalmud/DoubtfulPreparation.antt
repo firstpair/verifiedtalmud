@@ -1,0 +1,477 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from ml.Init.PropLemmas use forall_prop_decidable
+from ml.VerifiedTalmud.Catalog use rabban_gamliel, rabbi_chanina_b_chama, rabbi_yochanan_b_napacha, rabbi_yonatan, rav_zera, rebbi_uziel_b_rebbi_onias_of_barat_hauran
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Evidence : Type 0 where
+  Evidence-yes-con : Evidence
+  Evidence-uncertain-con : Evidence
+  Evidence-no-con : Evidence
+
+abbrev pub Evidence-vcode : Evidence → V⁰ {0}
+Evidence-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Evidence-yes-con ↦ ind_tag {0} 0 (ind_nil {0}) | Evidence-uncertain-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Evidence-no-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Evidence-vinj : (x : Evidence) → (x1 : Evidence) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode
+    x) (Evidence-vcode x1)) → Id {0} Evidence x x1
+Evidence-vinj = λ x. elim x as (λ x1. (x2 : Evidence) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode
+  x1) (Evidence-vcode x2)) → Id {0} Evidence x1 x2) [ Evidence-yes-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Evidence-vcode Evidence-yes-con) (Evidence-vcode x2)) → Id {0} Evidence Evidence-yes-con x2)
+  [ Evidence-yes-con ↦ λ _. same_refl {0} Evidence Evidence-yes-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Evidence-uncertain-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode Evidence-uncertain-con)
+  (Evidence-vcode x2)) → Id {0} Evidence Evidence-uncertain-con x2) [ Evidence-uncertain-con ↦ λ _. same_refl {0}
+  Evidence Evidence-uncertain-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Evidence-no-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence-vcode Evidence-no-con) (Evidence-vcode x2)) → Id {0}
+  Evidence Evidence-no-con x2) [ Evidence-no-con ↦ λ _. same_refl {0} Evidence Evidence-no-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Evidence-coded : Coded {0} Evidence
+Evidence-coded = record { code = Evidence-vcode; inj = Evidence-vinj }
+
+abbrev pub Evidence-cases_on {ℓu} : {motive : Evidence → Type ℓu} (t : Evidence) (yes' : motive Evidence-yes-con)
+    (uncertain : motive Evidence-uncertain-con) (no' : motive Evidence-no-con) → motive t
+Evidence-cases_on {motive} t yes' uncertain no' = elim t as (λ t1. motive t1) [ Evidence-yes-con ↦ yes' | Evidence-uncertain-con ↦ uncertain
+  | Evidence-no-con ↦ no' ]
+
+abbrev pub Evidence-ctor_idx : (x : Evidence) → ℕ
+Evidence-ctor_idx x = elim x as (λ _. ℕ) [ Evidence-yes-con ↦ 0 | Evidence-uncertain-con ↦ 1 | Evidence-no-con ↦ 2 ]
+
+abbrev pub Allowedᵖ : (teacher : Person) (status : Evidence) → Ω
+Allowedᵖ teacher status = Orᵖ (Eqᵖ {0} Evidence status Evidence-yes-con) (Andᵖ (Eqᵖ {0} Person teacher
+  rabbi_yochanan_b_napacha) (Eqᵖ {0} Evidence status Evidence-uncertain-con))
+
+pub record Allowed (teacher : Person) (status : Evidence) : Type 0 where
+  pub out : El (Allowedᵖ teacher status)
+
+abbrev pub Evidence-of_nat : (x : ℕ) → Evidence
+Evidence-of_nat x = elim (Nat-ble x 0) as (λ _. Evidence) [ false ↦ elim (Nat-ble x 1) as (λ _. Evidence) [
+  false ↦ Evidence-no-con | true ↦ Evidence-uncertain-con ] | true ↦ Evidence-yes-con ]
+
+abbrev pub Evidence-of_nat_ctor_idx : (x : Evidence) → ◌≡◌ {0} {A = Evidence} (Evidence-of_nat (Evidence-ctor_idx
+    x)) x
+Evidence-of_nat_ctor_idx = λ x. Evidence-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Evidence} (Evidence-of_nat
+  (Evidence-ctor_idx x1)) x1} x (λ _. Evidence-yes-con) (λ _. Evidence-uncertain-con) (λ _. Evidence-no-con)
+
+abbrev pub inst_decidable_eq_evidence-proof_2 : (x : Evidence) →
+    let s1 : ℕ = Evidence-ctor_idx x in
+    (y : Evidence) → (h : ◌≡◌ {0} {A = ℕ} s1 (Evidence-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Evidence}
+    x y → El Falseᵖ
+inst_decidable_eq_evidence-proof_2 = λ x.
+  let s1 : ℕ = Evidence-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Evidence-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_evidence : DecidableEq {0} Evidence
+inst_decidable_eq_evidence = λ x y.
+  let s1 : ℕ = Evidence-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Evidence x y in
+  let s3 : ℕ = Evidence-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Evidence = Evidence-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Evidence x (Evidence-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Evidence (Evidence-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Evidence (Evidence-of_nat s1) s5 (λ i. Evidence-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_evidence-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Evidence Evidence-coded x y h1))))
+
+pub two_strict : (s : Evidence) → (◌↔◌ {0, 0} (Allowed rabbi_yonatan s) (Allowed rabbi_chanina_b_chama s)) ×
+    (Allowed rabbi_yonatan s → Allowed rabbi_yochanan_b_napacha s)
+two_strict s =
+  let s2 = Allowed rabbi_yonatan s in
+  let s3 : Ω = Allowedᵖ rabbi_yonatan Evidence-yes-con in
+  let s4 : Ω = Allowedᵖ rabbi_chanina_b_chama Evidence-yes-con in
+  let s5 : Ω = Iffᵖ s3 s4 in
+  let s6 = El s3 in
+  let s7 : s6 → Ω = λ _. Allowedᵖ rabbi_yochanan_b_napacha Evidence-yes-con in
+  let s8 : Ω = Allᵖ {0} s6 s7 in
+  let s9 : Ω = Andᵖ s5 s8 in
+  let s10 : Ω = Eqᵖ {0} Evidence Evidence-yes-con Evidence-yes-con in
+  let s11 : Ω = Eqᵖ {0} Person rabbi_yonatan rabbi_yochanan_b_napacha in
+  let s12 : Ω = Eqᵖ {0} Evidence Evidence-yes-con Evidence-uncertain-con in
+  let s13 : Decidable s10 = inst_decidable_eq_evidence Evidence-yes-con Evidence-yes-con in
+  let s14 : Decidable s11 = inst_decidable_eq_person rabbi_yonatan rabbi_yochanan_b_napacha in
+  let s15 : Decidable s12 = inst_decidable_eq_evidence Evidence-yes-con Evidence-uncertain-con in
+  let s16 : Decidable s3 = inst_decidable_or {p = s10} {q = Andᵖ s11 s12} ⦃dp = s13⦄ ⦃dq = inst_decidable_and
+  {p = s11} {q = s12} ⦃dp = s14⦄ ⦃dq = s15⦄⦄ in
+  let s17 : Ω = Eqᵖ {0} Person rabbi_chanina_b_chama rabbi_yochanan_b_napacha in
+  let s18 : Decidable s17 = inst_decidable_eq_person rabbi_chanina_b_chama rabbi_yochanan_b_napacha in
+  let s19 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s20 : Decidable s19 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s21 : El s9 = of_decide-eq_true s9 (inst_decidable_and {p = s5} {q = s8} ⦃dp = inst_decidable_iff {p = s3}
+  {q = s4} ⦃dp = s16⦄ ⦃dq = inst_decidable_or {p = s10} {q = Andᵖ s17 s12} ⦃dp = s13⦄ ⦃dq = inst_decidable_and
+  {p = s17} {q = s12} ⦃dp = s18⦄ ⦃dq = s15⦄⦄⦄⦄ ⦃dq = forall_prop_decidable {p = s3} s7 ⦃hp = s16⦄
+  ⦃hP = λ _. inst_decidable_or {p = s10} {q = Andᵖ s19 s12} ⦃dp = s13⦄ ⦃dq = inst_decidable_and {p = s19}
+  {q = s12} ⦃dp = s20⦄ ⦃dq = s15⦄⦄⦄⦄) (λ _. true) in
+  let s22 = ∧ᵖ_left s5 s8 s21 in
+  let s23 : Ω = Allowedᵖ rabbi_yonatan Evidence-uncertain-con in
+  let s24 : Ω = Allowedᵖ rabbi_chanina_b_chama Evidence-uncertain-con in
+  let s25 : Ω = Iffᵖ s23 s24 in
+  let s26 = El s23 in
+  let s27 : s26 → Ω = λ _. Allowedᵖ rabbi_yochanan_b_napacha Evidence-uncertain-con in
+  let s28 : Ω = Allᵖ {0} s26 s27 in
+  let s29 : Ω = Andᵖ s25 s28 in
+  let s30 : Ω = Eqᵖ {0} Evidence Evidence-uncertain-con Evidence-yes-con in
+  let s31 : Ω = Eqᵖ {0} Evidence Evidence-uncertain-con Evidence-uncertain-con in
+  let s32 : Decidable s30 = inst_decidable_eq_evidence Evidence-uncertain-con Evidence-yes-con in
+  let s33 : Decidable s31 = inst_decidable_eq_evidence Evidence-uncertain-con Evidence-uncertain-con in
+  let s34 : Decidable s23 = inst_decidable_or {p = s30} {q = Andᵖ s11 s31} ⦃dp = s32⦄ ⦃dq = inst_decidable_and
+  {p = s11} {q = s31} ⦃dp = s14⦄ ⦃dq = s33⦄⦄ in
+  let s35 = Eq-refl {0} {α = Bool} in
+  let s36 : Bool = s32.decide in
+  let s37 : Bool = s14.decide in
+  let s38 : Bool = s33.decide in
+  let s39 : Bool = s18.decide in
+  let s40 : Bool = s20.decide in
+  let s41 : El s29 = of_decide-eq_true s29 (inst_decidable_and {p = s25} {q = s28} ⦃dp = inst_decidable_iff {p = s23}
+  {q = s24} ⦃dp = s34⦄ ⦃dq = inst_decidable_or {p = s30} {q = Andᵖ s17 s31} ⦃dp = s32⦄ ⦃dq = inst_decidable_and
+  {p = s17} {q = s31} ⦃dp = s18⦄ ⦃dq = s33⦄⦄⦄⦄ ⦃dq = forall_prop_decidable {p = s23} s27 ⦃hp = s34⦄
+  ⦃hP = λ _. inst_decidable_or {p = s30} {q = Andᵖ s19 s31} ⦃dp = s32⦄ ⦃dq = inst_decidable_and {p = s19}
+  {q = s31} ⦃dp = s20⦄ ⦃dq = s33⦄⦄⦄⦄) (s35 (Bool-and (Bool-beq (Bool-or s36 (Bool-and s37 s38)) (Bool-or
+  s36 (Bool-and s39 s38))) (dite' {0} {α = Bool} s23 ⦃h = s34⦄ (λ _. Bool-or s36 (Bool-and s40 s38)) (λ _. true)))) in
+  let s42 = ∧ᵖ_left s25 s28 s41 in
+  let s43 : Ω = Allowedᵖ rabbi_yonatan Evidence-no-con in
+  let s44 : Ω = Allowedᵖ rabbi_chanina_b_chama Evidence-no-con in
+  let s45 : Ω = Iffᵖ s43 s44 in
+  let s46 = El s43 in
+  let s47 = Allowedᵖ rabbi_yochanan_b_napacha Evidence-no-con in
+  let s48 : Ω = Allᵖ {0} s46 (λ _. s47) in
+  let s49 : Ω = Andᵖ s45 s48 in
+  let s50 : Ω = Eqᵖ {0} Evidence Evidence-no-con Evidence-yes-con in
+  let s51 : Ω = Eqᵖ {0} Evidence Evidence-no-con Evidence-uncertain-con in
+  let s52 : Decidable s50 = inst_decidable_eq_evidence Evidence-no-con Evidence-yes-con in
+  let s53 : Decidable s51 = inst_decidable_eq_evidence Evidence-no-con Evidence-uncertain-con in
+  let s54 : Decidable s43 = inst_decidable_or {p = s50} {q = Andᵖ s11 s51} ⦃dp = s52⦄ ⦃dq = inst_decidable_and
+  {p = s11} {q = s51} ⦃dp = s14⦄ ⦃dq = s53⦄⦄ in
+  let s55 : Bool = s52.decide in
+  let s56 : Bool = s53.decide in
+  let s57 : El s49 = of_decide-eq_true s49 (inst_decidable_and {p = s45} {q = s48} ⦃dp = inst_decidable_iff {p = s43}
+  {q = s44} ⦃dp = s54⦄ ⦃dq = inst_decidable_or {p = s50} {q = Andᵖ s17 s51} ⦃dp = s52⦄ ⦃dq = inst_decidable_and
+  {p = s17} {q = s51} ⦃dp = s18⦄ ⦃dq = s53⦄⦄⦄⦄ ⦃dq = forall_prop_decidable {p = s43} (λ _. s47)
+  ⦃hp = s54⦄ ⦃hP = λ _. inst_decidable_or {p = s50} {q = Andᵖ s19 s51} ⦃dp = s52⦄ ⦃dq = inst_decidable_and
+  {p = s19} {q = s51} ⦃dp = s20⦄ ⦃dq = s53⦄⦄⦄⦄) (s35 (Bool-and (Bool-beq (Bool-or s55 (Bool-and s37
+  s56)) (Bool-or s55 (Bool-and s39 s56))) (dite' {0} {α = Bool} s43 ⦃h = s54⦄ (λ _. Bool-or s55 (Bool-and
+  s40 s56)) (λ _. true)))) in
+  let s58 = ∧ᵖ_left s45 s48 s57 in
+  Evidence-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Evidence} s t → (◌↔◌ {0, 0} s2 (Allowed rabbi_chanina_b_chama
+  s)) × (s2 → Allowed rabbi_yochanan_b_napacha s)} s (λ h. coe 1 0 (i.
+  let s59 = Allowed rabbi_yonatan (h i) in
+  (◌↔◌ {0, 0} s59 (Allowed rabbi_chanina_b_chama (h i))) × (s59 → Allowed rabbi_yochanan_b_napacha (h i)))
+  ((λ x. record { out = ↔ᵖ_mp s3 s4 s22 x.out }, λ x. record { out = ↔ᵖ_mpr s3 s4 s22 x.out }), λ x. record {
+  out = ∀ᵖ_elim {0} s6 s7 (∧ᵖ_right s5 s8 s21) x.out })) (λ h. coe 1 0 (i.
+  let s59 = Allowed rabbi_yonatan (h i) in
+  (◌↔◌ {0, 0} s59 (Allowed rabbi_chanina_b_chama (h i))) × (s59 → Allowed rabbi_yochanan_b_napacha (h i)))
+  ((λ x. record { out = ↔ᵖ_mp s23 s24 s42 x.out }, λ x. record { out = ↔ᵖ_mpr s23 s24 s42 x.out }), λ x. record {
+  out = ∀ᵖ_elim {0} s26 s27 (∧ᵖ_right s25 s28 s41) x.out })) (λ h. coe 1 0 (i.
+  let s59 = Allowed rabbi_yonatan (h i) in
+  (◌↔◌ {0, 0} s59 (Allowed rabbi_chanina_b_chama (h i))) × (s59 → Allowed rabbi_yochanan_b_napacha (h i)))
+  ((λ x. record { out = ↔ᵖ_mp s43 s44 s58 x.out }, λ x. record { out = ↔ᵖ_mpr s43 s44 s58 x.out }), λ x. record {
+  out = ∀ᵖ_elim {0} s46 (λ _. s47) (∧ᵖ_right s45 s48 s57) x.out })) (λ _. s)
+
+pub only_uncertain : (s : Evidence) → ◌↔◌ {0, 0} ((Allowed rabbi_yochanan_b_napacha s) × (Allowed rabbi_yonatan
+    s → ⊥)) (◌≡◌ {0} {A = Evidence} s Evidence-uncertain-con)
+only_uncertain s =
+  let s2 : Ω = Allowedᵖ rabbi_yochanan_b_napacha Evidence-yes-con in
+  let s3 : Ω = Allowedᵖ rabbi_yonatan Evidence-yes-con in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = Eqᵖ {0} Evidence Evidence-yes-con Evidence-uncertain-con in
+  let s7 : Ω = Iffᵖ s5 s6 in
+  let s8 : Ω = Eqᵖ {0} Evidence Evidence-yes-con Evidence-yes-con in
+  let s9 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s10 : Decidable s8 = inst_decidable_eq_evidence Evidence-yes-con Evidence-yes-con in
+  let s11 : Decidable s9 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s12 : Decidable s6 = inst_decidable_eq_evidence Evidence-yes-con Evidence-uncertain-con in
+  let s13 : Ω = Eqᵖ {0} Person rabbi_yonatan rabbi_yochanan_b_napacha in
+  let s14 : Decidable s13 = inst_decidable_eq_person rabbi_yonatan rabbi_yochanan_b_napacha in
+  let s15 : El s7 = of_decide-eq_true s7 (inst_decidable_iff {p = s5} {q = s6} ⦃dp = inst_decidable_and {p = s2}
+  {q = s4} ⦃dp = inst_decidable_or {p = s8} {q = Andᵖ s9 s6} ⦃dp = s10⦄ ⦃dq = inst_decidable_and {p = s9}
+  {q = s6} ⦃dp = s11⦄ ⦃dq = s12⦄⦄⦄ ⦃dq = inst_decidable_not {p = s3} ⦃dp = inst_decidable_or {p = s8}
+  {q = Andᵖ s13 s6} ⦃dp = s10⦄ ⦃dq = inst_decidable_and {p = s13} {q = s6} ⦃dp = s14⦄ ⦃dq = s12⦄⦄⦄⦄⦄
+  ⦃dq = s12⦄) (λ _. true) in
+  let s16 : Ω = Allowedᵖ rabbi_yochanan_b_napacha Evidence-uncertain-con in
+  let s17 : Ω = Allowedᵖ rabbi_yonatan Evidence-uncertain-con in
+  let s18 : Ω = Notᵖ s17 in
+  let s19 : Ω = Andᵖ s16 s18 in
+  let s20 : Ω = Eqᵖ {0} Evidence Evidence-uncertain-con Evidence-uncertain-con in
+  let s21 : Ω = Iffᵖ s19 s20 in
+  let s22 : Ω = Eqᵖ {0} Evidence Evidence-uncertain-con Evidence-yes-con in
+  let s23 : Decidable s22 = inst_decidable_eq_evidence Evidence-uncertain-con Evidence-yes-con in
+  let s24 : Decidable s20 = inst_decidable_eq_evidence Evidence-uncertain-con Evidence-uncertain-con in
+  let s25 = Eq-refl {0} {α = Bool} in
+  let s26 : Bool = s23.decide in
+  let s27 : Bool = s11.decide in
+  let s28 : Bool = s24.decide in
+  let s29 : Bool = s14.decide in
+  let s30 : El s21 = of_decide-eq_true s21 (inst_decidable_iff {p = s19} {q = s20} ⦃dp = inst_decidable_and {p = s16}
+  {q = s18} ⦃dp = inst_decidable_or {p = s22} {q = Andᵖ s9 s20} ⦃dp = s23⦄ ⦃dq = inst_decidable_and {p = s9}
+  {q = s20} ⦃dp = s11⦄ ⦃dq = s24⦄⦄⦄ ⦃dq = inst_decidable_not {p = s17} ⦃dp = inst_decidable_or {p = s22}
+  {q = Andᵖ s13 s20} ⦃dp = s23⦄ ⦃dq = inst_decidable_and {p = s13} {q = s20} ⦃dp = s14⦄ ⦃dq = s24⦄⦄⦄⦄⦄
+  ⦃dq = s24⦄) (s25 (Bool-beq (Bool-and (Bool-or s26 (Bool-and s27 s28)) (Bool-not (Bool-or s26 (Bool-and s29
+  s28)))) s28)) in
+  let s31 : Ω = Allowedᵖ rabbi_yochanan_b_napacha Evidence-no-con in
+  let s32 : Ω = Allowedᵖ rabbi_yonatan Evidence-no-con in
+  let s33 : Ω = Notᵖ s32 in
+  let s34 : Ω = Andᵖ s31 s33 in
+  let s35 : Ω = Eqᵖ {0} Evidence Evidence-no-con Evidence-uncertain-con in
+  let s36 : Ω = Iffᵖ s34 s35 in
+  let s37 : Ω = Eqᵖ {0} Evidence Evidence-no-con Evidence-yes-con in
+  let s38 : Decidable s37 = inst_decidable_eq_evidence Evidence-no-con Evidence-yes-con in
+  let s39 : Decidable s35 = inst_decidable_eq_evidence Evidence-no-con Evidence-uncertain-con in
+  let s40 : Bool = s38.decide in
+  let s41 : Bool = s39.decide in
+  let s42 : El s36 = of_decide-eq_true s36 (inst_decidable_iff {p = s34} {q = s35} ⦃dp = inst_decidable_and {p = s31}
+  {q = s33} ⦃dp = inst_decidable_or {p = s37} {q = Andᵖ s9 s35} ⦃dp = s38⦄ ⦃dq = inst_decidable_and {p = s9}
+  {q = s35} ⦃dp = s11⦄ ⦃dq = s39⦄⦄⦄ ⦃dq = inst_decidable_not {p = s32} ⦃dp = inst_decidable_or {p = s37}
+  {q = Andᵖ s13 s35} ⦃dp = s38⦄ ⦃dq = inst_decidable_and {p = s13} {q = s35} ⦃dp = s14⦄ ⦃dq = s39⦄⦄⦄⦄⦄
+  ⦃dq = s39⦄) (s25 (Bool-beq (Bool-and (Bool-or s40 (Bool-and s27 s41)) (Bool-not (Bool-or s40 (Bool-and s29
+  s41)))) s41)) in
+  Evidence-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Evidence} s t → ◌↔◌ {0, 0} ((Allowed rabbi_yochanan_b_napacha
+  s) × (Allowed rabbi_yonatan s → ⊥)) (◌≡◌ {0} {A = Evidence} s Evidence-uncertain-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Allowed rabbi_yochanan_b_napacha (h i)) × (Allowed rabbi_yonatan (h i) → ⊥)) (◌≡◌ {0} {A = Evidence}
+  (h i) Evidence-uncertain-con)) (λ x. ≡ᵖ_elim {0} Evidence Evidence-coded Evidence-yes-con Evidence-uncertain-con
+  (↔ᵖ_mp s5 s6 s15 (∧ᵖ_intro s2 s4 x.0.out (¬ᵖ_intro s3 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s43 = ↔ᵖ_mpr s5 s6 s15 (≡ᵖ_intro {0} Evidence Evidence-yes-con Evidence-uncertain-con x) in
+  (record { out = ∧ᵖ_left s2 s4 s43 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s43) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Allowed rabbi_yochanan_b_napacha (h i)) × (Allowed rabbi_yonatan (h i) → ⊥)) (◌≡◌ {0} {A = Evidence}
+  (h i) Evidence-uncertain-con)) (λ x. ≡ᵖ_elim {0} Evidence Evidence-coded Evidence-uncertain-con Evidence-uncertain-con
+  (↔ᵖ_mp s19 s20 s30 (∧ᵖ_intro s16 s18 x.0.out (¬ᵖ_intro s17 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s43 = ↔ᵖ_mpr s19 s20 s30 (≡ᵖ_intro {0} Evidence Evidence-uncertain-con Evidence-uncertain-con x) in
+  (record { out = ∧ᵖ_left s16 s18 s43 }, λ x1. ¬ᵖ_elim s17 (∧ᵖ_right s16 s18 s43) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Allowed rabbi_yochanan_b_napacha (h i)) × (Allowed rabbi_yonatan (h i) → ⊥)) (◌≡◌ {0} {A = Evidence}
+  (h i) Evidence-uncertain-con)) (λ x. ≡ᵖ_elim {0} Evidence Evidence-coded Evidence-no-con Evidence-uncertain-con
+  (↔ᵖ_mp s34 s35 s42 (∧ᵖ_intro s31 s33 x.0.out (¬ᵖ_intro s32 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s43 = ↔ᵖ_mpr s34 s35 s42 (≡ᵖ_intro {0} Evidence Evidence-no-con Evidence-uncertain-con x) in
+  (record { out = ∧ᵖ_left s31 s33 s43 }, λ x1. ¬ᵖ_elim s32 (∧ᵖ_right s31 s33 s43) x1.out))) (λ _. s)
+
+abbrev pub Wordsᵖ : (reader recipient : Person) (now : Bool) → Ω
+Wordsᵖ reader recipient now = Andᵖ (Eqᵖ {0} Person recipient rabban_gamliel) (Orᵖ (Andᵖ (Eqᵖ {0} Person
+  reader rav_zera) (Eqᵖ {0} Bool now false)) (Andᵖ (Eqᵖ {0} Person reader rebbi_uziel_b_rebbi_onias_of_barat_hauran)
+  (Eqᵖ {0} Bool now true)))
+
+pub record Words (reader recipient : Person) (now : Bool) : Type 0 where
+  pub out : El (Wordsᵖ reader recipient now)
+
+pub different_dates : (a b : Bool) (h : Words rav_zera rabban_gamliel a) (k : Words rebbi_uziel_b_rebbi_onias_of_barat_hauran
+    rabban_gamliel b) → (◌≡◌ {0} {A = Bool} a b → ⊥) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} b
+    true) (Allowed rabbi_yochanan_b_napacha Evidence-uncertain-con)
+different_dates a b h k =
+  let s1 = Allowed rabbi_yochanan_b_napacha Evidence-uncertain-con in
+  let s2 = ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} b true) s1 in
+  let s3 : Ω = Eqᵖ {0} Bool false false in
+  let s4 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s5 : Ω = s4 false false in
+  let s6 : Ω = Eqᵖ {0} Bool false true in
+  let s7 : Ω = Allowedᵖ rabbi_yochanan_b_napacha Evidence-uncertain-con in
+  let s8 : Ω = Iffᵖ s6 s7 in
+  let s9 : Ω = Andᵖ s5 s8 in
+  let s10 : Ω = Eqᵖ {0} Person rabban_gamliel rabban_gamliel in
+  let s11 : Ω = Eqᵖ {0} Person rebbi_uziel_b_rebbi_onias_of_barat_hauran rav_zera in
+  let s12 : Ω = Andᵖ s11 s3 in
+  let s13 : Ω = Eqᵖ {0} Person rebbi_uziel_b_rebbi_onias_of_barat_hauran rebbi_uziel_b_rebbi_onias_of_barat_hauran in
+  let s14 : Ω = Andᵖ s13 s6 in
+  let s15 : Ω = Orᵖ s12 s14 in
+  let s16 : Ω = Andᵖ s10 s15 in
+  let s17 = El s16 in
+  let s18 = s17 → Ω in
+  let s19 : s18 = λ _. s9 in
+  let s20 : Ω = Eqᵖ {0} Person rav_zera rav_zera in
+  let s21 : Ω = Andᵖ s20 s3 in
+  let s22 : Ω = Eqᵖ {0} Person rav_zera rebbi_uziel_b_rebbi_onias_of_barat_hauran in
+  let s23 : Ω = Andᵖ s22 s6 in
+  let s24 : Ω = Orᵖ s21 s23 in
+  let s25 : Ω = Andᵖ s10 s24 in
+  let s26 = El s25 in
+  let s27 = s26 → Ω in
+  let s28 : s27 = λ _. Allᵖ {0} s17 s19 in
+  let s29 : Decidable s10 = inst_decidable_eq_person rabban_gamliel rabban_gamliel in
+  let s30 : Decidable s20 = inst_decidable_eq_person rav_zera rav_zera in
+  let s31 : Decidable s3 = inst_decidable_eq_bool false false in
+  let s32 : Decidable s22 = inst_decidable_eq_person rav_zera rebbi_uziel_b_rebbi_onias_of_barat_hauran in
+  let s33 : Decidable s6 = inst_decidable_eq_bool false true in
+  let s34 : Decidable s25 = inst_decidable_and {p = s10} {q = s24} ⦃dp = s29⦄ ⦃dq = inst_decidable_or {p = s21}
+  {q = s23} ⦃dp = inst_decidable_and {p = s20} {q = s3} ⦃dp = s30⦄ ⦃dq = s31⦄⦄ ⦃dq = inst_decidable_and
+  {p = s22} {q = s6} ⦃dp = s32⦄ ⦃dq = s33⦄⦄⦄ in
+  let s35 : Decidable s11 = inst_decidable_eq_person rebbi_uziel_b_rebbi_onias_of_barat_hauran rav_zera in
+  let s36 : Decidable s13 = inst_decidable_eq_person rebbi_uziel_b_rebbi_onias_of_barat_hauran rebbi_uziel_b_rebbi_onias_of_barat_hauran in
+  let s37 : Decidable s16 = inst_decidable_and {p = s10} {q = s15} ⦃dp = s29⦄ ⦃dq = inst_decidable_or {p = s12}
+  {q = s14} ⦃dp = inst_decidable_and {p = s11} {q = s3} ⦃dp = s35⦄ ⦃dq = s31⦄⦄ ⦃dq = inst_decidable_and
+  {p = s13} {q = s6} ⦃dp = s36⦄ ⦃dq = s33⦄⦄⦄ in
+  let s38 : Ω = Eqᵖ {0} Evidence Evidence-uncertain-con Evidence-yes-con in
+  let s39 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s40 : Ω = Eqᵖ {0} Evidence Evidence-uncertain-con Evidence-uncertain-con in
+  let s41 : Decidable s38 = inst_decidable_eq_evidence Evidence-uncertain-con Evidence-yes-con in
+  let s42 : Decidable s39 = inst_decidable_eq_person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s43 : Decidable s40 = inst_decidable_eq_evidence Evidence-uncertain-con Evidence-uncertain-con in
+  let s44 : Decidable s7 = inst_decidable_or {p = s38} {q = Andᵖ s39 s40} ⦃dp = s41⦄ ⦃dq = inst_decidable_and
+  {p = s39} {q = s40} ⦃dp = s42⦄ ⦃dq = s43⦄⦄ in
+  let s45 : Decidable s8 = inst_decidable_iff {p = s6} {q = s7} ⦃dp = s33⦄ ⦃dq = s44⦄ in
+  let s46 = Eq-refl {0} {α = Bool} in
+  let s47 : Bool = Bool-or s41.decide (Bool-and s42.decide s43.decide) in
+  let s48 : Bool = Bool-beq (Bool-beq false true) s47 in
+  let s49 : Ω = s4 false true in
+  let s50 : Ω = Eqᵖ {0} Bool true true in
+  let s51 : Ω = Iffᵖ s50 s7 in
+  let s52 : Ω = Andᵖ s49 s51 in
+  let s53 : Ω = Eqᵖ {0} Bool true false in
+  let s54 : Ω = Andᵖ s11 s53 in
+  let s55 : Ω = Andᵖ s13 s50 in
+  let s56 : Ω = Orᵖ s54 s55 in
+  let s57 : Ω = Andᵖ s10 s56 in
+  let s58 = El s57 in
+  let s59 = s58 → Ω in
+  let s60 : s59 = λ _. s52 in
+  let s61 : s27 = λ _. Allᵖ {0} s58 s60 in
+  let s62 : Decidable s53 = inst_decidable_eq_bool true false in
+  let s63 : Decidable s50 = inst_decidable_eq_bool true true in
+  let s64 : Decidable s57 = inst_decidable_and {p = s10} {q = s56} ⦃dp = s29⦄ ⦃dq = inst_decidable_or {p = s54}
+  {q = s55} ⦃dp = inst_decidable_and {p = s11} {q = s53} ⦃dp = s35⦄ ⦃dq = s62⦄⦄ ⦃dq = inst_decidable_and
+  {p = s13} {q = s50} ⦃dp = s36⦄ ⦃dq = s63⦄⦄⦄ in
+  let s65 : Decidable s51 = inst_decidable_iff {p = s50} {q = s7} ⦃dp = s63⦄ ⦃dq = s44⦄ in
+  let s66 : Bool = Bool-beq (Bool-beq true true) s47 in
+  let s67 : Ω = s4 true false in
+  let s68 : Ω = Andᵖ s67 s8 in
+  let s69 : s18 = λ _. s68 in
+  let s70 : Ω = Andᵖ s20 s53 in
+  let s71 : Ω = Andᵖ s22 s50 in
+  let s72 : Ω = Orᵖ s70 s71 in
+  let s73 : Ω = Andᵖ s10 s72 in
+  let s74 = El s73 in
+  let s75 = s74 → Ω in
+  let s76 : s75 = λ _. Allᵖ {0} s17 s69 in
+  let s77 : Decidable s73 = inst_decidable_and {p = s10} {q = s72} ⦃dp = s29⦄ ⦃dq = inst_decidable_or {p = s70}
+  {q = s71} ⦃dp = inst_decidable_and {p = s20} {q = s53} ⦃dp = s30⦄ ⦃dq = s62⦄⦄ ⦃dq = inst_decidable_and
+  {p = s22} {q = s50} ⦃dp = s32⦄ ⦃dq = s63⦄⦄⦄ in
+  let s78 : Ω = s4 true true in
+  let s79 : Ω = Andᵖ s78 s51 in
+  let s80 : s59 = λ _. s79 in
+  let s81 : s75 = λ _. Allᵖ {0} s58 s80 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} a t → (◌≡◌ {0} {A = Bool} a b → ⊥) × s2}
+  a (λ h1. (coe 1 0 (i. Words rav_zera rabban_gamliel (h1 i) → (◌≡◌ {0} {A = Bool} (h1 i) b → ⊥) ×
+  s2) (λ h2. Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → (◌≡◌ {0} {A = Bool} false
+  b → ⊥) × s2} b (λ h3. (coe 1 0 (i. Words rebbi_uziel_b_rebbi_onias_of_barat_hauran rabban_gamliel (h3 i) →
+  (◌≡◌ {0} {A = Bool} false (h3 i) → ⊥) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (h3 i) true) s1)
+  (λ k1.
+  let s82 : El s9 = ∀ᵖ_elim {0} s17 s19 (∀ᵖ_elim {0} s26 s28 (of_decide-eq_true (Allᵖ {0} s26 s28) (forall_prop_decidable
+  {p = s25} s28 ⦃hp = s34⦄ ⦃hP = λ _. forall_prop_decidable {p = s16} s19 ⦃hp = s37⦄ ⦃hP = λ _. inst_decidable_and
+  {p = s5} {q = s8} ⦃dp = inst_decidable_not {p = s3} ⦃dp = s31⦄⦄ ⦃dq = s45⦄⦄⦄) (s46 (dite' {0}
+  {α = Bool} s25 ⦃h = s34⦄ (λ _. dite' {0} {α = Bool} s16 ⦃h = s37⦄ (λ _. Bool-and (Bool-not (Bool-beq
+  false false)) s48) (λ _. true)) (λ _. true)))) h2.out) k1.out in
+  let s83 = ∧ᵖ_right s5 s8 s82 in
+  (λ x. ¬ᵖ_elim s3 (∧ᵖ_left s5 s8 s82) (≡ᵖ_intro {0} Bool false false x), (λ x. record { out = ↔ᵖ_mp
+  s6 s7 s83 (≡ᵖ_intro {0} Bool false true x) }, λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mpr
+  s6 s7 s83 x.out))))) k) (λ h3. (coe 1 0 (i. Words rebbi_uziel_b_rebbi_onias_of_barat_hauran rabban_gamliel (h3
+  i) → (◌≡◌ {0} {A = Bool} false (h3 i) → ⊥) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (h3 i) true)
+  s1) (λ k1.
+  let s82 : El s52 = ∀ᵖ_elim {0} s58 s60 (∀ᵖ_elim {0} s26 s61 (of_decide-eq_true (Allᵖ {0} s26 s61) (forall_prop_decidable
+  {p = s25} s61 ⦃hp = s34⦄ ⦃hP = λ _. forall_prop_decidable {p = s57} s60 ⦃hp = s64⦄ ⦃hP = λ _. inst_decidable_and
+  {p = s49} {q = s51} ⦃dp = inst_decidable_not {p = s6} ⦃dp = s33⦄⦄ ⦃dq = s65⦄⦄⦄) (s46 (dite' {0}
+  {α = Bool} s25 ⦃h = s34⦄ (λ _. dite' {0} {α = Bool} s57 ⦃h = s64⦄ (λ _. Bool-and (Bool-not (Bool-beq
+  false true)) s66) (λ _. true)) (λ _. true)))) h2.out) k1.out in
+  let s83 = ∧ᵖ_right s49 s51 s82 in
+  (λ x. ¬ᵖ_elim s6 (∧ᵖ_left s49 s51 s82) (≡ᵖ_intro {0} Bool false true x), (λ x. record { out = ↔ᵖ_mp
+  s50 s7 s83 (≡ᵖ_intro {0} Bool true true x) }, λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mpr
+  s50 s7 s83 x.out))))) k) (λ _. b))) h) (λ h1. (coe 1 0 (i. Words rav_zera rabban_gamliel (h1 i) → (◌≡◌ {0}
+  {A = Bool} (h1 i) b → ⊥) × s2) (λ h2. Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t →
+  (◌≡◌ {0} {A = Bool} true b → ⊥) × s2} b (λ h3. (coe 1 0 (i. Words rebbi_uziel_b_rebbi_onias_of_barat_hauran
+  rabban_gamliel (h3 i) → (◌≡◌ {0} {A = Bool} true (h3 i) → ⊥) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (h3 i) true) s1) (λ k1.
+  let s82 : El s68 = ∀ᵖ_elim {0} s17 s69 (∀ᵖ_elim {0} s74 s76 (of_decide-eq_true (Allᵖ {0} s74 s76) (forall_prop_decidable
+  {p = s73} s76 ⦃hp = s77⦄ ⦃hP = λ _. forall_prop_decidable {p = s16} s69 ⦃hp = s37⦄ ⦃hP = λ _. inst_decidable_and
+  {p = s67} {q = s8} ⦃dp = inst_decidable_not {p = s53} ⦃dp = s62⦄⦄ ⦃dq = s45⦄⦄⦄) (s46 (dite' {0}
+  {α = Bool} s73 ⦃h = s77⦄ (λ _. dite' {0} {α = Bool} s16 ⦃h = s37⦄ (λ _. Bool-and (Bool-not (Bool-beq
+  true false)) s48) (λ _. true)) (λ _. true)))) h2.out) k1.out in
+  let s83 = ∧ᵖ_right s67 s8 s82 in
+  (λ x. ¬ᵖ_elim s53 (∧ᵖ_left s67 s8 s82) (≡ᵖ_intro {0} Bool true false x), (λ x. record { out = ↔ᵖ_mp
+  s6 s7 s83 (≡ᵖ_intro {0} Bool false true x) }, λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mpr
+  s6 s7 s83 x.out))))) k) (λ h3. (coe 1 0 (i. Words rebbi_uziel_b_rebbi_onias_of_barat_hauran rabban_gamliel (h3
+  i) → (◌≡◌ {0} {A = Bool} true (h3 i) → ⊥) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (h3 i) true)
+  s1) (λ k1.
+  let s82 : El s79 = ∀ᵖ_elim {0} s58 s80 (∀ᵖ_elim {0} s74 s81 (of_decide-eq_true (Allᵖ {0} s74 s81) (forall_prop_decidable
+  {p = s73} s81 ⦃hp = s77⦄ ⦃hP = λ _. forall_prop_decidable {p = s57} s80 ⦃hp = s64⦄ ⦃hP = λ _. inst_decidable_and
+  {p = s78} {q = s51} ⦃dp = inst_decidable_not {p = s50} ⦃dp = s63⦄⦄ ⦃dq = s65⦄⦄⦄) (s46 (dite' {0}
+  {α = Bool} s73 ⦃h = s77⦄ (λ _. dite' {0} {α = Bool} s57 ⦃h = s64⦄ (λ _. Bool-and (Bool-not (Bool-beq
+  true true)) s66) (λ _. true)) (λ _. true)))) h2.out) k1.out in
+  let s83 = ∧ᵖ_right s78 s51 s82 in
+  (λ x. ¬ᵖ_elim s50 (∧ᵖ_left s78 s51 s82) (≡ᵖ_intro {0} Bool true true x), (λ x. record { out = ↔ᵖ_mp
+  s50 s7 s83 (≡ᵖ_intro {0} Bool true true x) }, λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mpr
+  s50 s7 s83 x.out))))) k) (λ _. b))) h) (λ _. a)
+
+pub choice_insufficient : (accepts : Bool) (h : ◌≡◌ {0} {A = Bool} accepts false) → ∥◌∥₁ {0} ((a : Bool) ×
+    ∥◌∥₁ {0} ((b : Bool) × ((Words rav_zera rabban_gamliel a) × ((Words rebbi_uziel_b_rebbi_onias_of_barat_hauran
+    rabban_gamliel b) × ((◌≡◌ {0} {A = Bool} accepts true → ◌≡◌ {0} {A = Bool} a true) × ((◌≡◌ {0}
+    {A = Bool} accepts true → ◌≡◌ {0} {A = Bool} b true) × (◌≡◌ {0} {A = Bool} a b → ⊥)))))))
+choice_insufficient accepts h =
+  let s1 : Ω = Wordsᵖ rav_zera rabban_gamliel false in
+  let s2 : Ω = Wordsᵖ rebbi_uziel_b_rebbi_onias_of_barat_hauran rabban_gamliel true in
+  let s3 : Ω = Eqᵖ {0} Bool false true in
+  let s4 = El s3 in
+  let s5 : Ω = Allᵖ {0} s4 (λ _. s3) in
+  let s6 : Ω = Eqᵖ {0} Bool true true in
+  let s7 : Ω = Allᵖ {0} s4 (λ _. s6) in
+  let s8 : Ω = ◌≢ᵖ◌ {0} {A = Bool} false true in
+  let s9 : Ω = Andᵖ s7 s8 in
+  let s10 : Ω = Andᵖ s5 s9 in
+  let s11 : Ω = Andᵖ s2 s10 in
+  let s12 : Ω = Eqᵖ {0} Person rabban_gamliel rabban_gamliel in
+  let s13 : Ω = Eqᵖ {0} Person rav_zera rav_zera in
+  let s14 : Ω = Eqᵖ {0} Bool false false in
+  let s15 : Ω = Andᵖ s13 s14 in
+  let s16 : Ω = Eqᵖ {0} Person rav_zera rebbi_uziel_b_rebbi_onias_of_barat_hauran in
+  let s17 : Ω = Andᵖ s16 s3 in
+  let s18 : Ω = Orᵖ s15 s17 in
+  let s19 : Ω = Andᵖ s12 s18 in
+  let s20 : Ω = Eqᵖ {0} Person rebbi_uziel_b_rebbi_onias_of_barat_hauran rav_zera in
+  let s21 : Ω = Eqᵖ {0} Bool true false in
+  let s22 : Ω = Andᵖ s20 s21 in
+  let s23 : Ω = Eqᵖ {0} Person rebbi_uziel_b_rebbi_onias_of_barat_hauran rebbi_uziel_b_rebbi_onias_of_barat_hauran in
+  let s24 : Ω = Andᵖ s23 s6 in
+  let s25 : Ω = Orᵖ s22 s24 in
+  let s26 : Ω = Andᵖ s12 s25 in
+  let s27 : Ω = Andᵖ s26 s10 in
+  let s28 : Ω = Andᵖ s19 s27 in
+  let s29 : Decidable s12 = inst_decidable_eq_person rabban_gamliel rabban_gamliel in
+  let s30 : Decidable s13 = inst_decidable_eq_person rav_zera rav_zera in
+  let s31 : Decidable s16 = inst_decidable_eq_person rav_zera rebbi_uziel_b_rebbi_onias_of_barat_hauran in
+  let s32 : Decidable s3 = inst_decidable_eq_bool false true in
+  let s33 : Decidable s20 = inst_decidable_eq_person rebbi_uziel_b_rebbi_onias_of_barat_hauran rav_zera in
+  let s34 : Decidable s23 = inst_decidable_eq_person rebbi_uziel_b_rebbi_onias_of_barat_hauran rebbi_uziel_b_rebbi_onias_of_barat_hauran in
+  let s35 : Decidable s6 = inst_decidable_eq_bool true true in
+  let s36 : Bool = s29.decide in
+  let s37 : Bool = Bool-beq false true in
+  let s38 : El s28 = of_decide-eq_true s28 (inst_decidable_and {p = s19} {q = s27} ⦃dp = inst_decidable_and {p = s12}
+  {q = s18} ⦃dp = s29⦄ ⦃dq = inst_decidable_or {p = s15} {q = s17} ⦃dp = inst_decidable_and {p = s13} {q = s14}
+  ⦃dp = s30⦄ ⦃dq = inst_decidable_eq_bool false false⦄⦄ ⦃dq = inst_decidable_and {p = s16} {q = s3}
+  ⦃dp = s31⦄ ⦃dq = s32⦄⦄⦄⦄ ⦃dq = inst_decidable_and {p = s26} {q = s10} ⦃dp = inst_decidable_and
+  {p = s12} {q = s25} ⦃dp = s29⦄ ⦃dq = inst_decidable_or {p = s22} {q = s24} ⦃dp = inst_decidable_and {p = s20}
+  {q = s21} ⦃dp = s33⦄ ⦃dq = inst_decidable_eq_bool true false⦄⦄ ⦃dq = inst_decidable_and {p = s23}
+  {q = s6} ⦃dp = s34⦄ ⦃dq = s35⦄⦄⦄⦄ ⦃dq = inst_decidable_and {p = s5} {q = s9} ⦃dp = forall_prop_decidable
+  {p = s3} (λ _. s3) ⦃hp = s32⦄ ⦃hP = λ _. s32⦄⦄ ⦃dq = inst_decidable_and {p = s7} {q = s8} ⦃dp = forall_prop_decidable
+  {p = s3} (λ _. s6) ⦃hp = s32⦄ ⦃hP = λ _. s35⦄⦄ ⦃dq = inst_decidable_not {p = s3} ⦃dp = s32⦄⦄⦄⦄⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and (Bool-and s36 (Bool-or (Bool-and s30.decide (Bool-beq false false)) (Bool-and
+  s31.decide s37))) (Bool-and (Bool-and s36 (Bool-or (Bool-and s33.decide (Bool-beq true false)) (Bool-and s34.decide
+  (Bool-beq true true)))) (Bool-and (dite' {0} {α = Bool} s3 ⦃h = s32⦄ (λ _. s37) (λ _. true)) (Bool-and
+  (dite' {0} {α = Bool} s3 ⦃h = s32⦄ (λ _. Bool-beq true true) (λ _. true)) (Bool-not s37)))))) in
+  let s39 = ∧ᵖ_right s1 s11 s38 in
+  let s40 = ∧ᵖ_right s2 s10 s39 in
+  let s41 = ∧ᵖ_right s5 s9 s40 in
+  coe 1 0 (i.
+  let s42 = ◌≡◌ {0} {A = Bool} (h i) true in
+  ∥◌∥₁ {0} ((a : Bool) × ∥◌∥₁ {0} ((b : Bool) × ((Words rav_zera rabban_gamliel a) × ((Words
+  rebbi_uziel_b_rebbi_onias_of_barat_hauran rabban_gamliel b) × ((s42 → ◌≡◌ {0} {A = Bool} a true) × ((s42 →
+  ◌≡◌ {0} {A = Bool} b true) × (◌≡◌ {0} {A = Bool} a b → ⊥)))))))) (∣◌∣₁ (false, ∣◌∣₁
+  (true, (record { out = ∧ᵖ_left s1 s11 s38 }, (record { out = ∧ᵖ_left s2 s10 s39 }, (λ a. ≡ᵖ_elim {0}
+  Bool Bool-coded false true (∀ᵖ_elim {0} s4 (λ _. s3) (∧ᵖ_left s5 s9 s40) (≡ᵖ_intro {0} Bool false
+  true a)), (λ a. ≡ᵖ_elim {0} Bool Bool-coded true true (∀ᵖ_elim {0} s4 (λ _. s6) (∧ᵖ_left s7 s8 s41)
+  (≡ᵖ_intro {0} Bool false true a)), λ a. ¬ᵖ_elim s3 (∧ᵖ_right s7 s8 s41) (≡ᵖ_intro {0} Bool false
+  true a))))))))

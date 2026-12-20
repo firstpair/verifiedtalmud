@@ -1,0 +1,247 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_false, inst_decidable_iff, inst_decidable_true
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from ml.Init.SimpLemmas use false_and, false_or, iff_self, or_false, true_and
+from ml.VerifiedTalmud.Catalog use rabbi_yirmeyah
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Reason : Type 0 where
+  Reason-effort-con : Reason
+  Reason-value-con : Reason
+
+abbrev pub Reason-vcode : Reason → V⁰ {0}
+Reason-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Reason-effort-con ↦ ind_tag {0} 0 (ind_nil {0}) | Reason-value-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Reason-vinj : (x : Reason) → (x1 : Reason) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reason-vcode
+    x) (Reason-vcode x1)) → Id {0} Reason x x1
+Reason-vinj = λ x. elim x as (λ x1. (x2 : Reason) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reason-vcode x1)
+  (Reason-vcode x2)) → Id {0} Reason x1 x2) [ Reason-effort-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Reason-vcode Reason-effort-con) (Reason-vcode x2)) → Id {0} Reason Reason-effort-con x2) [ Reason-effort-con ↦ λ _. same_refl {0}
+  Reason Reason-effort-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Reason-value-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Reason-vcode Reason-value-con) (Reason-vcode x2)) → Id {0} Reason Reason-value-con
+  x2) [ Reason-value-con ↦ λ _. same_refl {0} Reason Reason-value-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Reason-coded : Coded {0} Reason
+Reason-coded = record { code = Reason-vcode; inj = Reason-vinj }
+
+abbrev pub Reason-cases_on {ℓu} : {motive : Reason → Type ℓu} (t : Reason) (effort : motive Reason-effort-con)
+    (value : motive Reason-value-con) → motive t
+Reason-cases_on {motive} t effort value = elim t as (λ t1. motive t1) [ Reason-effort-con ↦ effort | Reason-value-con ↦ value ]
+
+abbrev pub Reason-ctor_idx : (x : Reason) → ℕ
+Reason-ctor_idx x = elim x as (λ _. ℕ) [ Reason-effort-con ↦ 0 | Reason-value-con ↦ 1 ]
+
+abbrev pub inst_decidable_eq_reason-proof_2 : (x : Reason) →
+    let s1 : ℕ = Reason-ctor_idx x in
+    (y : Reason) → (h : ◌≡◌ {0} {A = ℕ} s1 (Reason-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Reason}
+    x y → El Falseᵖ
+inst_decidable_eq_reason-proof_2 = λ x.
+  let s1 : ℕ = Reason-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Reason-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Reason-of_nat : (x : ℕ) → Reason
+Reason-of_nat x = elim (Nat-ble x 0) as (λ _. Reason) [ false ↦ Reason-value-con | true ↦ Reason-effort-con ]
+
+abbrev pub Reason-of_nat_ctor_idx : (x : Reason) → ◌≡◌ {0} {A = Reason} (Reason-of_nat (Reason-ctor_idx
+    x)) x
+Reason-of_nat_ctor_idx = λ x. Reason-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Reason} (Reason-of_nat (Reason-ctor_idx
+  x1)) x1} x (λ _. Reason-effort-con) (λ _. Reason-value-con)
+
+abbrev pub Leavesᵖ : (inquirer : Person) (reason : Reason) (hard cheap : Ω) → Ω
+Leavesᵖ inquirer reason hard cheap = Andᵖ (Eqᵖ {0} Person inquirer rabbi_yirmeyah) (Orᵖ (Andᵖ (Eqᵖ {0}
+  Reason reason Reason-effort-con) hard) (Andᵖ (Eqᵖ {0} Reason reason Reason-value-con) cheap))
+
+pub record Leaves (inquirer : Person) (reason : Reason) (hard cheap : Ω) : Type 0 where
+  pub out : El (Leavesᵖ inquirer reason hard cheap)
+
+abbrev pub inst_decidable_eq_reason : DecidableEq {0} Reason
+inst_decidable_eq_reason = λ x y.
+  let s1 : ℕ = Reason-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Reason x y in
+  let s3 : ℕ = Reason-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Reason = Reason-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Reason x (Reason-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Reason (Reason-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Reason (Reason-of_nat s1) s5 (λ i. Reason-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_reason-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Reason Reason-coded x y h1))))
+
+pub base_insufficient : (Leaves rabbi_yirmeyah Reason-effort-con Trueᵖ Trueᵖ) × ((Leaves rabbi_yirmeyah Reason-value-con
+    Trueᵖ Trueᵖ) × ((Leaves rabbi_yirmeyah Reason-effort-con Trueᵖ Falseᵖ) × (Leaves rabbi_yirmeyah Reason-value-con
+    Trueᵖ Falseᵖ → ⊥)))
+base_insufficient =
+  let s1 : Ω = Leavesᵖ rabbi_yirmeyah Reason-effort-con Trueᵖ Trueᵖ in
+  let s2 : Ω = Leavesᵖ rabbi_yirmeyah Reason-value-con Trueᵖ Trueᵖ in
+  let s3 : Ω = Leavesᵖ rabbi_yirmeyah Reason-effort-con Trueᵖ Falseᵖ in
+  let s4 : Ω = Leavesᵖ rabbi_yirmeyah Reason-value-con Trueᵖ Falseᵖ in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = Andᵖ s2 s6 in
+  let s8 : Ω = Eqᵖ {0} Person rabbi_yirmeyah rabbi_yirmeyah in
+  let s9 : Ω = Eqᵖ {0} Reason Reason-effort-con Reason-effort-con in
+  let s10 : Ω = Andᵖ s9 Trueᵖ in
+  let s11 : Ω = Eqᵖ {0} Reason Reason-effort-con Reason-value-con in
+  let s12 : Ω = Andᵖ s11 Trueᵖ in
+  let s13 : Ω = Orᵖ s10 s12 in
+  let s14 : Ω = Andᵖ s8 s13 in
+  let s15 : Ω = Eqᵖ {0} Reason Reason-value-con Reason-effort-con in
+  let s16 : Ω = Andᵖ s15 Trueᵖ in
+  let s17 : Ω = Eqᵖ {0} Reason Reason-value-con Reason-value-con in
+  let s18 : Ω = Andᵖ s17 Trueᵖ in
+  let s19 : Ω = Orᵖ s16 s18 in
+  let s20 : Ω = Andᵖ s8 s19 in
+  let s21 : Ω = Andᵖ s11 Falseᵖ in
+  let s22 : Ω = Orᵖ s10 s21 in
+  let s23 : Ω = Andᵖ s8 s22 in
+  let s24 : Ω = Andᵖ s17 Falseᵖ in
+  let s25 : Ω = Orᵖ s16 s24 in
+  let s26 : Ω = Andᵖ s8 s25 in
+  let s27 : Ω = Notᵖ s26 in
+  let s28 : Ω = Andᵖ s23 s27 in
+  let s29 : Ω = Andᵖ s20 s28 in
+  let s30 : Ω = Andᵖ s14 s29 in
+  let s31 : Decidable s8 = inst_decidable_eq_person rabbi_yirmeyah rabbi_yirmeyah in
+  let s32 : Decidable s9 = inst_decidable_eq_reason Reason-effort-con Reason-effort-con in
+  let s33 : Decidable s10 = inst_decidable_and {p = s9} {q = Trueᵖ} ⦃dp = s32⦄ ⦃dq = inst_decidable_true⦄ in
+  let s34 : Decidable s11 = inst_decidable_eq_reason Reason-effort-con Reason-value-con in
+  let s35 : Decidable s15 = inst_decidable_eq_reason Reason-value-con Reason-effort-con in
+  let s36 : Decidable s16 = inst_decidable_and {p = s15} {q = Trueᵖ} ⦃dp = s35⦄ ⦃dq = inst_decidable_true⦄ in
+  let s37 : Decidable s17 = inst_decidable_eq_reason Reason-value-con Reason-value-con in
+  let s38 : Bool = s31.decide in
+  let s39 : Bool = Bool-and s32.decide true in
+  let s40 : Bool = s34.decide in
+  let s41 : Bool = Bool-and s35.decide true in
+  let s42 : Bool = s37.decide in
+  let s43 : El s30 = of_decide-eq_true s30 (inst_decidable_and {p = s14} {q = s29} ⦃dp = inst_decidable_and {p = s8}
+  {q = s13} ⦃dp = s31⦄ ⦃dq = inst_decidable_or {p = s10} {q = s12} ⦃dp = s33⦄ ⦃dq = inst_decidable_and
+  {p = s11} {q = Trueᵖ} ⦃dp = s34⦄ ⦃dq = inst_decidable_true⦄⦄⦄⦄ ⦃dq = inst_decidable_and {p = s20}
+  {q = s28} ⦃dp = inst_decidable_and {p = s8} {q = s19} ⦃dp = s31⦄ ⦃dq = inst_decidable_or {p = s16} {q = s18}
+  ⦃dp = s36⦄ ⦃dq = inst_decidable_and {p = s17} {q = Trueᵖ} ⦃dp = s37⦄ ⦃dq = inst_decidable_true⦄⦄⦄⦄
+  ⦃dq = inst_decidable_and {p = s23} {q = s27} ⦃dp = inst_decidable_and {p = s8} {q = s22} ⦃dp = s31⦄ ⦃dq = inst_decidable_or
+  {p = s10} {q = s21} ⦃dp = s33⦄ ⦃dq = inst_decidable_and {p = s11} {q = Falseᵖ} ⦃dp = s34⦄ ⦃dq = inst_decidable_false⦄⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = s26} ⦃dp = inst_decidable_and {p = s8} {q = s25} ⦃dp = s31⦄ ⦃dq = inst_decidable_or
+  {p = s16} {q = s24} ⦃dp = s36⦄ ⦃dq = inst_decidable_and {p = s17} {q = Falseᵖ} ⦃dp = s37⦄ ⦃dq = inst_decidable_false⦄⦄⦄⦄⦄⦄⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and (Bool-and s38 (Bool-or s39 (Bool-and s40 true))) (Bool-and (Bool-and s38 (Bool-or
+  s41 (Bool-and s42 true))) (Bool-and (Bool-and s38 (Bool-or s39 (Bool-and s40 false))) (Bool-not (Bool-and s38
+  (Bool-or s41 (Bool-and s42 false)))))))) in
+  let s44 = ∧ᵖ_right s1 s7 s43 in
+  let s45 = ∧ᵖ_right s2 s6 s44 in
+  (record { out = ∧ᵖ_left s1 s7 s43 }, (record { out = ∧ᵖ_left s2 s6 s44 }, (record { out = ∧ᵖ_left
+  s3 s5 s45 }, λ x. ¬ᵖ_elim s4 (∧ᵖ_right s3 s5 s45) x.out)))
+
+pub opposing_cases : (r : Reason) → ◌↔◌ {0, 0} (Leaves rabbi_yirmeyah r Falseᵖ Trueᵖ) (Leaves rabbi_yirmeyah
+    r Trueᵖ Falseᵖ → ⊥)
+opposing_cases r =
+  let s1 : Ω = Leavesᵖ rabbi_yirmeyah Reason-effort-con Trueᵖ Falseᵖ in
+  let s2 : Ω = Leavesᵖ rabbi_yirmeyah Reason-effort-con Falseᵖ Trueᵖ in
+  let s3 : Ω = Notᵖ s1 in
+  let s4 : Ω = Eqᵖ {0} Person rabbi_yirmeyah rabbi_yirmeyah in
+  let s5 : Ω = Eqᵖ {0} Reason Reason-effort-con Reason-effort-con in
+  let s6 : Ω = Andᵖ s5 Falseᵖ in
+  let s7 : Ω = Eqᵖ {0} Reason Reason-effort-con Reason-value-con in
+  let s8 : Ω = Andᵖ s7 Trueᵖ in
+  let s9 : Ω = Orᵖ s6 s8 in
+  let s10 : Ω = Andᵖ s4 s9 in
+  let s11 : Ω = Andᵖ s5 Trueᵖ in
+  let s12 : Ω = Andᵖ s7 Falseᵖ in
+  let s13 : Ω = Orᵖ s11 s12 in
+  let s14 : Ω = Andᵖ s4 s13 in
+  let s15 : Ω = Notᵖ s14 in
+  let s16 : Ω = Iffᵖ s10 s15 in
+  let s17 : Decidable s4 = inst_decidable_eq_person rabbi_yirmeyah rabbi_yirmeyah in
+  let s18 : Decidable s5 = inst_decidable_eq_reason Reason-effort-con Reason-effort-con in
+  let s19 : Decidable s7 = inst_decidable_eq_reason Reason-effort-con Reason-value-con in
+  let s20 = Eq-refl {0} {α = Bool} in
+  let s21 : Bool = s17.decide in
+  let s22 : Bool = s18.decide in
+  let s23 : Bool = s19.decide in
+  let s24 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s10} {q = s15} ⦃dp = inst_decidable_and {p = s4}
+  {q = s9} ⦃dp = s17⦄ ⦃dq = inst_decidable_or {p = s6} {q = s8} ⦃dp = inst_decidable_and {p = s5} {q = Falseᵖ}
+  ⦃dp = s18⦄ ⦃dq = inst_decidable_false⦄⦄ ⦃dq = inst_decidable_and {p = s7} {q = Trueᵖ} ⦃dp = s19⦄
+  ⦃dq = inst_decidable_true⦄⦄⦄⦄ ⦃dq = inst_decidable_not {p = s14} ⦃dp = inst_decidable_and {p = s4}
+  {q = s13} ⦃dp = s17⦄ ⦃dq = inst_decidable_or {p = s11} {q = s12} ⦃dp = inst_decidable_and {p = s5} {q = Trueᵖ}
+  ⦃dp = s18⦄ ⦃dq = inst_decidable_true⦄⦄ ⦃dq = inst_decidable_and {p = s7} {q = Falseᵖ} ⦃dp = s19⦄
+  ⦃dq = inst_decidable_false⦄⦄⦄⦄⦄) (s20 (Bool-beq (Bool-and s21 (Bool-or (Bool-and s22 false) (Bool-and
+  s23 true))) (Bool-not (Bool-and s21 (Bool-or (Bool-and s22 true) (Bool-and s23 false)))))) in
+  let s25 : Ω = Leavesᵖ rabbi_yirmeyah Reason-value-con Trueᵖ Falseᵖ in
+  let s26 : Ω = Leavesᵖ rabbi_yirmeyah Reason-value-con Falseᵖ Trueᵖ in
+  let s27 : Ω = Notᵖ s25 in
+  let s28 : Ω = Eqᵖ {0} Reason Reason-value-con Reason-effort-con in
+  let s29 : Ω = Andᵖ s28 Falseᵖ in
+  let s30 : Ω = Eqᵖ {0} Reason Reason-value-con Reason-value-con in
+  let s31 : Ω = Andᵖ s30 Trueᵖ in
+  let s32 : Ω = Orᵖ s29 s31 in
+  let s33 : Ω = Andᵖ s4 s32 in
+  let s34 : Ω = Andᵖ s28 Trueᵖ in
+  let s35 : Ω = Andᵖ s30 Falseᵖ in
+  let s36 : Ω = Orᵖ s34 s35 in
+  let s37 : Ω = Andᵖ s4 s36 in
+  let s38 : Ω = Notᵖ s37 in
+  let s39 : Ω = Iffᵖ s33 s38 in
+  let s40 : Decidable s28 = inst_decidable_eq_reason Reason-value-con Reason-effort-con in
+  let s41 : Decidable s30 = inst_decidable_eq_reason Reason-value-con Reason-value-con in
+  let s42 : Bool = s40.decide in
+  let s43 : Bool = s41.decide in
+  let s44 : El s39 = of_decide-eq_true s39 (inst_decidable_iff {p = s33} {q = s38} ⦃dp = inst_decidable_and {p = s4}
+  {q = s32} ⦃dp = s17⦄ ⦃dq = inst_decidable_or {p = s29} {q = s31} ⦃dp = inst_decidable_and {p = s28} {q = Falseᵖ}
+  ⦃dp = s40⦄ ⦃dq = inst_decidable_false⦄⦄ ⦃dq = inst_decidable_and {p = s30} {q = Trueᵖ} ⦃dp = s41⦄
+  ⦃dq = inst_decidable_true⦄⦄⦄⦄ ⦃dq = inst_decidable_not {p = s37} ⦃dp = inst_decidable_and {p = s4}
+  {q = s36} ⦃dp = s17⦄ ⦃dq = inst_decidable_or {p = s34} {q = s35} ⦃dp = inst_decidable_and {p = s28} {q = Trueᵖ}
+  ⦃dp = s40⦄ ⦃dq = inst_decidable_true⦄⦄ ⦃dq = inst_decidable_and {p = s30} {q = Falseᵖ} ⦃dp = s41⦄
+  ⦃dq = inst_decidable_false⦄⦄⦄⦄⦄) (s20 (Bool-beq (Bool-and s21 (Bool-or (Bool-and s42 false) (Bool-and
+  s43 true))) (Bool-not (Bool-and s21 (Bool-or (Bool-and s42 true) (Bool-and s43 false)))))) in
+  Reason-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Reason} r t → ◌↔◌ {0, 0} (Leaves rabbi_yirmeyah
+  r Falseᵖ Trueᵖ) (Leaves rabbi_yirmeyah r Trueᵖ Falseᵖ → ⊥)} r (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Leaves rabbi_yirmeyah (h i) Falseᵖ Trueᵖ) (Leaves rabbi_yirmeyah (h i) Trueᵖ Falseᵖ → ⊥)) (λ x x1. ¬ᵖ_elim
+  s1 (↔ᵖ_mp s2 s3 s24 x.out) x1.out, λ x. record { out = ↔ᵖ_mpr s2 s3 s24 (¬ᵖ_intro s1 (λ x1. x (record {
+  out = x1 }))) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Leaves rabbi_yirmeyah (h i) Falseᵖ Trueᵖ) (Leaves rabbi_yirmeyah
+  (h i) Trueᵖ Falseᵖ → ⊥)) (λ x x1. ¬ᵖ_elim s25 (↔ᵖ_mp s26 s27 s44 x.out) x1.out, λ x. record {
+  out = ↔ᵖ_mpr s26 s27 s44 (¬ᵖ_intro s25 (λ x1. x (record { out = x1 }))) })) (λ _. r)
+
+pub agreement : (h c : Ω) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Leaves rabbi_yirmeyah Reason-effort-con h c)
+    (Leaves rabbi_yirmeyah Reason-value-con h c)) (◌↔◌ {0, 0} (El h) (El c))
+agreement h c =
+  let s1 : Ω = Leavesᵖ rabbi_yirmeyah Reason-effort-con h c in
+  let s2 : Ω = Leavesᵖ rabbi_yirmeyah Reason-value-con h c in
+  let s3 : Ω = Iffᵖ s1 s2 in
+  let s4 : Ω = Iffᵖ h c in
+  let s5 : Ω = Eqᵖ {0} Person rabbi_yirmeyah rabbi_yirmeyah in
+  let s6 : Ω = Andᵖ (Eqᵖ {0} Reason Reason-effort-con Reason-effort-con) h in
+  let s7 : Ω = Eqᵖ {0} Reason Reason-effort-con Reason-value-con in
+  let s8 : Ω = Andᵖ s7 c in
+  let s9 : Ω = Orᵖ s6 s8 in
+  let s10 = eq_self {0} {α = Person} in
+  let s11 : Ω = Eqᵖ {0} Reason Reason-value-con Reason-effort-con in
+  let s12 : Ω = Andᵖ s11 h in
+  let s13 : Ω = Andᵖ (Eqᵖ {0} Reason Reason-value-con Reason-value-con) c in
+  let s14 : Ω = Orᵖ s12 s13 in
+  let s15 = coe 1 0 (i. El (Iffᵖ (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s5 s9) (true_and h i1))
+  (λ i1. Andᵖ (s10 rabbi_yirmeyah i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s9 (or_false h i2)) (λ i2. Orᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s6 (true_and h i3)) (λ i3. Andᵖ (eq_self {0} {α = Reason} Reason-effort-con
+  i3) h)) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s8 (false_and c i3)) (λ i3. Andᵖ (eq_false {p = s7} (λ h1. ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = Reason} Reason-ctor_idx {a = Reason-effort-con} {b = Reason-value-con} (≡ᵖ_elim {0}
+  Reason Reason-coded Reason-effort-con Reason-value-con h1))) i3) c)) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s5 s14) (true_and c i1)) (λ i1. Andᵖ (s10 rabbi_yirmeyah i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s14 (false_or c i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s12 (false_and h i3)) (λ i3. Andᵖ
+  (eq_false {p = s11} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Reason} Reason-ctor_idx {a = Reason-value-con}
+  {b = Reason-effort-con} (≡ᵖ_elim {0} Reason Reason-coded Reason-value-con Reason-effort-con h1))) i3) h))
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s13 (true_and c i3)) (λ i3. Andᵖ (eq_self {0} {α = Reason} Reason-value-con
+  i3) c)) i2))) i1))) i)) s4)) (coe 1 0 (i. El (iff_self s4 i)) ⊤ᵖ_intro) in
+  (λ x.
+  let s16 = ↔ᵖ_mp s3 s4 s15 (↔ᵖ_intro s1 s2 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record {
+  out = x1 })).out)) in
+  (↔ᵖ_mp h c s16, ↔ᵖ_mpr h c s16), λ x.
+  let s16 = ↔ᵖ_mpr s3 s4 s15 (↔ᵖ_intro h c x.0 x.1) in
+  (λ x1. record { out = ↔ᵖ_mp s1 s2 s16 x1.out }, λ x1. record { out = ↔ᵖ_mpr s1 s2 s16 x1.out }))

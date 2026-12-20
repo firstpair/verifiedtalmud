@@ -1,0 +1,213 @@
+from ml.Base.Data use false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Option, Option-coded, Option-ctor_idx, Option-none-con, Option-some-con, dite', inst_decidable_eq_nat
+from ml.Init.PropLemmas use Decidable-not_not-simp_1
+from ml.Init.SimpLemmas use and_self, and_true, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rabi
+from ml.VerifiedTalmud.Person use Person, Person-coded
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Medium : Type 0 where
+  Medium-water-con : Medium
+  Medium-another-con : Medium
+  Medium-juices-con : Medium
+
+abbrev pub Medium-vcode : Medium → V⁰ {0}
+Medium-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Medium-water-con ↦ ind_tag {0} 0 (ind_nil {0}) | Medium-another-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Medium-juices-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Medium-vinj : (x : Medium) → (x1 : Medium) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Medium-vcode
+    x) (Medium-vcode x1)) → Id {0} Medium x x1
+Medium-vinj = λ x. elim x as (λ x1. (x2 : Medium) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Medium-vcode x1)
+  (Medium-vcode x2)) → Id {0} Medium x1 x2) [ Medium-water-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Medium-vcode Medium-water-con) (Medium-vcode x2)) → Id {0} Medium Medium-water-con x2) [ Medium-water-con ↦ λ _. same_refl {0}
+  Medium Medium-water-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Medium-another-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Medium-vcode Medium-another-con) (Medium-vcode x2)) → Id {0} Medium Medium-another-con
+  x2) [ Medium-another-con ↦ λ _. same_refl {0} Medium Medium-another-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] | Medium-juices-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Medium-vcode Medium-juices-con)
+  (Medium-vcode x2)) → Id {0} Medium Medium-juices-con x2) [ Medium-juices-con ↦ λ _. same_refl {0} Medium
+  Medium-juices-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Medium-coded : Coded {0} Medium
+Medium-coded = record { code = Medium-vcode; inj = Medium-vinj }
+
+abbrev pub Medium-cases_on {ℓu} : {motive : Medium → Type ℓu} (t : Medium) (water : motive Medium-water-con)
+    (another : motive Medium-another-con) (juices : motive Medium-juices-con) → motive t
+Medium-cases_on {motive} t water another juices = elim t as (λ t1. motive t1) [ Medium-water-con ↦ water | Medium-another-con ↦ another
+  | Medium-juices-con ↦ juices ]
+
+abbrev pub Medium-of_nat : (x : ℕ) → Medium
+Medium-of_nat x = elim (Nat-ble x 0) as (λ _. Medium) [ false ↦ elim (Nat-ble x 1) as (λ _. Medium) [ false ↦ Medium-juices-con
+  | true ↦ Medium-another-con ] | true ↦ Medium-water-con ]
+
+abbrev pub Forbiddenᵖ : (p : Option {0} Person) (m : Medium) → Ω
+Forbiddenᵖ p m = Orᵖ (◌≢ᵖ◌ {0} {A = Medium} m Medium-juices-con) (Eqᵖ {0} (Option {0} Person) p (Option-some-con
+  Talmud-Catalog-rabi))
+
+pub record Forbidden (p : Option {0} Person) (m : Medium) : Type 0 where
+  pub out : El (Forbiddenᵖ p m)
+
+abbrev pub Medium-ctor_idx : (x : Medium) → ℕ
+Medium-ctor_idx x = elim x as (λ _. ℕ) [ Medium-water-con ↦ 0 | Medium-another-con ↦ 1 | Medium-juices-con ↦ 2 ]
+
+abbrev pub Medium-of_nat_ctor_idx : (x : Medium) → ◌≡◌ {0} {A = Medium} (Medium-of_nat (Medium-ctor_idx
+    x)) x
+Medium-of_nat_ctor_idx = λ x. Medium-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Medium} (Medium-of_nat (Medium-ctor_idx
+  x1)) x1} x (λ _. Medium-water-con) (λ _. Medium-another-con) (λ _. Medium-juices-con)
+
+abbrev pub inst_decidable_eq_medium-proof_2 : (x : Medium) →
+    let s1 : ℕ = Medium-ctor_idx x in
+    (y : Medium) → (h : ◌≡◌ {0} {A = ℕ} s1 (Medium-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Medium}
+    x y → El Falseᵖ
+inst_decidable_eq_medium-proof_2 = λ x.
+  let s1 : ℕ = Medium-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Medium-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_medium : DecidableEq {0} Medium
+inst_decidable_eq_medium = λ x y.
+  let s1 : ℕ = Medium-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Medium x y in
+  let s3 : ℕ = Medium-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Medium = Medium-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Medium x (Medium-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Medium (Medium-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Medium (Medium-of_nat s1) s5 (λ i. Medium-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_medium-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Medium Medium-coded x y h1))))
+
+pub exclusive : (m : Medium) → ◌↔◌ {0, 0} ((Forbidden (Option-some-con Talmud-Catalog-rabi) m) × (Forbidden
+    Option-none-con m → ⊥)) (◌≡◌ {0} {A = Medium} m Medium-juices-con)
+exclusive m =
+  let s1 = Option {0} Person in
+  let s2 : Ω = Forbiddenᵖ (Option-some-con Talmud-Catalog-rabi) m in
+  let s3 : Ω = Forbiddenᵖ Option-none-con m in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = Eqᵖ {0} Medium m Medium-juices-con in
+  let s7 : Ω = Notᵖ s6 in
+  let s8 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con Talmud-Catalog-rabi) in
+  let s9 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (true_and s6 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s7 (Eqᵖ {0} s1 (Option-some-con Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi)))
+  (or_true s7 i2)) (λ i2. Orᵖ s7 (eq_self {0} {α = s1} (Option-some-con Talmud-Catalog-rabi) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s4 (Decidable-not_not-simp_1 s6 (inst_decidable_eq_medium m Medium-juices-con) i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s7 s8) (or_false s7 i3)) (λ i3. Orᵖ s7 (eq_false {p = s8} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = s1} (Option-ctor_idx {0} {α = Person}) {a = Option-none-con} {b = Option-some-con Talmud-Catalog-rabi}
+  (≡ᵖ_elim {0} s1 (Option-coded {0} {α = Person} ⦃cα = Person-coded⦄) Option-none-con (Option-some-con
+  Talmud-Catalog-rabi) h))) i3))) i2))) i1))) i) s6)) (coe 1 0 (i. El (iff_self s6 i)) ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} Medium Medium-coded m Medium-juices-con (↔ᵖ_mp s5 s6 s9 (∧ᵖ_intro s2 s4 x.0.out
+  (¬ᵖ_intro s3 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s10 = ↔ᵖ_mpr s5 s6 s9 (≡ᵖ_intro {0} Medium m Medium-juices-con x) in
+  (record { out = ∧ᵖ_left s2 s4 s10 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s10) x1.out))
+
+pub added : (m : Medium) → ◌↔◌ {0, 0} ((Forbidden Option-none-con m) × Forbidden (Option-some-con Talmud-Catalog-rabi)
+    m) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Medium} m Medium-water-con) (◌≡◌ {0} {A = Medium} m Medium-another-con))
+added m =
+  let s1 = Option {0} Person in
+  let s2 : Ω = Eqᵖ {0} Medium Medium-water-con Medium-water-con in
+  let s3 : Ω = Eqᵖ {0} Medium Medium-water-con Medium-another-con in
+  let s4 = ◌≡◌ {0} {A = Medium} Medium-water-con Medium-water-con in
+  let s5 = ◌≡◌ {0} {A = Medium} Medium-water-con Medium-another-con in
+  let s6 : Ω = Forbiddenᵖ Option-none-con Medium-water-con in
+  let s7 : Ω = Forbiddenᵖ (Option-some-con Talmud-Catalog-rabi) Medium-water-con in
+  let s8 : Ω = Andᵖ s6 s7 in
+  let s9 : Ω = Orᵖ s2 s3 in
+  let s10 = ◌≢ᵖ◌ {0} {A = Medium} in
+  let s11 : Ω = s10 Medium-water-con Medium-juices-con in
+  let s12 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con Talmud-Catalog-rabi) in
+  let s13 : Ω = Eqᵖ {0} Medium Medium-water-con Medium-juices-con in
+  let s14 : Ω = Notᵖ s13 in
+  let s15 = λ (p : Ω). eq_false {p = p} in
+  let s16 = λ (f : Medium → ℕ) (t : Medium) (b : Medium). no_confusion_of_nat {0} {α = Medium} f {a = t} {b = b} in
+  let s17 : ◌≡◌ {0} {A = Ω} s14 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s14 (not_false_eq_true i)) (λ i. Notᵖ
+  (s15 s13 (λ h. ⊥ᵖ_elim (s16 Medium-ctor_idx Medium-water-con Medium-juices-con (≡ᵖ_elim {0} Medium Medium-coded
+  Medium-water-con Medium-juices-con h))) i)) in
+  let s18 = no_confusion_of_nat {0} {α = s1} (Option-ctor_idx {0} {α = Person}) {a = Option-none-con} {b = Option-some-con
+  Talmud-Catalog-rabi} in
+  let s19 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s20 : Ω = Eqᵖ {0} s1 (Option-some-con Talmud-Catalog-rabi) (Option-some-con Talmud-Catalog-rabi) in
+  let s21 = eq_self {0} {α = s1} in
+  let s22 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s23 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s11 s12) (or_false Trueᵖ i2)) (λ i2. Orᵖ (s17 i2) (s15 s12 (λ h. ⊥ᵖ_elim
+  (s18 (≡ᵖ_elim {0} s1 s19 Option-none-con (Option-some-con Talmud-Catalog-rabi) h))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s11 s20) (or_self Trueᵖ i2)) (λ i2. Orᵖ (s17 i2) (s21 (Option-some-con Talmud-Catalog-rabi)
+  i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (or_false Trueᵖ i1)) (λ i1. Orᵖ (eq_self {0} {α = Medium}
+  Medium-water-con i1) (s15 s3 (λ h. ⊥ᵖ_elim (s16 Medium-ctor_idx Medium-water-con Medium-another-con (≡ᵖ_elim {0}
+  Medium Medium-coded Medium-water-con Medium-another-con h))) i1))) i))) s22 in
+  let s24 : Ω = Eqᵖ {0} Medium Medium-another-con Medium-water-con in
+  let s25 : Ω = Eqᵖ {0} Medium Medium-another-con Medium-another-con in
+  let s26 = ◌≡◌ {0} {A = Medium} Medium-another-con Medium-water-con in
+  let s27 = ◌≡◌ {0} {A = Medium} Medium-another-con Medium-another-con in
+  let s28 : Ω = Forbiddenᵖ Option-none-con Medium-another-con in
+  let s29 : Ω = Forbiddenᵖ (Option-some-con Talmud-Catalog-rabi) Medium-another-con in
+  let s30 : Ω = Andᵖ s28 s29 in
+  let s31 : Ω = Orᵖ s24 s25 in
+  let s32 : Ω = s10 Medium-another-con Medium-juices-con in
+  let s33 : Ω = Eqᵖ {0} Medium Medium-another-con Medium-juices-con in
+  let s34 : Ω = Notᵖ s33 in
+  let s35 : ◌≡◌ {0} {A = Ω} s34 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s34 (not_false_eq_true i)) (λ i. Notᵖ
+  (s15 s33 (λ h. ⊥ᵖ_elim (s16 Medium-ctor_idx Medium-another-con Medium-juices-con (≡ᵖ_elim {0} Medium
+  Medium-coded Medium-another-con Medium-juices-con h))) i)) in
+  let s36 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s30 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s32 s12) (or_false Trueᵖ i2)) (λ i2. Orᵖ (s35 i2) (s15 s12 (λ h. ⊥ᵖ_elim
+  (s18 (≡ᵖ_elim {0} s1 s19 Option-none-con (Option-some-con Talmud-Catalog-rabi) h))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s32 s20) (or_self Trueᵖ i2)) (λ i2. Orᵖ (s35 i2) (s21 (Option-some-con Talmud-Catalog-rabi)
+  i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s31 (or_true Falseᵖ i1)) (λ i1. Orᵖ (s15 s24 (λ h. ⊥ᵖ_elim
+  (s16 Medium-ctor_idx Medium-another-con Medium-water-con (≡ᵖ_elim {0} Medium Medium-coded Medium-another-con
+  Medium-water-con h))) i1) (eq_self {0} {α = Medium} Medium-another-con i1))) i))) s22 in
+  let s37 : Ω = Eqᵖ {0} Medium Medium-juices-con Medium-water-con in
+  let s38 : Ω = Eqᵖ {0} Medium Medium-juices-con Medium-another-con in
+  let s39 = ◌≡◌ {0} {A = Medium} Medium-juices-con Medium-water-con in
+  let s40 = ◌≡◌ {0} {A = Medium} Medium-juices-con Medium-another-con in
+  let s41 : Ω = Forbiddenᵖ Option-none-con Medium-juices-con in
+  let s42 : Ω = Forbiddenᵖ (Option-some-con Talmud-Catalog-rabi) Medium-juices-con in
+  let s43 : Ω = Andᵖ s41 s42 in
+  let s44 : Ω = Orᵖ s37 s38 in
+  let s45 : Ω = s10 Medium-juices-con Medium-juices-con in
+  let s46 : Ω = Notᵖ (Eqᵖ {0} Medium Medium-juices-con Medium-juices-con) in
+  let s47 : ◌≡◌ {0} {A = Ω} s46 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s46 (not_true_eq_false i))
+  (λ i. Notᵖ (eq_self {0} {α = Medium} Medium-juices-con i)) in
+  let s48 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s43 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s45 s12) (or_self Falseᵖ i2)) (λ i2. Orᵖ (s47 i2) (s15 s12 (λ h. ⊥ᵖ_elim
+  (s18 (≡ᵖ_elim {0} s1 s19 Option-none-con (Option-some-con Talmud-Catalog-rabi) h))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s45 s20) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s47 i2) (s21 (Option-some-con Talmud-Catalog-rabi)
+  i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s44 (or_self Falseᵖ i1)) (λ i1. Orᵖ (s15 s37 (λ h. ⊥ᵖ_elim
+  (s16 Medium-ctor_idx Medium-juices-con Medium-water-con (≡ᵖ_elim {0} Medium Medium-coded Medium-juices-con
+  Medium-water-con h))) i1) (s15 s38 (λ h. ⊥ᵖ_elim (s16 Medium-ctor_idx Medium-juices-con Medium-another-con
+  (≡ᵖ_elim {0} Medium Medium-coded Medium-juices-con Medium-another-con h))) i1))) i))) (coe 1 0 (i. El (iff_self
+  Falseᵖ i)) ⊤ᵖ_intro) in
+  Medium-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Medium} m t → ◌↔◌ {0, 0} ((Forbidden Option-none-con
+  m) × Forbidden (Option-some-con Talmud-Catalog-rabi) m) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Medium} m Medium-water-con)
+  (◌≡◌ {0} {A = Medium} m Medium-another-con))} m (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Forbidden Option-none-con
+  (h i)) × Forbidden (Option-some-con Talmud-Catalog-rabi) (h i)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Medium}
+  (h i) Medium-water-con) (◌≡◌ {0} {A = Medium} (h i) Medium-another-con))) (λ x. ∨ᵖ_elim {0, 0} s2 s3
+  s4 s5 (≡ᵖ_elim {0} Medium Medium-coded Medium-water-con Medium-water-con) (≡ᵖ_elim {0} Medium Medium-coded
+  Medium-water-con Medium-another-con) (↔ᵖ_mp s8 s9 s23 (∧ᵖ_intro s6 s7 x.0.out x.1.out)), λ x.
+  let s49 = ↔ᵖ_mpr s8 s9 s23 (∨ᵖ_intro {0, 0} s2 s3 s4 s5 (≡ᵖ_intro {0} Medium Medium-water-con Medium-water-con)
+  (≡ᵖ_intro {0} Medium Medium-water-con Medium-another-con) x) in
+  (record { out = ∧ᵖ_left s6 s7 s49 }, record { out = ∧ᵖ_right s6 s7 s49 }))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Forbidden Option-none-con (h i)) × Forbidden (Option-some-con Talmud-Catalog-rabi) (h i)) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Medium} (h i) Medium-water-con) (◌≡◌ {0} {A = Medium} (h i) Medium-another-con))) (λ x. ∨ᵖ_elim {0, 0}
+  s24 s25 s26 s27 (≡ᵖ_elim {0} Medium Medium-coded Medium-another-con Medium-water-con) (≡ᵖ_elim {0} Medium
+  Medium-coded Medium-another-con Medium-another-con) (↔ᵖ_mp s30 s31 s36 (∧ᵖ_intro s28 s29 x.0.out x.1.out)),
+  λ x.
+  let s49 = ↔ᵖ_mpr s30 s31 s36 (∨ᵖ_intro {0, 0} s24 s25 s26 s27 (≡ᵖ_intro {0} Medium Medium-another-con
+  Medium-water-con) (≡ᵖ_intro {0} Medium Medium-another-con Medium-another-con) x) in
+  (record { out = ∧ᵖ_left s28 s29 s49 }, record { out = ∧ᵖ_right s28 s29 s49 }))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Forbidden Option-none-con (h i)) × Forbidden (Option-some-con Talmud-Catalog-rabi) (h i)) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Medium} (h i) Medium-water-con) (◌≡◌ {0} {A = Medium} (h i) Medium-another-con))) (λ x. ∨ᵖ_elim {0, 0}
+  s37 s38 s39 s40 (≡ᵖ_elim {0} Medium Medium-coded Medium-juices-con Medium-water-con) (≡ᵖ_elim {0} Medium
+  Medium-coded Medium-juices-con Medium-another-con) (↔ᵖ_mp s43 s44 s48 (∧ᵖ_intro s41 s42 x.0.out x.1.out)),
+  λ x.
+  let s49 = ↔ᵖ_mpr s43 s44 s48 (∨ᵖ_intro {0, 0} s37 s38 s39 s40 (≡ᵖ_intro {0} Medium Medium-juices-con
+  Medium-water-con) (≡ᵖ_intro {0} Medium Medium-juices-con Medium-another-con) x) in
+  (record { out = ∧ᵖ_left s41 s42 s49 }, record { out = ∧ᵖ_right s41 s42 s49 }))) (λ _. m)

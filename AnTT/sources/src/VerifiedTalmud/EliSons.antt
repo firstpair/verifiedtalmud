@@ -1,0 +1,285 @@
+from ml.Base.Cases use by_contra, ex_rec, or-prop, or_rec, path-prop, trunc-prop, void
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use Bool
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Lemmas use Eq-symm, False-elim⁰, Iff-rfl, eq_false, eq_self, eq_true, rfl
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Primitives use And-intro, Eq-refl
+from ml.Base.Prop use El, Ω
+from ml.Init.Grind.Lemmas use and_eq_of_eq_false_left, and_eq_of_eq_true_left, and_eq_of_eq_true_right, eq_false_of_not_eq_true, eq_true_of_and_eq_true_right, false_of_not_eq_self, not_eq_of_eq_true, of_eq-eq_true, or_eq_of_eq_false_left, or_eq_of_eq_false_right, or_eq_of_eq_true_left
+from ml.Init.Grind.Norm use Lean-Grind-not_and, Lean-Grind-not_not, Lean-Grind-not_or, Lean-Grind-simp_1, iff_eq, not_eq_prop
+from ml.Init.Prelude use Bool-not, Decidable, id, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_self, false_or, iff_self, true_and
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rav, hofni, pinchas__son_of_eli_, rabbi_yonatan
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+abbrev pub Pairedᵖ : (speaker : Person) (act : Person → Ω) → Ω
+Pairedᵖ speaker act = Andᵖ (Eqᵖ {0} Person speaker rabbi_yonatan) (Iffᵖ (act hofni) (act pinchas__son_of_eli_))
+
+pub record Paired (speaker : Person) (act : Person → Ω) : Type 0 where
+  pub out : El (Pairedᵖ speaker act)
+
+abbrev pub RavPremiseᵖ : (speaker : Person) (act serving : Person → Ω) → Ω
+RavPremiseᵖ speaker act serving = Andᵖ (Eqᵖ {0} Person speaker Talmud-Catalog-rav) (Andᵖ (serving pinchas__son_of_eli_)
+  (Allᵖ {0} (El (act pinchas__son_of_eli_)) (λ _. Notᵖ (serving pinchas__son_of_eli_))))
+
+pub record RavPremise (speaker : Person) (act serving : Person → Ω) : Type 0 where
+  pub out : El (RavPremiseᵖ speaker act serving)
+
+pub data Ground : Type 0 where
+  Ground-delay-con : Ground
+  Ground-silence-con : Ground
+
+abbrev pub Blamedᵖ : (why : Ground) (a : Person → Ω) (delayed duty objected : Ω) (p : Person) → Ω
+Blamedᵖ why a delayed duty objected p = Orᵖ (a p) (elim why as (λ _. Ω) [ Ground-delay-con ↦ delayed | Ground-silence-con ↦ Andᵖ
+  (Eqᵖ {0} Person p pinchas__son_of_eli_) (Andᵖ (a hofni) (Andᵖ duty (Notᵖ objected))) ])
+
+abbrev pub Talmud-EliSons-Bothᵖ : (why : Ground) (a : Person → Ω) (d u o : Ω) → Ω
+Talmud-EliSons-Bothᵖ why a d u o = Andᵖ (Blamedᵖ why a d u o hofni) (Blamedᵖ why a d u o pinchas__son_of_eli_)
+
+pub record Talmud-EliSons-Both (why : Ground) (a : Person → Ω) (d u o : Ω) : Type 0 where
+  pub out : El (Talmud-EliSons-Bothᵖ why a d u o)
+
+pub descendant : (a s : Person → Ω) (h : RavPremise Talmud-Catalog-rav a s) → El (a pinchas__son_of_eli_) →
+    ⊥
+descendant a s h =
+  let s2 : Ω = s pinchas__son_of_eli_ in
+  let s3 = El (a pinchas__son_of_eli_) in
+  let s4 : Ω = Notᵖ s2 in
+  let s5 : Ω = Allᵖ {0} s3 (λ _. s4) in
+  let s6 : Ω = Andᵖ s2 s5 in
+  let s7 : El s6 = ∧ᵖ_right (Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav) s6 h.out in
+  λ q. ⊥ᵖ_elim (∀ᵖ_elim {0} (El s2) (λ _. Falseᵖ) (∀ᵖ_elim {0} s3 (λ _. s4) (∧ᵖ_right s2 s5
+  s7) q) (∧ᵖ_left s2 s5 s7))
+
+pub protest : (a s : Person → Ω) (h : RavPremise Talmud-Catalog-rav a s) (d u o : Ω) → ◌↔◌ {0, 0} (Talmud-EliSons-Both
+    Ground-silence-con a d u o) ((El (a hofni)) × ((El u) × (El o → ⊥)))
+protest a s h d u o =
+  let s2 : Ω = Andᵖ u (Notᵖ o) in
+  let s3 : Ω = Talmud-EliSons-Bothᵖ Ground-silence-con a d u o in
+  let s4 : Ω = Andᵖ (a hofni) s2 in
+  let s5 = Eqᵖ {0} Person hofni pinchas__son_of_eli_ in
+  let s6 = Andᵖ Trueᵖ s4 in
+  let s7 : Ω = Andᵖ s5 s4 in
+  let s8 : Ω = Orᵖ (a hofni) s7 in
+  let s9 : Ω = Orᵖ Falseᵖ s6 in
+  let s10 : Ω = Andᵖ s8 s9 in
+  let s11 = El (a hofni) in
+  let s12 = s11 × ((El u) × (El o → ⊥)) in
+  let s13 = (◌≡◌ {0} {A = Person} hofni pinchas__son_of_eli_) × s12 in
+  let s14 = (Unit {0}) × s12 in
+  let s15 = ◌↔◌ {0, 0} ((◌∨₁◌ {0, 0} s11 s13) × ◌∨₁◌ {0, 0} ⊥ s14) s12 in
+  let s16 : Ω = Andᵖ s8 s4 in
+  let s17 : Ω = Notᵖ (a hofni) in
+  let s18 : Ω = Orᵖ (Notᵖ u) o in
+  let s19 : Ω = Orᵖ s17 s18 in
+  let s20 : Ω = Notᵖ s4 in
+  let s21 : ◌≡◌ {0} {A = Ω} s20 s19 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s20 (Orᵖ s17 ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s2) (Orᵖ (Notᵖ u) (Lean-Grind-not_not o i1))) (Lean-Grind-not_and u (Notᵖ o))) i))) (Lean-Grind-not_and
+  (a hofni) s2) in
+  let s22 = El s16 in
+  let s23 = El s19 in
+  let s24 = λ (a1 : Ω). eq_true {p = a1} in
+  let s25 = λ (a1 : Ω) (u1 : Ω). or_eq_of_eq_false_left a1 u1 in
+  let s26 : Ω = Andᵖ (Notᵖ o) s19 in
+  let s27 : Ω = Andᵖ u s26 in
+  let s28 : Ω = Andᵖ (a hofni) s27 in
+  let s29 : Ω = Andᵖ s4 s19 in
+  let s30 = λ (a1 : Ω) (u1 : Ω) (o1 : Ω). Lean-Grind-simp_1 a1 u1 o1 in
+  let s31 : Ω = Andᵖ s2 s19 in
+  let s32 = ◌≡◌ {0} {A = Ω} (a hofni) Trueᵖ in
+  let s33 = λ (a1 : Ω) (u1 : Ω). and_eq_of_eq_true_left a1 u1 in
+  let s34 = λ (a1 : Ω) (u1 : Ω). Eq-symm {0} {α = Ω} {a = a1} {b = u1} in
+  let s35 : Ω = Notᵖ s5 in
+  let s36 : Ω = Orᵖ s35 s19 in
+  let s37 : Ω = Andᵖ s17 s36 in
+  let s38 : Ω = Orᵖ s37 s19 in
+  let s39 = El s38 in
+  let s40 : Ω = Notᵖ s17 in
+  let s41 : Ω = Notᵖ s18 in
+  let s42 : Ω = Notᵖ (Notᵖ u) in
+  let s43 : s15 = by_contra {0} s15 (λ u1 v i. (u1.0, λ x. (or-prop {0, 0} s11 s13 (u1.1 x).0 (v.1 x).0 i, or-prop {0, 0}
+  ⊥ s14 (u1.1 x).1 (v.1 x).1 i))) (λ x.
+  let h_1 : ◌≡◌ {0} {A = Ω} s16 s19 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s16 (s21 i)) (≡ᵖ_elim {0} Ω
+  Ω-coded s16 s20 (coe 0 1 (i. El (not_eq_prop s16 s4 i)) (∀ᵖ_intro {0} (El (Eqᵖ {0} Ω s16 s4)) (λ _. Falseᵖ)
+  (λ x1.
+  let s44 = coe 1 0 (i. El (Iffᵖ (Andᵖ s8 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (false_or s4 i1)) (λ i1. Orᵖ
+  Falseᵖ (true_and s4 i1))) i)) s4)) (coe 1 0 (i. El (iff_eq s16 s4 i)) x1) in
+  ⊥ᵖ_intro (x (λ x2.
+  let s45 = ↔ᵖ_mp s10 s4 s44 (∧ᵖ_intro s8 s9 (∨ᵖ_intro {0, 0} (a hofni) s7 s11 s13 (λ x3. x3) (λ x3. ∧ᵖ_intro
+  s5 s4 (≡ᵖ_intro {0} Person hofni pinchas__son_of_eli_ x3.0) (∧ᵖ_intro (a hofni) s2 x3.1.0 (∧ᵖ_intro
+  u (Notᵖ o) x3.1.1.0 (¬ᵖ_intro o x3.1.1.1)))) x2.0) (∨ᵖ_intro {0, 0} Falseᵖ s6 ⊥ s14 ⊥ᵖ_intro
+  (λ x3. ∧ᵖ_intro Trueᵖ s4 ⊤ᵖ_intro (∧ᵖ_intro (a hofni) s2 x3.1.0 (∧ᵖ_intro u (Notᵖ o) x3.1.1.0
+  (¬ᵖ_intro o x3.1.1.1)))) x2.1)) in
+  let s46 = ∧ᵖ_right (a hofni) s2 s45 in
+  (∧ᵖ_left (a hofni) s2 s45, (∧ᵖ_left u (Notᵖ o) s46, ¬ᵖ_elim o (∧ᵖ_right u (Notᵖ o) s46))),
+  λ x2.
+  let s45 = ↔ᵖ_mpr s10 s4 s44 (∧ᵖ_intro (a hofni) s2 x2.0 (∧ᵖ_intro u (Notᵖ o) x2.1.0 (¬ᵖ_intro
+  o x2.1.1))) in
+  (∨ᵖ_elim {0, 0} (a hofni) s7 s11 s13 (λ x3. x3) (λ x3.
+  let s46 = ∧ᵖ_right s5 s4 x3 in
+  let s47 = ∧ᵖ_right (a hofni) s2 s46 in
+  (≡ᵖ_elim {0} Person Person-coded hofni pinchas__son_of_eli_ (∧ᵖ_left s5 s4 x3), (∧ᵖ_left (a hofni)
+  s2 s46, (∧ᵖ_left u (Notᵖ o) s47, ¬ᵖ_elim o (∧ᵖ_right u (Notᵖ o) s47))))) (∧ᵖ_left s8 s9 s45),
+  ∨ᵖ_elim {0, 0} Falseᵖ s6 ⊥ s14 ⊥ᵖ_elim (λ x3.
+  let s46 = ∧ᵖ_right Trueᵖ s4 x3 in
+  let s47 = ∧ᵖ_right (a hofni) s2 s46 in
+  (tt {0}, (∧ᵖ_left (a hofni) s2 s46, (∧ᵖ_left u (Notᵖ o) s47, ¬ᵖ_elim o (∧ᵖ_right u (Notᵖ o)
+  s47))))) (∧ᵖ_right s8 s9 s45)))))))) in or_rec {0, 0, 0} (s22 × s23) ((s22 → ⊥) × (s23 → ⊥)) ⊥
+  (λ x1 _ _. x1) (of_eq-eq_true s16 s19 (s24 (Eqᵖ {0} Ω s16 s19) (≡ᵖ_intro {0} Ω s16 s19 h_1))) (λ x1.
+  let s44 : El (Andᵖ s8 s29) = coe 0 1 (i. El (s30 s8 s4 s19 i)) (∧ᵖ_intro s16 s19 x1.0 x1.1) in
+  let s45 : El (Andᵖ (a hofni) s31) = coe 0 1 (i. El (s30 (a hofni) s2 s19 i)) (∧ᵖ_right s8 s29 s44) in
+  let s46 : (El s8) × El s28 = And-intro {a = s8} {b = s28} (∧ᵖ_left s8 s29 s44) (∧ᵖ_intro (a hofni) s27
+  (∧ᵖ_left (a hofni) s31 s45) (coe 0 1 (i. El (s30 u (Notᵖ o) s19 i)) (∧ᵖ_right (a hofni) s31 s45))) in
+  let s47 : ◌≡◌ {0} {A = Ω} u Trueᵖ = s24 u (∧ᵖ_left u s26 (∧ᵖ_right (a hofni) s27 s46.1)) in
+  let s48 : s32 = s24 (a hofni) (∧ᵖ_left (a hofni) s27 s46.1) in
+  false_of_not_eq_self o (coe 0 1 (i. ◌≡◌ {0} {A = Ω} (Notᵖ o) (s25 (Notᵖ u) o (not_eq_of_eq_true u s47)
+  i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} (Notᵖ o) (s25 s17 s18 (not_eq_of_eq_true (a hofni) s48) i)) (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} (Notᵖ o) (h_1 i)) (coe 1 0 (i. ◌≡◌ {0} {A = Ω} (Notᵖ o) (s33 s8 s4 (s24 s8 s46.0) i)) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Ω} (Notᵖ o) (s33 (a hofni) s2 s48 i)) (s34 s2 (Notᵖ o) (s33 u (Notᵖ o) s47)))))))) (λ x1.
+  let s44 : El (Andᵖ s40 s41) = coe 0 1 (i. El (Lean-Grind-not_or s17 s18 i)) (¬ᵖ_intro s19 x1.1) in
+  let s45 : El (Andᵖ s42 (Notᵖ o)) = coe 0 1 (i. El (Lean-Grind-not_or (Notᵖ u) o i)) (∧ᵖ_right s40 s41
+  s44) in
+  let s46 : s39 × El s4 = And-intro {a = s38} {b = s4} (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Notᵖ s8) (Andᵖ s17 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s7) (Orᵖ s35 (s21 i2))) (Lean-Grind-not_and
+  s5 s4)) i1))) (Lean-Grind-not_or (a hofni) s7)) i) (s21 i))) (coe 0 1 (i. El (Lean-Grind-not_and s8 s4 i)) (¬ᵖ_intro
+  s16 x1.0))) (∧ᵖ_intro (a hofni) s2 (coe 0 1 (i. El (Lean-Grind-not_not (a hofni) i)) (∧ᵖ_left s40 s41
+  s44)) (∧ᵖ_intro u (Notᵖ o) (coe 0 1 (i. El (Lean-Grind-not_not u i)) (∧ᵖ_left s42 (Notᵖ o) s45)) (∧ᵖ_right
+  s42 (Notᵖ o) s45))) in
+  let s47 : s39 = s46.0 in
+  let s48 : s32 = s24 (a hofni) (∧ᵖ_left (a hofni) s2 s46.1) in
+  let s49 = and_eq_of_eq_false_left s17 s36 (not_eq_of_eq_true (a hofni) s48) in
+  let s50 = or_eq_of_eq_true_left (a hofni) s7 s48 in
+  let s51 : ◌≡◌ {0} {A = Ω} (Notᵖ o) Trueᵖ = eq_true_of_and_eq_true_right u (Notᵖ o) (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} s2 (s24 s38 s47 i)) (coe 1 0 (i. ◌≡◌ {0} {A = Ω} s2 (s25 s37 s19 s49 i)) (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} s2 (h_1 i)) (coe 1 0 (i. ◌≡◌ {0} {A = Ω} s2 (s33 s8 s4 s50 i)) (s34 s4 s2 (s33 (a hofni) s2 s48)))))) in
+  ⊥ᵖ_elim (coe 0 1 (i. El (eq_false_of_not_eq_true u (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ u) (s24 s38
+  s47 i1)) (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ u) (s25 s37 s19 s49 i1)) (coe 1 0 (i1. ◌≡◌ {0} {A = Ω}
+  (Notᵖ u) (s25 s17 s18 (not_eq_of_eq_true (a hofni) s48) i1)) (s34 s18 (Notᵖ u) (or_eq_of_eq_false_right (Notᵖ
+  u) o (eq_false_of_not_eq_true o s51)))))) i)) (coe 0 1 (i. El (and_eq_of_eq_true_right u (Notᵖ o) s51 i)) (coe 0 1 (i. El
+  (s33 (a hofni) s2 s48 i)) (coe 0 1 (i. El (s33 s8 s4 s50 i)) (coe 1 0 (i. El (h_1 i)) (coe 0 1 (i. El (s25 s37
+  s19 s49 i)) s47)))))))) in
+  let s44 = coe 1 0 (i. El (Iffᵖ (Andᵖ (Orᵖ (a hofni) (Andᵖ s5 s4)) (Orᵖ (eq_false {p = a pinchas__son_of_eli_}
+  (descendant a s h) i) (Andᵖ (eq_self {0} {α = Person} pinchas__son_of_eli_ i) s4))) s4)) (↔ᵖ_intro s10
+  s4 (λ x.
+  let s45 = s43.0 (∨ᵖ_elim {0, 0} (a hofni) s7 s11 s13 (λ x1. x1) (λ x1.
+  let s46 = ∧ᵖ_right s5 s4 x1 in
+  let s47 = ∧ᵖ_right (a hofni) s2 s46 in
+  (≡ᵖ_elim {0} Person Person-coded hofni pinchas__son_of_eli_ (∧ᵖ_left s5 s4 x1), (∧ᵖ_left (a hofni)
+  s2 s46, (∧ᵖ_left u (Notᵖ o) s47, ¬ᵖ_elim o (∧ᵖ_right u (Notᵖ o) s47))))) (∧ᵖ_left s8 s9 x),
+  ∨ᵖ_elim {0, 0} Falseᵖ s6 ⊥ s14 ⊥ᵖ_elim (λ x1.
+  let s46 = ∧ᵖ_right Trueᵖ s4 x1 in
+  let s47 = ∧ᵖ_right (a hofni) s2 s46 in
+  (tt {0}, (∧ᵖ_left (a hofni) s2 s46, (∧ᵖ_left u (Notᵖ o) s47, ¬ᵖ_elim o (∧ᵖ_right u (Notᵖ o)
+  s47))))) (∧ᵖ_right s8 s9 x)) in
+  let s46 = s45.1 in
+  ∧ᵖ_intro (a hofni) s2 s45.0 (∧ᵖ_intro u (Notᵖ o) s46.0 (¬ᵖ_intro o s46.1))) (λ x.
+  let s45 = ∧ᵖ_right (a hofni) s2 x in
+  let s46 = s43.1 (∧ᵖ_left (a hofni) s2 x, (∧ᵖ_left u (Notᵖ o) s45, ¬ᵖ_elim o (∧ᵖ_right u (Notᵖ
+  o) s45))) in
+  ∧ᵖ_intro s8 s9 (∨ᵖ_intro {0, 0} (a hofni) s7 s11 s13 (λ x1. x1) (λ x1. ∧ᵖ_intro s5 s4 (≡ᵖ_intro {0}
+  Person hofni pinchas__son_of_eli_ x1.0) (∧ᵖ_intro (a hofni) s2 x1.1.0 (∧ᵖ_intro u (Notᵖ o) x1.1.1.0
+  (¬ᵖ_intro o x1.1.1.1)))) s46.0) (∨ᵖ_intro {0, 0} Falseᵖ s6 ⊥ s14 ⊥ᵖ_intro (λ x1. ∧ᵖ_intro
+  Trueᵖ s4 ⊤ᵖ_intro (∧ᵖ_intro (a hofni) s2 x1.1.0 (∧ᵖ_intro u (Notᵖ o) x1.1.1.0 (¬ᵖ_intro o x1.1.1.1))))
+  s46.1))) in
+  (λ x.
+  let s45 = ↔ᵖ_mp s3 s4 s44 x.out in
+  let s46 = ∧ᵖ_right (a hofni) s2 s45 in
+  (∧ᵖ_left (a hofni) s2 s45, (∧ᵖ_left u (Notᵖ o) s46, ¬ᵖ_elim o (∧ᵖ_right u (Notᵖ o) s46))),
+  λ x. record { out = ↔ᵖ_mpr s3 s4 s44 (∧ᵖ_intro (a hofni) s2 x.0 (∧ᵖ_intro u (Notᵖ o) x.1.0 (¬ᵖ_intro
+  o x.1.1))) })
+
+pub sole_actor : (a s : Person → Ω) (h : RavPremise Talmud-Catalog-rav a s) (d u o : Ω) (claim : Talmud-EliSons-Both
+    Ground-silence-con a d u o) (p : Person) (son : ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} p hofni) (◌≡◌ {0}
+    {A = Person} p pinchas__son_of_eli_)) → ◌↔◌ {0, 0} (El (a p)) (◌≡◌ {0} {A = Person} p hofni)
+sole_actor a s h d u o claim p son =
+  let s2 = ◌≡◌ {0} {A = Person} p hofni in
+  let s3 : Ω = Eqᵖ {0} Person hofni hofni in
+  let s4 = coe 1 0 (i. El (Iffᵖ (eq_true {p = a hofni} ((protest a s h d u o).0 claim).0 i) (eq_self {0} {α = Person}
+  hofni i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s5 : Ω = a pinchas__son_of_eli_ in
+  let s6 : Ω = Eqᵖ {0} Person pinchas__son_of_eli_ hofni in
+  let s7 : Decidable s6 = inst_decidable_eq_person pinchas__son_of_eli_ hofni in
+  let s8 = coe 1 0 (i. El (Iffᵖ (eq_false {p = s5} (descendant a s h) i) (eq_false {p = s6} (¬ᵖ_elim s6 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} pinchas__son_of_eli_ hofni) (inst_decidable_not {p = s6} ⦃dp = s7⦄) (Eq-refl {0}
+  {α = Bool} (Bool-not s7.decide)))) i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  or_rec {0, 0, 0} s2 (◌≡◌ {0} {A = Person} p pinchas__son_of_eli_) (◌↔◌ {0, 0} (El (a p)) s2) (λ u1 v i. (λ x. path-prop {0}
+  Person Person-coded p hofni (u1.0 x) (v.0 x) i, u1.1)) son (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (El (a (h1 i)))
+  (◌≡◌ {0} {A = Person} (h1 i) hofni)) (λ x. ≡ᵖ_elim {0} Person Person-coded hofni hofni (↔ᵖ_mp (a
+  hofni) s3 s4 x), λ x. ↔ᵖ_mpr (a hofni) s3 s4 (≡ᵖ_intro {0} Person hofni hofni x))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (El (a (h1 i))) (◌≡◌ {0} {A = Person} (h1 i) hofni)) (λ x. ≡ᵖ_elim {0} Person Person-coded pinchas__son_of_eli_
+  hofni (↔ᵖ_mp s5 s6 s8 x), λ x. ↔ᵖ_mpr s5 s6 s8 (≡ᵖ_intro {0} Person pinchas__son_of_eli_ hofni x)))
+
+pub extension : (a s : Person → Ω) (h : RavPremise Talmud-Catalog-rav a s) (j : Paired rabbi_yonatan a) → (El
+    (a hofni) → ⊥) × (El (a pinchas__son_of_eli_) → ⊥)
+extension a s h j = (λ x. descendant a s h (↔ᵖ_mp (a hofni) (a pinchas__son_of_eli_) (∧ᵖ_right (Eqᵖ {0}
+  Person rabbi_yonatan rabbi_yonatan) (Iffᵖ (a hofni) (a pinchas__son_of_eli_)) j.out) x), descendant a s h)
+
+pub delayed_offerings : (a s : Person → Ω) (h : RavPremise Talmud-Catalog-rav a s) (j : Paired rabbi_yonatan
+    a) (d u o : Ω) → ◌↔◌ {0, 0} (Talmud-EliSons-Both Ground-delay-con a d u o) (El d)
+delayed_offerings a s h j d u o =
+  let s2 : Ω = Talmud-EliSons-Bothᵖ Ground-delay-con a d u o in
+  let s3 : Ω = a pinchas__son_of_eli_ in
+  let s4 : (El (a hofni) → ⊥) × (El s3 → ⊥) = extension a s h j in
+  let s5 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Blamedᵖ Ground-delay-con a d
+  u o hofni) (Blamedᵖ Ground-delay-con a d u o pinchas__son_of_eli_)) (and_self d i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ (a hofni) d) (false_or d i2)) (λ i2. Orᵖ (eq_false {p = a hofni} s4.0 i2) d)) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s3 d) (false_or d i2)) (λ i2. Orᵖ (eq_false {p = s3} s4.1 i2) d)) i1))) i) d)) (coe 1 0 (i. El
+  (iff_self d i)) ⊤ᵖ_intro) in
+  (λ x. ↔ᵖ_mp s2 d s5 x.out, λ x. record { out = ↔ᵖ_mpr s2 d s5 x })
+
+pub independent : ∥◌∥₁ {0} ((a : Person → Ω) × ∥◌∥₁ {0} ((s : Person → Ω) × ((RavPremise
+    Talmud-Catalog-rav a s) × ((El (a hofni)) × (Paired rabbi_yonatan a → ⊥)))))
+independent =
+  let s1 : Ω = Eqᵖ {0} Person hofni hofni in
+  let s2 : Ω = Eqᵖ {0} Person pinchas__son_of_eli_ hofni in
+  let s3 = El s2 in
+  let s4 : Ω = Notᵖ Trueᵖ in
+  let s5 : Ω = Allᵖ {0} s3 (λ _. s4) in
+  let s6 : Decidable s2 = inst_decidable_eq_person pinchas__son_of_eli_ hofni in
+  let s7 = of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} pinchas__son_of_eli_ hofni) (inst_decidable_not {p = s2}
+  ⦃dp = s6⦄) (Eq-refl {0} {α = Bool} (Bool-not s6.decide)) in
+  ∣◌∣₁ (λ a. Eqᵖ {0} Person a hofni, ∣◌∣₁ (λ _. Trueᵖ, (record { out = ∧ᵖ_intro (Eqᵖ {0}
+  Person Talmud-Catalog-rav Talmud-Catalog-rav) (Andᵖ Trueᵖ s5) (≡ᵖ_intro {0} Person Talmud-Catalog-rav
+  Talmud-Catalog-rav (λ _. Talmud-Catalog-rav)) (∧ᵖ_intro Trueᵖ s5 ⊤ᵖ_intro (∀ᵖ_intro {0} s3 (λ _. s4)
+  (λ a. void {0} (El s4) (⊥ᵖ_elim (∀ᵖ_elim {0} s3 (λ _. Falseᵖ) s7 a))))) }, (≡ᵖ_intro {0} Person
+  hofni hofni (λ _. hofni), λ h. ⊥ᵖ_elim (∀ᵖ_elim {0} s3 (λ _. Falseᵖ) s7 (↔ᵖ_mp s1 s2 (∧ᵖ_right
+  (Eqᵖ {0} Person rabbi_yonatan rabbi_yonatan) (Iffᵖ s1 s2) h.out) (≡ᵖ_intro {0} Person hofni hofni (rfl {0}
+  {α = Person} {a = hofni}))))))))
+
+pub tension : (a s : Person → Ω) (h : RavPremise Talmud-Catalog-rav a s) (j : Paired rabbi_yonatan a) (d u o : Ω) →
+    Talmud-EliSons-Both Ground-silence-con a d u o → ⊥
+tension a s h j d u o = λ claim. (extension a s h j).0 ((protest a s h d u o).0 claim).0
+
+pub shared_blame : ∥◌∥₁ {0} ((a : Person → Ω) × ∥◌∥₁ {0} ((b : Person → Ω) × ∥◌∥₁ {0}
+    ((s : Person → Ω) × ((RavPremise Talmud-Catalog-rav a s) × ((RavPremise Talmud-Catalog-rav b s) × ((Paired
+    rabbi_yonatan a) × ((Talmud-EliSons-Both Ground-delay-con a Trueᵖ Falseᵖ Falseᵖ) × ((Talmud-EliSons-Both
+    Ground-silence-con b Falseᵖ Trueᵖ Falseᵖ) × ((El (a hofni) → ⊥) × El (b hofni))))))))))
+shared_blame =
+  let s1 = Person → Ω in
+  let s2 = (a : s1) × ∥◌∥₁ {0} ((b : s1) × ∥◌∥₁ {0} ((s : s1) × ((RavPremise Talmud-Catalog-rav
+  a s) × ((RavPremise Talmud-Catalog-rav b s) × ((Paired rabbi_yonatan a) × ((Talmud-EliSons-Both Ground-delay-con
+  a Trueᵖ Falseᵖ Falseᵖ) × ((Talmud-EliSons-Both Ground-silence-con b Falseᵖ Trueᵖ Falseᵖ) × ((El
+  (a hofni) → ⊥) × El (b hofni))))))))) in
+  let s3 = ∥◌∥₁ {0} s2 in
+  let s4 = trunc-prop {0} s2 in
+  let s5 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav in
+  ex_rec {0, 0, 0} s1 (λ a. ∥◌∥₁ {0} ((b : s1) × ((RavPremise Talmud-Catalog-rav a b) × ((El (a hofni)) ×
+  (Paired rabbi_yonatan a → ⊥))))) s3 s4 independent (λ a h. ex_rec {0, 0, 0} s1 (λ b. (RavPremise Talmud-Catalog-rav
+  a b) × ((El (a hofni)) × (Paired rabbi_yonatan a → ⊥))) s3 s4 h (λ s h1.
+  let s7 : Ω = s pinchas__son_of_eli_ in
+  let s8 : Ω = Notᵖ s7 in
+  let s9 : Ω = Allᵖ {0} (El Falseᵖ) (λ _. s8) in
+  let s10 : Ω = Allᵖ {0} (El (a pinchas__son_of_eli_)) (λ _. s8) in
+  let ha : RavPremise Talmud-Catalog-rav (λ _. Falseᵖ) s = record { out = ∧ᵖ_intro s5 (Andᵖ s7 s9) (≡ᵖ_intro {0}
+  Person Talmud-Catalog-rav Talmud-Catalog-rav (λ _. Talmud-Catalog-rav)) (∧ᵖ_intro s7 s9 (∧ᵖ_left s7 s10
+  (∧ᵖ_right s5 (Andᵖ s7 s10) h1.0.out)) (∀ᵖ_intro {0} (El Falseᵖ) (λ _. s8) (λ a1. False-elim⁰ {C = s8}
+  (⊥ᵖ_elim a1)))) } in
+  let h2 : Paired rabbi_yonatan (λ _. Falseᵖ) = record { out = ∧ᵖ_intro (Eqᵖ {0} Person rabbi_yonatan rabbi_yonatan)
+  (Iffᵖ Falseᵖ Falseᵖ) (≡ᵖ_intro {0} Person rabbi_yonatan rabbi_yonatan (λ _. rabbi_yonatan)) (↔ᵖ_intro
+  Falseᵖ Falseᵖ (Iff-rfl {a = Falseᵖ}).0 (Iff-rfl {a = Falseᵖ}).1) } in ∣◌∣₁ (λ _. Falseᵖ, ∣◌∣₁
+  (a, ∣◌∣₁ (s, (ha, (h1.0, (h2, ((delayed_offerings (λ _. Falseᵖ) s ha h2 Trueᵖ Falseᵖ Falseᵖ).1
+  ⊤ᵖ_intro, ((protest a s h1.0 Falseᵖ Trueᵖ Falseᵖ).1 (h1.1.0, (⊤ᵖ_intro, λ a1. id {0} {α = ⊥}
+  (⊥ᵖ_elim a1))), (λ a1. id {0} {α = ⊥} (⊥ᵖ_elim a1), h1.1.0)))))))))))

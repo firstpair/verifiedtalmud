@@ -1,0 +1,203 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Bool use Bool-true_eq_false
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-or, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_or, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_true, false_or, or_false, true_and
+from ml.VerifiedTalmud.Catalog use rabbi_shimon_b_lakish
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Path use ◌≡◌
+
+pub data Result : Type 0 where
+  Result-error-con : Result
+  Result-merit-con : Result
+
+abbrev pub Result-vcode : Result → V⁰ {0}
+Result-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Result-error-con ↦ ind_tag {0} 0 (ind_nil {0}) | Result-merit-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Result-vinj : (x : Result) → (x1 : Result) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Result-vcode
+    x) (Result-vcode x1)) → Id {0} Result x x1
+Result-vinj = λ x. elim x as (λ x1. (x2 : Result) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Result-vcode x1)
+  (Result-vcode x2)) → Id {0} Result x1 x2) [ Result-error-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Result-vcode Result-error-con) (Result-vcode x2)) → Id {0} Result Result-error-con x2) [ Result-error-con ↦ λ _. same_refl {0}
+  Result Result-error-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Result-merit-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Result-vcode Result-merit-con) (Result-vcode x2)) → Id {0} Result Result-merit-con
+  x2) [ Result-merit-con ↦ λ _. same_refl {0} Result Result-merit-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Result-coded : Coded {0} Result
+Result-coded = record { code = Result-vcode; inj = Result-vinj }
+
+abbrev pub Talmud-RepentanceMotives-Readingᵖ : (speaker : Person) (love : Bool) (outcome : Result) → Ω
+Talmud-RepentanceMotives-Readingᵖ speaker love outcome = Andᵖ (Eqᵖ {0} Person speaker rabbi_shimon_b_lakish)
+  (Orᵖ (Andᵖ (Eqᵖ {0} Bool love true) (Eqᵖ {0} Result outcome Result-merit-con)) (Andᵖ (Eqᵖ {0} Bool
+  love false) (Eqᵖ {0} Result outcome Result-error-con)))
+
+pub record Talmud-RepentanceMotives-Reading (speaker : Person) (love : Bool) (outcome : Result) : Type 0 where
+  pub out : El (Talmud-RepentanceMotives-Readingᵖ speaker love outcome)
+
+abbrev pub Result-cases_on {ℓu} : {motive : Result → Type ℓu} (t : Result) (error : motive Result-error-con)
+    (merit : motive Result-merit-con) → motive t
+Result-cases_on {motive} t error merit = elim t as (λ t1. motive t1) [ Result-error-con ↦ error | Result-merit-con ↦ merit ]
+
+abbrev pub Result-ctor_idx : (x : Result) → ℕ
+Result-ctor_idx x = elim x as (λ _. ℕ) [ Result-error-con ↦ 0 | Result-merit-con ↦ 1 ]
+
+pub infer : (r : Result) (a b : Bool) (h : Talmud-RepentanceMotives-Reading rabbi_shimon_b_lakish a r) (k : Talmud-RepentanceMotives-Reading
+    rabbi_shimon_b_lakish b r) → ◌≡◌ {0} {A = Bool} a b
+infer r a b h k =
+  let s1 = ◌≡◌ {0} {A = Bool} a b in
+  let s2 : Ω = Eqᵖ {0} Bool a false in
+  let s3 = eq_self {0} {α = Person} in
+  let s4 : Ω = Eqᵖ {0} Person rabbi_shimon_b_lakish rabbi_shimon_b_lakish in
+  let s5 : Ω = Eqᵖ {0} Bool a true in
+  let s6 : Ω = Eqᵖ {0} Result Result-error-con Result-merit-con in
+  let s7 : Ω = Andᵖ s5 s6 in
+  let s8 : Ω = Eqᵖ {0} Result Result-error-con Result-error-con in
+  let s9 : Ω = Andᵖ s2 s8 in
+  let s10 : Ω = Orᵖ s7 s9 in
+  let s11 = eq_false {p = s6} in
+  let s12 = no_confusion_of_nat {0} {α = Result} Result-ctor_idx {a = Result-error-con} {b = Result-merit-con} in
+  let s13 : Ω = Eqᵖ {0} Bool b false in
+  let s14 : Ω = Eqᵖ {0} Bool b true in
+  let s15 : Ω = Andᵖ s14 s6 in
+  let s16 : Ω = Andᵖ s13 s8 in
+  let s17 : Ω = Orᵖ s15 s16 in
+  let s18 : Ω = Eqᵖ {0} Result Result-merit-con Result-merit-con in
+  let s19 : Ω = Andᵖ s5 s18 in
+  let s20 : Ω = Eqᵖ {0} Result Result-merit-con Result-error-con in
+  let s21 : Ω = Andᵖ s2 s20 in
+  let s22 : Ω = Orᵖ s19 s21 in
+  let s23 = eq_false {p = s20} in
+  let s24 = no_confusion_of_nat {0} {α = Result} Result-ctor_idx {a = Result-merit-con} {b = Result-error-con} in
+  let s25 : Ω = Andᵖ s14 s18 in
+  let s26 : Ω = Andᵖ s13 s20 in
+  let s27 : Ω = Orᵖ s25 s26 in
+  Result-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Result} r t → s1} r (λ h1. (coe 1 0 (i. Talmud-RepentanceMotives-Reading
+  rabbi_shimon_b_lakish a (h1 i) → Talmud-RepentanceMotives-Reading rabbi_shimon_b_lakish b (h1 i) → s1) (λ h2 k1. coe 1 0 (i. ◌≡◌ {0}
+  {A = Bool} (≡ᵖ_elim {0} Bool Bool-coded a false (coe 0 1 (i1. El (true_and s2 i1)) (∧ᵖ_intro Trueᵖ s2
+  (coe 0 1 (i1. El (s3 rabbi_shimon_b_lakish i1)) (∧ᵖ_left s4 s10 h2.out)) (coe 0 1 (i1. El (false_or s2 i1))
+  (coe 0 1 (i1. El (Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s7 (and_false s5 i2)) (λ i2. Andᵖ s5 (s11 (λ h3. ⊥ᵖ_elim
+  (s12 (≡ᵖ_elim {0} Result Result-coded Result-error-con Result-merit-con h3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s9 (and_true s2 i2)) (λ i2. Andᵖ s2 (eq_self {0} {α = Result} Result-error-con i2))) i1))) (∧ᵖ_right
+  s4 s10 h2.out))))) i) (≡ᵖ_elim {0} Bool Bool-coded b false (coe 0 1 (i1. El (true_and s13 i1)) (∧ᵖ_intro
+  Trueᵖ s13 (coe 0 1 (i1. El (s3 rabbi_shimon_b_lakish i1)) (∧ᵖ_left s4 s17 k1.out)) (coe 0 1 (i1. El (false_or
+  s13 i1)) (coe 0 1 (i1. El (Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s15 (and_false s14 i2)) (λ i2. Andᵖ
+  s14 (s11 (λ h3. ⊥ᵖ_elim (s12 (≡ᵖ_elim {0} Result Result-coded Result-error-con Result-merit-con h3)))
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s16 (and_true s13 i2)) (λ i2. Andᵖ s13 (eq_self {0} {α = Result}
+  Result-error-con i2))) i1))) (∧ᵖ_right s4 s17 k1.out))))) i)) (λ _. false))) h k) (λ h1. (coe 1 0 (i. Talmud-RepentanceMotives-Reading
+  rabbi_shimon_b_lakish a (h1 i) → Talmud-RepentanceMotives-Reading rabbi_shimon_b_lakish b (h1 i) → s1) (λ h2 k1. coe 1 0 (i. ◌≡◌ {0}
+  {A = Bool} (≡ᵖ_elim {0} Bool Bool-coded a true (coe 0 1 (i1. El (true_and s5 i1)) (∧ᵖ_intro Trueᵖ s5
+  (coe 0 1 (i1. El (s3 rabbi_shimon_b_lakish i1)) (∧ᵖ_left s4 s22 h2.out)) (coe 0 1 (i1. El (or_false s5 i1))
+  (coe 0 1 (i1. El (Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s19 (and_true s5 i2)) (λ i2. Andᵖ s5 (eq_self {0}
+  {α = Result} Result-merit-con i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s21 (and_false s2 i2)) (λ i2. Andᵖ
+  s2 (s23 (λ h3. ⊥ᵖ_elim (s24 (≡ᵖ_elim {0} Result Result-coded Result-merit-con Result-error-con h3)))
+  i2))) i1))) (∧ᵖ_right s4 s22 h2.out))))) i) (≡ᵖ_elim {0} Bool Bool-coded b true (coe 0 1 (i1. El (true_and
+  s14 i1)) (∧ᵖ_intro Trueᵖ s14 (coe 0 1 (i1. El (s3 rabbi_shimon_b_lakish i1)) (∧ᵖ_left s4 s27 k1.out))
+  (coe 0 1 (i1. El (or_false s14 i1)) (coe 0 1 (i1. El (Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s25 (and_true
+  s14 i2)) (λ i2. Andᵖ s14 (eq_self {0} {α = Result} Result-merit-con i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s26 (and_false s13 i2)) (λ i2. Andᵖ s13 (s23 (λ h3. ⊥ᵖ_elim (s24 (≡ᵖ_elim {0} Result Result-coded
+  Result-merit-con Result-error-con h3))) i2))) i1))) (∧ᵖ_right s4 s27 k1.out))))) i)) (λ _. true))) h k) (λ _. r)
+
+abbrev pub Result-of_nat : (x : ℕ) → Result
+Result-of_nat x = elim (Nat-ble x 0) as (λ _. Result) [ false ↦ Result-merit-con | true ↦ Result-error-con ]
+
+abbrev pub Result-of_nat_ctor_idx : (x : Result) → ◌≡◌ {0} {A = Result} (Result-of_nat (Result-ctor_idx
+    x)) x
+Result-of_nat_ctor_idx = λ x. Result-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Result} (Result-of_nat (Result-ctor_idx
+  x1)) x1} x (λ _. Result-error-con) (λ _. Result-merit-con)
+
+abbrev pub inst_decidable_eq_result-proof_2 : (x : Result) →
+    let s1 : ℕ = Result-ctor_idx x in
+    (y : Result) → (h : ◌≡◌ {0} {A = ℕ} s1 (Result-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Result}
+    x y → El Falseᵖ
+inst_decidable_eq_result-proof_2 = λ x.
+  let s1 : ℕ = Result-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Result-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_result : DecidableEq {0} Result
+inst_decidable_eq_result = λ x y.
+  let s1 : ℕ = Result-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Result x y in
+  let s3 : ℕ = Result-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Result = Result-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Result x (Result-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Result (Result-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Result (Result-of_nat s1) s5 (λ i. Result-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_result-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Result Result-coded x y h1))))
+
+pub cannot_coincide : (a b : Bool) (h : Talmud-RepentanceMotives-Reading rabbi_shimon_b_lakish a Result-merit-con)
+    (k : Talmud-RepentanceMotives-Reading rabbi_shimon_b_lakish b Result-error-con) → ◌≡◌ {0} {A = Bool}
+    a b → ⊥
+cannot_coincide a b h k =
+  let s1 : Ω = Eqᵖ {0} Bool a true in
+  let s2 = eq_self {0} {α = Person} in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_shimon_b_lakish rabbi_shimon_b_lakish in
+  let s4 : Ω = Andᵖ s1 (Eqᵖ {0} Result Result-merit-con Result-merit-con) in
+  let s5 : Ω = Eqᵖ {0} Bool a false in
+  let s6 : Ω = Eqᵖ {0} Result Result-merit-con Result-error-con in
+  let s7 : Ω = Andᵖ s5 s6 in
+  let s8 : Ω = Orᵖ s4 s7 in
+  let s9 : Ω = Eqᵖ {0} Bool b false in
+  let s10 : Ω = Eqᵖ {0} Bool b true in
+  let s11 : Ω = Eqᵖ {0} Result Result-error-con Result-merit-con in
+  let s12 : Ω = Andᵖ s10 s11 in
+  let s13 : Ω = Andᵖ s9 (Eqᵖ {0} Result Result-error-con Result-error-con) in
+  let s14 : Ω = Orᵖ s12 s13 in
+  λ x. ⊥ᵖ_elim (coe 0 1 (i. El (Bool-true_eq_false i)) (coe 0 1 (i. El (Eqᵖ {0} Bool (≡ᵖ_elim {0} Bool
+  Bool-coded a true (coe 0 1 (i1. El (true_and s1 i1)) (∧ᵖ_intro Trueᵖ s1 (coe 0 1 (i1. El (s2 rabbi_shimon_b_lakish
+  i1)) (∧ᵖ_left s3 s8 h.out)) (coe 0 1 (i1. El (or_false s1 i1)) (coe 0 1 (i1. El (Orᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s4 (and_true s1 i2)) (λ i2. Andᵖ s1 (eq_self {0} {α = Result} Result-merit-con i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s7 (and_false s5 i2)) (λ i2. Andᵖ s5 (eq_false {p = s6} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Result} Result-ctor_idx {a = Result-merit-con} {b = Result-error-con} (≡ᵖ_elim {0} Result Result-coded
+  Result-merit-con Result-error-con h1))) i2))) i1))) (∧ᵖ_right s3 s8 h.out))))) i) (≡ᵖ_elim {0} Bool Bool-coded
+  b false (coe 0 1 (i1. El (true_and s9 i1)) (∧ᵖ_intro Trueᵖ s9 (coe 0 1 (i1. El (s2 rabbi_shimon_b_lakish
+  i1)) (∧ᵖ_left s3 s14 k.out)) (coe 0 1 (i1. El (false_or s9 i1)) (coe 0 1 (i1. El (Orᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s12 (and_false s10 i2)) (λ i2. Andᵖ s10 (eq_false {p = s11} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Result} Result-ctor_idx {a = Result-error-con} {b = Result-merit-con} (≡ᵖ_elim {0} Result Result-coded
+  Result-error-con Result-merit-con h1))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s13 (and_true s9 i2))
+  (λ i2. Andᵖ s9 (eq_self {0} {α = Result} Result-error-con i2))) i1))) (∧ᵖ_right s3 s14 k.out))))) i)))
+  (≡ᵖ_intro {0} Bool a b x)))
+
+pub compatible : ∥◌∥₁ {0} ((a : Bool) × ∥◌∥₁ {0} ((b : Bool) × ((Talmud-RepentanceMotives-Reading
+    rabbi_shimon_b_lakish a Result-merit-con) × Talmud-RepentanceMotives-Reading rabbi_shimon_b_lakish b Result-error-con)))
+compatible =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_shimon_b_lakish rabbi_shimon_b_lakish in
+  let s2 : Ω = Eqᵖ {0} Bool true true in
+  let s3 : Ω = Eqᵖ {0} Result Result-merit-con Result-merit-con in
+  let s4 : Ω = Andᵖ s2 s3 in
+  let s5 : Ω = Eqᵖ {0} Bool true false in
+  let s6 : Ω = Eqᵖ {0} Result Result-merit-con Result-error-con in
+  let s7 : Ω = Andᵖ s5 s6 in
+  let s8 : Ω = Orᵖ s4 s7 in
+  let s9 : Decidable s1 = inst_decidable_eq_person rabbi_shimon_b_lakish rabbi_shimon_b_lakish in
+  let s10 : Decidable s3 = inst_decidable_eq_result Result-merit-con Result-merit-con in
+  let s11 : Decidable s6 = inst_decidable_eq_result Result-merit-con Result-error-con in
+  let s12 = Eq-refl {0} {α = Bool} in
+  let s13 : Bool = s9.decide in
+  let s14 : Ω = Eqᵖ {0} Bool false true in
+  let s15 : Ω = Eqᵖ {0} Result Result-error-con Result-merit-con in
+  let s16 : Ω = Andᵖ s14 s15 in
+  let s17 : Ω = Eqᵖ {0} Bool false false in
+  let s18 : Ω = Eqᵖ {0} Result Result-error-con Result-error-con in
+  let s19 : Ω = Andᵖ s17 s18 in
+  let s20 : Ω = Orᵖ s16 s19 in
+  let s21 : Decidable s15 = inst_decidable_eq_result Result-error-con Result-merit-con in
+  let s22 : Decidable s18 = inst_decidable_eq_result Result-error-con Result-error-con in
+  ∣◌∣₁ (true, ∣◌∣₁ (false, (record { out = of_decide-eq_true (Andᵖ s1 s8) (inst_decidable_and
+  {p = s1} {q = s8} ⦃dp = s9⦄ ⦃dq = inst_decidable_or {p = s4} {q = s7} ⦃dp = inst_decidable_and {p = s2}
+  {q = s3} ⦃dp = inst_decidable_eq_bool true true⦄ ⦃dq = s10⦄⦄ ⦃dq = inst_decidable_and {p = s5} {q = s6}
+  ⦃dp = inst_decidable_eq_bool true false⦄ ⦃dq = s11⦄⦄⦄) (s12 (Bool-and s13 (Bool-or (Bool-and (Bool-beq
+  true true) s10.decide) (Bool-and (Bool-beq true false) s11.decide)))) }, record { out = of_decide-eq_true (Andᵖ
+  s1 s20) (inst_decidable_and {p = s1} {q = s20} ⦃dp = s9⦄ ⦃dq = inst_decidable_or {p = s16} {q = s19} ⦃dp = inst_decidable_and
+  {p = s14} {q = s15} ⦃dp = inst_decidable_eq_bool false true⦄ ⦃dq = s21⦄⦄ ⦃dq = inst_decidable_and
+  {p = s17} {q = s18} ⦃dp = inst_decidable_eq_bool false false⦄ ⦃dq = s22⦄⦄⦄) (s12 (Bool-and s13 (Bool-or
+  (Bool-and (Bool-beq false true) s21.decide) (Bool-and (Bool-beq false false) s22.decide)))) })))

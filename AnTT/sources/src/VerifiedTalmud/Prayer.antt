@@ -1,0 +1,747 @@
+from ml.Base.Cases use ex_rec, ex_recᵖ, or-prop, or_rec, or_recᵖ, trunc-prop, void
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∃ᵖ_elim, ∃ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-shift_right
+from ml.Base.Primitives use Eq-refl, Or-inl, Or-inr, propext
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∃ᵖ_of, ∨ᵖ_right
+from ml.Init.Core use imp_false-simp_1, inst_decidable_iff, or_comm
+from ml.Init.Data.Bool use Bool-false_eq, Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Bool-not, Bool-or, Decidable, Nat-ne_of_beq-eq_false, Option, Option-coded, Option-ctor_idx, Option-none-con, Option-some-con, inst_decidable_and, inst_decidable_eq_bool, inst_decidable_not, inst_decidable_or, ite, of_decide-eq_true
+from ml.Init.PropLemmas use ite-eq_left_iff-simp_1, ite-eq_right_iff-simp_1
+from ml.Init.SimpLemmas use Bool-not_eq-eq-eq_not-simp_1, Bool-not_eq_false, Bool-not_eq_true, Bool-not_false, Bool-not_true, and_false, and_self, and_true, false_and, false_or, iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, or_self, or_true, true_and, true_or
+from ml.VerifiedTalmud.Catalog use rabbi_elazar_b_azaryah, rabbi_yehoshua_b_hananyah
+from ml.VerifiedTalmud.Person use Person, Person-akiva, Person-coded, Person-gamliel, Person-yehuda, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Talmud-Prayer-Form : Type 0 where
+  Form-full-con : Talmud-Prayer-Form
+  Form-abbreviated-con : Talmud-Prayer-Form
+
+abbrev pub Talmud-Prayer-Form-vcode : Talmud-Prayer-Form → V⁰ {0}
+Talmud-Prayer-Form-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Form-full-con ↦ ind_tag {0} 0 (ind_nil {0}) | Form-abbreviated-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Talmud-Prayer-Form-vinj : (x : Talmud-Prayer-Form) → (x1 : Talmud-Prayer-Form) → Prf {1} (◌≡◌ {1}
+    {A = V⁰ {0}} (Talmud-Prayer-Form-vcode x) (Talmud-Prayer-Form-vcode x1)) → Id {0} Talmud-Prayer-Form x x1
+Talmud-Prayer-Form-vinj = λ x. elim x as (λ x1. (x2 : Talmud-Prayer-Form) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Talmud-Prayer-Form-vcode x1) (Talmud-Prayer-Form-vcode x2)) → Id {0} Talmud-Prayer-Form x1 x2) [ Form-full-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-Prayer-Form-vcode Form-full-con) (Talmud-Prayer-Form-vcode
+  x2)) → Id {0} Talmud-Prayer-Form Form-full-con x2) [ Form-full-con ↦ λ _. same_refl {0} Talmud-Prayer-Form
+  Form-full-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Form-abbreviated-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Talmud-Prayer-Form-vcode Form-abbreviated-con) (Talmud-Prayer-Form-vcode x2)) →
+  Id {0} Talmud-Prayer-Form Form-abbreviated-con x2) [ Form-abbreviated-con ↦ λ _. same_refl {0} Talmud-Prayer-Form
+  Form-abbreviated-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Talmud-Prayer-Form-coded : Coded {0} Talmud-Prayer-Form
+Talmud-Prayer-Form-coded = record { code = Talmud-Prayer-Form-vcode; inj = Talmud-Prayer-Form-vinj }
+
+pub data Daily : Type 0 where
+  Daily-always_full-con : Daily
+  Daily-always_short-con : Daily
+  Daily-conditional-con : Daily
+
+abbrev pub Daily-cases_on {ℓu} : {motive : Daily → Type ℓu} (t : Daily) (alwaysFull : motive Daily-always_full-con)
+    (alwaysShort : motive Daily-always_short-con) (conditional : motive Daily-conditional-con) → motive t
+Daily-cases_on {motive} t alwaysFull alwaysShort conditional = elim t as (λ t1. motive t1) [ Daily-always_full-con ↦ alwaysFull
+  | Daily-always_short-con ↦ alwaysShort | Daily-conditional-con ↦ conditional ]
+
+abbrev pub Daily-speaker : (a : Daily) → Person
+Daily-speaker a = elim a as (λ _. Person) [ Daily-always_full-con ↦ Person-gamliel | Daily-always_short-con ↦ rabbi_yehoshua_b_hananyah
+  | Daily-conditional-con ↦ Person-akiva ]
+
+abbrev pub Daily-form : (r : Daily) (fluent : Bool) → Talmud-Prayer-Form
+Daily-form r fluent = elim r as (λ _. Talmud-Prayer-Form) [ Daily-always_full-con ↦ Form-full-con | Daily-always_short-con ↦ Form-abbreviated-con
+  | Daily-conditional-con ↦ ite {0} {α = Talmud-Prayer-Form} (Eqᵖ {0} Bool fluent true) ⦃h = inst_decidable_eq_bool
+  fluent true⦄ Form-full-con Form-abbreviated-con ]
+
+abbrev pub Recommendsᵖ : (p : Person) (fluent : Bool) (f : Talmud-Prayer-Form) → Ω
+Recommendsᵖ p fluent f = Existsᵖ {0} Daily (λ r. Andᵖ (Eqᵖ {0} Person (Daily-speaker r) p) (Eqᵖ {0} Talmud-Prayer-Form
+  (Daily-form r fluent) f))
+
+pub record Recommends (p : Person) (fluent : Bool) (f : Talmud-Prayer-Form) : Type 0 where
+  pub out : El (Recommendsᵖ p fluent f)
+
+abbrev pub Talmud-Prayer-Form-cases_on {ℓu} : {motive : Talmud-Prayer-Form → Type ℓu} (t : Talmud-Prayer-Form)
+    (full : motive Form-full-con) (abbreviated : motive Form-abbreviated-con) → motive t
+Talmud-Prayer-Form-cases_on {motive} t full abbreviated = elim t as (λ t1. motive t1) [ Form-full-con ↦ full
+  | Form-abbreviated-con ↦ abbreviated ]
+
+abbrev pub Talmud-Prayer-Form-ctor_idx : (x : Talmud-Prayer-Form) → ℕ
+Talmud-Prayer-Form-ctor_idx x = elim x as (λ _. ℕ) [ Form-full-con ↦ 0 | Form-abbreviated-con ↦ 1 ]
+
+pub full_iff : (p : Person) (fluent : Bool) → ◌↔◌ {0, 0} (Recommends p fluent Form-full-con) (◌∨₁◌ {0, 0}
+    (◌≡◌ {0} {A = Person} p Person-gamliel) ((◌≡◌ {0} {A = Person} p Person-akiva) × ◌≡◌ {0}
+    {A = Bool} fluent true))
+full_iff p fluent =
+  let s1 = ◌≡◌ {0} {A = Person} p Person-gamliel in
+  let s2 = ◌≡◌ {0} {A = Bool} fluent true in
+  let s3 = (◌≡◌ {0} {A = Person} p Person-akiva) × s2 in
+  let s4 : Person = Daily-speaker Daily-always_full-con in
+  let s5 : Ω = Eqᵖ {0} Person s4 Person-gamliel in
+  let s6 : Ω = Eqᵖ {0} Person s4 Person-akiva in
+  let s7 : Ω = Eqᵖ {0} Bool fluent true in
+  let s8 : Ω = Andᵖ (Eqᵖ {0} Person Person-gamliel Person-akiva) s7 in
+  let s9 : Person = Daily-speaker Daily-always_short-con in
+  let s10 : Person = Daily-speaker Daily-conditional-con in
+  let s11 : Ω = Eqᵖ {0} Person s10 Person-akiva in
+  let s12 : Ω = Andᵖ s11 s7 in
+  let s13 : Ω = Eqᵖ {0} Person Person-akiva Person-gamliel in
+  let s14 : Ω = Eqᵖ {0} Bool fluent false in
+  let s15 : Talmud-Prayer-Form = Daily-form Daily-always_full-con fluent in
+  let s16 : Talmud-Prayer-Form = Daily-form Daily-conditional-con true in
+  (λ a. ex_recᵖ {0, 0} Daily (λ r. Andᵖ (Eqᵖ {0} Person (Daily-speaker r) p) (Eqᵖ {0} Talmud-Prayer-Form
+  (Daily-form r fluent) Form-full-con)) (◌∨₁◌ {0, 0} s1 s3) (or-prop {0, 0} s1 s3) a.out (λ r h.
+  let s17 : Person = Daily-speaker r in
+  let s18 : Ω = Eqᵖ {0} Person s17 p in
+  let s19 : Talmud-Prayer-Form = Daily-form r fluent in
+  let s20 : Ω = Eqᵖ {0} Talmud-Prayer-Form s19 Form-full-con in
+  let s21 : ◌≡◌ {0} {A = Talmud-Prayer-Form} s19 Form-full-con = ≡ᵖ_elim {0} Talmud-Prayer-Form Talmud-Prayer-Form-coded
+  s19 Form-full-con (∧ᵖ_right s18 s20 h) in
+  coe 0 1 (i.
+  let s22 = ≡ᵖ_elim {0} Person Person-coded s17 p (∧ᵖ_left s18 s20 h) i in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s22 Person-gamliel) ((◌≡◌ {0} {A = Person} s22 Person-akiva) ×
+  s2)) (Daily-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Daily} r t → ◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Person} s17 Person-gamliel) ((◌≡◌ {0} {A = Person} s17 Person-akiva) × s2)} r (λ h1. coe 1 0 (i. ◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Person} (Daily-speaker (h1 i)) Person-gamliel) ((◌≡◌ {0} {A = Person} (Daily-speaker
+  (h1 i)) Person-akiva) × s2)) (∨ᵖ_elim {0, 0} s5 (Andᵖ s6 s7) (◌≡◌ {0} {A = Person} s4 Person-gamliel)
+  ((◌≡◌ {0} {A = Person} s4 Person-akiva) × s2) (≡ᵖ_elim {0} Person Person-coded s4 Person-gamliel) (λ x. (≡ᵖ_elim {0}
+  Person Person-coded s4 Person-akiva (∧ᵖ_left s6 s7 x), ≡ᵖ_elim {0} Bool Bool-coded fluent true (∧ᵖ_right
+  s6 s7 x))) (coe 1 0 (i. El (Orᵖ (eq_self {0} {α = Person} Person-gamliel i) s8)) (coe 1 0 (i. El (true_or s8
+  i)) ⊤ᵖ_intro)))) (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Talmud-Prayer-Form} (Daily-form (h1 i) fluent) Form-full-con →
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} (Daily-speaker (h1 i)) Person-gamliel) ((◌≡◌ {0} {A = Person}
+  (Daily-speaker (h1 i)) Person-akiva) × s2)) (λ h2. void {0} (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+  s9 Person-gamliel) ((◌≡◌ {0} {A = Person} s9 Person-akiva) × s2)) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Talmud-Prayer-Form} Talmud-Prayer-Form-ctor_idx {a = Form-abbreviated-con} {b = Form-full-con} h2)))) s21)
+  (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Talmud-Prayer-Form} (Daily-form (h1 i) fluent) Form-full-con → ◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Person} (Daily-speaker (h1 i)) Person-gamliel) ((◌≡◌ {0} {A = Person} (Daily-speaker
+  (h1 i)) Person-akiva) × s2)) (λ h2. ∨ᵖ_elim {0, 0} (Eqᵖ {0} Person s10 Person-gamliel) s12 (◌≡◌ {0}
+  {A = Person} s10 Person-gamliel) ((◌≡◌ {0} {A = Person} s10 Person-akiva) × s2) (≡ᵖ_elim {0} Person
+  Person-coded s10 Person-gamliel) (λ x. (≡ᵖ_elim {0} Person Person-coded s10 Person-akiva (∧ᵖ_left s11
+  s7 x), ≡ᵖ_elim {0} Bool Bool-coded fluent true (∧ᵖ_right s11 s7 x))) (coe 1 0 (i. El (Orᵖ s13 ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s12 (true_and s7 i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} Person-akiva i1) s7)) i))) (∨ᵖ_right
+  s13 s7 (coe 0 1 (i. El (Bool-not_eq_false fluent i)) (coe 0 1 (i. El (imp_false-simp_1 s14 i)) (∀ᵖ_intro {0}
+  (El s14) (λ _. Falseᵖ) (λ x. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Talmud-Prayer-Form}
+  Talmud-Prayer-Form-ctor_idx {a = Form-abbreviated-con} {b = Form-full-con} (≡ᵖ_elim {0} Talmud-Prayer-Form
+  Talmud-Prayer-Form-coded Form-abbreviated-con Form-full-con (∀ᵖ_elim {0} (El (Notᵖ s7)) (λ _. Eqᵖ {0}
+  Talmud-Prayer-Form Form-abbreviated-con Form-full-con) (coe 0 1 (i. El (ite-eq_left_iff-simp_1 {0} Talmud-Prayer-Form
+  Talmud-Prayer-Form-coded s7 (inst_decidable_eq_bool fluent true) Form-full-con Form-abbreviated-con i)) (≡ᵖ_intro {0}
+  Talmud-Prayer-Form (Daily-form Daily-conditional-con fluent) Form-full-con h2)) (coe 1 0 (i. El (Bool-not_eq_true
+  fluent i)) x))))))))))))) s21) (λ _. r))), λ a. or_rec {0, 0, 0} s1 s3 (Recommends p fluent Form-full-con) (λ x _ _. x)
+  a (λ h. coe 1 0 (i. Recommends (h i) fluent Form-full-con) (record { out = ∃ᵖ_of {0} Daily (λ r. Andᵖ
+  (Eqᵖ {0} Person (Daily-speaker r) Person-gamliel) (Eqᵖ {0} Talmud-Prayer-Form (Daily-form r fluent) Form-full-con))
+  Daily-always_full-con (∧ᵖ_intro s5 (Eqᵖ {0} Talmud-Prayer-Form s15 Form-full-con) (≡ᵖ_intro {0} Person
+  s4 Person-gamliel (λ _. s4)) (≡ᵖ_intro {0} Talmud-Prayer-Form s15 Form-full-con (λ _. s15))) })) (λ h. coe 1 0 (i. Recommends
+  (h.0 i) fluent Form-full-con) (coe 1 0 (i. Recommends Person-akiva (h.1 i) Form-full-con) (record { out = ∃ᵖ_of {0}
+  Daily (λ r. Andᵖ (Eqᵖ {0} Person (Daily-speaker r) Person-akiva) (Eqᵖ {0} Talmud-Prayer-Form (Daily-form
+  r true) Form-full-con)) Daily-conditional-con (∧ᵖ_intro s11 (Eqᵖ {0} Talmud-Prayer-Form s16 Form-full-con)
+  (≡ᵖ_intro {0} Person s10 Person-akiva (λ _. s10)) (≡ᵖ_intro {0} Talmud-Prayer-Form s16 Form-full-con
+  (λ _. s16))) }))))
+
+abbrev pub agrees_with_akiva-simp_1_1 : (p : Person) →
+    let s1 : Ω = Eqᵖ {0} Person p Person-gamliel in
+    let s2 : Ω = Eqᵖ {0} Person p Person-akiva in
+    (fluent : Bool) →
+    let s3 : Ω = Recommendsᵖ p fluent Form-full-con in
+    let s4 : Ω = Eqᵖ {0} Bool fluent true in
+    let s5 : Ω = Andᵖ s2 s4 in
+    let s6 : Ω = Orᵖ s1 s5 in
+    ◌≡◌ {0} {A = Ω} s3 s6
+agrees_with_akiva-simp_1_1 = λ p.
+  let s1 : Ω = Eqᵖ {0} Person p Person-gamliel in
+  let s2 : Ω = Eqᵖ {0} Person p Person-akiva in
+  λ fluent.
+  let s3 : Ω = Recommendsᵖ p fluent Form-full-con in
+  let s4 : Ω = Eqᵖ {0} Bool fluent true in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = Orᵖ s1 s5 in
+  let s7 = ◌≡◌ {0} {A = Person} p Person-gamliel in
+  let s8 = (◌≡◌ {0} {A = Person} p Person-akiva) × ◌≡◌ {0} {A = Bool} fluent true in
+  propext {a = s3} {b = s6} (λ x. ∨ᵖ_intro {0, 0} s1 s5 s7 s8 (≡ᵖ_intro {0} Person p Person-gamliel) (λ x1. ∧ᵖ_intro
+  s2 s4 (≡ᵖ_intro {0} Person p Person-akiva x1.0) (≡ᵖ_intro {0} Bool fluent true x1.1)) ((full_iff p fluent).0
+  (record { out = x })), λ x. ((full_iff p fluent).1 (∨ᵖ_elim {0, 0} s1 s5 s7 s8 (≡ᵖ_elim {0} Person Person-coded
+  p Person-gamliel) (λ x1. (≡ᵖ_elim {0} Person Person-coded p Person-akiva (∧ᵖ_left s2 s4 x1), ≡ᵖ_elim {0}
+  Bool Bool-coded fluent true (∧ᵖ_right s2 s4 x1))) x)).out)
+
+pub data Musaf : Type 0 where
+  Musaf-communal-con : Musaf
+  Musaf-sages-con : Musaf
+  Musaf-reported-con : Musaf
+
+abbrev pub Musaf-cases_on {ℓu} : {motive : Musaf → Type ℓu} (t : Musaf) (communal : motive Musaf-communal-con)
+    (sages : motive Musaf-sages-con) (reported : motive Musaf-reported-con) → motive t
+Musaf-cases_on {motive} t communal sages reported = elim t as (λ t1. motive t1) [ Musaf-communal-con ↦ communal
+  | Musaf-sages-con ↦ sages | Musaf-reported-con ↦ reported ]
+
+abbrev pub Musaf-owed_alone : (r : Musaf) (assembly : Bool) → Bool
+Musaf-owed_alone r assembly = elim r as (λ _. Bool) [ Musaf-communal-con ↦ false | Musaf-sages-con ↦ true | Musaf-reported-con ↦ elim assembly as
+  (λ _. Bool) [ false ↦ true | true ↦ false ] ]
+
+abbrev pub Musaf-authority : (a : Musaf) → Option {0} Person
+Musaf-authority a = elim a as (λ _. Option {0} Person) [ Musaf-communal-con ↦ Option-some-con rabbi_elazar_b_azaryah
+  | Musaf-sages-con ↦ Option-none-con | Musaf-reported-con ↦ Option-some-con rabbi_elazar_b_azaryah ]
+
+abbrev pub Musaf-ctor_idx : (x : Musaf) → ℕ
+Musaf-ctor_idx x = elim x as (λ _. ℕ) [ Musaf-communal-con ↦ 0 | Musaf-sages-con ↦ 1 | Musaf-reported-con ↦ 2 ]
+
+pub Musaf-reporter-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 4 (Musaf-ctor_idx Musaf-communal-con))
+unfolding Nat-bitwise
+Musaf-reporter-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 4 0)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 4 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  4 0)) 1 x))
+
+pub Musaf-reporter-sparse_cases_on_1-aux2 {ℓu} : El (Nat-HasNotBitᵖ 4 (Musaf-ctor_idx Musaf-sages-con))
+unfolding Nat-bitwise
+Musaf-reporter-sparse_cases_on_1-aux2 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 4 1)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 4 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  4 1)) 1 x))
+
+abbrev pub Musaf-reporter-sparse_cases_on_1 {ℓu} : {motive : Musaf → Type ℓu} (t : Musaf) (reported : motive
+    Musaf-reported-con) (else : El (Nat-HasNotBitᵖ 4 (Musaf-ctor_idx t)) → motive t) → motive t
+Musaf-reporter-sparse_cases_on_1 {motive} t reported else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 4 (Musaf-ctor_idx
+  t1)) → motive t1) → motive t1) [ Musaf-communal-con ↦ λ else1. else1 (Musaf-reporter-sparse_cases_on_1-aux1 {ℓu})
+  | Musaf-sages-con ↦ λ else1. else1 (Musaf-reporter-sparse_cases_on_1-aux2 {ℓu}) | Musaf-reported-con ↦ λ _. reported ])
+  else
+
+abbrev pub Musaf-reporter : (a : Musaf) → Option {0} Person
+Musaf-reporter a = Musaf-reporter-sparse_cases_on_1 {0} {motive = λ _. Option {0} Person} a (Option-some-con Person-yehuda)
+  (λ _. Option-none-con)
+
+pub report_by_duty : (r : Musaf) → ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool} (Musaf-owed_alone r false) true) ×
+    ◌≡◌ {0} {A = Bool} (Musaf-owed_alone r true) false) ((◌≡◌ {0} {A = Option {0} Person} (Musaf-authority
+    r) (Option-some-con rabbi_elazar_b_azaryah)) × ◌≡◌ {0} {A = Option {0} Person} (Musaf-reporter r) (Option-some-con
+    Person-yehuda))
+report_by_duty r =
+  let s1 = Option {0} Person in
+  let s2 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s3 : s1 = Musaf-authority Musaf-communal-con in
+  let s4 : Ω = Eqᵖ {0} s1 s3 (Option-some-con rabbi_elazar_b_azaryah) in
+  let s5 : s1 = Musaf-reporter Musaf-communal-con in
+  let s6 : Ω = Eqᵖ {0} s1 s5 (Option-some-con Person-yehuda) in
+  let s7 : Bool = Musaf-owed_alone Musaf-communal-con false in
+  let s8 : Ω = Eqᵖ {0} Bool s7 true in
+  let s9 : Bool = Musaf-owed_alone Musaf-communal-con true in
+  let s10 : Ω = Eqᵖ {0} Bool s9 false in
+  let s11 : Ω = Andᵖ s8 s10 in
+  let s12 : Ω = Andᵖ s4 s6 in
+  let s13 : Ω = Iffᵖ s11 s12 in
+  let s14 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ in
+  let s15 : Decidable s4 = s14 s3 (Option-some-con rabbi_elazar_b_azaryah) in
+  let s16 : Decidable s6 = s14 s5 (Option-some-con Person-yehuda) in
+  let s17 = Eq-refl {0} {α = Bool} in
+  let s18 : El s13 = of_decide-eq_true s13 (inst_decidable_iff {p = s11} {q = s12} ⦃dp = inst_decidable_and {p = s8}
+  {q = s10} ⦃dp = inst_decidable_eq_bool s7 true⦄ ⦃dq = inst_decidable_eq_bool s9 false⦄⦄ ⦃dq = inst_decidable_and
+  {p = s4} {q = s6} ⦃dp = s15⦄ ⦃dq = s16⦄⦄) (s17 (Bool-beq (Bool-and (Bool-beq s7 true) (Bool-beq s9 false))
+  (Bool-and s15.decide s16.decide))) in
+  let s19 : s1 = Musaf-authority Musaf-sages-con in
+  let s20 : Ω = Eqᵖ {0} s1 s19 (Option-some-con rabbi_elazar_b_azaryah) in
+  let s21 : s1 = Musaf-reporter Musaf-sages-con in
+  let s22 : Ω = Eqᵖ {0} s1 s21 (Option-some-con Person-yehuda) in
+  let s23 : Bool = Musaf-owed_alone Musaf-sages-con false in
+  let s24 : Ω = Eqᵖ {0} Bool s23 true in
+  let s25 : Bool = Musaf-owed_alone Musaf-sages-con true in
+  let s26 : Ω = Eqᵖ {0} Bool s25 false in
+  let s27 : Ω = Andᵖ s24 s26 in
+  let s28 : Ω = Andᵖ s20 s22 in
+  let s29 : Ω = Iffᵖ s27 s28 in
+  let s30 : El s29 = of_decide-eq_true s29 (inst_decidable_iff {p = s27} {q = s28} ⦃dp = inst_decidable_and {p = s24}
+  {q = s26} ⦃dp = inst_decidable_eq_bool s23 true⦄ ⦃dq = inst_decidable_eq_bool s25 false⦄⦄ ⦃dq = inst_decidable_and
+  {p = s20} {q = s22} ⦃dp = s14 s19 (Option-some-con rabbi_elazar_b_azaryah)⦄ ⦃dq = s14 s21 (Option-some-con
+  Person-yehuda)⦄⦄) (λ _. true) in
+  let s31 : s1 = Musaf-authority Musaf-reported-con in
+  let s32 : Ω = Eqᵖ {0} s1 s31 (Option-some-con rabbi_elazar_b_azaryah) in
+  let s33 : s1 = Musaf-reporter Musaf-reported-con in
+  let s34 : Ω = Eqᵖ {0} s1 s33 (Option-some-con Person-yehuda) in
+  let s35 : Bool = Musaf-owed_alone Musaf-reported-con false in
+  let s36 : Ω = Eqᵖ {0} Bool s35 true in
+  let s37 : Bool = Musaf-owed_alone Musaf-reported-con true in
+  let s38 : Ω = Eqᵖ {0} Bool s37 false in
+  let s39 : Ω = Andᵖ s36 s38 in
+  let s40 : Ω = Andᵖ s32 s34 in
+  let s41 : Ω = Iffᵖ s39 s40 in
+  let s42 : Decidable s32 = s14 s31 (Option-some-con rabbi_elazar_b_azaryah) in
+  let s43 : Decidable s34 = s14 s33 (Option-some-con Person-yehuda) in
+  let s44 : El s41 = of_decide-eq_true s41 (inst_decidable_iff {p = s39} {q = s40} ⦃dp = inst_decidable_and {p = s36}
+  {q = s38} ⦃dp = inst_decidable_eq_bool s35 true⦄ ⦃dq = inst_decidable_eq_bool s37 false⦄⦄ ⦃dq = inst_decidable_and
+  {p = s32} {q = s34} ⦃dp = s42⦄ ⦃dq = s43⦄⦄) (s17 (Bool-beq (Bool-and (Bool-beq s35 true) (Bool-beq s37
+  false)) (Bool-and s42.decide s43.decide))) in
+  Musaf-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Musaf} r t → ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool}
+  (Musaf-owed_alone r false) true) × ◌≡◌ {0} {A = Bool} (Musaf-owed_alone r true) false) ((◌≡◌ {0}
+  {A = s1} (Musaf-authority r) (Option-some-con rabbi_elazar_b_azaryah)) × ◌≡◌ {0} {A = s1} (Musaf-reporter
+  r) (Option-some-con Person-yehuda))} r (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool} (Musaf-owed_alone
+  (h i) false) true) × ◌≡◌ {0} {A = Bool} (Musaf-owed_alone (h i) true) false) ((◌≡◌ {0} {A = s1} (Musaf-authority
+  (h i)) (Option-some-con rabbi_elazar_b_azaryah)) × ◌≡◌ {0} {A = s1} (Musaf-reporter (h i)) (Option-some-con
+  Person-yehuda))) (λ x.
+  let s45 = ↔ᵖ_mp s11 s12 s18 (∧ᵖ_intro s8 s10 (≡ᵖ_intro {0} Bool s7 true x.0) (≡ᵖ_intro {0} Bool
+  s9 false x.1)) in
+  (≡ᵖ_elim {0} s1 s2 s3 (Option-some-con rabbi_elazar_b_azaryah) (∧ᵖ_left s4 s6 s45), ≡ᵖ_elim {0} s1
+  s2 s5 (Option-some-con Person-yehuda) (∧ᵖ_right s4 s6 s45)), λ x.
+  let s45 = ↔ᵖ_mpr s11 s12 s18 (∧ᵖ_intro s4 s6 (≡ᵖ_intro {0} s1 s3 (Option-some-con rabbi_elazar_b_azaryah)
+  x.0) (≡ᵖ_intro {0} s1 s5 (Option-some-con Person-yehuda) x.1)) in
+  (≡ᵖ_elim {0} Bool Bool-coded s7 true (∧ᵖ_left s8 s10 s45), ≡ᵖ_elim {0} Bool Bool-coded s9 false (∧ᵖ_right
+  s8 s10 s45)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool} (Musaf-owed_alone (h i) false) true) ×
+  ◌≡◌ {0} {A = Bool} (Musaf-owed_alone (h i) true) false) ((◌≡◌ {0} {A = s1} (Musaf-authority (h i))
+  (Option-some-con rabbi_elazar_b_azaryah)) × ◌≡◌ {0} {A = s1} (Musaf-reporter (h i)) (Option-some-con Person-yehuda)))
+  (λ x.
+  let s45 = ↔ᵖ_mp s27 s28 s30 (∧ᵖ_intro s24 s26 (≡ᵖ_intro {0} Bool s23 true x.0) (≡ᵖ_intro {0} Bool
+  s25 false x.1)) in
+  (≡ᵖ_elim {0} s1 s2 s19 (Option-some-con rabbi_elazar_b_azaryah) (∧ᵖ_left s20 s22 s45), ≡ᵖ_elim {0}
+  s1 s2 s21 (Option-some-con Person-yehuda) (∧ᵖ_right s20 s22 s45)), λ x.
+  let s45 = ↔ᵖ_mpr s27 s28 s30 (∧ᵖ_intro s20 s22 (≡ᵖ_intro {0} s1 s19 (Option-some-con rabbi_elazar_b_azaryah)
+  x.0) (≡ᵖ_intro {0} s1 s21 (Option-some-con Person-yehuda) x.1)) in
+  (≡ᵖ_elim {0} Bool Bool-coded s23 true (∧ᵖ_left s24 s26 s45), ≡ᵖ_elim {0} Bool Bool-coded s25 false
+  (∧ᵖ_right s24 s26 s45)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Bool} (Musaf-owed_alone
+  (h i) false) true) × ◌≡◌ {0} {A = Bool} (Musaf-owed_alone (h i) true) false) ((◌≡◌ {0} {A = s1} (Musaf-authority
+  (h i)) (Option-some-con rabbi_elazar_b_azaryah)) × ◌≡◌ {0} {A = s1} (Musaf-reporter (h i)) (Option-some-con
+  Person-yehuda))) (λ x.
+  let s45 = ↔ᵖ_mp s39 s40 s44 (∧ᵖ_intro s36 s38 (≡ᵖ_intro {0} Bool s35 true x.0) (≡ᵖ_intro {0} Bool
+  s37 false x.1)) in
+  (≡ᵖ_elim {0} s1 s2 s31 (Option-some-con rabbi_elazar_b_azaryah) (∧ᵖ_left s32 s34 s45), ≡ᵖ_elim {0}
+  s1 s2 s33 (Option-some-con Person-yehuda) (∧ᵖ_right s32 s34 s45)), λ x.
+  let s45 = ↔ᵖ_mpr s39 s40 s44 (∧ᵖ_intro s32 s34 (≡ᵖ_intro {0} s1 s31 (Option-some-con rabbi_elazar_b_azaryah)
+  x.0) (≡ᵖ_intro {0} s1 s33 (Option-some-con Person-yehuda) x.1)) in
+  (≡ᵖ_elim {0} Bool Bool-coded s35 true (∧ᵖ_left s36 s38 s45), ≡ᵖ_elim {0} Bool Bool-coded s37 false
+  (∧ᵖ_right s36 s38 s45)))) (λ _. r)
+
+abbrev pub agrees_with_akiva-simp_1_3 : (a : Ω) → (b : Ω) → ◌≡◌ {0} {A = Ω} (Orᵖ a b) (Orᵖ b a)
+agrees_with_akiva-simp_1_3 = λ a. λ b. propext {a = Orᵖ a b} {b = Orᵖ b a} (λ x. ∨ᵖ_intro {0, 0} b a
+  (El b) (El a) (λ x1. x1) (λ x1. x1) ((or_comm a b).0 (∨ᵖ_elim {0, 0} a b (El a) (El b) (λ x1. x1) (λ x1. x1)
+  x)), λ x. ∨ᵖ_intro {0, 0} a b (El a) (El b) (λ x1. x1) (λ x1. x1) ((or_comm a b).1 (∨ᵖ_elim {0, 0}
+  b a (El b) (El a) (λ x1. x1) (λ x1. x1) x)))
+
+pub abbreviated_iff : (p : Person) (fluent : Bool) → ◌↔◌ {0, 0} (Recommends p fluent Form-abbreviated-con)
+    (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} p rabbi_yehoshua_b_hananyah) ((◌≡◌ {0} {A = Person} p
+    Person-akiva) × ◌≡◌ {0} {A = Bool} fluent false))
+abbreviated_iff p fluent =
+  let s1 = ◌≡◌ {0} {A = Person} p rabbi_yehoshua_b_hananyah in
+  let s2 = ◌≡◌ {0} {A = Bool} fluent false in
+  let s3 = (◌≡◌ {0} {A = Person} p Person-akiva) × s2 in
+  let s4 : Person = Daily-speaker Daily-always_full-con in
+  let s5 : Person = Daily-speaker Daily-always_short-con in
+  let s6 : Ω = Eqᵖ {0} Person s5 rabbi_yehoshua_b_hananyah in
+  let s7 : Ω = Eqᵖ {0} Person s5 Person-akiva in
+  let s8 : Ω = Eqᵖ {0} Bool fluent false in
+  let s9 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_yehoshua_b_hananyah Person-akiva) s8 in
+  let s10 : Person = Daily-speaker Daily-conditional-con in
+  let s11 : Ω = Eqᵖ {0} Person s10 Person-akiva in
+  let s12 : Ω = Andᵖ s11 s8 in
+  let s13 : Ω = Eqᵖ {0} Person Person-akiva rabbi_yehoshua_b_hananyah in
+  let s14 : Ω = Eqᵖ {0} Bool fluent true in
+  let s15 = El s14 in
+  let s16 : Talmud-Prayer-Form = Daily-form Daily-always_short-con fluent in
+  let s17 : Talmud-Prayer-Form = Daily-form Daily-conditional-con false in
+  (λ a. ex_recᵖ {0, 0} Daily (λ r. Andᵖ (Eqᵖ {0} Person (Daily-speaker r) p) (Eqᵖ {0} Talmud-Prayer-Form
+  (Daily-form r fluent) Form-abbreviated-con)) (◌∨₁◌ {0, 0} s1 s3) (or-prop {0, 0} s1 s3) a.out (λ r h.
+  let s18 : Person = Daily-speaker r in
+  let s19 : Ω = Eqᵖ {0} Person s18 p in
+  let s20 : Talmud-Prayer-Form = Daily-form r fluent in
+  let s21 : Ω = Eqᵖ {0} Talmud-Prayer-Form s20 Form-abbreviated-con in
+  let s22 : ◌≡◌ {0} {A = Talmud-Prayer-Form} s20 Form-abbreviated-con = ≡ᵖ_elim {0} Talmud-Prayer-Form
+  Talmud-Prayer-Form-coded s20 Form-abbreviated-con (∧ᵖ_right s19 s21 h) in
+  coe 0 1 (i.
+  let s23 = ≡ᵖ_elim {0} Person Person-coded s18 p (∧ᵖ_left s19 s21 h) i in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s23 rabbi_yehoshua_b_hananyah) ((◌≡◌ {0} {A = Person} s23
+  Person-akiva) × s2)) (Daily-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Daily} r t → ◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Person} s18 rabbi_yehoshua_b_hananyah) ((◌≡◌ {0} {A = Person} s18 Person-akiva) × s2)}
+  r (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Talmud-Prayer-Form} (Daily-form (h1 i) fluent) Form-abbreviated-con →
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} (Daily-speaker (h1 i)) rabbi_yehoshua_b_hananyah) ((◌≡◌ {0}
+  {A = Person} (Daily-speaker (h1 i)) Person-akiva) × s2)) (λ h2. void {0} (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Person} s4 rabbi_yehoshua_b_hananyah) ((◌≡◌ {0} {A = Person} s4 Person-akiva) × s2)) (⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = Talmud-Prayer-Form} Talmud-Prayer-Form-ctor_idx {a = Form-full-con} {b = Form-abbreviated-con}
+  h2)))) s22) (λ h1. coe 1 0 (i. ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} (Daily-speaker (h1 i)) rabbi_yehoshua_b_hananyah)
+  ((◌≡◌ {0} {A = Person} (Daily-speaker (h1 i)) Person-akiva) × s2)) (∨ᵖ_elim {0, 0} s6 (Andᵖ s7 s8)
+  (◌≡◌ {0} {A = Person} s5 rabbi_yehoshua_b_hananyah) ((◌≡◌ {0} {A = Person} s5 Person-akiva) × s2)
+  (≡ᵖ_elim {0} Person Person-coded s5 rabbi_yehoshua_b_hananyah) (λ x. (≡ᵖ_elim {0} Person Person-coded
+  s5 Person-akiva (∧ᵖ_left s7 s8 x), ≡ᵖ_elim {0} Bool Bool-coded fluent false (∧ᵖ_right s7 s8 x))) (coe 1 0 (i. El
+  (Orᵖ (eq_self {0} {α = Person} rabbi_yehoshua_b_hananyah i) s9)) (coe 1 0 (i. El (true_or s9 i)) ⊤ᵖ_intro))))
+  (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Talmud-Prayer-Form} (Daily-form (h1 i) fluent) Form-abbreviated-con →
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} (Daily-speaker (h1 i)) rabbi_yehoshua_b_hananyah) ((◌≡◌ {0}
+  {A = Person} (Daily-speaker (h1 i)) Person-akiva) × s2)) (λ h2. ∨ᵖ_elim {0, 0} (Eqᵖ {0} Person s10 rabbi_yehoshua_b_hananyah)
+  s12 (◌≡◌ {0} {A = Person} s10 rabbi_yehoshua_b_hananyah) ((◌≡◌ {0} {A = Person} s10 Person-akiva) ×
+  s2) (≡ᵖ_elim {0} Person Person-coded s10 rabbi_yehoshua_b_hananyah) (λ x. (≡ᵖ_elim {0} Person Person-coded
+  s10 Person-akiva (∧ᵖ_left s11 s8 x), ≡ᵖ_elim {0} Bool Bool-coded fluent false (∧ᵖ_right s11 s8 x)))
+  (coe 1 0 (i. El (Orᵖ s13 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s12 (true_and s8 i1)) (λ i1. Andᵖ (eq_self {0}
+  {α = Person} Person-akiva i1) s8)) i))) (∨ᵖ_right s13 s8 (coe 0 1 (i. El (Bool-not_eq_true fluent i)) (coe 0 1 (i. El
+  (imp_false-simp_1 s14 i)) (∀ᵖ_intro {0} s15 (λ _. Falseᵖ) (λ x. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Talmud-Prayer-Form} Talmud-Prayer-Form-ctor_idx {a = Form-full-con} {b = Form-abbreviated-con} (≡ᵖ_elim {0}
+  Talmud-Prayer-Form Talmud-Prayer-Form-coded Form-full-con Form-abbreviated-con (∀ᵖ_elim {0} s15 (λ _. Eqᵖ {0}
+  Talmud-Prayer-Form Form-full-con Form-abbreviated-con) (coe 0 1 (i. El (ite-eq_right_iff-simp_1 {0} Talmud-Prayer-Form
+  Talmud-Prayer-Form-coded s14 (inst_decidable_eq_bool fluent true) Form-full-con Form-abbreviated-con i)) (≡ᵖ_intro {0}
+  Talmud-Prayer-Form (Daily-form Daily-conditional-con fluent) Form-abbreviated-con h2)) x)))))))))))) s22) (λ _. r))),
+  λ a. or_rec {0, 0, 0} s1 s3 (Recommends p fluent Form-abbreviated-con) (λ x _ _. x) a (λ h. coe 1 0 (i. Recommends
+  (h i) fluent Form-abbreviated-con) (record { out = ∃ᵖ_of {0} Daily (λ r. Andᵖ (Eqᵖ {0} Person (Daily-speaker
+  r) rabbi_yehoshua_b_hananyah) (Eqᵖ {0} Talmud-Prayer-Form (Daily-form r fluent) Form-abbreviated-con)) Daily-always_short-con
+  (∧ᵖ_intro s6 (Eqᵖ {0} Talmud-Prayer-Form s16 Form-abbreviated-con) (≡ᵖ_intro {0} Person s5 rabbi_yehoshua_b_hananyah
+  (λ _. s5)) (≡ᵖ_intro {0} Talmud-Prayer-Form s16 Form-abbreviated-con (λ _. s16))) })) (λ h. coe 1 0 (i. Recommends
+  (h.0 i) fluent Form-abbreviated-con) (coe 1 0 (i. Recommends Person-akiva (h.1 i) Form-abbreviated-con) (record {
+  out = ∃ᵖ_of {0} Daily (λ r. Andᵖ (Eqᵖ {0} Person (Daily-speaker r) Person-akiva) (Eqᵖ {0} Talmud-Prayer-Form
+  (Daily-form r false) Form-abbreviated-con)) Daily-conditional-con (∧ᵖ_intro s11 (Eqᵖ {0} Talmud-Prayer-Form
+  s17 Form-abbreviated-con) (≡ᵖ_intro {0} Person s10 Person-akiva (λ _. s10)) (≡ᵖ_intro {0} Talmud-Prayer-Form
+  s17 Form-abbreviated-con (λ _. s17))) }))))
+
+pub reports_differ_iff : (r s : Musaf) (ha : ◌≡◌ {0} {A = Option {0} Person} (Musaf-authority r) (Option-some-con
+    rabbi_elazar_b_azaryah)) (hr : ◌≡◌ {0} {A = Option {0} Person} (Musaf-reporter r) Option-none-con) (hs : ◌≡◌ {0}
+    {A = Option {0} Person} (Musaf-reporter s) (Option-some-con Person-yehuda)) (assembly : Bool) → (◌≡◌ {0}
+    {A = Option {0} Person} (Musaf-authority s) (Musaf-authority r)) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+    (Musaf-owed_alone r assembly) (Musaf-owed_alone s assembly) → ⊥) (◌≡◌ {0} {A = Bool} assembly false)
+reports_differ_iff r s ha hr hs assembly =
+  let s2 = Option {0} Person in
+  let s3 : s2 = Musaf-authority s in
+  let s4 : Bool = Musaf-owed_alone s assembly in
+  let s5 = ◌≡◌ {0} {A = Bool} assembly false in
+  let s6 : s2 = Musaf-authority Musaf-communal-con in
+  let s7 : Bool = Musaf-owed_alone Musaf-communal-con assembly in
+  let s8 = s2 → ℕ in
+  let s9 = λ (f : s8) (a : s2) (b : s2). no_confusion_of_nat {0} {α = s2} f {a = a} {b = b} in
+  let s10 : s8 = Option-ctor_idx {0} {α = Person} in
+  let s11 : s2 = Musaf-authority Musaf-sages-con in
+  let s12 : Bool = Musaf-owed_alone Musaf-sages-con assembly in
+  let s13 : Bool = Musaf-owed_alone Musaf-reported-con assembly in
+  let s14 : Ω = ◌≢ᵖ◌ {0} {A = Bool} s7 s13 in
+  let s15 : Ω = Eqᵖ {0} Bool assembly false in
+  let s16 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} Bool false (Bool-not
+  assembly))) (Bool-not_eq_true assembly i1)) (λ i1. Notᵖ ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (Bool-false_eq
+  (Bool-not assembly) i2) (Eqᵖ {0} Bool assembly true)) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Bool (Bool-not
+  assembly) false) (Eqᵖ {0} Bool assembly (Bool-not_false i2))) (Bool-not_eq-eq-eq_not-simp_1 assembly false)))
+  i1))) i) s15)) (coe 1 0 (i. El (iff_self s15 i)) ⊤ᵖ_intro) in
+  let s17 : Ω = Eqᵖ {0} Bool s7 s13 in
+  let s18 : s2 = Musaf-authority Musaf-reported-con in
+  Musaf-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Musaf} r t → (◌≡◌ {0} {A = s2} s3 (Musaf-authority
+  r)) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Musaf-owed_alone r assembly) s4 → ⊥) s5} r (λ h. coe 1 0 (i. (◌≡◌ {0}
+  {A = s2} s3 (Musaf-authority (h i))) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Musaf-owed_alone (h i) assembly)
+  s4 → ⊥) s5) (Musaf-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Musaf} s t → (◌≡◌ {0} {A = s2}
+  s3 s6) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s7 s4 → ⊥) s5} s (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = s2}
+  (Musaf-reporter (h1 i)) (Option-some-con Person-yehuda) → (◌≡◌ {0} {A = s2} (Musaf-authority (h1 i)) s6) ×
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s7 (Musaf-owed_alone (h1 i) assembly) → ⊥) s5) (λ hs1. void {0}
+  ((◌≡◌ {0} {A = s2} s6 s6) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s7 s7 → ⊥) s5) (⊥ᵖ_elim
+  (s9 s10 Option-none-con (Option-some-con Person-yehuda) hs1)))) hs) (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = s2}
+  (Musaf-reporter (h1 i)) (Option-some-con Person-yehuda) → (◌≡◌ {0} {A = s2} (Musaf-authority (h1 i)) s6) ×
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s7 (Musaf-owed_alone (h1 i) assembly) → ⊥) s5) (λ hs1. void {0}
+  ((◌≡◌ {0} {A = s2} s11 s6) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s7 s12 → ⊥) s5) (⊥ᵖ_elim
+  (s9 s10 Option-none-con (Option-some-con Person-yehuda) hs1)))) hs) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = s2}
+  (Musaf-authority (h1 i)) s6) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s7 (Musaf-owed_alone (h1 i) assembly) →
+  ⊥) s5) (λ _. Option-some-con rabbi_elazar_b_azaryah, (λ x. ≡ᵖ_elim {0} Bool Bool-coded assembly false
+  (↔ᵖ_mp s14 s15 s16 (¬ᵖ_intro s17 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s7 s13 x1)))), λ x x1. ¬ᵖ_elim
+  s17 (↔ᵖ_mpr s14 s15 s16 (≡ᵖ_intro {0} Bool assembly false x)) (≡ᵖ_intro {0} Bool s7 s13 x1)))) (λ _. s)))
+  (λ h. (coe 1 0 (i.
+  let s19 = Musaf-authority (h i) in
+  ◌≡◌ {0} {A = s2} s19 (Option-some-con rabbi_elazar_b_azaryah) → (◌≡◌ {0} {A = s2} s3 s19) × ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (Musaf-owed_alone (h i) assembly) s4 → ⊥) s5) (λ x.
+  let s19 : ⊥ = ⊥ᵖ_elim (s9 s10 Option-none-con (Option-some-con rabbi_elazar_b_azaryah) x) in
+  Musaf-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Musaf} s t → (◌≡◌ {0} {A = s2} s3 s11) × ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} s12 s4 → ⊥) s5} s (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = s2} (Musaf-authority (h1
+  i)) s11) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s12 (Musaf-owed_alone (h1 i) assembly) → ⊥) s5) (void {0}
+  ((◌≡◌ {0} {A = s2} s6 s11) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s12 s7 → ⊥) s5) s19)) (λ h1. coe 1 0 (i. (◌≡◌ {0}
+  {A = s2} (Musaf-authority (h1 i)) s11) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s12 (Musaf-owed_alone (h1
+  i) assembly) → ⊥) s5) (void {0} ((◌≡◌ {0} {A = s2} s11 s11) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  s12 s12 → ⊥) s5) s19)) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = s2} (Musaf-authority (h1 i)) s11) × ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} s12 (Musaf-owed_alone (h1 i) assembly) → ⊥) s5) (void {0} ((◌≡◌ {0} {A = s2}
+  s18 s11) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s12 s13 → ⊥) s5) s19)) (λ _. s))) ha) (λ h. (coe 1 0 (i. ◌≡◌ {0}
+  {A = s2} (Musaf-reporter (h i)) Option-none-con → (◌≡◌ {0} {A = s2} s3 (Musaf-authority (h i))) × ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (Musaf-owed_alone (h i) assembly) s4 → ⊥) s5) (λ hr1.
+  let s19 : ⊥ = ⊥ᵖ_elim (s9 s10 (Option-some-con Person-yehuda) Option-none-con hr1) in
+  Musaf-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Musaf} s t → (◌≡◌ {0} {A = s2} s3 s18) × ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} s13 s4 → ⊥) s5} s (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = s2} (Musaf-authority (h1
+  i)) s18) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s13 (Musaf-owed_alone (h1 i) assembly) → ⊥) s5) (void {0}
+  ((◌≡◌ {0} {A = s2} s6 s18) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s13 s7 → ⊥) s5) s19)) (λ h1. coe 1 0 (i. (◌≡◌ {0}
+  {A = s2} (Musaf-authority (h1 i)) s18) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s13 (Musaf-owed_alone (h1
+  i) assembly) → ⊥) s5) (void {0} ((◌≡◌ {0} {A = s2} s11 s18) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  s13 s12 → ⊥) s5) s19)) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = s2} (Musaf-authority (h1 i)) s18) × ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} s13 (Musaf-owed_alone (h1 i) assembly) → ⊥) s5) (void {0} ((◌≡◌ {0} {A = s2}
+  s18 s18) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s13 s13 → ⊥) s5) s19)) (λ _. s))) hr) (λ _. r)
+
+abbrev pub agrees_with_akiva-simp_1_2 : (p : Person) →
+    let s1 : Ω = Eqᵖ {0} Person p rabbi_yehoshua_b_hananyah in
+    let s2 : Ω = Eqᵖ {0} Person p Person-akiva in
+    (fluent : Bool) →
+    let s3 : Ω = Recommendsᵖ p fluent Form-abbreviated-con in
+    let s4 : Ω = Eqᵖ {0} Bool fluent false in
+    let s5 : Ω = Andᵖ s2 s4 in
+    let s6 : Ω = Orᵖ s1 s5 in
+    ◌≡◌ {0} {A = Ω} s3 s6
+agrees_with_akiva-simp_1_2 = λ p.
+  let s1 : Ω = Eqᵖ {0} Person p rabbi_yehoshua_b_hananyah in
+  let s2 : Ω = Eqᵖ {0} Person p Person-akiva in
+  λ fluent.
+  let s3 : Ω = Recommendsᵖ p fluent Form-abbreviated-con in
+  let s4 : Ω = Eqᵖ {0} Bool fluent false in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = Orᵖ s1 s5 in
+  let s7 = ◌≡◌ {0} {A = Person} p rabbi_yehoshua_b_hananyah in
+  let s8 = (◌≡◌ {0} {A = Person} p Person-akiva) × ◌≡◌ {0} {A = Bool} fluent false in
+  propext {a = s3} {b = s6} (λ x. ∨ᵖ_intro {0, 0} s1 s5 s7 s8 (≡ᵖ_intro {0} Person p rabbi_yehoshua_b_hananyah)
+  (λ x1. ∧ᵖ_intro s2 s4 (≡ᵖ_intro {0} Person p Person-akiva x1.0) (≡ᵖ_intro {0} Bool fluent false x1.1))
+  ((abbreviated_iff p fluent).0 (record { out = x })), λ x. ((abbreviated_iff p fluent).1 (∨ᵖ_elim {0, 0} s1
+  s5 s7 s8 (≡ᵖ_elim {0} Person Person-coded p rabbi_yehoshua_b_hananyah) (λ x1. (≡ᵖ_elim {0} Person Person-coded
+  p Person-akiva (∧ᵖ_left s2 s4 x1), ≡ᵖ_elim {0} Bool Bool-coded fluent false (∧ᵖ_right s2 s4 x1)))
+  x)).out)
+
+pub agrees_with_akiva : (p : Person) (fluent : Bool) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((f : Talmud-Prayer-Form) ×
+    ((Recommends Person-akiva fluent f) × Recommends p fluent f))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person}
+    p Person-akiva) (◌≡◌ {0} {A = Person} p (ite {0} {α = Person} (Eqᵖ {0} Bool fluent true) ⦃h = inst_decidable_eq_bool
+    fluent true⦄ Person-gamliel rabbi_yehoshua_b_hananyah)))
+agrees_with_akiva p fluent =
+  let s1 : Ω = Eqᵖ {0} Person p Person-akiva in
+  let s2 : Person = ite {0} {α = Person} (Eqᵖ {0} Bool fluent true) ⦃h = inst_decidable_eq_bool fluent true⦄
+  Person-gamliel rabbi_yehoshua_b_hananyah in
+  let s3 : Ω = Eqᵖ {0} Person p s2 in
+  let s4 = ◌≡◌ {0} {A = Person} p Person-akiva in
+  let s5 = ◌≡◌ {0} {A = Person} p s2 in
+  let s6 = ≡ᵖ_elim {0} Person Person-coded p Person-akiva in
+  let s7 = ≡ᵖ_elim {0} Person Person-coded p s2 in
+  let s8 = Talmud-Prayer-Form → Ω in
+  let s9 : s8 = λ f. Andᵖ (Recommendsᵖ Person-akiva fluent f) (Recommendsᵖ p fluent f) in
+  let s10 : Ω = Existsᵖ {0} Talmud-Prayer-Form s9 in
+  let s11 : Ω = Orᵖ s1 s3 in
+  let s12 : Ω = Recommendsᵖ Person-akiva fluent Form-full-con in
+  let s13 : Ω = Recommendsᵖ p fluent Form-full-con in
+  let s14 : Ω = Andᵖ s12 s13 in
+  let s15 : Ω = Recommendsᵖ Person-akiva fluent Form-abbreviated-con in
+  let s16 : Ω = Recommendsᵖ p fluent Form-abbreviated-con in
+  let s17 : Ω = Andᵖ s15 s16 in
+  let s18 : Ω = Orᵖ s14 s17 in
+  let s19 = El s14 in
+  let s20 = El s17 in
+  let s21 : ◌↔◌ {0, 0} (∥◌∥₁ {0} ((f : Talmud-Prayer-Form) × El (Andᵖ (Recommendsᵖ Person-akiva
+  fluent f) (Recommendsᵖ p fluent f)))) (◌∨₁◌ {0, 0} s19 s20) = (let a : (P : s8) → ◌↔◌ {0, 0}
+  (∥◌∥₁ {0} ((f : Talmud-Prayer-Form) × El (P f))) (◌∨₁◌ {0, 0} (El (P Form-full-con)) (El (P Form-abbreviated-con))) = λ P.
+  let s22 : Ω = P Form-full-con in
+  let s23 = El s22 in
+  let s24 : Ω = P Form-abbreviated-con in
+  let s25 = El s24 in
+  let s26 = ◌∨₁◌ {0, 0} s23 s25 in
+  let s27 = (f : Talmud-Prayer-Form) × El (P f) in
+  (λ a1. ex_rec {0, 0, 0} Talmud-Prayer-Form (λ f. El (P f)) s26 (or-prop {0, 0} s23 s25) a1 (λ f h. Talmud-Prayer-Form-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Talmud-Prayer-Form} f t → s26} f (λ h1. (coe 1 0 (i. El (P (h1 i)) → s26)
+  (Or-inl {a = s22} {b = s24})) h) (λ h1. (coe 1 0 (i. El (P (h1 i)) → s26) (Or-inr {a = s22} {b = s24})) h)
+  (λ _. f)), λ a1. or_rec {0, 0, 0} s23 s25 (∥◌∥₁ {0} s27) (trunc-prop {0} s27) a1 (λ x. ∣◌∣₁
+  (Form-full-con, x)) (λ x. ∣◌∣₁ (Form-abbreviated-con, x))) in a) s9 in
+  let s22 : Ω = Eqᵖ {0} Person Person-akiva Person-gamliel in
+  let s23 : Decidable s22 = inst_decidable_eq_person Person-akiva Person-gamliel in
+  let s24 = Eq-refl {0} {α = Bool} in
+  let s25 : Ω = Eqᵖ {0} Person Person-akiva rabbi_yehoshua_b_hananyah in
+  let s26 : Decidable s25 = inst_decidable_eq_person Person-akiva rabbi_yehoshua_b_hananyah in
+  let s27 = ≡ᵖ_intro {0} Person p Person-akiva in
+  let s28 = ≡ᵖ_intro {0} Person p s2 in
+  let s29 = (Recommends Person-akiva fluent Form-full-con) × Recommends p fluent Form-full-con in
+  let s30 = (Recommends Person-akiva fluent Form-abbreviated-con) × Recommends p fluent Form-abbreviated-con in
+  let s31 = ◌↔◌ {0, 0} (◌∨₁◌ {0, 0} s29 s30) (◌∨₁◌ {0, 0} s4 s5) in
+  let s32 : Ω = Eqᵖ {0} Bool false true in
+  let s33 : Decidable s32 = inst_decidable_eq_bool false true in
+  let s34 : Person = ite {0} {α = Person} s32 ⦃h = s33⦄ Person-gamliel rabbi_yehoshua_b_hananyah in
+  let s35 : Ω = Eqᵖ {0} Person p s34 in
+  let s36 = ◌≡◌ {0} {A = Person} p s34 in
+  let s37 : Ω = Recommendsᵖ Person-akiva false Form-full-con in
+  let s38 : Ω = Recommendsᵖ p false Form-full-con in
+  let s39 : Ω = Andᵖ s37 s38 in
+  let s40 : Ω = Recommendsᵖ Person-akiva false Form-abbreviated-con in
+  let s41 : Ω = Recommendsᵖ p false Form-abbreviated-con in
+  let s42 : Ω = Andᵖ s40 s41 in
+  let s43 : Ω = Orᵖ s39 s42 in
+  let s44 : Ω = Orᵖ s1 s35 in
+  let s45 : Ω = Eqᵖ {0} Person p rabbi_yehoshua_b_hananyah in
+  let s46 : Ω = Orᵖ s45 s1 in
+  let s47 : Ω = Eqᵖ {0} Person p Person-gamliel in
+  let s48 : Ω = Eqᵖ {0} Person Person-akiva Person-akiva in
+  let s49 : Ω = Andᵖ s48 s32 in
+  let s50 = eq_false {p = s22} in
+  let s51 = eq_self {0} {α = Person} in
+  let s52 : Ω = Andᵖ s1 s32 in
+  let s53 : Ω = Orᵖ s47 s52 in
+  let s54 = λ (a : Ω) (x : Ω). agrees_with_akiva-simp_1_3 a x in
+  let s55 : Ω = Eqᵖ {0} Bool false false in
+  let s56 : Ω = Andᵖ s48 s55 in
+  let s57 = eq_false {p = s25} in
+  let s58 = (Recommends Person-akiva false Form-full-con) × Recommends p false Form-full-con in
+  let s59 = (Recommends Person-akiva false Form-abbreviated-con) × Recommends p false Form-abbreviated-con in
+  let s60 : Ω = Eqᵖ {0} Bool true true in
+  let s61 : Decidable s60 = inst_decidable_eq_bool true true in
+  let s62 : Person = ite {0} {α = Person} s60 ⦃h = s61⦄ Person-gamliel rabbi_yehoshua_b_hananyah in
+  let s63 : Ω = Eqᵖ {0} Person p s62 in
+  let s64 = ◌≡◌ {0} {A = Person} p s62 in
+  let s65 : Ω = Recommendsᵖ Person-akiva true Form-full-con in
+  let s66 : Ω = Recommendsᵖ p true Form-full-con in
+  let s67 : Ω = Andᵖ s65 s66 in
+  let s68 : Ω = Recommendsᵖ Person-akiva true Form-abbreviated-con in
+  let s69 : Ω = Recommendsᵖ p true Form-abbreviated-con in
+  let s70 : Ω = Andᵖ s68 s69 in
+  let s71 : Ω = Orᵖ s67 s70 in
+  let s72 : Ω = Orᵖ s1 s63 in
+  let s73 : Ω = Orᵖ s1 s47 in
+  let s74 : Ω = Andᵖ s48 s60 in
+  let s75 : Ω = Andᵖ s1 s60 in
+  let s76 : Ω = Eqᵖ {0} Bool true false in
+  let s77 : Ω = Andᵖ s48 s76 in
+  let s78 : Ω = Andᵖ s1 s76 in
+  let s79 : Ω = Orᵖ s45 s78 in
+  let s80 = (Recommends Person-akiva true Form-full-con) × Recommends p true Form-full-con in
+  let s81 = (Recommends Person-akiva true Form-abbreviated-con) × Recommends p true Form-abbreviated-con in
+  let s82 = coe 1 0 (i. El (Iffᵖ (propext {a = s10} {b = s18} (λ x. ∨ᵖ_intro {0, 0} s14 s17 s19 s20 (λ x1. x1)
+  (λ x1. x1) (s21.0 (∃ᵖ_elim {0, 0} Talmud-Prayer-Form s9 (λ f. El (Andᵖ (Recommendsᵖ Person-akiva fluent
+  f) (Recommendsᵖ p fluent f))) (λ _ x1. x1) x)), λ x. ∃ᵖ_intro {0, 0} Talmud-Prayer-Form s9 (λ f. El (Andᵖ
+  (Recommendsᵖ Person-akiva fluent f) (Recommendsᵖ p fluent f))) (λ _ x1. x1) (s21.1 (∨ᵖ_elim {0, 0} s14
+  s17 s19 s20 (λ x1. x1) (λ x1. x1) x))) i) s11)) (let h₁ : ◌≡◌ {0} {A = Person} Person-akiva Person-gamliel →
+  ⊥ = λ x. ¬ᵖ_elim s22 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} Person-akiva Person-gamliel) (inst_decidable_not
+  {p = s22} ⦃dp = s23⦄) (s24 (Bool-not s23.decide))) (≡ᵖ_intro {0} Person Person-akiva Person-gamliel x) in
+  let h₂ : ◌≡◌ {0} {A = Person} Person-akiva rabbi_yehoshua_b_hananyah → ⊥ = λ x. ¬ᵖ_elim s25 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} Person-akiva rabbi_yehoshua_b_hananyah) (inst_decidable_not {p = s25} ⦃dp = s26⦄)
+  (s24 (Bool-not s26.decide))) (≡ᵖ_intro {0} Person Person-akiva rabbi_yehoshua_b_hananyah x) in
+  let s83 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s43 (false_or s46 i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s39 (false_and s47 i2)) (λ i2. Andᵖ ((coe 1 0 (i3. ◌≡◌ {0} {A = Ω} (agrees_with_akiva-simp_1_1
+  Person-akiva false i3) Falseᵖ) (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s22 s49) (or_self Falseᵖ i3)) (λ i3. Orᵖ
+  (s50 (λ x. h₁ (≡ᵖ_elim {0} Person Person-coded Person-akiva Person-gamliel x)) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s49 (and_false Trueᵖ i4)) (λ i4. Andᵖ (s51 Person-akiva i4) (Bool-false_eq_true i4))) i3)))) i2)
+  ((coe 1 0 (i3. ◌≡◌ {0} {A = Ω} (agrees_with_akiva-simp_1_1 p false i3) s47) (coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s53 (false_or s47 i3)) (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s53 (s54 s47 Falseᵖ i3)) (λ i3. Orᵖ
+  s47 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s52 (and_false s1 i4)) (λ i4. Andᵖ s1 (Bool-false_eq_true i4))) i3)))))
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s42 (true_and s46 i2)) (λ i2. Andᵖ ((coe 1 0 (i3. ◌≡◌ {0}
+  {A = Ω} (agrees_with_akiva-simp_1_2 Person-akiva false i3) Trueᵖ) (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ
+  s25 s56) (or_true Falseᵖ i3)) (λ i3. Orᵖ (s57 (λ x. h₂ (≡ᵖ_elim {0} Person Person-coded Person-akiva
+  rabbi_yehoshua_b_hananyah x)) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s56 (and_self Trueᵖ i4)) (λ i4. Andᵖ
+  (s51 Person-akiva i4) (eq_self {0} {α = Bool} false i4))) i3)))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s41
+  (Orᵖ s45 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s55) (and_true s1 i4)) (λ i4. Andᵖ s1 (eq_self {0}
+  {α = Bool} false i4))) i3))) (agrees_with_akiva-simp_1_2 p false)) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s44 (s54 s1 s45 i1)) (λ i1. Orᵖ s1 (Eqᵖ {0} Person p (ite-eq_right_of_eq_false {0} Person Person-coded
+  s32 s33 Person-gamliel rabbi_yehoshua_b_hananyah Bool-false_eq_true i1)))) i))) (coe 1 0 (i. El (iff_self s46
+  i)) ⊤ᵖ_intro) in
+  let s84 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s71 (false_or s73 i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s71 (s54 s73 Falseᵖ i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s67 (true_and s73 i2))
+  (λ i2. Andᵖ ((coe 1 0 (i3. ◌≡◌ {0} {A = Ω} (agrees_with_akiva-simp_1_1 Person-akiva true i3) Trueᵖ)
+  (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s22 s74) (or_true Falseᵖ i3)) (λ i3. Orᵖ (s50 (λ x. h₁ (≡ᵖ_elim {0}
+  Person Person-coded Person-akiva Person-gamliel x)) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s74 (and_self Trueᵖ
+  i4)) (λ i4. Andᵖ (s51 Person-akiva i4) (eq_self {0} {α = Bool} true i4))) i3)))) i2) ((coe 1 0 (i3. ◌≡◌ {0}
+  {A = Ω} (agrees_with_akiva-simp_1_1 p true i3) s73) (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s47 s75) (s54
+  s47 s1 i3)) (λ i3. Orᵖ s47 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s75 (and_true s1 i4)) (λ i4. Andᵖ s1 (eq_self {0}
+  {α = Bool} true i4))) i3)))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s70 (false_and s45 i2)) (λ i2. Andᵖ
+  ((coe 1 0 (i3. ◌≡◌ {0} {A = Ω} (agrees_with_akiva-simp_1_2 Person-akiva true i3) Falseᵖ) (coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s25 s77) (or_self Falseᵖ i3)) (λ i3. Orᵖ (s57 (λ x. h₂ (≡ᵖ_elim {0} Person Person-coded
+  Person-akiva rabbi_yehoshua_b_hananyah x)) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s77 (and_false Trueᵖ i4))
+  (λ i4. Andᵖ (s51 Person-akiva i4) (Bool-true_eq_false i4))) i3)))) i2) ((coe 1 0 (i3. ◌≡◌ {0} {A = Ω}
+  (agrees_with_akiva-simp_1_2 p true i3) s45) (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s79 (false_or s45 i3)) (coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s79 (s54 s45 Falseᵖ i3)) (λ i3. Orᵖ s45 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s78 (and_false s1
+  i4)) (λ i4. Andᵖ s1 (Bool-true_eq_false i4))) i3))))) i2))) i1)))) i) (Orᵖ s1 (Eqᵖ {0} Person p (ite-eq_left_of_eq_true {0}
+  Person Person-coded s60 s61 Person-gamliel rabbi_yehoshua_b_hananyah (eq_self {0} {α = Bool} true) i))))) (coe 1 0 (i. El
+  (iff_self s73 i)) ⊤ᵖ_intro) in
+  let s85 : s31 = Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} fluent t → s31} fluent (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌∨₁◌ {0, 0} ((Recommends Person-akiva (h i) Form-full-con) × Recommends p (h i) Form-full-con) ((Recommends
+  Person-akiva (h i) Form-abbreviated-con) × Recommends p (h i) Form-abbreviated-con)) (◌∨₁◌ {0, 0} s4
+  (◌≡◌ {0} {A = Person} p (ite {0} {α = Person} (Eqᵖ {0} Bool (h i) true) ⦃h = inst_decidable_eq_bool
+  (h i) true⦄ Person-gamliel rabbi_yehoshua_b_hananyah)))) (λ x. ∨ᵖ_elim {0, 0} s1 s35 s4 s36 s6 (≡ᵖ_elim {0}
+  Person Person-coded p s34) (↔ᵖ_mp s43 s44 s83 (∨ᵖ_intro {0, 0} s39 s42 s58 s59 (λ x1. ∧ᵖ_intro s37
+  s38 x1.0.out x1.1.out) (λ x1. ∧ᵖ_intro s40 s41 x1.0.out x1.1.out) x)), λ x. ∨ᵖ_elim {0, 0} s39 s42 s58
+  s59 (λ x1. (record { out = ∧ᵖ_left s37 s38 x1 }, record { out = ∧ᵖ_right s37 s38 x1 })) (λ x1. (record {
+  out = ∧ᵖ_left s40 s41 x1 }, record { out = ∧ᵖ_right s40 s41 x1 })) (↔ᵖ_mpr s43 s44 s83 (∨ᵖ_intro {0, 0}
+  s1 s35 s4 s36 s27 (≡ᵖ_intro {0} Person p s34) x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌∨₁◌ {0, 0}
+  ((Recommends Person-akiva (h i) Form-full-con) × Recommends p (h i) Form-full-con) ((Recommends Person-akiva
+  (h i) Form-abbreviated-con) × Recommends p (h i) Form-abbreviated-con)) (◌∨₁◌ {0, 0} s4 (◌≡◌ {0}
+  {A = Person} p (ite {0} {α = Person} (Eqᵖ {0} Bool (h i) true) ⦃h = inst_decidable_eq_bool (h i) true⦄
+  Person-gamliel rabbi_yehoshua_b_hananyah)))) (λ x. ∨ᵖ_elim {0, 0} s1 s63 s4 s64 s6 (≡ᵖ_elim {0} Person
+  Person-coded p s62) (↔ᵖ_mp s71 s72 s84 (∨ᵖ_intro {0, 0} s67 s70 s80 s81 (λ x1. ∧ᵖ_intro s65 s66 x1.0.out
+  x1.1.out) (λ x1. ∧ᵖ_intro s68 s69 x1.0.out x1.1.out) x)), λ x. ∨ᵖ_elim {0, 0} s67 s70 s80 s81 (λ x1. (record {
+  out = ∧ᵖ_left s65 s66 x1 }, record { out = ∧ᵖ_right s65 s66 x1 })) (λ x1. (record { out = ∧ᵖ_left
+  s68 s69 x1 }, record { out = ∧ᵖ_right s68 s69 x1 })) (↔ᵖ_mpr s71 s72 s84 (∨ᵖ_intro {0, 0} s1 s63 s4
+  s64 s27 (≡ᵖ_intro {0} Person p s62) x)))) (λ _. fluent) in
+  ↔ᵖ_intro s18 s11 (λ x. ∨ᵖ_intro {0, 0} s1 s3 s4 s5 s27 s28 (s85.0 (∨ᵖ_elim {0, 0} s14 s17 s29 s30
+  (λ x1. (record { out = ∧ᵖ_left s12 s13 x1 }, record { out = ∧ᵖ_right s12 s13 x1 })) (λ x1. (record {
+  out = ∧ᵖ_left s15 s16 x1 }, record { out = ∧ᵖ_right s15 s16 x1 })) x))) (λ x. ∨ᵖ_intro {0, 0} s14
+  s17 s29 s30 (λ x1. ∧ᵖ_intro s12 s13 x1.0.out x1.1.out) (λ x1. ∧ᵖ_intro s15 s16 x1.0.out x1.1.out) (s85.1
+  (∨ᵖ_elim {0, 0} s1 s3 s4 s5 s6 s7 x)))) in
+  (λ x. ∨ᵖ_elim {0, 0} s1 s3 s4 s5 s6 s7 (↔ᵖ_mp s10 s11 s82 (∃ᵖ_intro {0, 0} Talmud-Prayer-Form s9
+  (λ f. (Recommends Person-akiva fluent f) × Recommends p fluent f) (λ f x1. ∧ᵖ_intro (Recommendsᵖ Person-akiva
+  fluent f) (Recommendsᵖ p fluent f) x1.0.out x1.1.out) x)), λ x. ∃ᵖ_elim {0, 0} Talmud-Prayer-Form s9 (λ f. (Recommends
+  Person-akiva fluent f) × Recommends p fluent f) (λ f x1.
+  let s83 : Ω = Recommendsᵖ Person-akiva fluent f in
+  let s84 : Ω = Recommendsᵖ p fluent f in
+  (record { out = ∧ᵖ_left s83 s84 x1 }, record { out = ∧ᵖ_right s83 s84 x1 })) (↔ᵖ_mpr s10 s11 s82 (∨ᵖ_intro {0, 0}
+  s1 s3 s4 s5 s27 s28 x)))
+
+pub duty_mono : (r : Musaf) (h : ◌≡◌ {0} {A = Bool} (Musaf-owed_alone r true) true) → ◌≡◌ {0} {A = Bool}
+    (Musaf-owed_alone r false) true
+duty_mono r h = Musaf-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Musaf} r t → ◌≡◌ {0} {A = Bool} (Musaf-owed_alone
+  r false) true} r (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Bool} (Musaf-owed_alone (h1 i) true) true → ◌≡◌ {0}
+  {A = Bool} (Musaf-owed_alone (h1 i) false) true) (λ h2. void {0} (◌≡◌ {0} {A = Bool} (Musaf-owed_alone
+  Musaf-communal-con false) true) (⊥ᵖ_elim (coe 0 1 (i. El (Bool-false_eq_true i)) (≡ᵖ_intro {0} Bool (Musaf-owed_alone
+  Musaf-communal-con true) true h2))))) h) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (Musaf-owed_alone (h1 i)
+  false) true) (λ _. true)) (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Bool} (Musaf-owed_alone (h1 i) true) true →
+  ◌≡◌ {0} {A = Bool} (Musaf-owed_alone (h1 i) false) true) (λ h2. void {0} (◌≡◌ {0} {A = Bool} (Musaf-owed_alone
+  Musaf-reported-con false) true) (⊥ᵖ_elim (coe 0 1 (i. El (Bool-false_eq_true i)) (coe 0 1 (i. El (Eqᵖ {0}
+  Bool (Bool-not_true i) true)) (≡ᵖ_intro {0} Bool (Musaf-owed_alone Musaf-reported-con true) true h2))))))
+  h) (λ _. r)
+
+pub changes_iff_akiva : (p : Person) → ◌↔◌ {0, 0} ((Recommends p false Form-abbreviated-con) × Recommends
+    p true Form-full-con) (◌≡◌ {0} {A = Person} p Person-akiva)
+changes_iff_akiva p =
+  let s1 : Ω = Recommendsᵖ p false Form-abbreviated-con in
+  let s2 : Ω = Recommendsᵖ p true Form-full-con in
+  let s3 : Ω = Andᵖ s1 s2 in
+  let s4 : Ω = Eqᵖ {0} Person p Person-akiva in
+  let s5 : Ω = Eqᵖ {0} Person p rabbi_yehoshua_b_hananyah in
+  let s6 : Ω = Eqᵖ {0} Bool false false in
+  let s7 : Ω = Andᵖ s4 s6 in
+  let s8 : Ω = Orᵖ s5 s7 in
+  let s9 = ◌≡◌ {0} {A = Person} p rabbi_yehoshua_b_hananyah in
+  let s10 = ◌≡◌ {0} {A = Person} p Person-akiva in
+  let s11 = s10 × ◌≡◌ {0} {A = Bool} false false in
+  let s12 : Ω = Eqᵖ {0} Person p Person-gamliel in
+  let s13 : Ω = Eqᵖ {0} Bool true true in
+  let s14 : Ω = Andᵖ s4 s13 in
+  let s15 : Ω = Orᵖ s12 s14 in
+  let s16 = ◌≡◌ {0} {A = Person} p Person-gamliel in
+  let s17 = ◌≡◌ {0} {A = Bool} true true in
+  let s18 = s10 × s17 in
+  let s19 = ≡ᵖ_elim {0} Person Person-coded p Person-gamliel in
+  let s20 = ◌≡◌ {0} {A = Person} rabbi_yehoshua_b_hananyah Person-akiva in
+  let s21 : Ω = Eqᵖ {0} Person rabbi_yehoshua_b_hananyah Person-gamliel in
+  let s22 : Ω = Eqᵖ {0} Person rabbi_yehoshua_b_hananyah Person-akiva in
+  let s23 : Ω = Andᵖ s22 s13 in
+  let s24 : Ω = Orᵖ s21 s23 in
+  let s25 : Decidable s21 = inst_decidable_eq_person rabbi_yehoshua_b_hananyah Person-gamliel in
+  let s26 : Decidable s22 = inst_decidable_eq_person rabbi_yehoshua_b_hananyah Person-akiva in
+  let s27 : Ω = Eqᵖ {0} Person Person-akiva rabbi_yehoshua_b_hananyah in
+  let s28 : Ω = Eqᵖ {0} Person Person-akiva Person-akiva in
+  let s29 : Ω = Andᵖ s28 s6 in
+  let s30 : Ω = Eqᵖ {0} Person Person-akiva Person-gamliel in
+  let s31 : Ω = Andᵖ s28 s13 in
+  let s32 : El s28 = ≡ᵖ_intro {0} Person Person-akiva Person-akiva (λ _. Person-akiva) in
+  let s33 = coe 1 0 (i. El (Iffᵖ (Andᵖ (propext {a = s1} {b = s8} (λ x. ∨ᵖ_intro {0, 0} s5 s7 s9 s11 (≡ᵖ_intro {0}
+  Person p rabbi_yehoshua_b_hananyah) (λ x1. ∧ᵖ_intro s4 s6 (≡ᵖ_intro {0} Person p Person-akiva x1.0) (≡ᵖ_intro {0}
+  Bool false false x1.1)) ((abbreviated_iff p false).0 (record { out = x })), λ x. ((abbreviated_iff p false).1
+  (∨ᵖ_elim {0, 0} s5 s7 s9 s11 (≡ᵖ_elim {0} Person Person-coded p rabbi_yehoshua_b_hananyah) (λ x1. (≡ᵖ_elim {0}
+  Person Person-coded p Person-akiva (∧ᵖ_left s4 s6 x1), ≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_right
+  s4 s6 x1))) x)).out) i) s2) s4)) (coe 1 0 (i. El (Iffᵖ (Andᵖ s8 (propext {a = s2} {b = s15} (λ x. ∨ᵖ_intro {0, 0}
+  s12 s14 s16 s18 (≡ᵖ_intro {0} Person p Person-gamliel) (λ x1. ∧ᵖ_intro s4 s13 (≡ᵖ_intro {0} Person
+  p Person-akiva x1.0) (≡ᵖ_intro {0} Bool true true x1.1)) ((full_iff p true).0 (record { out = x })), λ x. ((full_iff
+  p true).1 (∨ᵖ_elim {0, 0} s12 s14 s16 s18 s19 (λ x1. (≡ᵖ_elim {0} Person Person-coded p Person-akiva
+  (∧ᵖ_left s4 s13 x1), ≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_right s4 s13 x1))) x)).out) i)) s4))
+  (↔ᵖ_intro (Andᵖ s8 s15) s4 (λ a. or_recᵖ {0} s5 s7 (El s4) (λ x _ _. x) (∧ᵖ_left s8 s15 a) (λ h. ≡ᵖ_intro {0}
+  Person p Person-akiva ((coe 1 0 (i.
+  let s34 = ≡ᵖ_elim {0} Person Person-coded p rabbi_yehoshua_b_hananyah h i in
+  let s35 = ◌≡◌ {0} {A = Person} s34 Person-akiva in
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Person} s34 Person-gamliel) (s35 × s17) → s35) (λ h1. void {0} s20
+  (⊥ᵖ_elim (∀ᵖ_elim {0} (El s24) (λ _. Falseᵖ) (of_decide-eq_true (Notᵖ s24) (inst_decidable_not {p = s24}
+  ⦃dp = inst_decidable_or {p = s21} {q = s23} ⦃dp = s25⦄ ⦃dq = inst_decidable_and {p = s22} {q = s13} ⦃dp = s26⦄
+  ⦃dq = inst_decidable_eq_bool true true⦄⦄⦄) (Eq-refl {0} {α = Bool} (Bool-not (Bool-or s25.decide (Bool-and
+  s26.decide (Bool-beq true true)))))) (∨ᵖ_intro {0, 0} s21 s23 (◌≡◌ {0} {A = Person} rabbi_yehoshua_b_hananyah
+  Person-gamliel) (s20 × s17) (≡ᵖ_intro {0} Person rabbi_yehoshua_b_hananyah Person-gamliel) (λ x. ∧ᵖ_intro
+  s22 s13 (≡ᵖ_intro {0} Person rabbi_yehoshua_b_hananyah Person-akiva x.0) (≡ᵖ_intro {0} Bool true true
+  x.1)) h1))))) (∨ᵖ_elim {0, 0} s12 s14 s16 s18 s19 (λ x. (≡ᵖ_elim {0} Person Person-coded p Person-akiva
+  (∧ᵖ_left s4 s13 x), ≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_right s4 s13 x))) (∧ᵖ_right s8 s15
+  a)))) (λ h. ≡ᵖ_intro {0} Person p Person-akiva (≡ᵖ_elim {0} Person Person-coded p Person-akiva (∧ᵖ_left
+  s4 s6 h)))) (λ a. coe 1 0 (i.
+  let s34 = ≡ᵖ_elim {0} Person Person-coded p Person-akiva a i in
+  let s35 = Eqᵖ {0} Person s34 Person-akiva in
+  El (Andᵖ (Orᵖ (Eqᵖ {0} Person s34 rabbi_yehoshua_b_hananyah) (Andᵖ s35 s6)) (Orᵖ (Eqᵖ {0} Person s34
+  Person-gamliel) (Andᵖ s35 s13)))) (∧ᵖ_intro (Orᵖ s27 s29) (Orᵖ s30 s31) (∨ᵖ_right s27 s29 (∧ᵖ_intro
+  s28 s6 s32 (≡ᵖ_intro {0} Bool false false (λ _. false)))) (∨ᵖ_right s30 s31 (∧ᵖ_intro s28 s13 s32
+  (≡ᵖ_intro {0} Bool true true (λ _. true)))))))) in
+  (λ x. ≡ᵖ_elim {0} Person Person-coded p Person-akiva (↔ᵖ_mp s3 s4 s33 (∧ᵖ_intro s1 s2 x.0.out x.1.out)),
+  λ x.
+  let s34 = ↔ᵖ_mpr s3 s4 s33 (≡ᵖ_intro {0} Person p Person-akiva x) in
+  (record { out = ∧ᵖ_left s1 s2 s34 }, record { out = ∧ᵖ_right s1 s2 s34 }))

@@ -1,0 +1,641 @@
+from ml.Base.Cases use by_cases, by_contra, or_rec, path-prop, void
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∃ᵖ_elim, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, Iff-rfl, congr_arg, eq_false, eq_self, eq_true, no_confusion_of_nat, rfl
+from ml.Base.Logic use Allᵖ
+from ml.Base.Primitives use And-intro
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Classical use not_forall-simp_1, not_imp-simp_1
+from ml.Init.Core use Bool-of_not_eq_true, imp_false-simp_1, mt
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-forall_bool-simp_1
+from ml.Init.Data.Char.Basic use Char-inst_inhabited, Char-to_nat
+from ml.Init.Data.String.Basic use String-of_list_injective
+from ml.Init.GetElem use List-get!internal
+from ml.Init.Grind.Lemmas use Bool-ne_of_eq_false_of_eq_true, Bool-ne_of_eq_true_of_eq_false, and_eq_of_eq_true_left, and_eq_of_eq_true_right, of_eq-eq_true, or_eq_of_eq_false_left, or_eq_of_eq_false_right
+from ml.Init.Grind.Norm use Lean-Grind-not_and, Lean-Grind-not_or, Lean-Grind-simp_1, iff_eq, not_eq_prop
+from ml.Init.Prelude use Bool-ctor_idx, Char, Char-coded, Char-of_nat, List, List-coded, List-cons-con, List-nil-con, Nat-ne_of_beq-eq_false, Option, Option-ctor_idx, Option-none-con, Option-some-con, String, String-coded, String-of_list
+from ml.Init.PropLemmas use exists_eq-simp_1, exists_eq_right-simp_1, forall_eq-simp_1, not_or-simp_1
+from ml.Init.SimpLemmas use Bool-not_eq_false, Bool-not_eq_true, and_false, and_self, and_true, false_and, false_or, iff_false, iff_self, iff_self_or-simp_1, iff_true, implies_true, not_false_eq_true, not_true_eq_false, or_false, or_iff_left_iff_imp-simp_1, or_self, or_true, true_and, true_or
+from ml.VerifiedTalmud.Catalog use rabbi_meir, rabbi_shimon_b_lakish, rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person, Person-mk-inj_eq
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Interpretation : Type 0 where
+  Interpretation-literal-con : Interpretation
+  Interpretation-formal-con : Interpretation
+
+abbrev pub Interpretation-vcode : Interpretation → V⁰ {0}
+Interpretation-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Interpretation-literal-con ↦ ind_tag {0} 0 (ind_nil {0})
+  | Interpretation-formal-con ↦ ind_tag {0} 1 (ind_nil {0}) ]
+
+abbrev pub Interpretation-vinj : (x : Interpretation) → (x1 : Interpretation) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+    (Interpretation-vcode x) (Interpretation-vcode x1)) → Id {0} Interpretation x x1
+Interpretation-vinj = λ x. elim x as (λ x1. (x2 : Interpretation) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Interpretation-vcode
+  x1) (Interpretation-vcode x2)) → Id {0} Interpretation x1 x2) [ Interpretation-literal-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Interpretation-vcode Interpretation-literal-con) (Interpretation-vcode
+  x2)) → Id {0} Interpretation Interpretation-literal-con x2) [ Interpretation-literal-con ↦ λ _. same_refl {0}
+  Interpretation Interpretation-literal-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Interpretation-formal-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Interpretation-vcode Interpretation-formal-con) (Interpretation-vcode
+  x2)) → Id {0} Interpretation Interpretation-formal-con x2) [ Interpretation-formal-con ↦ λ _. same_refl {0}
+  Interpretation Interpretation-formal-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Interpretation-coded : Coded {0} Interpretation
+Interpretation-coded = record { code = Interpretation-vcode; inj = Interpretation-vinj }
+
+abbrev pub Interpretation-cases_on {ℓu} : {motive : Interpretation → Type ℓu} (t : Interpretation) (literal : motive
+    Interpretation-literal-con) (formal : motive Interpretation-formal-con) → motive t
+Interpretation-cases_on {motive} t literal formal = elim t as (λ t1. motive t1) [ Interpretation-literal-con ↦ literal
+  | Interpretation-formal-con ↦ formal ]
+
+pub data Prevention : Type 0 where
+  Prevention-nonperformance-con : Prevention
+  Prevention-credited-con : Prevention
+
+abbrev pub Prevention-vcode : Prevention → V⁰ {0}
+Prevention-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Prevention-nonperformance-con ↦ ind_tag {0} 0 (ind_nil {0})
+  | Prevention-credited-con ↦ ind_tag {0} 1 (ind_nil {0}) ]
+
+abbrev pub Prevention-vinj : (x : Prevention) → (x1 : Prevention) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Prevention-vcode
+    x) (Prevention-vcode x1)) → Id {0} Prevention x x1
+Prevention-vinj = λ x. elim x as (λ x1. (x2 : Prevention) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Prevention-vcode
+  x1) (Prevention-vcode x2)) → Id {0} Prevention x1 x2) [ Prevention-nonperformance-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Prevention-vcode Prevention-nonperformance-con) (Prevention-vcode
+  x2)) → Id {0} Prevention Prevention-nonperformance-con x2) [ Prevention-nonperformance-con ↦ λ _. same_refl {0}
+  Prevention Prevention-nonperformance-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Prevention-credited-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Prevention-vcode Prevention-credited-con) (Prevention-vcode x2)) →
+  Id {0} Prevention Prevention-credited-con x2) [ Prevention-credited-con ↦ λ _. same_refl {0} Prevention Prevention-credited-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Prevention-coded : Coded {0} Prevention
+Prevention-coded = record { code = Prevention-vcode; inj = Prevention-vinj }
+
+abbrev pub Interpretation-ctor_idx : (x : Interpretation) → ℕ
+Interpretation-ctor_idx x = elim x as (λ _. ℕ) [ Interpretation-literal-con ↦ 0 | Interpretation-formal-con ↦ 1 ]
+
+pub data Words : Type 0 where
+  Words-single-con : Words
+  Words-doubled-con : Words
+  Words-after_rain-con : Words
+
+abbrev pub Words-vcode : Words → V⁰ {0}
+Words-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Words-single-con ↦ ind_tag {0} 0 (ind_nil {0}) | Words-doubled-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Words-after_rain-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Words-vinj : (x : Words) → (x1 : Words) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Words-vcode x) (Words-vcode
+    x1)) → Id {0} Words x x1
+Words-vinj = λ x. elim x as (λ x1. (x2 : Words) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Words-vcode x1) (Words-vcode
+  x2)) → Id {0} Words x1 x2) [ Words-single-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Words-vcode Words-single-con) (Words-vcode x2)) → Id {0} Words Words-single-con x2) [ Words-single-con ↦ λ _. same_refl {0}
+  Words Words-single-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Words-doubled-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Words-vcode Words-doubled-con) (Words-vcode x2)) → Id {0} Words Words-doubled-con
+  x2) [ Words-doubled-con ↦ λ _. same_refl {0} Words Words-doubled-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Words-after_rain-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Words-vcode Words-after_rain-con)
+  (Words-vcode x2)) → Id {0} Words Words-after_rain-con x2) [ Words-after_rain-con ↦ λ _. same_refl {0} Words
+  Words-after_rain-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Words-coded : Coded {0} Words
+Words-coded = record { code = Words-vcode; inj = Words-vinj }
+
+pub record Grant : Type 0 where
+  pub special : Bool → Ω
+  pub ordinary : Bool → Ω
+
+abbrev pub Grant-mk : (special ordinary : Bool → Ω) → Grant
+Grant-mk special ordinary = record { special = special; ordinary = ordinary }
+
+abbrev pub Talmud-ContractConditions-Metᵖ : (v : Prevention) (completed blocked : Bool) → Ω
+Talmud-ContractConditions-Metᵖ v completed blocked = Orᵖ (Eqᵖ {0} Bool completed true) (Andᵖ (Eqᵖ {0}
+  Bool blocked true) (Eqᵖ {0} Prevention v Prevention-credited-con))
+
+pub record Talmud-ContractConditions-Met (v : Prevention) (completed blocked : Bool) : Type 0 where
+  pub out : El (Talmud-ContractConditions-Metᵖ v completed blocked)
+
+pub secure_failure : (done stopped : Bool) → ◌↔◌ {0, 0} ((v : Prevention) → Talmud-ContractConditions-Met
+    v done stopped → ⊥) ((◌≡◌ {0} {A = Bool} done false) × ◌≡◌ {0} {A = Bool} stopped false)
+secure_failure done stopped =
+  let s1 : Ω = Eqᵖ {0} Bool done true in
+  let s2 : Ω = Notᵖ s1 in
+  let s3 : Ω = Eqᵖ {0} Bool stopped true in
+  let s4 : Ω = Notᵖ s3 in
+  (λ h.
+  let s5 : El (Andᵖ s2 s4) = coe 0 1 (i. El (not_or-simp_1 s1 s3 i)) (∀ᵖ_intro {0} (El (Orᵖ s1 s3)) (λ _. Falseᵖ)
+  (λ x. ⊥ᵖ_intro (h Prevention-credited-con (record { out = coe 1 0 (i. El (Orᵖ s1 ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s3 (Eqᵖ {0} Prevention Prevention-credited-con Prevention-credited-con)) (and_true s3 i1))
+  (λ i1. Andᵖ s3 (eq_self {0} {α = Prevention} Prevention-credited-con i1))) i))) x })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded done false (coe 0 1 (i. El (Bool-not_eq_true done i)) (∧ᵖ_left s2 s4 s5)),
+  ≡ᵖ_elim {0} Bool Bool-coded stopped false (coe 0 1 (i. El (Bool-not_eq_true stopped i)) (∧ᵖ_right s2 s4
+  s5))), λ a v x.
+  let s5 : Ω = Eqᵖ {0} Prevention v Prevention-credited-con in
+  ⊥ᵖ_elim (coe 0 1 (i. El (or_self Falseᵖ i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s1 (Bool-false_eq_true i1)) (λ i1. Eqᵖ {0} Bool (a.0 i1) true)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ
+  s3 s5) (false_and s5 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s3 (Bool-false_eq_true i2)) (λ i2. Eqᵖ {0}
+  Bool (a.1 i2) true)) i1) s5)) i))) x.out)))
+
+abbrev pub split_on_prevention-proof_1_7 : (done : Bool) →
+    let s1 : Ω = Eqᵖ {0} Bool done false in
+    (stopped : Bool) →
+    let s2 : Ω = Eqᵖ {0} Bool stopped true in
+    let s3 : Ω = Andᵖ s2 s1 in
+    let s4 : Ω = Andᵖ s1 s2 in
+    El (Iffᵖ s3 s4)
+split_on_prevention-proof_1_7 = λ done.
+  let s1 : Ω = Eqᵖ {0} Bool done false in
+  λ stopped.
+  let s2 : Ω = Eqᵖ {0} Bool stopped true in
+  let s3 : Ω = Andᵖ s2 s1 in
+  let s4 : Ω = Andᵖ s1 s2 in
+  let s5 = λ (p : Ω). eq_true {p = p} in
+  let s6 = ◌≡◌ {0} {A = Bool} done false in
+  let s7 : Ω = Eqᵖ {0} Bool done true in
+  let s8 = El s1 in
+  let s9 : Ω = Notᵖ s7 in
+  let s10 = ◌≡◌ {0} {A = Bool} stopped true in
+  let s11 = ◌↔◌ {0, 0} (s10 × s6) (s6 × s10) in
+  let s12 : Ω = Eqᵖ {0} Bool stopped false in
+  let s13 : Ω = Orᵖ s7 s12 in
+  let s14 : Ω = Notᵖ s4 in
+  let s15 = El s3 in
+  let s16 = El s13 in
+  let s17 : Ω = Andᵖ s1 s13 in
+  let s18 : Ω = Orᵖ s12 s7 in
+  let s19 : Ω = Notᵖ s12 in
+  let s20 : s11 = by_contra {0} s11 (λ u v i. (λ x. (path-prop {0} Bool Bool-coded done false (u.0 x).0 (v.0 x).0
+  i, path-prop {0} Bool Bool-coded stopped true (u.0 x).1 (v.0 x).1 i), λ x. (path-prop {0} Bool Bool-coded stopped
+  true (u.1 x).0 (v.1 x).0 i, path-prop {0} Bool Bool-coded done false (u.1 x).1 (v.1 x).1 i))) (λ x.
+  let h : ◌≡◌ {0} {A = Ω} s3 s13 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s3 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s14 (Orᵖ (Bool-not_eq_false done i1) (Bool-not_eq_true stopped i1))) (Lean-Grind-not_and s1 s2)) i)) (≡ᵖ_elim {0}
+  Ω Ω-coded s3 s14 (coe 0 1 (i. El (not_eq_prop s3 s4 i)) (∀ᵖ_intro {0} (El (Eqᵖ {0} Ω s3 s4)) (λ _. Falseᵖ)
+  (λ x1.
+  let s21 = coe 1 0 (i. El (iff_eq s3 s4 i)) x1 in
+  ⊥ᵖ_intro (x (λ x2.
+  let s22 = ↔ᵖ_mp s3 s4 s21 (∧ᵖ_intro s2 s1 (≡ᵖ_intro {0} Bool stopped true x2.0) (≡ᵖ_intro {0}
+  Bool done false x2.1)) in
+  (≡ᵖ_elim {0} Bool Bool-coded done false (∧ᵖ_left s1 s2 s22), ≡ᵖ_elim {0} Bool Bool-coded stopped true
+  (∧ᵖ_right s1 s2 s22)), λ x2.
+  let s22 = ↔ᵖ_mpr s3 s4 s21 (∧ᵖ_intro s1 s2 (≡ᵖ_intro {0} Bool done false x2.0) (≡ᵖ_intro {0} Bool
+  stopped true x2.1)) in
+  (≡ᵖ_elim {0} Bool Bool-coded stopped true (∧ᵖ_left s2 s1 s22), ≡ᵖ_elim {0} Bool Bool-coded done false
+  (∧ᵖ_right s2 s1 s22)))))))) in or_rec {0, 0, 0} (s15 × s16) ((s15 → ⊥) × (s16 → ⊥)) ⊥ (λ x1 _ _. x1)
+  (of_eq-eq_true s3 s13 (s5 (Eqᵖ {0} Ω s3 s13) (≡ᵖ_intro {0} Ω s3 s13 h))) (λ x1.
+  let s21 : El (Andᵖ s2 s17) = coe 0 1 (i. El (Lean-Grind-simp_1 s2 s1 s13 i)) (∧ᵖ_intro s3 s13 x1.0 x1.1) in
+  let s22 : El s2 = ∧ᵖ_left s2 s17 s21 in
+  let s23 : s8 = ∧ᵖ_left s1 s13 (∧ᵖ_right s2 s17 s21) in
+  ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Bool} Bool-ctor_idx {a = false} {b = true} (coe 0 1 (i. ◌≡◌ {0}
+  {A = Bool} false (≡ᵖ_elim {0} Bool Bool-coded done true (coe 0 1 (i1. El (or_eq_of_eq_false_right s7 s12 (Bool-ne_of_eq_true_of_eq_false
+  stopped false (≡ᵖ_elim {0} Bool Bool-coded stopped true s22) (λ _. false)) i1)) (coe 0 1 (i1. El (h i1))
+  (coe 1 0 (i1. El (and_eq_of_eq_true_left s2 s1 (s5 s2 s22) i1)) s23))) i)) (Eq-symm {0} {α = Bool} {a = done}
+  {b = false} (≡ᵖ_elim {0} Bool Bool-coded done false s23))))) (λ x1.
+  let s21 : El (Andᵖ s9 s19) = coe 0 1 (i. El (Lean-Grind-not_or s7 s12 i)) (¬ᵖ_intro s13 x1.1) in
+  let s22 : (El s18) × El s4 = And-intro {a = s18} {b = s4} (coe 0 1 (i. El (Orᵖ (Bool-not_eq_true stopped i)
+  (Bool-not_eq_false done i))) (coe 0 1 (i. El (Lean-Grind-not_and s2 s1 i)) (¬ᵖ_intro s3 x1.0))) (∧ᵖ_intro
+  s1 s2 (coe 0 1 (i. El (Bool-not_eq_true done i)) (∧ᵖ_left s9 s19 s21)) (coe 0 1 (i. El (Bool-not_eq_false
+  stopped i)) (∧ᵖ_right s9 s19 s21))) in
+  let s23 : s8 = ∧ᵖ_left s1 s2 s22.1 in
+  let s24 : ◌≡◌ {0} {A = Ω} s7 Falseᵖ = Bool-ne_of_eq_false_of_eq_true done true (≡ᵖ_elim {0} Bool
+  Bool-coded done false s23) (λ _. true) in
+  let s25 : El s12 = coe 0 1 (i. El (or_eq_of_eq_false_right s12 s7 s24 i)) s22.0 in
+  ⊥ᵖ_elim (coe 0 1 (i. El (Bool-ne_of_eq_true_of_eq_false stopped false (≡ᵖ_elim {0} Bool Bool-coded stopped
+  true (coe 0 1 (i1. El (and_eq_of_eq_true_right s2 s1 (s5 s1 s23) i1)) (coe 1 0 (i1. El (h i1)) (coe 1 0 (i1. El
+  (or_eq_of_eq_false_left s7 s12 s24 i1)) s25)))) (λ _. false) i)) s25))) in
+  ↔ᵖ_intro s3 s4 (λ x.
+  let s21 = s20.0 (≡ᵖ_elim {0} Bool Bool-coded stopped true (∧ᵖ_left s2 s1 x), ≡ᵖ_elim {0} Bool Bool-coded
+  done false (∧ᵖ_right s2 s1 x)) in
+  ∧ᵖ_intro s1 s2 (≡ᵖ_intro {0} Bool done false s21.0) (≡ᵖ_intro {0} Bool stopped true s21.1)) (λ x.
+  let s21 = s20.1 (≡ᵖ_elim {0} Bool Bool-coded done false (∧ᵖ_left s1 s2 x), ≡ᵖ_elim {0} Bool Bool-coded
+  stopped true (∧ᵖ_right s1 s2 x)) in
+  ∧ᵖ_intro s2 s1 (≡ᵖ_intro {0} Bool stopped true s21.0) (≡ᵖ_intro {0} Bool done false s21.1))
+
+abbrev pub Prevention-cases_on {ℓu} : {motive : Prevention → Type ℓu} (t : Prevention) (nonperformance : motive
+    Prevention-nonperformance-con) (credited : motive Prevention-credited-con) → motive t
+Prevention-cases_on {motive} t nonperformance credited = elim t as (λ t1. motive t1) [ Prevention-nonperformance-con ↦ nonperformance
+  | Prevention-credited-con ↦ credited ]
+
+abbrev pub Prevention-ctor_idx : (x : Prevention) → ℕ
+Prevention-ctor_idx x = elim x as (λ _. ℕ) [ Prevention-nonperformance-con ↦ 0 | Prevention-credited-con ↦ 1 ]
+
+abbrev pub prevention_view : (a : Prevention) → Person
+prevention_view a = elim a as (λ _. Person) [ Prevention-nonperformance-con ↦ rabbi_yochanan_b_napacha | Prevention-credited-con ↦ rabbi_shimon_b_lakish ]
+
+pub split_on_prevention : (x y : Prevention) (a : ◌≡◌ {0} {A = Person} (prevention_view x) rabbi_yochanan_b_napacha)
+    (b : ◌≡◌ {0} {A = Person} (prevention_view y) rabbi_shimon_b_lakish) (done stopped : Bool) → ◌↔◌ {0, 0}
+    (◌↔◌ {0, 0} (Talmud-ContractConditions-Met x done stopped) (Talmud-ContractConditions-Met y done stopped) →
+    ⊥) ((◌≡◌ {0} {A = Bool} done false) × ◌≡◌ {0} {A = Bool} stopped true)
+split_on_prevention x y a b done stopped =
+  let s1 = Talmud-ContractConditions-Met y done stopped in
+  let s2 = (◌≡◌ {0} {A = Bool} done false) × ◌≡◌ {0} {A = Bool} stopped true in
+  let s3 = Talmud-ContractConditions-Met Prevention-nonperformance-con done stopped in
+  let s4 = λ (a1 : Ω) (b1 : Ω). mt a1 b1 in
+  let s5 = List {0} Char in
+  let s6 : Char = Char-of_nat 97 in
+  let s7 : Char = Char-of_nat 98 in
+  let s8 : Char = Char-of_nat 105 in
+  let s9 : Char = Char-of_nat 45 in
+  let s10 : Char = Char-of_nat 104 in
+  let s11 : Char = Char-of_nat 110 in
+  let s12 : s5 = List-cons-con (Char-of_nat 114) (List-cons-con s6 (List-cons-con s7 (List-cons-con s7 (List-cons-con
+  s8 (List-cons-con s9 (List-cons-con (Char-of_nat 121) (List-cons-con (Char-of_nat 111) (List-cons-con (Char-of_nat
+  99) (List-cons-con s10 (List-cons-con s6 (List-cons-con s11 (List-cons-con s6 (List-cons-con s11 (List-cons-con
+  s9 (List-cons-con s7 (List-cons-con s9 (List-cons-con s11 (List-cons-con s6 (List-cons-con (Char-of_nat 112) (List-cons-con
+  s6 (List-cons-con (Char-of_nat 99) (List-cons-con s10 (List-cons-con s6 List-nil-con))))))))))))))))))))))) in
+  let s13 : String = String-of_list s12 in
+  let s14 : s5 = List-cons-con (Char-of_nat 114) (List-cons-con s6 (List-cons-con s7 (List-cons-con s7 (List-cons-con
+  s8 (List-cons-con s9 (List-cons-con (Char-of_nat 115) (List-cons-con s10 (List-cons-con s8 (List-cons-con (Char-of_nat
+  109) (List-cons-con (Char-of_nat 111) (List-cons-con s11 (List-cons-con s9 (List-cons-con s7 (List-cons-con s9
+  (List-cons-con (Char-of_nat 108) (List-cons-con s6 (List-cons-con (Char-of_nat 107) (List-cons-con s8 (List-cons-con
+  (Char-of_nat 115) (List-cons-con s10 List-nil-con)))))))))))))))))))) in
+  let s15 : String = String-of_list s14 in
+  let s16 : Ω = Eqᵖ {0} s5 s12 s14 in
+  let s17 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s18 : ℕ = Char-to_nat (s17 s12 6) in
+  let s19 : ℕ = Char-to_nat (s17 s14 6) in
+  let s20 : s5 → ℕ = λ l. Char-to_nat (s17 l 6) in
+  let s21 : Coded {0} s5 = List-coded {0} {α = Char} ⦃cα = Char-coded⦄ in
+  let s22 : Ω = Eqᵖ {0} Bool done false in
+  let s23 : Ω = Eqᵖ {0} Bool stopped true in
+  let s24 : Ω = Talmud-ContractConditions-Metᵖ Prevention-nonperformance-con done stopped in
+  let s25 : Ω = Talmud-ContractConditions-Metᵖ Prevention-credited-con done stopped in
+  let s26 : Ω = Iffᵖ s24 s25 in
+  let s27 : Ω = Notᵖ s26 in
+  let s28 : Ω = Andᵖ s22 s23 in
+  let s29 : Ω = Eqᵖ {0} Bool done true in
+  let s30 : Ω = Eqᵖ {0} Prevention Prevention-nonperformance-con Prevention-credited-con in
+  let s31 : Ω = Andᵖ s23 s30 in
+  let s32 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s27 (Andᵖ s23 (Bool-not_eq_true done
+  i1))) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s27 (not_imp-simp_1 s23 s29 i1)) (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s26 (iff_self_or-simp_1 s29 s23 i2)) (λ i2. Iffᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s29
+  s31) (or_false s29 i3)) (λ i3. Orᵖ s29 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s31 (and_false s23 i4)) (λ i4. Andᵖ
+  s23 (eq_false {p = s30} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Prevention} Prevention-ctor_idx {a = Prevention-nonperformance-con}
+  {b = Prevention-credited-con} (≡ᵖ_elim {0} Prevention Prevention-coded Prevention-nonperformance-con Prevention-credited-con
+  h))) i4))) i3))) i2) (Orᵖ s29 ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s23 (Eqᵖ {0} Prevention Prevention-credited-con
+  Prevention-credited-con)) (and_true s23 i3)) (λ i3. Andᵖ s23 (eq_self {0} {α = Prevention} Prevention-credited-con
+  i3))) i2)))) i1)))) i) s28)) (split_on_prevention-proof_1_7 done stopped) in
+  let s33 = Talmud-ContractConditions-Met Prevention-credited-con done stopped in
+  let s34 : Ω = Eqᵖ {0} s5 s14 s12 in
+  Prevention-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Prevention} x t → ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  (Talmud-ContractConditions-Met x done stopped) s1 → ⊥) s2} x (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  (Talmud-ContractConditions-Met (h i) done stopped) s1 → ⊥) s2) (Prevention-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Prevention} y t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} s3 s1 → ⊥) s2} y (λ h1. (coe 1 0 (i. ◌≡◌ {0}
+  {A = Person} (prevention_view (h1 i)) rabbi_shimon_b_lakish → ◌↔◌ {0, 0} (◌↔◌ {0, 0} s3 (Talmud-ContractConditions-Met
+  (h1 i) done stopped) → ⊥) s2) (λ b1. void {0} (◌↔◌ {0, 0} (◌↔◌ {0, 0} s3 s3 → ⊥) s2) (s4
+  (Eqᵖ {0} String s13 s15) s16 (λ a1. ≡ᵖ_intro {0} s5 s12 s14 (String-of_list_injective s12 s14 (≡ᵖ_elim {0}
+  String String-coded s13 s15 a1))) (s4 s16 (Eqᵖ {0} ℕ s18 s19) (λ a1. ≡ᵖ_intro {0} ℕ s18 s19 (congr_arg {0, 0}
+  {α = s5} {β = ℕ} {a₁ = s12} {a₂ = s14} s20 (≡ᵖ_elim {0} s5 s21 s12 s14 a1))) (λ x1. Nat-ne_of_beq-eq_false
+  s18 s19 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s18 s19 x1))) (coe 0 1 (i. El (Person-mk-inj_eq s13 s15 i))
+  (≡ᵖ_intro {0} Person (prevention_view Prevention-nonperformance-con) rabbi_shimon_b_lakish b1))))) b) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s3 (Talmud-ContractConditions-Met (h1 i) done stopped) → ⊥) s2) (λ x1.
+  let s35 = ↔ᵖ_mp s27 s28 s32 (¬ᵖ_intro s26 (λ x2. x1 (λ x3. record { out = ↔ᵖ_mp s24 s25 x2 x3.out },
+  λ x3. record { out = ↔ᵖ_mpr s24 s25 x2 x3.out }))) in
+  (≡ᵖ_elim {0} Bool Bool-coded done false (∧ᵖ_left s22 s23 s35), ≡ᵖ_elim {0} Bool Bool-coded stopped
+  true (∧ᵖ_right s22 s23 s35)), λ x1 x2. ¬ᵖ_elim s26 (↔ᵖ_mpr s27 s28 s32 (∧ᵖ_intro s22 s23 (≡ᵖ_intro {0}
+  Bool done false x1.0) (≡ᵖ_intro {0} Bool stopped true x1.1))) (↔ᵖ_intro s24 s25 (λ x3. (x2.0 (record {
+  out = x3 })).out) (λ x3. (x2.1 (record { out = x3 })).out)))) (λ _. y))) (λ h. (coe 1 0 (i. ◌≡◌ {0} {A = Person}
+  (prevention_view (h i)) rabbi_yochanan_b_napacha → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Talmud-ContractConditions-Met
+  (h i) done stopped) s1 → ⊥) s2) (λ a1.
+  let s35 : ⊥ = s4 (Eqᵖ {0} String s15 s13) s34 (λ a2. ≡ᵖ_intro {0} s5 s14 s12 (String-of_list_injective
+  s14 s12 (≡ᵖ_elim {0} String String-coded s15 s13 a2))) (s4 s34 (Eqᵖ {0} ℕ s19 s18) (λ a2. ≡ᵖ_intro {0}
+  ℕ s19 s18 (congr_arg {0, 0} {α = s5} {β = ℕ} {a₁ = s14} {a₂ = s12} s20 (≡ᵖ_elim {0} s5 s21 s14 s12
+  a2))) (λ x1. Nat-ne_of_beq-eq_false s19 s18 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s19 s18 x1))) (coe 0 1 (i. El
+  (Person-mk-inj_eq s15 s13 i)) (≡ᵖ_intro {0} Person (prevention_view Prevention-credited-con) rabbi_yochanan_b_napacha
+  a1)) in
+  Prevention-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Prevention} y t → ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  s33 s1 → ⊥) s2} y (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s33 (Talmud-ContractConditions-Met
+  (h1 i) done stopped) → ⊥) s2) (void {0} (◌↔◌ {0, 0} (◌↔◌ {0, 0} s33 s3 → ⊥) s2) s35)) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s33 (Talmud-ContractConditions-Met (h1 i) done stopped) → ⊥) s2) (void {0} (◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s33 s33 → ⊥) s2) s35)) (λ _. y))) a) (λ _. x)
+
+abbrev pub Words-cases_on {ℓu} : {motive : Words → Type ℓu} (t : Words) (single : motive Words-single-con)
+    (doubled : motive Words-doubled-con) (afterRain : motive Words-after_rain-con) → motive t
+Words-cases_on {motive} t single doubled afterRain = elim t as (λ t1. motive t1) [ Words-single-con ↦ single
+  | Words-doubled-con ↦ doubled | Words-after_rain-con ↦ afterRain ]
+
+abbrev pub speaker : (a : Interpretation) → Option {0} Person
+speaker a = elim a as (λ _. Option {0} Person) [ Interpretation-literal-con ↦ Option-none-con | Interpretation-formal-con ↦ Option-some-con
+  rabbi_meir ]
+
+abbrev pub Effectiveᵖ : (v : Interpretation) (w : Words) (rain : Bool) → Ω
+Effectiveᵖ v w rain = Orᵖ (Eqᵖ {0} Bool rain true) (Andᵖ (Eqᵖ {0} Words w Words-single-con) (Eqᵖ {0}
+  Interpretation v Interpretation-formal-con))
+
+pub record Effective (v : Interpretation) (w : Words) (rain : Bool) : Type 0 where
+  pub out : El (Effectiveᵖ v w rain)
+
+pub only_difference : (v : Interpretation) (h : ◌≡◌ {0} {A = Option {0} Person} (speaker v) (Option-some-con
+    rabbi_meir)) (w : Words) (r : Bool) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Effective v w r) (Effective Interpretation-literal-con
+    w r) → ⊥) ((◌≡◌ {0} {A = Words} w Words-single-con) × ◌≡◌ {0} {A = Bool} r false)
+only_difference v h w r =
+  let s1 = Effective Interpretation-literal-con w r in
+  let s2 = (◌≡◌ {0} {A = Words} w Words-single-con) × ◌≡◌ {0} {A = Bool} r false in
+  let s3 : Ω = Eqᵖ {0} Words w Words-single-con in
+  let s4 : Ω = Eqᵖ {0} Bool r false in
+  let s5 : Ω = Effectiveᵖ Interpretation-formal-con w r in
+  let s6 : Ω = Effectiveᵖ Interpretation-literal-con w r in
+  let s7 : Ω = Iffᵖ s5 s6 in
+  let s8 : Ω = Notᵖ s7 in
+  let s9 : Ω = Andᵖ s3 s4 in
+  let s10 : Ω = Eqᵖ {0} Bool r true in
+  let s11 : Ω = Eqᵖ {0} Interpretation Interpretation-literal-con Interpretation-formal-con in
+  let s12 : Ω = Andᵖ s3 s11 in
+  let s13 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (Andᵖ s3 (Bool-not_eq_true r i1)))
+  (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (not_imp-simp_1 s3 s10 i1)) (λ i1. Notᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s7 (or_iff_left_iff_imp-simp_1 s10 s3 i2)) (λ i2. Iffᵖ (Orᵖ s10 ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  (Andᵖ s3 (Eqᵖ {0} Interpretation Interpretation-formal-con Interpretation-formal-con)) (and_true s3 i3)) (λ i3. Andᵖ
+  s3 (eq_self {0} {α = Interpretation} Interpretation-formal-con i3))) i2)) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  (Orᵖ s10 s12) (or_false s10 i3)) (λ i3. Orᵖ s10 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s12 (and_false s3 i4))
+  (λ i4. Andᵖ s3 (eq_false {p = s11} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Interpretation} Interpretation-ctor_idx
+  {a = Interpretation-literal-con} {b = Interpretation-formal-con} (≡ᵖ_elim {0} Interpretation Interpretation-coded
+  Interpretation-literal-con Interpretation-formal-con h1))) i4))) i3))) i2))) i1)))) i) s9)) (coe 1 0 (i. El (iff_self
+  s9 i)) ⊤ᵖ_intro) in
+  Interpretation-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Interpretation} v t → ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  (Effective v w r) s1 → ⊥) s2} v (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Option {0} Person} (speaker (h1 i))
+  (Option-some-con rabbi_meir) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Effective (h1 i) w r) s1 → ⊥) s2) (λ h2. void {0}
+  (◌↔◌ {0, 0} (◌↔◌ {0, 0} s1 s1 → ⊥) s2) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Option {0}
+  Person} (Option-ctor_idx {0} {α = Person}) {a = Option-none-con} {b = Option-some-con rabbi_meir} h2)))) h) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} (Effective (h1 i) w r) s1 → ⊥) s2) (λ x.
+  let s14 = ↔ᵖ_mp s8 s9 s13 (¬ᵖ_intro s7 (λ x1. x (λ x2. record { out = ↔ᵖ_mp s5 s6 x1 x2.out }, λ x2. record {
+  out = ↔ᵖ_mpr s5 s6 x1 x2.out }))) in
+  (≡ᵖ_elim {0} Words Words-coded w Words-single-con (∧ᵖ_left s3 s4 s14), ≡ᵖ_elim {0} Bool Bool-coded
+  r false (∧ᵖ_right s3 s4 s14)), λ x x1. ¬ᵖ_elim s7 (↔ᵖ_mpr s8 s9 s13 (∧ᵖ_intro s3 s4 (≡ᵖ_intro {0}
+  Words w Words-single-con x.0) (≡ᵖ_intro {0} Bool r false x.1))) (↔ᵖ_intro s5 s6 (λ x2. (x1.0 (record {
+  out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out)))) (λ _. v)
+
+abbrev pub Grant-Ordinaryᵖ : (self : Grant) (a : Bool) → Ω
+Grant-Ordinaryᵖ self a = self.ordinary a
+
+pub record Grant-Ordinary (self : Grant) (a : Bool) : Type 0 where
+  pub out : El (Grant-Ordinaryᵖ self a)
+
+abbrev pub Words-ctor_idx : (x : Words) → ℕ
+Words-ctor_idx x = elim x as (λ _. ℕ) [ Words-single-con ↦ 0 | Words-doubled-con ↦ 1 | Words-after_rain-con ↦ 2 ]
+
+abbrev pub PositiveClauseᵖ : (g : Grant) → Ω
+PositiveClauseᵖ g = Andᵖ (g.special true) (Notᵖ (g.special false))
+
+pub record PositiveClause (g : Grant) : Type 0 where
+  pub out : El (PositiveClauseᵖ g)
+
+pub fallback_undetermined : (award : Bool) → ∥◌∥₁ {0} ((g : Grant) × ((PositiveClause g) × ◌↔◌ {0, 0}
+    (Grant-Ordinary g false) (◌≡◌ {0} {A = Bool} award true)))
+fallback_undetermined award =
+  let s1 : Ω = Eqᵖ {0} Bool award true in
+  let s2 : Grant = Grant-mk (λ award1. Eqᵖ {0} Bool award1 true) (λ _. s1) in
+  let s3 : Ω = s2.special false in
+  let s4 : Ω = s2.ordinary false in
+  ∣◌∣₁ (record { special = λ award1. Eqᵖ {0} Bool award1 true; ordinary = λ _. s1 }, (record { out = ∧ᵖ_intro
+  (s2.special true) (Notᵖ s3) (≡ᵖ_intro {0} Bool true true (rfl {0} {α = Bool} {a = true})) (∀ᵖ_intro {0}
+  (El s3) (λ _. Falseᵖ) (λ x. coe 0 1 (i. El (Bool-false_eq_true i)) x)) }, (λ x. ≡ᵖ_elim {0} Bool Bool-coded
+  award true ((Iff-rfl {a = s4}).0 x.out), λ x. record { out = (Iff-rfl {a = s4}).1 (≡ᵖ_intro {0} Bool award
+  true x) })))
+
+pub drafting_equivalence : (w : Words) → ◌↔◌ {0, 0} ((v : Interpretation) → (rain : Bool) → ◌↔◌ {0, 0}
+    (Effective v w rain) (Effective v Words-after_rain-con rain)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Words}
+    w Words-doubled-con) (◌≡◌ {0} {A = Words} w Words-after_rain-con))
+drafting_equivalence w =
+  let s1 = ◌≡◌ {0} {A = Words} w Words-doubled-con in
+  let s2 = ◌≡◌ {0} {A = Words} w Words-after_rain-con in
+  let s3 : Ω = Eqᵖ {0} Bool false true in
+  let s4 : Ω = Eqᵖ {0} Bool true true in
+  let s5 : Ω = Eqᵖ {0} Words Words-after_rain-con Words-single-con in
+  let s6 = λ (p : Ω). eq_false {p = p} in
+  let s7 = λ (f : Words → ℕ) (t : Words) (b : Words). no_confusion_of_nat {0} {α = Words} f {a = t} {b = b} in
+  let s8 : Ω = Eqᵖ {0} Words Words-doubled-con Words-after_rain-con in
+  let s9 : Ω = Eqᵖ {0} Words Words-after_rain-con Words-doubled-con in
+  let s10 : Ω = Eqᵖ {0} Words Words-doubled-con Words-single-con in
+  (λ h.
+  let k : ◌↔◌ {0, 0} (Effective Interpretation-formal-con w false) (Effective Interpretation-formal-con Words-after_rain-con
+  false) = h Interpretation-formal-con false in Words-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Words} w t →
+  ◌∨₁◌ {0, 0} s1 s2} w (λ h1. (coe 1 0 (i. ((v : Interpretation) → (rain : Bool) → ◌↔◌ {0, 0}
+  (Effective v (h1 i) rain) (Effective v Words-after_rain-con rain)) → ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Words}
+  (h1 i) Words-doubled-con) (◌≡◌ {0} {A = Words} (h1 i) Words-after_rain-con)) (λ x. void {0} (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Words} Words-single-con Words-doubled-con) (◌≡◌ {0} {A = Words} Words-single-con Words-after_rain-con))
+  (⊥ᵖ_elim (coe 0 1 (i. El (forall_eq-simp_1 {0} Interpretation Interpretation-coded (λ _. Falseᵖ) Interpretation-formal-con
+  i)) (∀ᵖ_intro {0} Interpretation (λ a. Allᵖ {0} (El (Eqᵖ {0} Interpretation a Interpretation-formal-con))
+  (λ _. Falseᵖ)) (λ v.
+  let s11 : Ω = Eqᵖ {0} Interpretation v Interpretation-formal-con in
+  let s12 : Ω = Notᵖ s11 in
+  let s13 = El s11 in
+  let s14 : Ω = Allᵖ {0} s13 (λ _. s3) in
+  let s15 : Ω = Allᵖ {0} s13 (λ _. s4) in
+  let s16 : Bool → Ω = λ rain. Allᵖ {0} s13 (λ _. Eqᵖ {0} Bool rain true) in
+  let s17 : Ω = Andᵖ s5 s11 in
+  let s18 : El (Andᵖ s14 s15) = coe 0 1 (i. El (Bool-forall_bool-simp_1 s16 i)) (∀ᵖ_intro {0} Bool s16 (λ rain.
+  let s19 : Ω = Eqᵖ {0} Bool rain true in
+  coe 0 1 (i. El (or_iff_left_iff_imp-simp_1 s19 s11 i)) (coe 0 1 (i. El (Iffᵖ (Orᵖ s19 ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ (Eqᵖ {0} Words Words-single-con Words-single-con) s11) (true_and s11 i1)) (λ i1. Andᵖ (eq_self {0}
+  {α = Words} Words-single-con i1) s11)) i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s19 s17) (or_false s19
+  i1)) (λ i1. Orᵖ s19 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s17 (false_and s11 i2)) (λ i2. Andᵖ (s6 s5 (λ h2. ⊥ᵖ_elim
+  (s7 Words-ctor_idx Words-after_rain-con Words-single-con (≡ᵖ_elim {0} Words Words-coded Words-after_rain-con
+  Words-single-con h2))) i2) s11)) i1))) i))) (↔ᵖ_intro (Effectiveᵖ v Words-single-con rain) (Effectiveᵖ
+  v Words-after_rain-con rain) (λ x1. ((x v rain).0 (record { out = x1 })).out) (λ x1. ((x v rain).1 (record {
+  out = x1 })).out))))) in
+  coe 0 1 (i. El (and_true s12 i)) (∧ᵖ_intro s12 Trueᵖ (coe 0 1 (i. El (imp_false-simp_1 s11 i)) (∀ᵖ_intro {0}
+  s13 (λ _. Falseᵖ) (λ a. coe 0 1 (i. El (Bool-false_eq_true i)) (∀ᵖ_elim {0} s13 (λ _. s3) (∧ᵖ_left
+  s14 s15 s18) a)))) (coe 0 1 (i. El (implies_true {0} s13 i)) (∀ᵖ_intro {0} s13 (λ _. Trueᵖ) (λ a. coe 0 1 (i. El
+  (eq_self {0} {α = Bool} true i)) (∀ᵖ_elim {0} s13 (λ _. s4) (∧ᵖ_right s14 s15 s18) a))))))))))) h) (λ h1. coe 1 0 (i. ◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Words} (h1 i) Words-doubled-con) (◌≡◌ {0} {A = Words} (h1 i) Words-after_rain-con))
+  (∨ᵖ_elim {0, 0} (Eqᵖ {0} Words Words-doubled-con Words-doubled-con) s8 (◌≡◌ {0} {A = Words} Words-doubled-con
+  Words-doubled-con) (◌≡◌ {0} {A = Words} Words-doubled-con Words-after_rain-con) (≡ᵖ_elim {0} Words Words-coded
+  Words-doubled-con Words-doubled-con) (≡ᵖ_elim {0} Words Words-coded Words-doubled-con Words-after_rain-con)
+  (coe 1 0 (i. El (Orᵖ (eq_self {0} {α = Words} Words-doubled-con i) (s6 s8 (λ h2. ⊥ᵖ_elim (s7 Words-ctor_idx
+  Words-doubled-con Words-after_rain-con (≡ᵖ_elim {0} Words Words-coded Words-doubled-con Words-after_rain-con
+  h2))) i))) (coe 1 0 (i. El (or_false Trueᵖ i)) ⊤ᵖ_intro)))) (λ h1. coe 1 0 (i. ◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Words} (h1 i) Words-doubled-con) (◌≡◌ {0} {A = Words} (h1 i) Words-after_rain-con)) (∨ᵖ_elim {0, 0}
+  s9 (Eqᵖ {0} Words Words-after_rain-con Words-after_rain-con) (◌≡◌ {0} {A = Words} Words-after_rain-con
+  Words-doubled-con) (◌≡◌ {0} {A = Words} Words-after_rain-con Words-after_rain-con) (≡ᵖ_elim {0} Words
+  Words-coded Words-after_rain-con Words-doubled-con) (≡ᵖ_elim {0} Words Words-coded Words-after_rain-con Words-after_rain-con)
+  (coe 1 0 (i. El (Orᵖ (s6 s9 (λ h2. ⊥ᵖ_elim (s7 Words-ctor_idx Words-after_rain-con Words-doubled-con (≡ᵖ_elim {0}
+  Words Words-coded Words-after_rain-con Words-doubled-con h2))) i) (eq_self {0} {α = Words} Words-after_rain-con
+  i))) (coe 1 0 (i. El (or_true Falseᵖ i)) ⊤ᵖ_intro)))) (λ _. w), λ a. or_rec {0, 0, 0} s1 s2 ((v : Interpretation) →
+  (rain : Bool) → ◌↔◌ {0, 0} (Effective v w rain) (Effective v Words-after_rain-con rain)) (λ x _ _. x)
+  a (λ h. coe 1 0 (i. (v : Interpretation) → (rain : Bool) → ◌↔◌ {0, 0} (Effective v (h i) rain) (Effective
+  v Words-after_rain-con rain)) (λ a1 rain.
+  let s11 : Ω = Eqᵖ {0} Interpretation a1 Interpretation-formal-con in
+  let s12 : Ω = Andᵖ s10 s11 in
+  let s13 : Ω = Andᵖ s5 s11 in
+  let s14 : Ω = Effectiveᵖ a1 Words-doubled-con rain in
+  let s15 : Ω = Effectiveᵖ a1 Words-after_rain-con rain in
+  let s16 : Ω = Eqᵖ {0} Bool rain true in
+  let s17 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s16 s12) (or_false s16 i1)) (λ i1. Orᵖ
+  s16 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s12 (false_and s11 i2)) (λ i2. Andᵖ (s6 s10 (λ h1. ⊥ᵖ_elim (s7
+  Words-ctor_idx Words-doubled-con Words-single-con (≡ᵖ_elim {0} Words Words-coded Words-doubled-con Words-single-con
+  h1))) i2) s11)) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s16 s13) (or_false s16 i1)) (λ i1. Orᵖ
+  s16 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s13 (false_and s11 i2)) (λ i2. Andᵖ (s6 s5 (λ h1. ⊥ᵖ_elim (s7
+  Words-ctor_idx Words-after_rain-con Words-single-con (≡ᵖ_elim {0} Words Words-coded Words-after_rain-con Words-single-con
+  h1))) i2) s11)) i1))) i))) (coe 1 0 (i. El (iff_self s16 i)) ⊤ᵖ_intro) in
+  (λ x. record { out = ↔ᵖ_mp s14 s15 s17 x.out }, λ x. record { out = ↔ᵖ_mpr s14 s15 s17 x.out }))) (λ h. coe 1 0 (i. (v : Interpretation) →
+  (rain : Bool) → ◌↔◌ {0, 0} (Effective v (h i) rain) (Effective v Words-after_rain-con rain)) (λ a1 rain.
+  let s11 : Ω = Eqᵖ {0} Interpretation a1 Interpretation-formal-con in
+  let s12 : Ω = Andᵖ s5 s11 in
+  let s13 : Ω = Effectiveᵖ a1 Words-after_rain-con rain in
+  let s14 : Ω = Eqᵖ {0} Bool rain true in
+  let s15 = coe 1 0 (i.
+  let s16 = (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s14 s12) (or_false s14 i1)) (λ i1. Orᵖ s14 ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s12 (false_and s11 i2)) (λ i2. Andᵖ (s6 s5 (λ h1. ⊥ᵖ_elim (s7 Words-ctor_idx Words-after_rain-con
+  Words-single-con (≡ᵖ_elim {0} Words Words-coded Words-after_rain-con Words-single-con h1))) i2) s11)) i1)))
+  i in
+  El (Iffᵖ s16 s16)) (coe 1 0 (i. El (iff_self s14 i)) ⊤ᵖ_intro) in
+  (λ x. record { out = ↔ᵖ_mp s13 s13 s15 x.out }, λ x. record { out = ↔ᵖ_mpr s13 s13 s15 x.out }))))
+
+abbrev pub Secureᵖ : (w : Words) (rain first : Bool) → Ω
+Secureᵖ w rain first = Allᵖ {0} Interpretation (λ v. Iffᵖ (Effectiveᵖ v w rain) (Eqᵖ {0} Bool first true))
+
+pub record Secure (w : Words) (rain first : Bool) : Type 0 where
+  pub out : El (Secureᵖ w rain first)
+
+pub neither_secure : (w : Words) (rain : Bool) → ◌↔◌ {0, 0} ((Secure w rain true → ⊥) × (Secure w rain
+    false → ⊥)) ((◌≡◌ {0} {A = Words} w Words-single-con) × ◌≡◌ {0} {A = Bool} rain false)
+neither_secure w rain =
+  let s1 = ◌≡◌ {0} {A = Bool} rain false in
+  let s2 = (◌≡◌ {0} {A = Words} w Words-single-con) × s1 in
+  let s3 : Ω = Eqᵖ {0} Bool true true in
+  let s4 : Ω = Eqᵖ {0} Bool rain true in
+  let s5 = eq_self {0} {α = Bool} in
+  let s6 = Bool-of_not_eq_true rain in
+  let s7 : Ω = Existsᵖ {0} Interpretation (λ _. Trueᵖ) in
+  let s8 = El (Allᵖ {0} Interpretation (λ _. Falseᵖ)) in
+  let s9 : Ω = Eqᵖ {0} Words Words-doubled-con Words-single-con in
+  let s10 = λ (p : Ω). eq_false {p = p} in
+  let s11 = no_confusion_of_nat {0} {α = Words} Words-ctor_idx {a = Words-doubled-con} {b = Words-single-con} in
+  let s12 : Ω = Eqᵖ {0} Bool false true in
+  let s13 : Ω = Eqᵖ {0} Words Words-after_rain-con Words-single-con in
+  let s14 = no_confusion_of_nat {0} {α = Words} Words-ctor_idx {a = Words-after_rain-con} {b = Words-single-con} in
+  let s15 : Ω = Eqᵖ {0} Words Words-single-con Words-single-con in
+  let s16 : Ω = Eqᵖ {0} Interpretation Interpretation-literal-con Interpretation-formal-con in
+  let s17 : Ω = Andᵖ s15 s16 in
+  let s18 = eq_self {0} {α = Words} in
+  let s19 : Ω = Andᵖ s15 (Eqᵖ {0} Interpretation Interpretation-formal-con Interpretation-formal-con) in
+  (λ h. by_cases {0, 0} (◌≡◌ {0} {A = Bool} rain true) (path-prop {0} Bool Bool-coded rain true) s2 (λ r. void {0}
+  s2 (h.0 (record { out = ∀ᵖ_intro {0} Interpretation (λ a. Iffᵖ (Effectiveᵖ a w rain) s3) (λ v.
+  let s20 : Ω = Andᵖ (Eqᵖ {0} Words w Words-single-con) (Eqᵖ {0} Interpretation v Interpretation-formal-con) in
+  coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s4 s20) (true_or s20 i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s4 (s5 true i2)) (λ i2. Eqᵖ {0} Bool (r i2) true)) i1) s20)) i) (s5 true i))) (coe 1 0 (i. El (iff_self
+  Trueᵖ i)) ⊤ᵖ_intro)) }))) (λ r.
+  let s20 : ◌≡◌ {0} {A = Ω} s4 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s4 (Bool-false_eq_true i)) (λ i. Eqᵖ {0}
+  Bool (s6 r i) true) in
+  Words-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Words} w t → s2} w (λ h1. coe 1 0 (i. (◌≡◌ {0}
+  {A = Words} (h1 i) Words-single-con) × s1) (λ _. Words-single-con, coe 1 0 (i. ◌≡◌ {0} {A = Bool} (s6
+  r i) false) (λ _. false))) (λ h1. (coe 1 0 (i. ((Secure (h1 i) rain true → ⊥) × (Secure (h1 i) rain false →
+  ⊥)) → (◌≡◌ {0} {A = Words} (h1 i) Words-single-con) × s1) (λ h2. void {0} ((◌≡◌ {0} {A = Words}
+  Words-doubled-con Words-single-con) × s1) (⊥ᵖ_elim (coe 0 1 (i. El (and_false s7 i)) (∧ᵖ_intro s7 Falseᵖ
+  (coe 0 1 (i. El (Existsᵖ {0} Interpretation (λ _. not_false_eq_true i))) (coe 0 1 (i. El (not_forall-simp_1 {0}
+  Interpretation (λ _. Falseᵖ) i)) (∀ᵖ_intro {0} s8 (λ _. Falseᵖ) (λ x. ⊥ᵖ_intro (h2.0 (record {
+  out = ∀ᵖ_intro {0} Interpretation (λ a. Iffᵖ (Effectiveᵖ a Words-doubled-con rain) s3) (λ x1.
+  let s21 : Ω = Eqᵖ {0} Interpretation x1 Interpretation-formal-con in
+  let s22 : Ω = Andᵖ s9 s21 in
+  coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s4 s22) (or_self Falseᵖ i1)) (λ i1. Orᵖ
+  (s20 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s22 (false_and s21 i2)) (λ i2. Andᵖ (s10 s9 (λ h3. ⊥ᵖ_elim
+  (s11 (≡ᵖ_elim {0} Words Words-coded Words-doubled-con Words-single-con h3))) i2) s21)) i1))) i) (s5 true i)))
+  (coe 1 0 (i. El (iff_true Falseᵖ i)) (∀ᵖ_elim {0} Interpretation (λ _. Falseᵖ) x x1))) })))))) (coe 0 1 (i. El
+  (not_true_eq_false i)) (∀ᵖ_intro {0} (El Trueᵖ) (λ _. Falseᵖ) (λ x. ⊥ᵖ_intro (h2.1 (record { out = ∀ᵖ_intro {0}
+  Interpretation (λ a. Iffᵖ (Effectiveᵖ a Words-doubled-con rain) s12) (λ x1.
+  let s21 : Ω = Eqᵖ {0} Interpretation x1 Interpretation-formal-con in
+  let s22 : Ω = Andᵖ s9 s21 in
+  coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s4 s22) (or_self Falseᵖ i1)) (λ i1. Orᵖ
+  (s20 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s22 (false_and s21 i2)) (λ i2. Andᵖ (s10 s9 (λ h3. ⊥ᵖ_elim
+  (s11 (≡ᵖ_elim {0} Words Words-coded Words-doubled-con Words-single-con h3))) i2) s21)) i1))) i) (Bool-false_eq_true
+  i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) (∀ᵖ_elim {0} Interpretation (λ _. Trueᵖ) (coe 1 0 (i. El (implies_true {0}
+  Interpretation i)) x) x1))) })))))))))) h) (λ h1. (coe 1 0 (i. ((Secure (h1 i) rain true → ⊥) × (Secure
+  (h1 i) rain false → ⊥)) → (◌≡◌ {0} {A = Words} (h1 i) Words-single-con) × s1) (λ h2. void {0} ((◌≡◌ {0}
+  {A = Words} Words-after_rain-con Words-single-con) × s1) (⊥ᵖ_elim (coe 0 1 (i. El (and_false s7 i)) (∧ᵖ_intro
+  s7 Falseᵖ (coe 0 1 (i. El (Existsᵖ {0} Interpretation (λ _. not_false_eq_true i))) (coe 0 1 (i. El (not_forall-simp_1 {0}
+  Interpretation (λ _. Falseᵖ) i)) (∀ᵖ_intro {0} s8 (λ _. Falseᵖ) (λ x. ⊥ᵖ_intro (h2.0 (record {
+  out = ∀ᵖ_intro {0} Interpretation (λ a. Iffᵖ (Effectiveᵖ a Words-after_rain-con rain) s3) (λ x1.
+  let s21 : Ω = Eqᵖ {0} Interpretation x1 Interpretation-formal-con in
+  let s22 : Ω = Andᵖ s13 s21 in
+  coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s4 s22) (or_self Falseᵖ i1)) (λ i1. Orᵖ
+  (s20 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s22 (false_and s21 i2)) (λ i2. Andᵖ (s10 s13 (λ h3. ⊥ᵖ_elim
+  (s14 (≡ᵖ_elim {0} Words Words-coded Words-after_rain-con Words-single-con h3))) i2) s21)) i1))) i) (s5 true
+  i))) (coe 1 0 (i. El (iff_true Falseᵖ i)) (∀ᵖ_elim {0} Interpretation (λ _. Falseᵖ) x x1))) })))))) (coe 0 1 (i. El
+  (not_true_eq_false i)) (∀ᵖ_intro {0} (El Trueᵖ) (λ _. Falseᵖ) (λ x. ⊥ᵖ_intro (h2.1 (record { out = ∀ᵖ_intro {0}
+  Interpretation (λ a. Iffᵖ (Effectiveᵖ a Words-after_rain-con rain) s12) (λ x1.
+  let s21 : Ω = Eqᵖ {0} Interpretation x1 Interpretation-formal-con in
+  let s22 : Ω = Andᵖ s13 s21 in
+  coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s4 s22) (or_self Falseᵖ i1)) (λ i1. Orᵖ
+  (s20 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s22 (false_and s21 i2)) (λ i2. Andᵖ (s10 s13 (λ h3. ⊥ᵖ_elim
+  (s14 (≡ᵖ_elim {0} Words Words-coded Words-after_rain-con Words-single-con h3))) i2) s21)) i1))) i) (Bool-false_eq_true
+  i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) (∀ᵖ_elim {0} Interpretation (λ _. Trueᵖ) (coe 1 0 (i. El (implies_true {0}
+  Interpretation i)) x) x1))) })))))))))) h) (λ _. w)), λ a. coe 1 0 (i. (Secure (a.0 i) rain true → ⊥) ×
+  (Secure (a.0 i) rain false → ⊥)) (coe 1 0 (i. (Secure Words-single-con (a.1 i) true → ⊥) × (Secure Words-single-con
+  (a.1 i) false → ⊥)) (λ h. ⊥ᵖ_elim (coe 0 1 (i. El (iff_true Falseᵖ i)) (coe 0 1 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s12 s17) (or_self Falseᵖ i1)) (λ i1. Orᵖ (Bool-false_eq_true i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s17 (and_false Trueᵖ i2)) (λ i2. Andᵖ (s18 Words-single-con i2) (s10 s16 (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Interpretation} Interpretation-ctor_idx {a = Interpretation-literal-con} {b = Interpretation-formal-con}
+  (≡ᵖ_elim {0} Interpretation Interpretation-coded Interpretation-literal-con Interpretation-formal-con h1)))
+  i2))) i1))) i) (s5 true i))) (∀ᵖ_elim {0} Interpretation (λ a1. Iffᵖ (Effectiveᵖ a1 Words-single-con
+  false) s3) h.out Interpretation-literal-con))), λ h. ⊥ᵖ_elim (coe 0 1 (i. El (not_true_eq_false i)) (coe 0 1 (i. El
+  (iff_false Trueᵖ i)) (coe 0 1 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s12 s19) (or_true
+  Falseᵖ i1)) (λ i1. Orᵖ (Bool-false_eq_true i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s19 (and_self Trueᵖ
+  i2)) (λ i2. Andᵖ (s18 Words-single-con i2) (eq_self {0} {α = Interpretation} Interpretation-formal-con i2)))
+  i1))) i) (Bool-false_eq_true i))) (∀ᵖ_elim {0} Interpretation (λ a1. Iffᵖ (Effectiveᵖ a1 Words-single-con
+  false) s12) h.out Interpretation-formal-con)))))))
+
+pub form_not_diagnostic : (v : Interpretation) (h : ◌≡◌ {0} {A = Option {0} Person} (speaker v) (Option-some-con
+    rabbi_meir)) → ((r : Bool) → ◌↔◌ {0, 0} (Effective v Words-doubled-con r) (Effective Interpretation-literal-con
+    Words-doubled-con r)) × ∥◌∥₁ {0} ((w : Words) × ∥◌∥₁ {0} ((r : Bool) × ((Effective v w r) ×
+    (Effective Interpretation-literal-con w r → ⊥))))
+form_not_diagnostic v h =
+  let s1 : Ω = Eqᵖ {0} Words Words-doubled-con Words-single-con in
+  let s2 : Ω = Eqᵖ {0} Interpretation Interpretation-formal-con Interpretation-formal-con in
+  let s3 : Ω = Andᵖ s1 s2 in
+  let s4 = eq_false {p = s1} in
+  let s5 = no_confusion_of_nat {0} {α = Words} Words-ctor_idx {a = Words-doubled-con} {b = Words-single-con} in
+  let s6 = eq_self {0} {α = Interpretation} in
+  let s7 : Ω = Eqᵖ {0} Interpretation Interpretation-literal-con Interpretation-formal-con in
+  let s8 : Ω = Andᵖ s1 s7 in
+  let s9 = eq_false {p = s7} in
+  let s10 = no_confusion_of_nat {0} {α = Interpretation} Interpretation-ctor_idx {a = Interpretation-literal-con}
+  {b = Interpretation-formal-con} in
+  Interpretation-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Interpretation} v t → ((r : Bool) → ◌↔◌ {0, 0}
+  (Effective v Words-doubled-con r) (Effective Interpretation-literal-con Words-doubled-con r)) × ∥◌∥₁ {0}
+  ((w : Words) × ∥◌∥₁ {0} ((r : Bool) × ((Effective v w r) × (Effective Interpretation-literal-con w
+  r → ⊥))))} v (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Option {0} Person} (speaker (h1 i)) (Option-some-con
+  rabbi_meir) → ((r : Bool) → ◌↔◌ {0, 0} (Effective (h1 i) Words-doubled-con r) (Effective Interpretation-literal-con
+  Words-doubled-con r)) × ∥◌∥₁ {0} ((w : Words) × ∥◌∥₁ {0} ((r : Bool) × ((Effective (h1 i) w
+  r) × (Effective Interpretation-literal-con w r → ⊥))))) (λ h2. void {0} (((r : Bool) →
+  let s11 = Effective Interpretation-literal-con Words-doubled-con r in
+  ◌↔◌ {0, 0} s11 s11) × ∥◌∥₁ {0} ((w : Words) × ∥◌∥₁ {0} ((r : Bool) × (let s11 = Effective
+  Interpretation-literal-con w r in
+  s11 × (s11 → ⊥))))) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Option {0} Person} (Option-ctor_idx {0} {α = Person})
+  {a = Option-none-con} {b = Option-some-con rabbi_meir} h2)))) h) (λ h1. coe 1 0 (i. ((r : Bool) → ◌↔◌ {0, 0}
+  (Effective (h1 i) Words-doubled-con r) (Effective Interpretation-literal-con Words-doubled-con r)) × ∥◌∥₁ {0}
+  ((w : Words) × ∥◌∥₁ {0} ((r : Bool) × ((Effective (h1 i) w r) × (Effective Interpretation-literal-con
+  w r → ⊥))))) (λ r.
+  let s11 : Ω = Effectiveᵖ Interpretation-formal-con Words-doubled-con r in
+  let s12 : Ω = Effectiveᵖ Interpretation-literal-con Words-doubled-con r in
+  let s13 : Ω = Eqᵖ {0} Bool r true in
+  let s14 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s13 s3) (or_false s13 i1)) (λ i1. Orᵖ
+  s13 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s3 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s4 (λ h2. ⊥ᵖ_elim (s5
+  (≡ᵖ_elim {0} Words Words-coded Words-doubled-con Words-single-con h2))) i2) (s6 Interpretation-formal-con
+  i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s13 s8) (or_false s13 i1)) (λ i1. Orᵖ s13 ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s8 (and_self Falseᵖ i2)) (λ i2. Andᵖ (s4 (λ h2. ⊥ᵖ_elim (s5 (≡ᵖ_elim {0} Words Words-coded
+  Words-doubled-con Words-single-con h2))) i2) (s9 (λ h2. ⊥ᵖ_elim (s10 (≡ᵖ_elim {0} Interpretation Interpretation-coded
+  Interpretation-literal-con Interpretation-formal-con h2))) i2))) i1))) i))) (coe 1 0 (i. El (iff_self s13 i))
+  ⊤ᵖ_intro) in
+  (λ x. record { out = ↔ᵖ_mp s11 s12 s14 x.out }, λ x. record { out = ↔ᵖ_mpr s11 s12 s14 x.out }), ∃ᵖ_elim {0, 0}
+  Words (λ w. Existsᵖ {0} Bool (λ r. Andᵖ (Effectiveᵖ Interpretation-formal-con w r) (Notᵖ (Effectiveᵖ
+  Interpretation-literal-con w r)))) (λ w. ∥◌∥₁ {0} ((r : Bool) × ((Effective Interpretation-formal-con
+  w r) × (Effective Interpretation-literal-con w r → ⊥)))) (λ w x. ∃ᵖ_elim {0, 0} Bool (λ r. Andᵖ (Effectiveᵖ
+  Interpretation-formal-con w r) (Notᵖ (Effectiveᵖ Interpretation-literal-con w r))) (λ r. (Effective Interpretation-formal-con
+  w r) × (Effective Interpretation-literal-con w r → ⊥)) (λ r x1.
+  let s11 : Ω = Effectiveᵖ Interpretation-formal-con w r in
+  let s12 : Ω = Effectiveᵖ Interpretation-literal-con w r in
+  let s13 : Ω = Notᵖ s12 in
+  (record { out = ∧ᵖ_left s11 s13 x1 }, λ x2. ¬ᵖ_elim s12 (∧ᵖ_right s11 s13 x1) x2.out)) x) (coe 1 0 (i. El
+  (Existsᵖ {0} Words (λ w.
+  let s11 : Ω = Eqᵖ {0} Words w Words-single-con in
+  let s12 : Ω = Andᵖ s11 s7 in
+  (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Existsᵖ {0} Bool (λ r. Andᵖ (Effectiveᵖ
+  Interpretation-formal-con w r) (Notᵖ (Effectiveᵖ Interpretation-literal-con w r)))) (exists_eq_right-simp_1 {0}
+  Bool Bool-coded (λ r. Orᵖ (Eqᵖ {0} Bool r true) s11) false i2)) (λ i2. Existsᵖ {0} Bool (λ r.
+  let s13 : Ω = Eqᵖ {0} Bool r true in
+  Andᵖ (Orᵖ s13 ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s11 s2) (and_true s11 i3)) (λ i3. Andᵖ s11
+  (s6 Interpretation-formal-con i3))) i2)) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Notᵖ (Effectiveᵖ Interpretation-literal-con
+  w r)) (Bool-not_eq_true r i3)) (λ i3. Notᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Orᵖ s13 s12) (or_false
+  s13 i4)) (λ i4. Orᵖ s13 ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s12 (and_false s11 i5)) (λ i5. Andᵖ s11 (s9
+  (λ h2. ⊥ᵖ_elim (s10 (≡ᵖ_elim {0} Interpretation Interpretation-coded Interpretation-literal-con Interpretation-formal-con
+  h2))) i5))) i4))) i3))) i2)))) i1) s11) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Eqᵖ {0} Bool false true)
+  s11) (false_or s11 i1)) (λ i1. Orᵖ (Bool-false_eq_true i1) s11))) i))) (coe 1 0 (i. El (exists_eq-simp_1 {0}
+  Words Words-single-con i)) ⊤ᵖ_intro)))) (λ _. v)

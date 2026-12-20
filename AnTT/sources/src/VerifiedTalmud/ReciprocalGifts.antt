@@ -1,0 +1,185 @@
+from ml.Base.Cases use ex_rec
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use Bool, false, true, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, Π_coded', ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.SimpLemmas use and_false, and_self, and_true, iff_self, not_false_eq_true, not_true_eq_false
+from ml.VerifiedTalmud.Catalog use rabbi_nehemiyah, rabbi_yehudah_b_ilai, rabbi_yonatan, rav_zera
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Terms : Type 0 where
+  Terms-payment-con : Terms
+  Terms-promise-con : Terms
+  Terms-assured-con : Terms
+
+abbrev pub Terms-vcode : Terms → V⁰ {0}
+Terms-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Terms-payment-con ↦ ind_tag {0} 0 (ind_nil {0}) | Terms-promise-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Terms-assured-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Terms-vinj : (x : Terms) → (x1 : Terms) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Terms-vcode x) (Terms-vcode
+    x1)) → Id {0} Terms x x1
+Terms-vinj = λ x. elim x as (λ x1. (x2 : Terms) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Terms-vcode x1) (Terms-vcode
+  x2)) → Id {0} Terms x1 x2) [ Terms-payment-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Terms-vcode Terms-payment-con) (Terms-vcode x2)) → Id {0} Terms Terms-payment-con x2) [ Terms-payment-con ↦ λ _. same_refl {0}
+  Terms Terms-payment-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Terms-promise-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Terms-vcode Terms-promise-con) (Terms-vcode x2)) → Id {0} Terms Terms-promise-con
+  x2) [ Terms-promise-con ↦ λ _. same_refl {0} Terms Terms-promise-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Terms-assured-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Terms-vcode Terms-assured-con)
+  (Terms-vcode x2)) → Id {0} Terms Terms-assured-con x2) [ Terms-assured-con ↦ λ _. same_refl {0} Terms Terms-assured-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Terms-coded : Coded {0} Terms
+Terms-coded = record { code = Terms-vcode; inj = Terms-vinj }
+
+abbrev pub Terms-cases_on {ℓu} : {motive : Terms → Type ℓu} (t : Terms) (payment : motive Terms-payment-con)
+    (promise : motive Terms-promise-con) (assured : motive Terms-assured-con) → motive t
+Terms-cases_on {motive} t payment promise assured = elim t as (λ t1. motive t1) [ Terms-payment-con ↦ payment
+  | Terms-promise-con ↦ promise | Terms-assured-con ↦ assured ]
+
+abbrev pub Allowsᵖ : (available : Ω) (a : Terms) → Ω
+Allowsᵖ available a = elim a as (λ _. Ω) [ Terms-payment-con ↦ Falseᵖ | Terms-promise-con ↦ Trueᵖ | Terms-assured-con ↦ available ]
+
+pub record Allows (available : Ω) (a : Terms) : Type 0 where
+  pub out : El (Allowsᵖ available a)
+
+abbrev pub Phrasingᵖ : (via source : Person) (allowed : Bool → Ω) → Ω
+Phrasingᵖ via source allowed = Andᵖ (Eqᵖ {0} Person via rav_zera) (Andᵖ (Eqᵖ {0} Person source rabbi_yonatan)
+  (Andᵖ (allowed true) (Notᵖ (allowed false))))
+
+pub record Phrasing (via source : Person) (allowed : Bool → Ω) : Type 0 where
+  pub out : El (Phrasingᵖ via source allowed)
+
+pub wording_matters : {allowed : Bool → Ω} (h : Phrasing rav_zera rabbi_yonatan allowed) {X : Type 0} ⦃cX : Coded {0}
+    X⦄ (data' : Bool → X) (same : ◌≡◌ {0} {A = X} (data' true) (data' false)) → ∥◌∥₁ {0} ((verdict : X →
+    Ω) × ((b : Bool) → ◌↔◌ {0, 0} (El (allowed b)) (El (verdict (data' b))))) → ⊥
+wording_matters {allowed} h {X} ⦃cX⦄ data' same =
+  let s1 : Ω = Notᵖ (allowed false) in
+  let s2 : Ω = Andᵖ (allowed true) s1 in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_yonatan rabbi_yonatan in
+  let s4 : El s2 = ∧ᵖ_right s3 s2 (∧ᵖ_right (Eqᵖ {0} Person rav_zera rav_zera) (Andᵖ s3 s2) h.out) in
+  λ a. ex_rec {0, 0, 0} (X → Ω) (λ verdict. (b : Bool) → ◌↔◌ {0, 0} (El (allowed b)) (El (verdict (data'
+  b)))) ⊥ (λ x _ _. x) a (λ v e. ⊥ᵖ_elim (∀ᵖ_elim {0} (El (allowed false)) (λ _. Falseᵖ) (∧ᵖ_right
+  (allowed true) s1 s4) ((e false).1 (coe 0 1 (i. El (v (same i))) ((e true).0 (∧ᵖ_left (allowed true) s1 s4))))))
+
+abbrev pub Dissentᵖ : (a b : Person) (r : Terms → Ω) → Ω
+Dissentᵖ a b r = Andᵖ (Eqᵖ {0} Person a rabbi_yehudah_b_ilai) (Andᵖ (Eqᵖ {0} Person b rabbi_nehemiyah)
+  (Eqᵖ {0} (Terms → Ω) r (Allowsᵖ Falseᵖ)))
+
+pub record Dissent (a b : Person) (r : Terms → Ω) : Type 0 where
+  pub out : El (Dissentᵖ a b r)
+
+abbrev pub Terms-ctor_idx : (x : Terms) → ℕ
+Terms-ctor_idx x = elim x as (λ _. ℕ) [ Terms-payment-con ↦ 0 | Terms-promise-con ↦ 1 | Terms-assured-con ↦ 2 ]
+
+pub separate : {r : Terms → Ω} (h : Dissent rabbi_yehudah_b_ilai rabbi_nehemiyah r) (x : Terms) → ◌↔◌ {0, 0}
+    ((Allows Trueᵖ x) × (El (r x) → ⊥)) (◌≡◌ {0} {A = Terms} x Terms-assured-con)
+separate {r} h x =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_nehemiyah rabbi_nehemiyah in
+  let s2 : Ω = Eqᵖ {0} (Terms → Ω) r (Allowsᵖ Falseᵖ) in
+  let s3 = ◌≡◌ {0} {A = Terms} x Terms-assured-con in
+  let s4 = ◌↔◌ {0, 0} ((Allows Trueᵖ x) × (Allows Falseᵖ x → ⊥)) s3 in
+  let s5 : Ω = Allowsᵖ Trueᵖ Terms-payment-con in
+  let s6 : Ω = Allowsᵖ Falseᵖ Terms-payment-con in
+  let s7 : Ω = Notᵖ s6 in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 : Ω = Eqᵖ {0} Terms Terms-payment-con Terms-assured-con in
+  let s10 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s11 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ Falseᵖ s7) (and_true Falseᵖ
+  i1)) (λ i1. Andᵖ Falseᵖ (not_false_eq_true i1))) i) (eq_false {p = s9} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Terms} Terms-ctor_idx {a = Terms-payment-con} {b = Terms-assured-con} (≡ᵖ_elim {0} Terms Terms-coded
+  Terms-payment-con Terms-assured-con h1))) i))) s10 in
+  let s12 : Ω = Allowsᵖ Trueᵖ Terms-promise-con in
+  let s13 : Ω = Allowsᵖ Falseᵖ Terms-promise-con in
+  let s14 : Ω = Notᵖ s13 in
+  let s15 : Ω = Andᵖ s12 s14 in
+  let s16 : Ω = Eqᵖ {0} Terms Terms-promise-con Terms-assured-con in
+  let s17 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ Trueᵖ s14) (and_false Trueᵖ
+  i1)) (λ i1. Andᵖ Trueᵖ (not_true_eq_false i1))) i) (eq_false {p = s16} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Terms} Terms-ctor_idx {a = Terms-promise-con} {b = Terms-assured-con} (≡ᵖ_elim {0} Terms Terms-coded
+  Terms-promise-con Terms-assured-con h1))) i))) s10 in
+  let s18 : Ω = Allowsᵖ Trueᵖ Terms-assured-con in
+  let s19 : Ω = Allowsᵖ Falseᵖ Terms-assured-con in
+  let s20 : Ω = Notᵖ s19 in
+  let s21 : Ω = Andᵖ s18 s20 in
+  let s22 : Ω = Eqᵖ {0} Terms Terms-assured-con Terms-assured-con in
+  let s23 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ Trueᵖ s20) (and_self Trueᵖ
+  i1)) (λ i1. Andᵖ Trueᵖ (not_false_eq_true i1))) i) (eq_self {0} {α = Terms} Terms-assured-con i))) (coe 1 0 (i. El
+  (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s24 : s4 = Terms-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Terms} x t → s4} x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Allows Trueᵖ (h1 i)) × (Allows Falseᵖ (h1 i) → ⊥)) (◌≡◌ {0} {A = Terms} (h1 i) Terms-assured-con))
+  (λ x1. ≡ᵖ_elim {0} Terms Terms-coded Terms-payment-con Terms-assured-con (↔ᵖ_mp s8 s9 s11 (∧ᵖ_intro
+  s5 s7 x1.0.out (¬ᵖ_intro s6 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s25 = ↔ᵖ_mpr s8 s9 s11 (≡ᵖ_intro {0} Terms Terms-payment-con Terms-assured-con x1) in
+  (record { out = ∧ᵖ_left s5 s7 s25 }, λ x2. ¬ᵖ_elim s6 (∧ᵖ_right s5 s7 s25) x2.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Allows Trueᵖ (h1 i)) × (Allows Falseᵖ (h1 i) → ⊥)) (◌≡◌ {0} {A = Terms} (h1 i) Terms-assured-con))
+  (λ x1. ≡ᵖ_elim {0} Terms Terms-coded Terms-promise-con Terms-assured-con (↔ᵖ_mp s15 s16 s17 (∧ᵖ_intro
+  s12 s14 x1.0.out (¬ᵖ_intro s13 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s25 = ↔ᵖ_mpr s15 s16 s17 (≡ᵖ_intro {0} Terms Terms-promise-con Terms-assured-con x1) in
+  (record { out = ∧ᵖ_left s12 s14 s25 }, λ x2. ¬ᵖ_elim s13 (∧ᵖ_right s12 s14 s25) x2.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Allows Trueᵖ (h1 i)) × (Allows Falseᵖ (h1 i) → ⊥)) (◌≡◌ {0} {A = Terms} (h1 i) Terms-assured-con))
+  (λ x1. ≡ᵖ_elim {0} Terms Terms-coded Terms-assured-con Terms-assured-con (↔ᵖ_mp s21 s22 s23 (∧ᵖ_intro
+  s18 s20 x1.0.out (¬ᵖ_intro s19 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s25 = ↔ᵖ_mpr s21 s22 s23 (≡ᵖ_intro {0} Terms Terms-assured-con Terms-assured-con x1) in
+  (record { out = ∧ᵖ_left s18 s20 s25 }, λ x2. ¬ᵖ_elim s19 (∧ᵖ_right s18 s20 s25) x2.out))) (λ _. x) in
+  coe 1 0 (i. ◌↔◌ {0, 0} ((Allows Trueᵖ x) × (El (≡ᵖ_elim {0} (Terms → Ω) (Π_coded' {0, 0} Terms
+  (λ _. Ω) Terms-coded (λ _. Ω-coded)) r (Allowsᵖ Falseᵖ) (∧ᵖ_right s1 s2 (∧ᵖ_right (Eqᵖ {0} Person
+  rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai) (Andᵖ s1 s2) h.out)) i x) → ⊥)) s3) (λ x1. s24.0 (x1.0, λ x2. x1.1
+  x2.out), λ x1.
+  let s25 = s24.1 x1 in
+  (s25.0, λ x2. s25.1 (record { out = x2 })))
+
+pub promise_only : {r : Terms → Ω} (h : Dissent rabbi_yehudah_b_ilai rabbi_nehemiyah r) (x : Terms) → ◌↔◌ {0, 0}
+    ((El (r x)) × Allows Trueᵖ x) (◌≡◌ {0} {A = Terms} x Terms-promise-con)
+promise_only {r} h x =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_nehemiyah rabbi_nehemiyah in
+  let s2 : Ω = Eqᵖ {0} (Terms → Ω) r (Allowsᵖ Falseᵖ) in
+  let s3 = ◌≡◌ {0} {A = Terms} x Terms-promise-con in
+  let s4 = ◌↔◌ {0, 0} ((Allows Falseᵖ x) × Allows Trueᵖ x) s3 in
+  let s5 : Ω = Allowsᵖ Falseᵖ Terms-payment-con in
+  let s6 : Ω = Allowsᵖ Trueᵖ Terms-payment-con in
+  let s7 : Ω = Andᵖ s5 s6 in
+  let s8 : Ω = Eqᵖ {0} Terms Terms-payment-con Terms-promise-con in
+  let s9 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s10 = coe 1 0 (i. El (Iffᵖ (and_self Falseᵖ i) (eq_false {p = s8} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Terms} Terms-ctor_idx {a = Terms-payment-con} {b = Terms-promise-con} (≡ᵖ_elim {0} Terms Terms-coded
+  Terms-payment-con Terms-promise-con h1))) i))) s9 in
+  let s11 : Ω = Allowsᵖ Falseᵖ Terms-promise-con in
+  let s12 : Ω = Allowsᵖ Trueᵖ Terms-promise-con in
+  let s13 : Ω = Andᵖ s11 s12 in
+  let s14 : Ω = Eqᵖ {0} Terms Terms-promise-con Terms-promise-con in
+  let s15 = coe 1 0 (i. El (Iffᵖ (and_self Trueᵖ i) (eq_self {0} {α = Terms} Terms-promise-con i))) (coe 1 0 (i. El
+  (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s16 : Ω = Allowsᵖ Falseᵖ Terms-assured-con in
+  let s17 : Ω = Allowsᵖ Trueᵖ Terms-assured-con in
+  let s18 : Ω = Andᵖ s16 s17 in
+  let s19 : Ω = Eqᵖ {0} Terms Terms-assured-con Terms-promise-con in
+  let s20 = coe 1 0 (i. El (Iffᵖ (and_true Falseᵖ i) (eq_false {p = s19} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Terms} Terms-ctor_idx {a = Terms-assured-con} {b = Terms-promise-con} (≡ᵖ_elim {0} Terms Terms-coded
+  Terms-assured-con Terms-promise-con h1))) i))) s9 in
+  let s21 : s4 = Terms-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Terms} x t → s4} x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Allows Falseᵖ (h1 i)) × Allows Trueᵖ (h1 i)) (◌≡◌ {0} {A = Terms} (h1 i) Terms-promise-con)) (λ x1. ≡ᵖ_elim {0}
+  Terms Terms-coded Terms-payment-con Terms-promise-con (↔ᵖ_mp s7 s8 s10 (∧ᵖ_intro s5 s6 x1.0.out x1.1.out)),
+  λ x1.
+  let s22 = ↔ᵖ_mpr s7 s8 s10 (≡ᵖ_intro {0} Terms Terms-payment-con Terms-promise-con x1) in
+  (record { out = ∧ᵖ_left s5 s6 s22 }, record { out = ∧ᵖ_right s5 s6 s22 }))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Allows Falseᵖ (h1 i)) × Allows Trueᵖ (h1 i)) (◌≡◌ {0} {A = Terms} (h1 i) Terms-promise-con)) (λ x1. ≡ᵖ_elim {0}
+  Terms Terms-coded Terms-promise-con Terms-promise-con (↔ᵖ_mp s13 s14 s15 (∧ᵖ_intro s11 s12 x1.0.out x1.1.out)),
+  λ x1.
+  let s22 = ↔ᵖ_mpr s13 s14 s15 (≡ᵖ_intro {0} Terms Terms-promise-con Terms-promise-con x1) in
+  (record { out = ∧ᵖ_left s11 s12 s22 }, record { out = ∧ᵖ_right s11 s12 s22 }))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Allows Falseᵖ (h1 i)) × Allows Trueᵖ (h1 i)) (◌≡◌ {0} {A = Terms} (h1 i) Terms-promise-con)) (λ x1. ≡ᵖ_elim {0}
+  Terms Terms-coded Terms-assured-con Terms-promise-con (↔ᵖ_mp s18 s19 s20 (∧ᵖ_intro s16 s17 x1.0.out x1.1.out)),
+  λ x1.
+  let s22 = ↔ᵖ_mpr s18 s19 s20 (≡ᵖ_intro {0} Terms Terms-assured-con Terms-promise-con x1) in
+  (record { out = ∧ᵖ_left s16 s17 s22 }, record { out = ∧ᵖ_right s16 s17 s22 }))) (λ _. x) in
+  coe 1 0 (i. ◌↔◌ {0, 0} ((El (≡ᵖ_elim {0} (Terms → Ω) (Π_coded' {0, 0} Terms (λ _. Ω) Terms-coded
+  (λ _. Ω-coded)) r (Allowsᵖ Falseᵖ) (∧ᵖ_right s1 s2 (∧ᵖ_right (Eqᵖ {0} Person rabbi_yehudah_b_ilai
+  rabbi_yehudah_b_ilai) (Andᵖ s1 s2) h.out)) i x)) × Allows Trueᵖ x) s3) (λ x1. s21.0 (record { out = x1.0 },
+  x1.1), λ x1.
+  let s22 = s21.1 x1 in
+  (s22.0.out, s22.1))

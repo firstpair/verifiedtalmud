@@ -1,0 +1,234 @@
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Option, Option-coded, Option-ctor_idx, Option-none-con, Option-some-con
+from ml.Init.SimpLemmas use and_false, and_self, and_true, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true
+from ml.VerifiedTalmud.Catalog use rabbi_natan_habavli
+from ml.VerifiedTalmud.Person use Person, Person-coded
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Stage : Type 0 where
+  Stage-before-con : Stage
+  Stage-alive-con : Stage
+  Stage-died-con : Stage
+
+abbrev pub Stage-vcode : Stage → V⁰ {0}
+Stage-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Stage-before-con ↦ ind_tag {0} 0 (ind_nil {0}) | Stage-alive-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Stage-died-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Stage-vinj : (x : Stage) → (x1 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x) (Stage-vcode
+    x1)) → Id {0} Stage x x1
+Stage-vinj = λ x. elim x as (λ x1. (x2 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x1) (Stage-vcode
+  x2)) → Id {0} Stage x1 x2) [ Stage-before-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Stage-vcode Stage-before-con) (Stage-vcode x2)) → Id {0} Stage Stage-before-con x2) [ Stage-before-con ↦ λ _. same_refl {0}
+  Stage Stage-before-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Stage-alive-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode Stage-alive-con) (Stage-vcode x2)) → Id {0} Stage Stage-alive-con
+  x2) [ Stage-alive-con ↦ λ _. same_refl {0} Stage Stage-alive-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Stage-died-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode Stage-died-con)
+  (Stage-vcode x2)) → Id {0} Stage Stage-died-con x2) [ Stage-died-con ↦ λ _. same_refl {0} Stage Stage-died-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Stage-coded : Coded {0} Stage
+Stage-coded = record { code = Stage-vcode; inj = Stage-vinj }
+
+abbrev pub Talmud-PriestChildHistory-Eatsᵖ : (p : Option {0} Person) (s : Stage) → Ω
+Talmud-PriestChildHistory-Eatsᵖ p s = Orᵖ (Eqᵖ {0} Stage s Stage-alive-con) (Andᵖ (Eqᵖ {0} (Option {0}
+  Person) p (Option-some-con rabbi_natan_habavli)) (Eqᵖ {0} Stage s Stage-died-con))
+
+pub record Talmud-PriestChildHistory-Eats (p : Option {0} Person) (s : Stage) : Type 0 where
+  pub out : El (Talmud-PriestChildHistory-Eatsᵖ p s)
+
+abbrev pub Stage-cases_on {ℓu} : {motive : Stage → Type ℓu} (t : Stage) (before : motive Stage-before-con)
+    (alive : motive Stage-alive-con) (died : motive Stage-died-con) → motive t
+Stage-cases_on {motive} t before alive died = elim t as (λ t1. motive t1) [ Stage-before-con ↦ before | Stage-alive-con ↦ alive
+  | Stage-died-con ↦ died ]
+
+abbrev pub Stage-ctor_idx : (x : Stage) → ℕ
+Stage-ctor_idx x = elim x as (λ _. ℕ) [ Stage-before-con ↦ 0 | Stage-alive-con ↦ 1 | Stage-died-con ↦ 2 ]
+
+pub Talmud-PriestChildHistory-difference : (s : Stage) → ◌↔◌ {0, 0} ((Talmud-PriestChildHistory-Eats (Option-some-con
+    rabbi_natan_habavli) s) × (Talmud-PriestChildHistory-Eats Option-none-con s → ⊥)) (◌≡◌ {0} {A = Stage}
+    s Stage-died-con)
+Talmud-PriestChildHistory-difference s =
+  let s2 = Option {0} Person in
+  let s3 : Ω = Talmud-PriestChildHistory-Eatsᵖ (Option-some-con rabbi_natan_habavli) Stage-before-con in
+  let s4 : Ω = Talmud-PriestChildHistory-Eatsᵖ Option-none-con Stage-before-con in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-died-con in
+  let s8 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-alive-con in
+  let s9 : Ω = Eqᵖ {0} s2 (Option-some-con rabbi_natan_habavli) (Option-some-con rabbi_natan_habavli) in
+  let s10 : Ω = Andᵖ s9 s7 in
+  let s11 = λ (p : Ω). eq_false {p = p} in
+  let s12 = λ (f : Stage → ℕ) (t : Stage) (b : Stage). no_confusion_of_nat {0} {α = Stage} f {a = t} {b = b} in
+  let s13 = eq_self {0} {α = s2} in
+  let s14 : Ω = Eqᵖ {0} s2 Option-none-con (Option-some-con rabbi_natan_habavli) in
+  let s15 : Ω = Andᵖ s14 s7 in
+  let s16 = no_confusion_of_nat {0} {α = s2} (Option-ctor_idx {0} {α = Person}) {a = Option-none-con} {b = Option-some-con
+  rabbi_natan_habavli} in
+  let s17 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s18 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s19 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s8 s10) (or_self Falseᵖ i2)) (λ i2. Orᵖ (s11 s8 (λ h. ⊥ᵖ_elim
+  (s12 Stage-ctor_idx Stage-before-con Stage-alive-con (≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-alive-con
+  h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s10 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s13 (Option-some-con
+  rabbi_natan_habavli) i3) (s11 s7 (λ h. ⊥ᵖ_elim (s12 Stage-ctor_idx Stage-before-con Stage-died-con (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-before-con Stage-died-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s5
+  (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s8 s15) (or_self Falseᵖ
+  i3)) (λ i3. Orᵖ (s11 s8 (λ h. ⊥ᵖ_elim (s12 Stage-ctor_idx Stage-before-con Stage-alive-con (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-before-con Stage-alive-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s15 (and_self
+  Falseᵖ i4)) (λ i4. Andᵖ (s11 s14 (λ h. ⊥ᵖ_elim (s16 (≡ᵖ_elim {0} s2 s17 Option-none-con (Option-some-con
+  rabbi_natan_habavli) h))) i4) (s11 s7 (λ h. ⊥ᵖ_elim (s12 Stage-ctor_idx Stage-before-con Stage-died-con (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-before-con Stage-died-con h))) i4))) i3))) i2))) i1))) i) (s11 s7 (λ h. ⊥ᵖ_elim (s12
+  Stage-ctor_idx Stage-before-con Stage-died-con (≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-died-con
+  h))) i))) s18 in
+  let s20 : Ω = Talmud-PriestChildHistory-Eatsᵖ (Option-some-con rabbi_natan_habavli) Stage-alive-con in
+  let s21 : Ω = Talmud-PriestChildHistory-Eatsᵖ Option-none-con Stage-alive-con in
+  let s22 : Ω = Notᵖ s21 in
+  let s23 : Ω = Andᵖ s20 s22 in
+  let s24 : Ω = Eqᵖ {0} Stage Stage-alive-con Stage-died-con in
+  let s25 : Ω = Eqᵖ {0} Stage Stage-alive-con Stage-alive-con in
+  let s26 : Ω = Andᵖ s9 s24 in
+  let s27 : Ω = Andᵖ s14 s24 in
+  let s28 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s23 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s25 s26) (or_false Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Stage}
+  Stage-alive-con i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s26 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s13 (Option-some-con
+  rabbi_natan_habavli) i3) (s11 s24 (λ h. ⊥ᵖ_elim (s12 Stage-ctor_idx Stage-alive-con Stage-died-con (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-alive-con Stage-died-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s22
+  (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s25 s27) (or_false Trueᵖ
+  i3)) (λ i3. Orᵖ (eq_self {0} {α = Stage} Stage-alive-con i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s27 (and_self
+  Falseᵖ i4)) (λ i4. Andᵖ (s11 s14 (λ h. ⊥ᵖ_elim (s16 (≡ᵖ_elim {0} s2 s17 Option-none-con (Option-some-con
+  rabbi_natan_habavli) h))) i4) (s11 s24 (λ h. ⊥ᵖ_elim (s12 Stage-ctor_idx Stage-alive-con Stage-died-con (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-alive-con Stage-died-con h))) i4))) i3))) i2))) i1))) i) (s11 s24 (λ h. ⊥ᵖ_elim (s12
+  Stage-ctor_idx Stage-alive-con Stage-died-con (≡ᵖ_elim {0} Stage Stage-coded Stage-alive-con Stage-died-con
+  h))) i))) s18 in
+  let s29 : Ω = Talmud-PriestChildHistory-Eatsᵖ (Option-some-con rabbi_natan_habavli) Stage-died-con in
+  let s30 : Ω = Talmud-PriestChildHistory-Eatsᵖ Option-none-con Stage-died-con in
+  let s31 : Ω = Notᵖ s30 in
+  let s32 : Ω = Andᵖ s29 s31 in
+  let s33 : Ω = Eqᵖ {0} Stage Stage-died-con Stage-died-con in
+  let s34 : Ω = Eqᵖ {0} Stage Stage-died-con Stage-alive-con in
+  let s35 : Ω = Andᵖ s9 s33 in
+  let s36 : Ω = Andᵖ s14 s33 in
+  let s37 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s32 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s34 s35) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s11 s34 (λ h. ⊥ᵖ_elim
+  (s12 Stage-ctor_idx Stage-died-con Stage-alive-con (≡ᵖ_elim {0} Stage Stage-coded Stage-died-con Stage-alive-con
+  h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s35 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s13 (Option-some-con
+  rabbi_natan_habavli) i3) (eq_self {0} {α = Stage} Stage-died-con i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s31 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s34 s36) (or_self
+  Falseᵖ i3)) (λ i3. Orᵖ (s11 s34 (λ h. ⊥ᵖ_elim (s12 Stage-ctor_idx Stage-died-con Stage-alive-con (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-died-con Stage-alive-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s36 (and_true
+  Falseᵖ i4)) (λ i4. Andᵖ (s11 s14 (λ h. ⊥ᵖ_elim (s16 (≡ᵖ_elim {0} s2 s17 Option-none-con (Option-some-con
+  rabbi_natan_habavli) h))) i4) (eq_self {0} {α = Stage} Stage-died-con i4))) i3))) i2))) i1))) i) (eq_self {0}
+  {α = Stage} Stage-died-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Stage-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Stage} s t → ◌↔◌ {0, 0} ((Talmud-PriestChildHistory-Eats
+  (Option-some-con rabbi_natan_habavli) s) × (Talmud-PriestChildHistory-Eats Option-none-con s → ⊥)) (◌≡◌ {0}
+  {A = Stage} s Stage-died-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-PriestChildHistory-Eats (Option-some-con
+  rabbi_natan_habavli) (h i)) × (Talmud-PriestChildHistory-Eats Option-none-con (h i) → ⊥)) (◌≡◌ {0}
+  {A = Stage} (h i) Stage-died-con)) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-died-con (↔ᵖ_mp
+  s6 s7 s19 (∧ᵖ_intro s3 s5 x.0.out (¬ᵖ_intro s4 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s38 = ↔ᵖ_mpr s6 s7 s19 (≡ᵖ_intro {0} Stage Stage-before-con Stage-died-con x) in
+  (record { out = ∧ᵖ_left s3 s5 s38 }, λ x1. ¬ᵖ_elim s4 (∧ᵖ_right s3 s5 s38) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-PriestChildHistory-Eats (Option-some-con rabbi_natan_habavli) (h i)) × (Talmud-PriestChildHistory-Eats
+  Option-none-con (h i) → ⊥)) (◌≡◌ {0} {A = Stage} (h i) Stage-died-con)) (λ x. ≡ᵖ_elim {0} Stage
+  Stage-coded Stage-alive-con Stage-died-con (↔ᵖ_mp s23 s24 s28 (∧ᵖ_intro s20 s22 x.0.out (¬ᵖ_intro s21
+  (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s38 = ↔ᵖ_mpr s23 s24 s28 (≡ᵖ_intro {0} Stage Stage-alive-con Stage-died-con x) in
+  (record { out = ∧ᵖ_left s20 s22 s38 }, λ x1. ¬ᵖ_elim s21 (∧ᵖ_right s20 s22 s38) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-PriestChildHistory-Eats (Option-some-con rabbi_natan_habavli) (h i)) × (Talmud-PriestChildHistory-Eats
+  Option-none-con (h i) → ⊥)) (◌≡◌ {0} {A = Stage} (h i) Stage-died-con)) (λ x. ≡ᵖ_elim {0} Stage
+  Stage-coded Stage-died-con Stage-died-con (↔ᵖ_mp s32 s33 s37 (∧ᵖ_intro s29 s31 x.0.out (¬ᵖ_intro s30
+  (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s38 = ↔ᵖ_mpr s32 s33 s37 (≡ᵖ_intro {0} Stage Stage-died-con Stage-died-con x) in
+  (record { out = ∧ᵖ_left s29 s31 s38 }, λ x1. ¬ᵖ_elim s30 (∧ᵖ_right s29 s31 s38) x1.out))) (λ _. s)
+
+pub agreement : (s : Stage) → ◌↔◌ {0, 0} ((Talmud-PriestChildHistory-Eats (Option-some-con rabbi_natan_habavli)
+    s) × Talmud-PriestChildHistory-Eats Option-none-con s) (◌≡◌ {0} {A = Stage} s Stage-alive-con)
+agreement s =
+  let s2 = Option {0} Person in
+  let s3 : Ω = Talmud-PriestChildHistory-Eatsᵖ (Option-some-con rabbi_natan_habavli) Stage-before-con in
+  let s4 : Ω = Talmud-PriestChildHistory-Eatsᵖ Option-none-con Stage-before-con in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-alive-con in
+  let s7 : Ω = Eqᵖ {0} s2 (Option-some-con rabbi_natan_habavli) (Option-some-con rabbi_natan_habavli) in
+  let s8 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-died-con in
+  let s9 : Ω = Andᵖ s7 s8 in
+  let s10 = λ (p : Ω). eq_false {p = p} in
+  let s11 = λ (f : Stage → ℕ) (t : Stage) (b : Stage). no_confusion_of_nat {0} {α = Stage} f {a = t} {b = b} in
+  let s12 = eq_self {0} {α = s2} in
+  let s13 : Ω = Eqᵖ {0} s2 Option-none-con (Option-some-con rabbi_natan_habavli) in
+  let s14 : Ω = Andᵖ s13 s8 in
+  let s15 = no_confusion_of_nat {0} {α = s2} (Option-ctor_idx {0} {α = Person}) {a = Option-none-con} {b = Option-some-con
+  rabbi_natan_habavli} in
+  let s16 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s17 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s18 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s6 s9) (or_self Falseᵖ i2)) (λ i2. Orᵖ (s10 s6 (λ h. ⊥ᵖ_elim
+  (s11 Stage-ctor_idx Stage-before-con Stage-alive-con (≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-alive-con
+  h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s9 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s12 (Option-some-con
+  rabbi_natan_habavli) i3) (s10 s8 (λ h. ⊥ᵖ_elim (s11 Stage-ctor_idx Stage-before-con Stage-died-con (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-before-con Stage-died-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ
+  s6 s14) (or_self Falseᵖ i2)) (λ i2. Orᵖ (s10 s6 (λ h. ⊥ᵖ_elim (s11 Stage-ctor_idx Stage-before-con Stage-alive-con
+  (≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-alive-con h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s14 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s10 s13 (λ h. ⊥ᵖ_elim (s15 (≡ᵖ_elim {0} s2 s16 Option-none-con
+  (Option-some-con rabbi_natan_habavli) h))) i3) (s10 s8 (λ h. ⊥ᵖ_elim (s11 Stage-ctor_idx Stage-before-con
+  Stage-died-con (≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-died-con h))) i3))) i2))) i1))) i) (s10
+  s6 (λ h. ⊥ᵖ_elim (s11 Stage-ctor_idx Stage-before-con Stage-alive-con (≡ᵖ_elim {0} Stage Stage-coded
+  Stage-before-con Stage-alive-con h))) i))) s17 in
+  let s19 : Ω = Talmud-PriestChildHistory-Eatsᵖ (Option-some-con rabbi_natan_habavli) Stage-alive-con in
+  let s20 : Ω = Talmud-PriestChildHistory-Eatsᵖ Option-none-con Stage-alive-con in
+  let s21 : Ω = Andᵖ s19 s20 in
+  let s22 : Ω = Eqᵖ {0} Stage Stage-alive-con Stage-alive-con in
+  let s23 : Ω = Eqᵖ {0} Stage Stage-alive-con Stage-died-con in
+  let s24 : Ω = Andᵖ s7 s23 in
+  let s25 : Ω = Andᵖ s13 s23 in
+  let s26 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s21 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s22 s24) (or_false Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Stage}
+  Stage-alive-con i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s24 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s12 (Option-some-con
+  rabbi_natan_habavli) i3) (s10 s23 (λ h. ⊥ᵖ_elim (s11 Stage-ctor_idx Stage-alive-con Stage-died-con (≡ᵖ_elim {0}
+  Stage Stage-coded Stage-alive-con Stage-died-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ
+  s22 s25) (or_false Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Stage} Stage-alive-con i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s25 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s10 s13 (λ h. ⊥ᵖ_elim (s15 (≡ᵖ_elim {0} s2 s16 Option-none-con
+  (Option-some-con rabbi_natan_habavli) h))) i3) (s10 s23 (λ h. ⊥ᵖ_elim (s11 Stage-ctor_idx Stage-alive-con
+  Stage-died-con (≡ᵖ_elim {0} Stage Stage-coded Stage-alive-con Stage-died-con h))) i3))) i2))) i1))) i) (eq_self {0}
+  {α = Stage} Stage-alive-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s27 : Ω = Talmud-PriestChildHistory-Eatsᵖ (Option-some-con rabbi_natan_habavli) Stage-died-con in
+  let s28 : Ω = Talmud-PriestChildHistory-Eatsᵖ Option-none-con Stage-died-con in
+  let s29 : Ω = Andᵖ s27 s28 in
+  let s30 : Ω = Eqᵖ {0} Stage Stage-died-con Stage-alive-con in
+  let s31 : Ω = Eqᵖ {0} Stage Stage-died-con Stage-died-con in
+  let s32 : Ω = Andᵖ s7 s31 in
+  let s33 : Ω = Andᵖ s13 s31 in
+  let s34 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s29 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s30 s32) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s10 s30 (λ h. ⊥ᵖ_elim
+  (s11 Stage-ctor_idx Stage-died-con Stage-alive-con (≡ᵖ_elim {0} Stage Stage-coded Stage-died-con Stage-alive-con
+  h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s32 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s12 (Option-some-con
+  rabbi_natan_habavli) i3) (eq_self {0} {α = Stage} Stage-died-con i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s30 s33) (or_self Falseᵖ i2)) (λ i2. Orᵖ (s10 s30 (λ h. ⊥ᵖ_elim (s11 Stage-ctor_idx
+  Stage-died-con Stage-alive-con (≡ᵖ_elim {0} Stage Stage-coded Stage-died-con Stage-alive-con h))) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s33 (and_true Falseᵖ i3)) (λ i3. Andᵖ (s10 s13 (λ h. ⊥ᵖ_elim (s15 (≡ᵖ_elim {0} s2 s16 Option-none-con
+  (Option-some-con rabbi_natan_habavli) h))) i3) (eq_self {0} {α = Stage} Stage-died-con i3))) i2))) i1))) i) (s10
+  s30 (λ h. ⊥ᵖ_elim (s11 Stage-ctor_idx Stage-died-con Stage-alive-con (≡ᵖ_elim {0} Stage Stage-coded Stage-died-con
+  Stage-alive-con h))) i))) s17 in
+  Stage-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Stage} s t → ◌↔◌ {0, 0} ((Talmud-PriestChildHistory-Eats
+  (Option-some-con rabbi_natan_habavli) s) × Talmud-PriestChildHistory-Eats Option-none-con s) (◌≡◌ {0} {A = Stage}
+  s Stage-alive-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-PriestChildHistory-Eats (Option-some-con rabbi_natan_habavli)
+  (h i)) × Talmud-PriestChildHistory-Eats Option-none-con (h i)) (◌≡◌ {0} {A = Stage} (h i) Stage-alive-con))
+  (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-alive-con (↔ᵖ_mp s5 s6 s18 (∧ᵖ_intro s3
+  s4 x.0.out x.1.out)), λ x.
+  let s35 = ↔ᵖ_mpr s5 s6 s18 (≡ᵖ_intro {0} Stage Stage-before-con Stage-alive-con x) in
+  (record { out = ∧ᵖ_left s3 s4 s35 }, record { out = ∧ᵖ_right s3 s4 s35 }))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-PriestChildHistory-Eats (Option-some-con rabbi_natan_habavli) (h i)) × Talmud-PriestChildHistory-Eats
+  Option-none-con (h i)) (◌≡◌ {0} {A = Stage} (h i) Stage-alive-con)) (λ x. ≡ᵖ_elim {0} Stage Stage-coded
+  Stage-alive-con Stage-alive-con (↔ᵖ_mp s21 s22 s26 (∧ᵖ_intro s19 s20 x.0.out x.1.out)), λ x.
+  let s35 = ↔ᵖ_mpr s21 s22 s26 (≡ᵖ_intro {0} Stage Stage-alive-con Stage-alive-con x) in
+  (record { out = ∧ᵖ_left s19 s20 s35 }, record { out = ∧ᵖ_right s19 s20 s35 }))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-PriestChildHistory-Eats (Option-some-con rabbi_natan_habavli) (h i)) × Talmud-PriestChildHistory-Eats
+  Option-none-con (h i)) (◌≡◌ {0} {A = Stage} (h i) Stage-alive-con)) (λ x. ≡ᵖ_elim {0} Stage Stage-coded
+  Stage-died-con Stage-alive-con (↔ᵖ_mp s29 s30 s34 (∧ᵖ_intro s27 s28 x.0.out x.1.out)), λ x.
+  let s35 = ↔ᵖ_mpr s29 s30 s34 (≡ᵖ_intro {0} Stage Stage-died-con Stage-alive-con x) in
+  (record { out = ∧ᵖ_left s27 s28 s35 }, record { out = ∧ᵖ_right s27 s28 s35 }))) (λ _. s)

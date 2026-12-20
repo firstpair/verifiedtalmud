@@ -1,0 +1,863 @@
+from ml.Base.Cases use by_contra, ex_rec, or-prop, or_recᵖ
+from ml.Base.Classes use Membership-mem
+from ml.Base.Data use Bool, Bool-coded, Prod, Prod-coded, false, true, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_field, ind_tag, same_apart, same_field, same_refl, same_untag
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_false, eq_self, eq_true, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Paths use P-funext, P-sym
+from ml.Base.Primitives use And-intro, Eq-refl, Or-inl, Or-inr
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_lawful_b_eq_char
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Data.List.Basic use List-drop, List-elem, List-inst_decidable_mem_of_lawful_b_eq, List-inst_membership, List-take
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-bitwise-nat
+from ml.Init.Data.String.Basic use String-to_list, String-to_list-nat, String-to_list-nat_eq
+from ml.Init.Grind.Lemmas use eq_congr', imp_eq_of_eq_true_left, or_eq_of_eq_false_left, or_eq_of_eq_false_right
+from ml.Init.Grind.Norm use Lean-Grind-not_or
+from ml.Init.Prelude use BEq, BEq-mk, Bool-and, Bool-beq, Bool-cases_on, Bool-not, Char, Char-coded, Char-of_nat, Char-of_nat-nat, Char-of_nat-nat_eq, Decidable, DecidableEq, List, List-cons, List-cons-con, List-flat_map, List-nil-con, String, String-coded, String-of_list, inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_char, inst_decidable_eq_char-nat, inst_decidable_eq_char-nat_eq, inst_decidable_eq_list, inst_decidable_eq_string, inst_decidable_eq_string-nat, inst_decidable_eq_string-nat_eq, inst_decidable_not, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false, not_false_eq_true, not_true_eq_false
+from ml.VerifiedTalmud.Catalog use abraham, isaac, jacob, king_david, king_saul
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person, inst_decidable_eq_person-nat, inst_decidable_eq_person-nat_eq
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Query : Type 0 where
+  Query-descent-con : Person → Query
+  Query-surrender-con : Person → Query
+
+abbrev pub Query-vcode : Query → V⁰ {0}
+Query-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Query-descent-con king ↦ ind_tag {0} 0 (ind_field {0, 0} Person
+  Person-coded king) | Query-surrender-con king ↦ ind_tag {0} 1 (ind_field {0, 0} Person Person-coded king) ]
+
+abbrev pub Query-vinj : (x : Query) → (x1 : Query) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Query-vcode x) (Query-vcode
+    x1)) → Id {0} Query x x1
+Query-vinj = λ x. elim x as (λ x1. (x2 : Query) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Query-vcode x1) (Query-vcode
+  x2)) → Id {0} Query x1 x2) [ Query-descent-con king ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Query-vcode (Query-descent-con king)) (Query-vcode x2)) → Id {0} Query (Query-descent-con king) x2) [ Query-descent-con king1 ↦ λ p. J {0, 0}
+  Person king (λ w _. Id {0} Query (Query-descent-con king) (Query-descent-con w)) (same_refl {0} Query (Query-descent-con
+  king)) king1 (same_field {0, 0} Person Person-coded king king1 (same_untag {0} _ _ _ p)) | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Query-surrender-con king ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Query-vcode (Query-surrender-con king)) (Query-vcode x2)) → Id {0} Query (Query-surrender-con king) x2) [ Query-surrender-con king1 ↦ λ p. J {0, 0}
+  Person king (λ w _. Id {0} Query (Query-surrender-con king) (Query-surrender-con w)) (same_refl {0} Query (Query-surrender-con
+  king)) king1 (same_field {0, 0} Person Person-coded king king1 (same_untag {0} _ _ _ p)) | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Query-coded : Coded {0} Query
+Query-coded = record { code = Query-vcode; inj = Query-vinj }
+
+abbrev pub written : (speaker king : Person) → Prod {0, 0} Query Query
+written speaker king = record { 0 = Query-surrender-con speaker; 1 = Query-descent-con king }
+
+abbrev pub response : {α : Type 0} (first : Bool) (pair' : Prod {0, 0} α α) → α
+response {α} first pair' = ite {0} {α = α} (Eqᵖ {0} Bool first true) ⦃h = inst_decidable_eq_bool first true⦄
+  pair'.0 pair'.1
+
+abbrev pub attribution8 : List {0} String
+attribution8 =
+  let s1 = List-cons {0} {α = String} in
+  let s2 = List {0} Char in
+  let s3 : Char = Char-of_nat 1493 in
+  let s4 : Char = Char-of_nat 1456 in
+  let s5 : Char = Char-of_nat 1488 in
+  let s6 : Char = Char-of_nat 1461 in
+  let s7 : Char = Char-of_nat 1497 in
+  let s8 : Char = Char-of_nat 1503 in
+  let s9 : s2 = List-cons-con s7 (List-cons-con s8 List-nil-con) in
+  let s10 : String = String-of_list (List-cons-con s3 (List-cons-con s4 (List-cons-con s5 (List-cons-con s6 s9)))) in
+  let s11 : Char = Char-of_nat 1504 in
+  let s12 : Char = Char-of_nat 1460 in
+  let s13 : Char = Char-of_nat 1513 in
+  let s14 : Char = Char-of_nat 1473 in
+  let s15 : Char = Char-of_nat 1458 in
+  let s16 : Char = Char-of_nat 1500 in
+  let s17 : Char = Char-of_nat 1514 in
+  let s18 : Char = Char-of_nat 1468 in
+  let s19 : s2 = List-cons-con s6 (List-cons-con s7 List-nil-con) in
+  let s20 : Char = Char-of_nat 1465 in
+  let s21 : Char = Char-of_nat 1499 in
+  let s22 : Char = Char-of_nat 1463 in
+  let s23 : Char = Char-of_nat 1495 in
+  let s24 : Char = Char-of_nat 46 in
+  let s25 : Char = Char-of_nat 1501 in
+  let s26 : s2 = List-cons-con s12 (List-cons-con s25 List-nil-con) in
+  let s27 : s2 = List-cons-con s5 s26 in
+  let s28 : s2 = List-cons-con s3 (List-cons-con s18 (List-cons-con s24 List-nil-con)) in
+  let s29 : s2 = List-cons-con s7 (List-cons-con s17 List-nil-con) in
+  let s30 : s2 = List-cons-con s5 (List-cons-con s12 s29) in
+  let s31 : String = String-of_list s30 in
+  let s32 : Char = Char-of_nat 1464 in
+  let s33 : String = String-of_list (List-cons-con s17 (List-cons-con s18 (List-cons-con s22 (List-cons-con s11
+  (List-cons-con s18 (List-cons-con s32 (List-cons-con s7 s19))))))) in
+  let s34 : String = String-of_list (List-cons-con s17 (List-cons-con s22 (List-cons-con s11 (List-cons-con s18
+  (List-cons-con s6 (List-cons-con s7 (List-cons-con s24 List-nil-con))))))) in
+  let s35 : Char = Char-of_nat 1502 in
+  let s36 : Char = Char-of_nat 1489 in
+  let s37 : s2 = List-cons-con s3 (List-cons-con s20 List-nil-con) in
+  let s38 : s2 = List-cons-con s6 (List-cons-con s13 (List-cons-con s14 (List-cons-con s12 (List-cons-con s7 (List-cons-con
+  s36 s37))))) in
+  let s39 : String = String-of_list (List-cons-con s35 s38) in
+  let s40 : Char = Char-of_nat 1506 in
+  let s41 : s2 = List-cons-con s22 (List-cons-con s16 List-nil-con) in
+  let s42 : String = String-of_list (List-cons-con s40 s41) in
+  let s43 : Char = Char-of_nat 1492 in
+  let s44 : Char = Char-of_nat 1512 in
+  let s45 : s2 = List-cons-con s32 (List-cons-con s43 List-nil-con) in
+  let s46 : String = String-of_list (List-cons-con s43 (List-cons-con s32 (List-cons-con s44 (List-cons-con s12
+  (List-cons-con s5 (List-cons-con s13 (List-cons-con s14 (List-cons-con s3 (List-cons-con s20 (List-cons-con s11
+  s45)))))))))) in
+  let s47 : s2 = List-cons-con s43 (List-cons-con s24 List-nil-con) in
+  let s48 : String = String-of_list (List-cons-con s43 (List-cons-con s22 (List-cons-con s13 (List-cons-con s14
+  (List-cons-con s18 (List-cons-con s4 (List-cons-con s11 (List-cons-con s12 (List-cons-con s7 (List-cons-con s32
+  (List-cons-con s7 s47))))))))))) in
+  let s49 : String = String-of_list (List-cons-con s3 (List-cons-con s4 s30)) in
+  let s50 : s2 = List-cons-con s5 (List-cons-con s6 (List-cons-con s7 (List-cons-con s11 s37))) in
+  let s51 : String = String-of_list (List-cons-con s3 (List-cons-con s4 s50)) in
+  let s52 : s2 = List-cons-con s3 (List-cons-con s20 (List-cons-con s11 (List-cons-con s32 s47))) in
+  let s53 : String = String-of_list (List-cons-con s43 (List-cons-con s32 (List-cons-con s44 (List-cons-con s12
+  (List-cons-con s5 (List-cons-con s13 (List-cons-con s14 s52))))))) in
+  let s54 : String = String-of_list s50 in
+  let s55 : s2 = List-cons-con s16 (List-cons-con s20 (List-cons-con s5 List-nil-con)) in
+  let s56 : String = String-of_list s55 in
+  let s57 : s2 = List-cons-con s3 (List-cons-con s4 s55) in
+  let s58 : String = String-of_list s57 in
+  let s59 : String = String-of_list (List-cons-con s35 (List-cons-con s32 (List-cons-con s5 (List-cons-con s8 List-nil-con)))) in
+  let s60 : Char = Char-of_nat 1491 in
+  let s61 : String = String-of_list (List-cons-con s60 (List-cons-con s18 (List-cons-con s32 (List-cons-con s5 (List-cons-con
+  s32 (List-cons-con s35 (List-cons-con s22 (List-cons-con s44 (List-cons-con s24 List-nil-con))))))))) in
+  let s62 : String = String-of_list (List-cons-con s35 (List-cons-con s12 (List-cons-con s8 List-nil-con))) in
+  let s63 : s2 = List-cons-con s32 (List-cons-con s5 List-nil-con) in
+  let s64 : String = String-of_list (List-cons-con s43 (List-cons-con s32 (List-cons-con s60 s63))) in
+  let s65 : Char = Char-of_nat 1462 in
+  let s66 : String = String-of_list (List-cons-con s3 (List-cons-con s22 (List-cons-con s7 (List-cons-con s18 (List-cons-con
+  s20 (List-cons-con s5 (List-cons-con s35 (List-cons-con s65 (List-cons-con s44 List-nil-con))))))))) in
+  let s67 : String = String-of_list (List-cons-con s60 (List-cons-con s18 (List-cons-con s32 (List-cons-con s3 (List-cons-con
+  s12 (List-cons-con s60 List-nil-con)))))) in
+  let s68 : String = String-of_list (List-cons-con s7 (List-cons-con s4 (List-cons-con s7 List-nil-con))) in
+  let s69 : String = String-of_list (List-cons-con s5 (List-cons-con (Char-of_nat 1457) (List-cons-con s16 (List-cons-con
+  s20 (List-cons-con s43 s19))))) in
+  let s70 : Char = Char-of_nat 1474 in
+  let s71 : s2 = List-cons-con s6 (List-cons-con s16 List-nil-con) in
+  let s72 : String = String-of_list (List-cons-con s7 (List-cons-con s12 (List-cons-con s13 (List-cons-con s70 (List-cons-con
+  s4 (List-cons-con s44 (List-cons-con s32 (List-cons-con s5 s71)))))))) in
+  let s73 : Char = Char-of_nat 1490 in
+  let s74 : String = String-of_list (List-cons-con s3 (List-cons-con s73 (List-cons-con s3 (List-cons-con (Char-of_nat
+  1523) (List-cons-con s24 List-nil-con))))) in
+  let s75 : s2 = List-cons-con s12 (List-cons-con s7 List-nil-con) in
+  let s76 : s2 = List-cons-con s44 (List-cons-con s3 (List-cons-con s18 (List-cons-con s11 s75))) in
+  let s77 : s2 = List-cons-con s22 (List-cons-con s40 (List-cons-con s15 (List-cons-con s16 s19))) in
+  let s78 : String = String-of_list (List-cons-con s36 s77) in
+  let s79 : Char = Char-of_nat 1511 in
+  let s80 : String = String-of_list (List-cons-con s79 (List-cons-con s4 (List-cons-con s40 (List-cons-con s12 (List-cons-con
+  s7 (List-cons-con s16 s45)))))) in
+  let s81 : s2 = List-cons-con s7 (List-cons-con s6 (List-cons-con s44 (List-cons-con s6 (List-cons-con s60 List-nil-con)))) in
+  let s82 : s2 = List-cons-con s43 (List-cons-con s15 s81) in
+  let s83 : s2 = List-cons-con s16 (List-cons-con s24 List-nil-con) in
+  let s84 : String = String-of_list (List-cons-con s13 (List-cons-con s14 (List-cons-con s32 (List-cons-con s5 (List-cons-con
+  s3 (List-cons-con s18 s83)))))) in
+  let s85 : s2 = List-cons-con s5 s41 in
+  let s86 : String = String-of_list (List-cons-con s13 (List-cons-con s14 (List-cons-con s32 s85))) in
+  let s87 : s2 = List-cons-con s65 (List-cons-con s8 (List-cons-con s24 List-nil-con)) in
+  let s88 : Char = Char-of_nat 1510 in
+  let s89 : s2 = List-cons-con s32 (List-cons-con s5 (List-cons-con s24 List-nil-con)) in
+  let s90 : s2 = List-cons-con s7 (List-cons-con s22 (List-cons-con (Char-of_nat 1505) (List-cons-con s4 (List-cons-con
+  s73 (List-cons-con s18 (List-cons-con s12 (List-cons-con s7 s76))))))) in
+  let s91 : s2 = List-cons-con s20 (List-cons-con (Char-of_nat 1507) List-nil-con) in
+  let s92 : s2 = List-cons-con s15 (List-cons-con s44 s19) in
+  let s93 : s2 = List-cons-con s18 (List-cons-con s65 (List-cons-con s43 List-nil-con)) in
+  let s94 : s2 = List-cons-con s12 (List-cons-con s7 (List-cons-con s25 (List-cons-con s24 List-nil-con))) in
+  let s95 : s2 = List-cons-con s22 (List-cons-con s40 List-nil-con) in
+  let s96 : String = String-of_list (List-cons-con s43 (List-cons-con s22 (List-cons-con s79 (List-cons-con s18
+  (List-cons-con s3 (List-cons-con s20 (List-cons-con s16 List-nil-con))))))) in
+  let s97 : String = String-of_list (List-cons-con s43 (List-cons-con s32 (List-cons-con s7 s45))) in
+  let s98 : String = String-of_list (List-cons-con s13 (List-cons-con s14 (List-cons-con s3 (List-cons-con s20 (List-cons-con
+  s35 (List-cons-con s6 (List-cons-con s40 (List-cons-con s22 (List-cons-con s24 List-nil-con))))))))) in
+  let s99 : String = String-of_list (List-cons-con s43 (List-cons-con s22 (List-cons-con s21 (List-cons-con s18
+  (List-cons-con s4 (List-cons-con s17 (List-cons-con s32 (List-cons-con s36 List-nil-con)))))))) in
+  let s100 : Char = Char-of_nat 1496 in
+  let s101 : s2 = List-cons-con s3 (List-cons-con s20 (List-cons-con s16 (List-cons-con s6 (List-cons-con s100 (List-cons-con
+  s24 List-nil-con))))) in
+  let s102 : String = String-of_list (List-cons-con s3 (List-cons-con s4 (List-cons-con s43 s63))) in
+  let s103 : String = String-of_list (List-cons-con s16 (List-cons-con s6 s29)) in
+  let s104 : Char = Char-of_nat 1524 in
+  let s105 : s2 = List-cons-con s7 (List-cons-con s104 (List-cons-con s17 List-nil-con)) in
+  let s106 : String = String-of_list (List-cons-con s36 (List-cons-con s18 (List-cons-con s12 (List-cons-con s13
+  (List-cons-con s14 (List-cons-con s4 (List-cons-con s36 (List-cons-con s32 (List-cons-con s100 s94))))))))) in
+  let s107 : String = String-of_list (List-cons-con s40 (List-cons-con s15 (List-cons-con s16 (List-cons-con s6
+  (List-cons-con s7 (List-cons-con s43 s87)))))) in
+  s1 s10 (List-cons-con (String-of_list (List-cons-con s11 (List-cons-con s12 (List-cons-con s13 (List-cons-con
+  s14 (List-cons-con s4 (List-cons-con s5 (List-cons-con s15 (List-cons-con s16 (List-cons-con s12 s9))))))))))
+  (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s14 (List-cons-con s4 (List-cons-con s17 (List-cons-con
+  s18 s19)))))) (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s14 (List-cons-con s4 (List-cons-con
+  s5 (List-cons-con s6 (List-cons-con s7 (List-cons-con s16 (List-cons-con s3 (List-cons-con s20 (List-cons-con
+  s17 List-nil-con))))))))))) (List-cons-con (String-of_list (List-cons-con s21 (List-cons-con s18 (List-cons-con
+  s4 (List-cons-con s5 (List-cons-con s22 (List-cons-con s23 (List-cons-con s22 (List-cons-con s17 (List-cons-con
+  s24 List-nil-con)))))))))) (List-cons-con (String-of_list s27) (List-cons-con (String-of_list (List-cons-con s11
+  (List-cons-con s12 (List-cons-con s13 (List-cons-con s14 (List-cons-con s4 (List-cons-con s5 (List-cons-con s15
+  (List-cons-con s16 s28))))))))) (List-cons-con s31 (List-cons-con s33 (List-cons-con s34 (List-cons-con s39 (s1
+  s42 (List-cons-con s46 (List-cons-con s10 (List-cons-con s39 (List-cons-con s42 (List-cons-con s48 (List-cons-con
+  s49 (List-cons-con s33 (List-cons-con s34 (List-cons-con s39 (List-cons-con s42 (List-cons-con (String-of_list
+  (List-cons-con s43 (List-cons-con s22 (List-cons-con s13 (List-cons-con s14 (List-cons-con s18 (List-cons-con
+  s4 (List-cons-con s11 (List-cons-con s12 (List-cons-con s7 (List-cons-con s32 (List-cons-con s7 (List-cons-con
+  s43 List-nil-con))))))))))))) (s1 s51 (List-cons-con s39 (List-cons-con s42 (List-cons-con s53 (List-cons-con
+  s49 (List-cons-con s33 (List-cons-con s34 (List-cons-con s54 (List-cons-con s39 (List-cons-con s56 (List-cons-con
+  s42 (List-cons-con s46 (s1 s58 (List-cons-con s42 (List-cons-con s48 (List-cons-con s59 (List-cons-con s61 (List-cons-con
+  s39 (List-cons-con s42 (List-cons-con s46 (List-cons-con s51 (List-cons-con s39 (List-cons-con s42 (List-cons-con
+  s48 (s1 s62 (List-cons-con s64 (List-cons-con s66 (List-cons-con s67 (List-cons-con s68 (List-cons-con s69 (List-cons-con
+  s72 (List-cons-con s74 (List-cons-con (String-of_list (List-cons-con s43 (List-cons-con s15 (List-cons-con s7
+  (List-cons-con s22 (List-cons-con (Char-of_nat 1505) (List-cons-con s4 (List-cons-con s7 (List-cons-con s73 (List-cons-con
+  s18 (List-cons-con s12 s76))))))))))) (List-cons-con s78 (List-cons-con s80 (s1 (String-of_list (List-cons-con
+  s36 (List-cons-con s4 (List-cons-con s7 (List-cons-con s32 (List-cons-con s60 s37)))))) (List-cons-con s74 (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 91) s82)) (List-cons-con s84 (List-cons-con s67 (List-cons-con s56
+  (List-cons-con s86 (List-cons-con (String-of_list (List-cons-con s21 (List-cons-con s18 (List-cons-con s4 (List-cons-con
+  s43 (List-cons-con s3 (List-cons-con s20 (List-cons-con s73 s87)))))))) (List-cons-con (String-of_list (List-cons-con
+  s16 s63)) (List-cons-con (String-of_list (List-cons-con s88 (List-cons-con s3 (List-cons-con s20 (List-cons-con
+  s44 (List-cons-con s4 (List-cons-con s21 s63))))))) (List-cons-con (String-of_list (List-cons-con s60 (List-cons-con
+  s4 (List-cons-con s16 s89)))) (List-cons-con (String-of_list s82) (s1 s84 (List-cons-con (String-of_list (List-cons-con
+  s3 (List-cons-con s4 s27))) (List-cons-con (String-of_list s81) (List-cons-con (String-of_list s90) (List-cons-con
+  s78 (List-cons-con s80 (List-cons-con (String-of_list (List-cons-con s36 (List-cons-con s4 (List-cons-con s7 (List-cons-con
+  s32 (List-cons-con s60 (List-cons-con s3 (List-cons-con s20 (List-cons-con s24 (List-cons-con (Char-of_nat 93)
+  List-nil-con)))))))))) (List-cons-con s59 (List-cons-con s61 (List-cons-con s39 (List-cons-con s42 (List-cons-con
+  s48 (s1 s51 (List-cons-con s39 (List-cons-con s42 (List-cons-con s53 (List-cons-con s62 (List-cons-con s64 (List-cons-con
+  s66 (List-cons-con s67 (List-cons-con (String-of_list (List-cons-con s43 (List-cons-con s15 s90))) (List-cons-con
+  (String-of_list (List-cons-con s36 (List-cons-con s18 s77))) (List-cons-con s80 (List-cons-con (String-of_list
+  (List-cons-con s5 (List-cons-con s3 (List-cons-con s20 (List-cons-con s17 s75))))) (s1 s74 (List-cons-con s59
+  (List-cons-con s61 (List-cons-con s54 (List-cons-con s39 (List-cons-con s56 (List-cons-con s42 (List-cons-con
+  s46 (List-cons-con s58 (List-cons-con s42 (List-cons-con (String-of_list (List-cons-con s43 (List-cons-con s32
+  (List-cons-con s5 (List-cons-con s22 (List-cons-con s23 (List-cons-con s15 (List-cons-con s44 s52)))))))) (s1
+  (String-of_list (List-cons-con s3 (List-cons-con s22 (List-cons-con s7 (List-cons-con s18 (List-cons-con s12 (List-cons-con
+  s13 (List-cons-con s14 (List-cons-con s4 s85))))))))) (List-cons-con s67 (List-cons-con (String-of_list (List-cons-con
+  s36 (List-cons-con s18 (List-cons-con s22 (List-cons-con s7 (List-cons-con s7 List-nil-con)))))) (List-cons-con
+  (String-of_list (List-cons-con s16 (List-cons-con s6 (List-cons-con s5 (List-cons-con s35 (List-cons-con s20 (List-cons-con
+  s44 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s65 (List-cons-con s44
+  (List-cons-con s4 (List-cons-con s60 (List-cons-con s18 s91))))))) (List-cons-con (String-of_list (List-cons-con
+  s5 (List-cons-con s22 (List-cons-con s23 s92)))) (List-cons-con (String-of_list (List-cons-con s43 (List-cons-con
+  s22 (List-cons-con s73 (List-cons-con s18 (List-cons-con s4 (List-cons-con s60 (List-cons-con s3 (List-cons-con
+  s18 (List-cons-con s60 List-nil-con)))))))))) (List-cons-con (String-of_list (List-cons-con s43 (List-cons-con
+  s22 (List-cons-con (Char-of_nat 1494) s93)))) (List-cons-con (String-of_list (List-cons-con s43 (List-cons-con
+  s22 (List-cons-con s5 (List-cons-con s22 (List-cons-con s13 (List-cons-con s70 (List-cons-con s18 (List-cons-con
+  s12 (List-cons-con s7 (List-cons-con s73 (List-cons-con s65 (List-cons-con s11 (List-cons-con s18 s28))))))))))))))
+  (List-cons-con s67 (List-cons-con (String-of_list (List-cons-con s36 (List-cons-con s18 (List-cons-con s12 (List-cons-con
+  s7 (List-cons-con s79 (List-cons-con s18 (List-cons-con s6 (List-cons-con s13 (List-cons-con s14 List-nil-con))))))))))
+  (List-cons-con (String-of_list (List-cons-con s40 (List-cons-con s32 (List-cons-con s16 (List-cons-con s65 (List-cons-con
+  s7 (List-cons-con s43 (List-cons-con s32 List-nil-con)))))))) (s1 (String-of_list (List-cons-con s44 (List-cons-con
+  s22 (List-cons-con s23 (List-cons-con s15 (List-cons-con s35 s94)))))) (List-cons-con s68 (List-cons-con s69 (List-cons-con
+  s72 (List-cons-con (String-of_list (List-cons-con s43 (List-cons-con s22 (List-cons-con s73 (List-cons-con s18
+  (List-cons-con s65 (List-cons-con s60 List-nil-con))))))) (List-cons-con (String-of_list (List-cons-con s11 s63))
+  (List-cons-con (String-of_list (List-cons-con s16 (List-cons-con s4 (List-cons-con s40 (List-cons-con s22 (List-cons-con
+  s36 (List-cons-con s4 (List-cons-con s60 (List-cons-con s18 (List-cons-con s65 (List-cons-con (Char-of_nat 1498)
+  (List-cons-con s32 (List-cons-con s24 List-nil-con))))))))))))) (List-cons-con (String-of_list (List-cons-con
+  s17 (List-cons-con s18 (List-cons-con s6 (List-cons-con s60 s95))))) (List-cons-con (String-of_list (List-cons-con
+  s16 (List-cons-con s32 (List-cons-con (Char-of_nat 1498) (List-cons-con s4 (List-cons-con s24 List-nil-con))))))
+  (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s14 (List-cons-con s65 (List-cons-con s43 s92)))))
+  (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s14 (List-cons-con s4 (List-cons-con s17 (List-cons-con
+  s18 (List-cons-con s22 (List-cons-con s7 s26)))))))) (List-cons-con s86 (s1 (String-of_list (List-cons-con s3
+  (List-cons-con s4 (List-cons-con s43 s38)))) (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con
+  s14 (List-cons-con s32 (List-cons-con s16 (List-cons-con s20 (List-cons-con s13 (List-cons-con s14 (List-cons-con
+  s24 List-nil-con))))))))) (List-cons-con s66 (List-cons-con (String-of_list (List-cons-con s44 (List-cons-con
+  s4 (List-cons-con s60 (List-cons-con s3 s91))))) (List-cons-con (String-of_list (List-cons-con s21 (List-cons-con
+  s18 s75))) (List-cons-con (String-of_list (List-cons-con s43 (List-cons-con s22 (List-cons-con s13 (List-cons-con
+  s70 (List-cons-con s18 (List-cons-con s6 (List-cons-con s73 List-nil-con)))))))) (List-cons-con (String-of_list
+  (List-cons-con s17 (List-cons-con s18 (List-cons-con s22 (List-cons-con s13 (List-cons-con s70 (List-cons-con
+  s18 (List-cons-con s12 (List-cons-con s7 (List-cons-con s73 List-nil-con)))))))))) (List-cons-con (String-of_list
+  (List-cons-con s3 (List-cons-con s4 (List-cons-con s43 (List-cons-con s22 (List-cons-con s88 (List-cons-con s18
+  s71))))))) (List-cons-con (String-of_list (List-cons-con s17 (List-cons-con s18 (List-cons-con s22 (List-cons-con
+  s88 (List-cons-con s18 (List-cons-con s12 (List-cons-con s7 s83)))))))) (List-cons-con s31 (List-cons-con s33
+  (List-cons-con s34 (s1 s96 (List-cons-con s97 (List-cons-con s98 (List-cons-con s31 (List-cons-con s33 (List-cons-con
+  s34 (List-cons-con s99 (List-cons-con (String-of_list (List-cons-con s36 (List-cons-con s18 s101))) (List-cons-con
+  s59 (List-cons-con s61 (List-cons-con s96 (List-cons-con s97 (s1 s98 (List-cons-con (String-of_list (List-cons-con
+  s11 (List-cons-con s12 (List-cons-con s7 (List-cons-con s23 s89))))) (List-cons-con (String-of_list (List-cons-con
+  s60 (List-cons-con s18 (List-cons-con s12 (List-cons-con s21 (List-cons-con s4 (List-cons-con s17 (List-cons-con
+  s12 (List-cons-con s7 (List-cons-con s36 List-nil-con)))))))))) (List-cons-con (String-of_list (List-cons-con
+  s3 (List-cons-con s22 (List-cons-con s7 (List-cons-con s18 (List-cons-con s12 (List-cons-con s13 (List-cons-con
+  s14 (List-cons-con s4 (List-cons-con s35 s95)))))))))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con
+  s65 (List-cons-con s17 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s43 (List-cons-con s22 (List-cons-con
+  s79 (List-cons-con s18 (List-cons-con s3 (List-cons-con s20 s83))))))) (List-cons-con s59 (List-cons-con s61 (List-cons-con
+  s99 (List-cons-con s97 (List-cons-con (String-of_list (List-cons-con s36 s101)) (List-cons-con s102 (s1 s103 (List-cons-con
+  (String-of_list (List-cons-con s23 (List-cons-con s65 s105))) (List-cons-con (String-of_list (List-cons-con s36
+  (List-cons-con s18 (List-cons-con s12 (List-cons-con s13 (List-cons-con s14 (List-cons-con s4 (List-cons-con s36
+  (List-cons-con s32 (List-cons-con s100 (List-cons-con s12 (List-cons-con s7 (List-cons-con s25 List-nil-con)))))))))))))
+  (List-cons-con s58 (List-cons-con (String-of_list (List-cons-con s88 (List-cons-con s22 (List-cons-con s60 (List-cons-con
+  s18 (List-cons-con s6 (List-cons-con s104 (List-cons-con s7 List-nil-con)))))))) (List-cons-con (String-of_list
+  (List-cons-con (Char-of_nat 91) s57)) (List-cons-con (String-of_list (List-cons-con s79 (List-cons-con s3 (List-cons-con
+  s18 (List-cons-con s104 (List-cons-con (Char-of_nat 1507) (List-cons-con (Char-of_nat 93) List-nil-con)))))))
+  (List-cons-con s106 (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s22 (List-cons-con s36 (List-cons-con
+  s4 (List-cons-con s44 (List-cons-con s32 (List-cons-con s43 (List-cons-con s32 (List-cons-con s25 List-nil-con))))))))))
+  (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s12 (List-cons-con s88 (List-cons-con s4 (List-cons-con
+  s23 (List-cons-con s32 (List-cons-con s79 List-nil-con)))))))) (List-cons-con (String-of_list (List-cons-con s7
+  (List-cons-con s22 (List-cons-con s40 (List-cons-con s15 (List-cons-con s79 (List-cons-con s20 (List-cons-con
+  s36 List-nil-con)))))))) (List-cons-con (String-of_list (List-cons-con s21 (List-cons-con s18 (List-cons-con s32
+  (List-cons-con s17 (List-cons-con s3 (List-cons-con s18 (List-cons-con s36 List-nil-con)))))))) (s1 s107 (List-cons-con
+  s102 (List-cons-con s103 (List-cons-con (String-of_list (List-cons-con s100 (List-cons-con s6 s105))) (List-cons-con
+  s106 (List-cons-con (String-of_list (List-cons-con s21 (List-cons-con s18 (List-cons-con s32 (List-cons-con s16
+  List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s6 (List-cons-con s16 s93))))
+  (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s14 (List-cons-con s12 (List-cons-con s36 (List-cons-con
+  s4 (List-cons-con s100 s19))))))) (List-cons-con s72 (List-cons-con s97 (List-cons-con (String-of_list (List-cons-con
+  s23 (List-cons-con s32 (List-cons-con s79 (List-cons-con s3 (List-cons-con s18 (List-cons-con s79 List-nil-con)))))))
+  (List-cons-con s107 List-nil-con))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+
+abbrev pub Talmud-KeilahOrder-participant : (p : Person) → Bool
+Talmud-KeilahOrder-participant p =
+  let s1 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 : Char = Char-of_nat 1464 in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p abraham) ⦃h = inst_decidable_eq_person p abraham⦄ (s1 (s2 1 (s3 173
+  attribution8)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1463)
+  (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1456) (List-cons-con (Char-of_nat 1512) (List-cons-con
+  s4 (List-cons-con (Char-of_nat 1492) (List-cons-con s4 (List-cons-con (Char-of_nat 1501) List-nil-con))))))))))
+  List-nil-con)).decide (ite {0} {α = Bool} (Eqᵖ {0} Person p isaac) ⦃h = inst_decidable_eq_person p isaac⦄
+  (s1 (s2 1 (s3 174 attribution8)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1497) (List-cons-con
+  (Char-of_nat 1460) (List-cons-con (Char-of_nat 1510) (List-cons-con (Char-of_nat 1456) (List-cons-con (Char-of_nat
+  1495) (List-cons-con s4 (List-cons-con (Char-of_nat 1511) List-nil-con)))))))) List-nil-con)).decide (ite {0}
+  {α = Bool} (Eqᵖ {0} Person p jacob) ⦃h = inst_decidable_eq_person p jacob⦄ (s1 (s2 1 (s3 175 attribution8))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1463) (List-cons-con
+  (Char-of_nat 1506) (List-cons-con (Char-of_nat 1458) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat
+  1465) (List-cons-con (Char-of_nat 1489) List-nil-con)))))))) List-nil-con)).decide false))
+
+abbrev pub letters_at : (offset count : ℕ) → List {0} Char
+letters_at offset count = List-flat_map {0, 0} {α = String} {β = Char} ⦃cβ = Char-coded⦄ String-to_list (List-take {0}
+  {α = String} ⦃cα = String-coded⦄ count (List-drop {0} {α = String} ⦃cα = String-coded⦄ offset attribution8))
+
+abbrev pub excess-proof_1_1 : (answered : Query → Ω) → (only' : (q : Query) → El (answered q) → El (Orᵖ
+    (Eqᵖ {0} Query q (Query-descent-con king_saul)) (Eqᵖ {0} Query q (Query-surrender-con king_david)))) →
+    (a : Query) → (b : Query) →
+    let s1 : Ω = Eqᵖ {0} Query a b in
+    (c : Query) →
+    let s2 : Ω = Eqᵖ {0} Query a c in
+    let s3 : Ω = Eqᵖ {0} Query b c in
+    let s4 : Ω = Orᵖ s2 s3 in
+    let s5 : Ω = Orᵖ s1 s4 in
+    (ha : El (answered a)) → (hb : El (answered b)) → (hc : El (answered c)) → El s5
+excess-proof_1_1 = λ answered. λ only'. λ a. λ b.
+  let s1 : Ω = Eqᵖ {0} Query a b in
+  λ c.
+  let s2 : Ω = Eqᵖ {0} Query a c in
+  let s3 : Ω = Eqᵖ {0} Query b c in
+  let s4 : Ω = Orᵖ s2 s3 in
+  let s5 : Ω = Orᵖ s1 s4 in
+  λ ha. λ hb. λ hc.
+  let s6 = λ (p : Ω) (b1 : Ω). imp_eq_of_eq_true_left p b1 in
+  let s7 = λ (p : Ω). eq_true {p = p} in
+  let s8 = λ (a1 : Query) (q : Query) (a2 : Query) (b1 : Query). eq_congr' {0} Query Query-coded a1 q a2 b1 in
+  let s9 = λ (a1 : Query) (q : Query). Eq-symm {0} {α = Query} {a = a1} {b = q} in
+  let s10 : Ω = Eqᵖ {0} Query a (Query-descent-con king_saul) in
+  let s11 : Ω = Eqᵖ {0} Query a (Query-surrender-con king_david) in
+  let s12 : Ω = Orᵖ s10 s11 in
+  let s13 = ◌≡◌ {0} {A = Query} a b in
+  let s14 : Ω = Notᵖ s1 in
+  let s15 : Ω = Eqᵖ {0} Query b (Query-descent-con king_saul) in
+  let s16 : Ω = Eqᵖ {0} Query b (Query-surrender-con king_david) in
+  let s17 = eq_false {p = s1} in
+  let s18 : Ω = Orᵖ s15 s16 in
+  let s19 = ◌≡◌ {0} {A = Query} a c in
+  let s20 = ◌≡◌ {0} {A = Query} b c in
+  let s21 = ◌∨₁◌ {0, 0} s19 s20 in
+  let s22 = El s2 in
+  let s23 : Ω = Notᵖ s2 in
+  let s24 : Ω = Notᵖ s3 in
+  let s25 : Ω = Andᵖ s23 s24 in
+  let s26 : Ω = Notᵖ s4 in
+  let s27 : Ω = Eqᵖ {0} Query c (Query-descent-con king_saul) in
+  let s28 : Ω = Eqᵖ {0} Query c (Query-surrender-con king_david) in
+  let s29 = eq_false {p = s3} in
+  let s30 : Ω = Orᵖ s27 s28 in
+  let s31 : El s18 = coe 0 1 (i. El (s6 (answered b) s18 (s7 (answered b) hb) i)) (∀ᵖ_intro {0} (El (answered
+  b)) (λ _. s18) (only' b)) in
+  let s32 : El s30 = coe 0 1 (i. El (s6 (answered c) s30 (s7 (answered c) hc) i)) (∀ᵖ_intro {0} (El (answered
+  c)) (λ _. s30) (only' c)) in
+  ∨ᵖ_intro {0, 0} s1 s4 s13 s21 (≡ᵖ_intro {0} Query a b) (∨ᵖ_intro {0, 0} s2 s3 s19 s20 (≡ᵖ_intro {0}
+  Query a c) (≡ᵖ_intro {0} Query b c)) (by_contra {0} (◌∨₁◌ {0, 0} s13 s21) (or-prop {0, 0} s13 s21)
+  (λ x.
+  let s33 : El (Andᵖ s14 s26) = coe 0 1 (i. El (Lean-Grind-not_or s1 s4 i)) (¬ᵖ_intro s5 (λ x1. x (∨ᵖ_elim {0, 0}
+  s1 s4 s13 s21 (≡ᵖ_elim {0} Query Query-coded a b) (∨ᵖ_elim {0, 0} s2 s3 s19 s20 (≡ᵖ_elim {0} Query
+  Query-coded a c) (≡ᵖ_elim {0} Query Query-coded b c)) x1))) in
+  let s34 : (El s14) × El s25 = And-intro {a = s14} {b = s25} (∧ᵖ_left s14 s26 s33) (coe 0 1 (i. El (Lean-Grind-not_or
+  s2 s3 i)) (∧ᵖ_right s14 s26 s33)) in
+  let s35 = ∧ᵖ_left s23 s24 s34.1 in
+  let s36 = ¬ᵖ_elim s3 (∧ᵖ_right s23 s24 s34.1) in
+  let s37 = ¬ᵖ_elim s1 s34.0 in
+  or_recᵖ {0} s10 s11 ⊥ (λ x1 _ _. x1) (coe 0 1 (i. El (s6 (answered a) s12 (s7 (answered a) ha) i)) (∀ᵖ_intro {0}
+  (El (answered a)) (λ _. s12) (only' a))) (λ h_1. ⊥ᵖ_elim (∀ᵖ_elim {0} s22 (λ _. Falseᵖ) s35 (coe 1 0 (i. El
+  (Eqᵖ {0} Query a (≡ᵖ_elim {0} Query Query-coded c (Query-descent-con king_saul) (coe 0 1 (i1. El (or_eq_of_eq_false_right
+  s27 s28 (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s28 (s29 s36 i2)) (s8 c (Query-surrender-con king_david) b c (λ _. c)
+  (s9 b (Query-surrender-con king_david) (≡ᵖ_elim {0} Query Query-coded b (Query-surrender-con king_david) (coe 0 1 (i2. El
+  (or_eq_of_eq_false_left s15 s16 (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s15 (s17 s37 i3)) (s8 b (Query-descent-con
+  king_saul) a b (λ _. b) (s9 a (Query-descent-con king_saul) (≡ᵖ_elim {0} Query Query-coded a (Query-descent-con
+  king_saul) h_1)))) i2)) s31))))) i1)) s32) i))) h_1))) (λ h_1. ⊥ᵖ_elim (∀ᵖ_elim {0} s22 (λ _. Falseᵖ)
+  s35 (coe 1 0 (i. El (Eqᵖ {0} Query a (≡ᵖ_elim {0} Query Query-coded c (Query-surrender-con king_david) (coe 0 1 (i1. El
+  (or_eq_of_eq_false_left s27 s28 (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s27 (s29 s36 i2)) (s8 c (Query-descent-con
+  king_saul) b c (λ _. c) (s9 b (Query-descent-con king_saul) (≡ᵖ_elim {0} Query Query-coded b (Query-descent-con
+  king_saul) (coe 0 1 (i2. El (or_eq_of_eq_false_right s15 s16 (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s16 (s17 s37
+  i3)) (s8 b (Query-surrender-con king_david) a b (λ _. b) (s9 a (Query-surrender-con king_david) (≡ᵖ_elim {0}
+  Query Query-coded a (Query-surrender-con king_david) h_1)))) i2)) s31))))) i1)) s32) i))) h_1)))))
+
+abbrev pub Talmud-KeilahOrder-participant-nat : (p : Person) → Bool
+Talmud-KeilahOrder-participant-nat p =
+  let s1 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string-nat⦄ in
+  let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 : Char = Char-of_nat 1464 in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p abraham) ⦃h = inst_decidable_eq_person-nat p abraham⦄ (s1 (s2 1 (s3
+  173 attribution8)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat
+  1463) (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1456) (List-cons-con (Char-of_nat 1512) (List-cons-con
+  s4 (List-cons-con (Char-of_nat 1492) (List-cons-con s4 (List-cons-con (Char-of_nat 1501) List-nil-con))))))))))
+  List-nil-con)).decide (ite {0} {α = Bool} (Eqᵖ {0} Person p isaac) ⦃h = inst_decidable_eq_person-nat p isaac⦄
+  (s1 (s2 1 (s3 174 attribution8)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1497) (List-cons-con
+  (Char-of_nat 1460) (List-cons-con (Char-of_nat 1510) (List-cons-con (Char-of_nat 1456) (List-cons-con (Char-of_nat
+  1495) (List-cons-con s4 (List-cons-con (Char-of_nat 1511) List-nil-con)))))))) List-nil-con)).decide (ite {0}
+  {α = Bool} (Eqᵖ {0} Person p jacob) ⦃h = inst_decidable_eq_person-nat p jacob⦄ (s1 (s2 1 (s3 175 attribution8))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1463) (List-cons-con
+  (Char-of_nat 1506) (List-cons-con (Char-of_nat 1458) (List-cons-con (Char-of_nat 1511) (List-cons-con (Char-of_nat
+  1465) (List-cons-con (Char-of_nat 1489) List-nil-con)))))))) List-nil-con)).decide false))
+
+abbrev pub Talmud-KeilahOrder-participant-nat_eq : ◌≡◌ {0} {A = Person → Bool} Talmud-KeilahOrder-participant
+    Talmud-KeilahOrder-participant-nat
+Talmud-KeilahOrder-participant-nat_eq =
+  let s1 = List {0} String in
+  let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 : s1 = s2 1 (s3 173 attribution8) in
+  let s5 : Char = Char-of_nat 1464 in
+  let s6 : s1 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1463)
+  (List-cons-con (Char-of_nat 1489) (List-cons-con (Char-of_nat 1456) (List-cons-con (Char-of_nat 1512) (List-cons-con
+  s5 (List-cons-con (Char-of_nat 1492) (List-cons-con s5 (List-cons-con (Char-of_nat 1501) List-nil-con))))))))))
+  List-nil-con in
+  let s7 = Decidable (Eqᵖ {0} s1 s4 s6) in
+  let s8 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s9 : s7 = s8 s4 s6 in
+  let s10 : Bool = s9.decide in
+  let s11 : s1 = s2 1 (s3 174 attribution8) in
+  let s12 : s1 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1460)
+  (List-cons-con (Char-of_nat 1510) (List-cons-con (Char-of_nat 1456) (List-cons-con (Char-of_nat 1495) (List-cons-con
+  s5 (List-cons-con (Char-of_nat 1511) List-nil-con)))))))) List-nil-con in
+  let s13 = Decidable (Eqᵖ {0} s1 s11 s12) in
+  let s14 : s13 = s8 s11 s12 in
+  let s15 : Bool = s14.decide in
+  let s16 : s1 = s2 1 (s3 175 attribution8) in
+  let s17 : s1 = List-cons-con (String-of_list (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1463)
+  (List-cons-con (Char-of_nat 1506) (List-cons-con (Char-of_nat 1458) (List-cons-con (Char-of_nat 1511) (List-cons-con
+  (Char-of_nat 1465) (List-cons-con (Char-of_nat 1489) List-nil-con)))))))) List-nil-con in
+  let s18 = Decidable (Eqᵖ {0} s1 s16 s17) in
+  let s19 : s18 = s8 s16 s17 in
+  let s20 : Bool = s19.decide in
+  let s21 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string-nat⦄ in
+  let s22 : s7 = s21 s4 s6 in
+  let s23 : Bool = s22.decide in
+  let s24 : s13 = s21 s11 s12 in
+  let s25 : Bool = s24.decide in
+  let s26 : s18 = s21 s16 s17 in
+  let s27 : Bool = s26.decide in
+  let s28 = (p : Person) → (b : Person) → Decidable (Eqᵖ {0} Person p b) in
+  let s29 = DecidableEq {0} String in
+  P-funext {0, 0} Person (λ _. Bool) (λ p. ite {0} {α = Bool} (Eqᵖ {0} Person p abraham) ⦃h = inst_decidable_eq_person
+  p abraham⦄ s10 (ite {0} {α = Bool} (Eqᵖ {0} Person p isaac) ⦃h = inst_decidable_eq_person p isaac⦄ s15
+  (ite {0} {α = Bool} (Eqᵖ {0} Person p jacob) ⦃h = inst_decidable_eq_person p jacob⦄ s20 false))) (λ p. ite {0}
+  {α = Bool} (Eqᵖ {0} Person p abraham) ⦃h = inst_decidable_eq_person-nat p abraham⦄ s23 (ite {0} {α = Bool}
+  (Eqᵖ {0} Person p isaac) ⦃h = inst_decidable_eq_person-nat p isaac⦄ s25 (ite {0} {α = Bool} (Eqᵖ {0}
+  Person p jacob) ⦃h = inst_decidable_eq_person-nat p jacob⦄ s27 false))) (λ p.
+  let s30 : Ω = Eqᵖ {0} Person p abraham in
+  let s31 = Decidable s30 in
+  let s32 : s31 = inst_decidable_eq_person p abraham in
+  let s33 : Ω = Eqᵖ {0} Person p isaac in
+  let s34 = Decidable s33 in
+  let s35 : s34 = inst_decidable_eq_person p isaac in
+  let s36 : Ω = Eqᵖ {0} Person p jacob in
+  let s37 = Decidable s36 in
+  let s38 : s37 = inst_decidable_eq_person p jacob in
+  let s39 : Bool = ite {0} {α = Bool} s36 ⦃h = s38⦄ s20 false in
+  let s40 : Bool = ite {0} {α = Bool} s33 ⦃h = s35⦄ s15 s39 in
+  let s41 : s31 = inst_decidable_eq_person-nat p abraham in
+  let s42 : s34 = inst_decidable_eq_person-nat p isaac in
+  let s43 : s37 = inst_decidable_eq_person-nat p jacob in
+  let s44 : Bool = ite {0} {α = Bool} s36 ⦃h = s43⦄ s27 false in
+  let s45 : Bool = ite {0} {α = Bool} s33 ⦃h = s42⦄ s25 s44 in
+  let a : ◌≡◌ {0} {A = Bool} (ite {0} {α = Bool} s30 ⦃h = s32⦄ s10 s40) (ite {0} {α = Bool} s30 ⦃h = s41⦄
+  s23 s45) = λ i.
+  let x : s31 = (let a1 : ◌≡◌ {0} {A = s31} s32 s41 = λ i1.
+  let x1 : s28 = inst_decidable_eq_person-nat_eq i1 in x1 p abraham in a1) i in
+  let x1 : Bool = (let a1 : ◌≡◌ {0} {A = Bool} s10 s23 = λ i1.
+  let x2 : s7 = (let a2 : ◌≡◌ {0} {A = s7} s9 s22 = λ i2.
+  let x3 : s29 = inst_decidable_eq_string-nat_eq i2 in inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄
+  ⦃i1 = x3⦄ s4 s6 in a2) i1 in x2.decide in a1) i in
+  let x2 : Bool = (let a1 : ◌≡◌ {0} {A = Bool} s40 s45 = λ i1.
+  let x3 : s34 = (let a2 : ◌≡◌ {0} {A = s34} s35 s42 = λ i2.
+  let x4 : s28 = inst_decidable_eq_person-nat_eq i2 in x4 p isaac in a2) i1 in
+  let x4 : Bool = (let a2 : ◌≡◌ {0} {A = Bool} s15 s25 = λ i2.
+  let x5 : s13 = (let a3 : ◌≡◌ {0} {A = s13} s14 s24 = λ i3.
+  let x6 : s29 = inst_decidable_eq_string-nat_eq i3 in inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄
+  ⦃i1 = x6⦄ s11 s12 in a3) i2 in x5.decide in a2) i1 in
+  let x5 : Bool = (let a2 : ◌≡◌ {0} {A = Bool} s39 s44 = λ i2.
+  let x6 : s37 = (let a3 : ◌≡◌ {0} {A = s37} s38 s43 = λ i3.
+  let x7 : s28 = inst_decidable_eq_person-nat_eq i3 in x7 p jacob in a3) i2 in
+  let x7 : Bool = (let a3 : ◌≡◌ {0} {A = Bool} s20 s27 = λ i3.
+  let x8 : s18 = (let a4 : ◌≡◌ {0} {A = s18} s19 s26 = λ i4.
+  let x9 : s29 = inst_decidable_eq_string-nat_eq i4 in inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄
+  ⦃i1 = x9⦄ s16 s17 in a4) i3 in x8.decide in a3) i2 in ite {0} {α = Bool} s36 ⦃h = x6⦄ x7 false in a2)
+  i1 in ite {0} {α = Bool} s33 ⦃h = x3⦄ x4 x5 in a1) i in ite {0} {α = Bool} s30 ⦃h = x⦄ x1 x2 in a)
+
+abbrev pub letters_at-nat : (offset count : ℕ) → List {0} Char
+letters_at-nat offset count = List-flat_map {0, 0} {α = String} {β = Char} ⦃cβ = Char-coded⦄ String-to_list-nat
+  (List-take {0} {α = String} ⦃cα = String-coded⦄ count (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  offset attribution8))
+
+abbrev pub letters_at-nat_eq :
+    let s1 = List {0} Char in
+    let s2 = ℕ → s1 in
+    ◌≡◌ {0} {A = ℕ → s2} letters_at letters_at-nat
+letters_at-nat_eq =
+  let s1 = List {0} Char in
+  let s2 = ℕ → s1 in
+  let s3 = List-flat_map {0, 0} {α = String} {β = Char} ⦃cβ = Char-coded⦄ in
+  let s4 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  P-funext {0, 0} ℕ (λ _. s2) (λ offset count. s3 String-to_list (s4 count (s5 offset attribution8))) (λ offset count. s3
+  String-to_list-nat (s4 count (s5 offset attribution8))) (λ offset.
+  let s6 = s5 offset attribution8 in
+  P-funext {0, 0} ℕ (λ _. s1) (λ count. s3 String-to_list (s4 count s6)) (λ count. s3 String-to_list-nat (s4
+  count s6)) (λ count.
+  let s7 : List {0} String = s4 count s6 in
+  let a : ◌≡◌ {0} {A = s1} (s3 String-to_list s7) (s3 String-to_list-nat s7) = λ i.
+  let x : String → s1 = String-to_list-nat_eq i in s3 x s7 in a))
+
+pub excess : (answered : Query → Ω) (only' : (q : Query) → El (answered q) → ◌∨₁◌ {0, 0} (◌≡◌ {0}
+    {A = Query} q (Query-descent-con king_saul)) (◌≡◌ {0} {A = Query} q (Query-surrender-con king_david)))
+    (a b c : Query) (ha : El (answered a)) (hb : El (answered b)) (hc : El (answered c)) → ((◌≡◌ {0} {A = Bool}
+    (Talmud-KeilahOrder-participant abraham) true) × ((◌≡◌ {0} {A = Bool} (Talmud-KeilahOrder-participant
+    isaac) true) × ((◌≡◌ {0} {A = Bool} (Talmud-KeilahOrder-participant jacob) true) × ((Membership-mem {0, 0}
+    {α = Char} {γ = List {0} Char} ⦃i = List-inst_membership {0} {α = Char}⦄ (letters_at 173 3) (Char-of_nat
+    1495)) × ((Membership-mem {0, 0} {α = Char} {γ = List {0} Char} ⦃i = List-inst_membership {0} {α = Char}⦄
+    (letters_at 173 3) (Char-of_nat 1510)) × ((Membership-mem {0, 0} {α = Char} {γ = List {0} Char} ⦃i = List-inst_membership {0}
+    {α = Char}⦄ (letters_at 173 3) (Char-of_nat 1511)) × ((Membership-mem {0, 0} {α = Char} {γ = List {0}
+    Char} ⦃i = List-inst_membership {0} {α = Char}⦄ (letters_at 173 3) (Char-of_nat 1496) → ⊥) × Membership-mem {0, 0}
+    {α = Char} {γ = List {0} Char} ⦃i = List-inst_membership {0} {α = Char}⦄ (letters_at 182 4) (Char-of_nat
+    1496)))))))) × ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Query} a b) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Query}
+    a c) (◌≡◌ {0} {A = Query} b c))
+unfolding Nat-bitwise-nat
+excess answered only' a b c ha hb hc =
+  let s1 : Bool = Talmud-KeilahOrder-participant abraham in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-KeilahOrder-participant isaac in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 : Bool = Talmud-KeilahOrder-participant jacob in
+  let s6 : Ω = Eqᵖ {0} Bool s5 true in
+  let s7 = List {0} Char in
+  let s8 : s7 → Char → Ω = (List-inst_membership {0} {α = Char}).mem in
+  let s9 : s7 = letters_at 173 3 in
+  let s10 : Char = Char-of_nat 1495 in
+  let s11 : Ω = s8 s9 s10 in
+  let s12 : Char = Char-of_nat 1510 in
+  let s13 : Ω = s8 s9 s12 in
+  let s14 : Char = Char-of_nat 1511 in
+  let s15 : Ω = s8 s9 s14 in
+  let s16 : Char = Char-of_nat 1496 in
+  let s17 : Ω = s8 s9 s16 in
+  let s18 : Ω = Notᵖ s17 in
+  let s19 : s7 = letters_at 182 4 in
+  let s20 : Ω = s8 s19 s16 in
+  let s21 : Ω = Andᵖ s18 s20 in
+  let s22 : Ω = Andᵖ s15 s21 in
+  let s23 : Ω = Andᵖ s13 s22 in
+  let s24 : Ω = Andᵖ s11 s23 in
+  let s25 : Ω = Andᵖ s6 s24 in
+  let s26 : Ω = Andᵖ s4 s25 in
+  let s27 : Ω = Andᵖ s2 s26 in
+  let s28 = BEq {0} Char in
+  let s29 : s28 = inst_b_eq_of_decidable_eq {0} {α = Char} ⦃i1 = inst_decidable_eq_char⦄ in
+  let s30 = List-inst_decidable_mem_of_lawful_b_eq {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = s29⦄ ⦃i2 = inst_lawful_b_eq_char⦄ in
+  let s31 : Bool = Bool-beq s1 true in
+  let s32 : Bool = Bool-beq s3 true in
+  let s33 : Bool = Bool-beq s5 true in
+  let s34 = List-elem {0} {α = Char} ⦃i1 = s29⦄ in
+  let s35 : Bool = s34 s10 s9 in
+  let s36 : Bool = Bool-beq s35 true in
+  let s37 : Bool = s34 s12 s9 in
+  let s38 : Bool = Bool-beq s37 true in
+  let s39 : Bool = s34 s14 s9 in
+  let s40 : Bool = Bool-beq s39 true in
+  let s41 : Bool = s34 s16 s9 in
+  let s42 : Bool = Bool-beq s41 true in
+  let s43 : Bool = Bool-not s42 in
+  let s44 : Bool = s34 s16 s19 in
+  let s45 : Bool = Bool-beq s44 true in
+  let s46 : Bool = Bool-and s43 s45 in
+  let s47 : Bool = Bool-and s40 s46 in
+  let s48 : Bool = Bool-and s38 s47 in
+  let s49 : Bool = Bool-and s36 s48 in
+  let s50 : Bool = Bool-and s33 s49 in
+  let s51 : Bool = Bool-and s32 s50 in
+  let s52 : Bool = Talmud-KeilahOrder-participant-nat abraham in
+  let s53 : Bool = Bool-beq s52 true in
+  let s54 : Bool = Talmud-KeilahOrder-participant-nat isaac in
+  let s55 : Bool = Bool-beq s54 true in
+  let s56 : Bool = Talmud-KeilahOrder-participant-nat jacob in
+  let s57 : Bool = Bool-beq s56 true in
+  let s58 = List-elem {0} {α = Char} ⦃i1 = record { beq = λ a1 b1. (inst_decidable_eq_char-nat a1 b1).decide }⦄ in
+  let s59 : s7 = letters_at-nat 173 3 in
+  let s60 : Bool = s58 (Char-of_nat-nat 1495) s59 in
+  let s61 : Bool = Bool-beq s60 true in
+  let s62 : Bool = s58 (Char-of_nat-nat 1510) s59 in
+  let s63 : Bool = Bool-beq s62 true in
+  let s64 : Bool = s58 (Char-of_nat-nat 1511) s59 in
+  let s65 : Bool = Bool-beq s64 true in
+  let s66 : Char = Char-of_nat-nat 1496 in
+  let s67 : Bool = s58 s66 s59 in
+  let s68 : Bool = Bool-beq s67 true in
+  let s69 : Bool = Bool-not s68 in
+  let s70 : Bool = s58 s66 (letters_at-nat 182 4) in
+  let s71 : Bool = Bool-beq s70 true in
+  let s72 : Bool = Bool-and s69 s71 in
+  let s73 : Bool = Bool-and s65 s72 in
+  let s74 : Bool = Bool-and s63 s73 in
+  let s75 : Bool = Bool-and s61 s74 in
+  let s76 : Bool = Bool-and s57 s75 in
+  let s77 : Bool = Bool-and s55 s76 in
+  let s78 = Person → Bool in
+  let s79 = BEq-mk {0} {α = Char} in
+  let s80 : s28 = s79 (λ a1 b1. (inst_decidable_eq_char-nat a1 b1).decide) in
+  let s81 = P-sym {0} s28 s29 s80 (let a1 : ◌≡◌ {0} {A = s28} (s79 (λ a2 b1. (inst_decidable_eq_char a2 b1).decide))
+  s80 = λ i.
+  let x : Char → Char → Bool = P-funext {0, 0} Char (λ _. Char → Bool) (λ a2 b1. (inst_decidable_eq_char
+  a2 b1).decide) (λ a2 b1. (inst_decidable_eq_char-nat a2 b1).decide) (λ a2. P-funext {0, 0} Char (λ _. Bool)
+  (λ b1. (inst_decidable_eq_char a2 b1).decide) (λ b1. (inst_decidable_eq_char-nat a2 b1).decide) (λ b1.
+  let s82 = Decidable (Eqᵖ {0} Char a2 b1) in
+  let s83 : s82 = inst_decidable_eq_char a2 b1 in
+  let s84 : s82 = inst_decidable_eq_char-nat a2 b1 in
+  let a3 : ◌≡◌ {0} {A = Bool} s83.decide s84.decide = λ i1.
+  let x1 : s82 = (let a4 : ◌≡◌ {0} {A = s82} s83 s84 = λ i2.
+  let x2 : (a5 : Char) → (b2 : Char) → Decidable (Eqᵖ {0} Char a5 b2) = inst_decidable_eq_char-nat_eq i2 in
+  x2 a2 b1 in a4) i1 in x1.decide in a3)) i in s79 x in a1) in
+  let s82 = ℕ → Char in
+  let s83 = ℕ → ℕ → s7 in
+  let s84 : ◌≡◌ {0} {A = s7} s9 s59 = λ i.
+  let x : s83 = letters_at-nat_eq i in x 173 3 in
+  let s85 : ◌≡◌ {0} {A = Char} s16 s66 = λ i.
+  let x : s82 = Char-of_nat-nat_eq i in x 1496 in
+  let s86 : El s27 = of_decide-eq_true s27 (inst_decidable_and {p = s2} {q = s26} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s25} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = inst_decidable_and
+  {p = s6} {q = s24} ⦃dp = inst_decidable_eq_bool s5 true⦄ ⦃dq = inst_decidable_and {p = s11} {q = s23} ⦃dp = s30
+  s10 s9⦄ ⦃dq = inst_decidable_and {p = s13} {q = s22} ⦃dp = s30 s12 s9⦄ ⦃dq = inst_decidable_and {p = s15}
+  {q = s21} ⦃dp = s30 s14 s9⦄ ⦃dq = inst_decidable_and {p = s18} {q = s20} ⦃dp = inst_decidable_not {p = s17}
+  ⦃dp = s30 s16 s9⦄⦄ ⦃dq = s30 s16 s19⦄⦄⦄⦄⦄⦄⦄) (let a1 : ◌≡◌ {0} {A = Bool} (Bool-and
+  s31 s51) (Bool-and s53 s77) = λ i.
+  let x : Bool = (let a2 : ◌≡◌ {0} {A = Bool} s31 s53 = λ i1.
+  let x1 : Bool = (let a3 : ◌≡◌ {0} {A = Bool} s1 s52 = λ i2.
+  let x2 : s78 = Talmud-KeilahOrder-participant-nat_eq i2 in x2 abraham in a3) i1 in Bool-beq x1 true in a2) i in
+  let x1 : Bool = (let a2 : ◌≡◌ {0} {A = Bool} s51 s77 = λ i1.
+  let x2 : Bool = (let a3 : ◌≡◌ {0} {A = Bool} s32 s55 = λ i2.
+  let x3 : Bool = (let a4 : ◌≡◌ {0} {A = Bool} s3 s54 = λ i3.
+  let x4 : s78 = Talmud-KeilahOrder-participant-nat_eq i3 in x4 isaac in a4) i2 in Bool-beq x3 true in a3) i1 in
+  let x3 : Bool = (let a3 : ◌≡◌ {0} {A = Bool} s50 s76 = λ i2.
+  let x4 : Bool = (let a4 : ◌≡◌ {0} {A = Bool} s33 s57 = λ i3.
+  let x5 : Bool = (let a5 : ◌≡◌ {0} {A = Bool} s5 s56 = λ i4.
+  let x6 : s78 = Talmud-KeilahOrder-participant-nat_eq i4 in x6 jacob in a5) i3 in Bool-beq x5 true in a4) i2 in
+  let x5 : Bool = (let a4 : ◌≡◌ {0} {A = Bool} s49 s75 = λ i3.
+  let x6 : Bool = (let a5 : ◌≡◌ {0} {A = Bool} s36 s61 = λ i4.
+  let x7 : Bool = (let a6 : ◌≡◌ {0} {A = Bool} s35 s60 = λ i5.
+  let x8 : s28 = P-sym {0} s28 s80 s29 s81 i5 in
+  let x9 : Char = (let a7 : ◌≡◌ {0} {A = Char} s10 (Char-of_nat-nat 1495) = λ i6.
+  let x10 : s82 = Char-of_nat-nat_eq i6 in x10 1495 in a7) i5 in
+  let x10 : s7 = s84 i5 in List-elem {0} {α = Char} ⦃i1 = x8⦄ x9 x10 in a6) i4 in Bool-beq x7 true in a5) i3 in
+  let x7 : Bool = (let a5 : ◌≡◌ {0} {A = Bool} s48 s74 = λ i4.
+  let x8 : Bool = (let a6 : ◌≡◌ {0} {A = Bool} s38 s63 = λ i5.
+  let x9 : Bool = (let a7 : ◌≡◌ {0} {A = Bool} s37 s62 = λ i6.
+  let x10 : s28 = P-sym {0} s28 s80 s29 s81 i6 in
+  let x11 : Char = (let a8 : ◌≡◌ {0} {A = Char} s12 (Char-of_nat-nat 1510) = λ i7.
+  let x12 : s82 = Char-of_nat-nat_eq i7 in x12 1510 in a8) i6 in
+  let x12 : s7 = s84 i6 in List-elem {0} {α = Char} ⦃i1 = x10⦄ x11 x12 in a7) i5 in Bool-beq x9 true in a6)
+  i4 in
+  let x9 : Bool = (let a6 : ◌≡◌ {0} {A = Bool} s47 s73 = λ i5.
+  let x10 : Bool = (let a7 : ◌≡◌ {0} {A = Bool} s40 s65 = λ i6.
+  let x11 : Bool = (let a8 : ◌≡◌ {0} {A = Bool} s39 s64 = λ i7.
+  let x12 : s28 = P-sym {0} s28 s80 s29 s81 i7 in
+  let x13 : Char = (let a9 : ◌≡◌ {0} {A = Char} s14 (Char-of_nat-nat 1511) = λ i8.
+  let x14 : s82 = Char-of_nat-nat_eq i8 in x14 1511 in a9) i7 in
+  let x14 : s7 = s84 i7 in List-elem {0} {α = Char} ⦃i1 = x12⦄ x13 x14 in a8) i6 in Bool-beq x11 true in a7)
+  i5 in
+  let x11 : Bool = (let a7 : ◌≡◌ {0} {A = Bool} s46 s72 = λ i6.
+  let x12 : Bool = (let a8 : ◌≡◌ {0} {A = Bool} s43 s69 = λ i7.
+  let x13 : Bool = (let a9 : ◌≡◌ {0} {A = Bool} s42 s68 = λ i8.
+  let x14 : Bool = (let a10 : ◌≡◌ {0} {A = Bool} s41 s67 = λ i9.
+  let x15 : s28 = P-sym {0} s28 s80 s29 s81 i9 in
+  let x16 : Char = s85 i9 in
+  let x17 : s7 = s84 i9 in List-elem {0} {α = Char} ⦃i1 = x15⦄ x16 x17 in a10) i8 in Bool-beq x14 true in a9)
+  i7 in Bool-not x13 in a8) i6 in
+  let x13 : Bool = (let a8 : ◌≡◌ {0} {A = Bool} s45 s71 = λ i7.
+  let x14 : Bool = (let a9 : ◌≡◌ {0} {A = Bool} s44 s70 = λ i8.
+  let x15 : s28 = P-sym {0} s28 s80 s29 s81 i8 in
+  let x16 : Char = s85 i8 in
+  let x17 : s7 = (let a10 : ◌≡◌ {0} {A = s7} s19 (letters_at-nat 182 4) = λ i9.
+  let x18 : s83 = letters_at-nat_eq i9 in x18 182 4 in a10) i8 in List-elem {0} {α = Char} ⦃i1 = x15⦄ x16 x17 in a9)
+  i7 in Bool-beq x14 true in a8) i6 in Bool-and x12 x13 in a7) i5 in Bool-and x10 x11 in a6) i4 in Bool-and x8 x9 in a5)
+  i3 in Bool-and x6 x7 in a4) i2 in Bool-and x4 x5 in a3) i1 in Bool-and x2 x3 in a2) i in Bool-and x x1 in a1) in
+  let s87 = ∧ᵖ_right s2 s26 s86 in
+  let s88 = ∧ᵖ_right s4 s25 s87 in
+  let s89 = ∧ᵖ_right s6 s24 s88 in
+  let s90 = ∧ᵖ_right s11 s23 s89 in
+  let s91 = ∧ᵖ_right s13 s22 s90 in
+  let s92 = ∧ᵖ_right s15 s21 s91 in
+  let s93 : Ω = Eqᵖ {0} Query a c in
+  let s94 : Ω = Eqᵖ {0} Query b c in
+  let s95 = ◌≡◌ {0} {A = Query} a c in
+  let s96 = ◌≡◌ {0} {A = Query} b c in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s26 s86), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s25 s87), (≡ᵖ_elim {0} Bool Bool-coded s5 true (∧ᵖ_left s6 s24 s88), (record { out = ∧ᵖ_left s11
+  s23 s89 }, (record { out = ∧ᵖ_left s13 s22 s90 }, (record { out = ∧ᵖ_left s15 s21 s91 }, (λ x. ¬ᵖ_elim
+  s17 (∧ᵖ_left s18 s20 s92) x.out, record { out = ∧ᵖ_right s18 s20 s92 }))))))), ∨ᵖ_elim {0, 0} (Eqᵖ {0}
+  Query a b) (Orᵖ s93 s94) (◌≡◌ {0} {A = Query} a b) (◌∨₁◌ {0, 0} s95 s96) (≡ᵖ_elim {0} Query
+  Query-coded a b) (∨ᵖ_elim {0, 0} s93 s94 s95 s96 (≡ᵖ_elim {0} Query Query-coded a c) (≡ᵖ_elim {0}
+  Query Query-coded b c)) (excess-proof_1_1 answered (λ a1 a2. ∨ᵖ_intro {0, 0} (Eqᵖ {0} Query a1 (Query-descent-con
+  king_saul)) (Eqᵖ {0} Query a1 (Query-surrender-con king_david)) (◌≡◌ {0} {A = Query} a1 (Query-descent-con
+  king_saul)) (◌≡◌ {0} {A = Query} a1 (Query-surrender-con king_david)) (≡ᵖ_intro {0} Query a1 (Query-descent-con
+  king_saul)) (≡ᵖ_intro {0} Query a1 (Query-surrender-con king_david)) (only' a1 a2)) a b c ha hb hc))
+
+abbrev pub ordered : (speaker king : Person) → Prod {0, 0} Query Query
+ordered speaker king = record { 0 = Query-descent-con king; 1 = Query-surrender-con speaker }
+
+abbrev pub Query-ctor_idx : (x : Query) → ℕ
+Query-ctor_idx x = elim x as (λ _. ℕ) [ Query-descent-con _ ↦ 0 | Query-surrender-con _ ↦ 1 ]
+
+pub no_order_blind_rule : ((◌≡◌ {0} {A = Bool} (Talmud-KeilahOrder-participant abraham) true) × ((◌≡◌ {0}
+    {A = Bool} (Talmud-KeilahOrder-participant isaac) true) × ◌≡◌ {0} {A = Bool} (Talmud-KeilahOrder-participant
+    jacob) true)) × (∥◌∥₁ {0} ((first : Bool) × ((q : Prod {0, 0} Query Query) → ◌∨₁◌ {0, 0}
+    (◌≡◌ {0} {A = Prod {0, 0} Query Query} q (written king_david king_saul)) (◌≡◌ {0} {A = Prod {0, 0}
+    Query Query} q (ordered king_david king_saul)) → ◌≡◌ {0} {A = Query} (response {α = Query} first q)
+    (Query-descent-con king_saul))) → ⊥)
+no_order_blind_rule =
+  let s1 : Bool = Talmud-KeilahOrder-participant abraham in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-KeilahOrder-participant isaac in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 : Bool = Talmud-KeilahOrder-participant jacob in
+  let s6 : Ω = Eqᵖ {0} Bool s5 true in
+  let s7 : Ω = Andᵖ s4 s6 in
+  let s8 : Ω = Andᵖ s2 s7 in
+  let s9 : El s8 = of_decide-eq_true s8 (inst_decidable_and {p = s2} {q = s7} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s6} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = inst_decidable_eq_bool
+  s5 true⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq s3 true) (Bool-beq s5
+  true)))) in
+  let s10 = ∧ᵖ_right s2 s7 s9 in
+  let s11 = Prod {0, 0} Query Query in
+  let s12 : s11 = written king_david king_saul in
+  let s13 : s11 = ordered king_david king_saul in
+  let s14 = response {α = Query} in
+  let s15 : Ω = Eqᵖ {0} s11 s12 s12 in
+  let s16 : Ω = Eqᵖ {0} s11 s12 s13 in
+  let s17 : Coded {0} s11 = Prod-coded {0, 0} Query ⦃cα = Query-coded⦄ Query ⦃cβ = Query-coded⦄ in
+  let s18 : Ω = Eqᵖ {0} s11 s13 s12 in
+  let s19 : Ω = Eqᵖ {0} s11 s13 s13 in
+  let s20 = no_confusion_of_nat {0} {α = Query} Query-ctor_idx {a = Query-surrender-con king_david} {b = Query-descent-con
+  king_saul} in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s7 s9), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s6 s10), ≡ᵖ_elim {0} Bool Bool-coded s5 true (∧ᵖ_right s4 s6 s10))), λ a. ex_rec {0, 0, 0} Bool (λ first. (q : s11) →
+  ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = s11} q s12) (◌≡◌ {0} {A = s11} q s13) → ◌≡◌ {0} {A = Query}
+  (s14 first q) (Query-descent-con king_saul)) ⊥ (λ x _ _. x) a (λ f h.
+  let a1 : ◌≡◌ {0} {A = Query} (s14 f s12) (Query-descent-con king_saul) = h s12 (∨ᵖ_elim {0, 0} s15 s16
+  (◌≡◌ {0} {A = s11} s12 s12) (◌≡◌ {0} {A = s11} s12 s13) (≡ᵖ_elim {0} s11 s17 s12 s12) (≡ᵖ_elim {0}
+  s11 s17 s12 s13) (∨ᵖ_intro {0, 0} s15 s16 (El s15) (El s16) (λ x. x) (λ x. x) (Or-inl {a = s15} {b = s16}
+  (≡ᵖ_intro {0} s11 s12 s12 (λ _. s12))))) in
+  let b : ◌≡◌ {0} {A = Query} (s14 f s13) (Query-descent-con king_saul) = h s13 (∨ᵖ_elim {0, 0} s18 s19
+  (◌≡◌ {0} {A = s11} s13 s12) (◌≡◌ {0} {A = s11} s13 s13) (≡ᵖ_elim {0} s11 s17 s13 s12) (≡ᵖ_elim {0}
+  s11 s17 s13 s13) (∨ᵖ_intro {0, 0} s18 s19 (El s18) (El s19) (λ x. x) (λ x. x) (Or-inr {a = s18} {b = s19}
+  (≡ᵖ_intro {0} s11 s13 s13 (λ _. s13))))) in Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} f
+  t → ⊥} f (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Query} (s14 (h1 i) s13) (Query-descent-con king_saul) →
+  ⊥) (λ b1. ⊥ᵖ_elim (s20 (coe 0 1 (i. ◌≡◌ {0} {A = Query} (ite-eq_right_of_eq_false {0} Query Query-coded
+  (Eqᵖ {0} Bool false true) (inst_decidable_eq_bool false true) s13.0 s13.1 Bool-false_eq_true i) (Query-descent-con
+  king_saul)) b1)))) b) (λ h1. (coe 1 0 (i. ◌≡◌ {0} {A = Query} (s14 (h1 i) s12) (Query-descent-con king_saul) →
+  ⊥) (λ x. ⊥ᵖ_elim (s20 (coe 0 1 (i. ◌≡◌ {0} {A = Query} (ite-eq_left_of_eq_true {0} Query Query-coded
+  (Eqᵖ {0} Bool true true) (inst_decidable_eq_bool true true) s12.0 s12.1 (eq_self {0} {α = Bool} true) i) (Query-descent-con
+  king_saul)) x)))) a1) (λ _. f)))
+
+pub observational_equivalence : (first second : Bool) → ((◌≡◌ {0} {A = Bool} (Talmud-KeilahOrder-participant
+    abraham) true) × ((◌≡◌ {0} {A = Bool} (Talmud-KeilahOrder-participant isaac) true) × ◌≡◌ {0} {A = Bool}
+    (Talmud-KeilahOrder-participant jacob) true)) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Query} (response {α = Query}
+    first (written king_david king_saul)) (response {α = Query} second (ordered king_david king_saul))) (◌≡◌ {0}
+    {A = Bool} first second → ⊥)
+observational_equivalence first second =
+  let s1 : Bool = Talmud-KeilahOrder-participant abraham in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-KeilahOrder-participant isaac in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 : Bool = Talmud-KeilahOrder-participant jacob in
+  let s6 : Ω = Eqᵖ {0} Bool s5 true in
+  let s7 : Ω = Andᵖ s4 s6 in
+  let s8 : Ω = Andᵖ s2 s7 in
+  let s9 : El s8 = of_decide-eq_true s8 (inst_decidable_and {p = s2} {q = s7} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s6} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = inst_decidable_eq_bool
+  s5 true⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq s3 true) (Bool-beq s5
+  true)))) in
+  let s10 = ∧ᵖ_right s2 s7 s9 in
+  let s11 = response {α = Query} in
+  let s12 = Prod {0, 0} Query Query in
+  let s13 : s12 = written king_david king_saul in
+  let s14 : s12 = ordered king_david king_saul in
+  let s15 : Query = s11 second s14 in
+  let s16 : Query = s11 false s13 in
+  let s17 : Ω = Eqᵖ {0} Bool false false in
+  let s18 : Query = s11 false s14 in
+  let s19 : Ω = Eqᵖ {0} Query s16 s18 in
+  let s20 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s21 : Ω = s20 false false in
+  let s22 : Ω = Eqᵖ {0} Bool false true in
+  let s23 = ite-eq_right_of_eq_false {0} Query Query-coded s22 (inst_decidable_eq_bool false true) in
+  let s24 : Query = s13.0 in
+  let s25 : Query = s13.1 in
+  let s26 : Query = s14.0 in
+  let s27 : Query = s14.1 in
+  let s28 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s29 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s19 (eq_false {p = Eqᵖ {0} Query (Query-descent-con
+  king_saul) (Query-surrender-con king_david)} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Query} Query-ctor_idx
+  {a = Query-descent-con king_saul} {b = Query-surrender-con king_david} (≡ᵖ_elim {0} Query Query-coded (Query-descent-con
+  king_saul) (Query-surrender-con king_david) h))) i1)) (λ i1. Eqᵖ {0} Query (s23 s24 s25 Bool-false_eq_true
+  i1) (s23 s26 s27 Bool-false_eq_true i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s17) (not_true_eq_false
+  i1)) (λ i1. Notᵖ (eq_self {0} {α = Bool} false i1))) i))) s28 in
+  let s30 : Query = s11 true s14 in
+  let s31 : Ω = Eqᵖ {0} Query s16 s30 in
+  let s32 : Ω = s20 false true in
+  let s33 : Ω = Eqᵖ {0} Bool true true in
+  let s34 = ite-eq_left_of_eq_true {0} Query Query-coded s33 (inst_decidable_eq_bool true true) in
+  let s35 : ◌≡◌ {0} {A = Ω} s33 Trueᵖ = eq_self {0} {α = Bool} true in
+  let s36 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s37 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s31 (eq_self {0} {α = Query} (Query-descent-con
+  king_saul) i1)) (λ i1. Eqᵖ {0} Query (s23 s24 s25 Bool-false_eq_true i1) (s34 s26 s27 s35 i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s22) (not_false_eq_true i1)) (λ i1. Notᵖ (Bool-false_eq_true i1))) i))) s36 in
+  let s38 : Query = s11 true s13 in
+  let s39 : Ω = Eqᵖ {0} Bool true false in
+  let s40 : Ω = Eqᵖ {0} Query s38 s18 in
+  let s41 : Ω = s20 true false in
+  let s42 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s40 (eq_self {0} {α = Query} (Query-surrender-con
+  king_david) i1)) (λ i1. Eqᵖ {0} Query (s34 s24 s25 s35 i1) (s23 s26 s27 Bool-false_eq_true i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s39) (not_false_eq_true i1)) (λ i1. Notᵖ (Bool-true_eq_false i1))) i))) s36 in
+  let s43 : Ω = Eqᵖ {0} Query s38 s30 in
+  let s44 : Ω = s20 true true in
+  let s45 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s43 (eq_false {p = Eqᵖ {0} Query (Query-surrender-con
+  king_david) (Query-descent-con king_saul)} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Query} Query-ctor_idx
+  {a = Query-surrender-con king_david} {b = Query-descent-con king_saul} (≡ᵖ_elim {0} Query Query-coded (Query-surrender-con
+  king_david) (Query-descent-con king_saul) h))) i1)) (λ i1. Eqᵖ {0} Query (s34 s24 s25 s35 i1) (s34 s26 s27
+  s35 i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s33) (not_true_eq_false i1)) (λ i1. Notᵖ (eq_self {0}
+  {α = Bool} true i1))) i))) s28 in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s7 s9), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s6 s10), ≡ᵖ_elim {0} Bool Bool-coded s5 true (∧ᵖ_right s4 s6 s10))), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} first t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Query} (s11 first s13) s15) (◌≡◌ {0} {A = Bool}
+  first second → ⊥)} first (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Query} (s11 (h i) s13) s15)
+  (◌≡◌ {0} {A = Bool} (h i) second → ⊥)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} second
+  t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Query} s16 s15) (◌≡◌ {0} {A = Bool} false second → ⊥)} second
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Query} s16 (s11 (h1 i) s14)) (◌≡◌ {0} {A = Bool}
+  false (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s17 (↔ᵖ_mp s19 s21 s29 (≡ᵖ_intro {0} Query s16 s18 x)) (≡ᵖ_intro {0}
+  Bool false false x1), λ x. ≡ᵖ_elim {0} Query Query-coded s16 s18 (↔ᵖ_mpr s19 s21 s29 (¬ᵖ_intro s17
+  (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded false false x1)))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Query} s16 (s11 (h1 i) s14)) (◌≡◌ {0} {A = Bool} false (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s22 (↔ᵖ_mp
+  s31 s32 s37 (≡ᵖ_intro {0} Query s16 s30 x)) (≡ᵖ_intro {0} Bool false true x1), λ x. ≡ᵖ_elim {0} Query
+  Query-coded s16 s30 (↔ᵖ_mpr s31 s32 s37 (¬ᵖ_intro s22 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded false
+  true x1)))))) (λ _. second))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Query} (s11 (h i) s13)
+  s15) (◌≡◌ {0} {A = Bool} (h i) second → ⊥)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  second t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Query} s38 s15) (◌≡◌ {0} {A = Bool} true second → ⊥)}
+  second (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Query} s38 (s11 (h1 i) s14)) (◌≡◌ {0} {A = Bool}
+  true (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s39 (↔ᵖ_mp s40 s41 s42 (≡ᵖ_intro {0} Query s38 s18 x)) (≡ᵖ_intro {0}
+  Bool true false x1), λ x. ≡ᵖ_elim {0} Query Query-coded s38 s18 (↔ᵖ_mpr s40 s41 s42 (¬ᵖ_intro s39
+  (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded true false x1)))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Query} s38 (s11 (h1 i) s14)) (◌≡◌ {0} {A = Bool} true (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s33 (↔ᵖ_mp
+  s43 s44 s45 (≡ᵖ_intro {0} Query s38 s30 x)) (≡ᵖ_intro {0} Bool true true x1), λ x. ≡ᵖ_elim {0} Query
+  Query-coded s38 s30 (↔ᵖ_mpr s43 s44 s45 (¬ᵖ_intro s33 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded true true
+  x1)))))) (λ _. second))) (λ _. first))

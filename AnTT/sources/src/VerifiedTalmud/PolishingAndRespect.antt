@@ -1,0 +1,455 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Char, Char-of_nat, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons-con, List-nil-con, String, String-coded, String-of_list, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, inst_decidable_or, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use abba_shaul
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Liquid : Type 0 where
+  Liquid-water-con : Liquid
+  Liquid-wine-con : Liquid
+  Liquid-urine-con : Liquid
+
+abbrev pub Liquid-vcode : Liquid → V⁰ {0}
+Liquid-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Liquid-water-con ↦ ind_tag {0} 0 (ind_nil {0}) | Liquid-wine-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Liquid-urine-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Liquid-vinj : (x : Liquid) → (x1 : Liquid) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Liquid-vcode
+    x) (Liquid-vcode x1)) → Id {0} Liquid x x1
+Liquid-vinj = λ x. elim x as (λ x1. (x2 : Liquid) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Liquid-vcode x1)
+  (Liquid-vcode x2)) → Id {0} Liquid x1 x2) [ Liquid-water-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Liquid-vcode Liquid-water-con) (Liquid-vcode x2)) → Id {0} Liquid Liquid-water-con x2) [ Liquid-water-con ↦ λ _. same_refl {0}
+  Liquid Liquid-water-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Liquid-wine-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Liquid-vcode Liquid-wine-con) (Liquid-vcode x2)) → Id {0} Liquid Liquid-wine-con
+  x2) [ Liquid-wine-con ↦ λ _. same_refl {0} Liquid Liquid-wine-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Liquid-urine-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Liquid-vcode Liquid-urine-con)
+  (Liquid-vcode x2)) → Id {0} Liquid Liquid-urine-con x2) [ Liquid-urine-con ↦ λ _. same_refl {0} Liquid Liquid-urine-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Liquid-coded : Coded {0} Liquid
+Liquid-coded = record { code = Liquid-vcode; inj = Liquid-vinj }
+
+abbrev pub Liquid-of_nat : (x : ℕ) → Liquid
+Liquid-of_nat x = elim (Nat-ble x 0) as (λ _. Liquid) [ false ↦ elim (Nat-ble x 1) as (λ _. Liquid) [ false ↦ Liquid-urine-con
+  | true ↦ Liquid-wine-con ] | true ↦ Liquid-water-con ]
+
+abbrev pub Liquid-cases_on {ℓu} : {motive : Liquid → Type ℓu} (t : Liquid) (water : motive Liquid-water-con)
+    (wine : motive Liquid-wine-con) (urine : motive Liquid-urine-con) → motive t
+Liquid-cases_on {motive} t water wine urine = elim t as (λ t1. motive t1) [ Liquid-water-con ↦ water | Liquid-wine-con ↦ wine
+  | Liquid-urine-con ↦ urine ]
+
+abbrev pub Liquid-ctor_idx : (x : Liquid) → ℕ
+Liquid-ctor_idx x = elim x as (λ _. ℕ) [ Liquid-water-con ↦ 0 | Liquid-wine-con ↦ 1 | Liquid-urine-con ↦ 2 ]
+
+abbrev pub Liquid-of_nat_ctor_idx : (x : Liquid) → ◌≡◌ {0} {A = Liquid} (Liquid-of_nat (Liquid-ctor_idx
+    x)) x
+Liquid-of_nat_ctor_idx = λ x. Liquid-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Liquid} (Liquid-of_nat (Liquid-ctor_idx
+  x1)) x1} x (λ _. Liquid-water-con) (λ _. Liquid-wine-con) (λ _. Liquid-urine-con)
+
+abbrev pub inst_decidable_eq_liquid-proof_2 : (x : Liquid) →
+    let s1 : ℕ = Liquid-ctor_idx x in
+    (y : Liquid) → (h : ◌≡◌ {0} {A = ℕ} s1 (Liquid-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Liquid}
+    x y → El Falseᵖ
+inst_decidable_eq_liquid-proof_2 = λ x.
+  let s1 : ℕ = Liquid-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Liquid-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_liquid : DecidableEq {0} Liquid
+inst_decidable_eq_liquid = λ x y.
+  let s1 : ℕ = Liquid-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Liquid x y in
+  let s3 : ℕ = Liquid-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Liquid = Liquid-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Liquid x (Liquid-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Liquid (Liquid-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Liquid (Liquid-of_nat s1) s5 (λ i. Liquid-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_liquid-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Liquid Liquid-coded x y h1))))
+
+abbrev pub context33ap4 : List {0} String
+context33ap4 =
+  let s1 = List {0} Char in
+  let s2 : Char = Char-of_nat 1502 in
+  let s3 : Char = Char-of_nat 1514 in
+  let s4 : Char = Char-of_nat 1504 in
+  let s5 : Char = Char-of_nat 1497 in
+  let s6 : s1 = List-cons-con s4 (List-cons-con s5 List-nil-con) in
+  let s7 : Char = Char-of_nat 1488 in
+  let s8 : String = String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1489) (List-cons-con s7 List-nil-con))) in
+  let s9 : Char = Char-of_nat 1493 in
+  let s10 : Char = Char-of_nat 1500 in
+  let s11 : String = String-of_list (List-cons-con (Char-of_nat 1513) (List-cons-con s7 (List-cons-con s9 (List-cons-con
+  s10 List-nil-con)))) in
+  let s12 : s1 = List-cons-con s5 (List-cons-con s7 List-nil-con) in
+  let s13 : Char = Char-of_nat 1491 in
+  let s14 : Char = Char-of_nat 1512 in
+  let s15 : s1 = List-cons-con s5 (List-cons-con (Char-of_nat 1501) List-nil-con) in
+  List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s3 (List-cons-con s4 (List-cons-con s5 (List-cons-con
+  (Char-of_nat 39) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con s2 s6)) (List-cons-con s8 (List-cons-con
+  s11 (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1492) s12)) (List-cons-con (String-of_list (List-cons-con
+  s13 (List-cons-con s3 (List-cons-con s4 s12)))) (List-cons-con s8 (List-cons-con s11 (List-cons-con (String-of_list
+  (List-cons-con s7 (List-cons-con s9 (List-cons-con s2 (List-cons-con s14 List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con s2 s15)) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con s9 List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con s5 (List-cons-con s5 (List-cons-con (Char-of_nat 1503) List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s2 (List-cons-con s9 (List-cons-con s3 (List-cons-con s14 List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con s13 (List-cons-con s5 List-nil-con)))) (List-cons-con
+  (String-of_list (List-cons-con s10 (List-cons-con (Char-of_nat 1510) (List-cons-con (Char-of_nat 1495) (List-cons-con
+  (Char-of_nat 1510) (List-cons-con (Char-of_nat 1495) (List-cons-con s9 List-nil-con))))))) (List-cons-con (String-of_list
+  (List-cons-con s2 (List-cons-con s5 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s14 (List-cons-con
+  (Char-of_nat 1490) (List-cons-con s10 s15)))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con
+  (Char-of_nat 1505) (List-cons-con s9 (List-cons-con s14 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+  s2 (List-cons-con (Char-of_nat 1508) s6))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con
+  (Char-of_nat 1499) (List-cons-con (Char-of_nat 1489) (List-cons-con s9 (List-cons-con s13 (List-cons-con (Char-of_nat
+  58) List-nil-con))))))) List-nil-con)))))))))))))))))))
+
+abbrev pub Talmud-PolishingAndRespect-in_passage : (p : Person) → Bool
+Talmud-PolishingAndRespect-in_passage p =
+  let s1 : Char = Char-of_nat 1488 in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p abba_shaul) ⦃h = inst_decidable_eq_person p abba_shaul⦄ (inst_decidable_eq_list {0}
+  {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ (List-take {0} {α = String} ⦃cα = String-coded⦄
+  3 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 6 context33ap4)) (List-cons-con (String-of_list (List-cons-con
+  s1 (List-cons-con (Char-of_nat 1489) (List-cons-con s1 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1513) (List-cons-con s1 (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1500) List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat
+  1502) (List-cons-con (Char-of_nat 1512) List-nil-con))))) List-nil-con)))).decide false
+
+abbrev pub Talmud-PolishingAndRespect-words : List {0} String
+Talmud-PolishingAndRespect-words =
+  let s1 : Char = Char-of_nat 1488 in
+  let s2 : Char = Char-of_nat 1500 in
+  let s3 : Char = Char-of_nat 1497 in
+  let s4 : Char = Char-of_nat 1514 in
+  let s5 : Char = Char-of_nat 1503 in
+  let s6 : Char = Char-of_nat 1493 in
+  let s7 : List {0} Char = List-cons-con s3 (List-cons-con (Char-of_nat 1501) List-nil-con) in
+  let s8 : String = String-of_list (List-cons-con (Char-of_nat 1502) s7) in
+  let s9 : String = String-of_list (List-cons-con s1 (List-cons-con s6 List-nil-con)) in
+  let s10 : List {0} Char = List-cons-con s3 (List-cons-con s5 List-nil-con) in
+  let s11 : String = String-of_list (List-cons-con s3 s10) in
+  List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1489) (List-cons-con s2 List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con s1 (List-cons-con (Char-of_nat 1501) List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1510) (List-cons-con (Char-of_nat
+  1492) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s3 (List-cons-con s4 (List-cons-con
+  s5 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s2 (List-cons-con s4 (List-cons-con s6 (List-cons-con
+  (Char-of_nat 1499) (List-cons-con s6 List-nil-con)))))) (List-cons-con s8 (List-cons-con s9 (List-cons-con s11
+  (List-cons-con (String-of_list (List-cons-con s3 (List-cons-con s4 (List-cons-con s5 (List-cons-con (Char-of_nat
+  58) List-nil-con))))) (List-cons-con s8 (List-cons-con s9 (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con
+  s1 s10)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con s3 List-nil-con))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1490) (List-cons-con s2 s7)))) (List-cons-con
+  (String-of_list (List-cons-con s2 (List-cons-con s1 List-nil-con))) List-nil-con)))))))))))))))
+
+abbrev pub Talmud-PolishingAndRespect-allowed : (cleaning : Bool) (x : Liquid) → Bool
+Talmud-PolishingAndRespect-allowed cleaning x = elim cleaning as (λ _. Bool) [ false ↦ false | true ↦ elim (inst_decidable_eq_liquid
+  x Liquid-urine-con).decide as (λ _. Bool) [ false ↦ true | true ↦ false ] ]
+
+pub separate_veto : (c : Bool) (x : Liquid) → ((◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-in_passage
+    abba_shaul) true) × ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    5 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 15 context33ap4)) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1502) (List-cons-con (Char-of_nat 1497) List-nil-con))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1512) (List-cons-con (Char-of_nat 1490) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat
+    1497) (List-cons-con (Char-of_nat 1501) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1488) (List-cons-con (Char-of_nat 1505) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1512)
+    List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat
+    1508) (List-cons-con (Char-of_nat 1504) (List-cons-con (Char-of_nat 1497) List-nil-con))))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1489) (List-cons-con
+    (Char-of_nat 1493) (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat 58) List-nil-con))))))) List-nil-con)))))) ×
+    ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String}
+    ⦃cα = String-coded⦄ 9 Talmud-PolishingAndRespect-words)) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1502) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1501) List-nil-con)))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1493) List-nil-con))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat
+    1503) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat
+    1497) (List-cons-con (Char-of_nat 1503) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1502) (List-cons-con (Char-of_nat 1497) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1512) (List-cons-con (Char-of_nat 1490) (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1497)
+    (List-cons-con (Char-of_nat 1501) List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1500) (List-cons-con (Char-of_nat 1488) List-nil-con))) List-nil-con))))))))) × ◌↔◌ {0, 0} (◌≡◌ {0}
+    {A = Bool} (Talmud-PolishingAndRespect-allowed c x) c → ⊥) ((◌≡◌ {0} {A = Bool} c true) × ◌≡◌ {0}
+    {A = Liquid} x Liquid-urine-con)
+separate_veto c x =
+  let s1 : Bool = Talmud-PolishingAndRespect-in_passage abba_shaul in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  15 context33ap4) in
+  let s5 : Char = Char-of_nat 1502 in
+  let s6 : Char = Char-of_nat 1497 in
+  let s7 : String = String-of_list (List-cons-con s5 (List-cons-con s6 List-nil-con)) in
+  let s8 : List {0} Char = List-cons-con s6 (List-cons-con (Char-of_nat 1501) List-nil-con) in
+  let s9 : String = String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con (Char-of_nat 1490) (List-cons-con
+  (Char-of_nat 1500) s8))) in
+  let s10 : Char = Char-of_nat 1488 in
+  let s11 : Char = Char-of_nat 1493 in
+  let s12 : s3 = List-cons-con s7 (List-cons-con s9 (List-cons-con (String-of_list (List-cons-con s10 (List-cons-con
+  (Char-of_nat 1505) (List-cons-con s11 (List-cons-con (Char-of_nat 1512) List-nil-con))))) (List-cons-con (String-of_list
+  (List-cons-con s5 (List-cons-con (Char-of_nat 1508) (List-cons-con (Char-of_nat 1504) (List-cons-con s6 List-nil-con)))))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1492) (List-cons-con (Char-of_nat 1499) (List-cons-con
+  (Char-of_nat 1489) (List-cons-con s11 (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat 58) List-nil-con)))))))
+  List-nil-con)))) in
+  let s13 : Ω = Eqᵖ {0} s3 s4 s12 in
+  let s14 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  9 Talmud-PolishingAndRespect-words) in
+  let s15 : List {0} Char = List-cons-con s6 (List-cons-con (Char-of_nat 1503) List-nil-con) in
+  let s16 : s3 = List-cons-con (String-of_list (List-cons-con s5 s8)) (List-cons-con (String-of_list (List-cons-con
+  s10 (List-cons-con s11 List-nil-con))) (List-cons-con (String-of_list (List-cons-con s6 s15)) (List-cons-con (String-of_list
+  (List-cons-con s10 s15)) (List-cons-con s7 (List-cons-con s9 (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+  1500) (List-cons-con s10 List-nil-con))) List-nil-con)))))) in
+  let s17 : Ω = Eqᵖ {0} s3 s14 s16 in
+  let s18 : Ω = Andᵖ s13 s17 in
+  let s19 : Ω = Andᵖ s2 s18 in
+  let s20 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s21 : Decidable s13 = s20 s4 s12 in
+  let s22 : Decidable s17 = s20 s14 s16 in
+  let s23 : El s19 = of_decide-eq_true s19 (inst_decidable_and {p = s2} {q = s18} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s13} {q = s17} ⦃dp = s21⦄ ⦃dq = s22⦄⦄) (Eq-refl {0} {α = Bool}
+  (Bool-and (Bool-beq s1 true) (Bool-and s21.decide s22.decide))) in
+  let s24 : Coded {0} s3 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s25 = ∧ᵖ_right s2 s18 s23 in
+  let s26 = ◌≡◌ {0} {A = Liquid} x Liquid-urine-con in
+  let s27 = ◌≡◌ {0} {A = Bool} false true in
+  let s28 : Ω = Eqᵖ {0} Bool false true in
+  let s29 : Ω = Eqᵖ {0} Liquid Liquid-water-con Liquid-urine-con in
+  let s30 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s31 : Bool = Talmud-PolishingAndRespect-allowed false Liquid-water-con in
+  let s32 : Ω = s30 s31 false in
+  let s33 : Ω = Andᵖ s28 s29 in
+  let s34 : Ω = Iffᵖ s32 s33 in
+  let s35 : Ω = Eqᵖ {0} Bool s31 false in
+  let s36 : Decidable s28 = inst_decidable_eq_bool false true in
+  let s37 : Decidable s29 = inst_decidable_eq_liquid Liquid-water-con Liquid-urine-con in
+  let s38 : El s34 = of_decide-eq_true s34 (inst_decidable_iff {p = s32} {q = s33} ⦃dp = inst_decidable_not {p = s35}
+  ⦃dp = inst_decidable_eq_bool s31 false⦄⦄ ⦃dq = inst_decidable_and {p = s28} {q = s29} ⦃dp = s36⦄ ⦃dq = s37⦄⦄)
+  (λ _. true) in
+  let s39 : Ω = Eqᵖ {0} Liquid Liquid-wine-con Liquid-urine-con in
+  let s40 : Bool = Talmud-PolishingAndRespect-allowed false Liquid-wine-con in
+  let s41 : Ω = s30 s40 false in
+  let s42 : Ω = Andᵖ s28 s39 in
+  let s43 : Ω = Iffᵖ s41 s42 in
+  let s44 : Ω = Eqᵖ {0} Bool s40 false in
+  let s45 : Decidable s39 = inst_decidable_eq_liquid Liquid-wine-con Liquid-urine-con in
+  let s46 : El s43 = of_decide-eq_true s43 (inst_decidable_iff {p = s41} {q = s42} ⦃dp = inst_decidable_not {p = s44}
+  ⦃dp = inst_decidable_eq_bool s40 false⦄⦄ ⦃dq = inst_decidable_and {p = s28} {q = s39} ⦃dp = s36⦄ ⦃dq = s45⦄⦄)
+  (λ _. true) in
+  let s47 : Ω = Eqᵖ {0} Liquid Liquid-urine-con Liquid-urine-con in
+  let s48 : Bool = Talmud-PolishingAndRespect-allowed false Liquid-urine-con in
+  let s49 : Ω = s30 s48 false in
+  let s50 : Ω = Andᵖ s28 s47 in
+  let s51 : Ω = Iffᵖ s49 s50 in
+  let s52 : Ω = Eqᵖ {0} Bool s48 false in
+  let s53 : Decidable s47 = inst_decidable_eq_liquid Liquid-urine-con Liquid-urine-con in
+  let s54 : El s51 = of_decide-eq_true s51 (inst_decidable_iff {p = s49} {q = s50} ⦃dp = inst_decidable_not {p = s52}
+  ⦃dp = inst_decidable_eq_bool s48 false⦄⦄ ⦃dq = inst_decidable_and {p = s28} {q = s47} ⦃dp = s36⦄ ⦃dq = s53⦄⦄)
+  (λ _. true) in
+  let s55 = ◌≡◌ {0} {A = Bool} true true in
+  let s56 : Ω = Eqᵖ {0} Bool true true in
+  let s57 : Bool = Talmud-PolishingAndRespect-allowed true Liquid-water-con in
+  let s58 : Ω = s30 s57 true in
+  let s59 : Ω = Andᵖ s56 s29 in
+  let s60 : Ω = Iffᵖ s58 s59 in
+  let s61 : Ω = Eqᵖ {0} Bool s57 true in
+  let s62 : Decidable s56 = inst_decidable_eq_bool true true in
+  let s63 : El s60 = of_decide-eq_true s60 (inst_decidable_iff {p = s58} {q = s59} ⦃dp = inst_decidable_not {p = s61}
+  ⦃dp = inst_decidable_eq_bool s57 true⦄⦄ ⦃dq = inst_decidable_and {p = s56} {q = s29} ⦃dp = s62⦄ ⦃dq = s37⦄⦄)
+  (λ _. true) in
+  let s64 : Bool = Talmud-PolishingAndRespect-allowed true Liquid-wine-con in
+  let s65 : Ω = s30 s64 true in
+  let s66 : Ω = Andᵖ s56 s39 in
+  let s67 : Ω = Iffᵖ s65 s66 in
+  let s68 : Ω = Eqᵖ {0} Bool s64 true in
+  let s69 : El s67 = of_decide-eq_true s67 (inst_decidable_iff {p = s65} {q = s66} ⦃dp = inst_decidable_not {p = s68}
+  ⦃dp = inst_decidable_eq_bool s64 true⦄⦄ ⦃dq = inst_decidable_and {p = s56} {q = s39} ⦃dp = s62⦄ ⦃dq = s45⦄⦄)
+  (λ _. true) in
+  let s70 : Bool = Talmud-PolishingAndRespect-allowed true Liquid-urine-con in
+  let s71 : Ω = s30 s70 true in
+  let s72 : Ω = Andᵖ s56 s47 in
+  let s73 : Ω = Iffᵖ s71 s72 in
+  let s74 : Ω = Eqᵖ {0} Bool s70 true in
+  let s75 : El s73 = of_decide-eq_true s73 (inst_decidable_iff {p = s71} {q = s72} ⦃dp = inst_decidable_not {p = s74}
+  ⦃dp = inst_decidable_eq_bool s70 true⦄⦄ ⦃dq = inst_decidable_and {p = s56} {q = s47} ⦃dp = s62⦄ ⦃dq = s53⦄⦄)
+  (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s18 s23), (≡ᵖ_elim {0} s3 s24 s4 s12 (∧ᵖ_left
+  s13 s17 s25), ≡ᵖ_elim {0} s3 s24 s14 s16 (∧ᵖ_right s13 s17 s25))), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} c t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed c x) c → ⊥)
+  ((◌≡◌ {0} {A = Bool} c true) × s26)} c (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed
+  (h i) x) (h i) → ⊥) ((◌≡◌ {0} {A = Bool} (h i) true) × s26)) (Liquid-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Liquid} x t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed false x) false →
+  ⊥) (s27 × s26)} x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed
+  false (h1 i)) false → ⊥) (s27 × ◌≡◌ {0} {A = Liquid} (h1 i) Liquid-urine-con)) (λ x1.
+  let s76 = ↔ᵖ_mp s32 s33 s38 (¬ᵖ_intro s35 (λ x2. x1 (≡ᵖ_elim {0} Bool Bool-coded s31 false x2))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s28 s29 s76), ≡ᵖ_elim {0} Liquid Liquid-coded Liquid-water-con
+  Liquid-urine-con (∧ᵖ_right s28 s29 s76)), λ x1 x2. ¬ᵖ_elim s35 (↔ᵖ_mpr s32 s33 s38 (∧ᵖ_intro s28
+  s29 (≡ᵖ_intro {0} Bool false true x1.0) (≡ᵖ_intro {0} Liquid Liquid-water-con Liquid-urine-con x1.1)))
+  (≡ᵖ_intro {0} Bool s31 false x2))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed
+  false (h1 i)) false → ⊥) (s27 × ◌≡◌ {0} {A = Liquid} (h1 i) Liquid-urine-con)) (λ x1.
+  let s76 = ↔ᵖ_mp s41 s42 s46 (¬ᵖ_intro s44 (λ x2. x1 (≡ᵖ_elim {0} Bool Bool-coded s40 false x2))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s28 s39 s76), ≡ᵖ_elim {0} Liquid Liquid-coded Liquid-wine-con
+  Liquid-urine-con (∧ᵖ_right s28 s39 s76)), λ x1 x2. ¬ᵖ_elim s44 (↔ᵖ_mpr s41 s42 s46 (∧ᵖ_intro s28
+  s39 (≡ᵖ_intro {0} Bool false true x1.0) (≡ᵖ_intro {0} Liquid Liquid-wine-con Liquid-urine-con x1.1)))
+  (≡ᵖ_intro {0} Bool s40 false x2))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed
+  false (h1 i)) false → ⊥) (s27 × ◌≡◌ {0} {A = Liquid} (h1 i) Liquid-urine-con)) (λ x1.
+  let s76 = ↔ᵖ_mp s49 s50 s54 (¬ᵖ_intro s52 (λ x2. x1 (≡ᵖ_elim {0} Bool Bool-coded s48 false x2))) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s28 s47 s76), ≡ᵖ_elim {0} Liquid Liquid-coded Liquid-urine-con
+  Liquid-urine-con (∧ᵖ_right s28 s47 s76)), λ x1 x2. ¬ᵖ_elim s52 (↔ᵖ_mpr s49 s50 s54 (∧ᵖ_intro s28
+  s47 (≡ᵖ_intro {0} Bool false true x1.0) (≡ᵖ_intro {0} Liquid Liquid-urine-con Liquid-urine-con x1.1)))
+  (≡ᵖ_intro {0} Bool s48 false x2))) (λ _. x))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (Talmud-PolishingAndRespect-allowed (h i) x) (h i) → ⊥) ((◌≡◌ {0} {A = Bool} (h i) true) × s26)) (Liquid-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Liquid} x t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed
+  true x) true → ⊥) (s55 × s26)} x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed
+  true (h1 i)) true → ⊥) (s55 × ◌≡◌ {0} {A = Liquid} (h1 i) Liquid-urine-con)) (λ x1.
+  let s76 = ↔ᵖ_mp s58 s59 s63 (¬ᵖ_intro s61 (λ x2. x1 (≡ᵖ_elim {0} Bool Bool-coded s57 true x2))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s56 s29 s76), ≡ᵖ_elim {0} Liquid Liquid-coded Liquid-water-con
+  Liquid-urine-con (∧ᵖ_right s56 s29 s76)), λ x1 x2. ¬ᵖ_elim s61 (↔ᵖ_mpr s58 s59 s63 (∧ᵖ_intro s56
+  s29 (≡ᵖ_intro {0} Bool true true x1.0) (≡ᵖ_intro {0} Liquid Liquid-water-con Liquid-urine-con x1.1)))
+  (≡ᵖ_intro {0} Bool s57 true x2))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed
+  true (h1 i)) true → ⊥) (s55 × ◌≡◌ {0} {A = Liquid} (h1 i) Liquid-urine-con)) (λ x1.
+  let s76 = ↔ᵖ_mp s65 s66 s69 (¬ᵖ_intro s68 (λ x2. x1 (≡ᵖ_elim {0} Bool Bool-coded s64 true x2))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s56 s39 s76), ≡ᵖ_elim {0} Liquid Liquid-coded Liquid-wine-con
+  Liquid-urine-con (∧ᵖ_right s56 s39 s76)), λ x1 x2. ¬ᵖ_elim s68 (↔ᵖ_mpr s65 s66 s69 (∧ᵖ_intro s56
+  s39 (≡ᵖ_intro {0} Bool true true x1.0) (≡ᵖ_intro {0} Liquid Liquid-wine-con Liquid-urine-con x1.1))) (≡ᵖ_intro {0}
+  Bool s64 true x2))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed
+  true (h1 i)) true → ⊥) (s55 × ◌≡◌ {0} {A = Liquid} (h1 i) Liquid-urine-con)) (λ x1.
+  let s76 = ↔ᵖ_mp s71 s72 s75 (¬ᵖ_intro s74 (λ x2. x1 (≡ᵖ_elim {0} Bool Bool-coded s70 true x2))) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s56 s47 s76), ≡ᵖ_elim {0} Liquid Liquid-coded Liquid-urine-con
+  Liquid-urine-con (∧ᵖ_right s56 s47 s76)), λ x1 x2. ¬ᵖ_elim s74 (↔ᵖ_mpr s71 s72 s75 (∧ᵖ_intro s56
+  s47 (≡ᵖ_intro {0} Bool true true x1.0) (≡ᵖ_intro {0} Liquid Liquid-urine-con Liquid-urine-con x1.1)))
+  (≡ᵖ_intro {0} Bool s70 true x2))) (λ _. x))) (λ _. c))
+
+pub two_options : (x : Liquid) → ((◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-in_passage abba_shaul)
+    true) × ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 9 context33ap4)) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1502) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1501) List-nil-con)))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1493) List-nil-con))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1503) List-nil-con))))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat 1493) (List-cons-con
+    (Char-of_nat 1514) (List-cons-con (Char-of_nat 1512) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1499) (List-cons-con (Char-of_nat 1491) (List-cons-con (Char-of_nat 1497) List-nil-con)))) (List-cons-con
+    (String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat 1510) (List-cons-con (Char-of_nat
+    1495) (List-cons-con (Char-of_nat 1510) (List-cons-con (Char-of_nat 1495) (List-cons-con (Char-of_nat 1493)
+    List-nil-con))))))) List-nil-con))))))) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 0 Talmud-PolishingAndRespect-words))
+    (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con (Char-of_nat 1489) (List-cons-con
+    (Char-of_nat 1500) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1488) (List-cons-con
+    (Char-of_nat 1501) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con
+    (Char-of_nat 1510) (List-cons-con (Char-of_nat 1492) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con
+    (Char-of_nat 1500) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat
+    1503) List-nil-con))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1500) (List-cons-con (Char-of_nat
+    1514) (List-cons-con (Char-of_nat 1493) (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1493)
+    List-nil-con)))))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con (Char-of_nat
+    1497) (List-cons-con (Char-of_nat 1501) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1488) (List-cons-con (Char-of_nat 1493) List-nil-con))) (List-cons-con (String-of_list (List-cons-con (Char-of_nat
+    1497) (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1503) List-nil-con)))) (List-cons-con (String-of_list
+    (List-cons-con (Char-of_nat 1497) (List-cons-con (Char-of_nat 1514) (List-cons-con (Char-of_nat 1503) (List-cons-con
+    (Char-of_nat 58) List-nil-con))))) List-nil-con))))))))))) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed
+    true x) true) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Liquid} x Liquid-water-con) (◌≡◌ {0} {A = Liquid}
+    x Liquid-wine-con))
+two_options x =
+  let s1 : Bool = Talmud-PolishingAndRespect-in_passage abba_shaul in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  9 context33ap4) in
+  let s5 : Char = Char-of_nat 1497 in
+  let s6 : String = String-of_list (List-cons-con (Char-of_nat 1502) (List-cons-con s5 (List-cons-con (Char-of_nat
+  1501) List-nil-con))) in
+  let s7 : Char = Char-of_nat 1488 in
+  let s8 : Char = Char-of_nat 1493 in
+  let s9 : String = String-of_list (List-cons-con s7 (List-cons-con s8 List-nil-con)) in
+  let s10 : Char = Char-of_nat 1503 in
+  let s11 : String = String-of_list (List-cons-con s5 (List-cons-con s5 (List-cons-con s10 List-nil-con))) in
+  let s12 : Char = Char-of_nat 1514 in
+  let s13 : Char = Char-of_nat 1500 in
+  let s14 : Char = Char-of_nat 1510 in
+  let s15 : s3 = List-cons-con s6 (List-cons-con s9 (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con
+  (Char-of_nat 1502) (List-cons-con s8 (List-cons-con s12 (List-cons-con (Char-of_nat 1512) List-nil-con))))) (List-cons-con
+  (String-of_list (List-cons-con (Char-of_nat 1499) (List-cons-con (Char-of_nat 1491) (List-cons-con s5 List-nil-con))))
+  (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s14 (List-cons-con (Char-of_nat 1495) (List-cons-con
+  s14 (List-cons-con (Char-of_nat 1495) (List-cons-con s8 List-nil-con))))))) List-nil-con))))) in
+  let s16 : Ω = Eqᵖ {0} s3 s4 s15 in
+  let s17 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-PolishingAndRespect-words) in
+  let s18 : s3 = List-cons-con (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1489) (List-cons-con
+  s13 List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s7 (List-cons-con (Char-of_nat 1501) List-nil-con)))
+  (List-cons-con (String-of_list (List-cons-con (Char-of_nat 1512) (List-cons-con s14 (List-cons-con (Char-of_nat
+  1492) List-nil-con)))) (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s5 (List-cons-con s12
+  (List-cons-con s10 List-nil-con))))) (List-cons-con (String-of_list (List-cons-con s13 (List-cons-con s12 (List-cons-con
+  s8 (List-cons-con (Char-of_nat 1499) (List-cons-con s8 List-nil-con)))))) (List-cons-con s6 (List-cons-con s9
+  (List-cons-con s11 (List-cons-con (String-of_list (List-cons-con s5 (List-cons-con s12 (List-cons-con s10 (List-cons-con
+  (Char-of_nat 58) List-nil-con))))) List-nil-con)))))))) in
+  let s19 : Ω = Eqᵖ {0} s3 s17 s18 in
+  let s20 : Ω = Andᵖ s16 s19 in
+  let s21 : Ω = Andᵖ s2 s20 in
+  let s22 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s23 : Decidable s16 = s22 s4 s15 in
+  let s24 : Decidable s19 = s22 s17 s18 in
+  let s25 : El s21 = of_decide-eq_true s21 (inst_decidable_and {p = s2} {q = s20} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s16} {q = s19} ⦃dp = s23⦄ ⦃dq = s24⦄⦄) (Eq-refl {0} {α = Bool}
+  (Bool-and (Bool-beq s1 true) (Bool-and s23.decide s24.decide))) in
+  let s26 : Coded {0} s3 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s27 = ∧ᵖ_right s2 s20 s25 in
+  let s28 : Ω = Eqᵖ {0} Liquid Liquid-water-con Liquid-water-con in
+  let s29 : Ω = Eqᵖ {0} Liquid Liquid-water-con Liquid-wine-con in
+  let s30 = ◌≡◌ {0} {A = Liquid} Liquid-water-con Liquid-water-con in
+  let s31 = ◌≡◌ {0} {A = Liquid} Liquid-water-con Liquid-wine-con in
+  let s32 : Bool = Talmud-PolishingAndRespect-allowed true Liquid-water-con in
+  let s33 : Ω = Eqᵖ {0} Bool s32 true in
+  let s34 : Ω = Orᵖ s28 s29 in
+  let s35 : Ω = Iffᵖ s33 s34 in
+  let s36 : El s35 = of_decide-eq_true s35 (inst_decidable_iff {p = s33} {q = s34} ⦃dp = inst_decidable_eq_bool
+  s32 true⦄ ⦃dq = inst_decidable_or {p = s28} {q = s29} ⦃dp = inst_decidable_eq_liquid Liquid-water-con Liquid-water-con⦄
+  ⦃dq = inst_decidable_eq_liquid Liquid-water-con Liquid-wine-con⦄⦄) (λ _. true) in
+  let s37 : Ω = Eqᵖ {0} Liquid Liquid-wine-con Liquid-water-con in
+  let s38 : Ω = Eqᵖ {0} Liquid Liquid-wine-con Liquid-wine-con in
+  let s39 = ◌≡◌ {0} {A = Liquid} Liquid-wine-con Liquid-water-con in
+  let s40 = ◌≡◌ {0} {A = Liquid} Liquid-wine-con Liquid-wine-con in
+  let s41 : Bool = Talmud-PolishingAndRespect-allowed true Liquid-wine-con in
+  let s42 : Ω = Eqᵖ {0} Bool s41 true in
+  let s43 : Ω = Orᵖ s37 s38 in
+  let s44 : Ω = Iffᵖ s42 s43 in
+  let s45 : El s44 = of_decide-eq_true s44 (inst_decidable_iff {p = s42} {q = s43} ⦃dp = inst_decidable_eq_bool
+  s41 true⦄ ⦃dq = inst_decidable_or {p = s37} {q = s38} ⦃dp = inst_decidable_eq_liquid Liquid-wine-con Liquid-water-con⦄
+  ⦃dq = inst_decidable_eq_liquid Liquid-wine-con Liquid-wine-con⦄⦄) (λ _. true) in
+  let s46 : Ω = Eqᵖ {0} Liquid Liquid-urine-con Liquid-water-con in
+  let s47 : Ω = Eqᵖ {0} Liquid Liquid-urine-con Liquid-wine-con in
+  let s48 = ◌≡◌ {0} {A = Liquid} Liquid-urine-con Liquid-water-con in
+  let s49 = ◌≡◌ {0} {A = Liquid} Liquid-urine-con Liquid-wine-con in
+  let s50 : Bool = Talmud-PolishingAndRespect-allowed true Liquid-urine-con in
+  let s51 : Ω = Eqᵖ {0} Bool s50 true in
+  let s52 : Ω = Orᵖ s46 s47 in
+  let s53 : Ω = Iffᵖ s51 s52 in
+  let s54 : El s53 = of_decide-eq_true s53 (inst_decidable_iff {p = s51} {q = s52} ⦃dp = inst_decidable_eq_bool
+  s50 true⦄ ⦃dq = inst_decidable_or {p = s46} {q = s47} ⦃dp = inst_decidable_eq_liquid Liquid-urine-con Liquid-water-con⦄
+  ⦃dq = inst_decidable_eq_liquid Liquid-urine-con Liquid-wine-con⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s20 s25), (≡ᵖ_elim {0} s3 s26 s4 s15 (∧ᵖ_left
+  s16 s19 s27), ≡ᵖ_elim {0} s3 s26 s17 s18 (∧ᵖ_right s16 s19 s27))), Liquid-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Liquid} x t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed true x) true)
+  (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Liquid} x Liquid-water-con) (◌≡◌ {0} {A = Liquid} x Liquid-wine-con))}
+  x (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed true (h i))
+  true) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Liquid} (h i) Liquid-water-con) (◌≡◌ {0} {A = Liquid} (h
+  i) Liquid-wine-con))) (λ x1. ∨ᵖ_elim {0, 0} s28 s29 s30 s31 (≡ᵖ_elim {0} Liquid Liquid-coded Liquid-water-con
+  Liquid-water-con) (≡ᵖ_elim {0} Liquid Liquid-coded Liquid-water-con Liquid-wine-con) (↔ᵖ_mp s33 s34 s36
+  (≡ᵖ_intro {0} Bool s32 true x1)), λ x1. ≡ᵖ_elim {0} Bool Bool-coded s32 true (↔ᵖ_mpr s33 s34 s36
+  (∨ᵖ_intro {0, 0} s28 s29 s30 s31 (≡ᵖ_intro {0} Liquid Liquid-water-con Liquid-water-con) (≡ᵖ_intro {0}
+  Liquid Liquid-water-con Liquid-wine-con) x1)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (Talmud-PolishingAndRespect-allowed true (h i)) true) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Liquid} (h i) Liquid-water-con)
+  (◌≡◌ {0} {A = Liquid} (h i) Liquid-wine-con))) (λ x1. ∨ᵖ_elim {0, 0} s37 s38 s39 s40 (≡ᵖ_elim {0}
+  Liquid Liquid-coded Liquid-wine-con Liquid-water-con) (≡ᵖ_elim {0} Liquid Liquid-coded Liquid-wine-con Liquid-wine-con)
+  (↔ᵖ_mp s42 s43 s45 (≡ᵖ_intro {0} Bool s41 true x1)), λ x1. ≡ᵖ_elim {0} Bool Bool-coded s41 true (↔ᵖ_mpr
+  s42 s43 s45 (∨ᵖ_intro {0, 0} s37 s38 s39 s40 (≡ᵖ_intro {0} Liquid Liquid-wine-con Liquid-water-con) (≡ᵖ_intro {0}
+  Liquid Liquid-wine-con Liquid-wine-con) x1)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-PolishingAndRespect-allowed
+  true (h i)) true) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Liquid} (h i) Liquid-water-con) (◌≡◌ {0} {A = Liquid}
+  (h i) Liquid-wine-con))) (λ x1. ∨ᵖ_elim {0, 0} s46 s47 s48 s49 (≡ᵖ_elim {0} Liquid Liquid-coded Liquid-urine-con
+  Liquid-water-con) (≡ᵖ_elim {0} Liquid Liquid-coded Liquid-urine-con Liquid-wine-con) (↔ᵖ_mp s51 s52 s54
+  (≡ᵖ_intro {0} Bool s50 true x1)), λ x1. ≡ᵖ_elim {0} Bool Bool-coded s50 true (↔ᵖ_mpr s51 s52 s54
+  (∨ᵖ_intro {0, 0} s46 s47 s48 s49 (≡ᵖ_intro {0} Liquid Liquid-urine-con Liquid-water-con) (≡ᵖ_intro {0}
+  Liquid Liquid-urine-con Liquid-wine-con) x1)))) (λ _. x))

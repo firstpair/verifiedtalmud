@@ -1,0 +1,450 @@
+from ml.Base.Cases use ex_rec
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-shift_right
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Prelude use Bool-not, Decidable, Nat-ne_of_beq-eq_false, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, iff_false, iff_self, iff_true, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true
+from ml.VerifiedTalmud.Catalog use rabbi_chiyya, rabbi_yohanan_b_berokah
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Defect : Type 0 where
+  Defect-departed-con : Defect
+  Defect-impure-con : Defect
+  Defect-owners_impure-con : Defect
+  Defect-owners_gone-con : Defect
+
+abbrev pub Defect-vcode : Defect → V⁰ {0}
+Defect-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Defect-departed-con ↦ ind_tag {0} 0 (ind_nil {0}) | Defect-impure-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Defect-owners_impure-con ↦ ind_tag {0} 2 (ind_nil {0}) | Defect-owners_gone-con ↦ ind_tag {0}
+  3 (ind_nil {0}) ]
+
+abbrev pub Defect-vinj : (x : Defect) → (x1 : Defect) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Defect-vcode
+    x) (Defect-vcode x1)) → Id {0} Defect x x1
+Defect-vinj = λ x. elim x as (λ x1. (x2 : Defect) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Defect-vcode x1)
+  (Defect-vcode x2)) → Id {0} Defect x1 x2) [ Defect-departed-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Defect-vcode Defect-departed-con) (Defect-vcode x2)) → Id {0} Defect Defect-departed-con x2)
+  [ Defect-departed-con ↦ λ _. same_refl {0} Defect Defect-departed-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] | Defect-impure-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Defect-vcode Defect-impure-con)
+  (Defect-vcode x2)) → Id {0} Defect Defect-impure-con x2) [ Defect-impure-con ↦ λ _. same_refl {0} Defect
+  Defect-impure-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Defect-owners_impure-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Defect-vcode Defect-owners_impure-con) (Defect-vcode x2)) → Id {0} Defect Defect-owners_impure-con
+  x2) [ Defect-owners_impure-con ↦ λ _. same_refl {0} Defect Defect-owners_impure-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Defect-owners_gone-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Defect-vcode Defect-owners_gone-con) (Defect-vcode x2)) → Id {0} Defect Defect-owners_gone-con x2) [ Defect-owners_gone-con ↦ λ _. same_refl {0}
+  Defect Defect-owners_gone-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Defect-coded : Coded {0} Defect
+Defect-coded = record { code = Defect-vcode; inj = Defect-vinj }
+
+abbrev pub Defect-cases_on {ℓu} : {motive : Defect → Type ℓu} (t : Defect) (departed : motive Defect-departed-con)
+    (impure : motive Defect-impure-con) (ownersImpure : motive Defect-owners_impure-con) (ownersGone : motive Defect-owners_gone-con) →
+    motive t
+Defect-cases_on {motive} t departed impure ownersImpure ownersGone = elim t as (λ t1. motive t1) [ Defect-departed-con ↦ departed
+  | Defect-impure-con ↦ impure | Defect-owners_impure-con ↦ ownersImpure | Defect-owners_gone-con ↦ ownersGone ]
+
+abbrev pub Defect-ctor_idx : (x : Defect) → ℕ
+Defect-ctor_idx x = elim x as (λ _. ℕ) [ Defect-departed-con ↦ 0 | Defect-impure-con ↦ 1 | Defect-owners_impure-con ↦ 2
+  | Defect-owners_gone-con ↦ 3 ]
+
+pub intrinsic-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 3 (Defect-ctor_idx Defect-owners_impure-con))
+unfolding Nat-bitwise
+intrinsic-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 3 2)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 3 2)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  3 2)) 1 x))
+
+pub intrinsic-sparse_cases_on_1-aux2 {ℓu} : El (Nat-HasNotBitᵖ 3 (Defect-ctor_idx Defect-owners_gone-con))
+unfolding Nat-bitwise
+intrinsic-sparse_cases_on_1-aux2 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 3 3)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 3 3)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  3 3)) 1 x))
+
+abbrev pub intrinsic-sparse_cases_on_1 {ℓu} : {motive : Defect → Type ℓu} (t : Defect) (departed : motive
+    Defect-departed-con) (impure : motive Defect-impure-con) (else : El (Nat-HasNotBitᵖ 3 (Defect-ctor_idx t)) →
+    motive t) → motive t
+intrinsic-sparse_cases_on_1 {motive} t departed impure else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 3 (Defect-ctor_idx
+  t1)) → motive t1) → motive t1) [ Defect-departed-con ↦ λ _. departed | Defect-impure-con ↦ λ _. impure
+  | Defect-owners_impure-con ↦ λ else1. else1 (intrinsic-sparse_cases_on_1-aux1 {ℓu}) | Defect-owners_gone-con ↦ λ else1. else1
+  (intrinsic-sparse_cases_on_1-aux2 {ℓu}) ]) else
+
+abbrev pub intrinsic : (a : Defect) → Bool
+intrinsic a = intrinsic-sparse_cases_on_1 {0} {motive = λ _. Bool} a true true (λ _. false)
+
+abbrev pub Immediateᵖ : (p : Person) (x : Defect) → Ω
+Immediateᵖ p x = Orᵖ (Eqᵖ {0} Bool (intrinsic x) true) (Eqᵖ {0} Person p rabbi_yohanan_b_berokah)
+
+pub record Immediate (p : Person) (x : Defect) : Type 0 where
+  pub out : El (Immediateᵖ p x)
+
+pub lost_information : ∥◌∥₁ {0} ((f : Ω → Ω) × ((x : Defect) → ◌↔◌ {0, 0} (El (f (Immediateᵖ
+    rabbi_yohanan_b_berokah x))) (Immediate rabbi_chiyya x))) → ⊥
+lost_information =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_chiyya rabbi_yohanan_b_berokah in
+  let s2 : Decidable s1 = inst_decidable_eq_person rabbi_chiyya rabbi_yohanan_b_berokah in
+  let s3 : Ω = Eqᵖ {0} Bool (intrinsic Defect-owners_impure-con) true in
+  let s4 : Ω = Eqᵖ {0} Person rabbi_yohanan_b_berokah rabbi_yohanan_b_berokah in
+  let s5 = eq_self {0} {α = Person} in
+  let s6 = eq_false {p = s1} in
+  let s7 : Ω = Eqᵖ {0} Bool (intrinsic Defect-impure-con) true in
+  λ a. ex_rec {0, 0, 0} (Ω → Ω) (λ f. (x : Defect) → ◌↔◌ {0, 0} (El (f (Immediateᵖ rabbi_yohanan_b_berokah
+  x))) (Immediate rabbi_chiyya x)) ⊥ (λ x _ _. x) a (λ f h.
+  let k : ◌≡◌ {0} {A = Person} rabbi_chiyya rabbi_yohanan_b_berokah → ⊥ = λ x. ¬ᵖ_elim s1 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rabbi_chiyya rabbi_yohanan_b_berokah) (inst_decidable_not {p = s1} ⦃dp = s2⦄)
+  (Eq-refl {0} {α = Bool} (Bool-not s2.decide))) (≡ᵖ_intro {0} Person rabbi_chiyya rabbi_yohanan_b_berokah
+  x) in ⊥ᵖ_elim (∀ᵖ_elim {0} (El (f Trueᵖ)) (λ _. Falseᵖ) (coe 0 1 (i. El (iff_false (f Trueᵖ) i))
+  (coe 0 1 (i. El (Iffᵖ (f ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s3 s4) (or_true Falseᵖ i1)) (λ i1. Orᵖ
+  (Bool-false_eq_true i1) (s5 rabbi_yohanan_b_berokah i1))) i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s3
+  s1) (or_self Falseᵖ i1)) (λ i1. Orᵖ (Bool-false_eq_true i1) (s6 (λ x. k (≡ᵖ_elim {0} Person Person-coded
+  rabbi_chiyya rabbi_yohanan_b_berokah x)) i1))) i))) (↔ᵖ_intro (f (Immediateᵖ rabbi_yohanan_b_berokah Defect-owners_impure-con))
+  (Immediateᵖ rabbi_chiyya Defect-owners_impure-con) (λ x. ((h Defect-owners_impure-con).0 x).out) (λ x. (h
+  Defect-owners_impure-con).1 (record { out = x }))))) (coe 0 1 (i. El (iff_true (f Trueᵖ) i)) (coe 0 1 (i. El
+  (Iffᵖ (f ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s7 s4) (or_self Trueᵖ i1)) (λ i1. Orᵖ (eq_self {0}
+  {α = Bool} true i1) (s5 rabbi_yohanan_b_berokah i1))) i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s7 s1)
+  (or_false Trueᵖ i1)) (λ i1. Orᵖ (eq_self {0} {α = Bool} true i1) (s6 (λ x. k (≡ᵖ_elim {0} Person Person-coded
+  rabbi_chiyya rabbi_yohanan_b_berokah x)) i1))) i))) (↔ᵖ_intro (f (Immediateᵖ rabbi_yohanan_b_berokah Defect-impure-con))
+  (Immediateᵖ rabbi_chiyya Defect-impure-con) (λ x. ((h Defect-impure-con).0 x).out) (λ x. (h Defect-impure-con).1
+  (record { out = x })))))))
+
+pub disagreement : (x : Defect) → ◌↔◌ {0, 0} ((Immediate rabbi_yohanan_b_berokah x) × (Immediate rabbi_chiyya
+    x → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Defect} x Defect-owners_impure-con) (◌≡◌ {0} {A = Defect}
+    x Defect-owners_gone-con))
+disagreement x =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_chiyya rabbi_yohanan_b_berokah in
+  let s2 : Decidable s1 = inst_decidable_eq_person rabbi_chiyya rabbi_yohanan_b_berokah in
+  let s3 : Ω = Eqᵖ {0} Defect Defect-departed-con Defect-owners_impure-con in
+  let s4 : Ω = Eqᵖ {0} Defect Defect-departed-con Defect-owners_gone-con in
+  let s5 = ◌≡◌ {0} {A = Defect} Defect-departed-con Defect-owners_impure-con in
+  let s6 = ◌≡◌ {0} {A = Defect} Defect-departed-con Defect-owners_gone-con in
+  let s7 : Ω = Immediateᵖ rabbi_yohanan_b_berokah Defect-departed-con in
+  let s8 : Ω = Immediateᵖ rabbi_chiyya Defect-departed-con in
+  let s9 : Ω = Notᵖ s8 in
+  let s10 : Ω = Andᵖ s7 s9 in
+  let s11 : Ω = Orᵖ s3 s4 in
+  let s12 : Ω = Eqᵖ {0} Bool (intrinsic Defect-departed-con) true in
+  let s13 : Ω = Eqᵖ {0} Person rabbi_yohanan_b_berokah rabbi_yohanan_b_berokah in
+  let s14 = eq_self {0} {α = Bool} in
+  let s15 = eq_self {0} {α = Person} in
+  let s16 = λ (p : Ω). eq_false {p = p} in
+  let s17 = λ (f : Defect → ℕ) (t : Defect) (b : Defect). no_confusion_of_nat {0} {α = Defect} f {a = t} {b = b} in
+  let s18 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s19 : Ω = Eqᵖ {0} Defect Defect-impure-con Defect-owners_impure-con in
+  let s20 : Ω = Eqᵖ {0} Defect Defect-impure-con Defect-owners_gone-con in
+  let s21 = ◌≡◌ {0} {A = Defect} Defect-impure-con Defect-owners_impure-con in
+  let s22 = ◌≡◌ {0} {A = Defect} Defect-impure-con Defect-owners_gone-con in
+  let s23 : Ω = Immediateᵖ rabbi_yohanan_b_berokah Defect-impure-con in
+  let s24 : Ω = Immediateᵖ rabbi_chiyya Defect-impure-con in
+  let s25 : Ω = Notᵖ s24 in
+  let s26 : Ω = Andᵖ s23 s25 in
+  let s27 : Ω = Orᵖ s19 s20 in
+  let s28 : Ω = Eqᵖ {0} Bool (intrinsic Defect-impure-con) true in
+  let s29 : Ω = Eqᵖ {0} Defect Defect-owners_impure-con Defect-owners_impure-con in
+  let s30 : Ω = Eqᵖ {0} Defect Defect-owners_impure-con Defect-owners_gone-con in
+  let s31 = ◌≡◌ {0} {A = Defect} Defect-owners_impure-con Defect-owners_impure-con in
+  let s32 = ◌≡◌ {0} {A = Defect} Defect-owners_impure-con Defect-owners_gone-con in
+  let s33 : Ω = Immediateᵖ rabbi_yohanan_b_berokah Defect-owners_impure-con in
+  let s34 : Ω = Immediateᵖ rabbi_chiyya Defect-owners_impure-con in
+  let s35 : Ω = Notᵖ s34 in
+  let s36 : Ω = Andᵖ s33 s35 in
+  let s37 : Ω = Orᵖ s29 s30 in
+  let s38 : Ω = Eqᵖ {0} Bool (intrinsic Defect-owners_impure-con) true in
+  let s39 : Ω = Orᵖ s38 s13 in
+  let s40 : ◌≡◌ {0} {A = Ω} s39 (Orᵖ Falseᵖ Trueᵖ) = λ i. Orᵖ (Bool-false_eq_true i) (s15 rabbi_yohanan_b_berokah
+  i) in
+  let s41 : Ω = Orᵖ s38 s1 in
+  let s42 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s43 : Ω = Eqᵖ {0} Defect Defect-owners_gone-con Defect-owners_impure-con in
+  let s44 : Ω = Eqᵖ {0} Defect Defect-owners_gone-con Defect-owners_gone-con in
+  let s45 = ◌≡◌ {0} {A = Defect} Defect-owners_gone-con Defect-owners_impure-con in
+  let s46 = ◌≡◌ {0} {A = Defect} Defect-owners_gone-con Defect-owners_gone-con in
+  let s47 : Ω = Immediateᵖ rabbi_yohanan_b_berokah Defect-owners_gone-con in
+  let s48 : Ω = Immediateᵖ rabbi_chiyya Defect-owners_gone-con in
+  let s49 : Ω = Notᵖ s48 in
+  let s50 : Ω = Andᵖ s47 s49 in
+  let s51 : Ω = Orᵖ s43 s44 in
+  let s52 : Ω = Eqᵖ {0} Bool (intrinsic Defect-owners_gone-con) true in
+  let h : ◌≡◌ {0} {A = Person} rabbi_chiyya rabbi_yohanan_b_berokah → ⊥ = λ x1. ¬ᵖ_elim s1 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rabbi_chiyya rabbi_yohanan_b_berokah) (inst_decidable_not {p = s1} ⦃dp = s2⦄)
+  (Eq-refl {0} {α = Bool} (Bool-not s2.decide))) (≡ᵖ_intro {0} Person rabbi_chiyya rabbi_yohanan_b_berokah
+  x1) in
+  let s53 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s10 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s12 s13) (or_self Trueᵖ i2)) (λ i2. Orᵖ (s14 true i2) (s15 rabbi_yohanan_b_berokah
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s9 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s12 s1) (or_false Trueᵖ i3)) (λ i3. Orᵖ (s14 true i3) (s16 s1 (λ x1. h (≡ᵖ_elim {0}
+  Person Person-coded rabbi_chiyya rabbi_yohanan_b_berokah x1)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s11 (or_self Falseᵖ i1)) (λ i1. Orᵖ (s16 s3 (λ h1. ⊥ᵖ_elim (s17 Defect-ctor_idx Defect-departed-con
+  Defect-owners_impure-con (≡ᵖ_elim {0} Defect Defect-coded Defect-departed-con Defect-owners_impure-con h1)))
+  i1) (s16 s4 (λ h1. ⊥ᵖ_elim (s17 Defect-ctor_idx Defect-departed-con Defect-owners_gone-con (≡ᵖ_elim {0}
+  Defect Defect-coded Defect-departed-con Defect-owners_gone-con h1))) i1))) i))) s18 in
+  let s54 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s26 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s28 s13) (or_self Trueᵖ i2)) (λ i2. Orᵖ (s14 true i2) (s15 rabbi_yohanan_b_berokah
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s25 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s28 s1) (or_false Trueᵖ i3)) (λ i3. Orᵖ (s14 true i3) (s16 s1 (λ x1. h (≡ᵖ_elim {0}
+  Person Person-coded rabbi_chiyya rabbi_yohanan_b_berokah x1)) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s27 (or_self Falseᵖ i1)) (λ i1. Orᵖ (s16 s19 (λ h1. ⊥ᵖ_elim (s17 Defect-ctor_idx Defect-impure-con
+  Defect-owners_impure-con (≡ᵖ_elim {0} Defect Defect-coded Defect-impure-con Defect-owners_impure-con h1)))
+  i1) (s16 s20 (λ h1. ⊥ᵖ_elim (s17 Defect-ctor_idx Defect-impure-con Defect-owners_gone-con (≡ᵖ_elim {0}
+  Defect Defect-coded Defect-impure-con Defect-owners_gone-con h1))) i1))) i))) s18 in
+  let s55 : ◌≡◌ {0} {A = Ω} s41 (Orᵖ Falseᵖ Falseᵖ) = λ i. Orᵖ (Bool-false_eq_true i) (s16 s1 (λ x1. h
+  (≡ᵖ_elim {0} Person Person-coded rabbi_chiyya rabbi_yohanan_b_berokah x1)) i) in
+  let s56 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s36 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s39 (or_true Falseᵖ i2)) s40) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s35 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s41 (or_self Falseᵖ i3)) s55)
+  i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s37 (or_false Trueᵖ i1)) (λ i1. Orᵖ (eq_self {0} {α = Defect}
+  Defect-owners_impure-con i1) (s16 s30 (λ h1. ⊥ᵖ_elim (s17 Defect-ctor_idx Defect-owners_impure-con Defect-owners_gone-con
+  (≡ᵖ_elim {0} Defect Defect-coded Defect-owners_impure-con Defect-owners_gone-con h1))) i1))) i))) s42 in
+  let s57 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s50 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s52 s13) (or_true Falseᵖ i2)) s40) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s49 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s52 s1) (or_self
+  Falseᵖ i3)) s55) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s51 (or_true Falseᵖ i1)) (λ i1. Orᵖ
+  (s16 s43 (λ h1. ⊥ᵖ_elim (s17 Defect-ctor_idx Defect-owners_gone-con Defect-owners_impure-con (≡ᵖ_elim {0}
+  Defect Defect-coded Defect-owners_gone-con Defect-owners_impure-con h1))) i1) (eq_self {0} {α = Defect} Defect-owners_gone-con
+  i1))) i))) s42 in
+  Defect-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Defect} x t → ◌↔◌ {0, 0} ((Immediate rabbi_yohanan_b_berokah
+  x) × (Immediate rabbi_chiyya x → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Defect} x Defect-owners_impure-con)
+  (◌≡◌ {0} {A = Defect} x Defect-owners_gone-con))} x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Immediate rabbi_yohanan_b_berokah
+  (h1 i)) × (Immediate rabbi_chiyya (h1 i) → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Defect} (h1 i) Defect-owners_impure-con)
+  (◌≡◌ {0} {A = Defect} (h1 i) Defect-owners_gone-con))) (λ x1. ∨ᵖ_elim {0, 0} s3 s4 s5 s6 (≡ᵖ_elim {0}
+  Defect Defect-coded Defect-departed-con Defect-owners_impure-con) (≡ᵖ_elim {0} Defect Defect-coded Defect-departed-con
+  Defect-owners_gone-con) (↔ᵖ_mp s10 s11 s53 (∧ᵖ_intro s7 s9 x1.0.out (¬ᵖ_intro s8 (λ x2. x1.1 (record {
+  out = x2 }))))), λ x1.
+  let s58 = ↔ᵖ_mpr s10 s11 s53 (∨ᵖ_intro {0, 0} s3 s4 s5 s6 (≡ᵖ_intro {0} Defect Defect-departed-con
+  Defect-owners_impure-con) (≡ᵖ_intro {0} Defect Defect-departed-con Defect-owners_gone-con) x1) in
+  (record { out = ∧ᵖ_left s7 s9 s58 }, λ x2. ¬ᵖ_elim s8 (∧ᵖ_right s7 s9 s58) x2.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Immediate rabbi_yohanan_b_berokah (h1 i)) × (Immediate rabbi_chiyya (h1 i) → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Defect} (h1 i) Defect-owners_impure-con) (◌≡◌ {0} {A = Defect} (h1 i) Defect-owners_gone-con))) (λ x1. ∨ᵖ_elim {0, 0}
+  s19 s20 s21 s22 (≡ᵖ_elim {0} Defect Defect-coded Defect-impure-con Defect-owners_impure-con) (≡ᵖ_elim {0}
+  Defect Defect-coded Defect-impure-con Defect-owners_gone-con) (↔ᵖ_mp s26 s27 s54 (∧ᵖ_intro s23 s25 x1.0.out
+  (¬ᵖ_intro s24 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s58 = ↔ᵖ_mpr s26 s27 s54 (∨ᵖ_intro {0, 0} s19 s20 s21 s22 (≡ᵖ_intro {0} Defect Defect-impure-con
+  Defect-owners_impure-con) (≡ᵖ_intro {0} Defect Defect-impure-con Defect-owners_gone-con) x1) in
+  (record { out = ∧ᵖ_left s23 s25 s58 }, λ x2. ¬ᵖ_elim s24 (∧ᵖ_right s23 s25 s58) x2.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Immediate rabbi_yohanan_b_berokah (h1 i)) × (Immediate rabbi_chiyya (h1 i) → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Defect} (h1 i) Defect-owners_impure-con) (◌≡◌ {0} {A = Defect} (h1 i) Defect-owners_gone-con))) (λ x1. ∨ᵖ_elim {0, 0}
+  s29 s30 s31 s32 (≡ᵖ_elim {0} Defect Defect-coded Defect-owners_impure-con Defect-owners_impure-con) (≡ᵖ_elim {0}
+  Defect Defect-coded Defect-owners_impure-con Defect-owners_gone-con) (↔ᵖ_mp s36 s37 s56 (∧ᵖ_intro s33
+  s35 x1.0.out (¬ᵖ_intro s34 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s58 = ↔ᵖ_mpr s36 s37 s56 (∨ᵖ_intro {0, 0} s29 s30 s31 s32 (≡ᵖ_intro {0} Defect Defect-owners_impure-con
+  Defect-owners_impure-con) (≡ᵖ_intro {0} Defect Defect-owners_impure-con Defect-owners_gone-con) x1) in
+  (record { out = ∧ᵖ_left s33 s35 s58 }, λ x2. ¬ᵖ_elim s34 (∧ᵖ_right s33 s35 s58) x2.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Immediate rabbi_yohanan_b_berokah (h1 i)) × (Immediate rabbi_chiyya (h1 i) → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Defect} (h1 i) Defect-owners_impure-con) (◌≡◌ {0} {A = Defect} (h1 i) Defect-owners_gone-con))) (λ x1. ∨ᵖ_elim {0, 0}
+  s43 s44 s45 s46 (≡ᵖ_elim {0} Defect Defect-coded Defect-owners_gone-con Defect-owners_impure-con) (≡ᵖ_elim {0}
+  Defect Defect-coded Defect-owners_gone-con Defect-owners_gone-con) (↔ᵖ_mp s50 s51 s57 (∧ᵖ_intro s47 s49
+  x1.0.out (¬ᵖ_intro s48 (λ x2. x1.1 (record { out = x2 }))))), λ x1.
+  let s58 = ↔ᵖ_mpr s50 s51 s57 (∨ᵖ_intro {0, 0} s43 s44 s45 s46 (≡ᵖ_intro {0} Defect Defect-owners_gone-con
+  Defect-owners_impure-con) (≡ᵖ_intro {0} Defect Defect-owners_gone-con Defect-owners_gone-con) x1) in
+  (record { out = ∧ᵖ_left s47 s49 s58 }, λ x2. ¬ᵖ_elim s48 (∧ᵖ_right s47 s49 s58) x2.out))) (λ _. x)
+
+pub distinguish : (x y : Defect) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Immediate rabbi_chiyya x) (Immediate rabbi_chiyya
+    y)) (◌≡◌ {0} {A = Bool} (intrinsic x) (intrinsic y))
+distinguish x y =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_chiyya rabbi_yohanan_b_berokah in
+  let s2 : Decidable s1 = inst_decidable_eq_person rabbi_chiyya rabbi_yohanan_b_berokah in
+  let s3 = Immediate rabbi_chiyya y in
+  let s4 : Bool = intrinsic y in
+  let s5 = Immediate rabbi_chiyya Defect-departed-con in
+  let s6 : Bool = intrinsic Defect-departed-con in
+  let s7 : Ω = Immediateᵖ rabbi_chiyya Defect-departed-con in
+  let s8 : Ω = Iffᵖ s7 s7 in
+  let s9 : Ω = Eqᵖ {0} Bool s6 s6 in
+  let s10 : Ω = Orᵖ (Eqᵖ {0} Bool s6 true) s1 in
+  let s11 = eq_false {p = s1} in
+  let s12 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s13 : Bool = intrinsic Defect-impure-con in
+  let s14 : Ω = Immediateᵖ rabbi_chiyya Defect-impure-con in
+  let s15 : Ω = Iffᵖ s7 s14 in
+  let s16 : Ω = Eqᵖ {0} Bool s6 s13 in
+  let s17 : Ω = Orᵖ (Eqᵖ {0} Bool s13 true) s1 in
+  let s18 = Immediate rabbi_chiyya Defect-impure-con in
+  let s19 : Bool = intrinsic Defect-owners_impure-con in
+  let s20 : Ω = Immediateᵖ rabbi_chiyya Defect-owners_impure-con in
+  let s21 : Ω = Iffᵖ s7 s20 in
+  let s22 : Ω = Eqᵖ {0} Bool s6 s19 in
+  let s23 : Ω = Orᵖ (Eqᵖ {0} Bool s19 true) s1 in
+  let s24 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s25 = Immediate rabbi_chiyya Defect-owners_impure-con in
+  let s26 : Bool = intrinsic Defect-owners_gone-con in
+  let s27 : Ω = Immediateᵖ rabbi_chiyya Defect-owners_gone-con in
+  let s28 : Ω = Iffᵖ s7 s27 in
+  let s29 : Ω = Eqᵖ {0} Bool s6 s26 in
+  let s30 : Ω = Orᵖ (Eqᵖ {0} Bool s26 true) s1 in
+  let s31 = Immediate rabbi_chiyya Defect-owners_gone-con in
+  let s32 : Ω = Iffᵖ s14 s7 in
+  let s33 : Ω = Eqᵖ {0} Bool s13 s6 in
+  let s34 : Ω = Iffᵖ s14 s14 in
+  let s35 : Ω = Eqᵖ {0} Bool s13 s13 in
+  let s36 : Ω = Iffᵖ s14 s20 in
+  let s37 : Ω = Eqᵖ {0} Bool s13 s19 in
+  let s38 : Ω = Iffᵖ s14 s27 in
+  let s39 : Ω = Eqᵖ {0} Bool s13 s26 in
+  let s40 : Ω = Iffᵖ s20 s7 in
+  let s41 : Ω = Eqᵖ {0} Bool s19 s6 in
+  let s42 : Ω = Iffᵖ s20 s14 in
+  let s43 : Ω = Eqᵖ {0} Bool s19 s13 in
+  let s44 : Ω = Iffᵖ s20 s20 in
+  let s45 : Ω = Eqᵖ {0} Bool s19 s19 in
+  let s46 : Ω = Iffᵖ s20 s27 in
+  let s47 : Ω = Eqᵖ {0} Bool s19 s26 in
+  let s48 : Ω = Iffᵖ s27 s7 in
+  let s49 : Ω = Eqᵖ {0} Bool s26 s6 in
+  let s50 : Ω = Iffᵖ s27 s14 in
+  let s51 : Ω = Eqᵖ {0} Bool s26 s13 in
+  let s52 : Ω = Iffᵖ s27 s20 in
+  let s53 : Ω = Eqᵖ {0} Bool s26 s19 in
+  let s54 : Ω = Iffᵖ s27 s27 in
+  let s55 : Ω = Eqᵖ {0} Bool s26 s26 in
+  let h : ◌≡◌ {0} {A = Person} rabbi_chiyya rabbi_yohanan_b_berokah → ⊥ = λ x1. ¬ᵖ_elim s1 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} rabbi_chiyya rabbi_yohanan_b_berokah) (inst_decidable_not {p = s1} ⦃dp = s2⦄)
+  (Eq-refl {0} {α = Bool} (Bool-not s2.decide))) (≡ᵖ_intro {0} Person rabbi_chiyya rabbi_yohanan_b_berokah
+  x1) in
+  let s56 : ◌≡◌ {0} {A = Ω} s10 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s10 (or_false Trueᵖ i)) (λ i. Orᵖ
+  (eq_self {0} {α = Bool} true i) (s11 (λ x1. h (≡ᵖ_elim {0} Person Person-coded rabbi_chiyya rabbi_yohanan_b_berokah
+  x1)) i)) in
+  let s57 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (iff_self Trueᵖ i1)) (λ i1.
+  let s58 = s56 i1 in
+  Iffᵖ s58 s58)) i) (eq_self {0} {α = Bool} true i))) s12 in
+  let s58 : ◌≡◌ {0} {A = Ω} s17 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s17 (or_false Trueᵖ i)) (λ i. Orᵖ
+  (eq_self {0} {α = Bool} true i) (s11 (λ x1. h (≡ᵖ_elim {0} Person Person-coded rabbi_chiyya rabbi_yohanan_b_berokah
+  x1)) i)) in
+  let s59 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s15 (iff_self Trueᵖ i1)) (λ i1. Iffᵖ
+  (s56 i1) (s58 i1))) i) (eq_self {0} {α = Bool} true i))) s12 in
+  let s60 : ◌≡◌ {0} {A = Ω} s23 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s23 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (Bool-false_eq_true i) (s11 (λ x1. h (≡ᵖ_elim {0} Person Person-coded rabbi_chiyya rabbi_yohanan_b_berokah
+  x1)) i)) in
+  let s61 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s21 (not_true_eq_false i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s21 (iff_false Trueᵖ i1)) (λ i1. Iffᵖ (s56 i1) (s60 i1)))) i) (Bool-true_eq_false i))) s24 in
+  let s62 : ◌≡◌ {0} {A = Ω} s30 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s30 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (Bool-false_eq_true i) (s11 (λ x1. h (≡ᵖ_elim {0} Person Person-coded rabbi_chiyya rabbi_yohanan_b_berokah
+  x1)) i)) in
+  let s63 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s28 (not_true_eq_false i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s28 (iff_false Trueᵖ i1)) (λ i1. Iffᵖ (s56 i1) (s62 i1)))) i) (Bool-true_eq_false i))) s24 in
+  let s64 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s32 (iff_self Trueᵖ i1)) (λ i1. Iffᵖ
+  (s58 i1) (s56 i1))) i) (eq_self {0} {α = Bool} true i))) s12 in
+  let s65 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s34 (iff_self Trueᵖ i1)) (λ i1.
+  let s66 = s58 i1 in
+  Iffᵖ s66 s66)) i) (eq_self {0} {α = Bool} true i))) s12 in
+  let s66 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s36 (not_true_eq_false i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s36 (iff_false Trueᵖ i1)) (λ i1. Iffᵖ (s58 i1) (s60 i1)))) i) (Bool-true_eq_false i))) s24 in
+  let s67 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s38 (not_true_eq_false i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s38 (iff_false Trueᵖ i1)) (λ i1. Iffᵖ (s58 i1) (s62 i1)))) i) (Bool-true_eq_false i))) s24 in
+  let s68 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s40 (iff_true Falseᵖ i1)) (λ i1. Iffᵖ
+  (s60 i1) (s56 i1))) i) (Bool-false_eq_true i))) s24 in
+  let s69 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s42 (iff_true Falseᵖ i1)) (λ i1. Iffᵖ
+  (s60 i1) (s58 i1))) i) (Bool-false_eq_true i))) s24 in
+  let s70 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s44 (iff_self Falseᵖ i1)) (λ i1.
+  let s71 = s60 i1 in
+  Iffᵖ s71 s71)) i) (eq_self {0} {α = Bool} false i))) s12 in
+  let s71 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s46 (iff_self Falseᵖ i1)) (λ i1. Iffᵖ
+  (s60 i1) (s62 i1))) i) (eq_self {0} {α = Bool} false i))) s12 in
+  let s72 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s48 (iff_true Falseᵖ i1)) (λ i1. Iffᵖ
+  (s62 i1) (s56 i1))) i) (Bool-false_eq_true i))) s24 in
+  let s73 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s50 (iff_true Falseᵖ i1)) (λ i1. Iffᵖ
+  (s62 i1) (s58 i1))) i) (Bool-false_eq_true i))) s24 in
+  let s74 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s52 (iff_self Falseᵖ i1)) (λ i1. Iffᵖ
+  (s62 i1) (s60 i1))) i) (eq_self {0} {α = Bool} false i))) s12 in
+  let s75 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s54 (iff_self Falseᵖ i1)) (λ i1.
+  let s76 = s62 i1 in
+  Iffᵖ s76 s76)) i) (eq_self {0} {α = Bool} false i))) s12 in
+  Defect-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Defect} x t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Immediate
+  rabbi_chiyya x) s3) (◌≡◌ {0} {A = Bool} (intrinsic x) s4)} x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  (Immediate rabbi_chiyya (h1 i)) s3) (◌≡◌ {0} {A = Bool} (intrinsic (h1 i)) s4)) (Defect-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Defect} y t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} s5 s3) (◌≡◌ {0} {A = Bool} s6 s4)} y (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s5 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool} s6 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0}
+  Bool Bool-coded s6 s6 (↔ᵖ_mp s8 s9 s57 (↔ᵖ_intro s7 s7 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1
+  (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s8 s9 s57 (≡ᵖ_intro {0} Bool s6 s6 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s7 s7 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s7 s7 s76 x2.out }))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s5 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool} s6 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0}
+  Bool Bool-coded s6 s13 (↔ᵖ_mp s15 s16 s59 (↔ᵖ_intro s7 s14 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1
+  (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s15 s16 s59 (≡ᵖ_intro {0} Bool s6 s13 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s7 s14 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s7 s14 s76 x2.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s5 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool}
+  s6 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0} Bool Bool-coded s6 s19 (↔ᵖ_mp s21 s22 s61 (↔ᵖ_intro s7
+  s20 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s21 s22 s61 (≡ᵖ_intro {0} Bool s6 s19 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s7 s20 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s7 s20 s76 x2.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s5 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool}
+  s6 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0} Bool Bool-coded s6 s26 (↔ᵖ_mp s28 s29 s63 (↔ᵖ_intro s7
+  s27 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s28 s29 s63 (≡ᵖ_intro {0} Bool s6 s26 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s7 s27 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s7 s27 s76 x2.out })))
+  (λ _. y))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Immediate rabbi_chiyya (h1 i)) s3) (◌≡◌ {0}
+  {A = Bool} (intrinsic (h1 i)) s4)) (Defect-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Defect} y t → ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s18 s3) (◌≡◌ {0} {A = Bool} s13 s4)} y (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  s18 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool} s13 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0}
+  Bool Bool-coded s13 s6 (↔ᵖ_mp s32 s33 s64 (↔ᵖ_intro s14 s7 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1
+  (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s32 s33 s64 (≡ᵖ_intro {0} Bool s13 s6 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s14 s7 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s14 s7 s76 x2.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s18 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool}
+  s13 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0} Bool Bool-coded s13 s13 (↔ᵖ_mp s34 s35 s65 (↔ᵖ_intro
+  s14 s14 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s34 s35 s65 (≡ᵖ_intro {0} Bool s13 s13 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s14 s14 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s14 s14 s76 x2.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s18 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool}
+  s13 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0} Bool Bool-coded s13 s19 (↔ᵖ_mp s36 s37 s66 (↔ᵖ_intro
+  s14 s20 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s36 s37 s66 (≡ᵖ_intro {0} Bool s13 s19 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s14 s20 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s14 s20 s76 x2.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s18 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool}
+  s13 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0} Bool Bool-coded s13 s26 (↔ᵖ_mp s38 s39 s67 (↔ᵖ_intro
+  s14 s27 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s38 s39 s67 (≡ᵖ_intro {0} Bool s13 s26 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s14 s27 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s14 s27 s76 x2.out })))
+  (λ _. y))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Immediate rabbi_chiyya (h1 i)) s3) (◌≡◌ {0}
+  {A = Bool} (intrinsic (h1 i)) s4)) (Defect-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Defect} y t → ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s25 s3) (◌≡◌ {0} {A = Bool} s19 s4)} y (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  s25 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool} s19 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0}
+  Bool Bool-coded s19 s6 (↔ᵖ_mp s40 s41 s68 (↔ᵖ_intro s20 s7 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1
+  (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s40 s41 s68 (≡ᵖ_intro {0} Bool s19 s6 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s20 s7 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s20 s7 s76 x2.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s25 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool}
+  s19 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0} Bool Bool-coded s19 s13 (↔ᵖ_mp s42 s43 s69 (↔ᵖ_intro
+  s20 s14 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s42 s43 s69 (≡ᵖ_intro {0} Bool s19 s13 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s20 s14 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s20 s14 s76 x2.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s25 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool}
+  s19 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0} Bool Bool-coded s19 s19 (↔ᵖ_mp s44 s45 s70 (↔ᵖ_intro
+  s20 s20 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s44 s45 s70 (≡ᵖ_intro {0} Bool s19 s19 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s20 s20 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s20 s20 s76 x2.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s25 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool}
+  s19 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0} Bool Bool-coded s19 s26 (↔ᵖ_mp s46 s47 s71 (↔ᵖ_intro
+  s20 s27 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s46 s47 s71 (≡ᵖ_intro {0} Bool s19 s26 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s20 s27 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s20 s27 s76 x2.out })))
+  (λ _. y))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Immediate rabbi_chiyya (h1 i)) s3) (◌≡◌ {0}
+  {A = Bool} (intrinsic (h1 i)) s4)) (Defect-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Defect} y t → ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s31 s3) (◌≡◌ {0} {A = Bool} s26 s4)} y (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  s31 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool} s26 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0}
+  Bool Bool-coded s26 s6 (↔ᵖ_mp s48 s49 s72 (↔ᵖ_intro s27 s7 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1
+  (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s48 s49 s72 (≡ᵖ_intro {0} Bool s26 s6 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s27 s7 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s27 s7 s76 x2.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s31 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool}
+  s26 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0} Bool Bool-coded s26 s13 (↔ᵖ_mp s50 s51 s73 (↔ᵖ_intro
+  s27 s14 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s50 s51 s73 (≡ᵖ_intro {0} Bool s26 s13 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s27 s14 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s27 s14 s76 x2.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s31 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool}
+  s26 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0} Bool Bool-coded s26 s19 (↔ᵖ_mp s52 s53 s74 (↔ᵖ_intro
+  s27 s20 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s52 s53 s74 (≡ᵖ_intro {0} Bool s26 s19 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s27 s20 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s27 s20 s76 x2.out })))
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s31 (Immediate rabbi_chiyya (h2 i))) (◌≡◌ {0} {A = Bool}
+  s26 (intrinsic (h2 i)))) (λ x1. ≡ᵖ_elim {0} Bool Bool-coded s26 s26 (↔ᵖ_mp s54 s55 s75 (↔ᵖ_intro
+  s27 s27 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))), λ x1.
+  let s76 = ↔ᵖ_mpr s54 s55 s75 (≡ᵖ_intro {0} Bool s26 s26 x1) in
+  (λ x2. record { out = ↔ᵖ_mp s27 s27 s76 x2.out }, λ x2. record { out = ↔ᵖ_mpr s27 s27 s76 x2.out })))
+  (λ _. y))) (λ _. x)

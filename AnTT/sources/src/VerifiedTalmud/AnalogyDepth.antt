@@ -1,0 +1,275 @@
+from ml.Base.Data use ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-add
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Nat.Basic use Nat-succ-ne_self-simp_1, Nat-zero-add
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_and, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rava
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Subject : Type 0 where
+  Subject-burnt-con : Subject
+  Subject-sin-con : Subject
+  Subject-communal-con : Subject
+
+abbrev pub Subject-vcode : Subject → V⁰ {0}
+Subject-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Subject-burnt-con ↦ ind_tag {0} 0 (ind_nil {0}) | Subject-sin-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Subject-communal-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Subject-vinj : (x : Subject) → (x1 : Subject) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Subject-vcode
+    x) (Subject-vcode x1)) → Id {0} Subject x x1
+Subject-vinj = λ x. elim x as (λ x1. (x2 : Subject) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Subject-vcode x1)
+  (Subject-vcode x2)) → Id {0} Subject x1 x2) [ Subject-burnt-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Subject-vcode Subject-burnt-con) (Subject-vcode x2)) → Id {0} Subject Subject-burnt-con x2)
+  [ Subject-burnt-con ↦ λ _. same_refl {0} Subject Subject-burnt-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Subject-sin-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Subject-vcode Subject-sin-con)
+  (Subject-vcode x2)) → Id {0} Subject Subject-sin-con x2) [ Subject-sin-con ↦ λ _. same_refl {0} Subject Subject-sin-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Subject-communal-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Subject-vcode Subject-communal-con) (Subject-vcode x2)) → Id {0} Subject Subject-communal-con
+  x2) [ Subject-communal-con ↦ λ _. same_refl {0} Subject Subject-communal-con | _ ↦ λ p. same_apart _ _ _
+  _ _ p tt ] ]
+
+abbrev pub Subject-coded : Coded {0} Subject
+Subject-coded = record { code = Subject-vcode; inj = Subject-vinj }
+
+abbrev pub Adjacentᵖ : (s t : Subject) → Ω
+Adjacentᵖ s t = Orᵖ (Andᵖ (Eqᵖ {0} Subject s Subject-burnt-con) (Eqᵖ {0} Subject t Subject-sin-con)) (Orᵖ
+  (Andᵖ (Eqᵖ {0} Subject s Subject-sin-con) (Eqᵖ {0} Subject t Subject-communal-con)) (Andᵖ (Eqᵖ {0} Subject
+  s Subject-burnt-con) (Eqᵖ {0} Subject t Subject-communal-con)))
+
+pub record Adjacent (s t : Subject) : Type 0 where
+  pub out : El (Adjacentᵖ s t)
+
+abbrev pub MayDeriveᵖ : (p : Person) (depth : ℕ) (source target : Subject) → Ω
+MayDeriveᵖ p depth source target = Andᵖ (Eqᵖ {0} Person p Talmud-Catalog-rava) (Andᵖ (Eqᵖ {0} ℕ depth
+  0) (Adjacentᵖ source target))
+
+pub record MayDerive (p : Person) (depth : ℕ) (source target : Subject) : Type 0 where
+  pub out : El (MayDeriveᵖ p depth source target)
+
+abbrev pub Subject-cases_on {ℓu} : {motive : Subject → Type ℓu} (t : Subject) (burnt : motive Subject-burnt-con)
+    (sin : motive Subject-sin-con) (communal : motive Subject-communal-con) → motive t
+Subject-cases_on {motive} t burnt sin communal = elim t as (λ t1. motive t1) [ Subject-burnt-con ↦ burnt | Subject-sin-con ↦ sin
+  | Subject-communal-con ↦ communal ]
+
+abbrev pub Subject-ctor_idx : (x : Subject) → ℕ
+Subject-ctor_idx x = elim x as (λ _. ℕ) [ Subject-burnt-con ↦ 0 | Subject-sin-con ↦ 1 | Subject-communal-con ↦ 2 ]
+
+pub graph_insufficient : (Adjacent Subject-burnt-con Subject-sin-con) × ((Adjacent Subject-sin-con Subject-communal-con) ×
+    ((MayDerive Talmud-Catalog-rava 1 Subject-sin-con Subject-communal-con → ⊥) × MayDerive Talmud-Catalog-rava
+    0 Subject-burnt-con Subject-communal-con))
+graph_insufficient =
+  let s1 : Ω = Eqᵖ {0} Subject Subject-burnt-con Subject-burnt-con in
+  let s2 : Ω = Eqᵖ {0} Subject Subject-sin-con Subject-sin-con in
+  let s3 : Ω = Eqᵖ {0} Subject Subject-burnt-con Subject-sin-con in
+  let s4 : Ω = Eqᵖ {0} Subject Subject-sin-con Subject-communal-con in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 : Ω = Andᵖ s1 s4 in
+  let s7 = λ (p : Ω). eq_false {p = p} in
+  let s8 = λ (f : Subject → ℕ) (a : Subject) (b : Subject). no_confusion_of_nat {0} {α = Subject} f {a = a}
+  {b = b} in
+  let s9 : Ω = Eqᵖ {0} Subject Subject-sin-con Subject-burnt-con in
+  let s10 : Ω = Eqᵖ {0} Subject Subject-communal-con Subject-sin-con in
+  let s11 : Ω = Andᵖ s9 s10 in
+  let s12 : ◌≡◌ {0} {A = Ω} s11 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s11 (and_self Falseᵖ i))
+  (λ i. Andᵖ (s7 s9 (λ h. ⊥ᵖ_elim (s8 Subject-ctor_idx Subject-sin-con Subject-burnt-con (≡ᵖ_elim {0}
+  Subject Subject-coded Subject-sin-con Subject-burnt-con h))) i) (s7 s10 (λ h. ⊥ᵖ_elim (s8 Subject-ctor_idx
+  Subject-communal-con Subject-sin-con (≡ᵖ_elim {0} Subject Subject-coded Subject-communal-con Subject-sin-con
+  h))) i)) in
+  let s13 : Ω = Eqᵖ {0} Subject Subject-communal-con Subject-communal-con in
+  let s14 : Ω = Andᵖ s2 s13 in
+  let s15 : Ω = Andᵖ s9 s13 in
+  let s16 : Ω = Orᵖ s14 s15 in
+  let s17 : ◌≡◌ {0} {A = Ω} s16 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s16 (or_false Trueᵖ i)) (λ i. Orᵖ
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s14 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Subject} Subject-sin-con
+  i1) (eq_self {0} {α = Subject} Subject-communal-con i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s15 (and_true
+  Falseᵖ i1)) (λ i1. Andᵖ (s7 s9 (λ h. ⊥ᵖ_elim (s8 Subject-ctor_idx Subject-sin-con Subject-burnt-con
+  (≡ᵖ_elim {0} Subject Subject-coded Subject-sin-con Subject-burnt-con h))) i1) (eq_self {0} {α = Subject}
+  Subject-communal-con i1))) i)) in
+  let s18 : El (Orᵖ Falseᵖ Trueᵖ) = coe 1 0 (i. El (or_true Falseᵖ i)) ⊤ᵖ_intro in
+  let s19 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava Talmud-Catalog-rava in
+  let s20 : Ω = Eqᵖ {0} ℕ 1 0 in
+  let s21 : Ω = Adjacentᵖ Subject-sin-con Subject-communal-con in
+  let s22 : Ω = Andᵖ s20 s21 in
+  let s23 : Ω = Adjacentᵖ Subject-burnt-con Subject-communal-con in
+  let s24 : Ω = Andᵖ s3 s13 in
+  let s25 : Ω = Andᵖ s1 s13 in
+  (record { out = coe 1 0 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s2) (and_self Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Subject} Subject-burnt-con i1) (eq_self {0} {α = Subject} Subject-sin-con i1)))
+  i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s5 s6) (or_self Falseᵖ i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s5 (and_self Falseᵖ i2)) (λ i2. Andᵖ (s7 s3 (λ h. ⊥ᵖ_elim (s8 Subject-ctor_idx Subject-burnt-con
+  Subject-sin-con (≡ᵖ_elim {0} Subject Subject-coded Subject-burnt-con Subject-sin-con h))) i2) (s7 s4 (λ h. ⊥ᵖ_elim
+  (s8 Subject-ctor_idx Subject-sin-con Subject-communal-con (≡ᵖ_elim {0} Subject Subject-coded Subject-sin-con
+  Subject-communal-con h))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s6 (and_false Trueᵖ i2)) (λ i2. Andᵖ
+  (eq_self {0} {α = Subject} Subject-burnt-con i2) (s7 s4 (λ h. ⊥ᵖ_elim (s8 Subject-ctor_idx Subject-sin-con
+  Subject-communal-con (≡ᵖ_elim {0} Subject Subject-coded Subject-sin-con Subject-communal-con h))) i2))) i1)))
+  i))) (coe 1 0 (i. El (or_false Trueᵖ i)) ⊤ᵖ_intro) }, (record { out = coe 1 0 (i. El (Orᵖ (s12 i) (s17
+  i))) s18 }, (λ x.
+  let s26 : El s22 = ∧ᵖ_right s19 s22 x.out in
+  ⊥ᵖ_elim (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (eq_self {0}
+  {α = Person} Talmud-Catalog-rava i)) (∧ᵖ_left s19 s22 x.out)) (coe 0 1 (i. El (and_true Falseᵖ i)) (∧ᵖ_intro
+  Falseᵖ Trueᵖ (coe 0 1 (i. El (Nat-succ-ne_self-simp_1 0 i)) (∧ᵖ_left s20 s21 s26)) (coe 0 1 (i. El (or_true
+  Falseᵖ i)) (coe 0 1 (i. El (Orᵖ (s12 i) (s17 i))) (∧ᵖ_right s20 s21 s26))))))), record { out = ∧ᵖ_intro
+  s19 (Andᵖ (Eqᵖ {0} ℕ 0 0) s23) (≡ᵖ_intro {0} Person Talmud-Catalog-rava Talmud-Catalog-rava (λ _. Talmud-Catalog-rava))
+  (∧ᵖ_intro (Eqᵖ {0} ℕ 0 0) s23 (≡ᵖ_intro {0} ℕ 0 0 (λ _. 0)) (coe 1 0 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s1 s10) (and_false Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Subject} Subject-burnt-con
+  i1) (s7 s10 (λ h. ⊥ᵖ_elim (s8 Subject-ctor_idx Subject-communal-con Subject-sin-con (≡ᵖ_elim {0} Subject
+  Subject-coded Subject-communal-con Subject-sin-con h))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ
+  s24 s25) (or_true Falseᵖ i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s24 (and_true Falseᵖ i2))
+  (λ i2. Andᵖ (s7 s3 (λ h. ⊥ᵖ_elim (s8 Subject-ctor_idx Subject-burnt-con Subject-sin-con (≡ᵖ_elim {0}
+  Subject Subject-coded Subject-burnt-con Subject-sin-con h))) i2) (eq_self {0} {α = Subject} Subject-communal-con
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s25 (and_self Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Subject}
+  Subject-burnt-con i2) (eq_self {0} {α = Subject} Subject-communal-con i2))) i1))) i))) s18)) })))
+
+pub no_chain : (s t u : Subject) (n : ℕ) (first : MayDerive Talmud-Catalog-rava n s t) → MayDerive Talmud-Catalog-rava
+    (Nat-add n 1) t u → ⊥
+no_chain s t u n first =
+  let s2 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava Talmud-Catalog-rava in
+  let s3 : Ω = Eqᵖ {0} ℕ (Nat-add n 1) 0 in
+  let s4 : Ω = Adjacentᵖ t u in
+  let s5 : Ω = Andᵖ s3 s4 in
+  λ x.
+  let s6 : El s5 = ∧ᵖ_right s2 s5 x.out in
+  ⊥ᵖ_elim (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (eq_self {0}
+  {α = Person} Talmud-Catalog-rava i)) (∧ᵖ_left s2 s5 x.out)) (coe 0 1 (i. El (false_and s4 i)) (∧ᵖ_intro
+  Falseᵖ s4 (coe 0 1 (i. El (Nat-succ-ne_self-simp_1 0 i)) (coe 0 1 (i. El (Eqᵖ {0} ℕ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = ℕ} (Nat-add n 1) (Nat-zero-add 1 i1)) (λ i1. Nat-add (≡ᵖ_elim {0} ℕ ℕ_coded n 0 (∧ᵖ_left (Eqᵖ {0}
+  ℕ n 0) (Adjacentᵖ s t) (∧ᵖ_right s2 (Andᵖ (Eqᵖ {0} ℕ n 0) (Adjacentᵖ s t)) first.out)) i1) 1))
+  i) 0)) (∧ᵖ_left s3 s4 s6))) (∧ᵖ_right s3 s4 s6)))))
+
+pub direct_only : (s : Subject) (n : ℕ) → ◌↔◌ {0, 0} ((MayDerive Talmud-Catalog-rava n s Subject-communal-con) ×
+    (◌≡◌ {0} {A = Subject} s Subject-sin-con → ⊥)) ((◌≡◌ {0} {A = ℕ} n 0) × ◌≡◌ {0} {A = Subject}
+    s Subject-burnt-con)
+direct_only s n =
+  let s2 = ◌≡◌ {0} {A = ℕ} n 0 in
+  let s3 : Ω = Eqᵖ {0} ℕ n 0 in
+  let s4 : Ω = Eqᵖ {0} Subject Subject-burnt-con Subject-burnt-con in
+  let s5 : Ω = MayDeriveᵖ Talmud-Catalog-rava n Subject-burnt-con Subject-communal-con in
+  let s6 = ◌≢ᵖ◌ {0} {A = Subject} in
+  let s7 : Ω = s6 Subject-burnt-con Subject-sin-con in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 : Ω = Andᵖ s3 s4 in
+  let s10 : Ω = Eqᵖ {0} Person Talmud-Catalog-rava Talmud-Catalog-rava in
+  let s11 : Ω = Andᵖ s3 (Adjacentᵖ Subject-burnt-con Subject-communal-con) in
+  let s12 = eq_self {0} {α = Person} in
+  let s13 : Ω = Eqᵖ {0} Subject Subject-communal-con Subject-sin-con in
+  let s14 : Ω = Andᵖ s4 s13 in
+  let s15 : Ω = Eqᵖ {0} Subject Subject-burnt-con Subject-sin-con in
+  let s16 : Ω = Eqᵖ {0} Subject Subject-communal-con Subject-communal-con in
+  let s17 : Ω = Andᵖ s15 s16 in
+  let s18 : Ω = Andᵖ s4 s16 in
+  let s19 : Ω = Orᵖ s17 s18 in
+  let s20 = λ (p : Ω). eq_false {p = p} in
+  let s21 = λ (f : Subject → ℕ) (a : Subject) (t : Subject). no_confusion_of_nat {0} {α = Subject} f {a = a}
+  {b = t} in
+  let s22 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (and_true s3 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s10 s11) (true_and s3 i2)) (λ i2. Andᵖ (s12 Talmud-Catalog-rava i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s11 (and_true s3 i3)) (λ i3. Andᵖ s3 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Orᵖ s14 s19) (or_true
+  Falseᵖ i4)) (λ i4. Orᵖ ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s14 (and_false Trueᵖ i5)) (λ i5. Andᵖ (eq_self {0}
+  {α = Subject} Subject-burnt-con i5) (s20 s13 (λ h. ⊥ᵖ_elim (s21 Subject-ctor_idx Subject-communal-con Subject-sin-con
+  (≡ᵖ_elim {0} Subject Subject-coded Subject-communal-con Subject-sin-con h))) i5))) i4) ((coe 0 1 (i5. ◌≡◌ {0}
+  {A = Ω} s19 (or_true Falseᵖ i5)) (λ i5. Orᵖ ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω} s17 (and_true Falseᵖ
+  i6)) (λ i6. Andᵖ (s20 s15 (λ h. ⊥ᵖ_elim (s21 Subject-ctor_idx Subject-burnt-con Subject-sin-con (≡ᵖ_elim {0}
+  Subject Subject-coded Subject-burnt-con Subject-sin-con h))) i6) (eq_self {0} {α = Subject} Subject-communal-con
+  i6))) i5) ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω} s18 (and_self Trueᵖ i6)) (λ i6. Andᵖ (eq_self {0} {α = Subject}
+  Subject-burnt-con i6) (eq_self {0} {α = Subject} Subject-communal-con i6))) i5))) i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s15) (not_false_eq_true i2)) (λ i2. Notᵖ (s20 s15 (λ h. ⊥ᵖ_elim (s21 Subject-ctor_idx
+  Subject-burnt-con Subject-sin-con (≡ᵖ_elim {0} Subject Subject-coded Subject-burnt-con Subject-sin-con h)))
+  i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (and_true s3 i1)) (λ i1. Andᵖ s3 (eq_self {0} {α = Subject}
+  Subject-burnt-con i1))) i))) (coe 1 0 (i. El (iff_self s3 i)) ⊤ᵖ_intro) in
+  let s23 : Ω = Eqᵖ {0} Subject Subject-sin-con Subject-burnt-con in
+  let s24 : Ω = MayDeriveᵖ Talmud-Catalog-rava n Subject-sin-con Subject-communal-con in
+  let s25 : Ω = s6 Subject-sin-con Subject-sin-con in
+  let s26 : Ω = Andᵖ s24 s25 in
+  let s27 : Ω = Andᵖ s3 s23 in
+  let s28 : Ω = Andᵖ s3 (Adjacentᵖ Subject-sin-con Subject-communal-con) in
+  let s29 : Ω = Andᵖ s23 s13 in
+  let s30 : Ω = Eqᵖ {0} Subject Subject-sin-con Subject-sin-con in
+  let s31 : Ω = Andᵖ s30 s16 in
+  let s32 : Ω = Andᵖ s23 s16 in
+  let s33 : Ω = Orᵖ s31 s32 in
+  let s34 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s35 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s26 (and_false s3 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s10 s28) (true_and s3 i2)) (λ i2. Andᵖ (s12 Talmud-Catalog-rava i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s28 (and_true s3 i3)) (λ i3. Andᵖ s3 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Orᵖ s29 s33) (or_true
+  Falseᵖ i4)) (λ i4. Orᵖ ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s29 (and_self Falseᵖ i5)) (λ i5. Andᵖ (s20
+  s23 (λ h. ⊥ᵖ_elim (s21 Subject-ctor_idx Subject-sin-con Subject-burnt-con (≡ᵖ_elim {0} Subject Subject-coded
+  Subject-sin-con Subject-burnt-con h))) i5) (s20 s13 (λ h. ⊥ᵖ_elim (s21 Subject-ctor_idx Subject-communal-con
+  Subject-sin-con (≡ᵖ_elim {0} Subject Subject-coded Subject-communal-con Subject-sin-con h))) i5))) i4) ((coe 0 1 (i5. ◌≡◌ {0}
+  {A = Ω} s33 (or_false Trueᵖ i5)) (λ i5. Orᵖ ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω} s31 (and_self Trueᵖ
+  i6)) (λ i6. Andᵖ (eq_self {0} {α = Subject} Subject-sin-con i6) (eq_self {0} {α = Subject} Subject-communal-con
+  i6))) i5) ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω} s32 (and_true Falseᵖ i6)) (λ i6. Andᵖ (s20 s23 (λ h. ⊥ᵖ_elim
+  (s21 Subject-ctor_idx Subject-sin-con Subject-burnt-con (≡ᵖ_elim {0} Subject Subject-coded Subject-sin-con
+  Subject-burnt-con h))) i6) (eq_self {0} {α = Subject} Subject-communal-con i6))) i5))) i4))) i3))) i2))) i1)
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s30) (not_true_eq_false i2)) (λ i2. Notᵖ (eq_self {0} {α = Subject}
+  Subject-sin-con i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s27 (and_false s3 i1)) (λ i1. Andᵖ s3
+  (s20 s23 (λ h. ⊥ᵖ_elim (s21 Subject-ctor_idx Subject-sin-con Subject-burnt-con (≡ᵖ_elim {0} Subject Subject-coded
+  Subject-sin-con Subject-burnt-con h))) i1))) i))) s34 in
+  let s36 : Ω = Eqᵖ {0} Subject Subject-communal-con Subject-burnt-con in
+  let s37 : Ω = MayDeriveᵖ Talmud-Catalog-rava n Subject-communal-con Subject-communal-con in
+  let s38 : Ω = s6 Subject-communal-con Subject-sin-con in
+  let s39 : Ω = Andᵖ s37 s38 in
+  let s40 : Ω = Andᵖ s3 s36 in
+  let s41 : Ω = Andᵖ s3 (Adjacentᵖ Subject-communal-con Subject-communal-con) in
+  let s42 : Ω = Andᵖ s36 s13 in
+  let s43 : Ω = Andᵖ s13 s16 in
+  let s44 : Ω = Andᵖ s36 s16 in
+  let s45 : Ω = Orᵖ s43 s44 in
+  let s46 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s39 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s10 s41) (and_false Trueᵖ i2)) (λ i2. Andᵖ (s12 Talmud-Catalog-rava
+  i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s41 (and_false s3 i3)) (λ i3. Andᵖ s3 ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s42 s45) (or_self Falseᵖ i4)) (λ i4. Orᵖ ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s42 (and_self
+  Falseᵖ i5)) (λ i5. Andᵖ (s20 s36 (λ h. ⊥ᵖ_elim (s21 Subject-ctor_idx Subject-communal-con Subject-burnt-con
+  (≡ᵖ_elim {0} Subject Subject-coded Subject-communal-con Subject-burnt-con h))) i5) (s20 s13 (λ h. ⊥ᵖ_elim
+  (s21 Subject-ctor_idx Subject-communal-con Subject-sin-con (≡ᵖ_elim {0} Subject Subject-coded Subject-communal-con
+  Subject-sin-con h))) i5))) i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s45 (or_self Falseᵖ i5)) (λ i5. Orᵖ
+  ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω} s43 (and_true Falseᵖ i6)) (λ i6. Andᵖ (s20 s13 (λ h. ⊥ᵖ_elim (s21
+  Subject-ctor_idx Subject-communal-con Subject-sin-con (≡ᵖ_elim {0} Subject Subject-coded Subject-communal-con
+  Subject-sin-con h))) i6) (eq_self {0} {α = Subject} Subject-communal-con i6))) i5) ((coe 0 1 (i6. ◌≡◌ {0}
+  {A = Ω} s44 (and_true Falseᵖ i6)) (λ i6. Andᵖ (s20 s36 (λ h. ⊥ᵖ_elim (s21 Subject-ctor_idx Subject-communal-con
+  Subject-burnt-con (≡ᵖ_elim {0} Subject Subject-coded Subject-communal-con Subject-burnt-con h))) i6) (eq_self {0}
+  {α = Subject} Subject-communal-con i6))) i5))) i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ
+  s13) (not_false_eq_true i2)) (λ i2. Notᵖ (s20 s13 (λ h. ⊥ᵖ_elim (s21 Subject-ctor_idx Subject-communal-con
+  Subject-sin-con (≡ᵖ_elim {0} Subject Subject-coded Subject-communal-con Subject-sin-con h))) i2))) i1))) i)
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s40 (and_false s3 i1)) (λ i1. Andᵖ s3 (s20 s36 (λ h. ⊥ᵖ_elim (s21
+  Subject-ctor_idx Subject-communal-con Subject-burnt-con (≡ᵖ_elim {0} Subject Subject-coded Subject-communal-con
+  Subject-burnt-con h))) i1))) i))) s34 in
+  Subject-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Subject} s t → ◌↔◌ {0, 0} ((MayDerive Talmud-Catalog-rava
+  n s Subject-communal-con) × (◌≡◌ {0} {A = Subject} s Subject-sin-con → ⊥)) (s2 × ◌≡◌ {0} {A = Subject}
+  s Subject-burnt-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((MayDerive Talmud-Catalog-rava n (h i) Subject-communal-con) ×
+  (◌≡◌ {0} {A = Subject} (h i) Subject-sin-con → ⊥)) (s2 × ◌≡◌ {0} {A = Subject} (h i) Subject-burnt-con))
+  (λ x.
+  let s47 = ↔ᵖ_mp s8 s9 s22 (∧ᵖ_intro s5 s7 x.0.out (¬ᵖ_intro s15 (λ x1. x.1 (≡ᵖ_elim {0} Subject
+  Subject-coded Subject-burnt-con Subject-sin-con x1)))) in
+  (≡ᵖ_elim {0} ℕ ℕ_coded n 0 (∧ᵖ_left s3 s4 s47), ≡ᵖ_elim {0} Subject Subject-coded Subject-burnt-con
+  Subject-burnt-con (∧ᵖ_right s3 s4 s47)), λ x.
+  let s47 = ↔ᵖ_mpr s8 s9 s22 (∧ᵖ_intro s3 s4 (≡ᵖ_intro {0} ℕ n 0 x.0) (≡ᵖ_intro {0} Subject Subject-burnt-con
+  Subject-burnt-con x.1)) in
+  (record { out = ∧ᵖ_left s5 s7 s47 }, λ x1. ¬ᵖ_elim s15 (∧ᵖ_right s5 s7 s47) (≡ᵖ_intro {0} Subject
+  Subject-burnt-con Subject-sin-con x1)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((MayDerive Talmud-Catalog-rava n
+  (h i) Subject-communal-con) × (◌≡◌ {0} {A = Subject} (h i) Subject-sin-con → ⊥)) (s2 × ◌≡◌ {0}
+  {A = Subject} (h i) Subject-burnt-con)) (λ x.
+  let s47 = ↔ᵖ_mp s26 s27 s35 (∧ᵖ_intro s24 s25 x.0.out (¬ᵖ_intro s30 (λ x1. x.1 (≡ᵖ_elim {0} Subject
+  Subject-coded Subject-sin-con Subject-sin-con x1)))) in
+  (≡ᵖ_elim {0} ℕ ℕ_coded n 0 (∧ᵖ_left s3 s23 s47), ≡ᵖ_elim {0} Subject Subject-coded Subject-sin-con
+  Subject-burnt-con (∧ᵖ_right s3 s23 s47)), λ x.
+  let s47 = ↔ᵖ_mpr s26 s27 s35 (∧ᵖ_intro s3 s23 (≡ᵖ_intro {0} ℕ n 0 x.0) (≡ᵖ_intro {0} Subject
+  Subject-sin-con Subject-burnt-con x.1)) in
+  (record { out = ∧ᵖ_left s24 s25 s47 }, λ x1. ¬ᵖ_elim s30 (∧ᵖ_right s24 s25 s47) (≡ᵖ_intro {0}
+  Subject Subject-sin-con Subject-sin-con x1)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((MayDerive Talmud-Catalog-rava
+  n (h i) Subject-communal-con) × (◌≡◌ {0} {A = Subject} (h i) Subject-sin-con → ⊥)) (s2 × ◌≡◌ {0}
+  {A = Subject} (h i) Subject-burnt-con)) (λ x.
+  let s47 = ↔ᵖ_mp s39 s40 s46 (∧ᵖ_intro s37 s38 x.0.out (¬ᵖ_intro s13 (λ x1. x.1 (≡ᵖ_elim {0} Subject
+  Subject-coded Subject-communal-con Subject-sin-con x1)))) in
+  (≡ᵖ_elim {0} ℕ ℕ_coded n 0 (∧ᵖ_left s3 s36 s47), ≡ᵖ_elim {0} Subject Subject-coded Subject-communal-con
+  Subject-burnt-con (∧ᵖ_right s3 s36 s47)), λ x.
+  let s47 = ↔ᵖ_mpr s39 s40 s46 (∧ᵖ_intro s3 s36 (≡ᵖ_intro {0} ℕ n 0 x.0) (≡ᵖ_intro {0} Subject
+  Subject-communal-con Subject-burnt-con x.1)) in
+  (record { out = ∧ᵖ_left s37 s38 s47 }, λ x1. ¬ᵖ_elim s13 (∧ᵖ_right s37 s38 s47) (≡ᵖ_intro {0}
+  Subject Subject-communal-con Subject-sin-con x1)))) (λ _. s)

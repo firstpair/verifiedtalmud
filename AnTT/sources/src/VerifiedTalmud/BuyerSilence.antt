@@ -1,0 +1,104 @@
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Notᵖ, Orᵖ, Trueᵖ, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, eq_true, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use propext
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.SimpLemmas use false_or, iff_self, not_false_eq_true, not_true_eq_false, true_or
+from ml.VerifiedTalmud.Catalog use rav_yosef_b_rava
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Security : Type 0 where
+  Security-guarantor-con : Security
+  Security-sacred-con : Security
+  Security-buyer-con : Security
+
+abbrev pub Security-vcode : Security → V⁰ {0}
+Security-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Security-guarantor-con ↦ ind_tag {0} 0 (ind_nil {0}) | Security-sacred-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Security-buyer-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Security-vinj : (x : Security) → (x1 : Security) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Security-vcode
+    x) (Security-vcode x1)) → Id {0} Security x x1
+Security-vinj = λ x. elim x as (λ x1. (x2 : Security) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Security-vcode
+  x1) (Security-vcode x2)) → Id {0} Security x1 x2) [ Security-guarantor-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Security-vcode Security-guarantor-con) (Security-vcode x2)) → Id {0} Security
+  Security-guarantor-con x2) [ Security-guarantor-con ↦ λ _. same_refl {0} Security Security-guarantor-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Security-sacred-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Security-vcode
+  Security-sacred-con) (Security-vcode x2)) → Id {0} Security Security-sacred-con x2) [ Security-sacred-con ↦ λ _. same_refl {0}
+  Security Security-sacred-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Security-buyer-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Security-vcode Security-buyer-con) (Security-vcode x2)) → Id {0}
+  Security Security-buyer-con x2) [ Security-buyer-con ↦ λ _. same_refl {0} Security Security-buyer-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Security-coded : Coded {0} Security
+Security-coded = record { code = Security-vcode; inj = Security-vinj }
+
+abbrev pub Questionᵖ : (asker : Person) (rule : Security → Ω) → Ω
+Questionᵖ asker rule = Andᵖ (Eqᵖ {0} Person asker rav_yosef_b_rava) (Andᵖ (rule Security-guarantor-con)
+  (rule Security-sacred-con))
+
+pub record Question (asker : Person) (rule : Security → Ω) : Type 0 where
+  pub out : El (Questionᵖ asker rule)
+
+abbrev pub Security-cases_on {ℓu} : {motive : Security → Type ℓu} (t : Security) (guarantor : motive Security-guarantor-con)
+    (sacred : motive Security-sacred-con) (buyer' : motive Security-buyer-con) → motive t
+Security-cases_on {motive} t guarantor sacred buyer' = elim t as (λ t1. motive t1) [ Security-guarantor-con ↦ guarantor
+  | Security-sacred-con ↦ sacred | Security-buyer-con ↦ buyer' ]
+
+pub decisive : (f g : Security → Ω) (a : Question rav_yosef_b_rava f) (b : Question rav_yosef_b_rava g) → ◌↔◌ {0, 0}
+    ((x : Security) → ◌↔◌ {0, 0} (El (f x)) (El (g x))) (◌↔◌ {0, 0} (El (f Security-buyer-con)) (El
+    (g Security-buyer-con)))
+decisive f g a b =
+  let s1 = λ (p : Ω). eq_true {p = p} in
+  let s2 : Ω = f Security-guarantor-con in
+  let s3 : Ω = f Security-sacred-con in
+  let s4 : Ω = Andᵖ s2 s3 in
+  let s5 : Ω = Eqᵖ {0} Person rav_yosef_b_rava rav_yosef_b_rava in
+  let s6 : El s4 = ∧ᵖ_right s5 s4 a.out in
+  let s7 : Ω = g Security-guarantor-con in
+  let s8 : Ω = g Security-sacred-con in
+  let s9 : Ω = Andᵖ s7 s8 in
+  let s10 : El s9 = ∧ᵖ_right s5 s9 b.out in
+  let s11 = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s12 : ◌↔◌ {0, 0} (El Trueᵖ) (El Trueᵖ) = (↔ᵖ_mp Trueᵖ Trueᵖ s11, ↔ᵖ_mpr Trueᵖ Trueᵖ
+  s11) in
+  let s13 : Ω = g Security-buyer-con in
+  let s14 = coe 1 0 (i. El (iff_self s13 i)) ⊤ᵖ_intro in
+  (λ h. h Security-buyer-con, λ h x. Security-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Security} x t →
+  ◌↔◌ {0, 0} (El (f x)) (El (g x))} x (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (El (f (h1 i))) (El (g (h1 i))))
+  (coe 1 0 (i. ◌↔◌ {0, 0} (El (s1 s2 (∧ᵖ_left s2 s3 s6) i)) (El (s1 s7 (∧ᵖ_left s7 s8 s10) i))) s12))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (El (f (h1 i))) (El (g (h1 i)))) (coe 1 0 (i. ◌↔◌ {0, 0} (El (s1 s3
+  (∧ᵖ_right s2 s3 s6) i)) (El (s1 s8 (∧ᵖ_right s7 s8 s10) i))) s12)) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (El (f (h1 i))) (El (g (h1 i)))) (coe 1 0 (i. ◌↔◌ {0, 0} (El (propext {a = f Security-buyer-con} {b = s13}
+  h i)) (El s13)) (↔ᵖ_mp s13 s13 s14, ↔ᵖ_mpr s13 s13 s14))) (λ _. x))
+
+abbrev pub Security-ctor_idx : (x : Security) → ℕ
+Security-ctor_idx x = elim x as (λ _. ℕ) [ Security-guarantor-con ↦ 0 | Security-sacred-con ↦ 1 | Security-buyer-con ↦ 2 ]
+
+pub undecided : (answer : Ω) → ∥◌∥₁ {0} ((f : Security → Ω) × ((Question rav_yosef_b_rava f) × ◌↔◌ {0, 0}
+    (El (f Security-buyer-con)) (El answer)))
+undecided answer =
+  let s1 = ◌≢ᵖ◌ {0} {A = Security} in
+  let s2 : Ω = Orᵖ (s1 Security-guarantor-con Security-buyer-con) answer in
+  let s3 : Ω = Orᵖ (s1 Security-sacred-con Security-buyer-con) answer in
+  let s4 : Ω = Eqᵖ {0} Security Security-guarantor-con Security-buyer-con in
+  let s5 : El (Orᵖ Trueᵖ answer) = coe 1 0 (i. El (true_or answer i)) ⊤ᵖ_intro in
+  let s6 : Ω = Eqᵖ {0} Security Security-sacred-con Security-buyer-con in
+  let s7 = coe 1 0 (i. El (iff_self answer i)) ⊤ᵖ_intro in
+  ∣◌∣₁ (λ x. Orᵖ (s1 x Security-buyer-con) answer, (record { out = ∧ᵖ_intro (Eqᵖ {0} Person rav_yosef_b_rava
+  rav_yosef_b_rava) (Andᵖ s2 s3) (≡ᵖ_intro {0} Person rav_yosef_b_rava rav_yosef_b_rava (λ _. rav_yosef_b_rava))
+  (∧ᵖ_intro s2 s3 (coe 1 0 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s4) (not_false_eq_true
+  i1)) (λ i1. Notᵖ (eq_false {p = s4} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Security} Security-ctor_idx
+  {a = Security-guarantor-con} {b = Security-buyer-con} (≡ᵖ_elim {0} Security Security-coded Security-guarantor-con
+  Security-buyer-con h))) i1))) i) answer)) s5) (coe 1 0 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ
+  s6) (not_false_eq_true i1)) (λ i1. Notᵖ (eq_false {p = s6} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Security}
+  Security-ctor_idx {a = Security-sacred-con} {b = Security-buyer-con} (≡ᵖ_elim {0} Security Security-coded
+  Security-sacred-con Security-buyer-con h))) i1))) i) answer)) s5)) }, coe 1 0 (i. ◌↔◌ {0, 0} (El ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ (s1 Security-buyer-con Security-buyer-con) answer) (false_or answer i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Notᵖ (Eqᵖ {0} Security Security-buyer-con Security-buyer-con)) (not_true_eq_false i2)) (λ i2. Notᵖ
+  (eq_self {0} {α = Security} Security-buyer-con i2))) i1) answer)) i)) (El answer)) (↔ᵖ_mp answer answer s7,
+  ↔ᵖ_mpr answer answer s7)))

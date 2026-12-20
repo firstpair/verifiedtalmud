@@ -1,0 +1,160 @@
+from ml.Base.Cases use by_contra, ex_rec, or_rec, path-prop
+from ml.Base.Codes use Ω-coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_false, eq_self, eq_true, rfl
+from ml.Base.Logic use Allᵖ
+from ml.Base.Primitives use And-intro, Eq-ndrec⁰
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Grind.Lemmas use eq_false_of_imp_eq_false, eq_false_of_not_eq_true, eq_true_of_not_eq_false, imp_eq_of_eq_false_left, imp_eq_of_eq_true_left, not_eq_of_eq_false, not_eq_of_eq_true, of_eq-eq_true
+from ml.Init.Grind.Norm use Lean-Grind-not_not, iff_eq, not_eq_prop
+from ml.Init.Prelude use id
+from ml.Init.SimpLemmas use true_and
+from ml.VerifiedTalmud.Catalog use rebbi_hasida, rebbi_sabbatai
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Owner : Type 0 where
+  Owner-private_owner-con : Owner
+  Owner-public_body-con : Owner
+
+abbrev pub Owner-vcode : Owner → V⁰ {0}
+Owner-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Owner-private_owner-con ↦ ind_tag {0} 0 (ind_nil {0}) | Owner-public_body-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Owner-vinj : (x : Owner) → (x1 : Owner) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Owner-vcode x) (Owner-vcode
+    x1)) → Id {0} Owner x x1
+Owner-vinj = λ x. elim x as (λ x1. (x2 : Owner) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Owner-vcode x1) (Owner-vcode
+  x2)) → Id {0} Owner x1 x2) [ Owner-private_owner-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Owner-vcode Owner-private_owner-con) (Owner-vcode x2)) → Id {0} Owner Owner-private_owner-con x2) [ Owner-private_owner-con ↦ λ _. same_refl {0}
+  Owner Owner-private_owner-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Owner-public_body-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Owner-vcode Owner-public_body-con) (Owner-vcode x2)) → Id {0}
+  Owner Owner-public_body-con x2) [ Owner-public_body-con ↦ λ _. same_refl {0} Owner Owner-public_body-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Owner-coded : Coded {0} Owner
+Owner-coded = record { code = Owner-vcode; inj = Owner-vinj }
+
+abbrev pub Owner-cases_on {ℓu} : {motive : Owner → Type ℓu} (t : Owner) (privateOwner : motive Owner-private_owner-con)
+    (publicBody : motive Owner-public_body-con) → motive t
+Owner-cases_on {motive} t privateOwner publicBody = elim t as (λ t1. motive t1) [ Owner-private_owner-con ↦ privateOwner
+  | Owner-public_body-con ↦ publicBody ]
+
+abbrev pub Incidentᵖ : (first second : Person) (o : Owner) (valid : Owner → Ω) → Ω
+Incidentᵖ first second o valid = Andᵖ (Eqᵖ {0} Person first rebbi_sabbatai) (Andᵖ (Eqᵖ {0} Person second
+  rebbi_hasida) (Notᵖ (valid o)))
+
+pub record Incident (first second : Person) (o : Owner) (valid : Owner → Ω) : Type 0 where
+  pub out : El (Incidentᵖ first second o valid)
+
+pub direction_matters : (a b : Owner) → ◌↔◌ {0, 0} ((v : Owner → Ω) → Incident rebbi_sabbatai rebbi_hasida
+    a v → Incident rebbi_sabbatai rebbi_hasida b v) (◌≡◌ {0} {A = Owner} a b)
+direction_matters a b =
+  let s1 : Ω = Eqᵖ {0} Owner b b in
+  let s2 : Ω = Eqᵖ {0} Person rebbi_hasida rebbi_hasida in
+  let s3 : Ω = Notᵖ s1 in
+  let s4 : Ω = Eqᵖ {0} Person rebbi_sabbatai rebbi_sabbatai in
+  let s5 : Ω = Eqᵖ {0} Owner a b in
+  let s6 : Ω = Notᵖ s5 in
+  let s7 = Owner → Ω in
+  (λ k. by_contra {0} (◌≡◌ {0} {A = Owner} a b) (path-prop {0} Owner Owner-coded a b) (λ h. ⊥ᵖ_elim
+  (∀ᵖ_elim {0} (El s1) (λ _. Falseᵖ) (∧ᵖ_right s2 s3 (∧ᵖ_right s4 (Andᵖ s2 s3) (k (λ x. Eqᵖ {0}
+  Owner x b) (record { out = ∧ᵖ_intro s4 (Andᵖ s2 s6) (≡ᵖ_intro {0} Person rebbi_sabbatai rebbi_sabbatai
+  (λ _. rebbi_sabbatai)) (∧ᵖ_intro s2 s6 (≡ᵖ_intro {0} Person rebbi_hasida rebbi_hasida (λ _. rebbi_hasida))
+  (¬ᵖ_intro s5 (λ x. h (≡ᵖ_elim {0} Owner Owner-coded a b x)))) })).out)) (≡ᵖ_intro {0} Owner b b (rfl {0}
+  {α = Owner} {a = b})))), λ h v a1. record { out = ∀ᵖ_elim {0} (El (Incidentᵖ rebbi_sabbatai rebbi_hasida
+  a v)) (λ _. Incidentᵖ rebbi_sabbatai rebbi_hasida b v) (∀ᵖ_elim {0} s7 (λ v1. Allᵖ {0} (El (Incidentᵖ
+  rebbi_sabbatai rebbi_hasida a v1)) (λ _. Incidentᵖ rebbi_sabbatai rebbi_hasida b v1)) (Eq-ndrec⁰ {0} {α = Owner}
+  {a = a} {motive = λ b1. Allᵖ {0} s7 (λ v1. Allᵖ {0} (El (Incidentᵖ rebbi_sabbatai rebbi_hasida a v1))
+  (λ _. Incidentᵖ rebbi_sabbatai rebbi_hasida b1 v1))} (∀ᵖ_intro {0} s7 (λ v1.
+  let s8 : Ω = Incidentᵖ rebbi_sabbatai rebbi_hasida a v1 in
+  Allᵖ {0} (El s8) (λ _. s8)) (λ v1.
+  let s8 : Ω = Incidentᵖ rebbi_sabbatai rebbi_hasida a v1 in
+  ∀ᵖ_intro {0} (El s8) (λ _. s8) (λ a2. (id {0} {α = Incident rebbi_sabbatai rebbi_hasida a v1} (record {
+  out = a2 })).out))) {b = b} h) v) a1.out })
+
+pub both_readings : (v : Owner → Ω) → ◌↔◌ {0, 0} ((Incident rebbi_sabbatai rebbi_hasida Owner-private_owner-con
+    v) × Incident rebbi_sabbatai rebbi_hasida Owner-public_body-con v) (∥◌∥₁ {0} ((o : Owner) × El (v
+    o)) → ⊥)
+both_readings v =
+  let s1 : Ω = v Owner-private_owner-con in
+  let s2 = El s1 in
+  let s3 : Ω = Eqᵖ {0} Person rebbi_hasida rebbi_hasida in
+  let s4 : Ω = Notᵖ s1 in
+  let s5 : Ω = Eqᵖ {0} Person rebbi_sabbatai rebbi_sabbatai in
+  let s6 : Ω = Andᵖ s3 s4 in
+  let s7 : Ω = v Owner-public_body-con in
+  let s8 = El s7 in
+  let s9 : Ω = Notᵖ s7 in
+  let s10 : Ω = Andᵖ s3 s9 in
+  let s11 : El s5 = ≡ᵖ_intro {0} Person rebbi_sabbatai rebbi_sabbatai (λ _. rebbi_sabbatai) in
+  let s12 : El s3 = ≡ᵖ_intro {0} Person rebbi_hasida rebbi_hasida (λ _. rebbi_hasida) in
+  (λ a a1. ex_rec {0, 0, 0} Owner (λ o. El (v o)) ⊥ (λ x _ _. x) a1 (λ o h. Owner-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Owner} o t → ⊥} o (λ h1. (coe 1 0 (i. El (v (h1 i)) → ⊥) (λ h2. ⊥ᵖ_elim (∀ᵖ_elim {0} s2
+  (λ _. Falseᵖ) (∧ᵖ_right s3 s4 (∧ᵖ_right s5 s6 a.0.out)) h2))) h) (λ h1. (coe 1 0 (i. El (v (h1 i)) →
+  ⊥) (λ h2. ⊥ᵖ_elim (∀ᵖ_elim {0} s8 (λ _. Falseᵖ) (∧ᵖ_right s3 s9 (∧ᵖ_right s5 s10 a.1.out))
+  h2))) h) (λ _. o)), λ h. (record { out = ∧ᵖ_intro s5 s6 s11 (∧ᵖ_intro s3 s4 s12 (∀ᵖ_intro {0} s2
+  (λ _. Falseᵖ) (λ h1. ⊥ᵖ_intro (h (∣◌∣₁ (Owner-private_owner-con, h1)))))) }, record { out = ∧ᵖ_intro
+  s5 s10 s11 (∧ᵖ_intro s3 s9 s12 (∀ᵖ_intro {0} s8 (λ _. Falseᵖ) (λ h1. ⊥ᵖ_intro (h (∣◌∣₁
+  (Owner-public_body-con, h1)))))) }))
+
+pub need_bridge : (a b : Owner) (v : Owner → Ω) → ◌↔◌ {0, 0} (Incident rebbi_sabbatai rebbi_hasida a
+    v → Incident rebbi_sabbatai rebbi_hasida b v) (El (v b) → El (v a))
+need_bridge a b v =
+  let s1 = El (Incidentᵖ rebbi_sabbatai rebbi_hasida a v) in
+  let s2 : Ω = Incidentᵖ rebbi_sabbatai rebbi_hasida b v in
+  let s3 : Ω = Allᵖ {0} s1 (λ _. s2) in
+  let s4 : Ω = Allᵖ {0} (El (v b)) (λ _. v a) in
+  let s5 : Ω = Eqᵖ {0} Person rebbi_sabbatai rebbi_sabbatai in
+  let s6 : Ω = Eqᵖ {0} Person rebbi_hasida rebbi_hasida in
+  let s7 : Ω = Notᵖ (v a) in
+  let s8 : Ω = Andᵖ s6 s7 in
+  let s9 = eq_self {0} {α = Person} in
+  let s10 : Ω = Notᵖ (v b) in
+  let s11 : Ω = Andᵖ s6 s10 in
+  let s12 = El s7 in
+  let s13 : Ω = Allᵖ {0} s12 (λ _. s10) in
+  let s14 : Ω = Allᵖ {0} (El (v b)) (λ _. v a) in
+  let s15 = ◌↔◌ {0, 0} ((El (v a) → ⊥) → El (v b) → ⊥) (El (v b) → El (v a)) in
+  let s16 : Ω = Notᵖ s14 in
+  let s17 = El s13 in
+  let s18 = El s16 in
+  let s19 = eq_false_of_not_eq_true s14 in
+  let s20 = eq_true {p = s13} in
+  let s21 = λ (a1 : Ω) (b1 : Ω). Eq-symm {0} {α = Ω} {a = a1} {b = b1} in
+  let s22 : Ω = Notᵖ s13 in
+  let s23 = eq_false {p = s13} in
+  let s24 : s15 = by_contra {0} s15 (λ x _ _. x) (λ x.
+  let h : ◌≡◌ {0} {A = Ω} s13 s16 = ≡ᵖ_elim {0} Ω Ω-coded s13 s16 (coe 0 1 (i. El (not_eq_prop s13
+  s14 i)) (∀ᵖ_intro {0} (El (Eqᵖ {0} Ω s13 s14)) (λ _. Falseᵖ) (λ x1.
+  let s25 = coe 1 0 (i. El (iff_eq s13 s14 i)) x1 in
+  ⊥ᵖ_intro (x (λ x2. ∀ᵖ_elim {0} (El (v b)) (λ _. v a) (↔ᵖ_mp s13 s14 s25 (∀ᵖ_intro {0} s12 (λ _. s10)
+  (λ a1. ¬ᵖ_intro (v b) (x2 (¬ᵖ_elim (v a) a1))))), λ x2 a1. ¬ᵖ_elim (v b) (∀ᵖ_elim {0} s12 (λ _. s10)
+  (↔ᵖ_mpr s13 s14 s25 (∀ᵖ_intro {0} (El (v b)) (λ _. v a) x2)) (¬ᵖ_intro (v a) a1))))))) in
+  let s25 : ◌≡◌ {0} {A = Ω} s16 s13 = s21 s13 s16 h in
+  or_rec {0, 0, 0} (s17 × s18) ((s17 → ⊥) × (s18 → ⊥)) ⊥ (λ x1 _ _. x1) (of_eq-eq_true s13 s16 (eq_true
+  {p = Eqᵖ {0} Ω s13 s16} (≡ᵖ_intro {0} Ω s13 s16 h))) (λ h_1.
+  let s26 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s16 (s20 h_1.0 i)) s25 in
+  ⊥ᵖ_elim (coe 0 1 (i. El (s19 s26 i)) (coe 1 0 (i. El (imp_eq_of_eq_false_left (v b) (v a) (eq_false_of_not_eq_true
+  (v b) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s10 (s20 h_1.0 i1)) (s21 s13 s10 (imp_eq_of_eq_true_left s7 s10 (not_eq_of_eq_false
+  (v a) (eq_false_of_imp_eq_false (v b) (v a) (s19 s26))))))) i)) ⊤ᵖ_intro))) (λ x1.
+  let s26 : El s22 = (And-intro {a = s22} {b = s14} (¬ᵖ_intro s13 x1.0) (coe 0 1 (i. El (Lean-Grind-not_not s14
+  i)) (¬ᵖ_intro s16 x1.1))).0 in
+  let s27 = ¬ᵖ_elim s13 s26 in
+  ⊥ᵖ_elim (∀ᵖ_elim {0} s17 (λ _. Falseᵖ) s26 (coe 1 0 (i. El (imp_eq_of_eq_false_left s7 s10 (not_eq_of_eq_true
+  (v a) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (v a) (eq_true_of_not_eq_false s14 (coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s16 (s23 s27 i2)) s25) i1)) (s21 s14 (v a) (imp_eq_of_eq_true_left (v b) (v a) (eq_true_of_not_eq_false (v b)
+  (eq_false_of_imp_eq_false s7 s10 (s23 s27))))))) i)) ⊤ᵖ_intro)))) in
+  let s25 = coe 1 0 (i. El (Iffᵖ (Allᵖ {0} (El ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s5 s8) (true_and
+  s7 i1)) (λ i1. Andᵖ (s9 rebbi_sabbatai i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s8 (true_and s7 i2)) (λ i2. Andᵖ
+  (s9 rebbi_hasida i2) s7)) i1))) i)) (λ _. (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s5 s11) (true_and s10
+  i1)) (λ i1. Andᵖ (s9 rebbi_sabbatai i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s11 (true_and s10 i2)) (λ i2. Andᵖ
+  (s9 rebbi_hasida i2) s10)) i1))) i)) s4)) (↔ᵖ_intro s13 s14 (λ x. ∀ᵖ_intro {0} (El (v b)) (λ _. v a)
+  (s24.0 (λ a1. ¬ᵖ_elim (v b) (∀ᵖ_elim {0} s12 (λ _. s10) x (¬ᵖ_intro (v a) a1))))) (λ x. ∀ᵖ_intro {0}
+  s12 (λ _. s10) (λ a1. ¬ᵖ_intro (v b) (s24.1 (∀ᵖ_elim {0} (El (v b)) (λ _. v a) x) (¬ᵖ_elim (v a)
+  a1))))) in
+  (λ x. ∀ᵖ_elim {0} (El (v b)) (λ _. v a) (↔ᵖ_mp s3 s4 s25 (∀ᵖ_intro {0} s1 (λ _. s2) (λ a1. (x
+  (record { out = a1 })).out))), λ x a1. record { out = ∀ᵖ_elim {0} s1 (λ _. s2) (↔ᵖ_mpr s3 s4 s25 (∀ᵖ_intro {0}
+  (El (v b)) (λ _. v a) x)) a1.out })

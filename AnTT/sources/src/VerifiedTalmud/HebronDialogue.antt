@@ -1,0 +1,496 @@
+from ml.Base.Cases use by_contra
+from ml.Base.Data use false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_self, eq_true
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Grind.Lemmas use and_eq_of_eq_true_right, eq_false_of_not_eq_true, eq_true_of_and_eq_true_right, not_eq_of_eq_true, or_eq_of_eq_false_right
+from ml.Init.Grind.Norm use Lean-Grind-not_and
+from ml.Init.Grind.Util use nested_decidable
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_not, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use true_and
+from ml.VerifiedTalmud.Catalog use mathatias_b_samuel
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Meaning : Type 0 where
+  Meaning-observation-con : Meaning
+  Meaning-wording-con : Meaning
+
+abbrev pub Meaning-vcode : Meaning → V⁰ {0}
+Meaning-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Meaning-observation-con ↦ ind_tag {0} 0 (ind_nil {0}) | Meaning-wording-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Meaning-vinj : (x : Meaning) → (x1 : Meaning) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Meaning-vcode
+    x) (Meaning-vcode x1)) → Id {0} Meaning x x1
+Meaning-vinj = λ x. elim x as (λ x1. (x2 : Meaning) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Meaning-vcode x1)
+  (Meaning-vcode x2)) → Id {0} Meaning x1 x2) [ Meaning-observation-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Meaning-vcode Meaning-observation-con) (Meaning-vcode x2)) → Id {0} Meaning Meaning-observation-con
+  x2) [ Meaning-observation-con ↦ λ _. same_refl {0} Meaning Meaning-observation-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Meaning-wording-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Meaning-vcode
+  Meaning-wording-con) (Meaning-vcode x2)) → Id {0} Meaning Meaning-wording-con x2) [ Meaning-wording-con ↦ λ _. same_refl {0}
+  Meaning Meaning-wording-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Meaning-coded : Coded {0} Meaning
+Meaning-coded = record { code = Meaning-vcode; inj = Meaning-vinj }
+
+abbrev pub Meaning-cases_on {ℓu} : {motive : Meaning → Type ℓu} (t : Meaning) (observation : motive Meaning-observation-con)
+    (wording : motive Meaning-wording-con) → motive t
+Meaning-cases_on {motive} t observation wording = elim t as (λ t1. motive t1) [ Meaning-observation-con ↦ observation
+  | Meaning-wording-con ↦ wording ]
+
+abbrev pub Meaning-ctor_idx : (x : Meaning) → ℕ
+Meaning-ctor_idx x = elim x as (λ _. ℕ) [ Meaning-observation-con ↦ 0 | Meaning-wording-con ↦ 1 ]
+
+abbrev pub Meaning-of_nat : (x : ℕ) → Meaning
+Meaning-of_nat x = elim (Nat-ble x 0) as (λ _. Meaning) [ false ↦ Meaning-wording-con | true ↦ Meaning-observation-con ]
+
+abbrev pub Meaning-of_nat_ctor_idx : (x : Meaning) → ◌≡◌ {0} {A = Meaning} (Meaning-of_nat (Meaning-ctor_idx
+    x)) x
+Meaning-of_nat_ctor_idx = λ x. Meaning-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Meaning} (Meaning-of_nat
+  (Meaning-ctor_idx x1)) x1} x (λ _. Meaning-observation-con) (λ _. Meaning-wording-con)
+
+abbrev pub inst_decidable_eq_meaning-proof_2 : (x : Meaning) →
+    let s1 : ℕ = Meaning-ctor_idx x in
+    (y : Meaning) → (h : ◌≡◌ {0} {A = ℕ} s1 (Meaning-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Meaning}
+    x y → El Falseᵖ
+inst_decidable_eq_meaning-proof_2 = λ x.
+  let s1 : ℕ = Meaning-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Meaning-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_meaning : DecidableEq {0} Meaning
+inst_decidable_eq_meaning = λ x y.
+  let s1 : ℕ = Meaning-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Meaning x y in
+  let s3 : ℕ = Meaning-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Meaning = Meaning-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Meaning x (Meaning-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Meaning (Meaning-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Meaning (Meaning-of_nat s1) s5 (λ i. Meaning-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_meaning-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Meaning Meaning-coded x y h1))))
+
+pub data Talmud-HebronDialogue-Site : Type 0 where
+  Site-roof-con : Talmud-HebronDialogue-Site
+  Site-ground-con : Talmud-HebronDialogue-Site
+
+abbrev pub Talmud-HebronDialogue-Site-vcode : Talmud-HebronDialogue-Site → V⁰ {0}
+Talmud-HebronDialogue-Site-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Site-roof-con ↦ ind_tag {0} 0 (ind_nil {0})
+  | Site-ground-con ↦ ind_tag {0} 1 (ind_nil {0}) ]
+
+abbrev pub Talmud-HebronDialogue-Site-vinj : (x : Talmud-HebronDialogue-Site) → (x1 : Talmud-HebronDialogue-Site) →
+    Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-HebronDialogue-Site-vcode x) (Talmud-HebronDialogue-Site-vcode
+    x1)) → Id {0} Talmud-HebronDialogue-Site x x1
+Talmud-HebronDialogue-Site-vinj = λ x. elim x as (λ x1. (x2 : Talmud-HebronDialogue-Site) → Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Talmud-HebronDialogue-Site-vcode x1) (Talmud-HebronDialogue-Site-vcode x2)) → Id {0} Talmud-HebronDialogue-Site
+  x1 x2) [ Site-roof-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-HebronDialogue-Site-vcode
+  Site-roof-con) (Talmud-HebronDialogue-Site-vcode x2)) → Id {0} Talmud-HebronDialogue-Site Site-roof-con x2)
+  [ Site-roof-con ↦ λ _. same_refl {0} Talmud-HebronDialogue-Site Site-roof-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] | Site-ground-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-HebronDialogue-Site-vcode
+  Site-ground-con) (Talmud-HebronDialogue-Site-vcode x2)) → Id {0} Talmud-HebronDialogue-Site Site-ground-con
+  x2) [ Site-ground-con ↦ λ _. same_refl {0} Talmud-HebronDialogue-Site Site-ground-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Talmud-HebronDialogue-Site-coded : Coded {0} Talmud-HebronDialogue-Site
+Talmud-HebronDialogue-Site-coded = record { code = Talmud-HebronDialogue-Site-vcode; inj = Talmud-HebronDialogue-Site-vinj }
+
+abbrev pub Talmud-HebronDialogue-Site-cases_on {ℓu} : {motive : Talmud-HebronDialogue-Site → Type ℓu} (t : Talmud-HebronDialogue-Site)
+    (roof : motive Site-roof-con) (ground : motive Site-ground-con) → motive t
+Talmud-HebronDialogue-Site-cases_on {motive} t roof ground = elim t as (λ t1. motive t1) [ Site-roof-con ↦ roof
+  | Site-ground-con ↦ ground ]
+
+abbrev pub Talmud-HebronDialogue-other : (a : Talmud-HebronDialogue-Site) → Talmud-HebronDialogue-Site
+Talmud-HebronDialogue-other a = elim a as (λ _. Talmud-HebronDialogue-Site) [ Site-roof-con ↦ Site-ground-con
+  | Site-ground-con ↦ Site-roof-con ]
+
+abbrev pub Talmud-HebronDialogue-Site-ctor_idx : (x : Talmud-HebronDialogue-Site) → ℕ
+Talmud-HebronDialogue-Site-ctor_idx x = elim x as (λ _. ℕ) [ Site-roof-con ↦ 0 | Site-ground-con ↦ 1 ]
+
+abbrev pub Talmud-HebronDialogue-Site-of_nat : (x : ℕ) → Talmud-HebronDialogue-Site
+Talmud-HebronDialogue-Site-of_nat x = elim (Nat-ble x 0) as (λ _. Talmud-HebronDialogue-Site) [ false ↦ Site-ground-con
+  | true ↦ Site-roof-con ]
+
+abbrev pub Talmud-HebronDialogue-Site-of_nat_ctor_idx : (x : Talmud-HebronDialogue-Site) → ◌≡◌ {0} {A = Talmud-HebronDialogue-Site}
+    (Talmud-HebronDialogue-Site-of_nat (Talmud-HebronDialogue-Site-ctor_idx x)) x
+Talmud-HebronDialogue-Site-of_nat_ctor_idx = λ x. Talmud-HebronDialogue-Site-cases_on {0} {motive = λ x1. ◌≡◌ {0}
+  {A = Talmud-HebronDialogue-Site} (Talmud-HebronDialogue-Site-of_nat (Talmud-HebronDialogue-Site-ctor_idx x1))
+  x1} x (λ _. Site-roof-con) (λ _. Site-ground-con)
+
+abbrev pub inst_decidable_eq_site-proof_2 : (x : Talmud-HebronDialogue-Site) →
+    let s1 : ℕ = Talmud-HebronDialogue-Site-ctor_idx x in
+    (y : Talmud-HebronDialogue-Site) → (h : ◌≡◌ {0} {A = ℕ} s1 (Talmud-HebronDialogue-Site-ctor_idx y) →
+    ⊥) → ◌≡◌ {0} {A = Talmud-HebronDialogue-Site} x y → El Falseᵖ
+inst_decidable_eq_site-proof_2 = λ x.
+  let s1 : ℕ = Talmud-HebronDialogue-Site-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Talmud-HebronDialogue-Site-ctor_idx
+  (h1 i)) → ⊥) → ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_site : DecidableEq {0} Talmud-HebronDialogue-Site
+inst_decidable_eq_site = λ x y.
+  let s1 : ℕ = Talmud-HebronDialogue-Site-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site x y in
+  let s3 : ℕ = Talmud-HebronDialogue-Site-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-Site-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Talmud-HebronDialogue-Site x (Talmud-HebronDialogue-Site-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0}
+  Talmud-HebronDialogue-Site (Talmud-HebronDialogue-Site-of_nat_ctor_idx x i) s5)) (≡ᵖ_intro {0} Talmud-HebronDialogue-Site
+  (Talmud-HebronDialogue-Site-of_nat s1) s5 (λ i. Talmud-HebronDialogue-Site-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_site-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded
+  x y h1))))
+
+abbrev pub Exchangeᵖ : (teacher : Person) (start middle last : Talmud-HebronDialogue-Site) (yes' : Meaning) →
+    Ω
+Exchangeᵖ teacher start middle last yes' = Andᵖ (Eqᵖ {0} Person teacher mathatias_b_samuel) (Andᵖ (Eqᵖ {0}
+  Talmud-HebronDialogue-Site middle (Talmud-HebronDialogue-other start)) (Andᵖ (Eqᵖ {0} Talmud-HebronDialogue-Site
+  last (Talmud-HebronDialogue-other middle)) (Eqᵖ {0} Meaning yes' (ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site
+  start Site-roof-con) ⦃h = inst_decidable_eq_site start Site-roof-con⦄ Meaning-observation-con Meaning-wording-con))))
+
+pub record Exchange (teacher : Person) (start middle last : Talmud-HebronDialogue-Site) (yes' : Meaning) : Type 0 where
+  pub out : El (Exchangeᵖ teacher start middle last yes')
+
+pub endpoints : (i j k : Talmud-HebronDialogue-Site) (m : Meaning) (h : Exchange mathatias_b_samuel i j k m) →
+    (◌≡◌ {0} {A = Talmud-HebronDialogue-Site} i k) × (◌≡◌ {0} {A = Talmud-HebronDialogue-Site} j k →
+    ⊥)
+endpoints i j k m h =
+  let s1 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other i in
+  let s2 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site j s1 in
+  let s3 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other j in
+  let s4 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site k s3 in
+  let s5 : Meaning = ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site i Site-roof-con) ⦃h = inst_decidable_eq_site
+  i Site-roof-con⦄ Meaning-observation-con Meaning-wording-con in
+  let s6 : Ω = Eqᵖ {0} Meaning m s5 in
+  let s7 : Ω = Andᵖ s4 s6 in
+  let s8 : Ω = Andᵖ s2 s7 in
+  let s9 : El s8 = ∧ᵖ_right (Eqᵖ {0} Person mathatias_b_samuel mathatias_b_samuel) s8 h.out in
+  let s10 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other s1 in
+  let s11 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other Site-roof-con in
+  let s12 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other s11 in
+  let s13 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site Site-roof-con s12 in
+  let s14 : Ω = ◌≢ᵖ◌ {0} {A = Talmud-HebronDialogue-Site} s11 s12 in
+  let s15 : Ω = Andᵖ s13 s14 in
+  let s16 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site s11 s12 in
+  let s17 : El s15 = of_decide-eq_true s15 (inst_decidable_and {p = s13} {q = s14} ⦃dp = inst_decidable_eq_site
+  Site-roof-con s12⦄ ⦃dq = inst_decidable_not {p = s16} ⦃dp = inst_decidable_eq_site s11 s12⦄⦄) (λ _. true) in
+  let s18 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other Site-ground-con in
+  let s19 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other s18 in
+  let s20 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site Site-ground-con s19 in
+  let s21 : Ω = ◌≢ᵖ◌ {0} {A = Talmud-HebronDialogue-Site} s18 s19 in
+  let s22 : Ω = Andᵖ s20 s21 in
+  let s23 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site s18 s19 in
+  let s24 : El s22 = of_decide-eq_true s22 (inst_decidable_and {p = s20} {q = s21} ⦃dp = inst_decidable_eq_site
+  Site-ground-con s19⦄ ⦃dq = inst_decidable_not {p = s23} ⦃dp = inst_decidable_eq_site s18 s19⦄⦄) (λ _. true) in
+  let s25 : El s7 = ∧ᵖ_right s2 s7 s9 in
+  (coe 1 0 (i1.
+  let s26 = ≡ᵖ_elim {0} Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded j s1 (∧ᵖ_left s2 s7
+  s9) i1 in
+  ((◌≡◌ {0} {A = Talmud-HebronDialogue-Site} k (Talmud-HebronDialogue-other s26)) × ◌≡◌ {0} {A = Meaning}
+  m s5) → (◌≡◌ {0} {A = Talmud-HebronDialogue-Site} i k) × (◌≡◌ {0} {A = Talmud-HebronDialogue-Site}
+  s26 k → ⊥)) (λ right. coe 1 0 (i1. (◌≡◌ {0} {A = Talmud-HebronDialogue-Site} i (right.0 i1)) × (◌≡◌ {0}
+  {A = Talmud-HebronDialogue-Site} s1 (right.0 i1) → ⊥)) (Talmud-HebronDialogue-Site-cases_on {0} {motive = λ j1. ◌≡◌ {0}
+  {A = Talmud-HebronDialogue-Site} i j1 → (◌≡◌ {0} {A = Talmud-HebronDialogue-Site} i s10) × (◌≡◌ {0}
+  {A = Talmud-HebronDialogue-Site} s1 s10 → ⊥)} i (λ h1. coe 1 0 (i1.
+  let s26 = Talmud-HebronDialogue-other (h1 i1) in
+  let s27 = Talmud-HebronDialogue-other s26 in
+  (◌≡◌ {0} {A = Talmud-HebronDialogue-Site} (h1 i1) s27) × (◌≡◌ {0} {A = Talmud-HebronDialogue-Site}
+  s26 s27 → ⊥)) (≡ᵖ_elim {0} Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded Site-roof-con s12
+  (∧ᵖ_left s13 s14 s17), λ x. ¬ᵖ_elim s16 (∧ᵖ_right s13 s14 s17) (≡ᵖ_intro {0} Talmud-HebronDialogue-Site
+  s11 s12 x))) (λ h1. coe 1 0 (i1.
+  let s26 = Talmud-HebronDialogue-other (h1 i1) in
+  let s27 = Talmud-HebronDialogue-other s26 in
+  (◌≡◌ {0} {A = Talmud-HebronDialogue-Site} (h1 i1) s27) × (◌≡◌ {0} {A = Talmud-HebronDialogue-Site}
+  s26 s27 → ⊥)) (≡ᵖ_elim {0} Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded Site-ground-con
+  s19 (∧ᵖ_left s20 s21 s24), λ x. ¬ᵖ_elim s23 (∧ᵖ_right s20 s21 s24) (≡ᵖ_intro {0} Talmud-HebronDialogue-Site
+  s18 s19 x))) (λ _. i)))) (≡ᵖ_elim {0} Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded k s3 (∧ᵖ_left
+  s4 s6 s25), ≡ᵖ_elim {0} Meaning Meaning-coded m s5 (∧ᵖ_right s4 s6 s25))
+
+pub complete : (i : Talmud-HebronDialogue-Site) → ∥◌∥₁ {0} ((j : Talmud-HebronDialogue-Site) × ∥◌∥₁ {0}
+    ((k : Talmud-HebronDialogue-Site) × ∥◌∥₁ {0} ((m : Meaning) × Exchange mathatias_b_samuel i j k m)))
+complete i =
+  let s1 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other i in
+  let s2 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other s1 in
+  let s3 : Meaning = ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site i Site-roof-con) ⦃h = inst_decidable_eq_site
+  i Site-roof-con⦄ Meaning-observation-con Meaning-wording-con in
+  let s4 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site s1 s1 in
+  let s5 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site s2 s2 in
+  let s6 : Ω = Eqᵖ {0} Meaning s3 s3 in
+  let s7 : Ω = Andᵖ s5 s6 in
+  ∣◌∣₁ (s1, ∣◌∣₁ (s2, ∣◌∣₁ (s3, record { out = ∧ᵖ_intro (Eqᵖ {0} Person mathatias_b_samuel
+  mathatias_b_samuel) (Andᵖ s4 s7) (≡ᵖ_intro {0} Person mathatias_b_samuel mathatias_b_samuel (λ _. mathatias_b_samuel))
+  (∧ᵖ_intro s4 s7 (≡ᵖ_intro {0} Talmud-HebronDialogue-Site s1 s1 (λ _. s1)) (∧ᵖ_intro s5 s6 (≡ᵖ_intro {0}
+  Talmud-HebronDialogue-Site s2 s2 (λ _. s2)) (≡ᵖ_intro {0} Meaning s3 s3 (λ _. s3)))) })))
+
+abbrev pub fixed-proof_1_1 :
+    let s1 = El (Eqᵖ {0} Person mathatias_b_samuel mathatias_b_samuel) in
+    (i : Talmud-HebronDialogue-Site) →
+    let s2 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other i in
+    let s3 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site i Site-roof-con in
+    let s4 : Decidable s3 = inst_decidable_eq_site i Site-roof-con in
+    let s5 : Meaning = ite {0} {α = Meaning} s3 ⦃h = s4⦄ Meaning-observation-con Meaning-wording-con in
+    (j : Talmud-HebronDialogue-Site) →
+    let s6 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site j s2 in
+    let s7 = El s6 in
+    (k : Talmud-HebronDialogue-Site) →
+    let s8 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site k (Talmud-HebronDialogue-other j) in
+    (j' : Talmud-HebronDialogue-Site) →
+    let s9 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site j' s2 in
+    let s10 = El s9 in
+    let s11 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other j' in
+    let s12 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site j j' in
+    (k' : Talmud-HebronDialogue-Site) →
+    let s13 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site k' s11 in
+    let s14 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site k k' in
+    (m : Meaning) →
+    let s15 : Ω = Eqᵖ {0} Meaning m s5 in
+    (m' : Meaning) →
+    let s16 : Ω = Eqᵖ {0} Meaning m' s5 in
+    let s17 : Ω = Eqᵖ {0} Meaning m m' in
+    let s18 = (El s12) × ((El s14) × El s17) in
+    (h : s1 × (s7 × ((El s8) × El s15))) → (h' : s1 × (s10 × ((El s13) × El s16))) → s18
+fixed-proof_1_1 =
+  let s1 = El (Eqᵖ {0} Person mathatias_b_samuel mathatias_b_samuel) in
+  λ i.
+  let s2 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other i in
+  let s3 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site i Site-roof-con in
+  let s4 : Decidable s3 = inst_decidable_eq_site i Site-roof-con in
+  let s5 : Meaning = ite {0} {α = Meaning} s3 ⦃h = s4⦄ Meaning-observation-con Meaning-wording-con in
+  λ j.
+  let s6 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site j s2 in
+  let s7 = El s6 in
+  λ k.
+  let s8 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site k (Talmud-HebronDialogue-other j) in
+  λ j'.
+  let s9 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site j' s2 in
+  let s10 = El s9 in
+  let s11 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other j' in
+  let s12 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site j j' in
+  λ k'.
+  let s13 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site k' s11 in
+  let s14 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site k k' in
+  λ m.
+  let s15 : Ω = Eqᵖ {0} Meaning m s5 in
+  λ m'.
+  let s16 : Ω = Eqᵖ {0} Meaning m' s5 in
+  let s17 : Ω = Eqᵖ {0} Meaning m m' in
+  let s18 = (El s12) × ((El s14) × El s17) in
+  λ h. λ h'.
+  let s19 = λ (a : Ω). eq_true {p = a} in
+  let s20 = λ (a : Ω) (b : Ω). and_eq_of_eq_true_right a b in
+  let s21 = λ (a : Ω) (b : Ω). eq_true_of_and_eq_true_right a b in
+  let s22 : Meaning = ite {0} {α = Meaning} s3 ⦃h = nested_decidable {p = s3} s4⦄ Meaning-observation-con Meaning-wording-con in
+  let s23 : Ω = Notᵖ s12 in
+  let s24 : Ω = Notᵖ s14 in
+  let s25 : Ω = Eqᵖ {0} Meaning m s22 in
+  let s26 : Ω = Andᵖ s8 s25 in
+  let s27 : Ω = Andᵖ s6 s26 in
+  let s28 : Ω = Andᵖ s8 s15 in
+  let s29 : Ω = Andᵖ s6 s28 in
+  let s30 : Ω = Notᵖ s17 in
+  let s31 : Ω = Orᵖ s24 s30 in
+  let s32 : Ω = Orᵖ s23 s31 in
+  let s33 : Ω = Andᵖ s14 s17 in
+  let s34 : Ω = Eqᵖ {0} Meaning m' s22 in
+  let s35 : Ω = Andᵖ s13 s34 in
+  let s36 : Ω = Andᵖ s9 s35 in
+  let s37 : Ω = Andᵖ s13 s16 in
+  let s38 : Ω = Andᵖ s9 s37 in
+  let s39 : El s27 = coe 0 1 (i1. El (true_and s29 i1)) (∧ᵖ_intro Trueᵖ s29 (coe 0 1 (i1. El (eq_self {0}
+  {α = Person} mathatias_b_samuel i1)) h.0) (∧ᵖ_intro s6 s28 h.1.0 (∧ᵖ_intro s8 s15 h.1.1.0 h.1.1.1))) in
+  let s40 = s19 s27 s39 in
+  let s41 : ◌≡◌ {0} {A = Ω} s26 Trueᵖ = s21 s6 s26 s40 in
+  let s42 : s7 = coe 0 1 (i1. El (s20 s6 s26 s41 i1)) s39 in
+  let s43 : El s36 = coe 0 1 (i1. El (true_and s38 i1)) (∧ᵖ_intro Trueᵖ s38 (coe 0 1 (i1. El (eq_self {0}
+  {α = Person} mathatias_b_samuel i1)) h'.0) (∧ᵖ_intro s9 s37 h'.1.0 (∧ᵖ_intro s13 s16 h'.1.1.0 h'.1.1.1))) in
+  let s44 = s19 s36 s43 in
+  let s45 : ◌≡◌ {0} {A = Ω} s35 Trueᵖ = s21 s9 s35 s44 in
+  let s46 : s10 = coe 0 1 (i1. El (s20 s9 s35 s45 i1)) s43 in
+  by_contra {0} s18 (λ x _ _. x) (λ x. ⊥ᵖ_elim (coe 0 1 (i1. El (eq_false_of_not_eq_true s12 (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s23 (s19 s32 (coe 0 1 (i3. El (Orᵖ s23 (Lean-Grind-not_and s14 s17 i3))) (coe 0 1 (i3. El (Lean-Grind-not_and
+  s12 s33 i3)) (¬ᵖ_intro (Andᵖ s12 s33) (λ x1.
+  let s47 = ∧ᵖ_right s12 s33 x1 in
+  x (∧ᵖ_left s12 s33 x1, (∧ᵖ_left s14 s17 s47, ∧ᵖ_right s14 s17 s47)))))) i2)) (Eq-symm {0} {α = Ω}
+  {a = s32} {b = s23} (or_eq_of_eq_false_right s23 s31 (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s31 (not_eq_of_eq_true
+  s14 (s19 s14 (coe 1 0 (i3. El (Eqᵖ {0} Talmud-HebronDialogue-Site k (≡ᵖ_elim {0} Talmud-HebronDialogue-Site
+  Talmud-HebronDialogue-Site-coded k' s11 (coe 0 1 (i4. El (s20 s13 s34 (s21 s13 s34 s45) i4)) (coe 1 0 (i4. El
+  (s21 s9 s35 s44 i4)) ⊤ᵖ_intro)) i3))) (coe 0 1 (i3. El (Eqᵖ {0} Talmud-HebronDialogue-Site k (Talmud-HebronDialogue-other
+  ((coe 1 0 (i4. ◌≡◌ {0} {A = Talmud-HebronDialogue-Site} j (≡ᵖ_elim {0} Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded
+  j' s2 s46 i4)) (≡ᵖ_elim {0} Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded j s2 s42)) i3))))
+  (coe 0 1 (i3. El (s20 s8 s25 (s21 s8 s25 s41) i3)) (coe 1 0 (i3. El (s21 s6 s26 s40 i3)) ⊤ᵖ_intro))))) i2))
+  (or_eq_of_eq_false_right s24 s30 (not_eq_of_eq_true s17 (s19 s17 (coe 1 0 (i2. El (Eqᵖ {0} Meaning m (≡ᵖ_elim {0}
+  Meaning Meaning-coded m' s22 (coe 1 0 (i3. El (s21 s13 s34 s45 i3)) ⊤ᵖ_intro) i2))) (coe 1 0 (i2. El (s21
+  s8 s25 s41 i2)) ⊤ᵖ_intro))))))))) i1)) (coe 1 0 (i1. El (Eqᵖ {0} Talmud-HebronDialogue-Site j (≡ᵖ_elim {0}
+  Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded j' s2 s46 i1))) s42)))
+
+pub ambiguous : (∥◌∥₁ {0} ((i : Talmud-HebronDialogue-Site) × ∥◌∥₁ {0} ((j : Talmud-HebronDialogue-Site) ×
+    ∥◌∥₁ {0} ((k : Talmud-HebronDialogue-Site) × Exchange mathatias_b_samuel i j k Meaning-observation-con)))) ×
+    ∥◌∥₁ {0} ((i : Talmud-HebronDialogue-Site) × ∥◌∥₁ {0} ((j : Talmud-HebronDialogue-Site) ×
+    ∥◌∥₁ {0} ((k : Talmud-HebronDialogue-Site) × Exchange mathatias_b_samuel i j k Meaning-wording-con)))
+ambiguous =
+  let s1 : Ω = Eqᵖ {0} Person mathatias_b_samuel mathatias_b_samuel in
+  let s2 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other Site-roof-con in
+  let s3 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site Site-ground-con s2 in
+  let s4 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other Site-ground-con in
+  let s5 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site Site-roof-con s4 in
+  let s6 : Meaning = ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site Site-roof-con Site-roof-con) ⦃h = inst_decidable_eq_site
+  Site-roof-con Site-roof-con⦄ Meaning-observation-con Meaning-wording-con in
+  let s7 : Ω = Eqᵖ {0} Meaning Meaning-observation-con s6 in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 : El s1 = ≡ᵖ_intro {0} Person mathatias_b_samuel mathatias_b_samuel (λ _. mathatias_b_samuel) in
+  let s10 : El s3 = ≡ᵖ_intro {0} Talmud-HebronDialogue-Site Site-ground-con s2 (λ _. Site-ground-con) in
+  let s11 : El s5 = ≡ᵖ_intro {0} Talmud-HebronDialogue-Site Site-roof-con s4 (λ _. Site-roof-con) in
+  let s12 : Meaning = ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site Site-ground-con Site-roof-con)
+  ⦃h = inst_decidable_eq_site Site-ground-con Site-roof-con⦄ Meaning-observation-con Meaning-wording-con in
+  let s13 : Ω = Eqᵖ {0} Meaning Meaning-wording-con s12 in
+  let s14 : Ω = Andᵖ s3 s13 in
+  (∣◌∣₁ (Site-roof-con, ∣◌∣₁ (Site-ground-con, ∣◌∣₁ (Site-roof-con, record { out = ∧ᵖ_intro
+  s1 (Andᵖ s3 s8) s9 (∧ᵖ_intro s3 s8 s10 (∧ᵖ_intro s5 s7 s11 (≡ᵖ_intro {0} Meaning Meaning-observation-con
+  s6 (λ _. Meaning-observation-con)))) }))), ∣◌∣₁ (Site-ground-con, ∣◌∣₁ (Site-roof-con, ∣◌∣₁
+  (Site-ground-con, record { out = ∧ᵖ_intro s1 (Andᵖ s5 s14) s9 (∧ᵖ_intro s5 s14 s11 (∧ᵖ_intro s3
+  s13 s10 (≡ᵖ_intro {0} Meaning Meaning-wording-con s12 (λ _. Meaning-wording-con)))) }))))
+
+pub reading : (i j k : Talmud-HebronDialogue-Site) (m : Meaning) (h : Exchange mathatias_b_samuel i j k m) → ◌↔◌ {0, 0}
+    (◌≡◌ {0} {A = Meaning} m Meaning-observation-con) (◌≡◌ {0} {A = Talmud-HebronDialogue-Site} k Site-roof-con)
+reading i j k m h =
+  let s1 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other i in
+  let s2 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site j s1 in
+  let s3 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other j in
+  let s4 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site k s3 in
+  let s5 : Meaning = ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site i Site-roof-con) ⦃h = inst_decidable_eq_site
+  i Site-roof-con⦄ Meaning-observation-con Meaning-wording-con in
+  let s6 : Ω = Eqᵖ {0} Meaning m s5 in
+  let s7 : Ω = Andᵖ s4 s6 in
+  let s8 : Ω = Andᵖ s2 s7 in
+  let s9 : El s8 = ∧ᵖ_right (Eqᵖ {0} Person mathatias_b_samuel mathatias_b_samuel) s8 h.out in
+  let s10 = ◌≡◌ {0} {A = Meaning} m Meaning-observation-con in
+  let s11 = ◌≡◌ {0} {A = Talmud-HebronDialogue-Site} (Talmud-HebronDialogue-other s1) Site-roof-con in
+  let s12 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other (Talmud-HebronDialogue-other Site-roof-con) in
+  let s13 : Meaning = ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site Site-roof-con Site-roof-con)
+  ⦃h = inst_decidable_eq_site Site-roof-con Site-roof-con⦄ Meaning-observation-con Meaning-wording-con in
+  let s14 : Ω = Eqᵖ {0} Meaning s13 Meaning-observation-con in
+  let s15 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site s12 Site-roof-con in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s14} {q = s15} ⦃dp = inst_decidable_eq_meaning
+  s13 Meaning-observation-con⦄ ⦃dq = inst_decidable_eq_site s12 Site-roof-con⦄) (λ _. true) in
+  let s18 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other (Talmud-HebronDialogue-other Site-ground-con) in
+  let s19 : Meaning = ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site Site-ground-con Site-roof-con)
+  ⦃h = inst_decidable_eq_site Site-ground-con Site-roof-con⦄ Meaning-observation-con Meaning-wording-con in
+  let s20 : Ω = Eqᵖ {0} Meaning s19 Meaning-observation-con in
+  let s21 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site s18 Site-roof-con in
+  let s22 : Ω = Iffᵖ s20 s21 in
+  let s23 : El s22 = of_decide-eq_true s22 (inst_decidable_iff {p = s20} {q = s21} ⦃dp = inst_decidable_eq_meaning
+  s19 Meaning-observation-con⦄ ⦃dq = inst_decidable_eq_site s18 Site-roof-con⦄) (λ _. true) in
+  let s24 : El s7 = ∧ᵖ_right s2 s7 s9 in
+  (coe 1 0 (i1. ((◌≡◌ {0} {A = Talmud-HebronDialogue-Site} k (Talmud-HebronDialogue-other (≡ᵖ_elim {0}
+  Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded j s1 (∧ᵖ_left s2 s7 s9) i1))) × ◌≡◌ {0}
+  {A = Meaning} m s5) → ◌↔◌ {0, 0} s10 (◌≡◌ {0} {A = Talmud-HebronDialogue-Site} k Site-roof-con))
+  (λ right. coe 1 0 (i1. ◌↔◌ {0, 0} s10 (◌≡◌ {0} {A = Talmud-HebronDialogue-Site} (right.0 i1) Site-roof-con))
+  (coe 1 0 (i1. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Meaning} (right.1 i1) Meaning-observation-con) s11) (Talmud-HebronDialogue-Site-cases_on {0}
+  {motive = λ j1. ◌≡◌ {0} {A = Talmud-HebronDialogue-Site} i j1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Meaning}
+  s5 Meaning-observation-con) s11} i (λ h1. coe 1 0 (i1. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Meaning} (ite {0}
+  {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site (h1 i1) Site-roof-con) ⦃h = inst_decidable_eq_site (h1
+  i1) Site-roof-con⦄ Meaning-observation-con Meaning-wording-con) Meaning-observation-con) (◌≡◌ {0} {A = Talmud-HebronDialogue-Site}
+  (Talmud-HebronDialogue-other (Talmud-HebronDialogue-other (h1 i1))) Site-roof-con)) (λ x. ≡ᵖ_elim {0} Talmud-HebronDialogue-Site
+  Talmud-HebronDialogue-Site-coded s12 Site-roof-con (↔ᵖ_mp s14 s15 s17 (≡ᵖ_intro {0} Meaning s13 Meaning-observation-con
+  x)), λ x. ≡ᵖ_elim {0} Meaning Meaning-coded s13 Meaning-observation-con (↔ᵖ_mpr s14 s15 s17 (≡ᵖ_intro {0}
+  Talmud-HebronDialogue-Site s12 Site-roof-con x)))) (λ h1. coe 1 0 (i1. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Meaning}
+  (ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site (h1 i1) Site-roof-con) ⦃h = inst_decidable_eq_site
+  (h1 i1) Site-roof-con⦄ Meaning-observation-con Meaning-wording-con) Meaning-observation-con) (◌≡◌ {0}
+  {A = Talmud-HebronDialogue-Site} (Talmud-HebronDialogue-other (Talmud-HebronDialogue-other (h1 i1))) Site-roof-con))
+  (λ x. ≡ᵖ_elim {0} Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded s18 Site-roof-con (↔ᵖ_mp
+  s20 s21 s23 (≡ᵖ_intro {0} Meaning s19 Meaning-observation-con x)), λ x. ≡ᵖ_elim {0} Meaning Meaning-coded
+  s19 Meaning-observation-con (↔ᵖ_mpr s20 s21 s23 (≡ᵖ_intro {0} Talmud-HebronDialogue-Site s18 Site-roof-con
+  x)))) (λ _. i))))) (≡ᵖ_elim {0} Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded k s3 (∧ᵖ_left
+  s4 s6 s24), ≡ᵖ_elim {0} Meaning Meaning-coded m s5 (∧ᵖ_right s4 s6 s24))
+
+pub questioner : (i j k : Talmud-HebronDialogue-Site) (m : Meaning) (h : Exchange mathatias_b_samuel i j k m) →
+    ◌↔◌ {0, 0} (◌≡◌ {0} {A = Meaning} m Meaning-wording-con) (◌≡◌ {0} {A = Talmud-HebronDialogue-Site}
+    j Site-roof-con)
+questioner i j k m h =
+  let s1 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other i in
+  let s2 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site j s1 in
+  let s3 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other j in
+  let s4 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site k s3 in
+  let s5 : Meaning = ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site i Site-roof-con) ⦃h = inst_decidable_eq_site
+  i Site-roof-con⦄ Meaning-observation-con Meaning-wording-con in
+  let s6 : Ω = Eqᵖ {0} Meaning m s5 in
+  let s7 : Ω = Andᵖ s4 s6 in
+  let s8 : Ω = Andᵖ s2 s7 in
+  let s9 : El s8 = ∧ᵖ_right (Eqᵖ {0} Person mathatias_b_samuel mathatias_b_samuel) s8 h.out in
+  let s10 = ◌≡◌ {0} {A = Talmud-HebronDialogue-Site} s1 Site-roof-con in
+  let s11 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other Site-roof-con in
+  let s12 : Meaning = ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site Site-roof-con Site-roof-con)
+  ⦃h = inst_decidable_eq_site Site-roof-con Site-roof-con⦄ Meaning-observation-con Meaning-wording-con in
+  let s13 : Ω = Eqᵖ {0} Meaning s12 Meaning-wording-con in
+  let s14 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site s11 Site-roof-con in
+  let s15 : Ω = Iffᵖ s13 s14 in
+  let s16 : El s15 = of_decide-eq_true s15 (inst_decidable_iff {p = s13} {q = s14} ⦃dp = inst_decidable_eq_meaning
+  s12 Meaning-wording-con⦄ ⦃dq = inst_decidable_eq_site s11 Site-roof-con⦄) (λ _. true) in
+  let s17 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other Site-ground-con in
+  let s18 : Meaning = ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site Site-ground-con Site-roof-con)
+  ⦃h = inst_decidable_eq_site Site-ground-con Site-roof-con⦄ Meaning-observation-con Meaning-wording-con in
+  let s19 : Ω = Eqᵖ {0} Meaning s18 Meaning-wording-con in
+  let s20 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site s17 Site-roof-con in
+  let s21 : Ω = Iffᵖ s19 s20 in
+  let s22 : El s21 = of_decide-eq_true s21 (inst_decidable_iff {p = s19} {q = s20} ⦃dp = inst_decidable_eq_meaning
+  s18 Meaning-wording-con⦄ ⦃dq = inst_decidable_eq_site s17 Site-roof-con⦄) (λ _. true) in
+  let s23 : El s7 = ∧ᵖ_right s2 s7 s9 in
+  (coe 1 0 (i1.
+  let s24 = ≡ᵖ_elim {0} Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded j s1 (∧ᵖ_left s2 s7
+  s9) i1 in
+  ((◌≡◌ {0} {A = Talmud-HebronDialogue-Site} k (Talmud-HebronDialogue-other s24)) × ◌≡◌ {0} {A = Meaning}
+  m s5) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Meaning} m Meaning-wording-con) (◌≡◌ {0} {A = Talmud-HebronDialogue-Site}
+  s24 Site-roof-con)) (λ right. coe 1 0 (i1. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Meaning} (right.1 i1) Meaning-wording-con)
+  s10) (Talmud-HebronDialogue-Site-cases_on {0} {motive = λ j1. ◌≡◌ {0} {A = Talmud-HebronDialogue-Site}
+  i j1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Meaning} s5 Meaning-wording-con) s10} i (λ h1. coe 1 0 (i1. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Meaning} (ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site (h1 i1) Site-roof-con)
+  ⦃h = inst_decidable_eq_site (h1 i1) Site-roof-con⦄ Meaning-observation-con Meaning-wording-con) Meaning-wording-con)
+  (◌≡◌ {0} {A = Talmud-HebronDialogue-Site} (Talmud-HebronDialogue-other (h1 i1)) Site-roof-con)) (λ x. ≡ᵖ_elim {0}
+  Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded s11 Site-roof-con (↔ᵖ_mp s13 s14 s16 (≡ᵖ_intro {0}
+  Meaning s12 Meaning-wording-con x)), λ x. ≡ᵖ_elim {0} Meaning Meaning-coded s12 Meaning-wording-con (↔ᵖ_mpr
+  s13 s14 s16 (≡ᵖ_intro {0} Talmud-HebronDialogue-Site s11 Site-roof-con x)))) (λ h1. coe 1 0 (i1. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Meaning} (ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site (h1 i1) Site-roof-con)
+  ⦃h = inst_decidable_eq_site (h1 i1) Site-roof-con⦄ Meaning-observation-con Meaning-wording-con) Meaning-wording-con)
+  (◌≡◌ {0} {A = Talmud-HebronDialogue-Site} (Talmud-HebronDialogue-other (h1 i1)) Site-roof-con)) (λ x. ≡ᵖ_elim {0}
+  Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded s17 Site-roof-con (↔ᵖ_mp s19 s20 s22 (≡ᵖ_intro {0}
+  Meaning s18 Meaning-wording-con x)), λ x. ≡ᵖ_elim {0} Meaning Meaning-coded s18 Meaning-wording-con (↔ᵖ_mpr
+  s19 s20 s22 (≡ᵖ_intro {0} Talmud-HebronDialogue-Site s17 Site-roof-con x)))) (λ _. i)))) (≡ᵖ_elim {0}
+  Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded k s3 (∧ᵖ_left s4 s6 s23), ≡ᵖ_elim {0} Meaning
+  Meaning-coded m s5 (∧ᵖ_right s4 s6 s23))
+
+pub fixed : (i j k j' k' : Talmud-HebronDialogue-Site) (m m' : Meaning) (h : Exchange mathatias_b_samuel i j k m)
+    (h' : Exchange mathatias_b_samuel i j' k' m') → (◌≡◌ {0} {A = Talmud-HebronDialogue-Site} j j') × ((◌≡◌ {0}
+    {A = Talmud-HebronDialogue-Site} k k') × ◌≡◌ {0} {A = Meaning} m m')
+fixed i j k j' k' m m' h h' =
+  let s1 : Ω = Eqᵖ {0} Person mathatias_b_samuel mathatias_b_samuel in
+  let s2 : Talmud-HebronDialogue-Site = Talmud-HebronDialogue-other i in
+  let s3 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site j s2 in
+  let s4 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site k (Talmud-HebronDialogue-other j) in
+  let s5 : Meaning = ite {0} {α = Meaning} (Eqᵖ {0} Talmud-HebronDialogue-Site i Site-roof-con) ⦃h = inst_decidable_eq_site
+  i Site-roof-con⦄ Meaning-observation-con Meaning-wording-con in
+  let s6 : Ω = Eqᵖ {0} Meaning m s5 in
+  let s7 : Ω = Andᵖ s4 s6 in
+  let s8 : Ω = Andᵖ s3 s7 in
+  let s9 = ∧ᵖ_right s1 s8 h.out in
+  let s10 = ∧ᵖ_right s3 s7 s9 in
+  let s11 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site j' s2 in
+  let s12 : Ω = Eqᵖ {0} Talmud-HebronDialogue-Site k' (Talmud-HebronDialogue-other j') in
+  let s13 : Ω = Eqᵖ {0} Meaning m' s5 in
+  let s14 : Ω = Andᵖ s12 s13 in
+  let s15 : Ω = Andᵖ s11 s14 in
+  let s16 = ∧ᵖ_right s1 s15 h'.out in
+  let s17 = ∧ᵖ_right s11 s14 s16 in
+  let s18 : (El (Eqᵖ {0} Talmud-HebronDialogue-Site j j')) × ((El (Eqᵖ {0} Talmud-HebronDialogue-Site k k')) ×
+  El (Eqᵖ {0} Meaning m m')) = fixed-proof_1_1 i j k j' k' m m' (∧ᵖ_left s1 s8 h.out, (∧ᵖ_left s3 s7 s9,
+  (∧ᵖ_left s4 s6 s10, ∧ᵖ_right s4 s6 s10))) (∧ᵖ_left s1 s15 h'.out, (∧ᵖ_left s11 s14 s16, (∧ᵖ_left
+  s12 s13 s17, ∧ᵖ_right s12 s13 s17))) in
+  let s19 = s18.1 in
+  (≡ᵖ_elim {0} Talmud-HebronDialogue-Site Talmud-HebronDialogue-Site-coded j j' s18.0, (≡ᵖ_elim {0} Talmud-HebronDialogue-Site
+  Talmud-HebronDialogue-Site-coded k k' s19.0, ≡ᵖ_elim {0} Meaning Meaning-coded m m' s19.1))

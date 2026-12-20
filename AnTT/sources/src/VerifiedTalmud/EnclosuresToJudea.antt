@@ -1,0 +1,255 @@
+from ml.Base.Data use Bool, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∃ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Bool-not, Decidable, inst_decidable_not, of_decide-eq_true
+from ml.Init.PropLemmas use exists_false-simp_1
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_and, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rabi, rabbi_yose_b_yehudah
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Enclosure : Type 0 where
+  Enclosure-box-con : Enclosure
+  Enclosure-chest-con : Enclosure
+  Enclosure-cabinet-con : Enclosure
+  Enclosure-sealed-con : Enclosure
+
+abbrev pub Enclosure-vcode : Enclosure → V⁰ {0}
+Enclosure-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Enclosure-box-con ↦ ind_tag {0} 0 (ind_nil {0}) | Enclosure-chest-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Enclosure-cabinet-con ↦ ind_tag {0} 2 (ind_nil {0}) | Enclosure-sealed-con ↦ ind_tag {0}
+  3 (ind_nil {0}) ]
+
+abbrev pub Enclosure-vinj : (x : Enclosure) → (x1 : Enclosure) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Enclosure-vcode
+    x) (Enclosure-vcode x1)) → Id {0} Enclosure x x1
+Enclosure-vinj = λ x. elim x as (λ x1. (x2 : Enclosure) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Enclosure-vcode
+  x1) (Enclosure-vcode x2)) → Id {0} Enclosure x1 x2) [ Enclosure-box-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Enclosure-vcode Enclosure-box-con) (Enclosure-vcode x2)) → Id {0} Enclosure Enclosure-box-con
+  x2) [ Enclosure-box-con ↦ λ _. same_refl {0} Enclosure Enclosure-box-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] | Enclosure-chest-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Enclosure-vcode
+  Enclosure-chest-con) (Enclosure-vcode x2)) → Id {0} Enclosure Enclosure-chest-con x2) [ Enclosure-chest-con ↦ λ _. same_refl {0}
+  Enclosure Enclosure-chest-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Enclosure-cabinet-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Enclosure-vcode Enclosure-cabinet-con) (Enclosure-vcode x2)) →
+  Id {0} Enclosure Enclosure-cabinet-con x2) [ Enclosure-cabinet-con ↦ λ _. same_refl {0} Enclosure Enclosure-cabinet-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Enclosure-sealed-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Enclosure-vcode Enclosure-sealed-con) (Enclosure-vcode x2)) → Id {0} Enclosure Enclosure-sealed-con
+  x2) [ Enclosure-sealed-con ↦ λ _. same_refl {0} Enclosure Enclosure-sealed-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] ]
+
+abbrev pub Enclosure-coded : Coded {0} Enclosure
+Enclosure-coded = record { code = Enclosure-vcode; inj = Enclosure-vinj }
+
+abbrev pub Protectsᵖ : (p : Person) (e : Enclosure) → Ω
+Protectsᵖ p e = Andᵖ (Eqᵖ {0} Person p rabbi_yose_b_yehudah) (◌≢ᵖ◌ {0} {A = Enclosure} e Enclosure-sealed-con)
+
+pub record Protects (p : Person) (e : Enclosure) : Type 0 where
+  pub out : El (Protectsᵖ p e)
+
+abbrev pub Enclosure-cases_on {ℓu} : {motive : Enclosure → Type ℓu} (t : Enclosure) (box : motive Enclosure-box-con)
+    (chest : motive Enclosure-chest-con) (cabinet : motive Enclosure-cabinet-con) (sealed : motive Enclosure-sealed-con) →
+    motive t
+Enclosure-cases_on {motive} t box chest cabinet sealed = elim t as (λ t1. motive t1) [ Enclosure-box-con ↦ box
+  | Enclosure-chest-con ↦ chest | Enclosure-cabinet-con ↦ cabinet | Enclosure-sealed-con ↦ sealed ]
+
+abbrev pub Enclosure-ctor_idx : (x : Enclosure) → ℕ
+Enclosure-ctor_idx x = elim x as (λ _. ℕ) [ Enclosure-box-con ↦ 0 | Enclosure-chest-con ↦ 1 | Enclosure-cabinet-con ↦ 2
+  | Enclosure-sealed-con ↦ 3 ]
+
+pub distinguish : (e : Enclosure) → ◌↔◌ {0, 0} ((Protects rabbi_yose_b_yehudah e) × (Protects Talmud-Catalog-rabi
+    e → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Enclosure} e Enclosure-box-con) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+    {A = Enclosure} e Enclosure-chest-con) (◌≡◌ {0} {A = Enclosure} e Enclosure-cabinet-con)))
+distinguish e =
+  let s1 : Ω = Eqᵖ {0} Enclosure Enclosure-box-con Enclosure-box-con in
+  let s2 : Ω = Eqᵖ {0} Enclosure Enclosure-box-con Enclosure-chest-con in
+  let s3 : Ω = Eqᵖ {0} Enclosure Enclosure-box-con Enclosure-cabinet-con in
+  let s4 : Ω = Orᵖ s2 s3 in
+  let s5 = ◌≡◌ {0} {A = Enclosure} Enclosure-box-con Enclosure-box-con in
+  let s6 = ◌≡◌ {0} {A = Enclosure} Enclosure-box-con Enclosure-chest-con in
+  let s7 = ◌≡◌ {0} {A = Enclosure} Enclosure-box-con Enclosure-cabinet-con in
+  let s8 = ◌∨₁◌ {0, 0} s6 s7 in
+  let s9 : Ω = Protectsᵖ rabbi_yose_b_yehudah Enclosure-box-con in
+  let s10 : Ω = Protectsᵖ Talmud-Catalog-rabi Enclosure-box-con in
+  let s11 : Ω = Notᵖ s10 in
+  let s12 : Ω = Andᵖ s9 s11 in
+  let s13 : Ω = Orᵖ s1 s4 in
+  let s14 : Ω = Eqᵖ {0} Person rabbi_yose_b_yehudah rabbi_yose_b_yehudah in
+  let s15 = ◌≢ᵖ◌ {0} {A = Enclosure} in
+  let s16 : Ω = s15 Enclosure-box-con Enclosure-sealed-con in
+  let s17 = eq_self {0} {α = Person} in
+  let s18 : Ω = Eqᵖ {0} Enclosure Enclosure-box-con Enclosure-sealed-con in
+  let s19 : Ω = Notᵖ s18 in
+  let s20 = λ (p : Ω). eq_false {p = p} in
+  let s21 = λ (f : Enclosure → ℕ) (t : Enclosure) (b : Enclosure). no_confusion_of_nat {0} {α = Enclosure}
+  f {a = t} {b = b} in
+  let s22 : ◌≡◌ {0} {A = Ω} s19 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s19 (not_false_eq_true i)) (λ i. Notᵖ
+  (s20 s18 (λ h. ⊥ᵖ_elim (s21 Enclosure-ctor_idx Enclosure-box-con Enclosure-sealed-con (≡ᵖ_elim {0} Enclosure
+  Enclosure-coded Enclosure-box-con Enclosure-sealed-con h))) i)) in
+  let s23 : Ω = Eqᵖ {0} Person Talmud-Catalog-rabi rabbi_yose_b_yehudah in
+  let s24 : Decidable s23 = inst_decidable_eq_person Talmud-Catalog-rabi rabbi_yose_b_yehudah in
+  let s25 = ¬ᵖ_elim s23 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} Talmud-Catalog-rabi rabbi_yose_b_yehudah)
+  (inst_decidable_not {p = s23} ⦃dp = s24⦄) (Eq-refl {0} {α = Bool} (Bool-not s24.decide))) in
+  let s26 = eq_self {0} {α = Enclosure} in
+  let s27 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s28 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s12 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s14 s16) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s17 rabbi_yose_b_yehudah
+  i2) (s22 i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s11 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s23 s16) (and_true Falseᵖ i3)) (λ i3. Andᵖ (s20 s23 s25 i3) (s22 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s13 (or_false Trueᵖ i1)) (λ i1. Orᵖ (s26 Enclosure-box-con i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s4 (or_self Falseᵖ i2)) (λ i2. Orᵖ (s20 s2 (λ h. ⊥ᵖ_elim (s21 Enclosure-ctor_idx Enclosure-box-con Enclosure-chest-con
+  (≡ᵖ_elim {0} Enclosure Enclosure-coded Enclosure-box-con Enclosure-chest-con h))) i2) (s20 s3 (λ h. ⊥ᵖ_elim
+  (s21 Enclosure-ctor_idx Enclosure-box-con Enclosure-cabinet-con (≡ᵖ_elim {0} Enclosure Enclosure-coded Enclosure-box-con
+  Enclosure-cabinet-con h))) i2))) i1))) i))) s27 in
+  let s29 : Ω = Eqᵖ {0} Enclosure Enclosure-chest-con Enclosure-box-con in
+  let s30 : Ω = Eqᵖ {0} Enclosure Enclosure-chest-con Enclosure-chest-con in
+  let s31 : Ω = Eqᵖ {0} Enclosure Enclosure-chest-con Enclosure-cabinet-con in
+  let s32 : Ω = Orᵖ s30 s31 in
+  let s33 = ◌≡◌ {0} {A = Enclosure} Enclosure-chest-con Enclosure-box-con in
+  let s34 = ◌≡◌ {0} {A = Enclosure} Enclosure-chest-con Enclosure-chest-con in
+  let s35 = ◌≡◌ {0} {A = Enclosure} Enclosure-chest-con Enclosure-cabinet-con in
+  let s36 = ◌∨₁◌ {0, 0} s34 s35 in
+  let s37 : Ω = Protectsᵖ rabbi_yose_b_yehudah Enclosure-chest-con in
+  let s38 : Ω = Protectsᵖ Talmud-Catalog-rabi Enclosure-chest-con in
+  let s39 : Ω = Notᵖ s38 in
+  let s40 : Ω = Andᵖ s37 s39 in
+  let s41 : Ω = Orᵖ s29 s32 in
+  let s42 : Ω = s15 Enclosure-chest-con Enclosure-sealed-con in
+  let s43 : Ω = Eqᵖ {0} Enclosure Enclosure-chest-con Enclosure-sealed-con in
+  let s44 : Ω = Notᵖ s43 in
+  let s45 : ◌≡◌ {0} {A = Ω} s44 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s44 (not_false_eq_true i)) (λ i. Notᵖ
+  (s20 s43 (λ h. ⊥ᵖ_elim (s21 Enclosure-ctor_idx Enclosure-chest-con Enclosure-sealed-con (≡ᵖ_elim {0}
+  Enclosure Enclosure-coded Enclosure-chest-con Enclosure-sealed-con h))) i)) in
+  let s46 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s40 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s14 s42) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s17 rabbi_yose_b_yehudah
+  i2) (s45 i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s39 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s23 s42) (and_true Falseᵖ i3)) (λ i3. Andᵖ (s20 s23 s25 i3) (s45 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s41 (or_true Falseᵖ i1)) (λ i1. Orᵖ (s20 s29 (λ h. ⊥ᵖ_elim (s21 Enclosure-ctor_idx Enclosure-chest-con
+  Enclosure-box-con (≡ᵖ_elim {0} Enclosure Enclosure-coded Enclosure-chest-con Enclosure-box-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s32 (or_false Trueᵖ i2)) (λ i2. Orᵖ (s26 Enclosure-chest-con i2) (s20 s31 (λ h. ⊥ᵖ_elim (s21
+  Enclosure-ctor_idx Enclosure-chest-con Enclosure-cabinet-con (≡ᵖ_elim {0} Enclosure Enclosure-coded Enclosure-chest-con
+  Enclosure-cabinet-con h))) i2))) i1))) i))) s27 in
+  let s47 : Ω = Eqᵖ {0} Enclosure Enclosure-cabinet-con Enclosure-box-con in
+  let s48 : Ω = Eqᵖ {0} Enclosure Enclosure-cabinet-con Enclosure-chest-con in
+  let s49 : Ω = Eqᵖ {0} Enclosure Enclosure-cabinet-con Enclosure-cabinet-con in
+  let s50 : Ω = Orᵖ s48 s49 in
+  let s51 = ◌≡◌ {0} {A = Enclosure} Enclosure-cabinet-con Enclosure-box-con in
+  let s52 = ◌≡◌ {0} {A = Enclosure} Enclosure-cabinet-con Enclosure-chest-con in
+  let s53 = ◌≡◌ {0} {A = Enclosure} Enclosure-cabinet-con Enclosure-cabinet-con in
+  let s54 = ◌∨₁◌ {0, 0} s52 s53 in
+  let s55 : Ω = Protectsᵖ rabbi_yose_b_yehudah Enclosure-cabinet-con in
+  let s56 : Ω = Protectsᵖ Talmud-Catalog-rabi Enclosure-cabinet-con in
+  let s57 : Ω = Notᵖ s56 in
+  let s58 : Ω = Andᵖ s55 s57 in
+  let s59 : Ω = Orᵖ s47 s50 in
+  let s60 : Ω = s15 Enclosure-cabinet-con Enclosure-sealed-con in
+  let s61 : Ω = Eqᵖ {0} Enclosure Enclosure-cabinet-con Enclosure-sealed-con in
+  let s62 : Ω = Notᵖ s61 in
+  let s63 : ◌≡◌ {0} {A = Ω} s62 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s62 (not_false_eq_true i)) (λ i. Notᵖ
+  (s20 s61 (λ h. ⊥ᵖ_elim (s21 Enclosure-ctor_idx Enclosure-cabinet-con Enclosure-sealed-con (≡ᵖ_elim {0}
+  Enclosure Enclosure-coded Enclosure-cabinet-con Enclosure-sealed-con h))) i)) in
+  let s64 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s58 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s14 s60) (and_self Trueᵖ i2)) (λ i2. Andᵖ (s17 rabbi_yose_b_yehudah
+  i2) (s63 i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s57 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s23 s60) (and_true Falseᵖ i3)) (λ i3. Andᵖ (s20 s23 s25 i3) (s63 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s59 (or_true Falseᵖ i1)) (λ i1. Orᵖ (s20 s47 (λ h. ⊥ᵖ_elim (s21 Enclosure-ctor_idx Enclosure-cabinet-con
+  Enclosure-box-con (≡ᵖ_elim {0} Enclosure Enclosure-coded Enclosure-cabinet-con Enclosure-box-con h))) i1)
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s50 (or_true Falseᵖ i2)) (λ i2. Orᵖ (s20 s48 (λ h. ⊥ᵖ_elim (s21
+  Enclosure-ctor_idx Enclosure-cabinet-con Enclosure-chest-con (≡ᵖ_elim {0} Enclosure Enclosure-coded Enclosure-cabinet-con
+  Enclosure-chest-con h))) i2) (s26 Enclosure-cabinet-con i2))) i1))) i))) s27 in
+  let s65 : Ω = Eqᵖ {0} Enclosure Enclosure-sealed-con Enclosure-box-con in
+  let s66 : Ω = Eqᵖ {0} Enclosure Enclosure-sealed-con Enclosure-chest-con in
+  let s67 : Ω = Eqᵖ {0} Enclosure Enclosure-sealed-con Enclosure-cabinet-con in
+  let s68 : Ω = Orᵖ s66 s67 in
+  let s69 = ◌≡◌ {0} {A = Enclosure} Enclosure-sealed-con Enclosure-box-con in
+  let s70 = ◌≡◌ {0} {A = Enclosure} Enclosure-sealed-con Enclosure-chest-con in
+  let s71 = ◌≡◌ {0} {A = Enclosure} Enclosure-sealed-con Enclosure-cabinet-con in
+  let s72 = ◌∨₁◌ {0, 0} s70 s71 in
+  let s73 : Ω = Protectsᵖ rabbi_yose_b_yehudah Enclosure-sealed-con in
+  let s74 : Ω = Protectsᵖ Talmud-Catalog-rabi Enclosure-sealed-con in
+  let s75 : Ω = Notᵖ s74 in
+  let s76 : Ω = Andᵖ s73 s75 in
+  let s77 : Ω = Orᵖ s65 s68 in
+  let s78 : Ω = s15 Enclosure-sealed-con Enclosure-sealed-con in
+  let s79 : Ω = Notᵖ (Eqᵖ {0} Enclosure Enclosure-sealed-con Enclosure-sealed-con) in
+  let s80 : ◌≡◌ {0} {A = Ω} s79 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s79 (not_true_eq_false i))
+  (λ i. Notᵖ (s26 Enclosure-sealed-con i)) in
+  let s81 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s76 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s14 s78) (and_false Trueᵖ i2)) (λ i2. Andᵖ (s17 rabbi_yose_b_yehudah
+  i2) (s80 i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s75 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s23 s78) (and_self Falseᵖ i3)) (λ i3. Andᵖ (s20 s23 s25 i3) (s80 i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s77 (or_self Falseᵖ i1)) (λ i1. Orᵖ (s20 s65 (λ h. ⊥ᵖ_elim (s21 Enclosure-ctor_idx Enclosure-sealed-con
+  Enclosure-box-con (≡ᵖ_elim {0} Enclosure Enclosure-coded Enclosure-sealed-con Enclosure-box-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s68 (or_self Falseᵖ i2)) (λ i2. Orᵖ (s20 s66 (λ h. ⊥ᵖ_elim (s21 Enclosure-ctor_idx Enclosure-sealed-con
+  Enclosure-chest-con (≡ᵖ_elim {0} Enclosure Enclosure-coded Enclosure-sealed-con Enclosure-chest-con h))) i2)
+  (s20 s67 (λ h. ⊥ᵖ_elim (s21 Enclosure-ctor_idx Enclosure-sealed-con Enclosure-cabinet-con (≡ᵖ_elim {0}
+  Enclosure Enclosure-coded Enclosure-sealed-con Enclosure-cabinet-con h))) i2))) i1))) i))) (coe 1 0 (i. El (iff_self
+  Falseᵖ i)) ⊤ᵖ_intro) in
+  Enclosure-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Enclosure} e t → ◌↔◌ {0, 0} ((Protects rabbi_yose_b_yehudah
+  e) × (Protects Talmud-Catalog-rabi e → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Enclosure} e Enclosure-box-con)
+  (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Enclosure} e Enclosure-chest-con) (◌≡◌ {0} {A = Enclosure} e Enclosure-cabinet-con)))}
+  e (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Protects rabbi_yose_b_yehudah (h i)) × (Protects Talmud-Catalog-rabi
+  (h i) → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Enclosure} (h i) Enclosure-box-con) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Enclosure} (h i) Enclosure-chest-con) (◌≡◌ {0} {A = Enclosure} (h i) Enclosure-cabinet-con))))
+  (λ x. ∨ᵖ_elim {0, 0} s1 s4 s5 s8 (≡ᵖ_elim {0} Enclosure Enclosure-coded Enclosure-box-con Enclosure-box-con)
+  (∨ᵖ_elim {0, 0} s2 s3 s6 s7 (≡ᵖ_elim {0} Enclosure Enclosure-coded Enclosure-box-con Enclosure-chest-con)
+  (≡ᵖ_elim {0} Enclosure Enclosure-coded Enclosure-box-con Enclosure-cabinet-con)) (↔ᵖ_mp s12 s13 s28 (∧ᵖ_intro
+  s9 s11 x.0.out (¬ᵖ_intro s10 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s82 = ↔ᵖ_mpr s12 s13 s28 (∨ᵖ_intro {0, 0} s1 s4 s5 s8 (≡ᵖ_intro {0} Enclosure Enclosure-box-con
+  Enclosure-box-con) (∨ᵖ_intro {0, 0} s2 s3 s6 s7 (≡ᵖ_intro {0} Enclosure Enclosure-box-con Enclosure-chest-con)
+  (≡ᵖ_intro {0} Enclosure Enclosure-box-con Enclosure-cabinet-con)) x) in
+  (record { out = ∧ᵖ_left s9 s11 s82 }, λ x1. ¬ᵖ_elim s10 (∧ᵖ_right s9 s11 s82) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Protects rabbi_yose_b_yehudah (h i)) × (Protects Talmud-Catalog-rabi (h i) → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Enclosure} (h i) Enclosure-box-con) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Enclosure} (h i) Enclosure-chest-con)
+  (◌≡◌ {0} {A = Enclosure} (h i) Enclosure-cabinet-con)))) (λ x. ∨ᵖ_elim {0, 0} s29 s32 s33 s36 (≡ᵖ_elim {0}
+  Enclosure Enclosure-coded Enclosure-chest-con Enclosure-box-con) (∨ᵖ_elim {0, 0} s30 s31 s34 s35 (≡ᵖ_elim {0}
+  Enclosure Enclosure-coded Enclosure-chest-con Enclosure-chest-con) (≡ᵖ_elim {0} Enclosure Enclosure-coded
+  Enclosure-chest-con Enclosure-cabinet-con)) (↔ᵖ_mp s40 s41 s46 (∧ᵖ_intro s37 s39 x.0.out (¬ᵖ_intro
+  s38 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s82 = ↔ᵖ_mpr s40 s41 s46 (∨ᵖ_intro {0, 0} s29 s32 s33 s36 (≡ᵖ_intro {0} Enclosure Enclosure-chest-con
+  Enclosure-box-con) (∨ᵖ_intro {0, 0} s30 s31 s34 s35 (≡ᵖ_intro {0} Enclosure Enclosure-chest-con Enclosure-chest-con)
+  (≡ᵖ_intro {0} Enclosure Enclosure-chest-con Enclosure-cabinet-con)) x) in
+  (record { out = ∧ᵖ_left s37 s39 s82 }, λ x1. ¬ᵖ_elim s38 (∧ᵖ_right s37 s39 s82) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Protects rabbi_yose_b_yehudah (h i)) × (Protects Talmud-Catalog-rabi (h i) → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Enclosure} (h i) Enclosure-box-con) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Enclosure} (h i) Enclosure-chest-con)
+  (◌≡◌ {0} {A = Enclosure} (h i) Enclosure-cabinet-con)))) (λ x. ∨ᵖ_elim {0, 0} s47 s50 s51 s54 (≡ᵖ_elim {0}
+  Enclosure Enclosure-coded Enclosure-cabinet-con Enclosure-box-con) (∨ᵖ_elim {0, 0} s48 s49 s52 s53 (≡ᵖ_elim {0}
+  Enclosure Enclosure-coded Enclosure-cabinet-con Enclosure-chest-con) (≡ᵖ_elim {0} Enclosure Enclosure-coded
+  Enclosure-cabinet-con Enclosure-cabinet-con)) (↔ᵖ_mp s58 s59 s64 (∧ᵖ_intro s55 s57 x.0.out (¬ᵖ_intro
+  s56 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s82 = ↔ᵖ_mpr s58 s59 s64 (∨ᵖ_intro {0, 0} s47 s50 s51 s54 (≡ᵖ_intro {0} Enclosure Enclosure-cabinet-con
+  Enclosure-box-con) (∨ᵖ_intro {0, 0} s48 s49 s52 s53 (≡ᵖ_intro {0} Enclosure Enclosure-cabinet-con Enclosure-chest-con)
+  (≡ᵖ_intro {0} Enclosure Enclosure-cabinet-con Enclosure-cabinet-con)) x) in
+  (record { out = ∧ᵖ_left s55 s57 s82 }, λ x1. ¬ᵖ_elim s56 (∧ᵖ_right s55 s57 s82) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Protects rabbi_yose_b_yehudah (h i)) × (Protects Talmud-Catalog-rabi (h i) → ⊥)) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Enclosure} (h i) Enclosure-box-con) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Enclosure} (h i) Enclosure-chest-con)
+  (◌≡◌ {0} {A = Enclosure} (h i) Enclosure-cabinet-con)))) (λ x. ∨ᵖ_elim {0, 0} s65 s68 s69 s72 (≡ᵖ_elim {0}
+  Enclosure Enclosure-coded Enclosure-sealed-con Enclosure-box-con) (∨ᵖ_elim {0, 0} s66 s67 s70 s71 (≡ᵖ_elim {0}
+  Enclosure Enclosure-coded Enclosure-sealed-con Enclosure-chest-con) (≡ᵖ_elim {0} Enclosure Enclosure-coded
+  Enclosure-sealed-con Enclosure-cabinet-con)) (↔ᵖ_mp s76 s77 s81 (∧ᵖ_intro s73 s75 x.0.out (¬ᵖ_intro
+  s74 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s82 = ↔ᵖ_mpr s76 s77 s81 (∨ᵖ_intro {0, 0} s65 s68 s69 s72 (≡ᵖ_intro {0} Enclosure Enclosure-sealed-con
+  Enclosure-box-con) (∨ᵖ_intro {0, 0} s66 s67 s70 s71 (≡ᵖ_intro {0} Enclosure Enclosure-sealed-con Enclosure-chest-con)
+  (≡ᵖ_intro {0} Enclosure Enclosure-sealed-con Enclosure-cabinet-con)) x) in
+  (record { out = ∧ᵖ_left s73 s75 s82 }, λ x1. ¬ᵖ_elim s74 (∧ᵖ_right s73 s75 s82) x1.out))) (λ _. e)
+
+pub blocked : ∥◌∥₁ {0} ((e : Enclosure) × ((Protects Talmud-Catalog-rabi e) × Protects rabbi_yose_b_yehudah
+    e)) → ⊥
+blocked =
+  let s1 : Ω = Eqᵖ {0} Person Talmud-Catalog-rabi rabbi_yose_b_yehudah in
+  let s2 : Decidable s1 = inst_decidable_eq_person Talmud-Catalog-rabi rabbi_yose_b_yehudah in
+  λ x. ⊥ᵖ_elim (coe 0 1 (i. El (exists_false-simp_1 {0} Enclosure i)) (coe 0 1 (i. El (Existsᵖ {0} Enclosure
+  (λ e.
+  let s3 : Ω = Notᵖ (Eqᵖ {0} Enclosure e Enclosure-sealed-con) in
+  (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Protectsᵖ Talmud-Catalog-rabi e) (Protectsᵖ rabbi_yose_b_yehudah
+  e)) (false_and s3 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s3) (false_and s3 i2))
+  (λ i2. Andᵖ (eq_false {p = s1} (¬ᵖ_elim s1 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} Talmud-Catalog-rabi
+  rabbi_yose_b_yehudah) (inst_decidable_not {p = s1} ⦃dp = s2⦄) (Eq-refl {0} {α = Bool} (Bool-not s2.decide))))
+  i2) s3)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} Person rabbi_yose_b_yehudah rabbi_yose_b_yehudah)
+  s3) (true_and s3 i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} rabbi_yose_b_yehudah i2) s3)) i1))) i))) (∃ᵖ_intro {0, 0}
+  Enclosure (λ e. Andᵖ (Protectsᵖ Talmud-Catalog-rabi e) (Protectsᵖ rabbi_yose_b_yehudah e)) (λ e. (Protects
+  Talmud-Catalog-rabi e) × Protects rabbi_yose_b_yehudah e) (λ e x1. ∧ᵖ_intro (Protectsᵖ Talmud-Catalog-rabi
+  e) (Protectsᵖ rabbi_yose_b_yehudah e) x1.0.out x1.1.out) x)))

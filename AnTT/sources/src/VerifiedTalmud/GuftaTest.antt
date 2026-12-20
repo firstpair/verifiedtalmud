@@ -1,0 +1,212 @@
+from ml.Base.Cases use ex_rec
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, ¬ᵖ_elim, ∀ᵖ_elim, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use no_confusion_of_nat
+from ml.Base.Logic use Allᵖ
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Bool-ctor_idx, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_nat, ite, of_decide-eq_true
+from ml.Init.PropLemmas use forall_prop_decidable
+from ml.VerifiedTalmud.Catalog use rebbi_hinena_b_hanania
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Path use ◌≡◌
+
+pub data Verdict : Type 0 where
+  Verdict-deed-con : Verdict
+  Verdict-illusion-con : Verdict
+
+abbrev pub Verdict-vcode : Verdict → V⁰ {0}
+Verdict-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Verdict-deed-con ↦ ind_tag {0} 0 (ind_nil {0}) | Verdict-illusion-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Verdict-vinj : (x : Verdict) → (x1 : Verdict) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Verdict-vcode
+    x) (Verdict-vcode x1)) → Id {0} Verdict x x1
+Verdict-vinj = λ x. elim x as (λ x1. (x2 : Verdict) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Verdict-vcode x1)
+  (Verdict-vcode x2)) → Id {0} Verdict x1 x2) [ Verdict-deed-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Verdict-vcode Verdict-deed-con) (Verdict-vcode x2)) → Id {0} Verdict Verdict-deed-con x2) [
+  Verdict-deed-con ↦ λ _. same_refl {0} Verdict Verdict-deed-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Verdict-illusion-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Verdict-vcode Verdict-illusion-con) (Verdict-vcode x2)) → Id {0}
+  Verdict Verdict-illusion-con x2) [ Verdict-illusion-con ↦ λ _. same_refl {0} Verdict Verdict-illusion-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Verdict-coded : Coded {0} Verdict
+Verdict-coded = record { code = Verdict-vcode; inj = Verdict-vinj }
+
+abbrev pub Talmud-GuftaTest-Testᵖ : (reporter : Person) (ate : Bool) (v : Verdict) → Ω
+Talmud-GuftaTest-Testᵖ reporter ate v = Andᵖ (Eqᵖ {0} Person reporter rebbi_hinena_b_hanania) (Eqᵖ {0} Verdict
+  v (ite {0} {α = Verdict} (Eqᵖ {0} Bool ate true) ⦃h = inst_decidable_eq_bool ate true⦄ Verdict-deed-con
+  Verdict-illusion-con))
+
+pub record Talmud-GuftaTest-Test (reporter : Person) (ate : Bool) (v : Verdict) : Type 0 where
+  pub out : El (Talmud-GuftaTest-Testᵖ reporter ate v)
+
+abbrev pub Verdict-cases_on {ℓu} : {motive : Verdict → Type ℓu} (t : Verdict) (deed : motive Verdict-deed-con)
+    (illusion : motive Verdict-illusion-con) → motive t
+Verdict-cases_on {motive} t deed illusion = elim t as (λ t1. motive t1) [ Verdict-deed-con ↦ deed | Verdict-illusion-con ↦ illusion ]
+
+abbrev pub Verdict-ctor_idx : (x : Verdict) → ℕ
+Verdict-ctor_idx x = elim x as (λ _. ℕ) [ Verdict-deed-con ↦ 0 | Verdict-illusion-con ↦ 1 ]
+
+abbrev pub Verdict-of_nat : (x : ℕ) → Verdict
+Verdict-of_nat x = elim (Nat-ble x 0) as (λ _. Verdict) [ false ↦ Verdict-illusion-con | true ↦ Verdict-deed-con ]
+
+abbrev pub Verdict-of_nat_ctor_idx : (x : Verdict) → ◌≡◌ {0} {A = Verdict} (Verdict-of_nat (Verdict-ctor_idx
+    x)) x
+Verdict-of_nat_ctor_idx = λ x. Verdict-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Verdict} (Verdict-of_nat
+  (Verdict-ctor_idx x1)) x1} x (λ _. Verdict-deed-con) (λ _. Verdict-illusion-con)
+
+abbrev pub inst_decidable_eq_verdict-proof_2 : (x : Verdict) →
+    let s1 : ℕ = Verdict-ctor_idx x in
+    (y : Verdict) → (h : ◌≡◌ {0} {A = ℕ} s1 (Verdict-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Verdict}
+    x y → El Falseᵖ
+inst_decidable_eq_verdict-proof_2 = λ x.
+  let s1 : ℕ = Verdict-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Verdict-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_verdict : DecidableEq {0} Verdict
+inst_decidable_eq_verdict = λ x y.
+  let s1 : ℕ = Verdict-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Verdict x y in
+  let s3 : ℕ = Verdict-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Verdict = Verdict-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Verdict x (Verdict-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Verdict (Verdict-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Verdict (Verdict-of_nat s1) s5 (λ i. Verdict-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_verdict-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Verdict Verdict-coded x y h1))))
+
+pub identifiable : (a b : Bool) (v : Verdict) (h : Talmud-GuftaTest-Test rebbi_hinena_b_hanania a v) (k : Talmud-GuftaTest-Test
+    rebbi_hinena_b_hanania b v) → ◌≡◌ {0} {A = Bool} a b
+identifiable a b v h k =
+  let s1 = ◌≡◌ {0} {A = Bool} false false in
+  let s2 : Ω = Talmud-GuftaTest-Testᵖ rebbi_hinena_b_hanania false Verdict-deed-con in
+  let s3 = El s2 in
+  let s4 : Ω = Eqᵖ {0} Bool false false in
+  let s5 = s3 → Ω in
+  let s6 : s5 = λ _. Allᵖ {0} s3 (λ _. s4) in
+  let s7 : Ω = Eqᵖ {0} Person rebbi_hinena_b_hanania rebbi_hinena_b_hanania in
+  let s8 : Ω = Eqᵖ {0} Bool false true in
+  let s9 : Decidable s8 = inst_decidable_eq_bool false true in
+  let s10 : Verdict = ite {0} {α = Verdict} s8 ⦃h = s9⦄ Verdict-deed-con Verdict-illusion-con in
+  let s11 : Decidable s7 = inst_decidable_eq_person rebbi_hinena_b_hanania rebbi_hinena_b_hanania in
+  let s12 : Decidable s2 = inst_decidable_and {p = s7} {q = Eqᵖ {0} Verdict Verdict-deed-con s10} ⦃dp = s11⦄
+  ⦃dq = inst_decidable_eq_verdict Verdict-deed-con s10⦄ in
+  let s13 : Decidable s4 = inst_decidable_eq_bool false false in
+  let s14 = Eq-refl {0} {α = Bool} in
+  let s15 = dite' {0} {α = Bool} s2 ⦃h = s12⦄ in
+  let s16 : Ω = Talmud-GuftaTest-Testᵖ rebbi_hinena_b_hanania false Verdict-illusion-con in
+  let s17 = El s16 in
+  let s18 = s17 → Ω in
+  let s19 : s18 = λ _. Allᵖ {0} s17 (λ _. s4) in
+  let s20 : Decidable s16 = inst_decidable_and {p = s7} {q = Eqᵖ {0} Verdict Verdict-illusion-con s10} ⦃dp = s11⦄
+  ⦃dq = inst_decidable_eq_verdict Verdict-illusion-con s10⦄ in
+  let s21 = dite' {0} {α = Bool} s16 ⦃h = s20⦄ in
+  let s22 = ◌≡◌ {0} {A = Bool} false true in
+  let s23 : Ω = Talmud-GuftaTest-Testᵖ rebbi_hinena_b_hanania true Verdict-deed-con in
+  let s24 = El s23 in
+  let s25 : s5 = λ _. Allᵖ {0} s24 (λ _. s8) in
+  let s26 : Ω = Eqᵖ {0} Bool true true in
+  let s27 : Decidable s26 = inst_decidable_eq_bool true true in
+  let s28 : Verdict = ite {0} {α = Verdict} s26 ⦃h = s27⦄ Verdict-deed-con Verdict-illusion-con in
+  let s29 : Decidable s23 = inst_decidable_and {p = s7} {q = Eqᵖ {0} Verdict Verdict-deed-con s28} ⦃dp = s11⦄
+  ⦃dq = inst_decidable_eq_verdict Verdict-deed-con s28⦄ in
+  let s30 = dite' {0} {α = Bool} s23 ⦃h = s29⦄ in
+  let s31 : Ω = Talmud-GuftaTest-Testᵖ rebbi_hinena_b_hanania true Verdict-illusion-con in
+  let s32 = El s31 in
+  let s33 : s18 = λ _. Allᵖ {0} s32 (λ _. s8) in
+  let s34 : Decidable s31 = inst_decidable_and {p = s7} {q = Eqᵖ {0} Verdict Verdict-illusion-con s28} ⦃dp = s11⦄
+  ⦃dq = inst_decidable_eq_verdict Verdict-illusion-con s28⦄ in
+  let s35 = dite' {0} {α = Bool} s31 ⦃h = s34⦄ in
+  let s36 = ◌≡◌ {0} {A = Bool} true false in
+  let s37 : Ω = Eqᵖ {0} Bool true false in
+  let s38 = s24 → Ω in
+  let s39 : s38 = λ _. Allᵖ {0} s3 (λ _. s37) in
+  let s40 : Decidable s37 = inst_decidable_eq_bool true false in
+  let s41 = s32 → Ω in
+  let s42 : s41 = λ _. Allᵖ {0} s17 (λ _. s37) in
+  let s43 = ◌≡◌ {0} {A = Bool} true true in
+  let s44 : s38 = λ _. Allᵖ {0} s24 (λ _. s26) in
+  let s45 : s41 = λ _. Allᵖ {0} s32 (λ _. s26) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} a t → ◌≡◌ {0} {A = Bool} a b} a (λ h1. (coe 1 0 (i. Talmud-GuftaTest-Test
+  rebbi_hinena_b_hanania (h1 i) v → ◌≡◌ {0} {A = Bool} (h1 i) b) (λ h2. Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} b t → ◌≡◌ {0} {A = Bool} false b} b (λ h3. (coe 1 0 (i. Talmud-GuftaTest-Test rebbi_hinena_b_hanania
+  (h3 i) v → ◌≡◌ {0} {A = Bool} false (h3 i)) (λ k1. Verdict-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Verdict} v t → s1} v (λ h4. (coe 1 0 (i.
+  let s46 = Talmud-GuftaTest-Test rebbi_hinena_b_hanania false (h4 i) in
+  s46 → s46 → s1) (λ h5 k2. ≡ᵖ_elim {0} Bool Bool-coded false false (∀ᵖ_elim {0} s3 (λ _. s4) (∀ᵖ_elim {0}
+  s3 s6 (of_decide-eq_true (Allᵖ {0} s3 s6) (forall_prop_decidable {p = s2} s6 ⦃hp = s12⦄ ⦃hP = λ _. forall_prop_decidable
+  {p = s2} (λ _. s4) ⦃hp = s12⦄ ⦃hP = λ _. s13⦄⦄) (s14 (s15 (λ _. s15 (λ _. Bool-beq false false)
+  (λ _. true)) (λ _. true)))) h5.out) k2.out))) h2 k1) (λ h4. (coe 1 0 (i.
+  let s46 = Talmud-GuftaTest-Test rebbi_hinena_b_hanania false (h4 i) in
+  s46 → s46 → s1) (λ h5 k2. ≡ᵖ_elim {0} Bool Bool-coded false false (∀ᵖ_elim {0} s17 (λ _. s4) (∀ᵖ_elim {0}
+  s17 s19 (of_decide-eq_true (Allᵖ {0} s17 s19) (forall_prop_decidable {p = s16} s19 ⦃hp = s20⦄ ⦃hP = λ _. forall_prop_decidable
+  {p = s16} (λ _. s4) ⦃hp = s20⦄ ⦃hP = λ _. s13⦄⦄) (s14 (s21 (λ _. s21 (λ _. Bool-beq false false)
+  (λ _. true)) (λ _. true)))) h5.out) k2.out))) h2 k1) (λ _. v))) k) (λ h3. (coe 1 0 (i. Talmud-GuftaTest-Test
+  rebbi_hinena_b_hanania (h3 i) v → ◌≡◌ {0} {A = Bool} false (h3 i)) (λ k1. Verdict-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Verdict} v t → s22} v (λ h4. (coe 1 0 (i. Talmud-GuftaTest-Test rebbi_hinena_b_hanania false (h4 i) →
+  Talmud-GuftaTest-Test rebbi_hinena_b_hanania true (h4 i) → s22) (λ h5 k2. ≡ᵖ_elim {0} Bool Bool-coded false
+  true (∀ᵖ_elim {0} s24 (λ _. s8) (∀ᵖ_elim {0} s3 s25 (of_decide-eq_true (Allᵖ {0} s3 s25) (forall_prop_decidable
+  {p = s2} s25 ⦃hp = s12⦄ ⦃hP = λ _. forall_prop_decidable {p = s23} (λ _. s8) ⦃hp = s29⦄ ⦃hP = λ _. s9⦄⦄)
+  (s14 (s15 (λ _. s30 (λ _. Bool-beq false true) (λ _. true)) (λ _. true)))) h5.out) k2.out))) h2 k1) (λ h4. (coe 1 0 (i. Talmud-GuftaTest-Test
+  rebbi_hinena_b_hanania false (h4 i) → Talmud-GuftaTest-Test rebbi_hinena_b_hanania true (h4 i) → s22) (λ h5 k2. ≡ᵖ_elim {0}
+  Bool Bool-coded false true (∀ᵖ_elim {0} s32 (λ _. s8) (∀ᵖ_elim {0} s17 s33 (of_decide-eq_true (Allᵖ {0}
+  s17 s33) (forall_prop_decidable {p = s16} s33 ⦃hp = s20⦄ ⦃hP = λ _. forall_prop_decidable {p = s31} (λ _. s8)
+  ⦃hp = s34⦄ ⦃hP = λ _. s9⦄⦄) (s14 (s21 (λ _. s35 (λ _. Bool-beq false true) (λ _. true)) (λ _. true))))
+  h5.out) k2.out))) h2 k1) (λ _. v))) k) (λ _. b))) h) (λ h1. (coe 1 0 (i. Talmud-GuftaTest-Test rebbi_hinena_b_hanania
+  (h1 i) v → ◌≡◌ {0} {A = Bool} (h1 i) b) (λ h2. Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  b t → ◌≡◌ {0} {A = Bool} true b} b (λ h3. (coe 1 0 (i. Talmud-GuftaTest-Test rebbi_hinena_b_hanania (h3
+  i) v → ◌≡◌ {0} {A = Bool} true (h3 i)) (λ k1. Verdict-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Verdict}
+  v t → s36} v (λ h4. (coe 1 0 (i. Talmud-GuftaTest-Test rebbi_hinena_b_hanania true (h4 i) → Talmud-GuftaTest-Test
+  rebbi_hinena_b_hanania false (h4 i) → s36) (λ h5 k2. ≡ᵖ_elim {0} Bool Bool-coded true false (∀ᵖ_elim {0}
+  s3 (λ _. s37) (∀ᵖ_elim {0} s24 s39 (of_decide-eq_true (Allᵖ {0} s24 s39) (forall_prop_decidable {p = s23}
+  s39 ⦃hp = s29⦄ ⦃hP = λ _. forall_prop_decidable {p = s2} (λ _. s37) ⦃hp = s12⦄ ⦃hP = λ _. s40⦄⦄)
+  (s14 (s30 (λ _. s15 (λ _. Bool-beq true false) (λ _. true)) (λ _. true)))) h5.out) k2.out))) h2 k1) (λ h4. (coe 1 0 (i. Talmud-GuftaTest-Test
+  rebbi_hinena_b_hanania true (h4 i) → Talmud-GuftaTest-Test rebbi_hinena_b_hanania false (h4 i) → s36) (λ h5 k2. ≡ᵖ_elim {0}
+  Bool Bool-coded true false (∀ᵖ_elim {0} s17 (λ _. s37) (∀ᵖ_elim {0} s32 s42 (of_decide-eq_true (Allᵖ {0}
+  s32 s42) (forall_prop_decidable {p = s31} s42 ⦃hp = s34⦄ ⦃hP = λ _. forall_prop_decidable {p = s16} (λ _. s37)
+  ⦃hp = s20⦄ ⦃hP = λ _. s40⦄⦄) (s14 (s35 (λ _. s21 (λ _. Bool-beq true false) (λ _. true)) (λ _. true))))
+  h5.out) k2.out))) h2 k1) (λ _. v))) k) (λ h3. (coe 1 0 (i. Talmud-GuftaTest-Test rebbi_hinena_b_hanania (h3
+  i) v → ◌≡◌ {0} {A = Bool} true (h3 i)) (λ k1. Verdict-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Verdict}
+  v t → s43} v (λ h4. (coe 1 0 (i.
+  let s46 = Talmud-GuftaTest-Test rebbi_hinena_b_hanania true (h4 i) in
+  s46 → s46 → s43) (λ h5 k2. ≡ᵖ_elim {0} Bool Bool-coded true true (∀ᵖ_elim {0} s24 (λ _. s26) (∀ᵖ_elim {0}
+  s24 s44 (of_decide-eq_true (Allᵖ {0} s24 s44) (forall_prop_decidable {p = s23} s44 ⦃hp = s29⦄ ⦃hP = λ _. forall_prop_decidable
+  {p = s23} (λ _. s26) ⦃hp = s29⦄ ⦃hP = λ _. s27⦄⦄) (s14 (s30 (λ _. s30 (λ _. Bool-beq true true)
+  (λ _. true)) (λ _. true)))) h5.out) k2.out))) h2 k1) (λ h4. (coe 1 0 (i.
+  let s46 = Talmud-GuftaTest-Test rebbi_hinena_b_hanania true (h4 i) in
+  s46 → s46 → s43) (λ h5 k2. ≡ᵖ_elim {0} Bool Bool-coded true true (∀ᵖ_elim {0} s32 (λ _. s26) (∀ᵖ_elim {0}
+  s32 s45 (of_decide-eq_true (Allᵖ {0} s32 s45) (forall_prop_decidable {p = s31} s45 ⦃hp = s34⦄ ⦃hP = λ _. forall_prop_decidable
+  {p = s31} (λ _. s26) ⦃hp = s34⦄ ⦃hP = λ _. s27⦄⦄) (s14 (s35 (λ _. s35 (λ _. Bool-beq true true)
+  (λ _. true)) (λ _. true)))) h5.out) k2.out))) h2 k1) (λ _. v))) k) (λ _. b))) h) (λ _. a)
+
+pub undecided : ((v : Verdict) → ∥◌∥₁ {0} ((a : Bool) × Talmud-GuftaTest-Test rebbi_hinena_b_hanania
+    a v)) × (∥◌∥₁ {0} ((v : Verdict) × ((a : Bool) → Talmud-GuftaTest-Test rebbi_hinena_b_hanania a
+    v)) → ⊥)
+undecided =
+  let s1 : Ω = Eqᵖ {0} Person rebbi_hinena_b_hanania rebbi_hinena_b_hanania in
+  let s2 : Verdict = ite {0} {α = Verdict} (Eqᵖ {0} Bool true true) ⦃h = inst_decidable_eq_bool true true⦄
+  Verdict-deed-con Verdict-illusion-con in
+  let s3 : Ω = Eqᵖ {0} Verdict Verdict-deed-con s2 in
+  let s4 : Decidable s1 = inst_decidable_eq_person rebbi_hinena_b_hanania rebbi_hinena_b_hanania in
+  let s5 : Decidable s3 = inst_decidable_eq_verdict Verdict-deed-con s2 in
+  let s6 = Eq-refl {0} {α = Bool} in
+  let s7 : Bool = s4.decide in
+  let s8 : Verdict = ite {0} {α = Verdict} (Eqᵖ {0} Bool false true) ⦃h = inst_decidable_eq_bool false true⦄
+  Verdict-deed-con Verdict-illusion-con in
+  let s9 : Ω = Eqᵖ {0} Verdict Verdict-illusion-con s8 in
+  let s10 : Decidable s9 = inst_decidable_eq_verdict Verdict-illusion-con s8 in
+  (λ v. Verdict-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Verdict} v t → ∥◌∥₁ {0} ((a : Bool) ×
+  Talmud-GuftaTest-Test rebbi_hinena_b_hanania a v)} v (λ h. coe 1 0 (i. ∥◌∥₁ {0} ((a : Bool) × Talmud-GuftaTest-Test
+  rebbi_hinena_b_hanania a (h i))) (∣◌∣₁ (true, record { out = of_decide-eq_true (Talmud-GuftaTest-Testᵖ
+  rebbi_hinena_b_hanania true Verdict-deed-con) (inst_decidable_and {p = s1} {q = s3} ⦃dp = s4⦄ ⦃dq = s5⦄)
+  (s6 (Bool-and s7 s5.decide)) }))) (λ h. coe 1 0 (i. ∥◌∥₁ {0} ((a : Bool) × Talmud-GuftaTest-Test rebbi_hinena_b_hanania
+  a (h i))) (∣◌∣₁ (false, record { out = of_decide-eq_true (Talmud-GuftaTest-Testᵖ rebbi_hinena_b_hanania
+  false Verdict-illusion-con) (inst_decidable_and {p = s1} {q = s9} ⦃dp = s4⦄ ⦃dq = s10⦄) (s6 (Bool-and
+  s7 s10.decide)) }))) (λ _. v), λ a. ex_rec {0, 0, 0} Verdict (λ v. (a1 : Bool) → Talmud-GuftaTest-Test rebbi_hinena_b_hanania
+  a1 v) ⊥ (λ x _ _. x) a (λ t h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Bool} Bool-ctor_idx {a = false}
+  {b = true} (identifiable false true t (h false) (h true)))))

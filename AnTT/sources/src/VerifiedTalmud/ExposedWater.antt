@@ -1,0 +1,266 @@
+from ml.Base.Cases use ex_rec, void
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.SimpLemmas use and_congr_left_iff-simp_1, and_false, and_self, iff_false, iff_self, iff_true, or_false, or_iff_left_iff_imp-simp_1, or_true, true_and
+from ml.VerifiedTalmud.Catalog use rabbi_yonah, rebbi_joshua_the_southerner, rebbi_sabbatai
+from ml.VerifiedTalmud.Person use Person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+abbrev pub Refillᵖ : (spilled exposed : Ω) → Ω
+Refillᵖ spilled exposed = Orᵖ spilled exposed
+
+pub record Refill (spilled exposed : Ω) : Type 0 where
+  pub out : El (Refillᵖ spilled exposed)
+
+pub data Liquid : Type 0 where
+  Liquid-water-con : Liquid
+  Liquid-wine-con : Liquid
+
+abbrev pub Liquid-vcode : Liquid → V⁰ {0}
+Liquid-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Liquid-water-con ↦ ind_tag {0} 0 (ind_nil {0}) | Liquid-wine-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Liquid-vinj : (x : Liquid) → (x1 : Liquid) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Liquid-vcode
+    x) (Liquid-vcode x1)) → Id {0} Liquid x x1
+Liquid-vinj = λ x. elim x as (λ x1. (x2 : Liquid) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Liquid-vcode x1)
+  (Liquid-vcode x2)) → Id {0} Liquid x1 x2) [ Liquid-water-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Liquid-vcode Liquid-water-con) (Liquid-vcode x2)) → Id {0} Liquid Liquid-water-con x2) [ Liquid-water-con ↦ λ _. same_refl {0}
+  Liquid Liquid-water-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Liquid-wine-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Liquid-vcode Liquid-wine-con) (Liquid-vcode x2)) → Id {0} Liquid Liquid-wine-con
+  x2) [ Liquid-wine-con ↦ λ _. same_refl {0} Liquid Liquid-wine-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Liquid-coded : Coded {0} Liquid
+Liquid-coded = record { code = Liquid-vcode; inj = Liquid-vinj }
+
+abbrev pub Excludedᵖ : (via audience : Person) (liquid : Liquid) (exposed : Ω) → Ω
+Excludedᵖ via audience liquid exposed = Andᵖ (Eqᵖ {0} Person via rebbi_joshua_the_southerner) (Andᵖ (Eqᵖ {0}
+  Person audience rabbi_yonah) (Andᵖ (Orᵖ (Eqᵖ {0} Liquid liquid Liquid-water-con) (Eqᵖ {0} Liquid liquid
+  Liquid-wine-con)) exposed))
+
+pub record Excluded (via audience : Person) (liquid : Liquid) (exposed : Ω) : Type 0 where
+  pub out : El (Excludedᵖ via audience liquid exposed)
+
+abbrev pub Liquid-cases_on {ℓu} : {motive : Liquid → Type ℓu} (t : Liquid) (water : motive Liquid-water-con)
+    (wine : motive Liquid-wine-con) → motive t
+Liquid-cases_on {motive} t water wine = elim t as (λ t1. motive t1) [ Liquid-water-con ↦ water | Liquid-wine-con ↦ wine ]
+
+abbrev pub Liquid-ctor_idx : (x : Liquid) → ℕ
+Liquid-ctor_idx x = elim x as (λ _. ℕ) [ Liquid-water-con ↦ 0 | Liquid-wine-con ↦ 1 ]
+
+pub later_use : (x : Liquid) (exposed : Ω) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((accepted : Ω) × ((El accepted) ×
+    (Excluded rebbi_joshua_the_southerner rabbi_yonah x exposed → El accepted → ⊥)))) (El exposed → ⊥)
+later_use x exposed =
+  let s1 : Ω = Eqᵖ {0} Person rebbi_joshua_the_southerner rebbi_joshua_the_southerner in
+  let s2 : Ω = Eqᵖ {0} Person rabbi_yonah rabbi_yonah in
+  let s3 : Ω = Eqᵖ {0} Liquid x Liquid-water-con in
+  let s4 : Ω = Eqᵖ {0} Liquid x Liquid-wine-con in
+  let s5 : Ω = Orᵖ s3 s4 in
+  let s6 : Ω = Andᵖ s5 exposed in
+  let s7 : Ω = Andᵖ s2 s6 in
+  let s8 = ◌≡◌ {0} {A = Liquid} x Liquid-water-con in
+  let s9 = ◌≡◌ {0} {A = Liquid} x Liquid-wine-con in
+  let s10 : Ω = Eqᵖ {0} Liquid Liquid-water-con Liquid-wine-con in
+  let s11 : Ω = Eqᵖ {0} Liquid Liquid-wine-con Liquid-water-con in
+  (λ a. ex_rec {0, 0, 0} Ω (λ accepted. (El accepted) × (Excluded rebbi_joshua_the_southerner rabbi_yonah x
+  exposed → El accepted → ⊥)) (El exposed → ⊥) (λ x1 _ _. x1) a (λ _ h e. h.1 (record { out = ∧ᵖ_intro
+  s1 s7 (≡ᵖ_intro {0} Person rebbi_joshua_the_southerner rebbi_joshua_the_southerner (λ _. rebbi_joshua_the_southerner))
+  (∧ᵖ_intro s2 s6 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah (λ _. rabbi_yonah)) (∧ᵖ_intro s5 exposed
+  (∨ᵖ_intro {0, 0} s3 s4 s8 s9 (≡ᵖ_intro {0} Liquid x Liquid-water-con) (≡ᵖ_intro {0} Liquid x Liquid-wine-con)
+  (Liquid-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Liquid} x t → ◌∨₁◌ {0, 0} s8 s9} x (λ h1. coe 1 0 (i. ◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Liquid} (h1 i) Liquid-water-con) (◌≡◌ {0} {A = Liquid} (h1 i) Liquid-wine-con)) (∨ᵖ_elim {0, 0}
+  (Eqᵖ {0} Liquid Liquid-water-con Liquid-water-con) s10 (◌≡◌ {0} {A = Liquid} Liquid-water-con Liquid-water-con)
+  (◌≡◌ {0} {A = Liquid} Liquid-water-con Liquid-wine-con) (≡ᵖ_elim {0} Liquid Liquid-coded Liquid-water-con
+  Liquid-water-con) (≡ᵖ_elim {0} Liquid Liquid-coded Liquid-water-con Liquid-wine-con) (coe 1 0 (i. El (Orᵖ
+  (eq_self {0} {α = Liquid} Liquid-water-con i) (eq_false {p = s10} (λ h2. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Liquid} Liquid-ctor_idx {a = Liquid-water-con} {b = Liquid-wine-con} (≡ᵖ_elim {0} Liquid Liquid-coded
+  Liquid-water-con Liquid-wine-con h2))) i))) (coe 1 0 (i. El (or_false Trueᵖ i)) ⊤ᵖ_intro)))) (λ h1. coe 1 0 (i. ◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Liquid} (h1 i) Liquid-water-con) (◌≡◌ {0} {A = Liquid} (h1 i) Liquid-wine-con)) (∨ᵖ_elim {0, 0}
+  s11 (Eqᵖ {0} Liquid Liquid-wine-con Liquid-wine-con) (◌≡◌ {0} {A = Liquid} Liquid-wine-con Liquid-water-con)
+  (◌≡◌ {0} {A = Liquid} Liquid-wine-con Liquid-wine-con) (≡ᵖ_elim {0} Liquid Liquid-coded Liquid-wine-con
+  Liquid-water-con) (≡ᵖ_elim {0} Liquid Liquid-coded Liquid-wine-con Liquid-wine-con) (coe 1 0 (i. El (Orᵖ
+  (eq_false {p = s11} (λ h2. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Liquid} Liquid-ctor_idx {a = Liquid-wine-con}
+  {b = Liquid-water-con} (≡ᵖ_elim {0} Liquid Liquid-coded Liquid-wine-con Liquid-water-con h2))) i) (eq_self {0}
+  {α = Liquid} Liquid-wine-con i))) (coe 1 0 (i. El (or_true Falseᵖ i)) ⊤ᵖ_intro)))) (λ _. x))) e)) }) h.0),
+  λ n. ∣◌∣₁ (Trueᵖ, (⊤ᵖ_intro, λ a. void {0} (El Trueᵖ → ⊥) (n (∧ᵖ_right s5 exposed (∧ᵖ_right
+  s2 s6 (∧ᵖ_right s1 s7 a.out)))))))
+
+abbrev pub refill_alone-proof_1_3 : (spilled exposed : Ω) → (El exposed → ⊥) → El exposed → El spilled
+refill_alone-proof_1_3 spilled exposed = λ h h_1. void {0} (El spilled) (h h_1)
+
+pub no_reverse_inference : ∥◌∥₁ {0} ((test : Ω → Ω) × ((s : Ω) → (e : Ω) → ◌↔◌ {0, 0} (El
+    (test (Refillᵖ s e))) (Excluded rebbi_joshua_the_southerner rabbi_yonah Liquid-water-con e))) → ⊥
+no_reverse_inference =
+  let s1 : Ω = Eqᵖ {0} Person rebbi_joshua_the_southerner rebbi_joshua_the_southerner in
+  let s2 : Ω = Eqᵖ {0} Person rabbi_yonah rabbi_yonah in
+  let s3 : Ω = Eqᵖ {0} Liquid Liquid-water-con Liquid-wine-con in
+  let s4 : Ω = Orᵖ (Eqᵖ {0} Liquid Liquid-water-con Liquid-water-con) s3 in
+  let s5 : Ω = Andᵖ s4 Falseᵖ in
+  let s6 : Ω = Andᵖ s2 s5 in
+  let s7 = eq_self {0} {α = Person} in
+  let s8 : ◌≡◌ {0} {A = Ω} s4 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s4 (or_false Trueᵖ i)) (λ i. Orᵖ
+  (eq_self {0} {α = Liquid} Liquid-water-con i) (eq_false {p = s3} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Liquid} Liquid-ctor_idx {a = Liquid-water-con} {b = Liquid-wine-con} (≡ᵖ_elim {0} Liquid Liquid-coded
+  Liquid-water-con Liquid-wine-con h))) i)) in
+  let s9 : Ω = Andᵖ s4 Trueᵖ in
+  let s10 : Ω = Andᵖ s2 s9 in
+  λ a. ex_rec {0, 0, 0} (Ω → Ω) (λ test. (s : Ω) → (e : Ω) → ◌↔◌ {0, 0} (El (test (Refillᵖ s
+  e))) (Excluded rebbi_joshua_the_southerner rabbi_yonah Liquid-water-con e)) ⊥ (λ x _ _. x) a (λ w h. ⊥ᵖ_elim
+  (∀ᵖ_elim {0} (El (w Trueᵖ)) (λ _. Falseᵖ) (coe 0 1 (i. El (iff_false (w Trueᵖ) i)) (coe 0 1 (i. El
+  (Iffᵖ (w (or_false Trueᵖ i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s6) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (s7 rebbi_joshua_the_southerner i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s6 (and_false Trueᵖ
+  i2)) (λ i2. Andᵖ (s7 rabbi_yonah i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s5 (and_false Trueᵖ i3)) (λ i3. Andᵖ
+  (s8 i3) Falseᵖ)) i2))) i1))) i))) (↔ᵖ_intro (w (Refillᵖ Trueᵖ Falseᵖ)) (Excludedᵖ rebbi_joshua_the_southerner
+  rabbi_yonah Liquid-water-con Falseᵖ) (λ x. ((h Trueᵖ Falseᵖ).0 x).out) (λ x. (h Trueᵖ Falseᵖ).1 (record {
+  out = x }))))) (coe 0 1 (i. El (iff_true (w Trueᵖ) i)) (coe 0 1 (i. El (Iffᵖ (w (or_true Falseᵖ i)) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s1 s10) (and_self Trueᵖ i1)) (λ i1. Andᵖ (s7 rebbi_joshua_the_southerner i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s10 (and_self Trueᵖ i2)) (λ i2. Andᵖ (s7 rabbi_yonah i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s9
+  (and_self Trueᵖ i3)) (λ i3. Andᵖ (s8 i3) Trueᵖ)) i2))) i1))) i))) (↔ᵖ_intro (w (Refillᵖ Falseᵖ
+  Trueᵖ)) (Excludedᵖ rebbi_joshua_the_southerner rabbi_yonah Liquid-water-con Trueᵖ) (λ x. ((h Falseᵖ Trueᵖ).0
+  x).out) (λ x. (h Falseᵖ Trueᵖ).1 (record { out = x })))))))
+
+abbrev pub Supportsᵖ : (teacher : Person) (water wine : Ω) (x : Liquid) → Ω
+Supportsᵖ teacher water wine x = elim x as (λ _. Ω) [ Liquid-water-con ↦ water | Liquid-wine-con ↦ Andᵖ
+  (Eqᵖ {0} Person teacher rebbi_sabbatai) wine ]
+
+pub record Supports (teacher : Person) (water wine : Ω) (x : Liquid) : Type 0 where
+  pub out : El (Supportsᵖ teacher water wine x)
+
+pub separate_grounds : (w v : Ω) → ◌↔◌ {0, 0} ((x : Liquid) → Supports rebbi_sabbatai w v x) ((El w) ×
+    El v)
+separate_grounds w v =
+  let s1 : Ω = Eqᵖ {0} Person rebbi_sabbatai rebbi_sabbatai in
+  (λ h. ((h Liquid-water-con).out, ∧ᵖ_right s1 v (h Liquid-wine-con).out), λ h x. Liquid-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Liquid} x t → Supports rebbi_sabbatai w v x} x (λ h1. coe 1 0 (i. Supports rebbi_sabbatai w v (h1 i))
+  (record { out = h.0 })) (λ h1. coe 1 0 (i. Supports rebbi_sabbatai w v (h1 i)) (record { out = ∧ᵖ_intro s1
+  v (≡ᵖ_intro {0} Person rebbi_sabbatai rebbi_sabbatai (λ _. rebbi_sabbatai)) h.1 })) (λ _. x))
+
+pub common_test : (x y : Liquid) (e f : Ω) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Excluded rebbi_joshua_the_southerner
+    rabbi_yonah x e) (Excluded rebbi_joshua_the_southerner rabbi_yonah y f)) (◌↔◌ {0, 0} (El e) (El f))
+common_test x y e f =
+  let s1 = Excluded rebbi_joshua_the_southerner rabbi_yonah y f in
+  let s2 = ◌↔◌ {0, 0} (El e) (El f) in
+  let s3 = Excluded rebbi_joshua_the_southerner rabbi_yonah Liquid-water-con e in
+  let s4 : Ω = Excludedᵖ rebbi_joshua_the_southerner rabbi_yonah Liquid-water-con e in
+  let s5 : Ω = Excludedᵖ rebbi_joshua_the_southerner rabbi_yonah Liquid-water-con f in
+  let s6 : Ω = Iffᵖ s4 s5 in
+  let s7 : Ω = Iffᵖ e f in
+  let s8 : Ω = Eqᵖ {0} Person rebbi_joshua_the_southerner rebbi_joshua_the_southerner in
+  let s9 : Ω = Eqᵖ {0} Person rabbi_yonah rabbi_yonah in
+  let s10 : Ω = Eqᵖ {0} Liquid Liquid-water-con Liquid-wine-con in
+  let s11 : Ω = Orᵖ (Eqᵖ {0} Liquid Liquid-water-con Liquid-water-con) s10 in
+  let s12 : Ω = Andᵖ s11 e in
+  let s13 : Ω = Andᵖ s9 s12 in
+  let s14 : Ω = Andᵖ s8 s13 in
+  let s15 : ◌≡◌ {0} {A = Ω} s11 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s11 (or_false Trueᵖ i)) (λ i. Orᵖ
+  (eq_self {0} {α = Liquid} Liquid-water-con i) (eq_false {p = s10} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Liquid} Liquid-ctor_idx {a = Liquid-water-con} {b = Liquid-wine-con} (≡ᵖ_elim {0} Liquid Liquid-coded
+  Liquid-water-con Liquid-wine-con h))) i)) in
+  let s16 : ◌≡◌ {0} {A = Ω} s14 e = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s14 (true_and e i)) (λ i. Andᵖ
+  (eq_self {0} {α = Person} rebbi_joshua_the_southerner i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s13 (true_and
+  e i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_yonah i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s12 (true_and
+  e i2)) (λ i2. Andᵖ (s15 i2) e)) i1))) i)) in
+  let s17 : Ω = Andᵖ s11 f in
+  let s18 : Ω = Andᵖ s9 s17 in
+  let s19 : Ω = Andᵖ s8 s18 in
+  let s20 : ◌≡◌ {0} {A = Ω} s19 f = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s19 (true_and f i)) (λ i. Andᵖ
+  (eq_self {0} {α = Person} rebbi_joshua_the_southerner i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s18 (true_and
+  f i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_yonah i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s17 (true_and
+  f i2)) (λ i2. Andᵖ (s15 i2) f)) i1))) i)) in
+  let s21 : El (Iffᵖ s7 s7) = coe 1 0 (i. El (iff_self s7 i)) ⊤ᵖ_intro in
+  let s22 = coe 1 0 (i. El (Iffᵖ (Iffᵖ (s16 i) (s20 i)) s7)) s21 in
+  let s23 : Ω = Excludedᵖ rebbi_joshua_the_southerner rabbi_yonah Liquid-wine-con f in
+  let s24 : Ω = Iffᵖ s4 s23 in
+  let s25 : Ω = Eqᵖ {0} Liquid Liquid-wine-con Liquid-water-con in
+  let s26 : Ω = Orᵖ s25 (Eqᵖ {0} Liquid Liquid-wine-con Liquid-wine-con) in
+  let s27 : Ω = Andᵖ s26 f in
+  let s28 : Ω = Andᵖ s9 s27 in
+  let s29 : Ω = Andᵖ s8 s28 in
+  let s30 : ◌≡◌ {0} {A = Ω} s26 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s26 (or_true Falseᵖ i)) (λ i. Orᵖ
+  (eq_false {p = s25} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Liquid} Liquid-ctor_idx {a = Liquid-wine-con}
+  {b = Liquid-water-con} (≡ᵖ_elim {0} Liquid Liquid-coded Liquid-wine-con Liquid-water-con h))) i) (eq_self {0}
+  {α = Liquid} Liquid-wine-con i)) in
+  let s31 : ◌≡◌ {0} {A = Ω} s29 f = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s29 (true_and f i)) (λ i. Andᵖ
+  (eq_self {0} {α = Person} rebbi_joshua_the_southerner i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s28 (true_and
+  f i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_yonah i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s27 (true_and
+  f i2)) (λ i2. Andᵖ (s30 i2) f)) i1))) i)) in
+  let s32 = coe 1 0 (i. El (Iffᵖ (Iffᵖ (s16 i) (s31 i)) s7)) s21 in
+  let s33 = Excluded rebbi_joshua_the_southerner rabbi_yonah Liquid-wine-con e in
+  let s34 : Ω = Excludedᵖ rebbi_joshua_the_southerner rabbi_yonah Liquid-wine-con e in
+  let s35 : Ω = Iffᵖ s34 s5 in
+  let s36 : Ω = Andᵖ s26 e in
+  let s37 : Ω = Andᵖ s9 s36 in
+  let s38 : Ω = Andᵖ s8 s37 in
+  let s39 : ◌≡◌ {0} {A = Ω} s38 e = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s38 (true_and e i)) (λ i. Andᵖ
+  (eq_self {0} {α = Person} rebbi_joshua_the_southerner i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s37 (true_and
+  e i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_yonah i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s36 (true_and
+  e i2)) (λ i2. Andᵖ (s30 i2) e)) i1))) i)) in
+  let s40 = coe 1 0 (i. El (Iffᵖ (Iffᵖ (s39 i) (s20 i)) s7)) s21 in
+  let s41 : Ω = Iffᵖ s34 s23 in
+  let s42 = coe 1 0 (i. El (Iffᵖ (Iffᵖ (s39 i) (s31 i)) s7)) s21 in
+  Liquid-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Liquid} x t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Excluded
+  rebbi_joshua_the_southerner rabbi_yonah x e) s1) s2} x (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Excluded
+  rebbi_joshua_the_southerner rabbi_yonah (h i) e) s1) s2) (Liquid-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Liquid}
+  y t → ◌↔◌ {0, 0} (◌↔◌ {0, 0} s3 s1) s2} y (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  s3 (Excluded rebbi_joshua_the_southerner rabbi_yonah (h1 i) f)) s2) (λ x1.
+  let s43 = ↔ᵖ_mp s6 s7 s22 (↔ᵖ_intro s4 s5 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record {
+  out = x2 })).out)) in
+  (↔ᵖ_mp e f s43, ↔ᵖ_mpr e f s43), λ x1.
+  let s43 = ↔ᵖ_mpr s6 s7 s22 (↔ᵖ_intro e f x1.0 x1.1) in
+  (λ x2. record { out = ↔ᵖ_mp s4 s5 s43 x2.out }, λ x2. record { out = ↔ᵖ_mpr s4 s5 s43 x2.out }))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌↔◌ {0, 0} s3 (Excluded rebbi_joshua_the_southerner rabbi_yonah (h1 i) f)) s2) (λ x1.
+  let s43 = ↔ᵖ_mp s24 s7 s32 (↔ᵖ_intro s4 s23 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record {
+  out = x2 })).out)) in
+  (↔ᵖ_mp e f s43, ↔ᵖ_mpr e f s43), λ x1.
+  let s43 = ↔ᵖ_mpr s24 s7 s32 (↔ᵖ_intro e f x1.0 x1.1) in
+  (λ x2. record { out = ↔ᵖ_mp s4 s23 s43 x2.out }, λ x2. record { out = ↔ᵖ_mpr s4 s23 s43 x2.out })))
+  (λ _. y))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Excluded rebbi_joshua_the_southerner rabbi_yonah
+  (h i) e) s1) s2) (Liquid-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Liquid} y t → ◌↔◌ {0, 0} (◌↔◌ {0, 0}
+  s33 s1) s2} y (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s33 (Excluded rebbi_joshua_the_southerner
+  rabbi_yonah (h1 i) f)) s2) (λ x1.
+  let s43 = ↔ᵖ_mp s35 s7 s40 (↔ᵖ_intro s34 s5 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record {
+  out = x2 })).out)) in
+  (↔ᵖ_mp e f s43, ↔ᵖ_mpr e f s43), λ x1.
+  let s43 = ↔ᵖ_mpr s35 s7 s40 (↔ᵖ_intro e f x1.0 x1.1) in
+  (λ x2. record { out = ↔ᵖ_mp s34 s5 s43 x2.out }, λ x2. record { out = ↔ᵖ_mpr s34 s5 s43 x2.out })))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌↔◌ {0, 0} s33 (Excluded rebbi_joshua_the_southerner rabbi_yonah (h1
+  i) f)) s2) (λ x1.
+  let s43 = ↔ᵖ_mp s41 s7 s42 (↔ᵖ_intro s34 s23 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record {
+  out = x2 })).out)) in
+  (↔ᵖ_mp e f s43, ↔ᵖ_mpr e f s43), λ x1.
+  let s43 = ↔ᵖ_mpr s41 s7 s42 (↔ᵖ_intro e f x1.0 x1.1) in
+  (λ x2. record { out = ↔ᵖ_mp s34 s23 s43 x2.out }, λ x2. record { out = ↔ᵖ_mpr s34 s23 s43 x2.out })))
+  (λ _. y))) (λ _. x)
+
+pub refill_alone : (spilled exposed : Ω) → ◌↔◌ {0, 0} ((Refill spilled exposed) × (Excluded rebbi_joshua_the_southerner
+    rabbi_yonah Liquid-water-con exposed → ⊥)) ((El spilled) × (El exposed → ⊥))
+refill_alone spilled exposed =
+  let s1 : Ω = Refillᵖ spilled exposed in
+  let s2 : Ω = Excludedᵖ rebbi_joshua_the_southerner rabbi_yonah Liquid-water-con exposed in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Andᵖ spilled (Notᵖ exposed) in
+  let s6 : Ω = Eqᵖ {0} Liquid Liquid-water-con Liquid-wine-con in
+  let s7 : Ω = Orᵖ (Eqᵖ {0} Liquid Liquid-water-con Liquid-water-con) s6 in
+  let s8 : Ω = Andᵖ s7 exposed in
+  let s9 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_yonah rabbi_yonah) s8 in
+  let s10 = coe 1 0 (i. El (Iffᵖ (Andᵖ (Orᵖ spilled exposed) (Notᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Andᵖ (Eqᵖ {0} Person rebbi_joshua_the_southerner rebbi_joshua_the_southerner) s9) (true_and exposed i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} rebbi_joshua_the_southerner i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s9 (true_and exposed i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} rabbi_yonah i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s8 (true_and exposed i3)) (λ i3. Andᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s7 (or_false Trueᵖ i4))
+  (λ i4. Orᵖ (eq_self {0} {α = Liquid} Liquid-water-con i4) (eq_false {p = s6} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Liquid} Liquid-ctor_idx {a = Liquid-water-con} {b = Liquid-wine-con} (≡ᵖ_elim {0} Liquid Liquid-coded
+  Liquid-water-con Liquid-wine-con h))) i4))) i3) exposed)) i2))) i1))) i))) s5)) (coe 1 0 (i. El (and_congr_left_iff-simp_1
+  (Orᵖ spilled exposed) (Notᵖ exposed) spilled i)) (∀ᵖ_intro {0} (El (Notᵖ exposed)) (λ _. Iffᵖ (Orᵖ
+  spilled exposed) spilled) (λ x. coe 1 0 (i. El (or_iff_left_iff_imp-simp_1 spilled exposed i)) (∀ᵖ_intro {0}
+  (El exposed) (λ _. spilled) (refill_alone-proof_1_3 spilled exposed (¬ᵖ_elim exposed x)))))) in
+  (λ x.
+  let s11 = ↔ᵖ_mp s4 s5 s10 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 (λ x1. x.1 (record { out = x1 })))) in
+  (∧ᵖ_left spilled (Notᵖ exposed) s11, ¬ᵖ_elim exposed (∧ᵖ_right spilled (Notᵖ exposed) s11)), λ x.
+  let s11 = ↔ᵖ_mpr s4 s5 s10 (∧ᵖ_intro spilled (Notᵖ exposed) x.0 (¬ᵖ_intro exposed x.1)) in
+  (record { out = ∧ᵖ_left s1 s3 s11 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s11) x1.out))

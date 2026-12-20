@@ -1,0 +1,347 @@
+from ml.Base.Cases use by_contra, or-prop, or_rec
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_field, ind_nil, ind_tag, same_apart, same_field, same_refl, same_untag
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_false, eq_self, eq_true, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ
+from ml.Base.Primitives use And-intro
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∨ᵖ_left
+from ml.Init.Grind.Lemmas use and_eq_of_eq_false_right, and_eq_of_eq_true_left, and_eq_of_eq_true_right, eq-eq_of_eq_true_left, eq_false_of_imp_eq_false, eq_false_of_not_eq_true, eq_false_of_or_eq_false_right, eq_true_of_and_eq_true_right, eq_true_of_imp_eq_false, eq_true_of_not_eq_false, false_of_not_eq_self, imp_eq_of_eq_true_left, not_eq_of_eq_false, not_eq_of_eq_true, of_eq-eq_false, of_eq-eq_true, or_eq_of_eq_false_left, or_eq_of_eq_false_right, or_eq_of_eq_true_right
+from ml.Init.Grind.Norm use Lean-Grind-not_and, Lean-Grind-not_not, Lean-Grind-not_or, Lean-Grind-simp_1, iff_eq, not_eq_prop
+from ml.Init.PropLemmas use not_or-simp_1
+from ml.Init.SimpLemmas use and_self_left-simp_1, and_true, false_and, false_or, iff_self, not_and-simp_1, or_false, true_and
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rabi
+from ml.VerifiedTalmud.Person use Person, Person-coded
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Opinion : Type 0 where
+  Opinion-named-con : Person → Opinion
+  Opinion-sages-con : Opinion
+
+abbrev pub Opinion-vcode : Opinion → V⁰ {0}
+Opinion-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Opinion-named-con p ↦ ind_tag {0} 0 (ind_field {0, 0} Person
+  Person-coded p) | Opinion-sages-con ↦ ind_tag {0} 1 (ind_nil {0}) ]
+
+abbrev pub Opinion-vinj : (x : Opinion) → (x1 : Opinion) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Opinion-vcode
+    x) (Opinion-vcode x1)) → Id {0} Opinion x x1
+Opinion-vinj = λ x. elim x as (λ x1. (x2 : Opinion) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Opinion-vcode x1)
+  (Opinion-vcode x2)) → Id {0} Opinion x1 x2) [ Opinion-named-con p ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Opinion-vcode (Opinion-named-con p)) (Opinion-vcode x2)) → Id {0} Opinion (Opinion-named-con
+  p) x2) [ Opinion-named-con p1 ↦ λ p2. J {0, 0} Person p (λ w _. Id {0} Opinion (Opinion-named-con p) (Opinion-named-con
+  w)) (same_refl {0} Opinion (Opinion-named-con p)) p1 (same_field {0, 0} Person Person-coded p p1 (same_untag {0}
+  _ _ _ p2)) | _ ↦ λ p1. same_apart _ _ _ _ _ p1 tt ] | Opinion-sages-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Opinion-vcode Opinion-sages-con) (Opinion-vcode x2)) → Id {0} Opinion Opinion-sages-con
+  x2) [ Opinion-sages-con ↦ λ _. same_refl {0} Opinion Opinion-sages-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] ]
+
+abbrev pub Opinion-coded : Coded {0} Opinion
+Opinion-coded = record { code = Opinion-vcode; inj = Opinion-vinj }
+
+abbrev pub Perpetualᵖ : (o : Opinion) (city seller : Ω) → Ω
+Perpetualᵖ o city seller = Andᵖ city (Orᵖ (Eqᵖ {0} Opinion o Opinion-sages-con) (Andᵖ (Eqᵖ {0} Opinion
+  o (Opinion-named-con Talmud-Catalog-rabi)) seller))
+
+abbrev pub Redeemᵖ : (o : Opinion) (city seller withinYear : Ω) → Ω
+Redeemᵖ o city seller withinYear = Orᵖ withinYear (Perpetualᵖ o city seller)
+
+pub record Redeem (o : Opinion) (city seller withinYear : Ω) : Type 0 where
+  pub out : El (Redeemᵖ o city seller withinYear)
+
+pub early_uninformative : (c s : Ω) → (Redeem Opinion-sages-con c s Trueᵖ) × Redeem (Opinion-named-con Talmud-Catalog-rabi)
+    (Notᵖ c) (Notᵖ s) Trueᵖ
+early_uninformative c s = (record { out = ∨ᵖ_left Trueᵖ (Perpetualᵖ Opinion-sages-con c s) ⊤ᵖ_intro },
+  record { out = ∨ᵖ_left Trueᵖ (Perpetualᵖ (Opinion-named-con Talmud-Catalog-rabi) (Notᵖ c) (Notᵖ s))
+  ⊤ᵖ_intro })
+
+abbrev pub Opinion-ctor_idx : (x : Opinion) → ℕ
+Opinion-ctor_idx x = elim x as (λ _. ℕ) [ Opinion-named-con _ ↦ 0 | Opinion-sages-con ↦ 1 ]
+
+pub difference : (c s w : Ω) → ◌↔◌ {0, 0} ((Redeem Opinion-sages-con c s w) × (Redeem (Opinion-named-con
+    Talmud-Catalog-rabi) c s w → ⊥)) ((El c) × ((El s → ⊥) × (El w → ⊥)))
+difference c s w =
+  let s2 : Ω = Andᵖ (Notᵖ s) (Notᵖ w) in
+  let s3 : Ω = Redeemᵖ Opinion-sages-con c s w in
+  let s4 : Ω = Redeemᵖ (Opinion-named-con Talmud-Catalog-rabi) c s w in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = Andᵖ c s2 in
+  let s8 : Ω = Eqᵖ {0} Opinion Opinion-sages-con (Opinion-named-con Talmud-Catalog-rabi) in
+  let s9 : Ω = Andᵖ s8 s in
+  let s10 : Ω = Orᵖ (Eqᵖ {0} Opinion Opinion-sages-con Opinion-sages-con) s9 in
+  let s11 : Ω = Eqᵖ {0} Opinion (Opinion-named-con Talmud-Catalog-rabi) Opinion-sages-con in
+  let s12 : Ω = Andᵖ (Eqᵖ {0} Opinion (Opinion-named-con Talmud-Catalog-rabi) (Opinion-named-con Talmud-Catalog-rabi))
+  s in
+  let s13 = Orᵖ w c in
+  let s14 : Ω = Allᵖ {0} (El c) (λ _. Notᵖ s) in
+  let s15 : Ω = Andᵖ (Notᵖ w) s14 in
+  let s16 : Ω = Andᵖ s13 s15 in
+  let s17 = ◌↔◌ {0, 0} ((◌∨₁◌ {0, 0} (El w) (El c)) × ((El w → ⊥) × (El c → El s → ⊥)))
+  ((El c) × ((El s → ⊥) × (El w → ⊥))) in
+  let s18 : Ω = Orᵖ s w in
+  let s19 : Ω = Orᵖ (Notᵖ c) s18 in
+  let s20 : Ω = Notᵖ s7 in
+  let s21 = El s16 in
+  let s22 = El s19 in
+  let s23 = λ (c1 : Ω). eq_true {p = c1} in
+  let s24 : Ω = Andᵖ s14 s19 in
+  let s25 : Ω = Andᵖ (Notᵖ w) s24 in
+  let s26 : Ω = Andᵖ s15 s19 in
+  let s27 = λ (c1 : Ω) (s28 : Ω). or_eq_of_eq_false_left c1 s28 in
+  let s28 = λ (c1 : Ω). not_eq_of_eq_true c1 in
+  let s29 = ◌≡◌ {0} {A = Ω} c Trueᵖ in
+  let s30 = λ (c1 : Ω) (s31 : Ω). Eq-symm {0} {α = Ω} {a = c1} {b = s31} in
+  let s31 : Ω = Andᵖ (Notᵖ w) (Notᵖ c) in
+  let s32 : Ω = Notᵖ s14 in
+  let s33 : Ω = Orᵖ w s32 in
+  let s34 : Ω = Orᵖ s31 s33 in
+  let s35 = El s34 in
+  let s36 = El s7 in
+  let s37 : Ω = Notᵖ (Notᵖ c) in
+  let s38 : Ω = Notᵖ s18 in
+  let s39 = or_eq_of_eq_false_right w s32 in
+  let s40 : s17 = by_contra {0} s17 (λ u v i. (u.0, λ x. (or-prop {0, 0} (El w) (El c) (u.1 x).0 (v.1 x).0 i,
+  (u.1 x).1))) (λ x.
+  let h : ◌≡◌ {0} {A = Ω} s16 s19 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s16 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s20 (Orᵖ (Notᵖ c) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s2) (Orᵖ (Lean-Grind-not_not s i2) (Lean-Grind-not_not
+  w i2))) (Lean-Grind-not_and (Notᵖ s) (Notᵖ w))) i1))) (Lean-Grind-not_and c s2)) i)) (≡ᵖ_elim {0} Ω Ω-coded
+  s16 s20 (coe 0 1 (i. El (not_eq_prop s16 s7 i)) (∀ᵖ_intro {0} (El (Eqᵖ {0} Ω s16 s7)) (λ _. Falseᵖ)
+  (λ x1.
+  let s41 = coe 1 0 (i. El (iff_eq s16 s7 i)) x1 in
+  ⊥ᵖ_intro (x (λ x2.
+  let s42 = ↔ᵖ_mp s16 s7 s41 (∧ᵖ_intro s13 s15 (∨ᵖ_intro {0, 0} w c (El w) (El c) (λ x3. x3) (λ x3. x3)
+  x2.0) (∧ᵖ_intro (Notᵖ w) s14 (¬ᵖ_intro w x2.1.0) (∀ᵖ_intro {0} (El c) (λ _. Notᵖ s) (λ a. ¬ᵖ_intro
+  s (x2.1.1 a))))) in
+  let s43 = ∧ᵖ_right c s2 s42 in
+  (∧ᵖ_left c s2 s42, (¬ᵖ_elim s (∧ᵖ_left (Notᵖ s) (Notᵖ w) s43), ¬ᵖ_elim w (∧ᵖ_right (Notᵖ
+  s) (Notᵖ w) s43))), λ x2.
+  let s42 = ↔ᵖ_mpr s16 s7 s41 (∧ᵖ_intro c s2 x2.0 (∧ᵖ_intro (Notᵖ s) (Notᵖ w) (¬ᵖ_intro s x2.1.0)
+  (¬ᵖ_intro w x2.1.1))) in
+  let s43 = ∧ᵖ_right s13 s15 s42 in
+  (∨ᵖ_elim {0, 0} w c (El w) (El c) (λ x3. x3) (λ x3. x3) (∧ᵖ_left s13 s15 s42), (¬ᵖ_elim w (∧ᵖ_left
+  (Notᵖ w) s14 s43), λ a. ¬ᵖ_elim s (∀ᵖ_elim {0} (El c) (λ _. Notᵖ s) (∧ᵖ_right (Notᵖ w) s14
+  s43) a))))))))) in or_rec {0, 0, 0} (s21 × s22) ((s21 → ⊥) × (s22 → ⊥)) ⊥ (λ x1 _ _. x1) (of_eq-eq_true
+  s16 s19 (s23 (Eqᵖ {0} Ω s16 s19) (≡ᵖ_intro {0} Ω s16 s19 h))) (λ x1.
+  let s41 : El (Andᵖ s13 s26) = coe 0 1 (i. El (Lean-Grind-simp_1 s13 s15 s19 i)) (∧ᵖ_intro s16 s19 x1.0 x1.1) in
+  let s42 : (El s13) × El s25 = And-intro {a = s13} {b = s25} (∧ᵖ_left s13 s26 s41) (coe 0 1 (i. El (Lean-Grind-simp_1
+  (Notᵖ w) s14 s19 i)) (∧ᵖ_right s13 s26 s41)) in
+  let s43 : ◌≡◌ {0} {A = Ω} w Falseᵖ = eq_false {p = w} (¬ᵖ_elim w (∧ᵖ_left (Notᵖ w) s24 s42.1)) in
+  let s44 = s42.0 in
+  let s45 : s29 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} c (s23 s13 s44 i)) (s30 s13 c (s27 w c s43)) in
+  false_of_not_eq_self s (coe 0 1 (i. ◌≡◌ {0} {A = Ω} (Notᵖ s) (or_eq_of_eq_false_right s w s43 i)) (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s) (s27 (Notᵖ c) s18 (s28 c s45) i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} (Notᵖ s) (h i))
+  (coe 1 0 (i. ◌≡◌ {0} {A = Ω} (Notᵖ s) (and_eq_of_eq_true_left s13 s15 (s23 s13 s44) i)) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s) (and_eq_of_eq_true_left (Notᵖ w) s14 (not_eq_of_eq_false w s43) i)) (s30 s14 (Notᵖ s)
+  (imp_eq_of_eq_true_left c (Notᵖ s) s45)))))))) (λ x1.
+  let s41 : El (Andᵖ s37 s38) = coe 0 1 (i. El (Lean-Grind-not_or (Notᵖ c) s18 i)) (¬ᵖ_intro s19 x1.1) in
+  let s42 : s35 × s36 = And-intro {a = s34} {b = s7} (coe 0 1 (i. El (Orᵖ (Lean-Grind-not_or w c i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s15) (Orᵖ (Lean-Grind-not_not w i1) s32)) (Lean-Grind-not_and (Notᵖ w) s14)) i))) (coe 0 1 (i. El
+  (Lean-Grind-not_and s13 s15 i)) (¬ᵖ_intro s16 x1.0))) (∧ᵖ_intro c s2 (coe 0 1 (i. El (Lean-Grind-not_not
+  c i)) (∧ᵖ_left s37 s38 s41)) (coe 0 1 (i. El (Lean-Grind-not_or s w i)) (∧ᵖ_right s37 s38 s41))) in
+  let s43 : s35 = s42.0 in
+  let s44 : s36 = s42.1 in
+  let s45 : s29 = s23 c (∧ᵖ_left c s2 s44) in
+  let s46 = and_eq_of_eq_false_right (Notᵖ w) (Notᵖ c) (s28 c s45) in
+  let s47 : ◌≡◌ {0} {A = Ω} s14 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s14 (not_eq_of_eq_false s (eq_false
+  {p = s} (¬ᵖ_elim s (∧ᵖ_left (Notᵖ s) (Notᵖ w) (∧ᵖ_right c s2 s44)))) i)) (imp_eq_of_eq_true_left
+  c (Notᵖ s) s45) in
+  let s48 = s28 s14 s47 in
+  ⊥ᵖ_elim (coe 0 1 (i. El (eq_false_of_or_eq_false_right s w (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s18 (s28 w
+  (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} w (s23 s34 s43 i2)) (coe 1 0 (i2. ◌≡◌ {0} {A = Ω} w (s27 s31 s33 s46
+  i2)) (s30 s33 w (s39 s48)))) i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s18 (and_eq_of_eq_true_right (Notᵖ w)
+  s14 s47 i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s18 (and_eq_of_eq_true_left s13 s15 (or_eq_of_eq_true_right
+  w c s45) i1)) (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} s18 (h i1)) (s30 s19 s18 (s27 (Notᵖ c) s18 (s28 c s45)))))))
+  i)) (coe 0 1 (i. El (s39 s48 i)) (coe 0 1 (i. El (s27 s31 s33 s46 i)) s43))))) in
+  let s41 = coe 1 0 (i. El (Iffᵖ (Andᵖ (Orᵖ w ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ c s10) (and_true
+  c i1)) (λ i1. Andᵖ c ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10 (or_false Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0}
+  {α = Opinion} Opinion-sages-con i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s9 (false_and s i3)) (λ i3. Andᵖ
+  (eq_false {p = s8} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Opinion} Opinion-ctor_idx {a = Opinion-sages-con}
+  {b = Opinion-named-con Talmud-Catalog-rabi} (≡ᵖ_elim {0} Opinion Opinion-coded Opinion-sages-con (Opinion-named-con
+  Talmud-Catalog-rabi) h))) i3) s)) i2))) i1))) i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (Andᵖ (Notᵖ w)
+  (not_and-simp_1 c s i1))) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (not_or-simp_1 w (Andᵖ c s) i1)) (λ i1. Notᵖ
+  (Orᵖ w (Andᵖ c ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s11 s12) (false_or s i2)) (λ i2. Orᵖ (eq_false
+  {p = s11} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Opinion} Opinion-ctor_idx {a = Opinion-named-con Talmud-Catalog-rabi}
+  {b = Opinion-sages-con} (≡ᵖ_elim {0} Opinion Opinion-coded (Opinion-named-con Talmud-Catalog-rabi) Opinion-sages-con
+  h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s12 (true_and s i3)) (λ i3. Andᵖ (eq_self {0} {α = Opinion}
+  (Opinion-named-con Talmud-Catalog-rabi) i3) s)) i2))) i1)))))) i)) s7)) (↔ᵖ_intro s16 s7 (λ x.
+  let s42 = ∧ᵖ_right s13 s15 x in
+  let s43 = s40.0 (∨ᵖ_elim {0, 0} w c (El w) (El c) (λ x1. x1) (λ x1. x1) (∧ᵖ_left s13 s15 x), (¬ᵖ_elim
+  w (∧ᵖ_left (Notᵖ w) s14 s42), λ a. ¬ᵖ_elim s (∀ᵖ_elim {0} (El c) (λ _. Notᵖ s) (∧ᵖ_right
+  (Notᵖ w) s14 s42) a))) in
+  let s44 = s43.1 in
+  ∧ᵖ_intro c s2 s43.0 (∧ᵖ_intro (Notᵖ s) (Notᵖ w) (¬ᵖ_intro s s44.0) (¬ᵖ_intro w s44.1))) (λ x.
+  let s42 = ∧ᵖ_right c s2 x in
+  let s43 = s40.1 (∧ᵖ_left c s2 x, (¬ᵖ_elim s (∧ᵖ_left (Notᵖ s) (Notᵖ w) s42), ¬ᵖ_elim w (∧ᵖ_right
+  (Notᵖ s) (Notᵖ w) s42))) in
+  let s44 = s43.1 in
+  ∧ᵖ_intro s13 s15 (∨ᵖ_intro {0, 0} w c (El w) (El c) (λ x1. x1) (λ x1. x1) s43.0) (∧ᵖ_intro (Notᵖ
+  w) s14 (¬ᵖ_intro w s44.0) (∀ᵖ_intro {0} (El c) (λ _. Notᵖ s) (λ a. ¬ᵖ_intro s (s44.1 a)))))) in
+  (λ x.
+  let s42 = ↔ᵖ_mp s6 s7 s41 (∧ᵖ_intro s3 s5 x.0.out (¬ᵖ_intro s4 (λ x1. x.1 (record { out = x1 })))) in
+  let s43 = ∧ᵖ_right c s2 s42 in
+  (∧ᵖ_left c s2 s42, (¬ᵖ_elim s (∧ᵖ_left (Notᵖ s) (Notᵖ w) s43), ¬ᵖ_elim w (∧ᵖ_right (Notᵖ
+  s) (Notᵖ w) s43))), λ x.
+  let s42 = ↔ᵖ_mpr s6 s7 s41 (∧ᵖ_intro c s2 x.0 (∧ᵖ_intro (Notᵖ s) (Notᵖ w) (¬ᵖ_intro s x.1.0)
+  (¬ᵖ_intro w x.1.1))) in
+  (record { out = ∧ᵖ_left s3 s5 s42 }, λ x1. ¬ᵖ_elim s4 (∧ᵖ_right s3 s5 s42) x1.out))
+
+pub Talmud-CityRedemption-agreement : (c s w : Ω) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Redeem Opinion-sages-con
+    c s w) (Redeem (Opinion-named-con Talmud-Catalog-rabi) c s w)) (El c → ◌∨₁◌ {0, 0} (El s) (El w))
+Talmud-CityRedemption-agreement c s w =
+  let s2 : Ω = Orᵖ s w in
+  let s3 : Ω = Redeemᵖ Opinion-sages-con c s w in
+  let s4 : Ω = Redeemᵖ (Opinion-named-con Talmud-Catalog-rabi) c s w in
+  let s5 : Ω = Iffᵖ s3 s4 in
+  let s6 : Ω = Allᵖ {0} (El c) (λ _. s2) in
+  let s7 : Ω = Eqᵖ {0} Opinion Opinion-sages-con (Opinion-named-con Talmud-Catalog-rabi) in
+  let s8 : Ω = Andᵖ s7 s in
+  let s9 : Ω = Orᵖ (Eqᵖ {0} Opinion Opinion-sages-con Opinion-sages-con) s8 in
+  let s10 : Ω = Eqᵖ {0} Opinion (Opinion-named-con Talmud-Catalog-rabi) Opinion-sages-con in
+  let s11 : Ω = Andᵖ (Eqᵖ {0} Opinion (Opinion-named-con Talmud-Catalog-rabi) (Opinion-named-con Talmud-Catalog-rabi))
+  s in
+  let s12 : Ω = Orᵖ w c in
+  let s13 : Ω = Andᵖ c s in
+  let s14 : Ω = Orᵖ w s13 in
+  let s15 : Ω = Iffᵖ s12 s14 in
+  let s16 : Ω = Allᵖ {0} (El c) (λ _. s2) in
+  let s17 = (El c) × El s in
+  let s18 = ◌↔◌ {0, 0} (◌↔◌ {0, 0} (◌∨₁◌ {0, 0} (El w) (El c)) (◌∨₁◌ {0, 0} (El w) s17))
+  (El c → ◌∨₁◌ {0, 0} (El s) (El w)) in
+  let s19 : Ω = Eqᵖ {0} Ω s12 s14 in
+  let s20 : Ω = Notᵖ s16 in
+  let s21 = El s19 in
+  let s22 = El s20 in
+  let s23 = λ (c1 : Ω). eq_true {p = c1} in
+  let s24 = eq_false_of_imp_eq_false c s2 in
+  let s25 = λ (c1 : Ω) (s26 : Ω). Eq-symm {0} {α = Ω} {a = c1} {b = s26} in
+  let s26 = ◌≡◌ {0} {A = Ω} w Falseᵖ in
+  let s27 = λ (c1 : Ω) (s28 : Ω). or_eq_of_eq_false_left c1 s28 in
+  let s28 = El s14 in
+  let s29 = not_eq_of_eq_true s16 in
+  let s30 = El s16 in
+  let s31 : Ω = Orᵖ (Notᵖ c) (Notᵖ s) in
+  let s32 : Ω = Andᵖ (Notᵖ w) s31 in
+  let s33 : Ω = Eqᵖ {0} Ω s12 s32 in
+  let s34 = eq_false_of_not_eq_true w in
+  let s35 : Ω = Notᵖ s13 in
+  let s36 : Ω = Andᵖ (Notᵖ c) s14 in
+  let s37 : s18 = by_contra {0} s18 (λ u v i. (λ x a. or-prop {0, 0} (El s) (El w) (u.0 x a) (v.0 x a) i, λ x. (λ x1. or-prop {0, 0}
+  (El w) s17 ((u.1 x).0 x1) ((v.1 x).0 x1) i, λ x1. or-prop {0, 0} (El w) (El c) ((u.1 x).1 x1) ((v.1 x).1 x1)
+  i))) (λ x.
+  let h : ◌≡◌ {0} {A = Ω} s19 s20 = ≡ᵖ_elim {0} Ω Ω-coded s19 s20 (coe 0 1 (i. El (not_eq_prop s19
+  s16 i)) (∀ᵖ_intro {0} (El (Eqᵖ {0} Ω s19 s16)) (λ _. Falseᵖ) (λ x1.
+  let s38 = coe 1 0 (i. El (Iffᵖ (iff_eq s12 s14 i) s16)) (coe 1 0 (i. El (iff_eq s19 s16 i)) x1) in
+  ⊥ᵖ_intro (x (λ x2 a. ∨ᵖ_elim {0, 0} s w (El s) (El w) (λ x3. x3) (λ x3. x3) (∀ᵖ_elim {0} (El c)
+  (λ _. s2) (↔ᵖ_mp s15 s16 s38 (↔ᵖ_intro s12 s14 (λ x3. ∨ᵖ_intro {0, 0} w s13 (El w) s17 (λ x4. x4)
+  (λ x4. ∧ᵖ_intro c s x4.0 x4.1) (x2.0 (∨ᵖ_elim {0, 0} w c (El w) (El c) (λ x4. x4) (λ a1. a1) x3)))
+  (λ x3. ∨ᵖ_intro {0, 0} w c (El w) (El c) (λ x4. x4) (λ a1. a1) (x2.1 (∨ᵖ_elim {0, 0} w s13 (El w) s17
+  (λ x4. x4) (λ x4. (∧ᵖ_left c s x4, ∧ᵖ_right c s x4)) x3))))) a), λ x2.
+  let s39 = ↔ᵖ_mpr s15 s16 s38 (∀ᵖ_intro {0} (El c) (λ _. s2) (λ a. ∨ᵖ_intro {0, 0} s w (El s) (El
+  w) (λ x3. x3) (λ x3. x3) (x2 a))) in
+  (λ x3. ∨ᵖ_elim {0, 0} w s13 (El w) s17 (λ x4. x4) (λ x4. (∧ᵖ_left c s x4, ∧ᵖ_right c s x4)) (↔ᵖ_mp
+  s12 s14 s39 (∨ᵖ_intro {0, 0} w c (El w) (El c) (λ x4. x4) (λ a. a) x3)), λ x3. ∨ᵖ_elim {0, 0} w c (El
+  w) (El c) (λ x4. x4) (λ a. a) (↔ᵖ_mpr s12 s14 s39 (∨ᵖ_intro {0, 0} w s13 (El w) s17 (λ x4. x4) (λ x4. ∧ᵖ_intro
+  c s x4.0 x4.1) x3)))))))) in or_rec {0, 0, 0} (s21 × s22) ((s21 → ⊥) × (s22 → ⊥)) ⊥ (λ x1 _ _. x1)
+  (of_eq-eq_true s19 s20 (s23 (Eqᵖ {0} Ω s19 s20) (≡ᵖ_intro {0} Ω s19 s20 h))) (λ h_1.
+  let s38 : ◌≡◌ {0} {A = Ω} s16 Falseᵖ = eq_false_of_not_eq_true s16 (coe 0 1 (i. ◌≡◌ {0} {A = Ω}
+  s20 (s23 s19 h_1.0 i)) (s25 s19 s20 h)) in
+  let s39 : s26 = eq_false_of_or_eq_false_right s w (s24 s38) in
+  ⊥ᵖ_elim (coe 0 1 (i. El (and_eq_of_eq_false_right c s (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s (s24 s38 i1))
+  (s25 s2 s (or_eq_of_eq_false_right s w s39))) i)) (coe 0 1 (i. El (s27 w s13 s39 i)) (coe 0 1 (i. El (eq-eq_of_eq_true_left
+  s12 s14 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s12 (eq_true_of_imp_eq_false c s2 s38 i1)) (s27 w c s39)) i)) h_1.0))))
+  (λ x1.
+  let s38 : (El s33) × s30 = And-intro {a = s33} {b = s16} (coe 0 1 (i. El (Eqᵖ {0} Ω s12 ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s14) (Andᵖ (Notᵖ w) (Lean-Grind-not_and c s i1))) (Lean-Grind-not_or w s13)) i))) (coe 0 1 (i. El
+  (not_eq_prop s12 s14 i)) (¬ᵖ_intro s19 x1.0))) (coe 0 1 (i. El (Lean-Grind-not_not s16 i)) (¬ᵖ_intro s20
+  x1.1)) in
+  let s39 : s30 = s38.1 in
+  let s40 = s23 s16 s39 in
+  let s41 = s38.0 in
+  or_rec {0, 0, 0} ((El s12) × (s28 → ⊥)) ((El s12 → ⊥) × s28) ⊥ (λ x2 _ _. x2) (of_eq-eq_false s12
+  s14 (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s19 (s29 s40 i)) h)) (λ x2.
+  let s42 : El (Andᵖ (Notᵖ w) s35) = coe 0 1 (i. El (Lean-Grind-not_or w s13 i)) (¬ᵖ_intro s14 x2.1) in
+  let s43 = (And-intro {a = s12} {b = s32} x2.0 (∧ᵖ_intro (Notᵖ w) s31 (∧ᵖ_left (Notᵖ w) s35 s42) (coe 0 1 (i. El
+  (Lean-Grind-not_and c s i)) (∧ᵖ_right (Notᵖ w) s35 s42)))).0 in
+  let s44 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} (Notᵖ w) (s23 s12 s43 i)) (coe 1 0 (i. ◌≡◌ {0} {A = Ω} (Notᵖ
+  w) (≡ᵖ_elim {0} Ω Ω-coded s12 s32 s41 i)) (s25 s32 (Notᵖ w) (and_eq_of_eq_true_right (Notᵖ w) s31 (eq_true_of_and_eq_true_right
+  (Notᵖ w) s31 (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s32 (s23 s12 s43 i)) (s25 s12 s32 (≡ᵖ_elim {0} Ω Ω-coded
+  s12 s32 s41))))))) in
+  let s45 : s26 = s34 s44 in
+  let s46 : ◌≡◌ {0} {A = Ω} c Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} c (s23 s12 s43 i)) (s25 s12 c
+  (s27 w c s45)) in
+  ⊥ᵖ_elim (coe 0 1 (i. El (s34 s44 i)) (coe 0 1 (i. El (s27 s w (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s (s29
+  s40 i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s (h i1)) (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} s (eq-eq_of_eq_true_left
+  s12 s14 (s23 s12 s43) i1)) (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} s (s27 w s13 s45 i1)) (s25 s13 s (and_eq_of_eq_true_left
+  c s s46)))))) i)) (coe 0 1 (i. El (imp_eq_of_eq_true_left c s2 s46 i)) s39)))) (λ x2.
+  let s42 : El (Andᵖ (Notᵖ w) s36) = coe 0 1 (i. El (Lean-Grind-simp_1 (Notᵖ w) (Notᵖ c) s14 i)) (∧ᵖ_intro
+  (Andᵖ (Notᵖ w) (Notᵖ c)) s14 (coe 0 1 (i. El (Lean-Grind-not_or w c i)) (¬ᵖ_intro s12 x2.0)) x2.1) in
+  let s43 : s26 = eq_false {p = w} (¬ᵖ_elim w (∧ᵖ_left (Notᵖ w) s36 s42)) in
+  ⊥ᵖ_elim (coe 0 1 (i. El (s29 s40 i)) (coe 0 1 (i. El (h i)) (coe 1 0 (i. El (Eqᵖ {0} Ω s12 (s27 w s13 s43
+  i))) (coe 1 0 (i. El (Eqᵖ {0} Ω s12 (and_eq_of_eq_true_right c s (eq_true_of_not_eq_false s (eq_false_of_or_eq_false_right
+  (Notᵖ c) (Notᵖ s) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s31 (eq_false {p = c} (¬ᵖ_elim c (∧ᵖ_left (Notᵖ
+  c) s14 (∧ᵖ_right (Notᵖ w) s36 s42))) i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s31 (s27 w c s43 i1)) (coe 1 0 (i1. ◌≡◌ {0}
+  {A = Ω} s31 (≡ᵖ_elim {0} Ω Ω-coded s12 s32 s41 i1)) (s25 s32 s31 (and_eq_of_eq_true_left (Notᵖ w) s31
+  (not_eq_of_eq_false w s43)))))))) i))) (≡ᵖ_intro {0} Ω s12 c (s27 w c s43))))))))) in
+  let s38 = coe 1 0 (i. El (Iffᵖ (Iffᵖ (Orᵖ w ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ c s9) (and_true
+  c i1)) (λ i1. Andᵖ c ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s9 (or_false Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0}
+  {α = Opinion} Opinion-sages-con i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s8 (false_and s i3)) (λ i3. Andᵖ
+  (eq_false {p = s7} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Opinion} Opinion-ctor_idx {a = Opinion-sages-con}
+  {b = Opinion-named-con Talmud-Catalog-rabi} (≡ᵖ_elim {0} Opinion Opinion-coded Opinion-sages-con (Opinion-named-con
+  Talmud-Catalog-rabi) h))) i3) s)) i2))) i1))) i)) (Orᵖ w (Andᵖ c ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ
+  s10 s11) (false_or s i1)) (λ i1. Orᵖ (eq_false {p = s10} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Opinion}
+  Opinion-ctor_idx {a = Opinion-named-con Talmud-Catalog-rabi} {b = Opinion-sages-con} (≡ᵖ_elim {0} Opinion
+  Opinion-coded (Opinion-named-con Talmud-Catalog-rabi) Opinion-sages-con h))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s11 (true_and s i2)) (λ i2. Andᵖ (eq_self {0} {α = Opinion} (Opinion-named-con Talmud-Catalog-rabi)
+  i2) s)) i1))) i)))) s6)) (↔ᵖ_intro s15 s16 (λ x. ∀ᵖ_intro {0} (El c) (λ _. s2) (λ a. ∨ᵖ_intro {0, 0}
+  s w (El s) (El w) (λ x1. x1) (λ x1. x1) (s37.0 (λ x1. ∨ᵖ_elim {0, 0} w s13 (El w) s17 (λ x2. x2) (λ x2. (∧ᵖ_left
+  c s x2, ∧ᵖ_right c s x2)) (↔ᵖ_mp s12 s14 x (∨ᵖ_intro {0, 0} w c (El w) (El c) (λ x2. x2) (λ a1. a1)
+  x1)), λ x1. ∨ᵖ_elim {0, 0} w c (El w) (El c) (λ x2. x2) (λ a1. a1) (↔ᵖ_mpr s12 s14 x (∨ᵖ_intro {0, 0}
+  w s13 (El w) s17 (λ x2. x2) (λ x2. ∧ᵖ_intro c s x2.0 x2.1) x1))) a))) (λ x.
+  let s39 = s37.1 (λ a. ∨ᵖ_elim {0, 0} s w (El s) (El w) (λ x1. x1) (λ x1. x1) (∀ᵖ_elim {0} (El c) (λ _. s2)
+  x a)) in
+  ↔ᵖ_intro s12 s14 (λ x1. ∨ᵖ_intro {0, 0} w s13 (El w) s17 (λ x2. x2) (λ x2. ∧ᵖ_intro c s x2.0 x2.1)
+  (s39.0 (∨ᵖ_elim {0, 0} w c (El w) (El c) (λ x2. x2) (λ a. a) x1))) (λ x1. ∨ᵖ_intro {0, 0} w c (El w)
+  (El c) (λ x2. x2) (λ a. a) (s39.1 (∨ᵖ_elim {0, 0} w s13 (El w) s17 (λ x2. x2) (λ x2. (∧ᵖ_left c s
+  x2, ∧ᵖ_right c s x2)) x1))))) in
+  (λ x a. ∨ᵖ_elim {0, 0} s w (El s) (El w) (λ x1. x1) (λ x1. x1) (∀ᵖ_elim {0} (El c) (λ _. s2) (↔ᵖ_mp
+  s5 s6 s38 (↔ᵖ_intro s3 s4 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record { out = x1 })).out)))
+  a), λ x.
+  let s39 = ↔ᵖ_mpr s5 s6 s38 (∀ᵖ_intro {0} (El c) (λ _. s2) (λ a. ∨ᵖ_intro {0, 0} s w (El s) (El w)
+  (λ x1. x1) (λ x1. x1) (x a))) in
+  (λ x1. record { out = ↔ᵖ_mp s3 s4 s39 x1.out }, λ x1. record { out = ↔ᵖ_mpr s3 s4 s39 x1.out }))
+
+pub recovering_city : (c s w : Ω) (h : El w → ⊥) → ◌↔◌ {0, 0} ((Redeem Opinion-sages-con c s w) ×
+    Redeem (Opinion-named-con Talmud-Catalog-rabi) c s w) ((El c) × El s)
+recovering_city c s w h =
+  let s2 : Ω = Redeemᵖ Opinion-sages-con c s w in
+  let s3 : Ω = Redeemᵖ (Opinion-named-con Talmud-Catalog-rabi) c s w in
+  let s4 : Ω = Andᵖ s2 s3 in
+  let s5 : Ω = Andᵖ c s in
+  let s6 = λ (c1 : Ω). eq_false {p = c1} in
+  let s7 : Ω = Eqᵖ {0} Opinion Opinion-sages-con (Opinion-named-con Talmud-Catalog-rabi) in
+  let s8 : Ω = Andᵖ s7 s in
+  let s9 : Ω = Orᵖ (Eqᵖ {0} Opinion Opinion-sages-con Opinion-sages-con) s8 in
+  let s10 : Ω = Eqᵖ {0} Opinion (Opinion-named-con Talmud-Catalog-rabi) Opinion-sages-con in
+  let s11 : Ω = Andᵖ (Eqᵖ {0} Opinion (Opinion-named-con Talmud-Catalog-rabi) (Opinion-named-con Talmud-Catalog-rabi))
+  s in
+  let s12 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (and_self_left-simp_1 c s i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ w (Perpetualᵖ Opinion-sages-con c s)) (false_or c i2)) (λ i2. Orᵖ
+  (s6 w h i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ c s9) (and_true c i3)) (λ i3. Andᵖ c ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s9 (or_false Trueᵖ i4)) (λ i4. Orᵖ (eq_self {0} {α = Opinion} Opinion-sages-con i4) ((coe 0 1 (i5. ◌≡◌ {0}
+  {A = Ω} s8 (false_and s i5)) (λ i5. Andᵖ (s6 s7 (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Opinion}
+  Opinion-ctor_idx {a = Opinion-sages-con} {b = Opinion-named-con Talmud-Catalog-rabi} (≡ᵖ_elim {0} Opinion
+  Opinion-coded Opinion-sages-con (Opinion-named-con Talmud-Catalog-rabi) h1))) i5) s)) i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ w (Perpetualᵖ (Opinion-named-con Talmud-Catalog-rabi) c s)) (false_or s5 i2)) (λ i2. Orᵖ
+  (s6 w h i2) (Andᵖ c ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s10 s11) (false_or s i3)) (λ i3. Orᵖ (s6
+  s10 (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Opinion} Opinion-ctor_idx {a = Opinion-named-con Talmud-Catalog-rabi}
+  {b = Opinion-sages-con} (≡ᵖ_elim {0} Opinion Opinion-coded (Opinion-named-con Talmud-Catalog-rabi) Opinion-sages-con
+  h1))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s11 (true_and s i4)) (λ i4. Andᵖ (eq_self {0} {α = Opinion}
+  (Opinion-named-con Talmud-Catalog-rabi) i4) s)) i3))) i2)))) i1))) i) s5)) (coe 1 0 (i. El (iff_self s5 i)) ⊤ᵖ_intro) in
+  (λ x.
+  let s13 = ↔ᵖ_mp s4 s5 s12 (∧ᵖ_intro s2 s3 x.0.out x.1.out) in
+  (∧ᵖ_left c s s13, ∧ᵖ_right c s s13), λ x.
+  let s13 = ↔ᵖ_mpr s4 s5 s12 (∧ᵖ_intro c s x.0 x.1) in
+  (record { out = ∧ᵖ_left s2 s3 s13 }, record { out = ∧ᵖ_right s2 s3 s13 }))
