@@ -2,6 +2,7 @@
 """Create a portable SQLite concordance from a checked Lean export."""
 import argparse
 from contextlib import closing
+import json
 import sqlite3
 import sys
 from pathlib import Path
@@ -9,13 +10,19 @@ from tempfile import TemporaryDirectory
 import shutil
 
 if __package__:
+    from .phrases import locator
+    from .translated_words import locations
+    from .pairs import pairs
     from .paragraphs import INDEX, load_index, load_quotations, load_rows, paragraphs, read, require, resolve, tally
 else:
+    from phrases import locator
+    from translated_words import locations
+    from pairs import pairs
     from paragraphs import INDEX, load_index, load_quotations, load_rows, paragraphs, read, require, resolve, tally
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
 CREATE TABLE tractate (
   title TEXT PRIMARY KEY, hebrew TEXT NOT NULL, tradition TEXT NOT NULL
 );
@@ -54,11 +61,20 @@ CREATE TABLE cites (
   paragraph_id INTEGER NOT NULL REFERENCES paragraph,
   PRIMARY KEY (citation_id,paragraph_id)
 ) WITHOUT ROWID;
+CREATE TABLE name_reading (
+  paragraph_id INTEGER NOT NULL REFERENCES paragraph, occurrence INTEGER NOT NULL,
+  pointed_offset INTEGER NOT NULL, venice_offset INTEGER NOT NULL, english_offset INTEGER NOT NULL,
+  pointed TEXT NOT NULL, venice TEXT NOT NULL, english TEXT NOT NULL,
+  pointed_name TEXT NOT NULL, venice_name TEXT NOT NULL, english_name TEXT NOT NULL,
+  lean_line INTEGER NOT NULL, PRIMARY KEY (paragraph_id, occurrence)
+) WITHOUT ROWID;
 CREATE TABLE quotation (
   declaration TEXT PRIMARY KEY, module TEXT NOT NULL,
   paragraph_id INTEGER NOT NULL REFERENCES paragraph,
   start_token INTEGER NOT NULL CHECK(start_token>=0),
-  stop_token INTEGER NOT NULL CHECK(stop_token>start_token)
+  stop_token INTEGER NOT NULL CHECK(stop_token>start_token),
+  antt_file TEXT NOT NULL, antt_symbol TEXT NOT NULL, antt_line INTEGER NOT NULL CHECK(antt_line>0),
+  UNIQUE (antt_file, antt_symbol)
 ) WITHOUT ROWID;
 CREATE TABLE theorem (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE,
@@ -66,6 +82,26 @@ CREATE TABLE theorem (
   note TEXT NOT NULL, module TEXT NOT NULL, line INTEGER NOT NULL,
   statement TEXT NOT NULL, proof TEXT NOT NULL
 );
+CREATE TABLE antt (
+  theorem_id INTEGER PRIMARY KEY REFERENCES theorem,
+  file TEXT NOT NULL, symbol TEXT NOT NULL,
+  line INTEGER NOT NULL CHECK(line>0), equation INTEGER NOT NULL CHECK(equation>line),
+  batch TEXT NOT NULL, items_per_kernel INTEGER NOT NULL CHECK(items_per_kernel>0),
+  axioms TEXT NOT NULL, proof TEXT NOT NULL,
+  UNIQUE(file,symbol), UNIQUE(file,line)
+);
+CREATE TABLE phrase (
+  theorem_id INTEGER NOT NULL REFERENCES theorem, ordinal INTEGER NOT NULL,
+  text TEXT NOT NULL, PRIMARY KEY (theorem_id, ordinal)
+) WITHOUT ROWID;
+CREATE TABLE phrase_part (
+  theorem_id INTEGER NOT NULL, ordinal INTEGER NOT NULL, part INTEGER NOT NULL,
+  declaration TEXT NOT NULL REFERENCES quotation,
+  start_token INTEGER NOT NULL CHECK(start_token>=0),
+  stop_token INTEGER NOT NULL CHECK(stop_token>start_token),
+  PRIMARY KEY (theorem_id, ordinal, part),
+  FOREIGN KEY (theorem_id, ordinal) REFERENCES phrase
+) WITHOUT ROWID;
 CREATE TABLE attribution (
   theorem_id INTEGER NOT NULL REFERENCES theorem, slug TEXT NOT NULL REFERENCES person,
   direct INTEGER NOT NULL CHECK(direct IN (0,1)), PRIMARY KEY (theorem_id,slug)
@@ -74,8 +110,10 @@ CREATE TABLE attribution (
 
 LOOKUPS = """
 CREATE INDEX quotation_by_paragraph ON quotation(paragraph_id);
+CREATE INDEX phrase_by_list ON phrase_part(declaration);
 CREATE INDEX quotation_by_module ON quotation(module);
 CREATE INDEX theorem_by_module ON theorem(module);
+CREATE INDEX antt_by_batch ON antt(batch);
 CREATE INDEX alias_spelling ON alias(spelling);
 CREATE INDEX location_by_section ON location(book,section,slug);
 CREATE INDEX attribution_by_name ON attribution(slug,direct,theorem_id);
@@ -94,7 +132,7 @@ CREATE VIEW by_paragraph AS
 """
 
 
-def populate(db, books, people, rows, positions=()):
+def populate(db, books, people, rows, positions, translations, word_sources, locate, readings=()):
     db.executescript(SCHEMA)
     points = {}
     for title, book in books.items():
@@ -107,6 +145,12 @@ def populate(db, books, people, rows, positions=()):
                 points[point] = len(points)+1
     db.executemany("INSERT INTO paragraph VALUES (?,?,?,?)",
                    ((i, *point) for point, i in points.items()))
+    for row in readings:
+        title, span = resolve(books, row["source"])
+        (key, n), = paragraphs(span)
+        db.execute("INSERT INTO name_reading VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                   (points[title, key, n], row["occurrence"], *row["offsets"], *row["tokens"],
+                    *row["readings"], row["line"]))
     for slug, record in people.items():
         db.execute("INSERT INTO person VALUES (?,?,?,?,?,?,?,?,?,?)",
                    (slug, record["en"], record["he"] or None, record["era"], record["group"],
@@ -141,9 +185,21 @@ def populate(db, books, people, rows, positions=()):
         direct = set(r["direct"])
         db.executemany("INSERT INTO attribution VALUES (?,?,?)",
                        ((i, slug, int(slug in direct)) for slug in sorted(set(r["people"]))))
-    db.executemany("INSERT INTO quotation VALUES (?,?,?,?,?)", (
-        (name, "VerifiedTalmud." + name.split(".")[1], points[title, key, n], start, stop)
+    for i, (row, proof) in enumerate(zip(rows, translations, strict=True), 1):
+        require(row["theorem"] == proof["theorem"], f"Wrong AnTT translation at row {i}")
+        db.execute("INSERT INTO antt VALUES (?,?,?,?,?,?,?,?,?)",
+                   (i, proof["file"], proof["symbol"], proof["line"], proof["equation"],
+                    proof["batch"], proof["items"], json.dumps(proof["axioms"]), proof["code"]))
+    db.executemany("INSERT INTO quotation VALUES (?,?,?,?,?,?,?,?)", (
+        (name, "VerifiedTalmud." + name.split(".")[1], points[title, key, n], start, stop,
+         *word_sources[name])
         for name, title, key, n, start, stop in positions))
+    for i, r in enumerate(rows, 1):
+        for ordinal, (text, parts) in enumerate(locate(r["type"]), 1):
+            db.execute("INSERT INTO phrase VALUES (?,?,?)", (i, ordinal, text))
+            db.executemany("INSERT INTO phrase_part VALUES (?,?,?,?,?,?)", (
+                (i, ordinal, n, positions[k][0], start, stop)
+                for n, (k, start, stop) in enumerate(parts, 1)))
     db.executescript(LOOKUPS)
 
 
@@ -152,11 +208,16 @@ def check(db, report):
     counts = report["talmud"]
     quotes = report["quotations"]
     queries = {
+        "SELECT COUNT(*) FROM phrase_part f JOIN quotation q USING(declaration) "
+        "WHERE f.start_token<q.start_token OR f.stop_token>q.stop_token": 0,
+        "SELECT COUNT(*) FROM phrase f WHERE NOT EXISTS (SELECT 1 FROM phrase_part p "
+        "WHERE f.theorem_id=p.theorem_id AND f.ordinal=p.ordinal)": 0,
         "SELECT COUNT(*) FROM quotation": quotes["wordLists"],
         "SELECT COUNT(DISTINCT module) FROM quotation": quotes["modules"],
         "SELECT COUNT(DISTINCT paragraph_id) FROM quotation": quotes["distinctParagraphs"],
         "SELECT COALESCE(SUM(stop_token-start_token),0) FROM quotation": quotes["tokens"],
         "SELECT COUNT(*) FROM theorem": report["statements"],
+        "SELECT COUNT(*) FROM theorem JOIN antt ON id=theorem_id": report["statements"],
         "SELECT COUNT(*) FROM person": stats["profiles"],
         "SELECT COUNT(*) FROM alias": stats["aliases"],
         "SELECT COUNT(*) FROM location": stats["sectionLinks"],
@@ -197,7 +258,13 @@ def main():
         temp = Path(d) / "index.sqlite"
         with closing(sqlite3.connect(temp)) as db:
             with db:
-                populate(db, books, names, rows, positions)
+                sources = locations(positions)
+                populate(db, books, names, rows, positions, pairs(rows), sources,
+                         locator(positions, sources), read(INDEX / "name-readings.json"))
+                require(db.execute("SELECT count(*), count(DISTINCT paragraph_id), "
+                                   "sum(pointed_name<>english_name), sum(pointed_name<>venice_name) "
+                                   "FROM name_reading").fetchone() == (18, 15, 15, 1),
+                        "Unexpected name readings")
                 check(db, report)
         with temp.open("rb") as src, args.output.open("xb") as dst:
             shutil.copyfileobj(src, dst, 1024 * 1024)

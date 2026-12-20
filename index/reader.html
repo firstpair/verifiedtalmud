@@ -159,6 +159,35 @@ th { font-size:.83rem; color:var(--faint) }
   .split { display:block }
   .card,pre { break-inside:avoid }
 }
+.samples { list-style:none; padding:0; margin:1.5rem 0 }
+.samples li { padding:.9rem 0; border-top:1px solid var(--sep) }
+.witnesses { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:.45rem }
+.witnesses>div { padding:.4rem .55rem }
+.witnesses .diff { background:var(--wash); border-radius:5px }
+.witnesses bdi { font-size:1.3em }
+@media(max-width:600px){ .witnesses { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:370px){ .menu a { font-size:.79rem } }
+.proof-title { margin:0 }
+.proof-choices { scroll-margin-top:1rem; gap:0; border:1px solid var(--sep); border-radius:9px; padding:3px; background:var(--tile) }
+.proof-choices button { border:0; padding:.5em .9em; font-size:.94rem }
+.proof-choices [aria-pressed=true] { background:var(--green); color:var(--paper) }
+.proof-panes { display:grid; gap:1rem; margin-bottom:1rem; grid-template-columns:minmax(0,1fr) }
+.proof-pane { min-width:0; overflow-wrap:anywhere }
+.proof-pane h3 { margin:.5rem 0 }
+.proof-actions { margin:.65rem 0; gap:.5rem }
+.proof-actions button { font-size:.83rem; padding:.35rem .62rem }
+.declaration { margin:0; max-height:55vh; overflow:auto; overscroll-behavior:contain; color:var(--ink) }
+.equation { color:var(--green) }
+.check-note { line-height:1.75; margin-top:.75rem }
+@media(min-width:920px) {
+  .proof-panes.compare { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .compare .proof-pane { display:grid; grid-template-rows:subgrid; grid-row:span 5; row-gap:0 }
+  .compare pre { font-size:.8rem }
+}
+@media print {
+  .declaration { overflow:visible; max-height:none }
+  .proof-actions,.proof-choices { display:none }
+}
 </style>
 </head>
 <body>
@@ -174,7 +203,7 @@ th { font-size:.83rem; color:var(--faint) }
     </a>
     <nav aria-label="Browse" class="menu">
       <a href="#names">Names</a><a href="#passages">Passages</a>
-      <a href="#proofs">Proofs</a><a href="#about">About</a>
+      <a href="#proofs">Proofs</a><a href="#readings">Readings</a><a href="#about">About</a>
     </nav>
   </div>
 </header>
@@ -286,7 +315,7 @@ async function decode(id) {
   const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"));
   return new Response(stream).json();
 }
-let books,names,sources,results,report,revision,chunk,quotations;
+let books,names,sources,results,report,revision,chunk,quotations,readings;
 const byModule=new Map(), byPoint=new Map();
 const catalog=new Map(), proofIndex=new Map(), byBook=[], directory=[], tractates=new Map(), bookNames=new Map();
 let routeId=0, lastBlock=-1, details;
@@ -478,12 +507,18 @@ function browseNames(state) {
   show(q,Number(page)||1);
   main.append(split);
 }
+function anttWords(position) {
+  const [name,,,,,,line,auxiliary]=position;
+  const path=(auxiliary?"context":"sources")+"/src/VerifiedTalmud/"+name.split(".")[1]+".antt#L"+line;
+  return link(auxiliary?"AnTT words (context)":"AnTT words",repo+"/blob/"+revision+"/AnTT/"+path);
+}
 function wordLists(positions,forModule) {
   const box=el("details","positions",el("summary","",
     (forModule?"Word lists in this Lean file":"Word lists from this paragraph")+" · "+count(positions.length)));
   box.append(para("These locations apply to the whole file and may include context beyond a particular theorem. Count words from 1, splitting on whitespace.","small muted"));
   const list=el("ol");
-  for (const [name,book,section,n,start,stop] of positions) {
+  for (const position of positions) {
+    const [name,book,section,n,start,stop]=position;
     const module=name.split(".")[1];
     const address=books[book].title+" "+section+":"+n;
     const words=start+1===stop ? "Word "+(start+1) : "Words "+(start+1)+"–"+stop;
@@ -491,6 +526,7 @@ function wordLists(positions,forModule) {
     if (forModule) item.append(words+" of ",link(address,href("passages",{book,section,n})));
     else item.append(words," · ",link("Results in this file",href("proofs",{module})),
       " · ",link("Lean file",repo+"/blob/"+revision+"/VerifiedTalmud/"+module+".lean"));
+    item.append(" · ",anttWords(position));
     list.append(item);
   }
   box.append(list);
@@ -499,7 +535,7 @@ function wordLists(positions,forModule) {
 function browseProofs(state) {
   const box=el("section","column");
   const {q="",page,module}=state;
-  box.append(heading("Proof register"),para("Search titles, theorem names and citations. Open a result to read its statement and proof.","muted"));
+  box.append(heading("Proof register"),para("Search titles, theorem names and citations. Open any result to read the Lean and AnTT proofs side by side.","muted"));
   if (module) box.append(el("div","note","File ",el("code","",module+".lean"),
     " · ",link("All files",href("proofs",{q}))));
   const live=el("div");
@@ -681,25 +717,22 @@ function missing(item,home) {
   main.append(el("section","column",heading("Unknown "+item),
     para("This address is outside the index."),link("Return to the index",home)));
 }
-// Render literal lists on the right of take/drop equalities in the type.
-// Combined or imported lists can lack a single recorded source position.
-function wordGroups(type,positions) {
-  const pattern=/List\.take\s+(\d+)\s+\(List\.drop\s+(\d+)\s+(Talmud\.\w+\.\w+)\)\s*=\s*(\[\s*"(?:\\.|[^"\\])*"(?:\s*,\s*"(?:\\.|[^"\\])*")*\s*\])/g;
+// Intervals come from the checked list definitions, including concatenations.
+// One clause can cross a folio boundary, so keep its source intervals in order.
+function wordGroups(phrases) {
   const figures=[];
-  for (const [,size,skip,name,raw] of type.matchAll(pattern)) {
-    if (!/[א-ת]/u.test(raw)) continue;
-    let words;
-    try { words=JSON.parse(raw); } catch { continue; }
-    if (words.length!==Number(size)) continue;
-    const figure=el("figure","",hebrew(words.join(" ")));
-    const found=positions?.find(row=>row[0]===name);
-    if (found && found[4]+Number(skip)+words.length<=found[5]) {
-      const [,book,section,n,start]=found;
-      const a=start+Number(skip)+1,b=a+words.length-1;
-      const label=a===b?"Word "+a:"Words "+a+"–"+b;
+  for (const [text,parts] of phrases) {
+    const figure=el("figure","",hebrew(text));
+    const caption=el("figcaption");
+    for (const [i,start,stop] of parts) {
+      const found=quotations[i];
+      const [,book,section,n]=found;
+      const label=start+1===stop?"Word "+stop:"Words "+(start+1)+"–"+stop;
       const address=books[book].title+" "+section+":"+n;
-      figure.append(el("figcaption","",link(address,href("passages",{book,section,n}))," · "+label));
+      caption.append(el("div","",link(address,href("passages",{book,section,n})),
+        " · "+label+" · ",anttWords(found)));
     }
+    figure.append(caption);
     figures.push(figure);
   }
   if (!figures.length) return null;
@@ -710,13 +743,118 @@ function wordGroups(type,positions) {
   }
   return section;
 }
+function leanCode(code,text) {
+  let start=0;
+  for (const token of text.matchAll(/"(?:[^"\\\n]|\\.)*"/gu)) {
+    if (!/[א-ת]/u.test(token[0])) continue;
+    code.append(text.slice(start,token.index+1),hebrew(token[0].slice(1,-1)));
+    start=token.index+token[0].length-1;
+  }
+  code.append(text.slice(start));
+  return code;
+}
+// Decode only the requested AnTT block. A failed decode leaves Lean readable.
+let translatedBlock = -1, translated;
+function proofPane(label, file, line, text, equation) {
+  const pane = el("section","proof-pane");
+  const source = link(file.split("/").pop()+" · line "+line,repo+"/blob/"+revision+"/"+file+"#L"+line);
+  const actions = el("div","row proof-actions");
+  const code = el("pre","declaration");
+  code.tabIndex=0;
+  code.setAttribute("aria-label",label+" declaration");
+  const copy = el("button","","Copy code");
+  copy.onclick=async()=>{
+    try {
+      await navigator.clipboard.writeText(text);
+      copy.textContent="Copied";
+    } catch {
+      code.focus();
+      const range=document.createRange();
+      range.selectNodeContents(code);
+      const sel=getSelection();
+      sel.removeAllRanges(); sel.addRange(range);
+      copy.textContent="Selected · copy manually";
+    }
+    setTimeout(()=>{copy.textContent="Copy code";},2200);
+  };
+  if (equation) {
+    const split=text.split("\n",equation-line).join("\n").length+1;
+    const term=el("span","equation",text.slice(split));
+    code.append(text.slice(0,split),term);
+    const jump=el("button","","Jump to proof");
+    jump.onclick=()=>{
+      const start=code.scrollTop+term.getBoundingClientRect().top-code.getBoundingClientRect().top;
+      code.scrollTop=code.scrollTop>=start-18 || jump.textContent==="Back to start"?0:start-10;
+      jump.textContent=code.scrollTop?"Back to start":"Jump to proof";
+      code.focus({preventScroll:true});
+    };
+    code.onscroll=()=>{if (code.scrollTop===0) jump.textContent="Jump to proof";};
+    actions.append(jump);
+  } else {
+    leanCode(code,text);
+  }
+  actions.append(copy);
+  pane.append(el("h3","",label+" source"),el("div","small",source),actions,code);
+  return pane;
+}
+async function proofViewer(container,state,token,block,theorem,module,line,proof) {
+  const web=link("Read with translations","https://talmud.name/#proof/"+slug(theorem));
+  const choices=el("div","row proof-choices");
+  choices.setAttribute("role","group");
+  choices.setAttribute("aria-label","Proof language");
+  const panes=el("div","proof-panes");
+  let request=0;
+  async function show(which,update) {
+    const current=++request;
+    web.href="https://talmud.name/#proof/"+slug(theorem)+"?view="+which;
+    if (update) history.replaceState(null,"",href("proof",{id:theorem,from:state.from,view:which}));
+    for (const item of choices.children) item.setAttribute("aria-pressed",String(item.value===which));
+    panes.classList.toggle("compare",which==="both");
+    panes.replaceChildren();
+    if (which!=="antt") panes.append(proofPane("Lean","VerifiedTalmud/"+module+".lean",line,proof));
+    if (which==="lean") return;
+    const loading=status("Opening translated proof…");
+    panes.append(loading);
+    try {
+      if (translatedBlock!==block) {
+        const data=await decode("antt"+block);
+        if (token!==routeId || current!==request) return;
+        translated=data; translatedBlock=block;
+      }
+      const p=translated[theorem];
+      if (p?.theorem!==theorem || p.file!=="AnTT/sources/src/VerifiedTalmud/"+module+".antt")
+        throw Error("Unmatched translation");
+      const pane=proofPane("AnTT",p.file,p.line,p.code,p.equation);
+      const info=el("div","small check-note",
+        "Both kernels passed. ",link("Batch report",repo+"/blob/"+revision+"/AnTT/batches/"+p.batch+".json"),
+        " · "+count(p.items)+" items per kernel",el("br"),
+        "Reported axioms · ",el("code","",p.axioms.join(", ")||"none"),el("br"),
+        link("How to replay",repo+"/blob/"+revision+"/AnTT/README.md")," · ",
+        link("Learn AnTT","https://rattle.fast/"));
+      pane.append(info);
+      loading.replaceWith(pane);
+    } catch {
+      if (current===request && token===routeId) loading.replaceWith(para("Cannot open this translation. Select Lean or download the complete index again."));
+    }
+  }
+  for (const [key,label] of [["lean","Lean"],["antt","AnTT"],["both","Compare"]]) {
+    const button=el("button","",label);
+    button.value=key;
+    button.onclick=()=>show(key,true);
+    choices.append(button);
+  }
+  container.append(el("div","row between spaced",el("h2","proof-title","Proofs"),choices),
+    para("Lean checks the original. Both AnTT kernels check the translated statement with its recorded assumptions.","small muted"),panes);
+  await show(["antt","both"].includes(state.view)?state.view:"lean",false);
+  return {choices,web};
+}
 async function showProof(state,token) {
   const i=proofIndex.get(state.id);
   if (i==null) return missing("theorem","#proofs");
   const [title,sid,direct,related,theorem,module,line]=results[i];
   const [ref,url]=sources[sid];
   const box=el("article","column");
-  const back=/^#(names|passages|proofs|about)(?:\?|$)/.test(state.from)?state.from:"#proofs";
+  const back=/^#(names|passages|proofs|readings|about)(?:\?|$)/.test(state.from)?state.from:"#proofs";
   box.append(link("← Back to "+back.slice(1).split("?")[0],back,"small"),
     el("div","spaced",para(ref,"eyebrow"),heading(title),el("code","muted",theorem)));
   const content=el("div","",status("Loading proof…"));
@@ -727,31 +865,72 @@ async function showProof(state,token) {
     if (routeId!==token) return;
     lastBlock=block; details=unpacked;
   }
-  const [note,type,proof]=details[i%chunk];
+  const [note,type,proof,phrases]=details[i%chunk];
   const actions=el("div","row spaced");
   const passage=passageSource(sid);
   if (passage) actions.append(link("Find this passage",passage,"button"));
-  actions.append(link("Source text",url,"button"),
-    link("Lean file",repo+"/blob/"+revision+"/VerifiedTalmud/"+module+".lean#L"+line,"button"));
+  const compare=el("button","","Compare proofs ↓");
+  actions.append(link("Source text",url,"button"),compare);
+  if (["NameWitnesses","OccurrenceLookup","AuthorityReadings"].includes(module))
+    actions.append(link("See the 18 name readings","#readings"));
   content.replaceChildren(para(note,"lead"),actions);
   const positions=byModule.get(module);
-  const groups=wordGroups(type,positions);
+  const groups=wordGroups(phrases);
   if (groups) content.append(groups);
   for (const [label,ids] of [["Names in the theorem type",direct],["Editorial links only",related]]) {
     if (ids.length) content.append(el("h2","",label),el("div","tags",...ids.map(nameLink)));
   }
   if (positions) content.append(wordLists(positions,true));
-  content.append(el("h2","","Theorem type"),el("pre","",type),
-    el("h2","","Lean source"),para("VerifiedTalmud/"+module+".lean · line "+line,"small muted"),
-    el("pre","",proof),link("Results in this file",href("proofs",{module})));
+  const typeBox=el("details","",el("summary","","Theorem type in Lean"),leanCode(el("pre"),type));
+  content.append(typeBox);
+  const {choices,web}=await proofViewer(content,state,token,block,theorem,module,line,proof);
+  compare.onclick=()=>{
+    const both=choices.querySelector('[value="both"]');
+    both.click();
+    both.focus({preventScroll:true});
+    choices.scrollIntoView({block:"start"});
+  };
+  content.append(link("Results in this file",href("proofs",{module})), " · ",web);
+}
+function showReadings() {
+  document.title="Yoḥanan or Yonatan? · Verified Talmud";
+  const box=el("article","column");
+  const compare=(label,theorem)=>link(label,href("proof",{id:"Talmud."+theorem,view:"both",from:"#readings"}));
+  box.append(para("Jerusalem Talmud · 15 paragraphs","eyebrow"),heading("Yoḥanan or Yonatan?"),
+    para("In Ketubot 10:3:2 the English prints Joḥanan twice. The pointed text gives Yoḥanan first and Yonatan second. A rule that knows only the paragraph and the English spelling must give the same answer twice.","lead"),
+    row(compare("Why the paragraph is insufficient","NameWitnesses.notByParagraph"),
+      compare("Lookup by occurrence","OccurrenceLookup.sufficient")),
+    para("We count occurrences of these two names within each paragraph. The reading follows the pointed text. The sample includes suspected discrepancies and three agreements. Its counts apply only to these 18 occurrences."),
+    row(compare("English differs 15 times","NameWitnesses.bothDirections"),
+      compare("Venice differs once","NameWitnesses.veniceVariant"),
+      link("Compare in the web reader","https://talmud.name/#readings")));
+  const list=el("ol","samples");
+  for (const entry of readings) {
+    const [pointed,venice,english]=entry.tokens;
+    const [a,b,c]=entry.readings;
+    const point=parsePassage(entry.source);
+    const item=el("li","",row(link(entry.source.replace("Jerusalem Talmud ",""),href("passages",point)),
+      "Name "+entry.occurrence,link("Lean row",repo+"/blob/"+revision+"/VerifiedTalmud/NameWitnesses.lean#L"+entry.line,"small")));
+    const grid=el("div","witnesses");
+    for (const [label,token,variant] of [["Pointed Hebrew",hebrew(pointed)],["Venice",hebrew(venice),a!==b],
+                                        ["Source English",english,a!==c],["Reading",a]]) {
+      grid.append(el("div",variant?"diff":"",el("div","small muted",label),token));
+    }
+    item.append(grid);
+    if (a!==b) item.append(para("Venice reads "+b+" here. The pointed text reads "+a+".","small"));
+    list.append(item);
+  }
+  box.append(list,link("AnTT sample",repo+"/blob/"+revision+"/AnTT/sources/src/VerifiedTalmud/NameWitnesses.antt#L43"));
+  main.append(box);
 }
 function about() {
   const box=el("article","column");
   const totals=report.talmud;
   box.append(para("About this edition","eyebrow"),heading("What was checked"),
     para(count(report.statements)+" registered results. Every numbered paragraph in the two source editions has at least one explicit citation.","lead"),
-    para("This file includes the searchable index, theorem statements and proof excerpts. It works offline. Links marked ↗ open the full text on Sefaria or the Lean files on GitHub."),
-    link("See the release",repo+"/releases/tag/"+revision),
+    para("The index, statements and complete target declarations in both languages work offline. Select Compare to open both proofs, or Jump to proof to move past an AnTT signature. Links marked ↗ require a connection."),
+    link("See the release",repo+"/releases/tag/"+revision)," · ",
+    link("The two proofs about the pot lid",repo+"/blob/"+revision+"/BIG_TALMUD_PROOFS.md"),
     el("h2","","How the links work"));
   const definitions=el("dl");
   for (const [title,explanation] of [
@@ -759,7 +938,8 @@ function about() {
     ["Editorial only","An editor connected a name to the result. The name can appear in the discussion or the proof without appearing in its theorem type."],
     ["Sections",count(report.names.sectionLinks)+" links point to possible readings on a folio side or in a chapter and halakhah. Spelling variants, titles, groups and unresolved identities have entries. A section link is a starting point for checking a name."],
     ["Paragraphs",count(totals.individuallyCited)+" have a citation of their own. Another "+count(totals.citedOnlyInRanges)+" occur only in numbered ranges. We count overlaps once. Unnumbered references and standalone Mishnah citations add nothing to this total."],
-    ["Word lists",count(report.quotations.wordLists)+" original-language excerpts from "+count(report.quotations.distinctParagraphs)+" paragraphs match word lists in the Lean files. A citation can point to a paragraph even when the file quotes none of its words."],
+    ["Word lists",count(report.quotations.wordLists)+" original-language excerpts from "+count(report.quotations.distinctParagraphs)+" paragraphs match word lists in both Lean and AnTT. The 65 extra context checks are separate from the register. A citation can point to a paragraph even when the file quotes none of its words."],
+    ["AnTT","Two kernels checked each translated target with the native natural-number extension. Each batch checks its dependencies too. The axiom list belongs to the selected target. The mapping from Lean to AnTT depends on the translator. See the batch report and replay instructions under each AnTT proof."],
     ["Limits","Lean checks what follows from the stated assumptions. Choosing those assumptions, reading the source, translating it and identifying the speakers require human judgment. Paragraph coverage leaves room for many further proofs."]
   ]) definitions.append(el("dt","",title),el("dd","",explanation));
   box.append(definitions,el("h2","","Coverage by tractate"),
@@ -786,7 +966,7 @@ async function render() {
   const token=++routeId;
   const [path,query=""]=location.hash.slice(1).split("?",2);
   const state=Object.fromEntries(new URLSearchParams(query));
-  const view=["passages","proofs","proof","about"].includes(path)?path:"names";
+  const view=["passages","proofs","proof","readings","about"].includes(path)?path:"names";
   main.replaceChildren();
   for (const nav of document.querySelectorAll(".menu a")) {
     if (nav.hash==="#"+(view==="proof"?"proofs":view)) active(nav);
@@ -796,6 +976,7 @@ async function render() {
   if (view==="passages") browsePassages(state);
   if (view==="proofs") browseProofs(state);
   if (view==="proof") await showProof(state,token);
+  if (view==="readings") showReadings();
   if (view==="about") about();
   if (token===routeId) {
     main.focus({preventScroll:true});
@@ -813,7 +994,7 @@ async function start() {
     main.append(link("Release downloads",repo+"/releases"));
     return;
   }
-  ({books,names,sources,results,report,revision,chunk,quotations}=await decode("catalog"));
+  ({books,names,sources,results,report,revision,chunk,quotations,readings}=await decode("catalog"));
   for (const position of quotations) {
     const [name,book,section,n]=position;
     const module=name.split(".")[1], point=[book,section,n].join("/");
@@ -823,7 +1004,7 @@ async function start() {
     byPoint.get(point).push(position);
   }
   byId("version").textContent=revision.startsWith("v")?revision.slice(1):revision.slice(0,7);
-  byId("totals").textContent=count(names.length)+" profiles · "+count(report.talmud.paragraphs)+" paragraphs · "+count(results.length)+" results";
+  byId("totals").textContent=count(names.length)+" profiles · "+count(report.talmud.paragraphs)+" paragraphs · "+count(results.length)+" results · Lean & AnTT";
   books.forEach((book,i)=>{
     tractates.set(book.title,i);
     bookNames.set(norm(book.title),i);

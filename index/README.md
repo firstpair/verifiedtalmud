@@ -1,16 +1,16 @@
 # Name and paragraph index
 
-[Download the standalone browser](https://github.com/firstpair/verifiedtalmud/releases/download/v1.0.0/verified-talmud-1.0.0-index.html) or get the [complete release files](https://github.com/firstpair/verifiedtalmud/releases/tag/v1.0.0). The file `reader.html` in this directory is the source template. The release download contains the data.
+[Download the standalone browser](https://github.com/firstpair/verifiedtalmud/releases/download/v1.1.0/verified-talmud-1.1.0-index.html) or get the [complete release files](https://github.com/firstpair/verifiedtalmud/releases/tag/v1.1.0). The file `reader.html` in this directory is the source template. The release download contains the data.
 
 ## Finding a result
 
 * In **Names**, look for an English or Hebrew spelling, an alias or a catalog key. Vowel points and capitalization are optional. If a spelling matches only an alias, the list shows that alias below the heading. Select **In theorem types** to show only names that occur in a theorem type. On a profile, **In Lean** lists the results that use that name directly. **Editorial only** finds additional associations made by an editor. **Sections** lists possible reading locations.
 * In **Passages**, try `Shabbat 56b:19`, `JT Terumot 8:3:29` or `ירושלמי תרומות 8:3:29`. You can paste a Sefaria passage link here. A whole section lists candidate names. A single paragraph lists results citing it, with the narrowest citations first. A registered range such as `Sotah 31a:20–31b:2` opens the results that cite that exact range, with a link to each paragraph it contains.
-* In **Proofs**, search by title, theorem name or citation. Open a result to read the editorial note, Lean type and source excerpt. Follow **Results in this file** for the other results proved alongside it. The full Lean file includes the definitions and assumptions behind them.
+* In **Proofs**, search by title, theorem name or citation. Open a result to read the editorial note and Lean type. Select **Lean**, **AnTT** or **Compare** to see the full declarations. Use **Jump to proof** to move through long AnTT signatures. The translation includes its batch, item count, axioms and a replay link. Follow **Results in this file** for the other results proved alongside it. The full Lean file includes the definitions and assumptions behind them.
 
-**Words in this theorem** shows Hebrew or Aramaic lists the theorem equates to a slice of a longer list. A caption such as **Words 58–66** links to the paragraph when the slice comes from an indexed word list in the same Lean file. A slice of a combined or edited list can appear without a caption. To see all the indexed excerpts, including context used elsewhere in the file, open **Word lists in this Lean file**.
+**Words in this theorem** shows a Hebrew or Aramaic phrase when the statement equates a slice of a list to those literal words. Follow the numbered caption to the passage or **AnTT words** to the corresponding list definition. [The resolver](../scripts/phrases.py) follows aliases, concatenations and slices, then compares the words to the decoded AnTT definition at the computed position. It located 86,077 occurrences in 62,876 theorem types. One runs across two folio sides, [Bava Kamma 32a to 32b](https://talmud.name/#proof/Talmud.GreetingTheBrideAtTwilight.textualCase?view=both). We leave out a list of [normalized kinship labels](../VerifiedTalmud/FifteenRelationshipsAcrossTwoPages.lean) that drops conjunctions. Open **Word lists in this Lean file** to see all indexed excerpts in the file, including context used elsewhere.
 
-The downloaded HTML runs locally in a modern browser with JavaScript and gzip decompression. The index and proof excerpts work offline. Links marked ↗ open external sites.
+The downloaded HTML runs locally in a modern browser with JavaScript and gzip decompression. The index and both sets of proofs work offline. Links marked ↗ open external sites.
 
 ## What a name means
 
@@ -67,11 +67,13 @@ The downloader requests each recorded generation. If the server no longer has th
 For the additional name and proof checks, download the register from the same release or [rebuild it with Lean](../README.md#building). A fresh export from Lean performs the kernel type and axiom audit. The Python check on a downloaded register compares every editorial field and proof excerpt with the checkout. It reads the direct links from that export.
 
 ```sh
-register=verified-talmud-1.0.0-statements.json.gz
+register=verified-talmud-1.1.0-statements.json.gz
 python3 scripts/paragraphs.py --register "$register" --check --json
 python3 scripts/test_paragraphs.py
 python3 scripts/test_indexes.py
 python3 scripts/test_quotations.py
+python3 scripts/test_translated_words.py
+python3 scripts/test_phrases.py
 ```
 
 The complete set of release downloads includes `SHA256SUMS`. Run `shasum -a 256 -c SHA256SUMS` in the directory with all the listed files to check them. The compressed register is the UTF-8 JSON array from [export.py](../scripts/export.py). Each row carries the fields in the [statement guide](../EXTENDING.md), plus `direct`, `type`, `proof`, `module` and the one-based starting `line`.
@@ -92,18 +94,32 @@ python3 scripts/quotations.py ../talmud-sources --module TheTwoYohanansAtBetSher
 python3 scripts/quotations.py ../talmud-sources
 ```
 
+### Checking the words in AnTT
+
+[antt-words.json](antt-words.json) maps each Lean list name to a local AnTT symbol and its one-based line. Look under `AnTT/sources/src/VerifiedTalmud` for that module, or under `AnTT/context/src/VerifiedTalmud` for the [65 additional checks](../AnTT/context/README.md). The module matters because short translated names can recur.
+
+The first command checks the AnTT strings against the pinned texts after checking their file hashes. The second checks both Lean and AnTT against the same texts and requires a Lean build. The third locates verbatim phrases in the released types. It works without Lean.
+
+```sh
+python3 scripts/translated_words.py ../talmud-sources --without-lean
+python3 scripts/translated_words.py ../talmud-sources
+python3 scripts/phrases.py "$register"
+```
+
+The [decoder](../scripts/translated_words.py) accepts only the character, string, list and local binding forms used for literal data. An unknown encoding stops the comparison. [Kernel replay](../AnTT/README.md) is a separate operation.
+
 ### Rebuilding the browser and database
 
 Both builders check the full register against this checkout and the report before writing their output. Pass an unused filename for each output. HTML source links use the requested tag or commit ID.
 
 ```sh
-python3 scripts/reader.py "$register" local.html --revision v1.0.0
+python3 scripts/reader.py "$register" local.html --revision v1.1.0
 python3 scripts/database.py "$register" local.sqlite
 ```
 
 ### Querying the SQLite download
 
-Uncompress the database with `gzip -dk verified-talmud-1.0.0.sqlite.gz`, then open `verified-talmud-1.0.0.sqlite` in SQLite. All content is local. The two views let you go from a spelling or a paragraph number to a theorem.
+Uncompress the database with `gzip -dk verified-talmud-1.1.0.sqlite.gz`, then open `verified-talmud-1.1.0.sqlite` in SQLite. All content is local. The two views let you go from a spelling or a paragraph number to a theorem.
 
 ```sql
 SELECT english, hebrew, source, name
@@ -155,4 +171,48 @@ FROM quotation AS q JOIN paragraph AS p ON p.id = q.paragraph_id
 WHERE q.module = 'VerifiedTalmud.TheTwoYohanansAtBetSherai';
 ```
 
+In SQLite schema version 2, each `theorem` has one `antt` row. The latter stores the source path, one-based declaration and equation lines, local symbol, batch, number of items per kernel in that batch, reported axioms as a JSON array and the complete translated declaration. The computation repeats dependencies in many batches, so adding the item counts would overstate the size of the library.
+
+```sql
+SELECT t.name, t.proof AS lean, a.proof AS antt, a.axioms
+FROM theorem AS t JOIN antt AS a ON a.theorem_id = t.id
+WHERE t.name = 'Talmud.David.royal_offset';
+```
+
+Each `phrase` holds the literal text of a matching clause. Its `phrase_part` rows point into `quotation` in order. This query returns two rows for one phrase. An offset is zero-based with an exclusive end, so add one only to the start to display word numbers.
+
+```sql
+SELECT f.text, p.book, p.section, p.number, x.start_token + 1 AS first_word,
+       x.stop_token AS last_word, q.antt_file, q.antt_line
+FROM theorem AS t
+JOIN phrase AS f ON f.theorem_id = t.id
+JOIN phrase_part AS x USING (theorem_id, ordinal)
+JOIN quotation AS q USING (declaration)
+JOIN paragraph AS p ON p.id = q.paragraph_id
+WHERE t.name = 'Talmud.GreetingTheBrideAtTwilight.textualCase'
+  AND f.text = 'חנינא בואו ונצא'
+ORDER BY x.part;
+```
+
 The `person`, `alias` and `location` tables contain the directory. The `attribution` table has one row per theorem and slug, with `direct = 1` for a name used in its type and `direct = 0` for an editorial association only. The `citation` table records the exact source label, external URL and span size. The `cites` table connects a numbered citation to every paragraph it contains. The [schema](../scripts/database.py) includes foreign keys. The build checks relational integrity and compares database counts with the coverage report.
+
+### Comparing Yoḥanan and Yonatan
+
+Choose **Readings** in the offline index or [compare all 18 occurrences online](https://talmud.name/#readings). The pointed Hebrew edition, the Venice edition and the archived English each supply a token for each occurrence. The [name readings](name-readings.json) preserve the spelling, punctuation and zero-based offsets in those three witnesses. The occurrence number starts at one and counts only the two names. The displayed reading follows the pointed text. These are name labels. The sample contains suspected discrepancies and three controls, so its proportions say nothing about the error rate elsewhere.
+
+The [two identical English forms](../VerifiedTalmud/NameWitnesses.lean) in Jerusalem Talmud Ketubot 10:3:2 have the same paragraph address and different Hebrew readings. [The occurrence key](../VerifiedTalmud/OccurrenceLookup.lean) recovers both readings. The following query returns the one place in the sample where the Hebrew witnesses disagree.
+
+```sql
+SELECT p.book, p.section, p.number, r.occurrence, r.pointed, r.venice, r.english
+FROM name_reading AS r JOIN paragraph AS p ON r.paragraph_id = p.id
+WHERE r.pointed_name <> r.venice_name;
+```
+
+The [comparison script](../scripts/readings.py) checks the 18 rows in Lean against the actual AnTT records used in both batches, including a compressed variant. It needs zstd. A completed Lean build lets you also check the compiled name lookup and seven short English lists. These extra comparisons are separate from the 66,391 original-language lists.
+
+```sh
+python3 scripts/readings.py
+python3 scripts/readings.py --query > readings.lean
+lake env lean readings.lean > readings.out
+python3 scripts/readings.py --compiled readings.out
+```

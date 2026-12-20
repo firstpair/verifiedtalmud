@@ -5,6 +5,7 @@ import functools
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 
 root = Path(__file__).resolve().parent
@@ -60,6 +61,35 @@ def source_links():
     return links
 
 
+def audit_context():
+    """Check the supplementary module separately from the theorem register."""
+    batch = read("context/manifest.json")
+    require(batch["verdict"] == "PASSED: 351 of 351 declarations; each kernel checked 4882 items",
+            "context verdict")
+    for name, digest in batch["inputs"].items():
+        base = root / "context" if name == "ContextWords.lean" else root.parent
+        require(hashlib.sha256((base / safe(name)).read_bytes()).hexdigest() == digest, name)
+    for rel, (name, digest) in batch["files"].items():
+        require(name == "context/" + rel, rel)
+        source(name, digest)
+    lean = (root / "context/ContextWords.lean").read_text(encoding="utf8")
+    lines = (root / "context/src/ContextWords.antt").read_text(encoding="utf8").splitlines()
+    targets = set(batch["targets"])
+    checks = batch["checks"]
+    require(len(checks) == len(targets) == len(batch["targets"]) == 65 and
+            targets.isdisjoint(index) and targets == {x["target"] for x in checks.values()},
+            "context coverage")
+    require(len({x["symbol"] for x in checks.values()}) == len(targets), "context symbols")
+    for const, check in checks.items():
+        name = check["target"].removeprefix("ContextWords.")
+        require(f"\ntheorem {name} :\n    {const} = [" in lean, const)
+        line = check["line"]
+        require(1 <= line <= len(lines) and lines[line - 1].startswith(f'pub {check["symbol"]} :') and
+                check["axioms"] == ["Prim.Axiom.lem"], const)
+    print(f"Matched {len(checks)} supplementary checks outside the register.")
+    return batch
+
+
 def audit():
     for name, digest in read("inputs.json").items():
         data = (root.parent / safe(name)).read_bytes()
@@ -69,7 +99,9 @@ def audit():
     batches = list((root / "batches").glob("*.json"))
     for path in batches:
         batch = read(path)
-        require(batch["verdict"].startswith("PASSED:"), path)
+        verdict = re.fullmatch(r"PASSED: (\d+) of (\d+) declarations; each kernel checked (\d+) items",
+                               batch["verdict"])
+        require(verdict and verdict[1] == verdict[2] and int(verdict[3]) > 0, path)
         for name, digest in batch["files"].values():
             require(hashes.setdefault(name, digest) == digest, name)
         locations = {entry[0] for entry in batch["files"].values()}
@@ -102,7 +134,9 @@ def extract(batch, dest, antt):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("theorem", nargs="?")
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("theorem", nargs="?")
+    choice.add_argument("--context", action="store_true", help="select the 65 extra word-list checks")
     parser.add_argument("--audit", action="store_true")
     parser.add_argument("--links", type=Path, help="write a new JSON file of repository-relative source links")
     parser.add_argument("--extract", type=Path)
@@ -114,6 +148,8 @@ if __name__ == "__main__":
         links = source_links()
     if args.audit:
         audit()
+    if args.audit or args.context:
+        context = audit_context()
     if args.links:
         with args.links.open("x", encoding="utf8") as out:
             json.dump(links, out, sort_keys=True, ensure_ascii=False, indent=1)
@@ -126,5 +162,9 @@ if __name__ == "__main__":
         print(label, path, symbol, axioms, batch["verdict"], sep="\n")
         if args.extract:
             extract(batch, args.extract, args.antt_root)
+    elif args.context:
+        print(context["verdict"])
+        if args.extract:
+            extract(context, args.extract, args.antt_root)
     elif not (args.audit or args.links) or args.extract:
-        parser.error("Provide a theorem name, --audit or --links")
+        parser.error("Provide a theorem name, --context, --audit or --links")

@@ -9,21 +9,30 @@ import re
 import sys
 
 if __package__:
+    from .phrases import locator
+    from .translated_words import locations
+    from .pairs import CHUNK, blocks, pairs
     from .paragraphs import INDEX, load_index, load_quotations, load_rows, read, require, resolve, tally
 else:
+    from phrases import locator
+    from translated_words import locations
+    from pairs import CHUNK, blocks, pairs
     from paragraphs import INDEX, load_index, load_quotations, load_rows, read, require, resolve, tally
 
-CHUNK = 256
 MARKER = "<!-- INSERT INDEX -->"
+
+
+def binary(key, data):
+    encoded = b64encode(data).decode("ascii")
+    return f'<script id="{key}" type="application/octet-stream">{encoded}</script>\n'
 
 
 def payload(key, obj):
     data = json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    encoded = b64encode(gzip.compress(data, mtime=0, compresslevel=9)).decode("ascii")
-    return f'<script id="{key}" type="application/octet-stream">{encoded}</script>\n'
+    return binary(key, gzip.compress(data, mtime=0, compresslevel=9))
 
 
-def pack(books, people, rows, report, revision, positions=()):
+def pack(books, people, rows, report, revision, positions, word_sources, locate, readings=()):
     require(re.fullmatch(r"v\d+\.\d+\.\d+|[0-9a-f]{40}", revision), "Use a tag or commit ID")
     ids = {key: i for i, key in enumerate(people)}
     titles = {t: i for i, t in enumerate(books)}
@@ -51,15 +60,20 @@ def pack(books, people, rows, report, revision, positions=()):
                         r["module"].split(".")[-1], r["line"]])
     # Positions describe word lists in a module. A theorem can use only a
     # subset of them. The source reference of the theorem remains separate.
-    quotations = [[name, titles[title], section, n, start, stop]
-                  for name, title, section, n, start, stop in positions]
-    yield payload("catalog", dict(quotations=quotations, books=list(books.values()), names=list(people.values()),
+    quotations = []
+    for name, title, section, n, start, stop in positions:
+        path, _, line = word_sources[name]
+        auxiliary = path.startswith("AnTT/context/")
+        quotations.append([name, titles[title], section, n, start, stop, line, auxiliary])
+    yield payload("catalog", dict(quotations=quotations, readings=readings, books=list(books.values()),
+                                  names=list(people.values()),
                                   sources=sources, results=results, report=report,
                                   revision=revision, chunk=CHUNK))
     # Opening a theorem decompresses just one small group, even offline.
     for start in range(0, len(rows), CHUNK):
         yield payload(f"part{start // CHUNK}",
-                      [[r["note"], r["type"], r["proof"]] for r in rows[start:start + CHUNK]])
+                      [[r["note"], r["type"], r["proof"], locate(r["type"])]
+                       for r in rows[start:start + CHUNK]])
 
 
 def write(file, blocks):
@@ -73,6 +87,14 @@ def write(file, blocks):
         f.write(after)
 
 
+def paired(books, names, rows, report, revision, positions):
+    sources = locations(positions)
+    yield from pack(books, names, rows, report, revision, positions, sources, locator(positions, sources),
+                    read(INDEX / "name-readings.json"))
+    for i, data in enumerate(blocks(pairs(rows))):
+        yield binary(f"antt{i}", data)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("register", type=Path, help="JSON or gzip JSON from scripts/export.py")
@@ -84,8 +106,7 @@ def main():
     positions = load_quotations(books)
     report = tally(books, names, rows, positions)
     require(report == read(INDEX / "summary.json"), "Report does not match this edition")
-    blocks = pack(books, names, rows, report, args.revision, positions)
-    write(args.output, blocks)
+    write(args.output, paired(books, names, rows, report, args.revision, positions))
     print(f"Packed {len(rows):,} statements and {len(names):,} names in {args.output}")
 
 

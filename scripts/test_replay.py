@@ -7,8 +7,9 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[1]
-with TemporaryDirectory() as temp:
-    work = Path(temp)
+
+
+def run(work):
     for name in ["lakefile.toml", "lean-toolchain", "lake-manifest.json"]:
         shutil.copy(root / name, work / name)
     lib = work / "VerifiedTalmud"
@@ -65,3 +66,9 @@ with TemporaryDirectory() as temp:
     result = stale.stdout + stale.stderr
     assert stale.returncode != 0 and "VerifiedTalmud.Left:" in result and "atOne" in result, result
     print("The shared import check rejected a stale equality proof.")
+
+
+# This integration check runs Lake. Keep importing the Python tests side-effect free.
+if __name__ == "__main__":
+    with TemporaryDirectory() as temp:
+        run(Path(temp))

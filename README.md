@@ -1,14 +1,24 @@
-# Verified Talmud 1.0
+# Verified Talmud 1.1
 
-[Explore and replay 108,090 AnTT proofs](AnTT/README.md) · [Theorem index](AnTT/theorems.json)
+[Read the two proof languages side by side](https://talmud.name/#proofs) · [Replay the AnTT proofs](AnTT/README.md) · [Theorem index](AnTT/theorems.json)
 
-Explore both Talmuds through **108,090 results checked in Lean 4**. Each registered theorem has a source citation, an English title and a note on what it covers. The bilingual index includes 3,300 names, with separate links for people who occur in theorems and people connected to a result by an editor.
+Explore both Talmuds through **108,090 results checked in Lean 4 and translated to AnTT**. Both AnTT kernels accepted every registered target. Each registered theorem has a source citation, an English title and a note on what it covers. The bilingual index includes 3,300 names, with separate links for people who occur in theorems and people connected to a result by an editor.
 
-[Download the offline index](https://github.com/firstpair/verifiedtalmud/releases/download/v1.0.0/verified-talmud-1.0.0-index.html) · [Release and data files](https://github.com/firstpair/verifiedtalmud/releases/tag/v1.0.0) · [Source editions and counts](index/README.md)
+[Download the offline index](https://github.com/firstpair/verifiedtalmud/releases/download/v1.1.0/verified-talmud-1.1.0-index.html) · [Lean and AnTT sources](https://github.com/firstpair/verifiedtalmud/releases/download/v1.1.0/verified-talmud-1.1.0-proofs.tar.gz) · [Release and data files](https://github.com/firstpair/verifiedtalmud/releases/tag/v1.1.0) · [Source editions and counts](index/README.md)
 
-Open the HTML file in a current browser. Try **JT Terumot 8:3:29** under Passages, **Ahab** under Names or **Talmud.AhabDelay.overlap** under Proofs. The downloaded file contains the index, theorem types, proof excerpts and editorial notes. Its external links go to Sefaria and GitHub.
+Open the HTML file in a current browser. Try **JT Terumot 8:3:29** under Passages, **Ahab** under Names or **Talmud.AhabDelay.overlap** under Proofs. Select **Compare** to see the Lean declaration next to its AnTT translation. The index, both declarations, theorem types, notes and source positions work offline. Links to complete files and translations open in a browser.
 
-## What 1.0 covers
+## Two ways to check the same result
+
+* [Which Yoḥanan came to visit?](https://talmud.name/#proof/Talmud.TheTwoYohanansAtBetSherai.fatherAndVisitor?view=both&texts=1) puts the names in the Hebrew text next to the assignment of father and visitor. Follow the word numbers to the original paragraph or compare the English and French.
+* [Why a pot lid?](https://talmud.name/#proof/Talmud.WorldAsALidForGehenna.consequence?view=both) shows one of the two proofs that needed [three small arithmetic lemmas](BIG_TALMUD_PROOFS.md). The two registered statements are unchanged from [1.0](https://github.com/firstpair/verifiedtalmud/releases/tag/v1.0.0).
+* [How much daylight?](https://talmud.name/#proof/Talmud.David.royal_offset?view=both&texts=1) lets you check the units in the Russian and German readings of Berakhot 3b:15.
+* [Can two identical spellings need different names?](https://talmud.name/#readings) follows 18 occurrences in 15 paragraphs. See [why a lookup by paragraph and spelling fails](https://talmud.name/#proof/Talmud.NameWitnesses.notByParagraph?view=both).
+* [Three or six months?](https://talmud.name/#proof/Talmud.SailorInterval.firstMismatch?view=both&texts=1) compares two passages from Ketubot in Hebrew and English. [Two readings in brackets](https://talmud.name/#proof/Talmud.ComparisonWitnesses.switched?view=both&texts=1) show what changes when a proposed emendation is adopted.
+
+The [AnTT distribution](AnTT/README.md) records 2,104 batches, their input hashes, exact sources and reported axioms. The kernels check the translated propositions using a native extension for natural numbers. Correspondence to Lean depends on the translator. See [Rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt) for the pinned software and [rattle.fast](https://rattle.fast/) for an introduction.
+
+## What the figures count
 
 Every numbered paragraph in the source editions has at least one explicit citation in the register, on its own or within a range. Ranges are inclusive. We count each paragraph once, even if many results cite it.
 
@@ -20,7 +30,7 @@ Every numbered paragraph in the source editions has at least one explicit citati
 
 The count excludes citations that give only a folio side or chapter and halakhah. The register also includes 129 results citing the standalone Mishnah. They contribute no paragraphs to the table.
 
-There is a second way to follow the source. In 33,049 Lean files, 66,391 lists of words have been checked against 61,421 original-language paragraphs. The [word list checker](index/README.md#checking-the-words-in-lean) compares each compiled list to the words at its recorded location. A paragraph can be cited without having any words quoted in the proof file.
+There is a second way to follow the source. In 33,049 Lean files, 66,391 lists of words have been checked against 61,421 original-language paragraphs. The [word list checker](index/README.md#checking-the-words-in-lean) compares each compiled list to the words at its recorded location. [An independent decoder](scripts/translated_words.py) checks the literal characters in the AnTT lists. That comparison covers the same 1,574,935 word occurrences, including repeats. It includes [65 supplementary context checks](AnTT/context/README.md) outside the theorem count. A paragraph can be cited without having any words quoted in the proof file.
 
 A proof may check one inference, a numerical boundary, a difference between two reports or the order of a few words. A passage often has more to say. Reaching every paragraph by citation leaves open the fuller work of translating and formalizing its arguments. Lean checks the proposition under its stated assumptions. Interpreting the text, assigning names and judging what follows in practice require separate review.
 
@@ -87,7 +97,7 @@ These comment markers distinguish the roles of assumptions.
 
 ## Building
 
-Use the pinned Lean 4.35.0 toolchain. The Lean library has no external dependencies. The Python utilities use the standard library and Python 3.10 or later.
+Use the pinned Lean 4.35.0 toolchain. The Lean library has no external dependencies. The Lean export and index tools use the Python standard library and Python 3.10 or later. For the AnTT audit and replay use Python 3.11 or later and zstd.
 
     lake build
 
