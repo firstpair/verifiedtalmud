@@ -12,4 +12,20 @@ The unit of work is a cited dispute or inference. Start with the Mishnah, link p
 
 The export reads Person constants in the kernel type to produce the direct field. A name occurring only in a definition body, proof term or editorial note is outside that field. Every direct slug must also appear in people. For example, keep an authority visible in a theorem about a reported position by passing the catalog value to a parameterized relation. Use a generic theorem when the inference itself is independent of the speaker. Avoid assigning the anonymous half of a dispute by guesswork.
 
-Build a single module with lake build VerifiedTalmud.Morning or the corresponding module name. Once the root imports all finished modules, run python3 scripts/export.py to check the complete register. In the sibling talmudname project, npm run proofs refreshes the public snapshot and checks the slugs against the bilingual index. The reader can link directly to tractate and folio references. Keep Mishnah citations distinct from later discussions.
+For a new name, add the same stable slug to the Lean catalog and [bilingual directory](index/names.json). If a passage leaves the identity open, record that uncertainty. An alias can preserve a variant spelling. Use a separate heading when collapsing the readings would erase the question.
+
+## Checking a contribution
+
+Build a single module with `lake build VerifiedTalmud.Morning` or the corresponding module name. Import the finished module in `VerifiedTalmud.lean`. Keep standalone Mishnah citations distinct from the two Talmuds. Give the paragraph numbers of the passages your result addresses. For a range, include both endpoints.
+
+If the file defines a list of original-language words, record the exact source and offsets in [quotations.json](index/quotations.json). The [word list guide](index/README.md#checking-the-words-in-lean) explains how to check one file or the full set.
+
+After building the library, create a new report outside the tracked index and compare it with the previous counts.
+
+```sh
+python3 scripts/export.py > .lake/statements.json
+python3 scripts/paragraphs.py --register .lake/statements.json --json > .lake/summary.json
+diff -u index/summary.json .lake/summary.json
+```
+
+Review any differences against the changed sources. For a new edition, update the report with the reviewed counts, then run `python3 scripts/paragraphs.py --register .lake/statements.json --check`. Keep the proof, statement dossier and index changes together.

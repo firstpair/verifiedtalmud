@@ -1,16 +1,44 @@
-# Verified Talmud: a prototype
+# Verified Talmud 1.0
 
-Selected disputes and inferences from the Mishnah and both Talmuds, formalized in Lean 4.
+Explore both Talmuds through **108,090 results checked in Lean 4**. Each registered theorem has a source citation, an English title and a note on what it covers. The bilingual index includes 3,300 names, with separate links for people who occur in theorems and people connected to a result by an editor.
 
-## The fragment
+[Download the offline index](https://github.com/firstpair/verifiedtalmud/releases/download/v1.0.0/verified-talmud-1.0.0-index.html) · [Release and data files](https://github.com/firstpair/verifiedtalmud/releases/tag/v1.0.0) · [Source editions and counts](index/README.md)
 
-The laws of damage caused by one's property, from tractate Bava Kamma
-(Mishnah chapters 1, 2, 3, 5 and 6 with the related Gemara):
+Open the HTML file in a current browser. Try **JT Terumot 8:3:29** under Passages, **Ahab** under Names or **Talmud.AhabDelay.overlap** under Proofs. The downloaded file contains the index, theorem types, proof excerpts and editorial notes. Its external links go to Sefaria and GitHub.
+
+## What 1.0 covers
+
+Every numbered paragraph in the source editions has at least one explicit citation in the register, on its own or within a range. Ranges are inclusive. We count each paragraph once, even if many results cite it.
+
+| Text | Tractates | Paragraphs cited | Cited on their own | Only in ranges |
+| --- | ---: | ---: | ---: | ---: |
+| Babylonian Talmud | 37 | 81,793 of 81,793 | 20,042 | 61,751 |
+| Jerusalem Talmud | 39 | 12,252 of 12,252 | 8,749 | 3,503 |
+| **Both** | **76** | **94,045 of 94,045** | **28,791** | **65,254** |
+
+The count excludes citations that give only a folio side or chapter and halakhah. The register also includes 129 results citing the standalone Mishnah. They contribute no paragraphs to the table.
+
+There is a second way to follow the source. In 33,049 Lean files, 66,391 lists of words have been checked against 61,421 original-language paragraphs. The [word list checker](index/README.md#checking-the-words-in-lean) compares each compiled list to the words at its recorded location. A paragraph can be cited without having any words quoted in the proof file.
+
+A proof may check one inference, a numerical boundary, a difference between two reports or the order of a few words. A passage often has more to say. Reaching every paragraph by citation leaves open the fuller work of translating and formalizing its arguments. Lean checks the proposition under its stated assumptions. Interpreting the text, assigning names and judging what follows in practice require separate review.
+
+## Where to start
+
+| Question | Lean source | Registered results |
+| --- | --- | --- |
+| Which of two men named Yoḥanan was Yishmael’s father? | [The visit at Bet Sherai](VerifiedTalmud/TheTwoYohanansAtBetSherai.lean) | [Terumot 8:3:29](statements/TheTwoYohanansAtBetSherai.json) |
+| Whose opinion did Yishmael follow at Usha? | [The second occurrence](VerifiedTalmud/TheTwoYohanansAtUsha.lean) | [Sanhedrin 1:2:30](statements/TheTwoYohanansAtUsha.json) |
+| Why are there seven entries but six distinct spellings? | [Two occurrences of Jozabad](VerifiedTalmud/SevenNamesAndTwoJozabads.lean) | [Bava Batra 123b:3–4](statements/SevenNamesAndTwoJozabads.json) |
+| How long did King Ahab delay his meal? | [The two times](VerifiedTalmud/AhabDelay.lean) | [Sanhedrin 10:2:5](statements/AhabDelay.json) |
+
+### Other examples
+
+The original group of models concerns damage caused by one's property in Bava Kamma, including Mishnah chapters 1, 2, 3, 5 and 6 with the related Gemara.
 
 | File | Contents |
 | --- | --- |
-| `VerifiedTalmud/Damages.lean` | Horn (tam and muad), tooth, foot, pebbles, pit, fire; the three domains; the liability table |
-| `VerifiedTalmud/Payment.lean` | Amounts; a tam pays only "from its body"; the worked examples of Mishnah 3:9 |
+| `VerifiedTalmud/Damages.lean` | Horn (tam and muad), tooth, foot, pebbles, pit, fire, the three domains and the liability table |
+| `VerifiedTalmud/Payment.lean` | Amounts and the limit on payment by a tam, with examples from Mishnah 3:9 |
 | `VerifiedTalmud/Muad.lean` | How an ox becomes muad: Rabbi Meir against Rabbi Yehuda |
 | `VerifiedTalmud/KalVachomer.lean` | Kal vachomer and dayo: Rabbi Tarfon against the Sages, and the case of Miriam |
 
@@ -34,7 +62,7 @@ The models record their assumptions and omissions in source comments.
 
 ## Names and statements
 
-`Person.lean` gives participants stable keys. `Catalog.lean` exports one value per Talmud.name entry. `Attribution.lean` relates named authorities to the opinions modeled in Bava Kamma. Here is an example for the Lean REPL.
+`Person.lean` gives participants stable keys. `Catalog.lean` and `CatalogAdditions.lean` export one value per directory entry. `Attribution.lean` relates named authorities to the opinions modeled in Bava Kamma. Here is an example for the Lean REPL.
 
 ```lean
 import VerifiedTalmud
@@ -43,11 +71,11 @@ open Talmud
 #check BavaKamma.rule_for_person Catalog.«rabbi-meir» (Or.inl rfl)
 ```
 
-Run `python3 scripts/export.py > statements.json` to rebuild and export the registered declarations. Lean resolves each theorem and checks its axiom dependencies. The export records named Person constants in each theorem type as direct links. The English summaries and associations with sources and names are editorial. See [the extension guide](EXTENDING.md) for the passage workflow.
+Run `python3 scripts/export.py > statements.json` to rebuild and export the registered declarations. Lean resolves each theorem and checks its axiom dependencies. The export records named Person constants in each theorem type as direct links. Deduplicating those keys gives 2,799 entries used in the types of 84,222 theorems. A name can denote a speaker, a subject, a relative or a group. English summaries, links to sources and additional name associations are editorial. See [the extension guide](EXTENDING.md) for the passage workflow.
 
 ## Conventions
 
-Comments carry three markers:
+These comment markers distinguish the roles of assumptions.
 
 * `SOURCE:` a rule taken from a cited text.
 * `DISPUTE:` a disagreement between named authorities.  Each dispute is a
@@ -57,7 +85,7 @@ Comments carry three markers:
 
 ## Building
 
-Lean 4.35.0, no dependencies (no Mathlib).
+Use the pinned Lean 4.35.0 toolchain. The Lean library has no external dependencies. The Python utilities use the standard library and Python 3.10 or later.
 
     lake build
 
@@ -65,25 +93,33 @@ For a second check, replay the declarations and their imports into a fresh Lean 
 
     lake env leanchecker --fresh --verbose VerifiedTalmud
 
-The exporter separately restricts axiom dependencies for every registered theorem. Neither check establishes the interpretation of a source passage.
+The exporter resolves each registered name to a theorem and allows only `propext`, `Quot.sound` and `Classical.choice` among its transitive axiom dependencies. The passage check below compares the export to the source dossiers, checks the locations of proof excerpts and recounts explicit paragraph citations.
+
+```sh
+python3 scripts/export.py > statements.json
+python3 scripts/paragraphs.py --register statements.json --check
+python3 scripts/test_paragraphs.py
+```
+
+For a count from the source dossiers alone, run `python3 scripts/paragraphs.py --check`. This mode needs no Lean installation. See [the index guide](index/README.md) to use a downloaded register, check the source editions or build the offline reader.
 
 ### Parallel check on a second Mac
 
-With SSH access, the pinned Lean toolchain and Python 3.10 or later on
+Replace `HOST` with the SSH name of the build host. With SSH access, the pinned Lean toolchain and Python 3.10 or later on
 the other Mac, run the following from this checkout.
 
     mkdir -p .lake
-    scripts/remote-check.sh morrobay HEAD --fresh > .lake/remote.json
-    cmp .lake/remote.json ../talmudname/public/statements.json
+    scripts/remote-check.sh HOST HEAD --fresh > .lake/remote.json
+    cmp .lake/remote.json statements.json
 
 The script sends just the build inputs and statement dossiers from the chosen
 commit. It excludes uncommitted edits. The remote host builds from source
 with all logical CPUs available, replays changed modules against their imports and
 runs the axiom and name audit concurrently. Each run uses a private directory
-under `~/.cache/verifiedtalmud` and retains its logs. The comparison assumes
-the site register was generated from the same proof sources. Keep the separate
-fresh replay for the check from an empty environment. The optional
-`--fresh` argument runs it concurrently on the remote Mac.
+under `~/.cache/verifiedtalmud` and retains its logs. For the comparison, use
+`statements.json` from the local export above or decompress the register
+from the same release. The optional `--fresh` argument runs the whole
+library through a fresh kernel concurrently with the per-module replay.
 
 Lake supplies the transitive imports through each module’s setup file.
 The host caches successful replays using the source, compiled object,
@@ -122,7 +158,6 @@ source remain separate.
 
 ## Caveats
 
-* Mishnah references were checked against Sefaria's text.  Gemara page
-  references and the Rambam references were written from memory and have not
-  been checked line by line.
-* The project has not been reviewed by a Talmud scholar.
+* The paragraph count tests numbered citations against the selected editions. Parallel printings can use different divisions. Early page references and Rambam references have not all been checked line by line.
+* Names include variant readings and catalog headings that have no assigned passage. A match on a name does not by itself establish a historical identity.
+* The project has not received a full scholarly review. Corrections to sources, translations and models are welcome.
