@@ -11,7 +11,7 @@ python3 AnTT/replay.py --audit
 python3 AnTT/replay.py Talmud.WorldAsALidForGehenna.consequence --extract /tmp/verified-talmud --antt-root "$HOME/src/rattle/antt"
 ```
 
-The audit checks input and translated file hashes, batch membership, totals and axiom counts. To check the proof itself, use the antt and antt-core binaries from [Rattle revision 3237c14](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56). Omit --antt-root above for a verifier with the library installed under /opt/antt.
+The audit checks input and translated file hashes, batch membership, totals, source declarations and axiom counts. For a web reader, run `python3 AnTT/replay.py --links /tmp/antt-links.json` to export each Lean name and its repository-relative AnTT path with a line anchor. Prefix each path with the GitHub blob URL for the same commit. To check the proof itself, use the antt and antt-core binaries from [Rattle revision 3237c14](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56). Omit --antt-root above for a verifier with the library installed under /opt/antt.
 
 ```sh
 cd /tmp/verified-talmud || exit 1

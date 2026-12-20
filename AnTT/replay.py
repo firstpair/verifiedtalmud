@@ -40,6 +40,26 @@ def source(name, digest):
     return data
 
 
+def source_links():
+    """Find the checked declaration of each registered theorem in the public source tree."""
+    modules = collections.defaultdict(dict)
+    for theorem, (_, name, symbol, _) in index.items():
+        require(name.startswith("sources/src/") and symbol not in modules[name], theorem)
+        modules[name][symbol] = theorem
+    links = {}
+    for name, symbols in modules.items():
+        with (root / safe(name)).open(encoding="utf8") as src:
+            for number, line in enumerate(src, 1):
+                if line.startswith(("pub ", "abbrev pub ")):
+                    parts = line.removeprefix("abbrev ").split(maxsplit=2)
+                    if len(parts) == 3 and parts[1] in symbols and parts[2].startswith(":"):
+                        theorem = symbols[parts[1]]
+                        require(theorem not in links, theorem)
+                        links[theorem] = f"AnTT/{name}#L{number}"
+    require(links.keys() == index.keys(), "source links")
+    return links
+
+
 def audit():
     for name, digest in read("inputs.json").items():
         data = (root.parent / safe(name)).read_bytes()
@@ -84,13 +104,20 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("theorem", nargs="?")
     parser.add_argument("--audit", action="store_true")
+    parser.add_argument("--links", type=Path, help="write a new JSON file of repository-relative source links")
     parser.add_argument("--extract", type=Path)
     parser.add_argument("--antt-root", type=Path)
     args = parser.parse_args()
     index = read("theorems.json")
     variants = read("packs.json")
+    if args.audit or args.links:
+        links = source_links()
     if args.audit:
         audit()
+    if args.links:
+        with args.links.open("x", encoding="utf8") as out:
+            json.dump(links, out, sort_keys=True, ensure_ascii=False, indent=1)
+            out.write("\n")
     if args.theorem:
         if args.theorem not in index:
             parser.error("Use an exact Lean name from theorems.json")
@@ -99,5 +126,5 @@ if __name__ == "__main__":
         print(label, path, symbol, axioms, batch["verdict"], sep="\n")
         if args.extract:
             extract(batch, args.extract, args.antt_root)
-    elif not args.audit or args.extract:
-        parser.error("Provide a theorem name or --audit")
+    elif not (args.audit or args.links) or args.extract:
+        parser.error("Provide a theorem name, --audit or --links")

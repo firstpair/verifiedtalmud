@@ -1,10 +1,16 @@
+from ml.Base.Cases use void
 from ml.Base.Data use Bool, false, ℕ
-from ml.Base.Explicit use Andᵖ, Eqᵖ, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_intro
+from ml.Base.Explicit use Andᵖ, Eqᵖ, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Lemmas use no_confusion_of_nat
 from ml.Base.Notation use ◌<◌, ◌≤◌
+from ml.Base.Primitives use Eq-refl
 from ml.Base.Prop use El, Ω
 from ml.Init.Data.Nat.Basic use Nat-le_of_lt, Nat-le_of_not_gt, Nat-not_lt_of_ge
-from ml.Init.Prelude use Nat-le_trans, Nat-lt_trans, inst_le_nat, inst_lt_nat
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.Prelude use Decidable, Nat-le_refl, Nat-le_trans, Nat-lt_irrefl, Nat-lt_of_lt_of_le, Nat-lt_trans, Option, Option-ctor_idx, Option-none-con, Option-some-con, inst_le_nat, inst_lt_nat, of_decide-eq_false
+from ml.VerifiedTalmud.Person use Person, Person-coded, Person-eliezer, Person-gamliel, inst_decidable_eq_person
 from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
 
 pub record Night : Type 0 where
   pub opening : ℕ
@@ -19,6 +25,12 @@ pub data Talmud-Shema-Rule : Type 0 where
   Rule-first_watch-con : Talmud-Shema-Rule
   Rule-midnight-con : Talmud-Shema-Rule
   Rule-dawn-con : Talmud-Shema-Rule
+
+abbrev pub Talmud-Shema-Rule-cases_on {ℓu} : {motive : Talmud-Shema-Rule → Type ℓu} (t : Talmud-Shema-Rule)
+    (firstWatch : motive Rule-first_watch-con) (midnight : motive Rule-midnight-con) (dawn : motive Rule-dawn-con) →
+    motive t
+Talmud-Shema-Rule-cases_on {motive} t firstWatch midnight dawn = elim t as (λ t1. motive t1) [ Rule-first_watch-con ↦ firstWatch
+  | Rule-midnight-con ↦ midnight | Rule-dawn-con ↦ dawn ]
 
 abbrev pub deadline : (n : Night) (a : Talmud-Shema-Rule) → ℕ
 deadline n a = elim a as (λ _. ℕ) [ Rule-first_watch-con ↦ n.first_watch_end | Rule-midnight-con ↦ n.midnight
@@ -36,22 +48,88 @@ StillOwedᵖ n t alreadyRead = Andᵖ (Eqᵖ {0} Bool alreadyRead false) (OnTime
 pub record StillOwed (n : Night) (t : ℕ) (alreadyRead : Bool) : Type 0 where
   pub out : El (StillOwedᵖ n t alreadyRead)
 
-abbrev pub missed_safeguard_iff : (n : Night) →
-    let s1 : ℕ = n.midnight in
-    (t : ℕ) → ◌↔◌ {0, 0} ((StillOwed n t false) × (OnTime n Rule-midnight-con t → ⊥)) ((◌≤◌ {0}
-    {α = ℕ} ⦃i = inst_le_nat⦄ s1 t) × ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ t n.dawn)
-missed_safeguard_iff = λ n.
+pub missed_safeguard_iff : (n : Night) (t : ℕ) → ◌↔◌ {0, 0} ((StillOwed n t false) × (OnTime n Rule-midnight-con
+    t → ⊥)) ((◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ n.midnight t) × ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+    t n.dawn)
+missed_safeguard_iff n t =
   let s1 : ℕ = n.midnight in
-  λ t.
-  let s2 : Ω = Eqᵖ {0} Bool false false in
-  let s3 : Ω = (inst_le_nat).le n.opening t in
-  let s4 : Ω = (inst_lt_nat).lt t (deadline n Rule-midnight-con) in
-  let s5 : Ω = (inst_lt_nat).lt t (deadline n Rule-dawn-con) in
-  let s6 : Ω = OnTimeᵖ n Rule-dawn-con t in
+  let s2 : Ω = (inst_le_nat).le n.opening t in
+  let s3 : Ω = (inst_lt_nat).lt t (deadline n Rule-midnight-con) in
+  let s4 : Ω = (inst_lt_nat).lt t (deadline n Rule-dawn-con) in
+  let s5 : Ω = OnTimeᵖ n Rule-dawn-con t in
+  let s6 : Ω = Eqᵖ {0} Bool false false in
   (λ a.
-  let s7 : El s6 = ∧ᵖ_right s2 s6 a.0.out in
-  (Nat-le_of_not_gt t s1 (λ h. a.1 (record { out = ∧ᵖ_intro s3 s4 (∧ᵖ_left s3 s5 s7) h.out })), record {
-  out = ∧ᵖ_right s3 s5 s7 }), λ a. (record { out = ∧ᵖ_intro s2 s6 (≡ᵖ_intro {0} Bool false false (λ _. false))
-  (∧ᵖ_intro s3 s5 (Nat-le_trans n.opening s1 t (Nat-le_of_lt n.opening s1 (Nat-lt_trans n.opening n.first_watch_end
+  let s7 : El s5 = ∧ᵖ_right s6 s5 a.0.out in
+  (Nat-le_of_not_gt t s1 (λ h. a.1 (record { out = ∧ᵖ_intro s2 s3 (∧ᵖ_left s2 s4 s7) h.out })), record {
+  out = ∧ᵖ_right s2 s4 s7 }), λ a. (record { out = ∧ᵖ_intro s6 s5 (≡ᵖ_intro {0} Bool false false (λ _. false))
+  (∧ᵖ_intro s2 s4 (Nat-le_trans n.opening s1 t (Nat-le_of_lt n.opening s1 (Nat-lt_trans n.opening n.first_watch_end
   s1 n.starts n.early)) a.0).out a.1.out) }, λ h. Nat-not_lt_of_ge s1 t (record { out = a.0.out }) (record { out = ∧ᵖ_right
-  s3 s4 h.out })))
+  s2 s3 h.out })))
+
+pub OnTime_mono : (n : Night) (r s : Talmud-Shema-Rule) (t : ℕ) (h : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    (deadline n r) (deadline n s)) (ht : OnTime n r t) → OnTime n s t
+OnTime_mono n r s t h ht =
+  let s2 : Ω = (inst_le_nat).le n.opening t in
+  let s3 : Ω = (inst_lt_nat).lt t (deadline n r) in
+  record { out = ∧ᵖ_intro s2 ((inst_lt_nat).lt t (deadline n s)) (∧ᵖ_left s2 s3 ht.out) (Nat-lt_of_lt_of_le
+  t (deadline n r) (deadline n s) (record { out = ∧ᵖ_right s2 s3 ht.out }) h).out }
+
+pub all_windows_iff_first_watch : (n : Night) (t : ℕ) → ◌↔◌ {0, 0} ((r : Talmud-Shema-Rule) → OnTime
+    n r t) (OnTime n Rule-first_watch-con t)
+all_windows_iff_first_watch n t =
+  let s1 = ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  let s2 : ℕ = deadline n Rule-first_watch-con in
+  let s3 : ℕ = deadline n Rule-dawn-con in
+  (λ h. h Rule-first_watch-con, λ h r. OnTime_mono n Rule-first_watch-con r t (Talmud-Shema-Rule-cases_on {0}
+  {motive = λ t1. ◌≡◌ {0} {A = Talmud-Shema-Rule} r t1 → s1 s2 (deadline n r)} r (λ h1. coe 1 0 (i. s1
+  s2 (deadline n (h1 i))) (Nat-le_refl s2)) (λ h1. coe 1 0 (i. s1 s2 (deadline n (h1 i))) (Nat-le_of_lt s2 (deadline
+  n Rule-midnight-con) n.early)) (λ h1. coe 1 0 (i. s1 s2 (deadline n (h1 i))) (Nat-le_of_lt s2 s3 (Nat-lt_trans
+  s2 n.midnight s3 n.early n.late))) (λ _. r)) h)
+
+abbrev pub speaker : (a : Talmud-Shema-Rule) → Option {0} Person
+speaker a = elim a as (λ _. Option {0} Person) [ Rule-first_watch-con ↦ Option-some-con Person-eliezer | Rule-midnight-con ↦ Option-none-con
+  | Rule-dawn-con ↦ Option-some-con Person-gamliel ]
+
+pub named_deadlines : (n : Night) (r s : Talmud-Shema-Rule) (hr : ◌≡◌ {0} {A = Option {0} Person} (speaker
+    r) (Option-some-con Person-eliezer)) (hs : ◌≡◌ {0} {A = Option {0} Person} (speaker s) (Option-some-con
+    Person-gamliel)) → ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (deadline n r) (deadline n s)
+named_deadlines n r s hr hs =
+  let s2 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s3 = Option {0} Person in
+  let s4 : s3 → ℕ = Option-ctor_idx {0} {α = Person} in
+  let s5 : s3 = speaker Rule-midnight-con in
+  let s6 : s3 = speaker Rule-dawn-con in
+  let s7 : Ω = Eqᵖ {0} s3 s6 (Option-some-con Person-eliezer) in
+  let s8 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ in
+  let s9 : Decidable s7 = s8 s6 (Option-some-con Person-eliezer) in
+  let s10 = Eq-refl {0} {α = Bool} in
+  let s11 : ℕ = deadline n Rule-first_watch-con in
+  let s12 : s3 = speaker Rule-first_watch-con in
+  let s13 : Ω = Eqᵖ {0} s3 s12 (Option-some-con Person-gamliel) in
+  let s14 : Decidable s13 = s8 s12 (Option-some-con Person-gamliel) in
+  coe 1 0 (i. s2 (deadline n (Talmud-Shema-Rule-cases_on {0} {motive = λ s15. ◌≡◌ {0} {A = Talmud-Shema-Rule}
+  r s15 → ◌≡◌ {0} {A = Talmud-Shema-Rule} r Rule-first_watch-con} r (λ h. h) (λ h. (coe 1 0 (i1. ◌≡◌ {0}
+  {A = s3} (speaker (h i1)) (Option-some-con Person-eliezer) → ◌≡◌ {0} {A = Talmud-Shema-Rule} (h i1) Rule-first_watch-con)
+  (λ hr1. void {0} (◌≡◌ {0} {A = Talmud-Shema-Rule} Rule-midnight-con Rule-first_watch-con) (⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = s3} s4 {a = s5} {b = Option-some-con Person-eliezer} hr1)))) hr) (λ h. (coe 1 0 (i1. ◌≡◌ {0}
+  {A = s3} (speaker (h i1)) (Option-some-con Person-eliezer) → ◌≡◌ {0} {A = Talmud-Shema-Rule} (h i1) Rule-first_watch-con)
+  (λ hr1. void {0} (◌≡◌ {0} {A = Talmud-Shema-Rule} Rule-dawn-con Rule-first_watch-con) (of_decide-eq_false
+  s7 s9 (s10 s9.decide) (≡ᵖ_intro {0} s3 s6 (Option-some-con Person-eliezer) hr1)))) hr) (λ _. r) i)) (deadline
+  n s)) (coe 1 0 (i. s2 s11 (deadline n (Talmud-Shema-Rule-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-Shema-Rule}
+  s t → ◌≡◌ {0} {A = Talmud-Shema-Rule} s Rule-dawn-con} s (λ h. (coe 1 0 (i1. ◌≡◌ {0} {A = s3} (speaker
+  (h i1)) (Option-some-con Person-gamliel) → ◌≡◌ {0} {A = Talmud-Shema-Rule} (h i1) Rule-dawn-con) (λ hs1. void {0}
+  (◌≡◌ {0} {A = Talmud-Shema-Rule} Rule-first_watch-con Rule-dawn-con) (of_decide-eq_false s13 s14 (s10 s14.decide)
+  (≡ᵖ_intro {0} s3 s12 (Option-some-con Person-gamliel) hs1)))) hs) (λ h. (coe 1 0 (i1. ◌≡◌ {0} {A = s3}
+  (speaker (h i1)) (Option-some-con Person-gamliel) → ◌≡◌ {0} {A = Talmud-Shema-Rule} (h i1) Rule-dawn-con)
+  (λ hs1. void {0} (◌≡◌ {0} {A = Talmud-Shema-Rule} Rule-midnight-con Rule-dawn-con) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = s3} s4 {a = s5} {b = Option-some-con Person-gamliel} hs1)))) hs) (λ h. h) (λ _. s) i))) (Nat-lt_trans
+  s11 n.midnight (deadline n Rule-dawn-con) n.early n.late))
+
+pub midnight_boundary : (n : Night) → (StillOwed n n.midnight false) × (OnTime n Rule-midnight-con n.midnight →
+    ⊥)
+midnight_boundary n = (missed_safeguard_iff n n.midnight).1 (Nat-le_refl n.midnight, n.late)
+
+pub dawn_boundary : (n : Night) → StillOwed n n.dawn false → ⊥
+dawn_boundary n = λ h. Nat-lt_irrefl n.dawn (record { out = ∧ᵖ_right ((inst_le_nat).le n.opening n.dawn) ((inst_lt_nat).lt
+  n.dawn (deadline n Rule-dawn-con)) (∧ᵖ_right (Eqᵖ {0} Bool false false) (OnTimeᵖ n Rule-dawn-con n.dawn)
+  h.out) })

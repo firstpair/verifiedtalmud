@@ -1,15 +1,29 @@
-from ml.Base.Cases use void
-from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
-from ml.Base.Explicit use Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Cases use by_contra, or_rec, path-prop, void
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
 from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Int use ℤ, ℤ_coded
 from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, le_of_le_of_eq
 from ml.Base.Logic use ◌≢ᵖ◌
 from ml.Base.Nat use Nat-add, Nat-ble, Nat-shift_right
+from ml.Base.Notation use ◌<◌, ◌>◌, ◌≤◌
 from ml.Base.Primitives use Eq-refl
 from ml.Base.Prop use El, Prf, Ω
 from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.Cast use Nat-cast
+from ml.Init.Data.Int.Basic use Int-add, Int-dec_le, Int-inst_le_int, Int-inst_min, Int-neg, Int-sub, closed-38a1e5978333, inst_nat_cast_int
+from ml.Init.Data.Int.Lemmas use Int-nat_cast-add, Int-sub-eq-zero_of_eq
+from ml.Init.Data.Int.Order use Int-add-one-le_of_lt, Int-min_def, Int-sub_nonneg_of_le
+from ml.Init.Data.Nat.Basic use Nat-lt_or_gt_of_ne
 from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
-from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, Nat-ne_of_beq-eq_false, PUnit, Unit-unit, dite', inst_decidable_eq_nat, inst_decidable_not, of_decide-eq_false, of_decide-eq_true
+from ml.Init.Data.Nat.Gcd use Nat-gcd
+from ml.Init.Omega.Coeffs use Coeffs-of_list
+from ml.Init.Omega.Constraint use Constraint, Constraint-add_equality_sat, Constraint-add_inequality_sat, Constraint-combine-sat', Constraint-is_impossible, Constraint-not_sat'_of_is_impossible, Constraint-sat', combo-sat', tidy-sat
+from ml.Init.Omega.Int use Int-lt_of_not_le, Int-of_nat-le_of_le, Int-of_nat-lt_of_lt, Int-of_nat-min
+from ml.Init.Omega.LinearCombo use LinearCombo, LinearCombo-add, LinearCombo-add-eval, LinearCombo-coordinate, LinearCombo-coordinate-eval_0, LinearCombo-coordinate-eval_1, LinearCombo-coordinate-eval_2, LinearCombo-coordinate-eval_3, LinearCombo-coordinate-eval_4, LinearCombo-eval, LinearCombo-sub, LinearCombo-sub-eval
+from ml.Init.Omega.Logic use ite_disjunction
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List, List-cons-con, List-nil-con, Nat-dec_lt, Nat-lt_of_not_le, Nat-ne_of_beq-eq_false, Option-none-con, Option-some-con, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, inst_le_nat, inst_lt_nat, inst_min_nat, ite, of_decide-eq_false, of_decide-eq_true
 from ml.VerifiedTalmud.Catalog use rabbi_abba_b_pappa, rabbi_yehudah_b_pazi
 from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
 from std.Logic use ◌↔◌
@@ -50,6 +64,39 @@ Phase-cases_on {motive} t day doubtful night = elim t as (λ t1. motive t1) [ Ph
 
 abbrev pub Phase-ctor_idx : (x : Phase) → ℕ
 Phase-ctor_idx x = elim x as (λ _. ℕ) [ Phase-day-con ↦ 0 | Phase-doubtful-con ↦ 1 | Phase-night-con ↦ 2 ]
+
+pub data Status : Type 0 where
+  Status-outside-con : Status
+  Status-uncertain-con : Status
+  Status-inside-con : Status
+
+abbrev pub Status-vcode : Status → V⁰ {0}
+Status-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Status-outside-con ↦ ind_tag {0} 0 (ind_nil {0}) | Status-uncertain-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Status-inside-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Status-vinj : (x : Status) → (x1 : Status) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode
+    x) (Status-vcode x1)) → Id {0} Status x x1
+Status-vinj = λ x. elim x as (λ x1. (x2 : Status) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode x1)
+  (Status-vcode x2)) → Id {0} Status x1 x2) [ Status-outside-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Status-vcode Status-outside-con) (Status-vcode x2)) → Id {0} Status Status-outside-con x2) [
+  Status-outside-con ↦ λ _. same_refl {0} Status Status-outside-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Status-uncertain-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode Status-uncertain-con)
+  (Status-vcode x2)) → Id {0} Status Status-uncertain-con x2) [ Status-uncertain-con ↦ λ _. same_refl {0} Status
+  Status-uncertain-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Status-inside-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Status-vcode Status-inside-con) (Status-vcode x2)) → Id {0} Status Status-inside-con
+  x2) [ Status-inside-con ↦ λ _. same_refl {0} Status Status-inside-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] ]
+
+abbrev pub Status-coded : Coded {0} Status
+Status-coded = record { code = Status-vcode; inj = Status-vinj }
+
+abbrev pub Status-cases_on {ℓu} : {motive : Status → Type ℓu} (t : Status) (outside : motive Status-outside-con)
+    (uncertain : motive Status-uncertain-con) (inside : motive Status-inside-con) → motive t
+Status-cases_on {motive} t outside uncertain inside = elim t as (λ t1. motive t1) [ Status-outside-con ↦ outside
+  | Status-uncertain-con ↦ uncertain | Status-inside-con ↦ inside ]
+
+abbrev pub Status-ctor_idx : (x : Status) → ℕ
+Status-ctor_idx x = elim x as (λ _. ℕ) [ Status-outside-con ↦ 0 | Status-uncertain-con ↦ 1 | Status-inside-con ↦ 2 ]
 
 pub data Sighting : Type 0 where
   Sighting-one-con : Sighting
@@ -97,6 +144,263 @@ pub data Report : Type 0 where
   Report-three_stars-con : Report
   Report-two_stars-con : Report
 
+pub invariant_amount-proof_1_7 : (fri morning sat : ℕ) (h : El (Eqᵖ {0} ℕ fri sat)) → (◌≡◌ {0} {A = ℕ}
+    (Nat-add (Nat-add 0 morning) sat) (Nat-add (Nat-add fri morning) 0) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+invariant_amount-proof_1_7 fri morning sat h =
+  let s1 : ℕ = Nat-add 0 morning in
+  let s2 : ℕ = Nat-add s1 sat in
+  let s3 : ℕ = Nat-add fri morning in
+  let s4 : ℕ = Nat-add s3 0 in
+  let s5 = ℤ.of_nat 1 in
+  let s6 = ℤ.of_nat 0 in
+  let s7 : Constraint = record { lower_bound = Option-some-con s5; upper_bound = Option-some-con s6 } in
+  let s8 : Bool = Constraint-is_impossible s7 in
+  let s9 = List {0} ℤ in
+  let s10 : s9 = List-cons-con s6 (List-cons-con s6 (List-cons-con s6 List-nil-con)) in
+  let s11 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s12 : ℤ = s11 fri in
+  let s13 : ℤ = s11 sat in
+  let s14 : ℤ = s11 morning in
+  let s15 : s9 = List-cons-con s14 List-nil-con in
+  let s16 : s9 = List-cons-con s13 s15 in
+  let s17 : s9 = Coeffs-of_list (List-cons-con s12 s16) in
+  let s18 = Constraint-not_sat'_of_is_impossible s7 (≡ᵖ_elim {0} Bool Bool-coded s8 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s8 true) (inst_decidable_eq_bool s8 true) (λ _. true))) s10 s17 in
+  let s19 : Constraint = record { lower_bound = Option-some-con s5; upper_bound = Option-none-con } in
+  let s20 = tidy-sat s19 s10 s17 in
+  let s21 : Constraint = record { lower_bound = Option-some-con s6; upper_bound = Option-some-con s6 } in
+  let s22 : ℤ = Int-neg s5 in
+  let s23 : s9 = List-cons-con s5 (List-cons-con s22 List-nil-con) in
+  let s24 : s9 = List-cons-con s5 (List-cons-con s22 (List-cons-con s6 List-nil-con)) in
+  let s25 : LinearCombo = record { const = s6; coeffs = List-cons-con s5 List-nil-con } in
+  let s26 : s9 = List-cons-con s6 (List-cons-con s5 List-nil-con) in
+  let s27 : LinearCombo = record { const = s6; coeffs = s26 } in
+  let s28 : ℤ = LinearCombo-eval (LinearCombo-sub s25 s27) s17 in
+  let s29 = λ (a : ℤ) (b : ℤ). Eq-symm {0} {α = ℤ} {a = a} {b = b} in
+  let s30 : ℤ = Int-sub s12 s13 in
+  let s31 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s17 in
+  let s32 = LinearCombo-coordinate-eval_0 s12 s16 in
+  let s33 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s17 in
+  let s34 = LinearCombo-coordinate-eval_1 s12 s13 s15 in
+  let s35 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s21 s23 s17) true = Constraint-add_equality_sat s6 s23 s17
+  (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s28 (Int-sub-eq-zero_of_eq s12 s13 (λ i1. s11 (≡ᵖ_elim {0} ℕ ℕ_coded
+  fri sat h i1)) i)) (s29 s30 s28 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s30 (LinearCombo-sub-eval s25 s27 s17 i))
+  (λ i. Int-sub (s29 s31 s12 s32 i) (s29 s33 s13 s34 i))))) in
+  let s36 : ℤ = s11 s4 in
+  let s37 : ℤ = s11 s2 in
+  let s38 : ℤ = Int-add s37 s5 in
+  let s39 : ℤ = Int-sub s36 s38 in
+  let s40 : s9 = List-cons-con s5 s26 in
+  let s41 : LinearCombo = record { const = s6; coeffs = s40 } in
+  let s42 : s9 = List-cons-con s6 (List-cons-con s5 (List-cons-con s5 List-nil-con)) in
+  let s43 : LinearCombo = record { const = s5; coeffs = s42 } in
+  let s44 : ℤ = LinearCombo-eval (LinearCombo-add s41 (record { const = s6; coeffs = List-nil-con })) s17 in
+  let s45 : LinearCombo = record { const = s6; coeffs = List-cons-con s6 s26 } in
+  let s46 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s17 in
+  let s47 = LinearCombo-coordinate-eval_2 s12 s13 s14 List-nil-con in
+  let s48 : ◌≡◌ {0} {A = ℤ} s36 s44 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add s3 0 i) s44)
+  (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-add (s11 s3) closed-38a1e5978333) (LinearCombo-add-eval s41 (record {
+  const = s6; coeffs = List-nil-con }) s17 i)) (λ i. Int-add ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add
+  fri morning i1) (LinearCombo-eval (LinearCombo-add s25 s45) s17)) (coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-add
+  s12 s14) (LinearCombo-add-eval s25 s45 s17 i1)) (λ i1. Int-add (s29 s31 s12 s32 i1) (s29 s46 s14 s47 i1)))) i)
+  closed-38a1e5978333)) in
+  let s49 : LinearCombo = record { const = s6; coeffs = s42 } in
+  let s50 : ℤ = LinearCombo-eval (LinearCombo-add s45 s27) s17 in
+  let s51 : ◌≡◌ {0} {A = ℤ} s37 s50 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add s1 sat i) s50)
+  (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-add (s11 s1) s13) (LinearCombo-add-eval s45 s27 s17 i)) (λ i. Int-add
+  ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add 0 morning i1) (LinearCombo-eval (LinearCombo-add (record {
+  const = s6; coeffs = List-nil-con }) s45) s17)) (coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-add closed-38a1e5978333
+  s14) (LinearCombo-add-eval (record { const = s6; coeffs = List-nil-con }) s45 s17 i1)) (λ i1. Int-add closed-38a1e5978333
+  (s29 s46 s14 s47 i1)))) i) (s29 s33 s13 s34 i))) in
+  let s52 : s9 = List-cons-con s22 (List-cons-con s5 (List-cons-con s6 List-nil-con)) in
+  let s53 : ℤ = Int-add s36 s5 in
+  let s54 : ℤ = Int-sub s37 s53 in
+  let s55 : LinearCombo = record { const = s5; coeffs = s40 } in
+  λ a. or_rec {0, 0, 0} (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ s2 s4) (◌>◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+  s2 s4) (El Falseᵖ) (λ x _ _. x) (Nat-lt_or_gt_of_ne s2 s4 a) (λ h₁. ⊥ᵖ_intro (s18 (s20 (combo-sat' s21
+  s19 s22 s23 s5 s24 s17 s35 (Constraint-add_inequality_sat s22 s24 s17 (record { out = (le_of_le_of_eq {0} {α = ℤ}
+  {a = s6} {b = s39} {c = LinearCombo-eval (LinearCombo-sub s41 s43) s17} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le
+  s36 s38 (Int-add-one-le_of_lt s37 s36 (Int-of_nat-lt_of_lt s2 s4 h₁))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ}
+  s39 (LinearCombo-sub-eval s41 s43 s17 i)) (λ i. Int-sub (s48 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s38 (LinearCombo-add-eval
+  s49 (record { const = s5; coeffs = List-nil-con }) s17 i1)) (λ i1. Int-add (s51 i1) s5)) i)))).out })))))) (λ h₂. ⊥ᵖ_intro
+  (s18 (s20 (combo-sat' s21 s19 s5 s23 s5 s52 s17 s35 (Constraint-add_inequality_sat s22 s52 s17 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s6} {b = s54} {c = LinearCombo-eval (LinearCombo-sub s49 s55) s17} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le
+  s37 s53 (Int-add-one-le_of_lt s36 s37 (Int-of_nat-lt_of_lt s4 s2 (record { out = h₂.out })))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s54 (LinearCombo-sub-eval s49 s55 s17 i)) (λ i. Int-sub (s51 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ}
+  s53 (LinearCombo-add-eval s41 (record { const = s5; coeffs = List-nil-con }) s17 i1)) (λ i1. Int-add (s48 i1)
+  s5)) i)))).out }))))))
+
+abbrev pub Boundary-ctor_idx : (x : Boundary) → ℕ
+Boundary-ctor_idx x = elim x as (λ _. ℕ) [ Boundary-entry-con ↦ 0 | Boundary-exit-con ↦ 1 ]
+
+pub status-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 2 (Boundary-ctor_idx Boundary-entry-con))
+unfolding Nat-bitwise
+status-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 2 0)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 2 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  2 0)) 1 x))
+
+abbrev pub status-sparse_cases_on_1 {ℓu} : {motive : Boundary → Type ℓu} (t : Boundary) (exit : motive Boundary-exit-con)
+    (else : El (Nat-HasNotBitᵖ 2 (Boundary-ctor_idx t)) → motive t) → motive t
+status-sparse_cases_on_1 {motive} t exit else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 2 (Boundary-ctor_idx t1)) →
+  motive t1) → motive t1) [ Boundary-entry-con ↦ λ else1. else1 (status-sparse_cases_on_1-aux1 {ℓu}) | Boundary-exit-con ↦ λ _. exit ])
+  else
+
+pub status-sparse_cases_on_2-aux1 {ℓu} : El (Nat-HasNotBitᵖ 1 (Boundary-ctor_idx Boundary-exit-con))
+unfolding Nat-bitwise
+status-sparse_cases_on_2-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 1 1)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 1 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  1 1)) 1 x))
+
+abbrev pub status-sparse_cases_on_2 {ℓu} : {motive : Boundary → Type ℓu} (t : Boundary) (entry : motive Boundary-entry-con)
+    (else : El (Nat-HasNotBitᵖ 1 (Boundary-ctor_idx t)) → motive t) → motive t
+status-sparse_cases_on_2 {motive} t entry else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 1 (Boundary-ctor_idx t1)) →
+  motive t1) → motive t1) [ Boundary-entry-con ↦ λ _. entry | Boundary-exit-con ↦ λ else1. else1 (status-sparse_cases_on_2-aux1 {ℓu}) ])
+  else
+
+abbrev pub status : (a : Boundary) (a' : Phase) → Status
+status a a' = elim a' as (λ _. Status) [ Phase-day-con ↦ status-sparse_cases_on_1 {0} {motive = λ _. Status}
+  a Status-inside-con (λ _. Status-outside-con) | Phase-doubtful-con ↦ Status-uncertain-con | Phase-night-con ↦ status-sparse_cases_on_2 {0}
+  {motive = λ _. Status} a Status-inside-con (λ _. Status-outside-con) ]
+
+pub phase-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 3 (Sighting-ctor_idx Sighting-three-con))
+unfolding Nat-bitwise
+phase-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 3 2)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 3 2)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  3 2)) 1 x))
+
+abbrev pub phase-sparse_cases_on_1 {ℓu} : {motive : Sighting → Type ℓu} (t : Sighting) (one : motive Sighting-one-con)
+    (two : motive Sighting-two-con) (else : El (Nat-HasNotBitᵖ 3 (Sighting-ctor_idx t)) → motive t) → motive
+    t
+phase-sparse_cases_on_1 {motive} t one two else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 3 (Sighting-ctor_idx
+  t1)) → motive t1) → motive t1) [ Sighting-one-con ↦ λ _. one | Sighting-two-con ↦ λ _. two | Sighting-three-con ↦ λ else1. else1
+  (phase-sparse_cases_on_1-aux1 {ℓu}) ]) else
+
+abbrev pub Report-cases_on {ℓu} : {motive : Report → Type ℓu} (t : Report) (threeStars : motive Report-three_stars-con)
+    (twoStars : motive Report-two_stars-con) → motive t
+Report-cases_on {motive} t threeStars twoStars = elim t as (λ t1. motive t1) [ Report-three_stars-con ↦ threeStars
+  | Report-two_stars-con ↦ twoStars ]
+
+abbrev pub Report-ctor_idx : (x : Report) → ℕ
+Report-ctor_idx x = elim x as (λ _. ℕ) [ Report-three_stars-con ↦ 0 | Report-two_stars-con ↦ 1 ]
+
+pub phase-sparse_cases_on_2-aux1 {ℓu} : El (Nat-HasNotBitᵖ 1 (Report-ctor_idx Report-two_stars-con))
+unfolding Nat-bitwise
+phase-sparse_cases_on_2-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 1 1)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 1 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  1 1)) 1 x))
+
+abbrev pub phase-sparse_cases_on_2 {ℓu} : {motive : Report → Type ℓu} (t : Report) (threeStars : motive Report-three_stars-con)
+    (else : El (Nat-HasNotBitᵖ 1 (Report-ctor_idx t)) → motive t) → motive t
+phase-sparse_cases_on_2 {motive} t threeStars else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 1 (Report-ctor_idx
+  t1)) → motive t1) → motive t1) [ Report-three_stars-con ↦ λ _. threeStars | Report-two_stars-con ↦ λ else1. else1
+  (phase-sparse_cases_on_2-aux1 {ℓu}) ]) else
+
+abbrev pub phase : (a : Report) (a' : Sighting) → Phase
+phase a a' = phase-sparse_cases_on_1 {0} {motive = λ _. Phase} a' Phase-day-con (phase-sparse_cases_on_2 {0} {motive = λ _. Phase}
+  a Phase-doubtful-con (λ _. Phase-night-con)) (λ _. Phase-night-con)
+
+abbrev pub Status-of_nat : (x : ℕ) → Status
+Status-of_nat x = elim (Nat-ble x 0) as (λ _. Status) [ false ↦ elim (Nat-ble x 1) as (λ _. Status) [ false ↦ Status-inside-con
+  | true ↦ Status-uncertain-con ] | true ↦ Status-outside-con ]
+
+abbrev pub Status-of_nat_ctor_idx : (x : Status) → ◌≡◌ {0} {A = Status} (Status-of_nat (Status-ctor_idx
+    x)) x
+Status-of_nat_ctor_idx = λ x. Status-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Status} (Status-of_nat (Status-ctor_idx
+  x1)) x1} x (λ _. Status-outside-con) (λ _. Status-uncertain-con) (λ _. Status-inside-con)
+
+abbrev pub inst_decidable_eq_status-proof_2 : (x : Status) →
+    let s1 : ℕ = Status-ctor_idx x in
+    (y : Status) → (h : ◌≡◌ {0} {A = ℕ} s1 (Status-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Status}
+    x y → El Falseᵖ
+inst_decidable_eq_status-proof_2 = λ x.
+  let s1 : ℕ = Status-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Status-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_status : DecidableEq {0} Status
+inst_decidable_eq_status = λ x y.
+  let s1 : ℕ = Status-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Status x y in
+  let s3 : ℕ = Status-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Status = Status-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Status x (Status-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Status (Status-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Status (Status-of_nat s1) s5 (λ i. Status-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_status-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Status Status-coded x y h1))))
+
+abbrev pub inst_decidable_eq_sighting-proof_2 : (x : Sighting) →
+    let s1 : ℕ = Sighting-ctor_idx x in
+    (y : Sighting) → (h : ◌≡◌ {0} {A = ℕ} s1 (Sighting-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Sighting}
+    x y → El Falseᵖ
+inst_decidable_eq_sighting-proof_2 = λ x.
+  let s1 : ℕ = Sighting-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Sighting-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_sighting : DecidableEq {0} Sighting
+inst_decidable_eq_sighting = λ x y.
+  let s1 : ℕ = Sighting-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Sighting x y in
+  let s3 : ℕ = Sighting-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Sighting = Sighting-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Sighting x (Sighting-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Sighting (Sighting-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Sighting (Sighting-of_nat s1) s5 (λ i. Sighting-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_sighting-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Sighting Sighting-coded x y h1))))
+
+pub uncertain_at_both_ends : (s : Sighting) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} (status Boundary-entry-con
+    (phase Report-three_stars-con s)) (status Boundary-exit-con (phase Report-three_stars-con s))) (◌≡◌ {0}
+    {A = Sighting} s Sighting-two-con)
+uncertain_at_both_ends s =
+  let s2 : Phase = phase Report-three_stars-con s in
+  let s3 : Phase = phase Report-three_stars-con Sighting-one-con in
+  let s4 : Status = status Boundary-entry-con s3 in
+  let s5 : Status = status Boundary-exit-con s3 in
+  let s6 : Ω = Eqᵖ {0} Status s4 s5 in
+  let s7 : Ω = Eqᵖ {0} Sighting Sighting-one-con Sighting-two-con in
+  let s8 : Ω = Iffᵖ s6 s7 in
+  let s9 : El s8 = of_decide-eq_true s8 (inst_decidable_iff {p = s6} {q = s7} ⦃dp = inst_decidable_eq_status s4
+  s5⦄ ⦃dq = inst_decidable_eq_sighting Sighting-one-con Sighting-two-con⦄) (λ _. true) in
+  let s10 : Phase = phase Report-three_stars-con Sighting-two-con in
+  let s11 : Status = status Boundary-entry-con s10 in
+  let s12 : Status = status Boundary-exit-con s10 in
+  let s13 : Ω = Eqᵖ {0} Status s11 s12 in
+  let s14 : Ω = Eqᵖ {0} Sighting Sighting-two-con Sighting-two-con in
+  let s15 : Ω = Iffᵖ s13 s14 in
+  let s16 : El s15 = of_decide-eq_true s15 (inst_decidable_iff {p = s13} {q = s14} ⦃dp = inst_decidable_eq_status
+  s11 s12⦄ ⦃dq = inst_decidable_eq_sighting Sighting-two-con Sighting-two-con⦄) (λ _. true) in
+  let s17 : Phase = phase Report-three_stars-con Sighting-three-con in
+  let s18 : Status = status Boundary-entry-con s17 in
+  let s19 : Status = status Boundary-exit-con s17 in
+  let s20 : Ω = Eqᵖ {0} Status s18 s19 in
+  let s21 : Ω = Eqᵖ {0} Sighting Sighting-three-con Sighting-two-con in
+  let s22 : Ω = Iffᵖ s20 s21 in
+  let s23 : El s22 = of_decide-eq_true s22 (inst_decidable_iff {p = s20} {q = s21} ⦃dp = inst_decidable_eq_status
+  s18 s19⦄ ⦃dq = inst_decidable_eq_sighting Sighting-three-con Sighting-two-con⦄) (λ _. true) in
+  Sighting-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Sighting} s t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status}
+  (status Boundary-entry-con s2) (status Boundary-exit-con s2)) (◌≡◌ {0} {A = Sighting} s Sighting-two-con)}
+  s (λ h. coe 1 0 (i.
+  let s24 = phase Report-three_stars-con (h i) in
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} (status Boundary-entry-con s24) (status Boundary-exit-con s24)) (◌≡◌ {0}
+  {A = Sighting} (h i) Sighting-two-con)) (λ x. ≡ᵖ_elim {0} Sighting Sighting-coded Sighting-one-con Sighting-two-con
+  (↔ᵖ_mp s6 s7 s9 (≡ᵖ_intro {0} Status s4 s5 x)), λ x. ≡ᵖ_elim {0} Status Status-coded s4 s5 (↔ᵖ_mpr
+  s6 s7 s9 (≡ᵖ_intro {0} Sighting Sighting-one-con Sighting-two-con x)))) (λ h. coe 1 0 (i.
+  let s24 = phase Report-three_stars-con (h i) in
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} (status Boundary-entry-con s24) (status Boundary-exit-con s24)) (◌≡◌ {0}
+  {A = Sighting} (h i) Sighting-two-con)) (λ x. ≡ᵖ_elim {0} Sighting Sighting-coded Sighting-two-con Sighting-two-con
+  (↔ᵖ_mp s13 s14 s16 (≡ᵖ_intro {0} Status s11 s12 x)), λ x. ≡ᵖ_elim {0} Status Status-coded s11 s12
+  (↔ᵖ_mpr s13 s14 s16 (≡ᵖ_intro {0} Sighting Sighting-two-con Sighting-two-con x)))) (λ h. coe 1 0 (i.
+  let s24 = phase Report-three_stars-con (h i) in
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Status} (status Boundary-entry-con s24) (status Boundary-exit-con s24)) (◌≡◌ {0}
+  {A = Sighting} (h i) Sighting-two-con)) (λ x. ≡ᵖ_elim {0} Sighting Sighting-coded Sighting-three-con Sighting-two-con
+  (↔ᵖ_mp s20 s21 s23 (≡ᵖ_intro {0} Status s18 s19 x)), λ x. ≡ᵖ_elim {0} Status Status-coded s18 s19
+  (↔ᵖ_mpr s20 s21 s23 (≡ᵖ_intro {0} Sighting Sighting-three-con Sighting-two-con x)))) (λ _. s)
+
 pub data Resolution : Type 0 where
   Resolution-still_day-con : Resolution
   Resolution-already_night-con : Resolution
@@ -118,6 +422,52 @@ Resolution-vinj = λ x. elim x as (λ x1. (x2 : Resolution) → Prf {1} (◌≡�
 
 abbrev pub Resolution-coded : Coded {0} Resolution
 Resolution-coded = record { code = Resolution-vcode; inj = Resolution-vinj }
+
+abbrev pub Resolution-cases_on {ℓu} : {motive : Resolution → Type ℓu} (t : Resolution) (stillDay : motive
+    Resolution-still_day-con) (alreadyNight : motive Resolution-already_night-con) → motive t
+Resolution-cases_on {motive} t stillDay alreadyNight = elim t as (λ t1. motive t1) [ Resolution-still_day-con ↦ stillDay
+  | Resolution-already_night-con ↦ alreadyNight ]
+
+abbrev pub Resolution-ctor_idx : (x : Resolution) → ℕ
+Resolution-ctor_idx x = elim x as (λ _. ℕ) [ Resolution-still_day-con ↦ 0 | Resolution-already_night-con ↦ 1 ]
+
+pub portion-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 2 (Resolution-ctor_idx Resolution-still_day-con))
+unfolding Nat-bitwise
+portion-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 2 0)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 2 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  2 0)) 1 x))
+
+abbrev pub portion-sparse_cases_on_1 {ℓu} : {motive : Resolution → Type ℓu} (t : Resolution) (alreadyNight : motive
+    Resolution-already_night-con) (else : El (Nat-HasNotBitᵖ 2 (Resolution-ctor_idx t)) → motive t) → motive
+    t
+portion-sparse_cases_on_1 {motive} t alreadyNight else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 2 (Resolution-ctor_idx
+  t1)) → motive t1) → motive t1) [ Resolution-still_day-con ↦ λ else1. else1 (portion-sparse_cases_on_1-aux1 {ℓu})
+  | Resolution-already_night-con ↦ λ _. alreadyNight ]) else
+
+pub portion-sparse_cases_on_2-aux1 {ℓu} : El (Nat-HasNotBitᵖ 1 (Resolution-ctor_idx Resolution-already_night-con))
+unfolding Nat-bitwise
+portion-sparse_cases_on_2-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 1 1)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 1 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  1 1)) 1 x))
+
+abbrev pub portion-sparse_cases_on_2 {ℓu} : {motive : Resolution → Type ℓu} (t : Resolution) (stillDay : motive
+    Resolution-still_day-con) (else : El (Nat-HasNotBitᵖ 1 (Resolution-ctor_idx t)) → motive t) → motive t
+portion-sparse_cases_on_2 {motive} t stillDay else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 1 (Resolution-ctor_idx
+  t1)) → motive t1) → motive t1) [ Resolution-still_day-con ↦ λ _. stillDay | Resolution-already_night-con ↦ λ else1. else1
+  (portion-sparse_cases_on_2-aux1 {ℓu}) ]) else
+
+abbrev pub portion : (atEdge : Boundary) (r : Resolution) (amount : ℕ) → ℕ
+portion atEdge r amount = elim atEdge as (λ _. ℕ) [ Boundary-entry-con ↦ portion-sparse_cases_on_1 {0} {motive = λ _. ℕ}
+  r amount (λ _. 0) | Boundary-exit-con ↦ portion-sparse_cases_on_2 {0} {motive = λ _. ℕ} r amount (λ _. 0) ]
+
+pub independent_readings : (∥◌∥₁ {0} ((fri : Resolution) × ∥◌∥₁ {0} ((sat : Resolution) × ◌≡◌ {0}
+    {A = ℕ} (Nat-add (portion Boundary-entry-con fri 1) (portion Boundary-exit-con sat 1)) 0))) × ∥◌∥₁ {0}
+    ((fri : Resolution) × ∥◌∥₁ {0} ((sat : Resolution) × ◌≡◌ {0} {A = ℕ} (Nat-add (portion Boundary-entry-con
+    fri 1) (portion Boundary-exit-con sat 1)) 2))
+independent_readings = (∣◌∣₁ (Resolution-still_day-con, ∣◌∣₁ (Resolution-already_night-con, λ _. Nat-add
+  (portion Boundary-entry-con Resolution-still_day-con 1) (portion Boundary-exit-con Resolution-already_night-con
+  1))), ∣◌∣₁ (Resolution-already_night-con, ∣◌∣₁ (Resolution-still_day-con, λ _. Nat-add (portion
+  Boundary-entry-con Resolution-already_night-con 1) (portion Boundary-exit-con Resolution-still_day-con 1))))
 
 abbrev pub Phase-of_nat : (x : ℕ) → Phase
 Phase-of_nat x = elim (Nat-ble x 0) as (λ _. Phase) [ false ↦ elim (Nat-ble x 1) as (λ _. Phase) [ false ↦ Phase-night-con
@@ -149,14 +499,6 @@ inst_decidable_eq_phase = λ x y.
   (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_phase-proof_2 x y (λ x1. ¬ᵖ_elim
   s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Phase Phase-coded x y h1))))
 
-abbrev pub Resolution-cases_on {ℓu} : {motive : Resolution → Type ℓu} (t : Resolution) (stillDay : motive
-    Resolution-still_day-con) (alreadyNight : motive Resolution-already_night-con) → motive t
-Resolution-cases_on {motive} t stillDay alreadyNight = elim t as (λ t1. motive t1) [ Resolution-still_day-con ↦ stillDay
-  | Resolution-already_night-con ↦ alreadyNight ]
-
-abbrev pub Resolution-ctor_idx : (x : Resolution) → ℕ
-Resolution-ctor_idx x = elim x as (λ _. ℕ) [ Resolution-still_day-con ↦ 0 | Resolution-already_night-con ↦ 1 ]
-
 abbrev pub inst_decidable_eq_resolution-proof_2 : (x : Resolution) →
     let s1 : ℕ = Resolution-ctor_idx x in
     (y : Resolution) → (h : ◌≡◌ {0} {A = ℕ} s1 (Resolution-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Resolution}
@@ -166,46 +508,465 @@ inst_decidable_eq_resolution-proof_2 = λ x.
   λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Resolution-ctor_idx (h1 i)) → ⊥) →
   ⊥) (λ h2. h2 (λ _. s1))) h)
 
-abbrev pub Report-cases_on {ℓu} : {motive : Report → Type ℓu} (t : Report) (threeStars : motive Report-three_stars-con)
-    (twoStars : motive Report-two_stars-con) → motive t
-Report-cases_on {motive} t threeStars twoStars = elim t as (λ t1. motive t1) [ Report-three_stars-con ↦ threeStars
-  | Report-two_stars-con ↦ twoStars ]
+pub invariant_amount-proof_1_6 : (fri morning sat : ℕ) (e : El (Eqᵖ {0} ℕ (Nat-add (Nat-add 0 morning) sat)
+    (Nat-add (Nat-add fri morning) 0))) → (◌≡◌ {0} {A = ℕ} fri sat → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+invariant_amount-proof_1_6 fri morning sat e =
+  let s1 = ℤ.of_nat 1 in
+  let s2 = ℤ.of_nat 0 in
+  let s3 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s2 } in
+  let s4 : Bool = Constraint-is_impossible s3 in
+  let s5 = List {0} ℤ in
+  let s6 : s5 = List-cons-con s2 (List-cons-con s2 (List-cons-con s2 List-nil-con)) in
+  let s7 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s8 : ℤ = s7 morning in
+  let s9 : ℤ = s7 sat in
+  let s10 : ℤ = s7 fri in
+  let s11 : s5 = List-cons-con s10 List-nil-con in
+  let s12 : s5 = List-cons-con s9 s11 in
+  let s13 : s5 = Coeffs-of_list (List-cons-con s8 s12) in
+  let s14 = Constraint-not_sat'_of_is_impossible s3 (≡ᵖ_elim {0} Bool Bool-coded s4 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s4 true) (inst_decidable_eq_bool s4 true) (λ _. true))) s6 s13 in
+  let s15 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-none-con } in
+  let s16 = tidy-sat s15 s6 s13 in
+  let s17 : Constraint = record { lower_bound = Option-some-con s2; upper_bound = Option-some-con s2 } in
+  let s18 : ℤ = Int-neg s1 in
+  let s19 : s5 = List-cons-con s2 (List-cons-con s1 (List-cons-con s18 List-nil-con)) in
+  let s20 : LinearCombo = record { const = s2; coeffs = List-cons-con s1 (List-cons-con s1 List-nil-con) } in
+  let s21 : s5 = List-cons-con s2 (List-cons-con s1 List-nil-con) in
+  let s22 : LinearCombo = record { const = s2; coeffs = List-cons-con s1 s21 } in
+  let s23 : ℤ = LinearCombo-eval (LinearCombo-sub s20 s22) s13 in
+  let s24 : ℕ = Nat-add 0 morning in
+  let s25 : ℕ = Nat-add s24 sat in
+  let s26 : ℤ = s7 s25 in
+  let s27 : ℕ = Nat-add fri morning in
+  let s28 : ℕ = Nat-add s27 0 in
+  let s29 : ℤ = s7 s28 in
+  let s30 = λ (a : ℤ) (b : ℤ). Eq-symm {0} {α = ℤ} {a = a} {b = b} in
+  let s31 : ℤ = Int-sub s26 s29 in
+  let s32 : LinearCombo = record { const = s2; coeffs = List-cons-con s1 List-nil-con } in
+  let s33 : LinearCombo = record { const = s2; coeffs = s21 } in
+  let s34 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s13 in
+  let s35 = LinearCombo-coordinate-eval_0 s8 s12 in
+  let s36 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s13 in
+  let s37 = LinearCombo-coordinate-eval_1 s8 s9 s11 in
+  let s38 : s5 = List-cons-con s2 s21 in
+  let s39 : LinearCombo = record { const = s2; coeffs = s38 } in
+  let s40 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s13 in
+  let s41 = LinearCombo-coordinate-eval_2 s8 s9 s10 List-nil-con in
+  let s42 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s17 s19 s13) true = Constraint-add_equality_sat s2 s19 s13
+  (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s23 (Int-sub-eq-zero_of_eq s26 s29 (λ i1. s7 (≡ᵖ_elim {0} ℕ ℕ_coded
+  s25 s28 e i1)) i)) (s30 s31 s23 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s31 (LinearCombo-sub-eval s20 s22 s13 i))
+  (λ i. Int-sub ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add s24 sat i1) (LinearCombo-eval (LinearCombo-add
+  s32 s33) s13)) (coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-add (s7 s24) s9) (LinearCombo-add-eval s32 s33 s13 i1))
+  (λ i1. Int-add ((coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add 0 morning i2) (LinearCombo-eval (LinearCombo-add
+  (record { const = s2; coeffs = List-nil-con }) s32) s13)) (coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-add closed-38a1e5978333
+  s8) (LinearCombo-add-eval (record { const = s2; coeffs = List-nil-con }) s32 s13 i2)) (λ i2. Int-add closed-38a1e5978333
+  (s30 s34 s8 s35 i2)))) i1) (s30 s36 s9 s37 i1)))) i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add
+  s27 0 i1) (LinearCombo-eval (LinearCombo-add s22 (record { const = s2; coeffs = List-nil-con })) s13)) (coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℤ} (Int-add (s7 s27) closed-38a1e5978333) (LinearCombo-add-eval s22 (record { const = s2; coeffs = List-nil-con })
+  s13 i1)) (λ i1. Int-add ((coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add fri morning i2) (LinearCombo-eval
+  (LinearCombo-add s39 s32) s13)) (coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-add s10 s8) (LinearCombo-add-eval s39
+  s32 s13 i2)) (λ i2. Int-add (s30 s40 s10 s41 i2) (s30 s34 s8 s35 i2)))) i1) closed-38a1e5978333))) i))))) in
+  let s43 : ℤ = Int-add s10 s1 in
+  let s44 : ℤ = Int-sub s9 s43 in
+  let s45 : LinearCombo = record { const = s1; coeffs = s38 } in
+  let s46 : s5 = List-cons-con s2 (List-cons-con s18 (List-cons-con s1 List-nil-con)) in
+  let s47 : ℤ = Int-add s9 s1 in
+  let s48 : ℤ = Int-sub s10 s47 in
+  let s49 : LinearCombo = record { const = s1; coeffs = s21 } in
+  λ a. or_rec {0, 0, 0} (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ fri sat) (◌>◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+  fri sat) (El Falseᵖ) (λ x _ _. x) (Nat-lt_or_gt_of_ne fri sat a) (λ h₁. ⊥ᵖ_intro (s14 (s16 (combo-sat'
+  s17 s15 s18 s19 s1 s19 s13 s42 (Constraint-add_inequality_sat s18 s19 s13 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s2} {b = s44} {c = LinearCombo-eval (LinearCombo-sub s33 s45) s13} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le
+  s9 s43 (Int-add-one-le_of_lt s10 s9 (Int-of_nat-lt_of_lt fri sat h₁))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ}
+  s44 (LinearCombo-sub-eval s33 s45 s13 i)) (λ i. Int-sub (s30 s36 s9 s37 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ}
+  s43 (LinearCombo-add-eval s39 (record { const = s1; coeffs = List-nil-con }) s13 i1)) (λ i1. Int-add (s30 s40
+  s10 s41 i1) s1)) i)))).out })))))) (λ h₂. ⊥ᵖ_intro (s14 (s16 (combo-sat' s17 s15 s1 s19 s1 s46 s13 s42
+  (Constraint-add_inequality_sat s18 s46 s13 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s2} {b = s48} {c = LinearCombo-eval
+  (LinearCombo-sub s39 s49) s13} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le s10 s47 (Int-add-one-le_of_lt s9
+  s10 (Int-of_nat-lt_of_lt sat fri (record { out = h₂.out })))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s48 (LinearCombo-sub-eval
+  s39 s49 s13 i)) (λ i. Int-sub (s30 s40 s10 s41 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s47 (LinearCombo-add-eval
+  s33 (record { const = s1; coeffs = List-nil-con }) s13 i1)) (λ i1. Int-add (s30 s36 s9 s37 i1) s1)) i)))).out }))))))
 
-abbrev pub Report-ctor_idx : (x : Report) → ℕ
-Report-ctor_idx x = elim x as (λ _. ℕ) [ Report-three_stars-con ↦ 0 | Report-two_stars-con ↦ 1 ]
-
-pub portion-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 2 (Resolution-ctor_idx Resolution-still_day-con))
-unfolding Nat-bitwise
-portion-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 2 0)) 1) (λ x. Nat-ne_of_beq-eq_false
-  (Nat-land 1 (Nat-shift_right 2 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
-  2 0)) 1 x))
-
-abbrev pub portion-sparse_cases_on_1 {ℓu} : {motive : Resolution → Type ℓu} (t : Resolution) (alreadyNight : motive
-    Resolution-already_night-con) (else : El (Nat-HasNotBitᵖ 2 (Resolution-ctor_idx t)) → motive t) → motive
-    t
-portion-sparse_cases_on_1 {motive} t alreadyNight else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 2 (Resolution-ctor_idx
-  t1)) → motive t1) → motive t1) [ Resolution-still_day-con ↦ λ else1. else1 (portion-sparse_cases_on_1-aux1 {ℓu})
-  | Resolution-already_night-con ↦ λ _. alreadyNight ]) else
-
-pub portion-sparse_cases_on_2-aux1 {ℓu} : El (Nat-HasNotBitᵖ 1 (Resolution-ctor_idx Resolution-already_night-con))
-unfolding Nat-bitwise
-portion-sparse_cases_on_2-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 1 1)) 1) (λ x. Nat-ne_of_beq-eq_false
-  (Nat-land 1 (Nat-shift_right 1 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
-  1 1)) 1 x))
-
-abbrev pub portion-sparse_cases_on_2 {ℓu} : {motive : Resolution → Type ℓu} (t : Resolution) (stillDay : motive
-    Resolution-still_day-con) (else : El (Nat-HasNotBitᵖ 1 (Resolution-ctor_idx t)) → motive t) → motive t
-portion-sparse_cases_on_2 {motive} t stillDay else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 1 (Resolution-ctor_idx
-  t1)) → motive t1) → motive t1) [ Resolution-still_day-con ↦ λ _. stillDay | Resolution-already_night-con ↦ λ else1. else1
-  (portion-sparse_cases_on_2-aux1 {ℓu}) ]) else
-
-abbrev pub portion : (atEdge : Boundary) (r : Resolution) (amount : ℕ) → ℕ
-portion atEdge r amount = elim atEdge as (λ _. ℕ) [ Boundary-entry-con ↦ portion-sparse_cases_on_1 {0} {motive = λ _. ℕ}
-  r amount (λ _. 0) | Boundary-exit-con ↦ portion-sparse_cases_on_2 {0} {motive = λ _. ℕ} r amount (λ _. 0) ]
+pub guaranteed_threshold-proof_1_8 : (fri morning sat threshold : ℕ) (h : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    threshold (Nat-add morning ((inst_min_nat).min fri sat))) → (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    threshold (Nat-add (Nat-add fri morning) 0) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+guaranteed_threshold-proof_1_8 fri morning sat threshold h =
+  let s1 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s2 : ℤ = s1 fri in
+  let s3 : ℤ = s1 sat in
+  let s4 : Ω = (Int-inst_le_int).le s2 s3 in
+  let s5 = El s4 in
+  let s6 : Decidable s4 = Int-dec_le s2 s3 in
+  let s7 : ℤ = ite {0} {α = ℤ} s4 ⦃h = s6⦄ s2 s3 in
+  let s8 = ℤ.of_nat 0 in
+  let s9 = ℤ.of_nat 1 in
+  let s10 : ℤ = Int-neg s9 in
+  let s11 : Constraint = record { lower_bound = Option-some-con s8; upper_bound = Option-some-con s10 } in
+  let s12 : Bool = Constraint-is_impossible s11 in
+  let s13 = List {0} ℤ in
+  let s14 : s13 = List-cons-con s8 (List-cons-con s10 (List-cons-con s9 List-nil-con)) in
+  let s15 : s13 = List-cons-con s9 s14 in
+  let s16 : ℤ = s1 morning in
+  let s17 : ℤ = s1 threshold in
+  let s18 : s13 = List-cons-con s3 List-nil-con in
+  let s19 : s13 = List-cons-con s2 s18 in
+  let s20 : s13 = List-cons-con s17 s19 in
+  let s21 : s13 = List-cons-con s7 s20 in
+  let s22 : s13 = Coeffs-of_list (List-cons-con s16 s21) in
+  let s23 : Constraint = record { lower_bound = Option-some-con s8; upper_bound = Option-none-con } in
+  let s24 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s10 } in
+  let s25 : Constraint = record { lower_bound = Option-some-con s8; upper_bound = Option-some-con s8 } in
+  let s26 : s13 = List-cons-con s8 (List-cons-con s10 List-nil-con) in
+  let s27 : s13 = List-cons-con s8 (List-cons-con s9 s26) in
+  let s28 : s13 = List-cons-con s9 (List-cons-con s10 List-nil-con) in
+  let s29 : s13 = List-cons-con s9 s28 in
+  let s30 : s13 = List-cons-con s8 (List-cons-con s9 List-nil-con) in
+  let s31 : LinearCombo = record { const = s8; coeffs = s30 } in
+  let s32 : s13 = List-cons-con s8 s30 in
+  let s33 : s13 = List-cons-con s8 s32 in
+  let s34 : LinearCombo = record { const = s8; coeffs = s33 } in
+  let s35 : ℤ = LinearCombo-eval (LinearCombo-sub s31 s34) s22 in
+  let s36 = λ (a : ℤ) (b : ℤ). Eq-symm {0} {α = ℤ} {a = a} {b = b} in
+  let s37 : ℤ = Int-sub s7 s2 in
+  let s38 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s22 in
+  let s39 : ◌≡◌ {0} {A = ℤ} s38 s7 = LinearCombo-coordinate-eval_1 s16 s7 s20 in
+  let s40 : ℤ = LinearCombo-eval (LinearCombo-coordinate 3) s22 in
+  let s41 = LinearCombo-coordinate-eval_3 s16 s7 s17 s2 s18 in
+  let s42 = λ (a : ℤ) (x : s13) (y : s13). Constraint-add_inequality_sat a x y in
+  let s43 : ℕ = (inst_min_nat).min fri sat in
+  let s44 : ℕ = Nat-add morning s43 in
+  let s45 : ℤ = s1 s44 in
+  let s46 : ℤ = Int-sub s45 s17 in
+  let s47 : LinearCombo = record { const = s8; coeffs = List-cons-con s9 (List-cons-con s9 List-nil-con) } in
+  let s48 : LinearCombo = record { const = s8; coeffs = s32 } in
+  let s49 = λ (a : ℤ) (b : ℤ). Int-sub_nonneg_of_le a b in
+  let s50 : LinearCombo = record { const = s8; coeffs = List-cons-con s9 List-nil-con } in
+  let s51 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s22 in
+  let s52 = LinearCombo-coordinate-eval_0 s16 s21 in
+  let s53 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s22 in
+  let s54 = LinearCombo-coordinate-eval_2 s16 s7 s17 s19 in
+  let s55 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s23 s29 s22) true = s42 s8 s29 s22 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s8} {b = s46} {c = LinearCombo-eval (LinearCombo-sub s47 s48) s22} ⦃i = Int-inst_le_int⦄ (s49
+  s45 s17 (Int-of_nat-le_of_le threshold s44 h)) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s46 (LinearCombo-sub-eval
+  s47 s48 s22 i)) (λ i. Int-sub ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add morning s43 i1) (LinearCombo-eval
+  (LinearCombo-add s50 s31) s22)) (coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-add s16 (s1 s43)) (LinearCombo-add-eval
+  s50 s31 s22 i1)) (λ i1. Int-add (s36 s51 s16 s52 i1) ((coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-of_nat-min fri
+  sat i2) s38) (coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} ((Int-inst_min).min s2 s3) (s39 i2)) (Int-min_def s2 s3)))
+  i1)))) i) (s36 s53 s17 s54 i)))).out }) in
+  let s56 : Constraint = record { lower_bound = Option-some-con s9; upper_bound = Option-none-con } in
+  let s57 : s13 = List-cons-con s8 s28 in
+  let s58 : s13 = List-cons-con s10 s57 in
+  let s59 : ℕ = Nat-add fri morning in
+  let s60 : ℕ = Nat-add s59 0 in
+  let s61 : ℤ = s1 s60 in
+  let s62 : ℤ = Int-add s61 s9 in
+  let s63 : ℤ = Int-sub s17 s62 in
+  let s64 : s13 = List-cons-con s9 s32 in
+  let s65 : LinearCombo = record { const = s9; coeffs = s64 } in
+  let s66 : LinearCombo = record { const = s8; coeffs = s64 } in
+  let s67 : Constraint = record { lower_bound = Option-some-con s9; upper_bound = Option-some-con s10 } in
+  let s68 : Bool = Constraint-is_impossible s67 in
+  let s69 : s13 = List-cons-con s8 (List-cons-con s8 s57) in
+  let s70 : s13 = List-cons-con s8 (List-cons-con s9 (List-cons-con s8 s26)) in
+  let s71 : s13 = List-cons-con s8 s33 in
+  let s72 : LinearCombo = record { const = s8; coeffs = s71 } in
+  let s73 : ℤ = LinearCombo-eval (LinearCombo-sub s31 s72) s22 in
+  let s74 : ℤ = Int-sub s7 s3 in
+  let s75 : ℤ = LinearCombo-eval (LinearCombo-coordinate 4) s22 in
+  let s76 = LinearCombo-coordinate-eval_4 s16 s7 s17 s2 s3 List-nil-con in
+  let s77 : ℤ = Int-add s3 s9 in
+  let s78 : ℤ = Int-sub s2 s77 in
+  let s79 : LinearCombo = record { const = s9; coeffs = s71 } in
+  λ a.
+  let s80 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s24 s15 s22) true = tidy-sat s56 s58 s22 (s42 s10 s58 s22
+  (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s8} {b = s63} {c = LinearCombo-eval (LinearCombo-sub s48 s65)
+  s22} ⦃i = Int-inst_le_int⦄ (s49 s17 s62 (Int-add-one-le_of_lt s61 s17 (Int-of_nat-lt_of_lt s60 threshold (Nat-lt_of_not_le
+  threshold s60 a)))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s63 (LinearCombo-sub-eval s48 s65 s22 i)) (λ i. Int-sub
+  (s36 s53 s17 s54 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s62 (LinearCombo-add-eval s66 (record { const = s9;
+  coeffs = List-nil-con }) s22 i1)) (λ i1. Int-add ((coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add s59
+  0 i2) (LinearCombo-eval (LinearCombo-add s66 (record { const = s8; coeffs = List-nil-con })) s22)) (coe 1 0 (i2. ◌≡◌ {0}
+  {A = ℤ} (Int-add (s1 s59) closed-38a1e5978333) (LinearCombo-add-eval s66 (record { const = s8; coeffs = List-nil-con })
+  s22 i2)) (λ i2. Int-add ((coe 1 0 (i3. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add fri morning i3) (LinearCombo-eval
+  (LinearCombo-add s34 s50) s22)) (coe 1 0 (i3. ◌≡◌ {0} {A = ℤ} (Int-add s2 s16) (LinearCombo-add-eval s34
+  s50 s22 i3)) (λ i3. Int-add (s36 s40 s2 s41 i3) (s36 s51 s16 s52 i3)))) i2) closed-38a1e5978333))) i1) s9)) i)))).out })) in
+  or_rec {0, 0, 0} (s5 × ◌≡◌ {0} {A = ℤ} s7 s2) ((s5 → ⊥) × ◌≡◌ {0} {A = ℤ} s7 s3) (El Falseᵖ)
+  (λ x _ _. x) (ite_disjunction {0} ℤ ℤ_coded s4 s6 s2 s3) (λ h₁. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible
+  s11 (≡ᵖ_elim {0} Bool Bool-coded s12 true (of_decide-eq_true (Eqᵖ {0} Bool s12 true) (inst_decidable_eq_bool
+  s12 true) (λ _. true))) s15 s22 (Constraint-combine-sat' s23 s24 s15 s22 (combo-sat' s25 s23 s10 s27 s9 s29 s22
+  (Constraint-add_equality_sat s8 s27 s22 (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s35 (Int-sub-eq-zero_of_eq s7 s2
+  h₁.1 i)) (s36 s37 s35 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s37 (LinearCombo-sub-eval s31 s34 s22 i)) (λ i. Int-sub
+  (s36 s38 s7 s39 i) (s36 s40 s2 s41 i)))))) s55) s80))) (λ h₂. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible
+  s67 (≡ᵖ_elim {0} Bool Bool-coded s68 true (of_decide-eq_true (Eqᵖ {0} Bool s68 true) (inst_decidable_eq_bool
+  s68 true) (λ _. true))) s69 s22 (Constraint-combine-sat' s24 s56 s69 s22 (tidy-sat s56 (List-cons-con s8 (List-cons-con
+  s8 s14)) s22 (combo-sat' s23 s24 s9 (List-cons-con s9 (List-cons-con s8 (List-cons-con s10 s30))) s10 s15 s22
+  (combo-sat' s25 s23 s10 s70 s9 s29 s22 (Constraint-add_equality_sat s8 s70 s22 (coe 0 1 (i. ◌≡◌ {0} {A = ℤ}
+  s73 (Int-sub-eq-zero_of_eq s7 s3 h₂.1 i)) (s36 s74 s73 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s74 (LinearCombo-sub-eval
+  s31 s72 s22 i)) (λ i. Int-sub (s36 s38 s7 s39 i) (s36 s75 s3 s76 i)))))) s55) s80)) (s42 s10 s69 s22 (record {
+  out = (le_of_le_of_eq {0} {α = ℤ} {a = s8} {b = s78} {c = LinearCombo-eval (LinearCombo-sub s34 s79) s22} ⦃i = Int-inst_le_int⦄
+  (s49 s2 s77 (Int-add-one-le_of_lt s3 s2 (Int-lt_of_not_le s2 s3 (λ x. h₂.0 x.out)))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s78 (LinearCombo-sub-eval s34 s79 s22 i)) (λ i. Int-sub (s36 s40 s2 s41 i) ((coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℤ} s77 (LinearCombo-add-eval s72 (record { const = s9; coeffs = List-nil-con }) s22 i1)) (λ i1. Int-add
+  (s36 s75 s3 s76 i1) s9)) i)))).out })))))
 
 abbrev pub gathered : (fri morning sat : ℕ) (start finish : Resolution) → ℕ
 gathered fri morning sat start finish = Nat-add (Nat-add (portion Boundary-entry-con start fri) morning) (portion
   Boundary-exit-con finish sat)
+
+pub guaranteed_threshold-proof_1_6 : (fri morning sat threshold : ℕ) (a : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    threshold (Nat-add (Nat-add 0 morning) sat)) (b : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ threshold (Nat-add
+    (Nat-add fri morning) 0)) → (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ threshold (Nat-add morning ((inst_min_nat).min
+    fri sat)) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+guaranteed_threshold-proof_1_6 fri morning sat threshold a b =
+  let s1 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s2 : ℤ = s1 fri in
+  let s3 : ℤ = s1 sat in
+  let s4 : Ω = (Int-inst_le_int).le s2 s3 in
+  let s5 = El s4 in
+  let s6 : Decidable s4 = Int-dec_le s2 s3 in
+  let s7 : ℤ = ite {0} {α = ℤ} s4 ⦃h = s6⦄ s2 s3 in
+  let s8 = ℤ.of_nat 0 in
+  let s9 = ℤ.of_nat 1 in
+  let s10 : ℤ = Int-neg s9 in
+  let s11 : Constraint = record { lower_bound = Option-some-con s8; upper_bound = Option-some-con s10 } in
+  let s12 : Bool = Constraint-is_impossible s11 in
+  let s13 = List {0} ℤ in
+  let s14 : s13 = List-cons-con s8 (List-cons-con s9 List-nil-con) in
+  let s15 : s13 = List-cons-con s9 (List-cons-con s8 (List-cons-con s10 s14)) in
+  let s16 : ℤ = s1 morning in
+  let s17 : ℤ = s1 threshold in
+  let s18 : s13 = List-cons-con s7 List-nil-con in
+  let s19 : s13 = List-cons-con s2 s18 in
+  let s20 : s13 = List-cons-con s17 s19 in
+  let s21 : s13 = List-cons-con s3 s20 in
+  let s22 : s13 = Coeffs-of_list (List-cons-con s16 s21) in
+  let s23 = Constraint-not_sat'_of_is_impossible s11 (≡ᵖ_elim {0} Bool Bool-coded s12 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s12 true) (inst_decidable_eq_bool s12 true) (λ _. true))) s15 s22 in
+  let s24 : Constraint = record { lower_bound = Option-some-con s8; upper_bound = Option-none-con } in
+  let s25 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s10 } in
+  let s26 = Constraint-combine-sat' s24 s25 s15 s22 in
+  let s27 : Constraint = record { lower_bound = Option-some-con s8; upper_bound = Option-some-con s8 } in
+  let s28 : s13 = List-cons-con s9 (List-cons-con s10 List-nil-con) in
+  let s29 : s13 = List-cons-con s8 (List-cons-con s10 (List-cons-con s9 List-nil-con)) in
+  let s30 : s13 = List-cons-con s9 s29 in
+  let s31 = λ (s : Constraint) (x : s13) (y : s13). tidy-sat s x y in
+  let s32 : s13 = List-cons-con s8 (List-cons-con s8 s29) in
+  let s33 : s13 = List-cons-con s8 s14 in
+  let s34 : s13 = List-cons-con s8 s33 in
+  let s35 : LinearCombo = record { const = s8; coeffs = List-cons-con s8 s34 } in
+  let s36 : LinearCombo = record { const = s8; coeffs = s34 } in
+  let s37 : ℤ = LinearCombo-eval (LinearCombo-sub s35 s36) s22 in
+  let s38 = λ (a1 : ℤ) (b1 : ℤ). Eq-symm {0} {α = ℤ} {a = a1} {b = b1} in
+  let s39 : ℤ = Int-sub s7 s2 in
+  let s40 : ℤ = LinearCombo-eval (LinearCombo-coordinate 4) s22 in
+  let s41 : ◌≡◌ {0} {A = ℤ} s40 s7 = LinearCombo-coordinate-eval_4 s16 s3 s17 s2 s7 List-nil-con in
+  let s42 : ℤ = LinearCombo-eval (LinearCombo-coordinate 3) s22 in
+  let s43 = LinearCombo-coordinate-eval_3 s16 s3 s17 s2 s18 in
+  let s44 = λ (a1 : ℤ) (x : s13) (y : s13). Constraint-add_inequality_sat a1 x y in
+  let s45 : ℕ = Nat-add fri morning in
+  let s46 : ℕ = Nat-add s45 0 in
+  let s47 : ℤ = s1 s46 in
+  let s48 : ℤ = Int-sub s47 s17 in
+  let s49 : LinearCombo = record { const = s8; coeffs = List-cons-con s9 s33 } in
+  let s50 : LinearCombo = record { const = s8; coeffs = s33 } in
+  let s51 = λ (a1 : ℤ) (b1 : ℤ). Int-sub_nonneg_of_le a1 b1 in
+  let s52 : LinearCombo = record { const = s8; coeffs = List-cons-con s9 List-nil-con } in
+  let s53 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s22 in
+  let s54 = LinearCombo-coordinate-eval_0 s16 s21 in
+  let s55 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s22 in
+  let s56 = LinearCombo-coordinate-eval_2 s16 s3 s17 s19 in
+  let s57 : s13 = List-cons-con s8 (List-cons-con s10 List-nil-con) in
+  let s58 : s13 = List-cons-con s10 (List-cons-con s8 (List-cons-con s9 s57)) in
+  let s59 : ℕ = (inst_min_nat).min fri sat in
+  let s60 : ℕ = Nat-add morning s59 in
+  let s61 : ℤ = s1 s60 in
+  let s62 : ℤ = Int-add s61 s9 in
+  let s63 : ℤ = Int-sub s17 s62 in
+  let s64 : s13 = List-cons-con s9 s34 in
+  let s65 : LinearCombo = record { const = s9; coeffs = s64 } in
+  let s66 : s13 = List-cons-con s9 s28 in
+  let s67 : s13 = List-cons-con s8 (List-cons-con s10 s33) in
+  let s68 : LinearCombo = record { const = s8; coeffs = s14 } in
+  let s69 : ℤ = LinearCombo-eval (LinearCombo-sub s35 s68) s22 in
+  let s70 : ℤ = Int-sub s7 s3 in
+  let s71 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s22 in
+  let s72 = LinearCombo-coordinate-eval_1 s16 s3 s20 in
+  let s73 : ℕ = Nat-add 0 morning in
+  let s74 : ℕ = Nat-add s73 sat in
+  let s75 : ℤ = s1 s74 in
+  let s76 : ℤ = Int-sub s75 s17 in
+  let s77 : LinearCombo = record { const = s8; coeffs = List-cons-con s9 (List-cons-con s9 List-nil-con) } in
+  λ a1.
+  let s78 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s25 s15 s22) true = s31 (record { lower_bound = Option-some-con
+  s9; upper_bound = Option-none-con }) s58 s22 (s44 s10 s58 s22 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s8}
+  {b = s63} {c = LinearCombo-eval (LinearCombo-sub s50 s65) s22} ⦃i = Int-inst_le_int⦄ (s51 s17 s62 (Int-add-one-le_of_lt
+  s61 s17 (Int-of_nat-lt_of_lt s60 threshold (Nat-lt_of_not_le threshold s60 a1)))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ}
+  s63 (LinearCombo-sub-eval s50 s65 s22 i)) (λ i. Int-sub (s38 s55 s17 s56 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ}
+  s62 (LinearCombo-add-eval (record { const = s8; coeffs = s64 }) (record { const = s9; coeffs = List-nil-con })
+  s22 i1)) (λ i1. Int-add ((coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add morning s59 i2) (LinearCombo-eval
+  (LinearCombo-add s52 s35) s22)) (coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-add s16 (s1 s59)) (LinearCombo-add-eval
+  s52 s35 s22 i2)) (λ i2. Int-add (s38 s53 s16 s54 i2) ((coe 1 0 (i3. ◌≡◌ {0} {A = ℤ} (Int-of_nat-min fri
+  sat i3) s40) (coe 1 0 (i3. ◌≡◌ {0} {A = ℤ} ((Int-inst_min).min s2 s3) (s41 i3)) (Int-min_def s2 s3)))
+  i2)))) i1) s9)) i)))).out })) in
+  or_rec {0, 0, 0} (s5 × ◌≡◌ {0} {A = ℤ} s7 s2) ((s5 → ⊥) × ◌≡◌ {0} {A = ℤ} s7 s3) (El Falseᵖ)
+  (λ x _ _. x) (ite_disjunction {0} ℤ ℤ_coded s4 s6 s2 s3) (λ h₁. ⊥ᵖ_intro (s23 (s26 (combo-sat' s27
+  s24 s10 (List-cons-con s8 (List-cons-con s8 (List-cons-con s8 s28))) s9 s30 s22 (s31 s27 s32 s22 (Constraint-add_equality_sat
+  s8 s32 s22 (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s37 (Int-sub-eq-zero_of_eq s7 s2 h₁.1 i)) (s38 s39 s37 (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s39 (LinearCombo-sub-eval s35 s36 s22 i)) (λ i. Int-sub (s38 s40 s7 s41 i) (s38 s42 s2 s43 i)))))))
+  (s44 s8 s30 s22 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s8} {b = s48} {c = LinearCombo-eval (LinearCombo-sub
+  s49 s50) s22} ⦃i = Int-inst_le_int⦄ (s51 s47 s17 (Int-of_nat-le_of_le threshold s46 b)) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s48 (LinearCombo-sub-eval s49 s50 s22 i)) (λ i. Int-sub ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add
+  s45 0 i1) (LinearCombo-eval (LinearCombo-add s49 (record { const = s8; coeffs = List-nil-con })) s22)) (coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℤ} (Int-add (s1 s45) closed-38a1e5978333) (LinearCombo-add-eval s49 (record { const = s8; coeffs = List-nil-con })
+  s22 i1)) (λ i1. Int-add ((coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add fri morning i2) (LinearCombo-eval
+  (LinearCombo-add s36 s52) s22)) (coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-add s2 s16) (LinearCombo-add-eval s36
+  s52 s22 i2)) (λ i2. Int-add (s38 s42 s2 s43 i2) (s38 s53 s16 s54 i2)))) i1) closed-38a1e5978333))) i) (s38 s55
+  s17 s56 i)))).out }))) s78))) (λ h₂. ⊥ᵖ_intro (s23 (s26 (combo-sat' s27 s24 s10 (List-cons-con s8 (List-cons-con
+  s9 (List-cons-con s8 s57))) s9 s66 s22 (s31 s27 s67 s22 (Constraint-add_equality_sat s8 s67 s22 (coe 0 1 (i. ◌≡◌ {0}
+  {A = ℤ} s69 (Int-sub-eq-zero_of_eq s7 s3 h₂.1 i)) (s38 s70 s69 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s70 (LinearCombo-sub-eval
+  s35 s68 s22 i)) (λ i. Int-sub (s38 s40 s7 s41 i) (s38 s71 s3 s72 i))))))) (s44 s8 s66 s22 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s8} {b = s76} {c = LinearCombo-eval (LinearCombo-sub s77 s50) s22} ⦃i = Int-inst_le_int⦄ (s51
+  s75 s17 (Int-of_nat-le_of_le threshold s74 a)) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s76 (LinearCombo-sub-eval
+  s77 s50 s22 i)) (λ i. Int-sub ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add s73 sat i1) (LinearCombo-eval
+  (LinearCombo-add s52 s68) s22)) (coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-add (s1 s73) s3) (LinearCombo-add-eval
+  s52 s68 s22 i1)) (λ i1. Int-add ((coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add 0 morning i2) (LinearCombo-eval
+  (LinearCombo-add (record { const = s8; coeffs = List-nil-con }) s52) s22)) (coe 1 0 (i2. ◌≡◌ {0} {A = ℤ}
+  (Int-add closed-38a1e5978333 s16) (LinearCombo-add-eval (record { const = s8; coeffs = List-nil-con }) s52 s22
+  i2)) (λ i2. Int-add closed-38a1e5978333 (s38 s53 s16 s54 i2)))) i1) (s38 s71 s3 s72 i1)))) i) (s38 s55 s17 s56
+  i)))).out }))) s78)))
+
+pub guaranteed_threshold-proof_1_7 : (fri morning sat threshold : ℕ) (h : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    threshold (Nat-add morning ((inst_min_nat).min fri sat))) → (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    threshold (Nat-add (Nat-add 0 morning) sat) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+guaranteed_threshold-proof_1_7 fri morning sat threshold h =
+  let s1 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s2 : ℤ = s1 fri in
+  let s3 : ℤ = s1 sat in
+  let s4 : Ω = (Int-inst_le_int).le s2 s3 in
+  let s5 = El s4 in
+  let s6 : Decidable s4 = Int-dec_le s2 s3 in
+  let s7 : ℤ = ite {0} {α = ℤ} s4 ⦃h = s6⦄ s2 s3 in
+  let s8 = ℤ.of_nat 0 in
+  let s9 = ℤ.of_nat 1 in
+  let s10 : ℤ = Int-neg s9 in
+  let s11 : Constraint = record { lower_bound = Option-some-con s8; upper_bound = Option-some-con s10 } in
+  let s12 : Bool = Constraint-is_impossible s11 in
+  let s13 : ◌≡◌ {0} {A = Bool} s12 true = ≡ᵖ_elim {0} Bool Bool-coded s12 true (of_decide-eq_true (Eqᵖ {0}
+  Bool s12 true) (inst_decidable_eq_bool s12 true) (λ _. true)) in
+  let s14 = List {0} ℤ in
+  let s15 : s14 = List-cons-con s9 (List-cons-con s10 List-nil-con) in
+  let s16 : s14 = List-cons-con s8 s15 in
+  let s17 : s14 = List-cons-con s8 (List-cons-con s8 s16) in
+  let s18 : ℤ = s1 morning in
+  let s19 : ℤ = s1 threshold in
+  let s20 : s14 = List-cons-con s2 List-nil-con in
+  let s21 : s14 = List-cons-con s3 s20 in
+  let s22 : s14 = List-cons-con s19 s21 in
+  let s23 : s14 = List-cons-con s7 s22 in
+  let s24 : s14 = Coeffs-of_list (List-cons-con s18 s23) in
+  let s25 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s10 } in
+  let s26 : Constraint = record { lower_bound = Option-some-con s8; upper_bound = Option-none-con } in
+  let s27 : Constraint = record { lower_bound = Option-some-con s9; upper_bound = Option-none-con } in
+  let s28 : s14 = List-cons-con s8 (List-cons-con s10 (List-cons-con s9 List-nil-con)) in
+  let s29 : s14 = List-cons-con s8 (List-cons-con s9 List-nil-con) in
+  let s30 : s14 = List-cons-con s9 s28 in
+  let s31 : Constraint = record { lower_bound = Option-some-con s8; upper_bound = Option-some-con s8 } in
+  let s32 : s14 = List-cons-con s8 (List-cons-con s10 List-nil-con) in
+  let s33 : s14 = List-cons-con s8 (List-cons-con s9 (List-cons-con s8 s32)) in
+  let s34 : s14 = List-cons-con s9 s15 in
+  let s35 : LinearCombo = record { const = s8; coeffs = s29 } in
+  let s36 : s14 = List-cons-con s8 s29 in
+  let s37 : s14 = List-cons-con s8 s36 in
+  let s38 : LinearCombo = record { const = s8; coeffs = List-cons-con s8 s37 } in
+  let s39 : ℤ = LinearCombo-eval (LinearCombo-sub s35 s38) s24 in
+  let s40 = λ (a : ℤ) (b : ℤ). Eq-symm {0} {α = ℤ} {a = a} {b = b} in
+  let s41 : ℤ = Int-sub s7 s2 in
+  let s42 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s24 in
+  let s43 : ◌≡◌ {0} {A = ℤ} s42 s7 = LinearCombo-coordinate-eval_1 s18 s7 s22 in
+  let s44 : ℤ = LinearCombo-eval (LinearCombo-coordinate 4) s24 in
+  let s45 = LinearCombo-coordinate-eval_4 s18 s7 s19 s3 s2 List-nil-con in
+  let s46 = λ (a : ℤ) (x : s14) (y : s14). Constraint-add_inequality_sat a x y in
+  let s47 : ℕ = (inst_min_nat).min fri sat in
+  let s48 : ℕ = Nat-add morning s47 in
+  let s49 : ℤ = s1 s48 in
+  let s50 : ℤ = Int-sub s49 s19 in
+  let s51 : LinearCombo = record { const = s8; coeffs = List-cons-con s9 (List-cons-con s9 List-nil-con) } in
+  let s52 : LinearCombo = record { const = s8; coeffs = s36 } in
+  let s53 = λ (a : ℤ) (b : ℤ). Int-sub_nonneg_of_le a b in
+  let s54 : LinearCombo = record { const = s8; coeffs = List-cons-con s9 List-nil-con } in
+  let s55 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s24 in
+  let s56 = LinearCombo-coordinate-eval_0 s18 s23 in
+  let s57 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s24 in
+  let s58 = LinearCombo-coordinate-eval_2 s18 s7 s19 s21 in
+  let s59 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s26 s34 s24) true = s46 s8 s34 s24 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s8} {b = s50} {c = LinearCombo-eval (LinearCombo-sub s51 s52) s24} ⦃i = Int-inst_le_int⦄ (s53
+  s49 s19 (Int-of_nat-le_of_le threshold s48 h)) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s50 (LinearCombo-sub-eval
+  s51 s52 s24 i)) (λ i. Int-sub ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add morning s47 i1) (LinearCombo-eval
+  (LinearCombo-add s54 s35) s24)) (coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-add s18 (s1 s47)) (LinearCombo-add-eval
+  s54 s35 s24 i1)) (λ i1. Int-add (s40 s55 s18 s56 i1) ((coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-of_nat-min fri
+  sat i2) s42) (coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} ((Int-inst_min).min s2 s3) (s43 i2)) (Int-min_def s2 s3)))
+  i1)))) i) (s40 s57 s19 s58 i)))).out }) in
+  let s60 : s14 = List-cons-con s10 s16 in
+  let s61 : ℕ = Nat-add 0 morning in
+  let s62 : ℕ = Nat-add s61 sat in
+  let s63 : ℤ = s1 s62 in
+  let s64 : ℤ = Int-add s63 s9 in
+  let s65 : ℤ = Int-sub s19 s64 in
+  let s66 : s14 = List-cons-con s9 s36 in
+  let s67 : LinearCombo = record { const = s9; coeffs = s66 } in
+  let s68 : LinearCombo = record { const = s8; coeffs = s37 } in
+  let s69 : ℤ = LinearCombo-eval (LinearCombo-coordinate 3) s24 in
+  let s70 = LinearCombo-coordinate-eval_3 s18 s7 s19 s3 s20 in
+  let s71 : ℤ = Int-sub s3 s2 in
+  let s72 : s14 = List-cons-con s8 (List-cons-con s9 s32) in
+  let s73 : ℤ = LinearCombo-eval (LinearCombo-sub s35 s68) s24 in
+  let s74 : ℤ = Int-sub s7 s3 in
+  λ a.
+  let s75 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s25 s30 s24) true = tidy-sat s27 s60 s24 (s46 s10 s60 s24
+  (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s8} {b = s65} {c = LinearCombo-eval (LinearCombo-sub s52 s67)
+  s24} ⦃i = Int-inst_le_int⦄ (s53 s19 s64 (Int-add-one-le_of_lt s63 s19 (Int-of_nat-lt_of_lt s62 threshold (Nat-lt_of_not_le
+  threshold s62 a)))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s65 (LinearCombo-sub-eval s52 s67 s24 i)) (λ i. Int-sub
+  (s40 s57 s19 s58 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s64 (LinearCombo-add-eval (record { const = s8; coeffs = s66 })
+  (record { const = s9; coeffs = List-nil-con }) s24 i1)) (λ i1. Int-add ((coe 1 0 (i2. ◌≡◌ {0} {A = ℤ}
+  (Int-nat_cast-add s61 sat i2) (LinearCombo-eval (LinearCombo-add s54 s68) s24)) (coe 1 0 (i2. ◌≡◌ {0} {A = ℤ}
+  (Int-add (s1 s61) s3) (LinearCombo-add-eval s54 s68 s24 i2)) (λ i2. Int-add ((coe 1 0 (i3. ◌≡◌ {0} {A = ℤ}
+  (Int-nat_cast-add 0 morning i3) (LinearCombo-eval (LinearCombo-add (record { const = s8; coeffs = List-nil-con })
+  s54) s24)) (coe 1 0 (i3. ◌≡◌ {0} {A = ℤ} (Int-add closed-38a1e5978333 s18) (LinearCombo-add-eval (record {
+  const = s8; coeffs = List-nil-con }) s54 s24 i3)) (λ i3. Int-add closed-38a1e5978333 (s40 s55 s18 s56 i3))))
+  i2) (s40 s69 s3 s70 i2)))) i1) s9)) i)))).out })) in
+  or_rec {0, 0, 0} (s5 × ◌≡◌ {0} {A = ℤ} s7 s2) ((s5 → ⊥) × ◌≡◌ {0} {A = ℤ} s7 s3) (El Falseᵖ)
+  (λ x _ _. x) (ite_disjunction {0} ℤ ℤ_coded s4 s6 s2 s3) (λ h₁. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible
+  s11 s13 s17 s24 (Constraint-combine-sat' s25 s26 s17 s24 (tidy-sat s27 (List-cons-con s8 (List-cons-con s8 s28))
+  s24 (combo-sat' s26 s25 s9 (List-cons-con s9 (List-cons-con s8 (List-cons-con s10 s29))) s10 s30 s24 (combo-sat'
+  s31 s26 s10 s33 s9 s34 s24 (Constraint-add_equality_sat s8 s33 s24 (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s39 (Int-sub-eq-zero_of_eq
+  s7 s2 h₁.1 i)) (s40 s41 s39 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s41 (LinearCombo-sub-eval s35 s38 s24 i)) (λ i. Int-sub
+  (s40 s42 s7 s43 i) (s40 s44 s2 s45 i)))))) s59) s75)) (s46 s8 s17 s24 (record { out = (le_of_le_of_eq {0} {α = ℤ}
+  {a = s8} {b = s71} {c = LinearCombo-eval (LinearCombo-sub s68 s38) s24} ⦃i = Int-inst_le_int⦄ (s53 s3 s2 (record {
+  out = h₁.0 })) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s71 (LinearCombo-sub-eval s68 s38 s24 i)) (λ i. Int-sub
+  (s40 s69 s3 s70 i) (s40 s44 s2 s45 i)))).out }))))) (λ h₂. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible
+  s11 s13 s30 s24 (Constraint-combine-sat' s26 s25 s30 s24 (combo-sat' s31 s26 s10 s72 s9 s34 s24 (Constraint-add_equality_sat
+  s8 s72 s24 (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s73 (Int-sub-eq-zero_of_eq s7 s3 h₂.1 i)) (s40 s74 s73 (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s74 (LinearCombo-sub-eval s35 s68 s24 i)) (λ i. Int-sub (s40 s42 s7 s43 i) (s40 s69 s3 s70 i))))))
+  s59) s75)))
+
+pub guaranteed_threshold : (fri morning sat threshold : ℕ) → ◌↔◌ {0, 0} ((r : Resolution) → ◌≤◌ {0}
+    {α = ℕ} ⦃i = inst_le_nat⦄ threshold (gathered fri morning sat r r)) (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    threshold (Nat-add morning ((inst_min_nat).min fri sat)))
+guaranteed_threshold fri morning sat threshold =
+  let s1 = ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  (λ h. by_contra {0} (s1 threshold (Nat-add morning ((inst_min_nat).min fri sat))) (λ x _ _. x) (λ a. ⊥ᵖ_elim
+  (guaranteed_threshold-proof_1_6 fri morning sat threshold (h Resolution-still_day-con) (h Resolution-already_night-con)
+  a)), λ h r. Resolution-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Resolution} r t → s1 threshold (gathered
+  fri morning sat r r)} r (λ h1. coe 1 0 (i. s1 threshold (gathered fri morning sat (h1 i) (h1 i))) (by_contra {0}
+  (s1 threshold (gathered fri morning sat Resolution-still_day-con Resolution-still_day-con)) (λ x _ _. x) (λ x. ⊥ᵖ_elim
+  (guaranteed_threshold-proof_1_7 fri morning sat threshold h x)))) (λ h1. coe 1 0 (i. s1 threshold (gathered fri
+  morning sat (h1 i) (h1 i))) (by_contra {0} (s1 threshold (gathered fri morning sat Resolution-already_night-con
+  Resolution-already_night-con)) (λ x _ _. x) (λ x. ⊥ᵖ_elim (guaranteed_threshold-proof_1_8 fri morning sat
+  threshold h x)))) (λ _. r))
 
 abbrev pub Resolution-of_nat : (x : ℕ) → Resolution
 Resolution-of_nat x = elim (Nat-ble x 0) as (λ _. Resolution) [ false ↦ Resolution-already_night-con | true ↦ Resolution-still_day-con ]
@@ -229,196 +990,265 @@ inst_decidable_eq_resolution = λ x y.
   x y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Resolution Resolution-coded x y
   h1))))
 
-abbrev pub inst_decidable_eq_sighting-proof_2 : (x : Sighting) →
-    let s1 : ℕ = Sighting-ctor_idx x in
-    (y : Sighting) → (h : ◌≡◌ {0} {A = ℕ} s1 (Sighting-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Sighting}
-    x y → El Falseᵖ
-inst_decidable_eq_sighting-proof_2 = λ x.
-  let s1 : ℕ = Sighting-ctor_idx x in
-  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Sighting-ctor_idx (h1 i)) → ⊥) →
-  ⊥) (λ h2. h2 (λ _. s1))) h)
+pub invariant_amount-proof_1_8 : (fri morning sat : ℕ) (h : El (Eqᵖ {0} ℕ fri sat)) → (◌≡◌ {0} {A = ℕ}
+    (Nat-add (Nat-add fri morning) 0) (Nat-add (Nat-add 0 morning) sat) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+invariant_amount-proof_1_8 fri morning sat h =
+  let s1 : ℕ = Nat-add fri morning in
+  let s2 : ℕ = Nat-add s1 0 in
+  let s3 : ℕ = Nat-add 0 morning in
+  let s4 : ℕ = Nat-add s3 sat in
+  let s5 = ℤ.of_nat 1 in
+  let s6 = ℤ.of_nat 0 in
+  let s7 : Constraint = record { lower_bound = Option-some-con s5; upper_bound = Option-some-con s6 } in
+  let s8 : Bool = Constraint-is_impossible s7 in
+  let s9 = List {0} ℤ in
+  let s10 : s9 = List-cons-con s6 (List-cons-con s6 (List-cons-con s6 List-nil-con)) in
+  let s11 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s12 : ℤ = s11 fri in
+  let s13 : ℤ = s11 sat in
+  let s14 : ℤ = s11 morning in
+  let s15 : s9 = List-cons-con s14 List-nil-con in
+  let s16 : s9 = List-cons-con s13 s15 in
+  let s17 : s9 = Coeffs-of_list (List-cons-con s12 s16) in
+  let s18 = Constraint-not_sat'_of_is_impossible s7 (≡ᵖ_elim {0} Bool Bool-coded s8 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s8 true) (inst_decidable_eq_bool s8 true) (λ _. true))) s10 s17 in
+  let s19 : Constraint = record { lower_bound = Option-some-con s5; upper_bound = Option-none-con } in
+  let s20 = tidy-sat s19 s10 s17 in
+  let s21 : Constraint = record { lower_bound = Option-some-con s6; upper_bound = Option-some-con s6 } in
+  let s22 : ℤ = Int-neg s5 in
+  let s23 : s9 = List-cons-con s5 (List-cons-con s22 List-nil-con) in
+  let s24 : s9 = List-cons-con s22 (List-cons-con s5 (List-cons-con s6 List-nil-con)) in
+  let s25 : LinearCombo = record { const = s6; coeffs = List-cons-con s5 List-nil-con } in
+  let s26 : s9 = List-cons-con s6 (List-cons-con s5 List-nil-con) in
+  let s27 : LinearCombo = record { const = s6; coeffs = s26 } in
+  let s28 : ℤ = LinearCombo-eval (LinearCombo-sub s25 s27) s17 in
+  let s29 = λ (a : ℤ) (b : ℤ). Eq-symm {0} {α = ℤ} {a = a} {b = b} in
+  let s30 : ℤ = Int-sub s12 s13 in
+  let s31 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s17 in
+  let s32 = LinearCombo-coordinate-eval_0 s12 s16 in
+  let s33 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s17 in
+  let s34 = LinearCombo-coordinate-eval_1 s12 s13 s15 in
+  let s35 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s21 s23 s17) true = Constraint-add_equality_sat s6 s23 s17
+  (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s28 (Int-sub-eq-zero_of_eq s12 s13 (λ i1. s11 (≡ᵖ_elim {0} ℕ ℕ_coded
+  fri sat h i1)) i)) (s29 s30 s28 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s30 (LinearCombo-sub-eval s25 s27 s17 i))
+  (λ i. Int-sub (s29 s31 s12 s32 i) (s29 s33 s13 s34 i))))) in
+  let s36 : ℤ = s11 s4 in
+  let s37 : ℤ = s11 s2 in
+  let s38 : ℤ = Int-add s37 s5 in
+  let s39 : ℤ = Int-sub s36 s38 in
+  let s40 : s9 = List-cons-con s6 (List-cons-con s5 (List-cons-con s5 List-nil-con)) in
+  let s41 : LinearCombo = record { const = s6; coeffs = s40 } in
+  let s42 : s9 = List-cons-con s5 s26 in
+  let s43 : LinearCombo = record { const = s5; coeffs = s42 } in
+  let s44 : LinearCombo = record { const = s6; coeffs = List-cons-con s6 s26 } in
+  let s45 : ℤ = LinearCombo-eval (LinearCombo-add s44 s27) s17 in
+  let s46 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s17 in
+  let s47 = LinearCombo-coordinate-eval_2 s12 s13 s14 List-nil-con in
+  let s48 : ◌≡◌ {0} {A = ℤ} s36 s45 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add s3 sat i) s45)
+  (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-add (s11 s3) s13) (LinearCombo-add-eval s44 s27 s17 i)) (λ i. Int-add
+  ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add 0 morning i1) (LinearCombo-eval (LinearCombo-add (record {
+  const = s6; coeffs = List-nil-con }) s44) s17)) (coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-add closed-38a1e5978333
+  s14) (LinearCombo-add-eval (record { const = s6; coeffs = List-nil-con }) s44 s17 i1)) (λ i1. Int-add closed-38a1e5978333
+  (s29 s46 s14 s47 i1)))) i) (s29 s33 s13 s34 i))) in
+  let s49 : LinearCombo = record { const = s6; coeffs = s42 } in
+  let s50 : ℤ = LinearCombo-eval (LinearCombo-add s49 (record { const = s6; coeffs = List-nil-con })) s17 in
+  let s51 : ◌≡◌ {0} {A = ℤ} s37 s50 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add s1 0 i) s50)
+  (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-add (s11 s1) closed-38a1e5978333) (LinearCombo-add-eval s49 (record {
+  const = s6; coeffs = List-nil-con }) s17 i)) (λ i. Int-add ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add
+  fri morning i1) (LinearCombo-eval (LinearCombo-add s25 s44) s17)) (coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-add
+  s12 s14) (LinearCombo-add-eval s25 s44 s17 i1)) (λ i1. Int-add (s29 s31 s12 s32 i1) (s29 s46 s14 s47 i1)))) i)
+  closed-38a1e5978333)) in
+  let s52 : s9 = List-cons-con s5 (List-cons-con s22 (List-cons-con s6 List-nil-con)) in
+  let s53 : ℤ = Int-add s36 s5 in
+  let s54 : ℤ = Int-sub s37 s53 in
+  let s55 : LinearCombo = record { const = s5; coeffs = s40 } in
+  λ a. or_rec {0, 0, 0} (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ s2 s4) (◌>◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+  s2 s4) (El Falseᵖ) (λ x _ _. x) (Nat-lt_or_gt_of_ne s2 s4 a) (λ h₁. ⊥ᵖ_intro (s18 (s20 (combo-sat' s21
+  s19 s5 s23 s5 s24 s17 s35 (Constraint-add_inequality_sat s22 s24 s17 (record { out = (le_of_le_of_eq {0} {α = ℤ}
+  {a = s6} {b = s39} {c = LinearCombo-eval (LinearCombo-sub s41 s43) s17} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le
+  s36 s38 (Int-add-one-le_of_lt s37 s36 (Int-of_nat-lt_of_lt s2 s4 h₁))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ}
+  s39 (LinearCombo-sub-eval s41 s43 s17 i)) (λ i. Int-sub (s48 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s38 (LinearCombo-add-eval
+  s49 (record { const = s5; coeffs = List-nil-con }) s17 i1)) (λ i1. Int-add (s51 i1) s5)) i)))).out })))))) (λ h₂. ⊥ᵖ_intro
+  (s18 (s20 (combo-sat' s21 s19 s22 s23 s5 s52 s17 s35 (Constraint-add_inequality_sat s22 s52 s17 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s6} {b = s54} {c = LinearCombo-eval (LinearCombo-sub s49 s55) s17} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le
+  s37 s53 (Int-add-one-le_of_lt s36 s37 (Int-of_nat-lt_of_lt s4 s2 (record { out = h₂.out })))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s54 (LinearCombo-sub-eval s49 s55 s17 i)) (λ i. Int-sub (s51 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ}
+  s53 (LinearCombo-add-eval s41 (record { const = s5; coeffs = List-nil-con }) s17 i1)) (λ i1. Int-add (s48 i1)
+  s5)) i)))).out }))))))
 
-abbrev pub inst_decidable_eq_sighting : DecidableEq {0} Sighting
-inst_decidable_eq_sighting = λ x y.
-  let s1 : ℕ = Sighting-ctor_idx x in
-  let s2 : Ω = Eqᵖ {0} Sighting x y in
-  let s3 : ℕ = Sighting-ctor_idx y in
-  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
-  let s5 : Sighting = Sighting-of_nat s3 in
-  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
-  (Eqᵖ {0} Sighting x (Sighting-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Sighting (Sighting-of_nat_ctor_idx
-  x i) s5)) (≡ᵖ_intro {0} Sighting (Sighting-of_nat s1) s5 (λ i. Sighting-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
-  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_sighting-proof_2 x y
-  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Sighting Sighting-coded x y h1))))
+pub invariant_amount : (fri morning sat : ℕ) → ◌↔◌ {0, 0} ((r : Resolution) → (s : Resolution) → ◌≡◌ {0}
+    {A = ℕ} (gathered fri morning sat r r) (gathered fri morning sat s s)) (◌≡◌ {0} {A = ℕ} fri sat)
+invariant_amount fri morning sat =
+  let s1 : ℕ = gathered fri morning sat Resolution-still_day-con Resolution-still_day-con in
+  let s2 : ℕ = gathered fri morning sat Resolution-already_night-con Resolution-already_night-con in
+  (λ h. by_contra {0} (◌≡◌ {0} {A = ℕ} fri sat) (path-prop {0} ℕ ℕ_coded fri sat) (λ a. ⊥ᵖ_elim
+  (invariant_amount-proof_1_6 fri morning sat (≡ᵖ_intro {0} ℕ s1 s2 (h Resolution-still_day-con Resolution-already_night-con))
+  a)), λ h s s3.
+  let s5 : El (Eqᵖ {0} ℕ fri sat) = ≡ᵖ_intro {0} ℕ fri sat h in
+  let s6 : ℕ = gathered fri morning sat s3 s3 in
+  Resolution-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Resolution} s t → ◌≡◌ {0} {A = ℕ} (gathered
+  fri morning sat s s) s6} s (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} (gathered fri morning sat (h1 i) (h1 i))
+  s6) (Resolution-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Resolution} s3 t → ◌≡◌ {0} {A = ℕ} s1
+  s6} s3 (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} s1 (gathered fri morning sat (h2 i) (h2 i))) (λ _. Nat-add
+  (Nat-add 0 morning) sat)) (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} s1 (gathered fri morning sat (h2 i) (h2
+  i))) (by_contra {0} (◌≡◌ {0} {A = ℕ} s1 s2) (path-prop {0} ℕ ℕ_coded s1 s2) (λ x. ⊥ᵖ_elim (invariant_amount-proof_1_7
+  fri morning sat s5 x)))) (λ _. s3))) (λ h1. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} (gathered fri morning sat (h1
+  i) (h1 i)) s6) (Resolution-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Resolution} s3 t → ◌≡◌ {0}
+  {A = ℕ} s2 s6} s3 (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} s2 (gathered fri morning sat (h2 i) (h2 i))) (by_contra {0}
+  (◌≡◌ {0} {A = ℕ} s2 s1) (path-prop {0} ℕ ℕ_coded s2 s1) (λ x. ⊥ᵖ_elim (invariant_amount-proof_1_8
+  fri morning sat s5 x)))) (λ h2. coe 1 0 (i. ◌≡◌ {0} {A = ℕ} s2 (gathered fri morning sat (h2 i) (h2 i)))
+  (λ _. Nat-add (Nat-add fri morning) 0)) (λ _. s3))) (λ _. s))
 
 abbrev pub authority : (a : Report) → Person
 authority a = elim a as (λ _. Person) [ Report-three_stars-con ↦ rabbi_abba_b_pappa | Report-two_stars-con ↦ rabbi_yehudah_b_pazi ]
 
-pub phase-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 3 (Sighting-ctor_idx Sighting-three-con))
-unfolding Nat-bitwise
-phase-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 3 2)) 1) (λ x. Nat-ne_of_beq-eq_false
-  (Nat-land 1 (Nat-shift_right 3 2)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
-  3 2)) 1 x))
-
-abbrev pub phase-sparse_cases_on_1 {ℓu} : {motive : Sighting → Type ℓu} (t : Sighting) (one : motive Sighting-one-con)
-    (two : motive Sighting-two-con) (else : El (Nat-HasNotBitᵖ 3 (Sighting-ctor_idx t)) → motive t) → motive
-    t
-phase-sparse_cases_on_1 {motive} t one two else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 3 (Sighting-ctor_idx
-  t1)) → motive t1) → motive t1) [ Sighting-one-con ↦ λ _. one | Sighting-two-con ↦ λ _. two | Sighting-three-con ↦ λ else1. else1
-  (phase-sparse_cases_on_1-aux1 {ℓu}) ]) else
-
-pub phase-sparse_cases_on_2-aux1 {ℓu} : El (Nat-HasNotBitᵖ 1 (Report-ctor_idx Report-two_stars-con))
-unfolding Nat-bitwise
-phase-sparse_cases_on_2-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 1 1)) 1) (λ x. Nat-ne_of_beq-eq_false
-  (Nat-land 1 (Nat-shift_right 1 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
-  1 1)) 1 x))
-
-abbrev pub phase-sparse_cases_on_2 {ℓu} : {motive : Report → Type ℓu} (t : Report) (threeStars : motive Report-three_stars-con)
-    (else : El (Nat-HasNotBitᵖ 1 (Report-ctor_idx t)) → motive t) → motive t
-phase-sparse_cases_on_2 {motive} t threeStars else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 1 (Report-ctor_idx
-  t1)) → motive t1) → motive t1) [ Report-three_stars-con ↦ λ _. threeStars | Report-two_stars-con ↦ λ else1. else1
-  (phase-sparse_cases_on_2-aux1 {ℓu}) ]) else
-
-abbrev pub phase-match_1 {ℓu_1} : (motive : Report → Sighting → Type ℓu_1) (x : Report) (x' : Sighting)
-    (h_1 : (x1 : Report) → motive x1 Sighting-one-con) (h_2 : PUnit {0} → motive Report-three_stars-con Sighting-two-con)
-    (h_3 : (x1 : Report) → (x'1 : Sighting) → motive x1 x'1) → motive x x'
-phase-match_1 motive x x' h_1 h_2 h_3 = phase-sparse_cases_on_1 {ℓu_1} {motive = λ x'1. motive x x'1} x' (h_1
-  x) (phase-sparse_cases_on_2 {ℓu_1} {motive = λ x1. motive x1 Sighting-two-con} x (h_2 Unit-unit) (λ _. h_3
-  x Sighting-two-con)) (λ _. h_3 x x')
-
-abbrev pub phase : (a : Report) (a' : Sighting) → Phase
-phase a a' = phase-sparse_cases_on_1 {0} {motive = λ _. Phase} a' Phase-day-con (phase-sparse_cases_on_2 {0} {motive = λ _. Phase}
-  a Phase-doubtful-con (λ _. Phase-night-con)) (λ _. Phase-night-con)
-
-abbrev pub reports_differ : (a : Report) → (b : Report) → (s : Sighting) →
-    let s2 = ◌≡◌ {0} {A = Sighting} s Sighting-two-con in
-    (ha : ◌≡◌ {0} {A = Person} (authority a) rabbi_abba_b_pappa) → (hb : ◌≡◌ {0} {A = Person} (authority
-    b) rabbi_yehudah_b_pazi) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Phase} (phase a s) (phase b s) → ⊥) s2
-reports_differ = λ a. λ b. λ s.
-  let s2 = ◌≡◌ {0} {A = Sighting} s Sighting-two-con in
-  λ ha. λ hb.
-  let s3 : Person = authority Report-two_stars-con in
-  let s4 : Ω = Eqᵖ {0} Person s3 rabbi_abba_b_pappa in
-  let s5 : Decidable s4 = inst_decidable_eq_person s3 rabbi_abba_b_pappa in
-  let s6 = Eq-refl {0} {α = Bool} in
-  let s7 : Person = authority Report-three_stars-con in
-  let s8 : Ω = Eqᵖ {0} Person s7 rabbi_yehudah_b_pazi in
-  let s9 : Decidable s8 = inst_decidable_eq_person s7 rabbi_yehudah_b_pazi in
-  let s10 = ◌≢ᵖ◌ {0} {A = Phase} in
-  let s11 : Phase = phase Report-three_stars-con Sighting-one-con in
-  let s12 : Phase = phase Report-two_stars-con Sighting-one-con in
-  let s13 : Ω = s10 s11 s12 in
-  let s14 : Ω = Eqᵖ {0} Sighting Sighting-one-con Sighting-two-con in
-  let s15 : Ω = Iffᵖ s13 s14 in
-  let s16 : Ω = Eqᵖ {0} Phase s11 s12 in
-  let s17 : El s15 = of_decide-eq_true s15 (inst_decidable_iff {p = s13} {q = s14} ⦃dp = inst_decidable_not {p = s16}
-  ⦃dp = inst_decidable_eq_phase s11 s12⦄⦄ ⦃dq = inst_decidable_eq_sighting Sighting-one-con Sighting-two-con⦄)
+pub reports_differ : (a b : Report) (s : Sighting) (ha : ◌≡◌ {0} {A = Person} (authority a) rabbi_abba_b_pappa)
+    (hb : ◌≡◌ {0} {A = Person} (authority b) rabbi_yehudah_b_pazi) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Phase}
+    (phase a s) (phase b s) → ⊥) (◌≡◌ {0} {A = Sighting} s Sighting-two-con)
+reports_differ a b s ha hb =
+  let s2 : Person = authority Report-two_stars-con in
+  let s3 : Ω = Eqᵖ {0} Person s2 rabbi_abba_b_pappa in
+  let s4 : Decidable s3 = inst_decidable_eq_person s2 rabbi_abba_b_pappa in
+  let s5 = Eq-refl {0} {α = Bool} in
+  let s6 = ◌≡◌ {0} {A = Sighting} s Sighting-two-con in
+  let s7 : Phase = phase Report-three_stars-con s in
+  let s8 : Person = authority Report-three_stars-con in
+  let s9 : Ω = Eqᵖ {0} Person s8 rabbi_yehudah_b_pazi in
+  let s10 : Decidable s9 = inst_decidable_eq_person s8 rabbi_yehudah_b_pazi in
+  let s11 = ◌≢ᵖ◌ {0} {A = Phase} in
+  let s12 : Phase = phase Report-three_stars-con Sighting-one-con in
+  let s13 : Phase = phase Report-two_stars-con Sighting-one-con in
+  let s14 : Ω = s11 s12 s13 in
+  let s15 : Ω = Eqᵖ {0} Sighting Sighting-one-con Sighting-two-con in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : Ω = Eqᵖ {0} Phase s12 s13 in
+  let s18 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s14} {q = s15} ⦃dp = inst_decidable_not {p = s17}
+  ⦃dp = inst_decidable_eq_phase s12 s13⦄⦄ ⦃dq = inst_decidable_eq_sighting Sighting-one-con Sighting-two-con⦄)
   (λ _. true) in
-  let s18 : Phase = phase Report-three_stars-con Sighting-two-con in
-  let s19 : Phase = phase Report-two_stars-con Sighting-two-con in
-  let s20 : Ω = s10 s18 s19 in
-  let s21 : Ω = Eqᵖ {0} Sighting Sighting-two-con Sighting-two-con in
-  let s22 : Ω = Iffᵖ s20 s21 in
-  let s23 : Ω = Eqᵖ {0} Phase s18 s19 in
-  let s24 : El s22 = of_decide-eq_true s22 (inst_decidable_iff {p = s20} {q = s21} ⦃dp = inst_decidable_not {p = s23}
-  ⦃dp = inst_decidable_eq_phase s18 s19⦄⦄ ⦃dq = inst_decidable_eq_sighting Sighting-two-con Sighting-two-con⦄)
+  let s19 : Phase = phase Report-three_stars-con Sighting-two-con in
+  let s20 : Phase = phase Report-two_stars-con Sighting-two-con in
+  let s21 : Ω = s11 s19 s20 in
+  let s22 : Ω = Eqᵖ {0} Sighting Sighting-two-con Sighting-two-con in
+  let s23 : Ω = Iffᵖ s21 s22 in
+  let s24 : Ω = Eqᵖ {0} Phase s19 s20 in
+  let s25 : El s23 = of_decide-eq_true s23 (inst_decidable_iff {p = s21} {q = s22} ⦃dp = inst_decidable_not {p = s24}
+  ⦃dp = inst_decidable_eq_phase s19 s20⦄⦄ ⦃dq = inst_decidable_eq_sighting Sighting-two-con Sighting-two-con⦄)
   (λ _. true) in
-  let s25 : Phase = phase Report-three_stars-con Sighting-three-con in
-  let s26 : Phase = phase Report-two_stars-con Sighting-three-con in
-  let s27 : Ω = s10 s25 s26 in
-  let s28 : Ω = Eqᵖ {0} Sighting Sighting-three-con Sighting-two-con in
-  let s29 : Ω = Iffᵖ s27 s28 in
-  let s30 : Ω = Eqᵖ {0} Phase s25 s26 in
-  let s31 : El s29 = of_decide-eq_true s29 (inst_decidable_iff {p = s27} {q = s28} ⦃dp = inst_decidable_not {p = s30}
-  ⦃dp = inst_decidable_eq_phase s25 s26⦄⦄ ⦃dq = inst_decidable_eq_sighting Sighting-three-con Sighting-two-con⦄)
+  let s26 : Phase = phase Report-three_stars-con Sighting-three-con in
+  let s27 : Phase = phase Report-two_stars-con Sighting-three-con in
+  let s28 : Ω = s11 s26 s27 in
+  let s29 : Ω = Eqᵖ {0} Sighting Sighting-three-con Sighting-two-con in
+  let s30 : Ω = Iffᵖ s28 s29 in
+  let s31 : Ω = Eqᵖ {0} Phase s26 s27 in
+  let s32 : El s30 = of_decide-eq_true s30 (inst_decidable_iff {p = s28} {q = s29} ⦃dp = inst_decidable_not {p = s31}
+  ⦃dp = inst_decidable_eq_phase s26 s27⦄⦄ ⦃dq = inst_decidable_eq_sighting Sighting-three-con Sighting-two-con⦄)
   (λ _. true) in
-  let s32 : Phase = phase Report-three_stars-con s in
   coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Phase} (phase (Report-cases_on {0} {motive = λ b1. ◌≡◌ {0}
   {A = Report} a b1 → ◌≡◌ {0} {A = Report} a Report-three_stars-con} a (λ h. h) (λ h. (coe 1 0 (i1. ◌≡◌ {0}
   {A = Person} (authority (h i1)) rabbi_abba_b_pappa → ◌≡◌ {0} {A = Report} (h i1) Report-three_stars-con)
   (λ ha1. void {0} (◌≡◌ {0} {A = Report} Report-two_stars-con Report-three_stars-con) (of_decide-eq_false
-  s4 s5 (s6 s5.decide) (≡ᵖ_intro {0} Person s3 rabbi_abba_b_pappa ha1)))) ha) (λ _. a) i) s) (phase b s) →
-  ⊥) s2) (coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Phase} s32 (phase (Report-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  s3 s4 (s5 s4.decide) (≡ᵖ_intro {0} Person s2 rabbi_abba_b_pappa ha1)))) ha) (λ _. a) i) s) (phase b s) →
+  ⊥) s6) (coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Phase} s7 (phase (Report-cases_on {0} {motive = λ t. ◌≡◌ {0}
   {A = Report} b t → ◌≡◌ {0} {A = Report} b Report-two_stars-con} b (λ h. (coe 1 0 (i1. ◌≡◌ {0} {A = Person}
   (authority (h i1)) rabbi_yehudah_b_pazi → ◌≡◌ {0} {A = Report} (h i1) Report-two_stars-con) (λ hb1. void {0}
-  (◌≡◌ {0} {A = Report} Report-three_stars-con Report-two_stars-con) (of_decide-eq_false s8 s9 (s6 s9.decide)
-  (≡ᵖ_intro {0} Person s7 rabbi_yehudah_b_pazi hb1)))) hb) (λ h. h) (λ _. b) i) s) → ⊥) s2) (Sighting-cases_on {0}
-  {motive = λ t. ◌≡◌ {0} {A = Sighting} s t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Phase} s32 (phase Report-two_stars-con
-  s) → ⊥) s2} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Phase} (phase Report-three_stars-con
+  (◌≡◌ {0} {A = Report} Report-three_stars-con Report-two_stars-con) (of_decide-eq_false s9 s10 (s5 s10.decide)
+  (≡ᵖ_intro {0} Person s8 rabbi_yehudah_b_pazi hb1)))) hb) (λ h. h) (λ _. b) i) s) → ⊥) s6) (Sighting-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Sighting} s t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Phase} s7 (phase Report-two_stars-con
+  s) → ⊥) s6} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Phase} (phase Report-three_stars-con
   (h i)) (phase Report-two_stars-con (h i)) → ⊥) (◌≡◌ {0} {A = Sighting} (h i) Sighting-two-con)) (λ x. ≡ᵖ_elim {0}
-  Sighting Sighting-coded Sighting-one-con Sighting-two-con (↔ᵖ_mp s13 s14 s17 (¬ᵖ_intro s16 (λ x1. x (≡ᵖ_elim {0}
-  Phase Phase-coded s11 s12 x1)))), λ x x1. ¬ᵖ_elim s16 (↔ᵖ_mpr s13 s14 s17 (≡ᵖ_intro {0} Sighting Sighting-one-con
-  Sighting-two-con x)) (≡ᵖ_intro {0} Phase s11 s12 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  Sighting Sighting-coded Sighting-one-con Sighting-two-con (↔ᵖ_mp s14 s15 s18 (¬ᵖ_intro s17 (λ x1. x (≡ᵖ_elim {0}
+  Phase Phase-coded s12 s13 x1)))), λ x x1. ¬ᵖ_elim s17 (↔ᵖ_mpr s14 s15 s18 (≡ᵖ_intro {0} Sighting Sighting-one-con
+  Sighting-two-con x)) (≡ᵖ_intro {0} Phase s12 s13 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
   {A = Phase} (phase Report-three_stars-con (h i)) (phase Report-two_stars-con (h i)) → ⊥) (◌≡◌ {0} {A = Sighting}
   (h i) Sighting-two-con)) (λ x. ≡ᵖ_elim {0} Sighting Sighting-coded Sighting-two-con Sighting-two-con (↔ᵖ_mp
-  s20 s21 s24 (¬ᵖ_intro s23 (λ x1. x (≡ᵖ_elim {0} Phase Phase-coded s18 s19 x1)))), λ x x1. ¬ᵖ_elim
-  s23 (↔ᵖ_mpr s20 s21 s24 (≡ᵖ_intro {0} Sighting Sighting-two-con Sighting-two-con x)) (≡ᵖ_intro {0}
-  Phase s18 s19 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Phase} (phase Report-three_stars-con
+  s21 s22 s25 (¬ᵖ_intro s24 (λ x1. x (≡ᵖ_elim {0} Phase Phase-coded s19 s20 x1)))), λ x x1. ¬ᵖ_elim
+  s24 (↔ᵖ_mpr s21 s22 s25 (≡ᵖ_intro {0} Sighting Sighting-two-con Sighting-two-con x)) (≡ᵖ_intro {0}
+  Phase s19 s20 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Phase} (phase Report-three_stars-con
   (h i)) (phase Report-two_stars-con (h i)) → ⊥) (◌≡◌ {0} {A = Sighting} (h i) Sighting-two-con)) (λ x. ≡ᵖ_elim {0}
-  Sighting Sighting-coded Sighting-three-con Sighting-two-con (↔ᵖ_mp s27 s28 s31 (¬ᵖ_intro s30 (λ x1. x
-  (≡ᵖ_elim {0} Phase Phase-coded s25 s26 x1)))), λ x x1. ¬ᵖ_elim s30 (↔ᵖ_mpr s27 s28 s31 (≡ᵖ_intro {0}
-  Sighting Sighting-three-con Sighting-two-con x)) (≡ᵖ_intro {0} Phase s25 s26 x1))) (λ _. s)))
+  Sighting Sighting-coded Sighting-three-con Sighting-two-con (↔ᵖ_mp s28 s29 s32 (¬ᵖ_intro s31 (λ x1. x
+  (≡ᵖ_elim {0} Phase Phase-coded s26 s27 x1)))), λ x x1. ¬ᵖ_elim s31 (↔ᵖ_mpr s28 s29 s32 (≡ᵖ_intro {0}
+  Sighting Sighting-three-con Sighting-two-con x)) (≡ᵖ_intro {0} Phase s26 s27 x1))) (λ _. s)))
 
-abbrev pub exactly_one_iff_same : (fri : Resolution) → (sat : Resolution) →
-    let s1 : ℕ = portion Boundary-exit-con sat 1 in
-    let s2 = ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Nat-add (portion Boundary-entry-con fri 1) s1) 1) (◌≡◌ {0}
-    {A = Resolution} fri sat) in
-    s2
-exactly_one_iff_same = λ fri. λ sat.
+pub exactly_one_iff_same : (fri sat : Resolution) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Nat-add (portion
+    Boundary-entry-con fri 1) (portion Boundary-exit-con sat 1)) 1) (◌≡◌ {0} {A = Resolution} fri sat)
+exactly_one_iff_same fri sat =
   let s1 : ℕ = portion Boundary-exit-con sat 1 in
-  let s2 = ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Nat-add (portion Boundary-entry-con fri 1) s1) 1) (◌≡◌ {0}
-  {A = Resolution} fri sat) in
-  let s3 : ℕ = portion Boundary-entry-con Resolution-still_day-con 1 in
-  let s4 : ℕ = portion Boundary-exit-con Resolution-still_day-con 1 in
-  let s5 : ℕ = Nat-add s3 s4 in
-  let s6 : Ω = Eqᵖ {0} ℕ s5 1 in
-  let s7 : Ω = Eqᵖ {0} Resolution Resolution-still_day-con Resolution-still_day-con in
-  let s8 : Ω = Iffᵖ s6 s7 in
-  let s9 : El s8 = of_decide-eq_true s8 (inst_decidable_iff {p = s6} {q = s7} ⦃dp = inst_decidable_eq_nat s5 1⦄
+  let s2 : ℕ = portion Boundary-entry-con Resolution-still_day-con 1 in
+  let s3 : ℕ = portion Boundary-exit-con Resolution-still_day-con 1 in
+  let s4 : ℕ = Nat-add s2 s3 in
+  let s5 : Ω = Eqᵖ {0} ℕ s4 1 in
+  let s6 : Ω = Eqᵖ {0} Resolution Resolution-still_day-con Resolution-still_day-con in
+  let s7 : Ω = Iffᵖ s5 s6 in
+  let s8 : El s7 = of_decide-eq_true s7 (inst_decidable_iff {p = s5} {q = s6} ⦃dp = inst_decidable_eq_nat s4 1⦄
   ⦃dq = inst_decidable_eq_resolution Resolution-still_day-con Resolution-still_day-con⦄) (λ _. true) in
-  let s10 : ℕ = portion Boundary-exit-con Resolution-already_night-con 1 in
-  let s11 : ℕ = Nat-add s3 s10 in
-  let s12 : Ω = Eqᵖ {0} ℕ s11 1 in
-  let s13 : Ω = Eqᵖ {0} Resolution Resolution-still_day-con Resolution-already_night-con in
-  let s14 : Ω = Iffᵖ s12 s13 in
-  let s15 : El s14 = of_decide-eq_true s14 (inst_decidable_iff {p = s12} {q = s13} ⦃dp = inst_decidable_eq_nat
-  s11 1⦄ ⦃dq = inst_decidable_eq_resolution Resolution-still_day-con Resolution-already_night-con⦄) (λ _. true) in
-  let s16 : ℕ = portion Boundary-entry-con Resolution-already_night-con 1 in
-  let s17 : ℕ = Nat-add s16 s4 in
-  let s18 : Ω = Eqᵖ {0} ℕ s17 1 in
-  let s19 : Ω = Eqᵖ {0} Resolution Resolution-already_night-con Resolution-still_day-con in
-  let s20 : Ω = Iffᵖ s18 s19 in
-  let s21 : El s20 = of_decide-eq_true s20 (inst_decidable_iff {p = s18} {q = s19} ⦃dp = inst_decidable_eq_nat
-  s17 1⦄ ⦃dq = inst_decidable_eq_resolution Resolution-already_night-con Resolution-still_day-con⦄) (λ _. true) in
-  let s22 : ℕ = Nat-add s16 s10 in
-  let s23 : Ω = Eqᵖ {0} ℕ s22 1 in
-  let s24 : Ω = Eqᵖ {0} Resolution Resolution-already_night-con Resolution-already_night-con in
-  let s25 : Ω = Iffᵖ s23 s24 in
-  let s26 : El s25 = of_decide-eq_true s25 (inst_decidable_iff {p = s23} {q = s24} ⦃dp = inst_decidable_eq_nat
-  s22 1⦄ ⦃dq = inst_decidable_eq_resolution Resolution-already_night-con Resolution-already_night-con⦄) (λ _. true) in
-  Resolution-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Resolution} fri t → s2} fri (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  let s9 : ℕ = portion Boundary-exit-con Resolution-already_night-con 1 in
+  let s10 : ℕ = Nat-add s2 s9 in
+  let s11 : Ω = Eqᵖ {0} ℕ s10 1 in
+  let s12 : Ω = Eqᵖ {0} Resolution Resolution-still_day-con Resolution-already_night-con in
+  let s13 : Ω = Iffᵖ s11 s12 in
+  let s14 : El s13 = of_decide-eq_true s13 (inst_decidable_iff {p = s11} {q = s12} ⦃dp = inst_decidable_eq_nat
+  s10 1⦄ ⦃dq = inst_decidable_eq_resolution Resolution-still_day-con Resolution-already_night-con⦄) (λ _. true) in
+  let s15 : ℕ = portion Boundary-entry-con Resolution-already_night-con 1 in
+  let s16 : ℕ = Nat-add s15 s3 in
+  let s17 : Ω = Eqᵖ {0} ℕ s16 1 in
+  let s18 : Ω = Eqᵖ {0} Resolution Resolution-already_night-con Resolution-still_day-con in
+  let s19 : Ω = Iffᵖ s17 s18 in
+  let s20 : El s19 = of_decide-eq_true s19 (inst_decidable_iff {p = s17} {q = s18} ⦃dp = inst_decidable_eq_nat
+  s16 1⦄ ⦃dq = inst_decidable_eq_resolution Resolution-already_night-con Resolution-still_day-con⦄) (λ _. true) in
+  let s21 : ℕ = Nat-add s15 s9 in
+  let s22 : Ω = Eqᵖ {0} ℕ s21 1 in
+  let s23 : Ω = Eqᵖ {0} Resolution Resolution-already_night-con Resolution-already_night-con in
+  let s24 : Ω = Iffᵖ s22 s23 in
+  let s25 : El s24 = of_decide-eq_true s24 (inst_decidable_iff {p = s22} {q = s23} ⦃dp = inst_decidable_eq_nat
+  s21 1⦄ ⦃dq = inst_decidable_eq_resolution Resolution-already_night-con Resolution-already_night-con⦄) (λ _. true) in
+  Resolution-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Resolution} fri t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = ℕ} (Nat-add (portion Boundary-entry-con fri 1) s1) 1) (◌≡◌ {0} {A = Resolution} fri sat)} fri (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
   (◌≡◌ {0} {A = ℕ} (Nat-add (portion Boundary-entry-con (h i) 1) s1) 1) (◌≡◌ {0} {A = Resolution}
   (h i) sat)) (Resolution-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Resolution} sat t → ◌↔◌ {0, 0}
-  (◌≡◌ {0} {A = ℕ} (Nat-add s3 s1) 1) (◌≡◌ {0} {A = Resolution} Resolution-still_day-con sat)} sat
-  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Nat-add s3 (portion Boundary-exit-con (h1 i) 1))
+  (◌≡◌ {0} {A = ℕ} (Nat-add s2 s1) 1) (◌≡◌ {0} {A = Resolution} Resolution-still_day-con sat)} sat
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Nat-add s2 (portion Boundary-exit-con (h1 i) 1))
   1) (◌≡◌ {0} {A = Resolution} Resolution-still_day-con (h1 i))) (λ x. ≡ᵖ_elim {0} Resolution Resolution-coded
-  Resolution-still_day-con Resolution-still_day-con (↔ᵖ_mp s6 s7 s9 (≡ᵖ_intro {0} ℕ s5 1 x)), λ x. ≡ᵖ_elim {0}
-  ℕ ℕ_coded s5 1 (↔ᵖ_mpr s6 s7 s9 (≡ᵖ_intro {0} Resolution Resolution-still_day-con Resolution-still_day-con
-  x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Nat-add s3 (portion Boundary-exit-con (h1
+  Resolution-still_day-con Resolution-still_day-con (↔ᵖ_mp s5 s6 s8 (≡ᵖ_intro {0} ℕ s4 1 x)), λ x. ≡ᵖ_elim {0}
+  ℕ ℕ_coded s4 1 (↔ᵖ_mpr s5 s6 s8 (≡ᵖ_intro {0} Resolution Resolution-still_day-con Resolution-still_day-con
+  x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Nat-add s2 (portion Boundary-exit-con (h1
   i) 1)) 1) (◌≡◌ {0} {A = Resolution} Resolution-still_day-con (h1 i))) (λ x. ≡ᵖ_elim {0} Resolution
-  Resolution-coded Resolution-still_day-con Resolution-already_night-con (↔ᵖ_mp s12 s13 s15 (≡ᵖ_intro {0}
-  ℕ s11 1 x)), λ x. ≡ᵖ_elim {0} ℕ ℕ_coded s11 1 (↔ᵖ_mpr s12 s13 s15 (≡ᵖ_intro {0} Resolution
+  Resolution-coded Resolution-still_day-con Resolution-already_night-con (↔ᵖ_mp s11 s12 s14 (≡ᵖ_intro {0}
+  ℕ s10 1 x)), λ x. ≡ᵖ_elim {0} ℕ ℕ_coded s10 1 (↔ᵖ_mpr s11 s12 s14 (≡ᵖ_intro {0} Resolution
   Resolution-still_day-con Resolution-already_night-con x)))) (λ _. sat))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
   (◌≡◌ {0} {A = ℕ} (Nat-add (portion Boundary-entry-con (h i) 1) s1) 1) (◌≡◌ {0} {A = Resolution}
   (h i) sat)) (Resolution-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Resolution} sat t → ◌↔◌ {0, 0}
-  (◌≡◌ {0} {A = ℕ} (Nat-add s16 s1) 1) (◌≡◌ {0} {A = Resolution} Resolution-already_night-con sat)}
-  sat (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Nat-add s16 (portion Boundary-exit-con (h1
+  (◌≡◌ {0} {A = ℕ} (Nat-add s15 s1) 1) (◌≡◌ {0} {A = Resolution} Resolution-already_night-con sat)}
+  sat (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Nat-add s15 (portion Boundary-exit-con (h1
   i) 1)) 1) (◌≡◌ {0} {A = Resolution} Resolution-already_night-con (h1 i))) (λ x. ≡ᵖ_elim {0} Resolution
-  Resolution-coded Resolution-already_night-con Resolution-still_day-con (↔ᵖ_mp s18 s19 s21 (≡ᵖ_intro {0}
-  ℕ s17 1 x)), λ x. ≡ᵖ_elim {0} ℕ ℕ_coded s17 1 (↔ᵖ_mpr s18 s19 s21 (≡ᵖ_intro {0} Resolution
+  Resolution-coded Resolution-already_night-con Resolution-still_day-con (↔ᵖ_mp s17 s18 s20 (≡ᵖ_intro {0}
+  ℕ s16 1 x)), λ x. ≡ᵖ_elim {0} ℕ ℕ_coded s16 1 (↔ᵖ_mpr s17 s18 s20 (≡ᵖ_intro {0} Resolution
   Resolution-already_night-con Resolution-still_day-con x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
-  {A = ℕ} (Nat-add s16 (portion Boundary-exit-con (h1 i) 1)) 1) (◌≡◌ {0} {A = Resolution} Resolution-already_night-con
+  {A = ℕ} (Nat-add s15 (portion Boundary-exit-con (h1 i) 1)) 1) (◌≡◌ {0} {A = Resolution} Resolution-already_night-con
   (h1 i))) (λ x. ≡ᵖ_elim {0} Resolution Resolution-coded Resolution-already_night-con Resolution-already_night-con
-  (↔ᵖ_mp s23 s24 s26 (≡ᵖ_intro {0} ℕ s22 1 x)), λ x. ≡ᵖ_elim {0} ℕ ℕ_coded s22 1 (↔ᵖ_mpr
-  s23 s24 s26 (≡ᵖ_intro {0} Resolution Resolution-already_night-con Resolution-already_night-con x)))) (λ _. sat)))
+  (↔ᵖ_mp s22 s23 s25 (≡ᵖ_intro {0} ℕ s21 1 x)), λ x. ≡ᵖ_elim {0} ℕ ℕ_coded s21 1 (↔ᵖ_mpr
+  s22 s23 s25 (≡ᵖ_intro {0} Resolution Resolution-already_night-con Resolution-already_night-con x)))) (λ _. sat)))
   (λ _. fri)
+
+pub three_halves : (r : Resolution) → (◌≡◌ {0} {A = ℕ} (gathered 1 1 1 r r) 2) × ◌<◌ {0} {α = ℕ}
+    ⦃i = inst_lt_nat⦄ (gathered 1 1 1 Resolution-still_day-con Resolution-already_night-con) 2
+three_halves r =
+  let s1 : ℕ = gathered 1 1 1 Resolution-still_day-con Resolution-already_night-con in
+  let s2 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ s1 2 in
+  let s3 : ℕ = gathered 1 1 1 Resolution-still_day-con Resolution-still_day-con in
+  let s4 : Ω = Eqᵖ {0} ℕ s3 2 in
+  let s5 : Ω = (inst_lt_nat).lt s1 2 in
+  let s6 : Ω = Andᵖ s4 s5 in
+  let s7 : Decidable s5 = Nat-dec_lt s1 2 in
+  let s8 : El s6 = of_decide-eq_true s6 (inst_decidable_and {p = s4} {q = s5} ⦃dp = inst_decidable_eq_nat s3 2⦄
+  ⦃dq = s7⦄) (λ _. true) in
+  let s9 : ℕ = gathered 1 1 1 Resolution-already_night-con Resolution-already_night-con in
+  let s10 : Ω = Eqᵖ {0} ℕ s9 2 in
+  let s11 : Ω = Andᵖ s10 s5 in
+  let s12 : El s11 = of_decide-eq_true s11 (inst_decidable_and {p = s10} {q = s5} ⦃dp = inst_decidable_eq_nat
+  s9 2⦄ ⦃dq = s7⦄) (λ _. true) in
+  Resolution-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Resolution} r t → (◌≡◌ {0} {A = ℕ} (gathered
+  1 1 1 r r) 2) × s2} r (λ h. coe 1 0 (i. (◌≡◌ {0} {A = ℕ} (gathered 1 1 1 (h i) (h i)) 2) × s2) (≡ᵖ_elim {0}
+  ℕ ℕ_coded s3 2 (∧ᵖ_left s4 s5 s8), record { out = ∧ᵖ_right s4 s5 s8 })) (λ h. coe 1 0 (i. (◌≡◌ {0}
+  {A = ℕ} (gathered 1 1 1 (h i) (h i)) 2) × s2) (≡ᵖ_elim {0} ℕ ℕ_coded s9 2 (∧ᵖ_left s10 s5 s12),
+  record { out = ∧ᵖ_right s10 s5 s12 })) (λ _. r)
