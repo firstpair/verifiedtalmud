@@ -14,7 +14,7 @@ def paragraph11 : List String := ["אלא", "קסברי", "שוחטין", "וז�
 
 def words : List String := paragraph4 ++ paragraph5 ++ paragraph6 ++ paragraph7 ++ paragraph8 ++ paragraph9 ++ paragraph10 ++ paragraph11
 def excluded (heart flesh : Bool) := heart || flesh
- 
+
 
 def inPassage (p : Person) : Bool :=
   if p = «ezekiel» then decide ((words.drop 4).take 3 = ["(יחזקאל", "מד,", "ז)"]) else
