@@ -26,7 +26,7 @@
 body { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.56 system-ui,sans-serif; overflow-wrap: anywhere }
 h1,h2,h3,p { margin: 0 0 .65em }
 h1,h2,h3,.brand { font-family: var(--roman); line-height: 1.13; font-weight: 600; text-wrap: pretty }
-h1 { font-size: clamp(2rem,3vw,2.75rem); letter-spacing: -.028em; margin: .2em 0 }
+h1,.split article > h2 { font-size: clamp(2rem,3vw,2.75rem); letter-spacing: -.028em; margin: .2em 0 }
 h2 { margin-top: 1.25em; font-size: 1.6rem }
 h3 { margin: 0; font-size: 1.28rem }
 a { color: var(--green); text-underline-offset: .18em; text-decoration-thickness: 1px }
@@ -94,7 +94,7 @@ details[open] summary { margin-bottom:.8rem }
 .card { display:block; border-radius:8px; border:1px solid var(--sep); margin:0; background:var(--tile); color:var(--ink);
   padding:1rem 1.15rem; text-decoration:none; transition:border-color .1s }
 .card:hover { border-color:var(--green); color:var(--green) }
-.card h3 { font-size:1.27rem; line-height:1.29; margin:.4rem 0 }
+.card :is(h2,h3) { font-size:1.27rem; line-height:1.29; margin:.4rem 0 }
 .cite { font-size:.88rem; color:var(--brick); font-weight:650 }
 code,pre { font-family:var(--mono); font-size:.88em; overflow-wrap:anywhere }
 .positions li { margin-top:.75rem }
@@ -146,7 +146,7 @@ th { font-size:.83rem; color:var(--faint) }
   .modes { justify-content:space-between; gap:.45rem; margin-top:1.25rem }
   .modes a { font-size:.85rem; line-height:1.45 }
   .card { padding:.85rem }
-  .card h3 { font-size:1.17rem }
+  .card :is(h2,h3) { font-size:1.17rem }
   pre { padding:.8rem; font-size:.81rem }
   table { font-size:.85rem; table-layout:fixed }
   th,td { padding:.4rem .15rem }
@@ -295,12 +295,12 @@ function search(label, placeholder, value, submit, live) {
   }
   return form;
 }
-function paginate(items, page, size, url) {
+function paginate(items, page, size, url, label) {
   const pages=Math.max(1,Math.ceil(items.length/size));
   const index=Math.max(1,Math.min(pages,Math.floor(Number(page)||1)));
   const start=(index-1)*size;
   const nav=el("nav","pager");
-  nav.setAttribute("aria-label","Results pages");
+  nav.setAttribute("aria-label",label);
   if (pages>1) {
     if (index>1) nav.append(link("← Previous",url(index-1),"button"));
     nav.append(el("span","muted",count(index)+" of "+count(pages)));
@@ -329,15 +329,15 @@ function passageSource(id) {
   const [section,paragraph]=spans[0] || [title.split(" ").at(-1),0];
   return href("passages",{book,section,n:paragraph});
 }
-function resultList(matching, page, url, from) {
+function resultList(matching, page, url, from, level=2) {
   if (!matching.length) return para("No matching results. Try a different search or filter.","muted");
-  const pager = paginate(matching,page,12,url);
+  const pager = paginate(matching,page,12,url,"Proof pages");
   const cards=el("div","list");
   for (const index of pager.items) {
     const [title,reference,,,theorem]=results[index];
     const a=link(el("span","cite",sources[reference][0]),
                  href("proof",{id:theorem,from}),"card");
-    a.append(el("h3","",title),el("code","",theorem));
+    a.append(el("h"+level,"",title),el("code","",theorem));
     cards.append(a);
   }
   return el("div","",cards,pager.nav);
@@ -378,8 +378,10 @@ function profile(person, state) {
   const {id,en,he,era,aliases,identityNote,direct,related,locationsCount}=person;
   const {q,filter,page}=state;
   const article=el("article");
+  const level=state.id?1:2;
+  if (state.id) article.tabIndex=-1;
   article.append(el("div","small-screen",link("← Name index",href("names",{q,filter,page}))),
-    para(era,"eyebrow"),heading(en));
+    para(era,"eyebrow"),heading(en,level));
   if (he) article.append(hebrew(he,"hebrew"));
   if (identityNote) article.append(readingNote(identityNote));
   if (aliases.length) {
@@ -415,7 +417,7 @@ function profile(person, state) {
     }
     article.append(para(strict?"The theorem type uses this name’s Lean value.":
       "An editor linked this person to the result. Their name is absent from the theorem type.","small muted"));
-    if (matches.length) article.append(resultList(matches,state.r,r=>path(tab,r),path(tab,state.r)));
+    if (matches.length) article.append(resultList(matches,state.r,r=>path(tab,r),path(tab,state.r),level+1));
     else article.append(para("No results in this category.","muted"));
   }
   return article;
@@ -432,6 +434,7 @@ function browseNames(state) {
   if (id && !catalog.has(id)) return missing("name","#names");
   const perPage=25;
   const side=el("aside");
+  side.setAttribute("aria-label","Find a name");
   const split=el("div","split"+(id?" chosen":""),side);
   side.append(el(id?"h2":"h1","","Name index"));
   const live=el("div");
@@ -464,7 +467,7 @@ function browseNames(state) {
       if (position>=0) p=1+Math.floor(position/perPage);
       split.append(profile(names[index],{...state,page:p}));
     }
-    const {items,nav}=paginate(list,p,perPage,page=>href("names",{q:query,filter,page}));
+    const {items,nav}=paginate(list,p,perPage,page=>href("names",{q:query,filter,page}),"Name index pages");
     const entries=el("div","entries");
     if (!items.length) entries.append(para("No matches. Try fewer letters or clear the filter.","muted"));
     for (const i of items) {
@@ -492,7 +495,10 @@ function browseNames(state) {
   side.append(search("Search names","English, Hebrew or alias",q,
     value=>show(value,1,true),value=>{
       history.replaceState(null,"",href("names",{q:value,filter}));
-      split.classList.remove("chosen");
+      if (split.classList.contains("chosen")) {
+        split.classList.remove("chosen");
+        side.firstElementChild.replaceWith(el("h1","","Name index"));
+      }
       show(value,1,false,true);
     }));
   side.append(dropdown("filter","Show",[
@@ -621,7 +627,7 @@ function browseRange(book,range,page) {
     para("Choose a paragraph to find every result that cites it, including results with a different range.","muted"),
     points,link("Read on Sefaria",url,"small"),
     el("h2","","Results citing this exact range · "+count(matches.length)),
-    resultList(matches,page,path,path(page))));
+    resultList(matches,page,path,path(page),3)));
 }
 function positionLink(index,section,n,delta) {
   let book=books[index], keys=Object.keys(book.sections);
@@ -979,7 +985,8 @@ async function render() {
   if (view==="readings") showReadings();
   if (view==="about") about();
   if (token===routeId) {
-    main.focus({preventScroll:true});
+    const target=main.querySelector(".split.chosen article") || main;
+    target.focus({preventScroll:true});
     window.scrollTo(0,0);
   }
 }
