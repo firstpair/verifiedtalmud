@@ -1,0 +1,160 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ≡ᵖ_elim, ≡ᵖ_intro,
+    ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-cases_on, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-append, List-coded, String, String-coded, dite', inst_decidable_eq_bool,
+    inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, ite,
+    of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Count : Type 0 where
+  Count-two-con : Count
+  Count-three-con : Count
+
+abbrev pub Count-vcode : Count → V⁰ {0}
+Count-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Count-two-con ↦ ind_tag {0} 0 (ind_nil {0}) | Count-three-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Count-vinj : (x : Count) → (x1 : Count) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Count-vcode x) (Count-vcode
+    x1)) → Id {0} Count x x1
+Count-vinj = λ x. elim x as (λ x1. (x2 : Count) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Count-vcode x1) (Count-vcode
+  x2)) → Id {0} Count x1 x2) [ Count-two-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Count-vcode Count-two-con) (Count-vcode x2)) → Id {0} Count Count-two-con x2) [ Count-two-con ↦ λ _. same_refl {0}
+  Count Count-two-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Count-three-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Count-vcode Count-three-con) (Count-vcode x2)) → Id {0} Count Count-three-con
+  x2) [ Count-three-con ↦ λ _. same_refl {0} Count Count-three-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Count-coded : Coded {0} Count
+Count-coded = record { code = Count-vcode; inj = Count-vinj }
+
+abbrev pub Count-cases_on {ℓu} : {motive : Count → Type ℓu} (t : Count) (two : motive Count-two-con) (three : motive
+    Count-three-con) → motive t
+Count-cases_on {motive} t two three = elim t as (λ t1. motive t1) [ Count-two-con ↦ two | Count-three-con ↦ three ]
+
+abbrev pub Count-ctor_idx : (x : Count) → ℕ
+Count-ctor_idx x = elim x as (λ _. ℕ) [ Count-two-con ↦ 0 | Count-three-con ↦ 1 ]
+
+abbrev pub Count-of_nat : (x : ℕ) → Count
+Count-of_nat x = elim (Nat-ble x 0) as (λ _. Count) [ false ↦ Count-three-con | true ↦ Count-two-con ]
+
+abbrev pub Count-of_nat_ctor_idx : (x : Count) → ◌≡◌ {0} {A = Count} (Count-of_nat (Count-ctor_idx x)) x
+Count-of_nat_ctor_idx x = Count-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Count} (Count-of_nat (Count-ctor_idx
+  x1)) x1} x (λ _. Count-two-con) (λ _. Count-three-con)
+
+abbrev pub inst_decidable_eq_count-proof_2 : (x : Count) →
+    let s1 : ℕ = Count-ctor_idx x in
+    (y : Count) → (h : ◌≡◌ {0} {A = ℕ} s1 (Count-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Count} x
+    y → El Falseᵖ
+inst_decidable_eq_count-proof_2 = λ x.
+  let s1 : ℕ = Count-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Count-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_count : DecidableEq {0} Count
+inst_decidable_eq_count = λ x y.
+  let s1 : ℕ = Count-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Count x y in
+  let s3 : ℕ = Count-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Count = Count-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Count x (Count-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Count (Count-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Count (Count-of_nat s1) s5 (λ i. Count-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_count-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Count Count-coded x y h1))))
+
+abbrev pub Talmud-TheWineVerseAsThirdInstance-paragraph1 : List {0} String
+Talmud-TheWineVerseAsThirdInstance-paragraph1 =
+  [ "וכל", "שני", "כתובים", "הבאין", "כאחד", "אין", "מלמדין" ]
+
+abbrev pub extend_rule : (allowsTwo : Bool) (n : Count) → Bool
+extend_rule allowsTwo n = elim allowsTwo as (λ _. Bool) [ false ↦ false | true ↦ (inst_decidable_eq_count n
+  Count-two-con).decide ]
+
+abbrev pub Talmud-TheWineVerseAsThirdInstance-paragraph2 : List {0} String
+Talmud-TheWineVerseAsThirdInstance-paragraph2 =
+  [ "ולמאן", "דאמר", "מלמדין", "שתויי", "יין", "הוה", "ליה", "שלישי", "ושלשה", "לד\"ה", "אין",
+       "מלמדין:" ]
+
+abbrev pub Talmud-TheWineVerseAsThirdInstance-words : List {0} String
+Talmud-TheWineVerseAsThirdInstance-words = List-append {0} {α = String} ⦃cα = String-coded⦄ Talmud-TheWineVerseAsThirdInstance-paragraph1
+  Talmud-TheWineVerseAsThirdInstance-paragraph2
+
+pub Talmud-TheWineVerseAsThirdInstance-textual_case : (t : Bool) → (◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 0 Talmud-TheWineVerseAsThirdInstance-words))
+    [ "וכל", "שני", "כתובים", "הבאין", "כאחד", "אין", "מלמדין" ]) ×
+    ◌≡◌ {0} {A = Bool} (extend_rule false (ite {0} {α = Count} (Eqᵖ {0} Bool t true) ⦃h = inst_decidable_eq_bool
+    t true⦄ Count-two-con Count-three-con)) false
+Talmud-TheWineVerseAsThirdInstance-textual_case t =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-TheWineVerseAsThirdInstance-words) in
+  let s7 : s1 = [ "וכל", "שני", "כתובים", "הבאין", "כאחד", "אין", "מלמדין" ] in
+  let s8 : Ω = Eqᵖ {0} s1 s2 s7 in
+  let s9 : Decidable s8 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s7 in
+  let s10 : Bool = extend_rule false (ite {0} {α = Count} (Eqᵖ {0} Bool false true) ⦃h = inst_decidable_eq_bool
+  false true⦄ Count-two-con Count-three-con) in
+  let s11 : Bool = extend_rule false (ite {0} {α = Count} (Eqᵖ {0} Bool true true) ⦃h = inst_decidable_eq_bool
+  true true⦄ Count-two-con Count-three-con) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s7 (of_decide-eq_true s8 s9 (Eq-refl {0}
+  {α = Bool} s9.decide)), Bool-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Bool} t t1 → ◌≡◌ {0} {A = Bool}
+  (extend_rule false (ite {0} {α = Count} (Eqᵖ {0} Bool t true) ⦃h = inst_decidable_eq_bool t true⦄ Count-two-con
+  Count-three-con)) false} t (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (extend_rule false (ite {0} {α = Count}
+  (Eqᵖ {0} Bool (h i) true) ⦃h = inst_decidable_eq_bool (h i) true⦄ Count-two-con Count-three-con)) false)
+  (≡ᵖ_elim {0} Bool Bool-coded s10 false (of_decide-eq_true (Eqᵖ {0} Bool s10 false) (inst_decidable_eq_bool
+  s10 false) (λ _. true)))) (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (extend_rule false (ite {0} {α = Count}
+  (Eqᵖ {0} Bool (h i) true) ⦃h = inst_decidable_eq_bool (h i) true⦄ Count-two-con Count-three-con)) false)
+  (≡ᵖ_elim {0} Bool Bool-coded s11 false (of_decide-eq_true (Eqᵖ {0} Bool s11 false) (inst_decidable_eq_bool
+  s11 false) (λ _. true)))) (λ _. t))
+
+pub Talmud-TheWineVerseAsThirdInstance-consequence : (a : Bool) → (◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 10 Talmud-TheWineVerseAsThirdInstance-words))
+    [ "שתויי", "יין", "הוה", "ליה", "שלישי", "ושלשה", "לד\"ה", "אין", "מלמדין:" ]) ×
+    ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (extend_rule a Count-two-con) (extend_rule a Count-three-con) →
+    ⊥) (◌≡◌ {0} {A = Bool} a true)
+Talmud-TheWineVerseAsThirdInstance-consequence a =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  10 Talmud-TheWineVerseAsThirdInstance-words) in
+  let s9 : s1 = [ "שתויי", "יין", "הוה", "ליה", "שלישי", "ושלשה", "לד\"ה", "אין", "מלמדין:" ] in
+  let s10 : Ω = Eqᵖ {0} s1 s2 s9 in
+  let s11 : Decidable s10 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s9 in
+  let s12 : Bool = extend_rule false Count-two-con in
+  let s13 : Bool = extend_rule false Count-three-con in
+  let s14 : Ω = ◌≢ᵖ◌ {0} {A = Bool} s12 s13 in
+  let s15 : Ω = Eqᵖ {0} Bool false true in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : Ω = Eqᵖ {0} Bool s12 s13 in
+  let s18 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s14} {q = s15} ⦃dp = inst_decidable_not {p = s17}
+  ⦃dp = inst_decidable_eq_bool s12 s13⦄⦄ ⦃dq = inst_decidable_eq_bool false true⦄) (λ _. true) in
+  let s19 : Bool = extend_rule true Count-two-con in
+  let s20 : Bool = extend_rule true Count-three-con in
+  let s21 : Ω = ◌≢ᵖ◌ {0} {A = Bool} s19 s20 in
+  let s22 : Ω = Eqᵖ {0} Bool true true in
+  let s23 : Ω = Iffᵖ s21 s22 in
+  let s24 : Ω = Eqᵖ {0} Bool s19 s20 in
+  let s25 : El s23 = of_decide-eq_true s23 (inst_decidable_iff {p = s21} {q = s22} ⦃dp = inst_decidable_not {p = s24}
+  ⦃dp = inst_decidable_eq_bool s19 s20⦄⦄ ⦃dq = inst_decidable_eq_bool true true⦄) (λ _. true) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s9 (of_decide-eq_true s10 s11 (Eq-refl {0}
+  {α = Bool} s11.decide)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} a t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (extend_rule a Count-two-con) (extend_rule a Count-three-con) → ⊥) (◌≡◌ {0}
+  {A = Bool} a true)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (extend_rule (h i) Count-two-con)
+  (extend_rule (h i) Count-three-con) → ⊥) (◌≡◌ {0} {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0} Bool
+  Bool-coded false true (↔ᵖ_mp s14 s15 s18 (¬ᵖ_intro s17 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s12 s13
+  x1)))), λ x x1. ¬ᵖ_elim s17 (↔ᵖ_mpr s14 s15 s18 (≡ᵖ_intro {0} Bool false true x)) (≡ᵖ_intro {0}
+  Bool s12 s13 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (extend_rule (h i) Count-two-con)
+  (extend_rule (h i) Count-three-con) → ⊥) (◌≡◌ {0} {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0} Bool
+  Bool-coded true true (↔ᵖ_mp s21 s22 s25 (¬ᵖ_intro s24 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s19 s20
+  x1)))), λ x x1. ¬ᵖ_elim s24 (↔ᵖ_mpr s21 s22 s25 (≡ᵖ_intro {0} Bool true true x)) (≡ᵖ_intro {0}
+  Bool s19 s20 x1))) (λ _. a))

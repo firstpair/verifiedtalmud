@@ -1,0 +1,2531 @@
+from ml.Base.Cases use by_cases, by_contra, or_recᵖ, path-prop, void
+from ml.Base.Codes use U, U-coded
+from ml.Base.Data use Bool, Bool-coded, Bool-rec, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, El-coded', Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro,
+    Π_coded', ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro,
+    ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_field, ind_nil, ind_tag, same_apart, same_field, same_refl,
+    same_untag
+from ml.Base.Int use ℤ
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_false, eq_self, le_of_le_of_eq, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-beq, Nat-ble
+from ml.Base.Notation use ◌<◌, ◌≤◌
+from ml.Base.Primitives use Eq-ndrec, Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use ge_iff_le-simp_1, gt_iff_lt-simp_1, inst_decidable_iff, ite-eq_left,
+    ite-eq_right
+from ml.Init.Data.Cast use Nat-cast
+from ml.Init.Data.Int.Basic use Int-add, Int-inst_le_int, Int-neg, Int-sub, inst_nat_cast_int
+from ml.Init.Data.Int.Order use Int-add-one-le_of_lt, Int-sub_nonneg_of_le
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Data.Nat.Basic use Nat-le_of_not_lt, Nat-lt_asymm, Nat-lt_irrefl-simp_1,
+    Nat-not_lt-simp_1
+from ml.Init.Data.Nat.Gcd use Nat-gcd
+from ml.Init.Omega.Coeffs use Coeffs-of_list
+from ml.Init.Omega.Constraint use Constraint, Constraint-add_inequality_sat, Constraint-combine-sat',
+    Constraint-is_impossible, Constraint-not_sat'_of_is_impossible, combo-sat', tidy-sat
+from ml.Init.Omega.Int use Int-of_nat-le_of_le, Int-of_nat-lt_of_lt
+from ml.Init.Omega.LinearCombo use LinearCombo, LinearCombo-add-eval, LinearCombo-coordinate,
+    LinearCombo-coordinate-eval_0, LinearCombo-coordinate-eval_1, LinearCombo-coordinate-eval_2,
+    LinearCombo-coordinate-eval_3, LinearCombo-eval, LinearCombo-sub, LinearCombo-sub-eval
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Bool-or, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, List, List-cons-con, List-nil-con, Nat-dec_eq, Nat-dec_lt,
+    Nat-lt_of_not_le, Option-none-con, Option-some-con, PULift, PULift-coded, String, String-coded,
+    dite', id, inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list,
+    inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, inst_decidable_or,
+    inst_le_nat, inst_lt_nat, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use and_self, eq_false_of_decide, false_and, iff_false, iff_self, iff_true,
+    ite-eq_left_of_eq_true, ite-eq_right_of_eq_false
+from ml.VerifiedTalmud.Catalog use ahikam, ezekiel, gedaliah, jeremiah, nebuchadnezzar, rabbi_akiva,
+    rabbi_shimon_b_lakish, rabbi_tanchum_b_chanilai, rabbi_yochanan_b_napacha, shimon_bar_yochai,
+    zechariah
+from ml.VerifiedTalmud.CatalogAdditions use apostomos, mana_breach_dates, rebbi_abuna
+from ml.VerifiedTalmud.Person use Person, Person-akiva, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Event : Type 0 where
+  Event-siege-con : Event
+  Event-breach-con : Event
+  Event-temple-con : Event
+  Event-loss-con : Person → Event
+  Event-report-con : Person → Event
+
+abbrev pub Event-vcode : Event → V⁰ {0}
+Event-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Event-siege-con ↦ ind_tag {0} 0 (ind_nil {0}) | Event-breach-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Event-temple-con ↦ ind_tag {0} 2 (ind_nil {0}) | Event-loss-con p ↦ ind_tag {0} 3 (ind_field {0, 0}
+  Person Person-coded p) | Event-report-con p ↦ ind_tag {0} 4 (ind_field {0, 0} Person Person-coded p) ]
+
+abbrev pub Event-vinj : (x : Event) → (x1 : Event) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode x) (Event-vcode
+    x1)) → Id {0} Event x x1
+Event-vinj = λ x. elim x as (λ x1. (x2 : Event) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode x1) (Event-vcode
+  x2)) → Id {0} Event x1 x2) [ Event-siege-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Event-vcode Event-siege-con) (Event-vcode x2)) → Id {0} Event Event-siege-con x2) [ Event-siege-con ↦ λ _. same_refl {0}
+  Event Event-siege-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Event-breach-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode Event-breach-con) (Event-vcode x2)) → Id {0} Event Event-breach-con
+  x2) [ Event-breach-con ↦ λ _. same_refl {0} Event Event-breach-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Event-temple-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode Event-temple-con)
+  (Event-vcode x2)) → Id {0} Event Event-temple-con x2) [ Event-temple-con ↦ λ _. same_refl {0} Event Event-temple-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Event-loss-con p ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Event-vcode (Event-loss-con p)) (Event-vcode x2)) → Id {0} Event (Event-loss-con p) x2) [ Event-loss-con p1 ↦ λ p2. J {0, 0}
+  Person p (λ w _. Id {0} Event (Event-loss-con p) (Event-loss-con w)) (same_refl {0} Event (Event-loss-con p))
+  p1 (same_field {0, 0} Person Person-coded p p1 (same_untag {0} _ _ _ p2)) | _ ↦ λ p1. same_apart _ _ _ _ _
+  p1 tt ] | Event-report-con p ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode
+  (Event-report-con p)) (Event-vcode x2)) → Id {0} Event (Event-report-con p) x2) [ Event-report-con p1 ↦ λ p2. J {0, 0}
+  Person p (λ w _. Id {0} Event (Event-report-con p) (Event-report-con w)) (same_refl {0} Event (Event-report-con
+  p)) p1 (same_field {0, 0} Person Person-coded p p1 (same_untag {0} _ _ _ p2)) | _ ↦ λ p1. same_apart _ _ _
+  _ _ p1 tt ] ]
+
+abbrev pub Event-coded : Coded {0} Event
+Event-coded = record { code = Event-vcode; inj = Event-vinj }
+
+abbrev pub Event-rec {ℓu} : {motive : Event → Type ℓu} (siege : motive Event-siege-con) (breach : motive Event-breach-con)
+    (temple : motive Event-temple-con) (loss : (p : Person) → motive (Event-loss-con p)) (report : (p : Person) →
+    motive (Event-report-con p)) (t : Event) → motive t
+Event-rec {motive} siege breach temple loss report t = elim t as (λ t1. motive t1) [ Event-siege-con ↦ siege
+  | Event-breach-con ↦ breach | Event-temple-con ↦ temple | Event-loss-con p ↦ loss p | Event-report-con p ↦ report
+  p ]
+
+abbrev pub Event-cases_on {ℓu} : {motive : Event → Type ℓu} (t : Event) (siege : motive Event-siege-con) (breach : motive
+    Event-breach-con) (temple : motive Event-temple-con) (loss : (p : Person) → motive (Event-loss-con p)) (report : (p : Person) →
+    motive (Event-report-con p)) → motive t
+Event-cases_on {motive} t siege breach temple loss report = elim t as (λ t1. motive t1) [ Event-siege-con ↦ siege
+  | Event-breach-con ↦ breach | Event-temple-con ↦ temple | Event-loss-con p ↦ loss p | Event-report-con p ↦ report
+  p ]
+
+abbrev pub Event-ctor_idx : (x : Event) → ℕ
+Event-ctor_idx x = elim x as (λ _. ℕ) [ Event-siege-con ↦ 0 | Event-breach-con ↦ 1 | Event-temple-con ↦ 2
+  | Event-loss-con _ ↦ 3 | Event-report-con _ ↦ 4 ]
+
+abbrev pub Event-CtorElimType {ℓu} : {motive : Event → Type ℓu} ⦃cmotive : (t : Event) → Coded {ℓu}
+    (motive t)⦄ (ctorIdx : ℕ) → Type ℓu
+Event-CtorElimType {motive} ⦃cmotive⦄ ctorIdx =
+  let s1 = (prophet : Person) → motive (Event-report-con prophet) in
+  let s2 = (prophet : Person) → motive (Event-loss-con prophet) in
+  (Bool-rec {ℓu + 1} {motive = λ _. U {ℓu}} (Bool-rec {ℓu + 1} {motive = λ _. U {ℓu}} (Bool-rec {ℓu + 1}
+  {motive = λ _. U {ℓu}} (record { carrier = PULift {ℓu, ℓu} s1; coded = PULift-coded {ℓu, ℓu} {α = s1}
+  ⦃cα = Π_coded' {0, ℓu} Person (λ prophet. motive (Event-report-con prophet)) Person-coded (λ prophet. cmotive
+  (Event-report-con prophet))⦄ }) (record { carrier = PULift {ℓu, ℓu} s2; coded = PULift-coded {ℓu, ℓu}
+  {α = s2} ⦃cα = Π_coded' {0, ℓu} Person (λ prophet. motive (Event-loss-con prophet)) Person-coded (λ prophet. cmotive
+  (Event-loss-con prophet))⦄ }) (Nat-ble ctorIdx 3)) (record { carrier = PULift {ℓu, ℓu} (motive Event-temple-con);
+  coded = PULift-coded {ℓu, ℓu} {α = motive Event-temple-con} ⦃cα = cmotive Event-temple-con⦄ }) (Nat-ble
+  ctorIdx 2)) (Bool-rec {ℓu + 1} {motive = λ _. U {ℓu}} (record { carrier = PULift {ℓu, ℓu} (motive Event-breach-con);
+  coded = PULift-coded {ℓu, ℓu} {α = motive Event-breach-con} ⦃cα = cmotive Event-breach-con⦄ }) (record {
+  carrier = PULift {ℓu, ℓu} (motive Event-siege-con); coded = PULift-coded {ℓu, ℓu} {α = motive Event-siege-con}
+  ⦃cα = cmotive Event-siege-con⦄ }) (Nat-ble ctorIdx 0)) (Nat-ble ctorIdx 1)).carrier
+
+abbrev pub Event-ctor_elim {ℓu} : {motive : Event → Type ℓu} ⦃cmotive : (t : Event) → Coded {ℓu} (motive
+    t)⦄ (ctorIdx : ℕ) (t : Event) (h : El (Eqᵖ {0} ℕ ctorIdx (Event-ctor_idx t))) (k : Event-CtorElimType {ℓu}
+    {motive = motive} ⦃cmotive = cmotive⦄ ctorIdx) → motive t
+Event-ctor_elim {motive} ⦃cmotive⦄ ctorIdx t h k =
+  let s1 = Event-CtorElimType {ℓu} {motive = motive} ⦃cmotive = cmotive⦄ in
+  Event-cases_on {ℓu} {motive = λ t1. El (Eqᵖ {0} ℕ ctorIdx (Event-ctor_idx t1)) → motive t1} t (λ h1. (Eq-ndrec {ℓu, 0}
+  {α = ℕ} ⦃cα = ℕ_coded⦄ {a = ctorIdx} {motive = λ ctorIdx1. s1 ctorIdx1} k {b = 0} h1).down) (λ h1. (Eq-ndrec {ℓu, 0}
+  {α = ℕ} ⦃cα = ℕ_coded⦄ {a = ctorIdx} {motive = λ ctorIdx1. s1 ctorIdx1} k {b = 1} h1).down) (λ h1. (Eq-ndrec {ℓu, 0}
+  {α = ℕ} ⦃cα = ℕ_coded⦄ {a = ctorIdx} {motive = λ ctorIdx1. s1 ctorIdx1} k {b = 2} h1).down) (λ p h1. (Eq-ndrec {ℓu, 0}
+  {α = ℕ} ⦃cα = ℕ_coded⦄ {a = ctorIdx} {motive = λ ctorIdx1. s1 ctorIdx1} k {b = 3} h1).down p) (λ p h1. (Eq-ndrec {ℓu, 0}
+  {α = ℕ} ⦃cα = ℕ_coded⦄ {a = ctorIdx} {motive = λ ctorIdx1. s1 ctorIdx1} k {b = 4} h1).down p) h
+
+abbrev pub Event-siege-elim {ℓu} : {motive : Event → Type ℓu} ⦃cmotive : (t : Event) → Coded {ℓu} (motive
+    t)⦄ (t : Event) (h : El (Eqᵖ {0} ℕ (Event-ctor_idx t) 0)) (siege : motive Event-siege-con) → motive
+    t
+Event-siege-elim {motive} ⦃cmotive⦄ t h siege = Event-ctor_elim {ℓu} {motive = motive} ⦃cmotive = cmotive⦄
+  0 t (≡ᵖ_intro {0} ℕ 0 (Event-ctor_idx t) (Eq-symm {0} {α = ℕ} {a = Event-ctor_idx t} {b = 0} (≡ᵖ_elim {0}
+  ℕ ℕ_coded (Event-ctor_idx t) 0 h))) (record { down = siege })
+
+abbrev pub Event-breach-elim {ℓu} : {motive : Event → Type ℓu} ⦃cmotive : (t : Event) → Coded {ℓu} (motive
+    t)⦄ (t : Event) (h : El (Eqᵖ {0} ℕ (Event-ctor_idx t) 1)) (breach : motive Event-breach-con) → motive
+    t
+Event-breach-elim {motive} ⦃cmotive⦄ t h breach = Event-ctor_elim {ℓu} {motive = motive} ⦃cmotive = cmotive⦄
+  1 t (≡ᵖ_intro {0} ℕ 1 (Event-ctor_idx t) (Eq-symm {0} {α = ℕ} {a = Event-ctor_idx t} {b = 1} (≡ᵖ_elim {0}
+  ℕ ℕ_coded (Event-ctor_idx t) 1 h))) (record { down = breach })
+
+abbrev pub Event-temple-elim {ℓu} : {motive : Event → Type ℓu} ⦃cmotive : (t : Event) → Coded {ℓu} (motive
+    t)⦄ (t : Event) (h : El (Eqᵖ {0} ℕ (Event-ctor_idx t) 2)) (temple : motive Event-temple-con) → motive
+    t
+Event-temple-elim {motive} ⦃cmotive⦄ t h temple = Event-ctor_elim {ℓu} {motive = motive} ⦃cmotive = cmotive⦄
+  2 t (≡ᵖ_intro {0} ℕ 2 (Event-ctor_idx t) (Eq-symm {0} {α = ℕ} {a = Event-ctor_idx t} {b = 2} (≡ᵖ_elim {0}
+  ℕ ℕ_coded (Event-ctor_idx t) 2 h))) (record { down = temple })
+
+abbrev pub Event-loss-elim {ℓu} : {motive : Event → Type ℓu} ⦃cmotive : (t : Event) → Coded {ℓu} (motive
+    t)⦄ (t : Event) (h : El (Eqᵖ {0} ℕ (Event-ctor_idx t) 3)) (loss : (p : Person) → motive (Event-loss-con
+    p)) → motive t
+Event-loss-elim {motive} ⦃cmotive⦄ t h loss = Event-ctor_elim {ℓu} {motive = motive} ⦃cmotive = cmotive⦄
+  3 t (≡ᵖ_intro {0} ℕ 3 (Event-ctor_idx t) (Eq-symm {0} {α = ℕ} {a = Event-ctor_idx t} {b = 3} (≡ᵖ_elim {0}
+  ℕ ℕ_coded (Event-ctor_idx t) 3 h))) (record { down = loss })
+
+abbrev pub Event-report-elim {ℓu} : {motive : Event → Type ℓu} ⦃cmotive : (t : Event) → Coded {ℓu} (motive
+    t)⦄ (t : Event) (h : El (Eqᵖ {0} ℕ (Event-ctor_idx t) 4)) (report : (prophet : Person) → motive (Event-report-con
+    prophet)) → motive t
+Event-report-elim {motive} ⦃cmotive⦄ t h report = Event-ctor_elim {ℓu} {motive = motive} ⦃cmotive = cmotive⦄
+  4 t (≡ᵖ_intro {0} ℕ 4 (Event-ctor_idx t) (Eq-symm {0} {α = ℕ} {a = Event-ctor_idx t} {b = 4} (≡ᵖ_elim {0}
+  ℕ ℕ_coded (Event-ctor_idx t) 4 h))) (record { down = report })
+
+abbrev pub Event-NoConfusionType {ℓu} : (P : Type ℓu) ⦃cP : Coded {ℓu} P⦄ (t t' : Event) → Type ℓu
+Event-NoConfusionType P ⦃cP⦄ t t' =
+  let s1 : ℕ = Event-ctor_idx t' in
+  let s2 : U {ℓu} = record { carrier = P → P; coded = Π_coded' {ℓu, ℓu} P (λ _. P) cP (λ _. cP) } in
+  (Event-rec {ℓu + 1} {motive = λ _. U {ℓu}} (dite' {ℓu + 1} {α = U {ℓu}} (Eqᵖ {0} ℕ s1 0) ⦃h = Nat-dec_eq
+  s1 0⦄ (λ h. Event-siege-elim {ℓu + 1} {motive = λ _. U {ℓu}} ⦃cmotive = λ _. U-coded {ℓu}⦄ t' h
+  s2) (λ _. record { carrier = P; coded = cP })) (dite' {ℓu + 1} {α = U {ℓu}} (Eqᵖ {0} ℕ s1 1) ⦃h = Nat-dec_eq
+  s1 1⦄ (λ h. Event-breach-elim {ℓu + 1} {motive = λ _. U {ℓu}} ⦃cmotive = λ _. U-coded {ℓu}⦄ t'
+  h s2) (λ _. record { carrier = P; coded = cP })) (dite' {ℓu + 1} {α = U {ℓu}} (Eqᵖ {0} ℕ s1 2) ⦃h = Nat-dec_eq
+  s1 2⦄ (λ h. Event-temple-elim {ℓu + 1} {motive = λ _. U {ℓu}} ⦃cmotive = λ _. U-coded {ℓu}⦄ t'
+  h s2) (λ _. record { carrier = P; coded = cP })) (λ p. dite' {ℓu + 1} {α = U {ℓu}} (Eqᵖ {0} ℕ s1 3)
+  ⦃h = Nat-dec_eq s1 3⦄ (λ h. Event-loss-elim {ℓu + 1} {motive = λ _. U {ℓu}} ⦃cmotive = λ _. U-coded {ℓu}⦄
+  t' h (λ p1.
+  let s3 : Ω = Eqᵖ {0} Person p p1 in
+  let s4 = El s3 in
+  let s5 = s4 → P in
+  record { carrier = s5 → P; coded = Π_coded' {ℓu, ℓu} s5 (λ _. P) (Π_coded' {0, ℓu} s4 (λ _. P) (El-coded'
+  s3) (λ _. cP)) (λ _. cP) })) (λ _. record { carrier = P; coded = cP })) (λ p. dite' {ℓu + 1} {α = U {ℓu}}
+  (Eqᵖ {0} ℕ s1 4) ⦃h = Nat-dec_eq s1 4⦄ (λ h. Event-report-elim {ℓu + 1} {motive = λ _. U {ℓu}} ⦃cmotive = λ _. U-coded {ℓu}⦄
+  t' h (λ p1.
+  let s3 : Ω = Eqᵖ {0} Person p p1 in
+  let s4 = El s3 in
+  let s5 = s4 → P in
+  record { carrier = s5 → P; coded = Π_coded' {ℓu, ℓu} s5 (λ _. P) (Π_coded' {0, ℓu} s4 (λ _. P) (El-coded'
+  s3) (λ _. cP)) (λ _. cP) })) (λ _. record { carrier = P; coded = cP })) t).carrier
+
+abbrev pub Event-no_confusion {ℓu} : {P : Type ℓu} ⦃cP : Coded {ℓu} P⦄ {t t' : Event} (eq' : El (Eqᵖ {0}
+    Event t t')) → Event-NoConfusionType {ℓu} P ⦃cP = cP⦄ t t'
+Event-no_confusion {P} ⦃cP⦄ {t} {t'} eq' =
+  let s1 = Event-NoConfusionType {ℓu} P ⦃cP = cP⦄ in
+  Eq-ndrec {ℓu, 0} {α = Event} ⦃cα = Event-coded⦄ {a = t} {motive = λ t'1. s1 t t'1} (Event-cases_on {ℓu}
+  {motive = λ t1. s1 t1 t1} t (λ k. k) (λ k. k) (λ k. k) (λ p k. k (≡ᵖ_intro {0} Person p p (λ _. p)))
+  (λ p k. k (≡ᵖ_intro {0} Person p p (λ _. p)))) {b = t'} eq'
+
+abbrev pub Event-report-no_confusion {ℓu} : {P : Type ℓu} ⦃cP : Coded {ℓu} P⦄ {prophet prophet' : Person}
+    (eq' : El (Eqᵖ {0} Event (Event-report-con prophet) (Event-report-con prophet'))) (k : El (Eqᵖ {0} Person
+    prophet prophet') → P) → P
+Event-report-no_confusion {P} ⦃cP⦄ {prophet} {prophet'} eq' k = id {ℓu} {α = P} (Event-no_confusion {ℓu}
+  {P = P} ⦃cP = cP⦄ {t = Event-report-con prophet} {t' = Event-report-con prophet'} eq' k)
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_24 : (a : Person) → (b : Person) → (h : ◌≡◌ {0} {A = Person}
+    a b → ⊥) → ◌≡◌ {0} {A = Event} (Event-report-con a) (Event-report-con b) → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_24 = λ a. λ b. λ h. λ n. Event-report-no_confusion {0} {P = El Falseᵖ}
+  ⦃cP = El-coded' Falseᵖ⦄ {prophet = a} {prophet' = b} (≡ᵖ_intro {0} Event (Event-report-con a) (Event-report-con
+  b) n) (λ prophet_eq. ⊥ᵖ_intro (h (≡ᵖ_elim {0} Person Person-coded a b prophet_eq)))
+
+pub data Talmud-FastOrder-Fast : Type 0 where
+  Fast-fourth-con : Talmud-FastOrder-Fast
+  Fast-fifth-con : Talmud-FastOrder-Fast
+  Fast-seventh-con : Talmud-FastOrder-Fast
+  Fast-tenth-con : Talmud-FastOrder-Fast
+
+abbrev pub Talmud-FastOrder-Fast-vcode : Talmud-FastOrder-Fast → V⁰ {0}
+Talmud-FastOrder-Fast-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Fast-fourth-con ↦ ind_tag {0} 0 (ind_nil {0})
+  | Fast-fifth-con ↦ ind_tag {0} 1 (ind_nil {0}) | Fast-seventh-con ↦ ind_tag {0} 2 (ind_nil {0}) | Fast-tenth-con ↦ ind_tag {0}
+  3 (ind_nil {0}) ]
+
+abbrev pub Talmud-FastOrder-Fast-vinj : (x : Talmud-FastOrder-Fast) → (x1 : Talmud-FastOrder-Fast) → Prf {1}
+    (◌≡◌ {1} {A = V⁰ {0}} (Talmud-FastOrder-Fast-vcode x) (Talmud-FastOrder-Fast-vcode x1)) → Id {0} Talmud-FastOrder-Fast
+    x x1
+Talmud-FastOrder-Fast-vinj = λ x. elim x as (λ x1. (x2 : Talmud-FastOrder-Fast) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Talmud-FastOrder-Fast-vcode x1) (Talmud-FastOrder-Fast-vcode x2)) → Id {0} Talmud-FastOrder-Fast x1 x2) [ Fast-fourth-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-FastOrder-Fast-vcode Fast-fourth-con) (Talmud-FastOrder-Fast-vcode
+  x2)) → Id {0} Talmud-FastOrder-Fast Fast-fourth-con x2) [ Fast-fourth-con ↦ λ _. same_refl {0} Talmud-FastOrder-Fast
+  Fast-fourth-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Fast-fifth-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Talmud-FastOrder-Fast-vcode Fast-fifth-con) (Talmud-FastOrder-Fast-vcode x2)) →
+  Id {0} Talmud-FastOrder-Fast Fast-fifth-con x2) [ Fast-fifth-con ↦ λ _. same_refl {0} Talmud-FastOrder-Fast
+  Fast-fifth-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Fast-seventh-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Talmud-FastOrder-Fast-vcode Fast-seventh-con) (Talmud-FastOrder-Fast-vcode x2)) →
+  Id {0} Talmud-FastOrder-Fast Fast-seventh-con x2) [ Fast-seventh-con ↦ λ _. same_refl {0} Talmud-FastOrder-Fast
+  Fast-seventh-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Fast-tenth-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Talmud-FastOrder-Fast-vcode Fast-tenth-con) (Talmud-FastOrder-Fast-vcode x2)) →
+  Id {0} Talmud-FastOrder-Fast Fast-tenth-con x2) [ Fast-tenth-con ↦ λ _. same_refl {0} Talmud-FastOrder-Fast
+  Fast-tenth-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Talmud-FastOrder-Fast-coded : Coded {0} Talmud-FastOrder-Fast
+Talmud-FastOrder-Fast-coded = record { code = Talmud-FastOrder-Fast-vcode; inj = Talmud-FastOrder-Fast-vinj }
+
+pub data Talmud-FastOrder-Text : Type 0 where
+  Text-bavli-con : Talmud-FastOrder-Text
+  Text-yerushalmi-con : Talmud-FastOrder-Text
+
+abbrev pub Talmud-FastOrder-Text-vcode : Talmud-FastOrder-Text → V⁰ {0}
+Talmud-FastOrder-Text-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Text-bavli-con ↦ ind_tag {0} 0 (ind_nil {0})
+  | Text-yerushalmi-con ↦ ind_tag {0} 1 (ind_nil {0}) ]
+
+abbrev pub Talmud-FastOrder-Text-vinj : (x : Talmud-FastOrder-Text) → (x1 : Talmud-FastOrder-Text) → Prf {1}
+    (◌≡◌ {1} {A = V⁰ {0}} (Talmud-FastOrder-Text-vcode x) (Talmud-FastOrder-Text-vcode x1)) → Id {0} Talmud-FastOrder-Text
+    x x1
+Talmud-FastOrder-Text-vinj = λ x. elim x as (λ x1. (x2 : Talmud-FastOrder-Text) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Talmud-FastOrder-Text-vcode x1) (Talmud-FastOrder-Text-vcode x2)) → Id {0} Talmud-FastOrder-Text x1 x2) [ Text-bavli-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-FastOrder-Text-vcode Text-bavli-con) (Talmud-FastOrder-Text-vcode
+  x2)) → Id {0} Talmud-FastOrder-Text Text-bavli-con x2) [ Text-bavli-con ↦ λ _. same_refl {0} Talmud-FastOrder-Text
+  Text-bavli-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Text-yerushalmi-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Talmud-FastOrder-Text-vcode Text-yerushalmi-con) (Talmud-FastOrder-Text-vcode x2)) →
+  Id {0} Talmud-FastOrder-Text Text-yerushalmi-con x2) [ Text-yerushalmi-con ↦ λ _. same_refl {0} Talmud-FastOrder-Text
+  Text-yerushalmi-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Talmud-FastOrder-Text-coded : Coded {0} Talmud-FastOrder-Text
+Talmud-FastOrder-Text-coded = record { code = Talmud-FastOrder-Text-vcode; inj = Talmud-FastOrder-Text-vinj }
+
+abbrev pub Talmud-FastOrder-Fast-cases_on {ℓu} : {motive : Talmud-FastOrder-Fast → Type ℓu} (t : Talmud-FastOrder-Fast)
+    (fourth : motive Fast-fourth-con) (fifth : motive Fast-fifth-con) (seventh : motive Fast-seventh-con) (tenth : motive
+    Fast-tenth-con) → motive t
+Talmud-FastOrder-Fast-cases_on {motive} t fourth fifth seventh tenth = elim t as (λ t1. motive t1) [ Fast-fourth-con ↦ fourth
+  | Fast-fifth-con ↦ fifth | Fast-seventh-con ↦ seventh | Fast-tenth-con ↦ tenth ]
+
+abbrev pub Talmud-FastOrder-Text-cases_on {ℓu} : {motive : Talmud-FastOrder-Text → Type ℓu} (t : Talmud-FastOrder-Text)
+    (bavli : motive Text-bavli-con) (yerushalmi : motive Text-yerushalmi-con) → motive t
+Talmud-FastOrder-Text-cases_on {motive} t bavli yerushalmi = elim t as (λ t1. motive t1) [ Text-bavli-con ↦ bavli
+  | Text-yerushalmi-con ↦ yerushalmi ]
+
+abbrev pub Talmud-FastOrder-Text-ctor_idx : (x : Talmud-FastOrder-Text) → ℕ
+Talmud-FastOrder-Text-ctor_idx x = elim x as (λ _. ℕ) [ Text-bavli-con ↦ 0 | Text-yerushalmi-con ↦ 1 ]
+
+abbrev pub Talmud-FastOrder-Text-of_nat : (x : ℕ) → Talmud-FastOrder-Text
+Talmud-FastOrder-Text-of_nat x = elim (Nat-ble x 0) as (λ _. Talmud-FastOrder-Text) [ false ↦ Text-yerushalmi-con
+  | true ↦ Text-bavli-con ]
+
+abbrev pub Talmud-FastOrder-Text-of_nat_ctor_idx : (x : Talmud-FastOrder-Text) → ◌≡◌ {0} {A = Talmud-FastOrder-Text}
+    (Talmud-FastOrder-Text-of_nat (Talmud-FastOrder-Text-ctor_idx x)) x
+Talmud-FastOrder-Text-of_nat_ctor_idx = λ x. Talmud-FastOrder-Text-cases_on {0} {motive = λ x1. ◌≡◌ {0}
+  {A = Talmud-FastOrder-Text} (Talmud-FastOrder-Text-of_nat (Talmud-FastOrder-Text-ctor_idx x1)) x1} x (λ _. Text-bavli-con)
+  (λ _. Text-yerushalmi-con)
+
+abbrev pub inst_decidable_eq_text-proof_2 : (x : Talmud-FastOrder-Text) →
+    let s1 : ℕ = Talmud-FastOrder-Text-ctor_idx x in
+    (y : Talmud-FastOrder-Text) → (h : ◌≡◌ {0} {A = ℕ} s1 (Talmud-FastOrder-Text-ctor_idx y) → ⊥) →
+    ◌≡◌ {0} {A = Talmud-FastOrder-Text} x y → El Falseᵖ
+inst_decidable_eq_text-proof_2 = λ x.
+  let s1 : ℕ = Talmud-FastOrder-Text-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Talmud-FastOrder-Text-ctor_idx (h1
+  i)) → ⊥) → ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_text : DecidableEq {0} Talmud-FastOrder-Text
+inst_decidable_eq_text = λ x y.
+  let s1 : ℕ = Talmud-FastOrder-Text-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Talmud-FastOrder-Text x y in
+  let s3 : ℕ = Talmud-FastOrder-Text-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Talmud-FastOrder-Text = Talmud-FastOrder-Text-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Talmud-FastOrder-Text x (Talmud-FastOrder-Text-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Talmud-FastOrder-Text
+  (Talmud-FastOrder-Text-of_nat_ctor_idx x i) s5)) (≡ᵖ_intro {0} Talmud-FastOrder-Text (Talmud-FastOrder-Text-of_nat
+  s1) s5 (λ i. Talmud-FastOrder-Text-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i)))))) (λ h. Decidable-is_false
+  {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_text-proof_2 x y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ
+  s1 s3 x1)) (≡ᵖ_elim {0} Talmud-FastOrder-Text Talmud-FastOrder-Text-coded x y h1))))
+
+abbrev pub Talmud-FastOrder-day : (text : Talmud-FastOrder-Text) (speaker : Person) (a : Talmud-FastOrder-Fast) →
+    ℕ
+Talmud-FastOrder-day text speaker a = elim a as (λ _. ℕ) [ Fast-fourth-con ↦ ite {0} {α = ℕ} (Eqᵖ {0}
+  Talmud-FastOrder-Text text Text-bavli-con) ⦃h = inst_decidable_eq_text text Text-bavli-con⦄ 9 17 | Fast-fifth-con ↦ 9
+  | Fast-seventh-con ↦ 3 | Fast-tenth-con ↦ ite {0} {α = ℕ} (Eqᵖ {0} Person speaker Person-akiva) ⦃h = inst_decidable_eq_person
+  speaker Person-akiva⦄ 10 5 ]
+
+abbrev pub Talmud-FastOrder-Fast-ctor_idx : (x : Talmud-FastOrder-Fast) → ℕ
+Talmud-FastOrder-Fast-ctor_idx x = elim x as (λ _. ℕ) [ Fast-fourth-con ↦ 0 | Fast-fifth-con ↦ 1 | Fast-seventh-con ↦ 2
+  | Fast-tenth-con ↦ 3 ]
+
+abbrev pub Talmud-FastOrder-Fast-of_nat : (x : ℕ) → Talmud-FastOrder-Fast
+Talmud-FastOrder-Fast-of_nat x = elim (Nat-ble x 1) as (λ _. Talmud-FastOrder-Fast) [ false ↦ elim (Nat-ble x
+  2) as (λ _. Talmud-FastOrder-Fast) [ false ↦ Fast-tenth-con | true ↦ Fast-seventh-con ] | true ↦ elim (Nat-ble
+  x 0) as (λ _. Talmud-FastOrder-Fast) [ false ↦ Fast-fifth-con | true ↦ Fast-fourth-con ] ]
+
+abbrev pub Talmud-FastOrder-Fast-of_nat_ctor_idx : (x : Talmud-FastOrder-Fast) → ◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+    (Talmud-FastOrder-Fast-of_nat (Talmud-FastOrder-Fast-ctor_idx x)) x
+Talmud-FastOrder-Fast-of_nat_ctor_idx = λ x. Talmud-FastOrder-Fast-cases_on {0} {motive = λ x1. ◌≡◌ {0}
+  {A = Talmud-FastOrder-Fast} (Talmud-FastOrder-Fast-of_nat (Talmud-FastOrder-Fast-ctor_idx x1)) x1} x (λ _. Fast-fourth-con)
+  (λ _. Fast-fifth-con) (λ _. Fast-seventh-con) (λ _. Fast-tenth-con)
+
+abbrev pub inst_decidable_eq_fast-proof_2 : (x : Talmud-FastOrder-Fast) →
+    let s1 : ℕ = Talmud-FastOrder-Fast-ctor_idx x in
+    (y : Talmud-FastOrder-Fast) → (h : ◌≡◌ {0} {A = ℕ} s1 (Talmud-FastOrder-Fast-ctor_idx y) → ⊥) →
+    ◌≡◌ {0} {A = Talmud-FastOrder-Fast} x y → El Falseᵖ
+inst_decidable_eq_fast-proof_2 = λ x.
+  let s1 : ℕ = Talmud-FastOrder-Fast-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Talmud-FastOrder-Fast-ctor_idx (h1
+  i)) → ⊥) → ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_fast : DecidableEq {0} Talmud-FastOrder-Fast
+inst_decidable_eq_fast = λ x y.
+  let s1 : ℕ = Talmud-FastOrder-Fast-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast x y in
+  let s3 : ℕ = Talmud-FastOrder-Fast-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Talmud-FastOrder-Fast = Talmud-FastOrder-Fast-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Talmud-FastOrder-Fast x (Talmud-FastOrder-Fast-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Talmud-FastOrder-Fast
+  (Talmud-FastOrder-Fast-of_nat_ctor_idx x i) s5)) (≡ᵖ_intro {0} Talmud-FastOrder-Fast (Talmud-FastOrder-Fast-of_nat
+  s1) s5 (λ i. Talmud-FastOrder-Fast-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i)))))) (λ h. Decidable-is_false
+  {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_fast-proof_2 x y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ
+  s1 s3 x1)) (≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded x y h1))))
+
+pub same_middle : (f : Talmud-FastOrder-Fast) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day
+    Text-bavli-con Person-akiva f) (Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai f)) (◌∨₁◌ {0, 0}
+    (◌≡◌ {0} {A = Talmud-FastOrder-Fast} f Fast-fifth-con) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} f Fast-seventh-con))
+same_middle f =
+  let s1 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-fourth-con Fast-fifth-con in
+  let s2 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-fourth-con Fast-seventh-con in
+  let s3 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-fourth-con Fast-fifth-con in
+  let s4 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-fourth-con Fast-seventh-con in
+  let s5 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-fourth-con in
+  let s6 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-fourth-con in
+  let s7 : Ω = Eqᵖ {0} ℕ s5 s6 in
+  let s8 : Ω = Orᵖ s1 s2 in
+  let s9 : Ω = Iffᵖ s7 s8 in
+  let s10 : El s9 = of_decide-eq_true s9 (inst_decidable_iff {p = s7} {q = s8} ⦃dp = inst_decidable_eq_nat s5
+  s6⦄ ⦃dq = inst_decidable_or {p = s1} {q = s2} ⦃dp = inst_decidable_eq_fast Fast-fourth-con Fast-fifth-con⦄
+  ⦃dq = inst_decidable_eq_fast Fast-fourth-con Fast-seventh-con⦄⦄) (λ _. true) in
+  let s11 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-fifth-con Fast-fifth-con in
+  let s12 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-fifth-con Fast-seventh-con in
+  let s13 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-fifth-con Fast-fifth-con in
+  let s14 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-fifth-con Fast-seventh-con in
+  let s15 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-fifth-con in
+  let s16 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-fifth-con in
+  let s17 : Ω = Eqᵖ {0} ℕ s15 s16 in
+  let s18 : Ω = Orᵖ s11 s12 in
+  let s19 : Ω = Iffᵖ s17 s18 in
+  let s20 : El s19 = of_decide-eq_true s19 (inst_decidable_iff {p = s17} {q = s18} ⦃dp = inst_decidable_eq_nat
+  s15 s16⦄ ⦃dq = inst_decidable_or {p = s11} {q = s12} ⦃dp = inst_decidable_eq_fast Fast-fifth-con Fast-fifth-con⦄
+  ⦃dq = inst_decidable_eq_fast Fast-fifth-con Fast-seventh-con⦄⦄) (λ _. true) in
+  let s21 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-seventh-con Fast-fifth-con in
+  let s22 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-seventh-con Fast-seventh-con in
+  let s23 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-seventh-con Fast-fifth-con in
+  let s24 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-seventh-con Fast-seventh-con in
+  let s25 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-seventh-con in
+  let s26 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-seventh-con in
+  let s27 : Ω = Eqᵖ {0} ℕ s25 s26 in
+  let s28 : Ω = Orᵖ s21 s22 in
+  let s29 : Ω = Iffᵖ s27 s28 in
+  let s30 : El s29 = of_decide-eq_true s29 (inst_decidable_iff {p = s27} {q = s28} ⦃dp = inst_decidable_eq_nat
+  s25 s26⦄ ⦃dq = inst_decidable_or {p = s21} {q = s22} ⦃dp = inst_decidable_eq_fast Fast-seventh-con Fast-fifth-con⦄
+  ⦃dq = inst_decidable_eq_fast Fast-seventh-con Fast-seventh-con⦄⦄) (λ _. true) in
+  let s31 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-tenth-con Fast-fifth-con in
+  let s32 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-tenth-con Fast-seventh-con in
+  let s33 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-tenth-con Fast-fifth-con in
+  let s34 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-tenth-con Fast-seventh-con in
+  let s35 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-tenth-con in
+  let s36 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-tenth-con in
+  let s37 : Ω = Eqᵖ {0} ℕ s35 s36 in
+  let s38 : Ω = Orᵖ s31 s32 in
+  let s39 : Ω = Iffᵖ s37 s38 in
+  let s40 : Decidable s31 = inst_decidable_eq_fast Fast-tenth-con Fast-fifth-con in
+  let s41 : Decidable s32 = inst_decidable_eq_fast Fast-tenth-con Fast-seventh-con in
+  let s42 : El s39 = of_decide-eq_true s39 (inst_decidable_iff {p = s37} {q = s38} ⦃dp = inst_decidable_eq_nat
+  s35 s36⦄ ⦃dq = inst_decidable_or {p = s31} {q = s32} ⦃dp = s40⦄ ⦃dq = s41⦄⦄) (Eq-refl {0} {α = Bool}
+  (Bool-beq (Nat-beq s35 s36) (Bool-or s40.decide s41.decide))) in
+  Talmud-FastOrder-Fast-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Fast} f t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con Person-akiva f) (Talmud-FastOrder-day Text-yerushalmi-con
+  shimon_bar_yochai f)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Talmud-FastOrder-Fast} f Fast-fifth-con) (◌≡◌ {0}
+  {A = Talmud-FastOrder-Fast} f Fast-seventh-con))} f (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ}
+  (Talmud-FastOrder-day Text-bavli-con Person-akiva (h i)) (Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai
+  (h i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h i) Fast-fifth-con) (◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  (h i) Fast-seventh-con))) (λ x. ∨ᵖ_elim {0, 0} s1 s2 s3 s4 (≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded
+  Fast-fourth-con Fast-fifth-con) (≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-fourth-con
+  Fast-seventh-con) (↔ᵖ_mp s7 s8 s10 (≡ᵖ_intro {0} ℕ s5 s6 x)), λ x. ≡ᵖ_elim {0} ℕ ℕ_coded s5
+  s6 (↔ᵖ_mpr s7 s8 s10 (∨ᵖ_intro {0, 0} s1 s2 s3 s4 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-fourth-con
+  Fast-fifth-con) (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-fourth-con Fast-seventh-con) x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con Person-akiva (h i)) (Talmud-FastOrder-day Text-yerushalmi-con
+  shimon_bar_yochai (h i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h i) Fast-fifth-con)
+  (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h i) Fast-seventh-con))) (λ x. ∨ᵖ_elim {0, 0} s11 s12 s13 s14
+  (≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-fifth-con Fast-fifth-con) (≡ᵖ_elim {0}
+  Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-fifth-con Fast-seventh-con) (↔ᵖ_mp s17 s18 s20 (≡ᵖ_intro {0}
+  ℕ s15 s16 x)), λ x. ≡ᵖ_elim {0} ℕ ℕ_coded s15 s16 (↔ᵖ_mpr s17 s18 s20 (∨ᵖ_intro {0, 0} s11
+  s12 s13 s14 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-fifth-con Fast-fifth-con) (≡ᵖ_intro {0} Talmud-FastOrder-Fast
+  Fast-fifth-con Fast-seventh-con) x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day
+  Text-bavli-con Person-akiva (h i)) (Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai (h i))) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h i) Fast-fifth-con) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h
+  i) Fast-seventh-con))) (λ x. ∨ᵖ_elim {0, 0} s21 s22 s23 s24 (≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded
+  Fast-seventh-con Fast-fifth-con) (≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-seventh-con
+  Fast-seventh-con) (↔ᵖ_mp s27 s28 s30 (≡ᵖ_intro {0} ℕ s25 s26 x)), λ x. ≡ᵖ_elim {0} ℕ ℕ_coded
+  s25 s26 (↔ᵖ_mpr s27 s28 s30 (∨ᵖ_intro {0, 0} s21 s22 s23 s24 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-seventh-con
+  Fast-fifth-con) (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-seventh-con Fast-seventh-con) x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con Person-akiva (h i)) (Talmud-FastOrder-day Text-yerushalmi-con
+  shimon_bar_yochai (h i))) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h i) Fast-fifth-con)
+  (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h i) Fast-seventh-con))) (λ x. ∨ᵖ_elim {0, 0} s31 s32 s33 s34
+  (≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-tenth-con Fast-fifth-con) (≡ᵖ_elim {0}
+  Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-tenth-con Fast-seventh-con) (↔ᵖ_mp s37 s38 s42 (≡ᵖ_intro {0}
+  ℕ s35 s36 x)), λ x. ≡ᵖ_elim {0} ℕ ℕ_coded s35 s36 (↔ᵖ_mpr s37 s38 s42 (∨ᵖ_intro {0, 0} s31
+  s32 s33 s34 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-tenth-con Fast-fifth-con) (≡ᵖ_intro {0} Talmud-FastOrder-Fast
+  Fast-tenth-con Fast-seventh-con) x)))) (λ _. f)
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_1 : ◌≡◌ {0} {A = Event} Event-siege-con Event-breach-con →
+    El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_1 = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Event}
+  Event-ctor_idx {a = Event-siege-con} {b = Event-breach-con} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_2 : ◌≡◌ {0} {A = Event} Event-siege-con Event-temple-con →
+    El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_2 = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Event}
+  Event-ctor_idx {a = Event-siege-con} {b = Event-temple-con} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_3 : (p : Person) → ◌≡◌ {0} {A = Event} Event-siege-con (Event-loss-con
+    p) → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_3 p = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Event}
+  Event-ctor_idx {a = Event-siege-con} {b = Event-loss-con p} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_4 : (prophet : Person) → ◌≡◌ {0} {A = Event} Event-siege-con
+    (Event-report-con prophet) → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_4 prophet = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Event} Event-ctor_idx {a = Event-siege-con} {b = Event-report-con prophet} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_5 : ◌≡◌ {0} {A = Event} Event-breach-con Event-siege-con →
+    El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_5 = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Event}
+  Event-ctor_idx {a = Event-breach-con} {b = Event-siege-con} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_6 : ◌≡◌ {0} {A = Event} Event-breach-con Event-temple-con →
+    El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_6 = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Event}
+  Event-ctor_idx {a = Event-breach-con} {b = Event-temple-con} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_7 : (p : Person) → ◌≡◌ {0} {A = Event} Event-breach-con
+    (Event-loss-con p) → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_7 p = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Event}
+  Event-ctor_idx {a = Event-breach-con} {b = Event-loss-con p} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_8 : (prophet : Person) → ◌≡◌ {0} {A = Event} Event-breach-con
+    (Event-report-con prophet) → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_8 prophet = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Event} Event-ctor_idx {a = Event-breach-con} {b = Event-report-con prophet} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_9 : ◌≡◌ {0} {A = Event} Event-temple-con Event-siege-con →
+    El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_9 = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Event}
+  Event-ctor_idx {a = Event-temple-con} {b = Event-siege-con} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_10 : ◌≡◌ {0} {A = Event} Event-temple-con Event-breach-con →
+    El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_10 = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Event}
+  Event-ctor_idx {a = Event-temple-con} {b = Event-breach-con} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_11 : (p : Person) → ◌≡◌ {0} {A = Event} Event-temple-con
+    (Event-loss-con p) → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_11 p = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Event}
+  Event-ctor_idx {a = Event-temple-con} {b = Event-loss-con p} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_12 : (prophet : Person) → ◌≡◌ {0} {A = Event} Event-temple-con
+    (Event-report-con prophet) → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_12 prophet = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Event} Event-ctor_idx {a = Event-temple-con} {b = Event-report-con prophet} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_13 : (p : Person) → ◌≡◌ {0} {A = Event} (Event-loss-con
+    p) Event-siege-con → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_13 p = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Event}
+  Event-ctor_idx {a = Event-loss-con p} {b = Event-siege-con} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_14 : (p : Person) → ◌≡◌ {0} {A = Event} (Event-loss-con
+    p) Event-breach-con → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_14 p = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Event}
+  Event-ctor_idx {a = Event-loss-con p} {b = Event-breach-con} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_15 : (p : Person) → ◌≡◌ {0} {A = Event} (Event-loss-con
+    p) Event-temple-con → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_15 p = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Event}
+  Event-ctor_idx {a = Event-loss-con p} {b = Event-temple-con} h))
+
+abbrev pub Event-loss-no_confusion {ℓu} : {P : Type ℓu} ⦃cP : Coded {ℓu} P⦄ {p p' : Person} (eq' : El
+    (Eqᵖ {0} Event (Event-loss-con p) (Event-loss-con p'))) (k : El (Eqᵖ {0} Person p p') → P) → P
+Event-loss-no_confusion {P} ⦃cP⦄ {p} {p'} eq' k = id {ℓu} {α = P} (Event-no_confusion {ℓu} {P = P} ⦃cP = cP⦄
+  {t = Event-loss-con p} {t' = Event-loss-con p'} eq' k)
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_17 : (a : Person) → (b : Person) → (h : ◌≡◌ {0} {A = Person}
+    a b → ⊥) → ◌≡◌ {0} {A = Event} (Event-loss-con a) (Event-loss-con b) → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_17 = λ a. λ b. λ h. λ n. Event-loss-no_confusion {0} {P = El Falseᵖ}
+  ⦃cP = El-coded' Falseᵖ⦄ {p = a} {p' = b} (≡ᵖ_intro {0} Event (Event-loss-con a) (Event-loss-con b) n)
+  (λ p_eq. ⊥ᵖ_intro (h (≡ᵖ_elim {0} Person Person-coded a b p_eq)))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_18 : (p : Person) → (prophet : Person) → (h : ◌≡◌ {0}
+    {A = Event} (Event-loss-con p) (Event-report-con prophet)) → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_18 = λ p. λ prophet. λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Event} Event-ctor_idx {a = Event-loss-con p} {b = Event-report-con prophet} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_19 : (prophet : Person) → ◌≡◌ {0} {A = Event} (Event-report-con
+    prophet) Event-siege-con → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_19 prophet = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Event} Event-ctor_idx {a = Event-report-con prophet} {b = Event-siege-con} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_20 : (prophet : Person) → ◌≡◌ {0} {A = Event} (Event-report-con
+    prophet) Event-breach-con → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_20 prophet = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Event} Event-ctor_idx {a = Event-report-con prophet} {b = Event-breach-con} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_21 : (prophet : Person) → ◌≡◌ {0} {A = Event} (Event-report-con
+    prophet) Event-temple-con → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_21 prophet = λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Event} Event-ctor_idx {a = Event-report-con prophet} {b = Event-temple-con} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq-proof_22 : (prophet : Person) → (p : Person) → (h : ◌≡◌ {0}
+    {A = Event} (Event-report-con prophet) (Event-loss-con p)) → El Falseᵖ
+inst_decidable_eq_event-dec_eq-proof_22 = λ prophet. λ p. λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Event} Event-ctor_idx {a = Event-report-con prophet} {b = Event-loss-con p} h))
+
+abbrev pub inst_decidable_eq_event-dec_eq : (x x' : Event) → Decidable (Eqᵖ {0} Event x x')
+inst_decidable_eq_event-dec_eq x x' = elim x as (λ t. Decidable (Eqᵖ {0} Event t x')) [ Event-siege-con ↦ elim x' as
+  (λ t. Decidable (Eqᵖ {0} Event Event-siege-con t)) [ Event-siege-con ↦ Decidable-is_true {p = Eqᵖ {0} Event
+  Event-siege-con Event-siege-con} (≡ᵖ_intro {0} Event Event-siege-con Event-siege-con (λ _. Event-siege-con))
+  | Event-breach-con ↦ Decidable-is_false {p = Eqᵖ {0} Event Event-siege-con Event-breach-con} (λ h. ⊥ᵖ_elim
+  (inst_decidable_eq_event-dec_eq-proof_1 (≡ᵖ_elim {0} Event Event-coded Event-siege-con Event-breach-con h)))
+  | Event-temple-con ↦ Decidable-is_false {p = Eqᵖ {0} Event Event-siege-con Event-temple-con} (λ h. ⊥ᵖ_elim
+  (inst_decidable_eq_event-dec_eq-proof_2 (≡ᵖ_elim {0} Event Event-coded Event-siege-con Event-temple-con h)))
+  | Event-loss-con p ↦ Decidable-is_false {p = Eqᵖ {0} Event Event-siege-con (Event-loss-con p)} (λ h. ⊥ᵖ_elim
+  (inst_decidable_eq_event-dec_eq-proof_3 p (≡ᵖ_elim {0} Event Event-coded Event-siege-con (Event-loss-con p)
+  h))) | Event-report-con p ↦ Decidable-is_false {p = Eqᵖ {0} Event Event-siege-con (Event-report-con p)} (λ h. ⊥ᵖ_elim
+  (inst_decidable_eq_event-dec_eq-proof_4 p (≡ᵖ_elim {0} Event Event-coded Event-siege-con (Event-report-con
+  p) h))) ] | Event-breach-con ↦ elim x' as (λ t. Decidable (Eqᵖ {0} Event Event-breach-con t)) [ Event-siege-con ↦ Decidable-is_false
+  {p = Eqᵖ {0} Event Event-breach-con Event-siege-con} (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_5
+  (≡ᵖ_elim {0} Event Event-coded Event-breach-con Event-siege-con h))) | Event-breach-con ↦ Decidable-is_true
+  {p = Eqᵖ {0} Event Event-breach-con Event-breach-con} (≡ᵖ_intro {0} Event Event-breach-con Event-breach-con
+  (λ _. Event-breach-con)) | Event-temple-con ↦ Decidable-is_false {p = Eqᵖ {0} Event Event-breach-con Event-temple-con}
+  (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_6 (≡ᵖ_elim {0} Event Event-coded Event-breach-con
+  Event-temple-con h))) | Event-loss-con p ↦ Decidable-is_false {p = Eqᵖ {0} Event Event-breach-con (Event-loss-con
+  p)} (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_7 p (≡ᵖ_elim {0} Event Event-coded Event-breach-con
+  (Event-loss-con p) h))) | Event-report-con p ↦ Decidable-is_false {p = Eqᵖ {0} Event Event-breach-con (Event-report-con
+  p)} (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_8 p (≡ᵖ_elim {0} Event Event-coded Event-breach-con
+  (Event-report-con p) h))) ] | Event-temple-con ↦ elim x' as (λ t. Decidable (Eqᵖ {0} Event Event-temple-con
+  t)) [ Event-siege-con ↦ Decidable-is_false {p = Eqᵖ {0} Event Event-temple-con Event-siege-con} (λ h. ⊥ᵖ_elim
+  (inst_decidable_eq_event-dec_eq-proof_9 (≡ᵖ_elim {0} Event Event-coded Event-temple-con Event-siege-con h)))
+  | Event-breach-con ↦ Decidable-is_false {p = Eqᵖ {0} Event Event-temple-con Event-breach-con} (λ h. ⊥ᵖ_elim
+  (inst_decidable_eq_event-dec_eq-proof_10 (≡ᵖ_elim {0} Event Event-coded Event-temple-con Event-breach-con
+  h))) | Event-temple-con ↦ Decidable-is_true {p = Eqᵖ {0} Event Event-temple-con Event-temple-con} (≡ᵖ_intro {0}
+  Event Event-temple-con Event-temple-con (λ _. Event-temple-con)) | Event-loss-con p ↦ Decidable-is_false {p = Eqᵖ {0}
+  Event Event-temple-con (Event-loss-con p)} (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_11 p (≡ᵖ_elim {0}
+  Event Event-coded Event-temple-con (Event-loss-con p) h))) | Event-report-con p ↦ Decidable-is_false {p = Eqᵖ {0}
+  Event Event-temple-con (Event-report-con p)} (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_12 p (≡ᵖ_elim {0}
+  Event Event-coded Event-temple-con (Event-report-con p) h))) ] | Event-loss-con p ↦ elim x' as (λ t. Decidable
+  (Eqᵖ {0} Event (Event-loss-con p) t)) [ Event-siege-con ↦ Decidable-is_false {p = Eqᵖ {0} Event (Event-loss-con
+  p) Event-siege-con} (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_13 p (≡ᵖ_elim {0} Event Event-coded
+  (Event-loss-con p) Event-siege-con h))) | Event-breach-con ↦ Decidable-is_false {p = Eqᵖ {0} Event (Event-loss-con
+  p) Event-breach-con} (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_14 p (≡ᵖ_elim {0} Event Event-coded
+  (Event-loss-con p) Event-breach-con h))) | Event-temple-con ↦ Decidable-is_false {p = Eqᵖ {0} Event (Event-loss-con
+  p) Event-temple-con} (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_15 p (≡ᵖ_elim {0} Event Event-coded
+  (Event-loss-con p) Event-temple-con h))) | Event-loss-con p1 ↦
+  let s1 : Ω = Eqᵖ {0} Event (Event-loss-con p) (Event-loss-con p1) in
+  let s2 : Ω = Eqᵖ {0} Person p p1 in
+  dite' {0} {α = Decidable s1} s2 ⦃h = inst_decidable_eq_person p p1⦄ (Eq-ndrec {0, 0} {α = Person} ⦃cα = Person-coded⦄
+  {a = p} {motive = λ b. Decidable (Eqᵖ {0} Event (Event-loss-con p) (Event-loss-con b))} (Decidable-is_true
+  {p = Eqᵖ {0} Event (Event-loss-con p) (Event-loss-con p)} (≡ᵖ_intro {0} Event (Event-loss-con p) (Event-loss-con
+  p) (λ _. Event-loss-con p))) {b = p1}) (λ h. Decidable-is_false {p = s1} (λ n. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_17
+  p p1 (λ x1. ¬ᵖ_elim s2 h (≡ᵖ_intro {0} Person p p1 x1)) (≡ᵖ_elim {0} Event Event-coded (Event-loss-con
+  p) (Event-loss-con p1) n)))) | Event-report-con p1 ↦ Decidable-is_false {p = Eqᵖ {0} Event (Event-loss-con
+  p) (Event-report-con p1)} (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_18 p p1 (≡ᵖ_elim {0} Event
+  Event-coded (Event-loss-con p) (Event-report-con p1) h))) ] | Event-report-con p ↦ elim x' as (λ t. Decidable
+  (Eqᵖ {0} Event (Event-report-con p) t)) [ Event-siege-con ↦ Decidable-is_false {p = Eqᵖ {0} Event (Event-report-con
+  p) Event-siege-con} (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_19 p (≡ᵖ_elim {0} Event Event-coded
+  (Event-report-con p) Event-siege-con h))) | Event-breach-con ↦ Decidable-is_false {p = Eqᵖ {0} Event (Event-report-con
+  p) Event-breach-con} (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_20 p (≡ᵖ_elim {0} Event Event-coded
+  (Event-report-con p) Event-breach-con h))) | Event-temple-con ↦ Decidable-is_false {p = Eqᵖ {0} Event (Event-report-con
+  p) Event-temple-con} (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_21 p (≡ᵖ_elim {0} Event Event-coded
+  (Event-report-con p) Event-temple-con h))) | Event-loss-con p1 ↦ Decidable-is_false {p = Eqᵖ {0} Event (Event-report-con
+  p) (Event-loss-con p1)} (λ h. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_22 p p1 (≡ᵖ_elim {0} Event
+  Event-coded (Event-report-con p) (Event-loss-con p1) h))) | Event-report-con p1 ↦
+  let s1 : Ω = Eqᵖ {0} Event (Event-report-con p) (Event-report-con p1) in
+  let s2 : Ω = Eqᵖ {0} Person p p1 in
+  dite' {0} {α = Decidable s1} s2 ⦃h = inst_decidable_eq_person p p1⦄ (Eq-ndrec {0, 0} {α = Person} ⦃cα = Person-coded⦄
+  {a = p} {motive = λ b. Decidable (Eqᵖ {0} Event (Event-report-con p) (Event-report-con b))} (Decidable-is_true
+  {p = Eqᵖ {0} Event (Event-report-con p) (Event-report-con p)} (≡ᵖ_intro {0} Event (Event-report-con p) (Event-report-con
+  p) (λ _. Event-report-con p))) {b = p1}) (λ h. Decidable-is_false {p = s1} (λ n. ⊥ᵖ_elim (inst_decidable_eq_event-dec_eq-proof_24
+  p p1 (λ x1. ¬ᵖ_elim s2 h (≡ᵖ_intro {0} Person p p1 x1)) (≡ᵖ_elim {0} Event Event-coded (Event-report-con
+  p) (Event-report-con p1) n)))) ] ]
+
+abbrev pub Supportsᵖ : (p : Person) → Ω
+Supportsᵖ p = Orᵖ (Eqᵖ {0} Person p Person-akiva) (Eqᵖ {0} Person p shimon_bar_yochai)
+
+pub record Supports (p : Person) : Type 0 where
+  pub out : El (Supportsᵖ p)
+
+abbrev pub Talmud-FastOrder-attribution5 : List {0} String
+Talmud-FastOrder-attribution5 =
+  [ "וְהוֹבְקְעָה", "הָעִיר.", "כָּתוּב", "בְּתִשְׁעָה", "לַחוֹדֶשׁ", "הוֹבְקְעָה", "הָעִיר",
+       "וְאַתְּ", "אָמַר", "הָכֵין.", "אָמַר", "רִבִּי", "תַנְחוּם", "בַּר", "חֲנִילַאי.",
+       "קִילְקוּל", "חֶשְׁבוֹנוֹת", "יֵשׁ", "כָּאן.", "הָדָא", "הִיא", "דִכְתִיב", "וַיְהִי",
+       "בְּעַשְׁתֵּי", "עֶשְׂרֵה", "שָׁנָה", "בְּאֶחָד", "לַחוֹדֶשׁ", "הָיָה", "דְבַר", "יי",
+       "אֵלַי", "לֵאמֹר.", "בֶּן", "אָדָם", "יַעַן", "אֲשֶׁר", "אָמְרָה", "צּוֹר", "עַל",
+       "יְרוּשָׁלַם", "הֶאָח.", "מָהוּ", "הֶאַח.", "אִין", "תִּימַר.", "בְּאֶחָד", "בְּאַב.",
+       "עַדַּיִין", "לָא", "נִשְׂרַף.", "אִין", "תֵּימַר", "בְּאֶחָד", "בְּאֶלּוּל.",
+       "[בְּ]יוֹם", "וָלַיְלָה", "נְפַק", "בַּלְדָּרָה", "מִן", "יְרוּשָׁלִַם", "וְאָתֵי",
+       "לְצוֹר.", "אֶלָּא", "קִילְקוּל", "חֶשְׁבוֹנוֹת", "יֵשׁ", "כָּאן.", "רִבִּי", "יוֹחָנָן",
+       "וְרִבִּי", "שִׁמְעוֹן", "בֶּן", "לָקִישׁ.", "רִבִּי", "יוֹחָנָן", "אָמַר.", "לַמֶּלֶךְ",
+       "שֶׁהָיָה", "יוֹשֵׁב", "וּמְחַשֵּׁב", "חֶשְׁבּוֹנוֹת.", "בָּאוּ", "וְאָמְרוּ", "לוֹ.",
+       "נִשְׁבָּה", "בִּנְךָ.", "וְנִתְקַלְקְלוֹ", "חֶשְׁבּוֹנוֹתָיו.", "אָמַר.", "יֵיעָשֶׂה",
+       "זֶה", "רֹאשׁ", "לַחֶשְׁבוֹנוֹת.", "רִבִּי", "שִׁמְעוֹן", "בֶּן", "לָקִישׁ", "אָמַר.",
+       "לַמֶּלֶךְ", "שֶׁהָיָה", "יוֹשֵׁב", "וּמְחַשֵּׁב", "חֶשְׁבּוֹנוֹתָיו.", "בָּאוּ",
+       "וְאָמְרוּ", "לוֹ.", "נִשְׁבָּה", "בִּנְךָ", "וְנִתְקַדֵּשׁ.", "אָמַר.", "יֵיעָשֶׂה",
+       "זֶה", "רֹאשׁ", "לַחֶשְׁבוֹנוֹת.", "רִבִּי", "מָנָא", "בָעִי.", "נִיחָא",
+       "נִתְקַלְקְלוֹ", "לְשֶׁעָבַר.", "דִּילְמָא", "לְהַבָּא.", "בֵּין", "כְּמָאן",
+       "דְּאָמַר.", "בַּתִּשְׁעָה", "לַחוֹדֶשׁ.", "בֵּין", "כְּמָאן", "דְּאָמַר.",
+       "בְּשִׁבְעָה", "עָשָׂר.", "[מַה", "בֵינִיהוֹן.]", "עֶשְׂרִים", "וְאֶחָד", "יוֹם",
+       "מִיּוֹם", "שְׁהוֹבְקְעָה", "הָעִיר", "וְעַד", "יוֹם", "שֶׁחָרַב", "בֵּית",
+       "הַמִּקְדָּשׁ.", "אָמַר", "רִבִּי", "אָבוּנָה.", "סִימָנָא", "מַקֵּל", "שָׁקֵד", "אֲנִי",
+       "רוֹאֶה.", "מָה", "הַלּוּז", "הַזֶּה", "מִשֶּׁהוּא", "מוֹצִיא", "אֶת", "נִיצּוֹ",
+       "וְעַד", "שֶׁהוּא", "גוֹמֵר", "אֶת", "פֵּירוֹתָיו", "עֶשְׂרִים", "וְאֶחָד", "יוֹם.",
+       "כָּךְ", "מִיּוֹם", "שְׁהוֹבְקְעָה", "הָעִיר", "וְעַד", "יוֹם", "שֶׁחָרַב", "הַבַּיִת",
+       "עֶשְׂרִים", "וְאֶחָד", "יוֹם.", "מָאן", "דְּאָמַר.", "בַּתִּשְׁעָה", "לַחוֹדֶשׁ.",
+       "(בְּשִׁבְעָה", "עָשָׂר)", "[בְּאֶחָד]", "בְּאַב", "חָרַב", "הַבַּיִת.", "מָאן",
+       "דְּאָמַר", "בְּשִׁבְעָה", "עָשָׂר.", "בְּתִשְׁעָה", "בְאַב", "חָרַב", "הַבַּיִת." ]
+
+abbrev pub Talmud-FastOrder-attribution6 : List {0} String
+Talmud-FastOrder-attribution6 =
+  [ "תַּנֵּי", "רִבִּי", "שִׁמְעוֹן", "בֶּן", "יוֹחַי.", "עֲקִיבָה", "רִבִּי", "הָיָה",
+       "דוֹרֵשׁ.", "כֹּה", "אָמַר", "יי", "צְבָאוֹת", "צוֹם", "הָרְבִיעִי", "וְצוֹם",
+       "הַחֲמִישִׁי", "וְצוֹם", "הַשְּׁבִיעִי", "וְצוֹם", "הָעֲשִׂירִי", "וגו׳.", "צוֹם",
+       "הָרְבִיעִי", "זֶה", "שִׁבְעָה", "עָשָׂר", "בַּתַּמּוּז.", "יוֹם", "שֶׁנִּשְׁתַּבְּרוּ",
+       "הַלּוּחוֹת.", "וּבָטַל", "הַתָּמִיד.", "וְהוֹבְקְעָה", "הָעִיר.", "וְשָׂרַף",
+       "אַפּוֹסְטוֹמוֹס", "אֶת", "הַתּוֹרָה.", "וְהֶעֱמִיד", "צֶלֶם", "בַּהֵיכָל.", "צוֹם",
+       "הַחֲמִישִׁי.", "זֶה", "תִשְׁעָה", "בְאַב.", "שֶׁבּוֹ", "חָרַב", "הַבַּיִת",
+       "בָּרִאשׁוֹנָה", "וּבַשְּׁנִיָיה.", "צוֹם", "הַשְּׁבִיעִי", "זֶה", "שְׁלֹשָׁה",
+       "בַתִּשְׁרֵי.", "יוֹם", "שֶׁנֶּהֱרַג", "בּוֹ", "גְּדַלְיָה", "בֶּן", "אֲחִיקָם.", "צוֹם",
+       "הָעֲשִׂירִי.", "זֶה", "עֲשָׂרָה", "בַטֵּבֵת.", "שֶׁבּוֹ", "סָמַךְ", "מֶלֶךְ", "בָּבֶל",
+       "עַל", "יְרוּשָׁלִַם.", "הָדָא", "הִיא", "דִכְתִיב", "וַיְהִי", "דְבַר", "יי", "אֵלַי",
+       "בַּשָּׁנָה", "הַתְּשִׁיעִית", "בַּחֹדֶשׁ", "הָעֲשִׂירִי", "בֶּעָשׂוֹר", "לַחוֹדֶשׁ",
+       "לֵאמֹר", "בֶּן", "אָדָם", "כְּתָב", "לְךָ", "אֶת", "שֵׁם", "הַיּוֹם", "אֶת", "עֶצֶם",
+       "הַיּוֹם", "הַזֶּה", "סָמַךְ", "מֶלֶךְ", "בָּבֶל", "עַל", "יְרוּשָׁלַם.", "וַאֲנִי",
+       "אוֹמֵר.", "צוֹם", "הָעֲשִׂירִי", "זֶה", "חֲמִשָׁה", "בַטֵּבֵת.", "יוֹם", "שֶׁבָּאָת",
+       "שְׁמוּעָה", "לַגּוֹלָה.", "הָדָא", "הִיא", "דִכְתִיב", "וַיְהִי", "בִּ[ע]שְׁתֵּי",
+       "עֶשְׂרֵה", "שָׁנָה", "בָּחֲמִישִׁי", "בַּחֲמִשָּׁה", "לַחוֹדֶשׁ", "בְּגָלוּתֵינוּ",
+       "בָּא", "אֵלַי", "הַפָּלִיט", "מִירוּשָׁלַם", "לֵאמֹר", "הוֹבְקְעָה", "הָעִיר.",
+       "אֶלָּא", "שֶׁבִּיהוּדָה", "מִתְעַנִּין", "עַל", "הַמַּעֲשֶׂה.", "וּבַגָּלִיּוֹת", "עַל",
+       "הַשְּׁמוּעָה.", "רִבִּי", "עֲקִיבָה", "דָרַשׁ", "רִאשׁוֹן", "אַחֲרוֹן", "וְאַחֲרוֹן",
+       "רִאשׁוֹן.", "וַאֲנִי", "דוֹרֵשׁ", "רִאשׁוֹן", "רִאשׁוֹן", "וְאַחֲרוֹן", "אַחֲרוֹן.",
+       "וַאֲנִי", "רוֹאֶה", "אֶת", "דְּבָרַיי", "מִדִּבְרֵי", "רִבִּי", "עֲקִיבָה." ]
+
+abbrev pub Talmud-FastOrder-participant : (p : Person) → Bool
+Talmud-FastOrder-participant p =
+  let s1 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s26 : List {0} String = [ "אָמַר." ] in
+  let s38 : List {0} String = [ "בֶּן", "אֲחִיקָם." ] in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_tanchum_b_chanilai) ⦃h = inst_decidable_eq_person p rabbi_tanchum_b_chanilai⦄
+  (s1 (s2 4 (s3 11 Talmud-FastOrder-attribution5)) [ "רִבִּי", "תַנְחוּם", "בַּר", "חֲנִילַאי." ]).decide (ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_yochanan_b_napacha) ⦃h = inst_decidable_eq_person
+  p rabbi_yochanan_b_napacha⦄ (s1 (s2 3 (s3 74 Talmud-FastOrder-attribution5)) ("רִבִּי" ∷ "יוֹחָנָן" ∷ s26)).decide (ite {0} {α = Bool}
+  (Eqᵖ {0} Person p rabbi_shimon_b_lakish) ⦃h = inst_decidable_eq_person p rabbi_shimon_b_lakish⦄ (s1 (s2
+  5 (s3 94 Talmud-FastOrder-attribution5)) ("רִבִּי" ∷ "שִׁמְעוֹן" ∷ "בֶּן" ∷ "לָקִישׁ" ∷ s26)).decide (ite {0} {α = Bool} (Eqᵖ {0} Person p mana_breach_dates)
+  ⦃h = inst_decidable_eq_person p mana_breach_dates⦄ (s1 (s2 2 (s3 115 Talmud-FastOrder-attribution5)) [ "רִבִּי", "מָנָא" ]).decide (ite {0} {α = Bool} (Eqᵖ {0} Person p rebbi_abuna)
+  ⦃h = inst_decidable_eq_person p rebbi_abuna⦄ (s1 (s2 2 (s3 147 Talmud-FastOrder-attribution5)) [ "רִבִּי", "אָבוּנָה." ]).decide (ite {0} {α = Bool}
+  (Eqᵖ {0} Person p jeremiah) ⦃h = inst_decidable_eq_person p jeremiah⦄ (s1 (s2 4 (s3 150 Talmud-FastOrder-attribution5))
+  [ "מַקֵּל", "שָׁקֵד", "אֲנִי", "רוֹאֶה." ]).decide (ite {0} {α = Bool} (Eqᵖ {0} Person p shimon_bar_yochai)
+  ⦃h = inst_decidable_eq_person p shimon_bar_yochai⦄ (s1 (s2 4 (s3 1 Talmud-FastOrder-attribution6)) [ "רִבִּי", "שִׁמְעוֹן", "בֶּן", "יוֹחַי." ]).decide (ite {0} {α = Bool}
+  (Eqᵖ {0} Person p rabbi_akiva) ⦃h = inst_decidable_eq_person p rabbi_akiva⦄ (s1 (s2 2 (s3 5 Talmud-FastOrder-attribution6))
+  [ "עֲקִיבָה", "רִבִּי" ]).decide (ite {0} {α = Bool}
+  (Eqᵖ {0} Person p zechariah) ⦃h = inst_decidable_eq_person p zechariah⦄ (s1 (s2 4 (s3 9 Talmud-FastOrder-attribution6))
+  [ "כֹּה", "אָמַר", "יי", "צְבָאוֹת" ]).decide (ite {0} {α = Bool} (Eqᵖ {0} Person p apostomos) ⦃h = inst_decidable_eq_person p
+  apostomos⦄ (s1 (s2 1 (s3 36 Talmud-FastOrder-attribution6)) [ "אַפּוֹסְטוֹמוֹס" ]).decide
+  (ite {0} {α = Bool} (Eqᵖ {0} Person p gedaliah) ⦃h = inst_decidable_eq_person p gedaliah⦄ (s1 (s2 3 (s3
+  60 Talmud-FastOrder-attribution6)) ("גְּדַלְיָה" ∷ s38)).decide (ite {0} {α = Bool} (Eqᵖ {0} Person p ahikam) ⦃h = inst_decidable_eq_person
+  p ahikam⦄ (s1 (s2 2 (s3 61 Talmud-FastOrder-attribution6)) s38).decide (ite {0} {α = Bool} (Eqᵖ {0} Person
+  p nebuchadnezzar) ⦃h = inst_decidable_eq_person p nebuchadnezzar⦄ (s1 (s2 4 (s3 68 Talmud-FastOrder-attribution6))
+  [ "שֶׁבּוֹ", "סָמַךְ", "מֶלֶךְ", "בָּבֶל" ]).decide (ite {0} {α = Bool} (Eqᵖ {0} Person p ezekiel) ⦃h = inst_decidable_eq_person p ezekiel⦄
+  (s1 (s2 4 (s3 125 Talmud-FastOrder-attribution6)) [ "בְּגָלוּתֵינוּ", "בָּא", "אֵלַי", "הַפָּלִיט" ]).decide
+  false)))))))))))))
+
+pub dates_across_texts : (p : Person) (hp : Supports p) (f : Talmud-FastOrder-Fast) → ((◌≡◌ {0} {A = Bool}
+    (Talmud-FastOrder-participant rabbi_tanchum_b_chanilai) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant
+    rabbi_yochanan_b_napacha) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant rabbi_shimon_b_lakish)
+    true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant mana_breach_dates) true) × ((◌≡◌ {0}
+    {A = Bool} (Talmud-FastOrder-participant rebbi_abuna) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant
+    jeremiah) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant shimon_bar_yochai) true) × ((◌≡◌ {0}
+    {A = Bool} (Talmud-FastOrder-participant rabbi_akiva) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant
+    zechariah) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant apostomos) true) × ((◌≡◌ {0}
+    {A = Bool} (Talmud-FastOrder-participant gedaliah) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant
+    ahikam) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant nebuchadnezzar) true) × ◌≡◌ {0}
+    {A = Bool} (Talmud-FastOrder-participant ezekiel) true))))))))))))) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ}
+    (Talmud-FastOrder-day Text-bavli-con p f) (Talmud-FastOrder-day Text-yerushalmi-con p f) → ⊥) (◌≡◌ {0}
+    {A = Talmud-FastOrder-Fast} f Fast-fourth-con)
+dates_across_texts p hp f =
+  let s1 : Bool = Talmud-FastOrder-participant rabbi_tanchum_b_chanilai in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-FastOrder-participant rabbi_yochanan_b_napacha in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 : Bool = Talmud-FastOrder-participant rabbi_shimon_b_lakish in
+  let s6 : Ω = Eqᵖ {0} Bool s5 true in
+  let s7 : Bool = Talmud-FastOrder-participant mana_breach_dates in
+  let s8 : Ω = Eqᵖ {0} Bool s7 true in
+  let s9 : Bool = Talmud-FastOrder-participant rebbi_abuna in
+  let s10 : Ω = Eqᵖ {0} Bool s9 true in
+  let s11 : Bool = Talmud-FastOrder-participant jeremiah in
+  let s12 : Ω = Eqᵖ {0} Bool s11 true in
+  let s13 : Bool = Talmud-FastOrder-participant shimon_bar_yochai in
+  let s14 : Ω = Eqᵖ {0} Bool s13 true in
+  let s15 : Bool = Talmud-FastOrder-participant rabbi_akiva in
+  let s16 : Ω = Eqᵖ {0} Bool s15 true in
+  let s17 : Bool = Talmud-FastOrder-participant zechariah in
+  let s18 : Ω = Eqᵖ {0} Bool s17 true in
+  let s19 : Bool = Talmud-FastOrder-participant apostomos in
+  let s20 : Ω = Eqᵖ {0} Bool s19 true in
+  let s21 : Bool = Talmud-FastOrder-participant gedaliah in
+  let s22 : Ω = Eqᵖ {0} Bool s21 true in
+  let s23 : Bool = Talmud-FastOrder-participant ahikam in
+  let s24 : Ω = Eqᵖ {0} Bool s23 true in
+  let s25 : Bool = Talmud-FastOrder-participant nebuchadnezzar in
+  let s26 : Ω = Eqᵖ {0} Bool s25 true in
+  let s27 : Bool = Talmud-FastOrder-participant ezekiel in
+  let s28 : Ω = Eqᵖ {0} Bool s27 true in
+  let s29 : Ω = Andᵖ s26 s28 in
+  let s30 : Ω = Andᵖ s24 s29 in
+  let s31 : Ω = Andᵖ s22 s30 in
+  let s32 : Ω = Andᵖ s20 s31 in
+  let s33 : Ω = Andᵖ s18 s32 in
+  let s34 : Ω = Andᵖ s16 s33 in
+  let s35 : Ω = Andᵖ s14 s34 in
+  let s36 : Ω = Andᵖ s12 s35 in
+  let s37 : Ω = Andᵖ s10 s36 in
+  let s38 : Ω = Andᵖ s8 s37 in
+  let s39 : Ω = Andᵖ s6 s38 in
+  let s40 : Ω = Andᵖ s4 s39 in
+  let s41 : Ω = Andᵖ s2 s40 in
+  let s42 = Eq-refl {0} {α = Bool} in
+  let s43 : El s41 = of_decide-eq_true s41 (inst_decidable_and {p = s2} {q = s40} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s39} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = inst_decidable_and
+  {p = s6} {q = s38} ⦃dp = inst_decidable_eq_bool s5 true⦄ ⦃dq = inst_decidable_and {p = s8} {q = s37} ⦃dp = inst_decidable_eq_bool
+  s7 true⦄ ⦃dq = inst_decidable_and {p = s10} {q = s36} ⦃dp = inst_decidable_eq_bool s9 true⦄ ⦃dq = inst_decidable_and
+  {p = s12} {q = s35} ⦃dp = inst_decidable_eq_bool s11 true⦄ ⦃dq = inst_decidable_and {p = s14} {q = s34}
+  ⦃dp = inst_decidable_eq_bool s13 true⦄ ⦃dq = inst_decidable_and {p = s16} {q = s33} ⦃dp = inst_decidable_eq_bool
+  s15 true⦄ ⦃dq = inst_decidable_and {p = s18} {q = s32} ⦃dp = inst_decidable_eq_bool s17 true⦄ ⦃dq = inst_decidable_and
+  {p = s20} {q = s31} ⦃dp = inst_decidable_eq_bool s19 true⦄ ⦃dq = inst_decidable_and {p = s22} {q = s30}
+  ⦃dp = inst_decidable_eq_bool s21 true⦄ ⦃dq = inst_decidable_and {p = s24} {q = s29} ⦃dp = inst_decidable_eq_bool
+  s23 true⦄ ⦃dq = inst_decidable_and {p = s26} {q = s28} ⦃dp = inst_decidable_eq_bool s25 true⦄ ⦃dq = inst_decidable_eq_bool
+  s27 true⦄⦄⦄⦄⦄⦄⦄⦄⦄⦄⦄⦄⦄) (s42 (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq s3 true)
+  (Bool-and (Bool-beq s5 true) (Bool-and (Bool-beq s7 true) (Bool-and (Bool-beq s9 true) (Bool-and (Bool-beq s11
+  true) (Bool-and (Bool-beq s13 true) (Bool-and (Bool-beq s15 true) (Bool-and (Bool-beq s17 true) (Bool-and (Bool-beq
+  s19 true) (Bool-and (Bool-beq s21 true) (Bool-and (Bool-beq s23 true) (Bool-and (Bool-beq s25 true) (Bool-beq
+  s27 true))))))))))))))) in
+  let s44 = ∧ᵖ_right s2 s40 s43 in
+  let s45 = ∧ᵖ_right s4 s39 s44 in
+  let s46 = ∧ᵖ_right s6 s38 s45 in
+  let s47 = ∧ᵖ_right s8 s37 s46 in
+  let s48 = ∧ᵖ_right s10 s36 s47 in
+  let s49 = ∧ᵖ_right s12 s35 s48 in
+  let s50 = ∧ᵖ_right s14 s34 s49 in
+  let s51 = ∧ᵖ_right s16 s33 s50 in
+  let s52 = ∧ᵖ_right s18 s32 s51 in
+  let s53 = ∧ᵖ_right s20 s31 s52 in
+  let s54 = ∧ᵖ_right s22 s30 s53 in
+  let s55 = ∧ᵖ_right s24 s29 s54 in
+  let s56 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} f Fast-fourth-con in
+  let s57 = ◌≢ᵖ◌ {0} {A = ℕ} in
+  let s58 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-fourth-con in
+  let s59 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con Person-akiva Fast-fourth-con in
+  let s60 : Ω = s57 s58 s59 in
+  let s61 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-fourth-con Fast-fourth-con in
+  let s62 : Ω = Iffᵖ s60 s61 in
+  let s63 : Ω = Eqᵖ {0} ℕ s58 s59 in
+  let s64 : Decidable s61 = inst_decidable_eq_fast Fast-fourth-con Fast-fourth-con in
+  let s65 : El s62 = of_decide-eq_true s62 (inst_decidable_iff {p = s60} {q = s61} ⦃dp = inst_decidable_not {p = s63}
+  ⦃dp = inst_decidable_eq_nat s58 s59⦄⦄ ⦃dq = s64⦄) (λ _. true) in
+  let s66 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-fifth-con in
+  let s67 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con Person-akiva Fast-fifth-con in
+  let s68 : Ω = s57 s66 s67 in
+  let s69 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-fifth-con Fast-fourth-con in
+  let s70 : Ω = Iffᵖ s68 s69 in
+  let s71 : Ω = Eqᵖ {0} ℕ s66 s67 in
+  let s72 : Decidable s69 = inst_decidable_eq_fast Fast-fifth-con Fast-fourth-con in
+  let s73 : El s70 = of_decide-eq_true s70 (inst_decidable_iff {p = s68} {q = s69} ⦃dp = inst_decidable_not {p = s71}
+  ⦃dp = inst_decidable_eq_nat s66 s67⦄⦄ ⦃dq = s72⦄) (λ _. true) in
+  let s74 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-seventh-con in
+  let s75 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con Person-akiva Fast-seventh-con in
+  let s76 : Ω = s57 s74 s75 in
+  let s77 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-seventh-con Fast-fourth-con in
+  let s78 : Ω = Iffᵖ s76 s77 in
+  let s79 : Ω = Eqᵖ {0} ℕ s74 s75 in
+  let s80 : Decidable s77 = inst_decidable_eq_fast Fast-seventh-con Fast-fourth-con in
+  let s81 : El s78 = of_decide-eq_true s78 (inst_decidable_iff {p = s76} {q = s77} ⦃dp = inst_decidable_not {p = s79}
+  ⦃dp = inst_decidable_eq_nat s74 s75⦄⦄ ⦃dq = s80⦄) (λ _. true) in
+  let s82 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-tenth-con in
+  let s83 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con Person-akiva Fast-tenth-con in
+  let s84 : Ω = s57 s82 s83 in
+  let s85 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-tenth-con Fast-fourth-con in
+  let s86 : Ω = Iffᵖ s84 s85 in
+  let s87 : Ω = Eqᵖ {0} ℕ s82 s83 in
+  let s88 : Decidable s85 = inst_decidable_eq_fast Fast-tenth-con Fast-fourth-con in
+  let s89 : Bool = s88.decide in
+  let s90 : El s86 = of_decide-eq_true s86 (inst_decidable_iff {p = s84} {q = s85} ⦃dp = inst_decidable_not {p = s87}
+  ⦃dp = inst_decidable_eq_nat s82 s83⦄⦄ ⦃dq = s88⦄) (s42 (Bool-beq (Bool-not (Nat-beq s82 s83)) s89)) in
+  let s91 : ℕ = Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai Fast-fourth-con in
+  let s92 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-fourth-con in
+  let s93 : Ω = s57 s91 s92 in
+  let s94 : Ω = Iffᵖ s93 s61 in
+  let s95 : Ω = Eqᵖ {0} ℕ s91 s92 in
+  let s96 : El s94 = of_decide-eq_true s94 (inst_decidable_iff {p = s93} {q = s61} ⦃dp = inst_decidable_not {p = s95}
+  ⦃dp = inst_decidable_eq_nat s91 s92⦄⦄ ⦃dq = s64⦄) (λ _. true) in
+  let s97 : ℕ = Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai Fast-fifth-con in
+  let s98 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-fifth-con in
+  let s99 : Ω = s57 s97 s98 in
+  let s100 : Ω = Iffᵖ s99 s69 in
+  let s101 : Ω = Eqᵖ {0} ℕ s97 s98 in
+  let s102 : El s100 = of_decide-eq_true s100 (inst_decidable_iff {p = s99} {q = s69} ⦃dp = inst_decidable_not
+  {p = s101} ⦃dp = inst_decidable_eq_nat s97 s98⦄⦄ ⦃dq = s72⦄) (λ _. true) in
+  let s103 : ℕ = Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai Fast-seventh-con in
+  let s104 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-seventh-con in
+  let s105 : Ω = s57 s103 s104 in
+  let s106 : Ω = Iffᵖ s105 s77 in
+  let s107 : Ω = Eqᵖ {0} ℕ s103 s104 in
+  let s108 : El s106 = of_decide-eq_true s106 (inst_decidable_iff {p = s105} {q = s77} ⦃dp = inst_decidable_not
+  {p = s107} ⦃dp = inst_decidable_eq_nat s103 s104⦄⦄ ⦃dq = s80⦄) (λ _. true) in
+  let s109 : ℕ = Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai Fast-tenth-con in
+  let s110 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-tenth-con in
+  let s111 : Ω = s57 s109 s110 in
+  let s112 : Ω = Iffᵖ s111 s85 in
+  let s113 : Ω = Eqᵖ {0} ℕ s109 s110 in
+  let s114 : El s112 = of_decide-eq_true s112 (inst_decidable_iff {p = s111} {q = s85} ⦃dp = inst_decidable_not
+  {p = s113} ⦃dp = inst_decidable_eq_nat s109 s110⦄⦄ ⦃dq = s88⦄) (s42 (Bool-beq (Bool-not (Nat-beq s109
+  s110)) s89)) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s40 s43), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s39 s44), (≡ᵖ_elim {0} Bool Bool-coded s5 true (∧ᵖ_left s6 s38 s45), (≡ᵖ_elim {0} Bool Bool-coded
+  s7 true (∧ᵖ_left s8 s37 s46), (≡ᵖ_elim {0} Bool Bool-coded s9 true (∧ᵖ_left s10 s36 s47), (≡ᵖ_elim {0}
+  Bool Bool-coded s11 true (∧ᵖ_left s12 s35 s48), (≡ᵖ_elim {0} Bool Bool-coded s13 true (∧ᵖ_left s14
+  s34 s49), (≡ᵖ_elim {0} Bool Bool-coded s15 true (∧ᵖ_left s16 s33 s50), (≡ᵖ_elim {0} Bool Bool-coded
+  s17 true (∧ᵖ_left s18 s32 s51), (≡ᵖ_elim {0} Bool Bool-coded s19 true (∧ᵖ_left s20 s31 s52), (≡ᵖ_elim {0}
+  Bool Bool-coded s21 true (∧ᵖ_left s22 s30 s53), (≡ᵖ_elim {0} Bool Bool-coded s23 true (∧ᵖ_left s24
+  s29 s54), (≡ᵖ_elim {0} Bool Bool-coded s25 true (∧ᵖ_left s26 s28 s55), ≡ᵖ_elim {0} Bool Bool-coded
+  s27 true (∧ᵖ_right s26 s28 s55)))))))))))))), or_recᵖ {0} (Eqᵖ {0} Person p Person-akiva) (Eqᵖ {0} Person
+  p shimon_bar_yochai) (◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con p f) (Talmud-FastOrder-day
+  Text-yerushalmi-con p f) → ⊥) s56) (λ u v i. (λ x. path-prop {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded
+  f Fast-fourth-con (u.0 x) (v.0 x) i, u.1)) hp.out (λ h. coe 1 0 (i.
+  let s115 = ≡ᵖ_elim {0} Person Person-coded p Person-akiva h i in
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con s115 f) (Talmud-FastOrder-day Text-yerushalmi-con
+  s115 f) → ⊥) s56) (Talmud-FastOrder-Fast-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  f t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con Person-akiva f) (Talmud-FastOrder-day
+  Text-yerushalmi-con Person-akiva f) → ⊥) s56} f (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ}
+  (Talmud-FastOrder-day Text-bavli-con Person-akiva (h1 i)) (Talmud-FastOrder-day Text-yerushalmi-con Person-akiva
+  (h1 i)) → ⊥) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h1 i) Fast-fourth-con)) (λ x. ≡ᵖ_elim {0} Talmud-FastOrder-Fast
+  Talmud-FastOrder-Fast-coded Fast-fourth-con Fast-fourth-con (↔ᵖ_mp s60 s61 s65 (¬ᵖ_intro s63 (λ x1. x
+  (≡ᵖ_elim {0} ℕ ℕ_coded s58 s59 x1)))), λ x x1. ¬ᵖ_elim s63 (↔ᵖ_mpr s60 s61 s65 (≡ᵖ_intro {0}
+  Talmud-FastOrder-Fast Fast-fourth-con Fast-fourth-con x)) (≡ᵖ_intro {0} ℕ s58 s59 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con Person-akiva (h1 i)) (Talmud-FastOrder-day Text-yerushalmi-con
+  Person-akiva (h1 i)) → ⊥) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h1 i) Fast-fourth-con)) (λ x. ≡ᵖ_elim {0}
+  Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-fifth-con Fast-fourth-con (↔ᵖ_mp s68 s69 s73 (¬ᵖ_intro
+  s71 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded s66 s67 x1)))), λ x x1. ¬ᵖ_elim s71 (↔ᵖ_mpr s68 s69 s73 (≡ᵖ_intro {0}
+  Talmud-FastOrder-Fast Fast-fifth-con Fast-fourth-con x)) (≡ᵖ_intro {0} ℕ s66 s67 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con Person-akiva (h1 i)) (Talmud-FastOrder-day Text-yerushalmi-con
+  Person-akiva (h1 i)) → ⊥) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h1 i) Fast-fourth-con)) (λ x. ≡ᵖ_elim {0}
+  Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-seventh-con Fast-fourth-con (↔ᵖ_mp s76 s77 s81 (¬ᵖ_intro
+  s79 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded s74 s75 x1)))), λ x x1. ¬ᵖ_elim s79 (↔ᵖ_mpr s76 s77 s81 (≡ᵖ_intro {0}
+  Talmud-FastOrder-Fast Fast-seventh-con Fast-fourth-con x)) (≡ᵖ_intro {0} ℕ s74 s75 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con Person-akiva (h1 i)) (Talmud-FastOrder-day Text-yerushalmi-con
+  Person-akiva (h1 i)) → ⊥) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h1 i) Fast-fourth-con)) (λ x. ≡ᵖ_elim {0}
+  Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-tenth-con Fast-fourth-con (↔ᵖ_mp s84 s85 s90 (¬ᵖ_intro
+  s87 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded s82 s83 x1)))), λ x x1. ¬ᵖ_elim s87 (↔ᵖ_mpr s84 s85 s90 (≡ᵖ_intro {0}
+  Talmud-FastOrder-Fast Fast-tenth-con Fast-fourth-con x)) (≡ᵖ_intro {0} ℕ s82 s83 x1))) (λ _. f))) (λ h. coe 1 0 (i.
+  let s115 = ≡ᵖ_elim {0} Person Person-coded p shimon_bar_yochai h i in
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con s115 f) (Talmud-FastOrder-day Text-yerushalmi-con
+  s115 f) → ⊥) s56) (Talmud-FastOrder-Fast-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  f t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai f) (Talmud-FastOrder-day
+  Text-yerushalmi-con shimon_bar_yochai f) → ⊥) s56} f (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ}
+  (Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai (h1 i)) (Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai
+  (h1 i)) → ⊥) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h1 i) Fast-fourth-con)) (λ x. ≡ᵖ_elim {0} Talmud-FastOrder-Fast
+  Talmud-FastOrder-Fast-coded Fast-fourth-con Fast-fourth-con (↔ᵖ_mp s93 s61 s96 (¬ᵖ_intro s95 (λ x1. x
+  (≡ᵖ_elim {0} ℕ ℕ_coded s91 s92 x1)))), λ x x1. ¬ᵖ_elim s95 (↔ᵖ_mpr s93 s61 s96 (≡ᵖ_intro {0}
+  Talmud-FastOrder-Fast Fast-fourth-con Fast-fourth-con x)) (≡ᵖ_intro {0} ℕ s91 s92 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai (h1 i)) (Talmud-FastOrder-day
+  Text-yerushalmi-con shimon_bar_yochai (h1 i)) → ⊥) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h1 i) Fast-fourth-con))
+  (λ x. ≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-fifth-con Fast-fourth-con (↔ᵖ_mp
+  s99 s69 s102 (¬ᵖ_intro s101 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded s97 s98 x1)))), λ x x1. ¬ᵖ_elim s101
+  (↔ᵖ_mpr s99 s69 s102 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-fifth-con Fast-fourth-con x)) (≡ᵖ_intro {0}
+  ℕ s97 s98 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con
+  shimon_bar_yochai (h1 i)) (Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai (h1 i)) → ⊥) (◌≡◌ {0}
+  {A = Talmud-FastOrder-Fast} (h1 i) Fast-fourth-con)) (λ x. ≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded
+  Fast-seventh-con Fast-fourth-con (↔ᵖ_mp s105 s77 s108 (¬ᵖ_intro s107 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded
+  s103 s104 x1)))), λ x x1. ¬ᵖ_elim s107 (↔ᵖ_mpr s105 s77 s108 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-seventh-con
+  Fast-fourth-con x)) (≡ᵖ_intro {0} ℕ s103 s104 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = ℕ} (Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai (h1 i)) (Talmud-FastOrder-day Text-yerushalmi-con
+  shimon_bar_yochai (h1 i)) → ⊥) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h1 i) Fast-fourth-con)) (λ x. ≡ᵖ_elim {0}
+  Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-tenth-con Fast-fourth-con (↔ᵖ_mp s111 s85 s114 (¬ᵖ_intro
+  s113 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded s109 s110 x1)))), λ x x1. ¬ᵖ_elim s113 (↔ᵖ_mpr s111 s85
+  s114 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-tenth-con Fast-fourth-con x)) (≡ᵖ_intro {0} ℕ s109 s110
+  x1))) (λ _. f))))
+
+pub record Timeline : Type 0 where
+  pub at_event : Event → ℕ
+  pub siege_first : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (at_event Event-siege-con) (at_event Event-breach-con)
+  pub followed : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (at_event Event-breach-con) (at_event Event-temple-con)
+  pub later : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (at_event Event-temple-con) (at_event (Event-loss-con
+      gedaliah))
+  pub last : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (at_event (Event-loss-con gedaliah)) (at_event (Event-report-con
+      ezekiel))
+
+abbrev pub month : (a : Talmud-FastOrder-Fast) → ℕ
+month a = elim a as (λ _. ℕ) [ Fast-fourth-con ↦ 4 | Fast-fifth-con ↦ 5 | Fast-seventh-con ↦ 7 | Fast-tenth-con ↦ 10 ]
+
+abbrev pub event : (speaker : Person) (a : Talmud-FastOrder-Fast) → Event
+event speaker a = elim a as (λ _. Event) [ Fast-fourth-con ↦ Event-breach-con | Fast-fifth-con ↦ Event-temple-con
+  | Fast-seventh-con ↦ Event-loss-con gedaliah | Fast-tenth-con ↦ ite {0} {α = Event} (Eqᵖ {0} Person speaker
+  Person-akiva) ⦃h = inst_decidable_eq_person speaker Person-akiva⦄ Event-siege-con (Event-report-con ezekiel) ]
+
+pub akiva_inversions-proof_1_10 : (t : Timeline) (b : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event Event-breach-con)
+    (t.at_event Event-temple-con)) → (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ (t.at_event Event-breach-con)
+    (t.at_event Event-temple-con) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+akiva_inversions-proof_1_10 t b =
+  let s1 = ℤ.of_nat 1 in
+  let s2 : ℤ = Int-neg s1 in
+  let s3 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s2 } in
+  let s4 : Bool = Constraint-is_impossible s3 in
+  let s5 = List {0} ℤ in
+  let s6 = ℤ.of_nat 0 in
+  let s7 : s5 = List-cons-con s1 (List-cons-con s6 (List-cons-con s2 List-nil-con)) in
+  let s8 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s9 : Event → ℕ = t.at_event in
+  let s10 : ℕ = s9 Event-breach-con in
+  let s11 : ℤ = s8 s10 in
+  let s12 : ℤ = s8 (s9 Event-siege-con) in
+  let s13 : ℕ = s9 Event-temple-con in
+  let s14 : ℤ = s8 s13 in
+  let s15 : s5 = List-cons-con (s8 (s9 (Event-loss-con gedaliah))) List-nil-con in
+  let s16 : s5 = List-cons-con s12 (List-cons-con s14 s15) in
+  let s17 : s5 = Coeffs-of_list (List-cons-con s11 s16) in
+  let s18 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-none-con } in
+  let s19 : ℤ = Int-add s14 s1 in
+  let s20 : ℤ = Int-sub s11 s19 in
+  let s21 : LinearCombo = record { const = s6; coeffs = List-cons-con s1 List-nil-con } in
+  let s22 : s5 = List-cons-con s6 (List-cons-con s1 List-nil-con) in
+  let s23 : s5 = List-cons-con s6 s22 in
+  let s24 : LinearCombo = record { const = s1; coeffs = s23 } in
+  let s25 = Eq-symm {0} {α = ℤ} {a = LinearCombo-eval (LinearCombo-coordinate 0) s17} {b = s11} in
+  let s26 = LinearCombo-coordinate-eval_0 s11 s16 in
+  let s27 : LinearCombo = record { const = s6; coeffs = s23 } in
+  let s28 = Eq-symm {0} {α = ℤ} {a = LinearCombo-eval (LinearCombo-coordinate 2) s17} {b = s14} in
+  let s29 = LinearCombo-coordinate-eval_2 s11 s12 s14 s15 in
+  let s30 : s5 = List-cons-con s2 s22 in
+  let s31 : ℤ = Int-add s11 s1 in
+  let s32 : ℤ = Int-sub s14 s31 in
+  let s33 : LinearCombo = record { const = s1; coeffs = List-cons-con s1 List-nil-con } in
+  λ a. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s3 (≡ᵖ_elim {0} Bool Bool-coded s4 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s4 true) (inst_decidable_eq_bool s4 true) (λ _. true))) s7 s17 (Constraint-combine-sat' s18 (record {
+  lower_bound = Option-none-con; upper_bound = Option-some-con s2 }) s7 s17 (Constraint-add_inequality_sat s2 s7
+  s17 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s6} {b = s20} {c = LinearCombo-eval (LinearCombo-sub s21
+  s24) s17} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le s11 s19 (Int-add-one-le_of_lt s14 s11 (Int-of_nat-lt_of_lt
+  s13 s10 (Nat-lt_of_not_le s10 s13 a)))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s20 (LinearCombo-sub-eval s21 s24
+  s17 i)) (λ i. Int-sub (s25 s26 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s19 (LinearCombo-add-eval s27 (record {
+  const = s1; coeffs = List-nil-con }) s17 i1)) (λ i1. Int-add (s28 s29 i1) s1)) i)))).out })) (tidy-sat s18 s30
+  s17 (Constraint-add_inequality_sat s2 s30 s17 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s6} {b = s32}
+  {c = LinearCombo-eval (LinearCombo-sub s27 s33) s17} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le s14 s31 (Int-add-one-le_of_lt
+  s11 s14 (Int-of_nat-lt_of_lt s10 s13 b))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s32 (LinearCombo-sub-eval s27 s33
+  s17 i)) (λ i. Int-sub (s28 s29 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s31 (LinearCombo-add-eval s21 (record {
+  const = s1; coeffs = List-nil-con }) s17 i1)) (λ i1. Int-add (s25 s26 i1) s1)) i)))).out })))))
+
+pub akiva_inversions-proof_1_11 : (t : Timeline) (b : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event Event-breach-con)
+    (t.at_event Event-temple-con)) (c : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event Event-temple-con)
+    (t.at_event (Event-loss-con gedaliah))) → (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ (t.at_event Event-breach-con)
+    (t.at_event (Event-loss-con gedaliah)) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+akiva_inversions-proof_1_11 t b c =
+  let s1 = ℤ.of_nat 1 in
+  let s2 : ℤ = Int-neg (ℤ.of_nat 2) in
+  let s3 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s2 } in
+  let s4 : Bool = Constraint-is_impossible s3 in
+  let s5 = List {0} ℤ in
+  let s6 = ℤ.of_nat 0 in
+  let s7 : ℤ = Int-neg s1 in
+  let s8 : s5 = List-cons-con s6 (List-cons-con s7 List-nil-con) in
+  let s9 : s5 = List-cons-con s1 (List-cons-con s6 s8) in
+  let s10 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s11 : Event → ℕ = t.at_event in
+  let s12 : ℕ = s11 Event-breach-con in
+  let s13 : ℤ = s10 s12 in
+  let s14 : ℤ = s10 (s11 Event-siege-con) in
+  let s15 : ℕ = s11 Event-temple-con in
+  let s16 : ℤ = s10 s15 in
+  let s17 : ℕ = s11 (Event-loss-con gedaliah) in
+  let s18 : ℤ = s10 s17 in
+  let s19 : s5 = List-cons-con s18 List-nil-con in
+  let s20 : s5 = List-cons-con s14 (List-cons-con s16 s19) in
+  let s21 : s5 = Coeffs-of_list (List-cons-con s13 s20) in
+  let s22 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-none-con } in
+  let s23 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s7 } in
+  let s24 : s5 = List-cons-con s6 (List-cons-con s1 List-nil-con) in
+  let s25 : s5 = List-cons-con s7 s24 in
+  let s26 = λ (a : ℤ) (x : s5) (y : s5). Constraint-add_inequality_sat a x y in
+  let s27 : ℤ = Int-add s13 s1 in
+  let s28 : ℤ = Int-sub s16 s27 in
+  let s29 : s5 = List-cons-con s6 s24 in
+  let s30 : LinearCombo = record { const = s6; coeffs = s29 } in
+  let s31 : LinearCombo = record { const = s1; coeffs = List-cons-con s1 List-nil-con } in
+  let s32 = λ (a : ℤ) (b1 : ℤ). Int-sub_nonneg_of_le a b1 in
+  let s33 = λ (a : ℤ) (b1 : ℤ). Int-add-one-le_of_lt a b1 in
+  let s34 = λ (x : ℕ) (y : ℕ). Int-of_nat-lt_of_lt x y in
+  let s35 = λ (a : ℤ) (b1 : ℤ). Eq-symm {0} {α = ℤ} {a = a} {b = b1} in
+  let s36 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s21 in
+  let s37 = LinearCombo-coordinate-eval_2 s13 s14 s16 s19 in
+  let s38 : LinearCombo = record { const = s6; coeffs = List-cons-con s1 List-nil-con } in
+  let s39 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s21 in
+  let s40 = LinearCombo-coordinate-eval_0 s13 s20 in
+  let s41 : s5 = List-cons-con s6 (List-cons-con s6 (List-cons-con s7 (List-cons-con s1 List-nil-con))) in
+  let s42 : ℤ = Int-add s16 s1 in
+  let s43 : ℤ = Int-sub s18 s42 in
+  let s44 : s5 = List-cons-con s6 s29 in
+  let s45 : LinearCombo = record { const = s6; coeffs = s44 } in
+  let s46 : LinearCombo = record { const = s1; coeffs = s29 } in
+  let s47 : ℤ = LinearCombo-eval (LinearCombo-coordinate 3) s21 in
+  let s48 = LinearCombo-coordinate-eval_3 s13 s14 s16 s18 List-nil-con in
+  let s49 : ℤ = Int-add s18 s1 in
+  let s50 : ℤ = Int-sub s13 s49 in
+  let s51 : LinearCombo = record { const = s1; coeffs = s44 } in
+  λ a. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s3 (≡ᵖ_elim {0} Bool Bool-coded s4 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s4 true) (inst_decidable_eq_bool s4 true) (λ _. true))) s9 s21 (Constraint-combine-sat' (record {
+  lower_bound = Option-none-con; upper_bound = Option-some-con s2 }) s22 s9 s21 (combo-sat' s23 s23 s1 (List-cons-con
+  s1 s8) s1 (List-cons-con s6 (List-cons-con s6 (List-cons-con s1 (List-cons-con s7 List-nil-con)))) s21 (tidy-sat
+  s22 s25 s21 (s26 s7 s25 s21 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s6} {b = s28} {c = LinearCombo-eval
+  (LinearCombo-sub s30 s31) s21} ⦃i = Int-inst_le_int⦄ (s32 s16 s27 (s33 s13 s16 (s34 s12 s15 b))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s28 (LinearCombo-sub-eval s30 s31 s21 i)) (λ i. Int-sub (s35 s36 s16 s37 i) ((coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℤ} s27 (LinearCombo-add-eval s38 (record { const = s1; coeffs = List-nil-con }) s21 i1)) (λ i1. Int-add
+  (s35 s39 s13 s40 i1) s1)) i)))).out }))) (tidy-sat s22 s41 s21 (s26 s7 s41 s21 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s6} {b = s43} {c = LinearCombo-eval (LinearCombo-sub s45 s46) s21} ⦃i = Int-inst_le_int⦄ (s32
+  s18 s42 (s33 s16 s18 (s34 s15 s17 c))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s43 (LinearCombo-sub-eval s45 s46
+  s21 i)) (λ i. Int-sub (s35 s47 s18 s48 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s42 (LinearCombo-add-eval s30
+  (record { const = s1; coeffs = List-nil-con }) s21 i1)) (λ i1. Int-add (s35 s36 s16 s37 i1) s1)) i)))).out }))))
+  (s26 s7 s9 s21 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s6} {b = s50} {c = LinearCombo-eval (LinearCombo-sub
+  s38 s51) s21} ⦃i = Int-inst_le_int⦄ (s32 s13 s49 (s33 s18 s13 (s34 s17 s12 (Nat-lt_of_not_le s12 s17 a))))
+  (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s50 (LinearCombo-sub-eval s38 s51 s21 i)) (λ i. Int-sub (s35 s39 s13 s40
+  i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s49 (LinearCombo-add-eval s45 (record { const = s1; coeffs = List-nil-con })
+  s21 i1)) (λ i1. Int-add (s35 s47 s18 s48 i1) s1)) i)))).out }))))
+
+pub akiva_inversions-proof_1_12 : (t : Timeline) (c : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event Event-temple-con)
+    (t.at_event (Event-loss-con gedaliah))) → (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ (t.at_event Event-temple-con)
+    (t.at_event (Event-loss-con gedaliah)) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+akiva_inversions-proof_1_12 t c =
+  let s1 = ℤ.of_nat 1 in
+  let s2 : ℤ = Int-neg s1 in
+  let s3 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s2 } in
+  let s4 : Bool = Constraint-is_impossible s3 in
+  let s5 = List {0} ℤ in
+  let s6 = ℤ.of_nat 0 in
+  let s7 : s5 = List-cons-con s6 (List-cons-con s6 (List-cons-con s1 (List-cons-con s2 List-nil-con))) in
+  let s8 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s9 : Event → ℕ = t.at_event in
+  let s10 : ℤ = s8 (s9 Event-breach-con) in
+  let s11 : ℤ = s8 (s9 Event-siege-con) in
+  let s12 : ℕ = s9 Event-temple-con in
+  let s13 : ℤ = s8 s12 in
+  let s14 : ℕ = s9 (Event-loss-con gedaliah) in
+  let s15 : ℤ = s8 s14 in
+  let s16 : s5 = List-cons-con s15 List-nil-con in
+  let s17 : s5 = Coeffs-of_list (List-cons-con s10 (List-cons-con s11 (List-cons-con s13 s16))) in
+  let s18 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-none-con } in
+  let s19 : ℤ = Int-add s15 s1 in
+  let s20 : ℤ = Int-sub s13 s19 in
+  let s21 : s5 = List-cons-con s6 (List-cons-con s6 (List-cons-con s1 List-nil-con)) in
+  let s22 : LinearCombo = record { const = s6; coeffs = s21 } in
+  let s23 : s5 = List-cons-con s6 s21 in
+  let s24 : LinearCombo = record { const = s1; coeffs = s23 } in
+  let s25 = Eq-symm {0} {α = ℤ} {a = LinearCombo-eval (LinearCombo-coordinate 2) s17} {b = s13} in
+  let s26 = LinearCombo-coordinate-eval_2 s10 s11 s13 s16 in
+  let s27 : LinearCombo = record { const = s6; coeffs = s23 } in
+  let s28 = Eq-symm {0} {α = ℤ} {a = LinearCombo-eval (LinearCombo-coordinate 3) s17} {b = s15} in
+  let s29 = LinearCombo-coordinate-eval_3 s10 s11 s13 s15 List-nil-con in
+  let s30 : s5 = List-cons-con s6 (List-cons-con s6 (List-cons-con s2 (List-cons-con s1 List-nil-con))) in
+  let s31 : ℤ = Int-add s13 s1 in
+  let s32 : ℤ = Int-sub s15 s31 in
+  let s33 : LinearCombo = record { const = s1; coeffs = s21 } in
+  λ a. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s3 (≡ᵖ_elim {0} Bool Bool-coded s4 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s4 true) (inst_decidable_eq_bool s4 true) (λ _. true))) s7 s17 (Constraint-combine-sat' s18 (record {
+  lower_bound = Option-none-con; upper_bound = Option-some-con s2 }) s7 s17 (Constraint-add_inequality_sat s2 s7
+  s17 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s6} {b = s20} {c = LinearCombo-eval (LinearCombo-sub s22
+  s24) s17} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le s13 s19 (Int-add-one-le_of_lt s15 s13 (Int-of_nat-lt_of_lt
+  s14 s12 (Nat-lt_of_not_le s12 s14 a)))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s20 (LinearCombo-sub-eval s22 s24
+  s17 i)) (λ i. Int-sub (s25 s26 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s19 (LinearCombo-add-eval s27 (record {
+  const = s1; coeffs = List-nil-con }) s17 i1)) (λ i1. Int-add (s28 s29 i1) s1)) i)))).out })) (tidy-sat s18 s30
+  s17 (Constraint-add_inequality_sat s2 s30 s17 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s6} {b = s32}
+  {c = LinearCombo-eval (LinearCombo-sub s27 s33) s17} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le s15 s31 (Int-add-one-le_of_lt
+  s13 s15 (Int-of_nat-lt_of_lt s12 s14 c))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s32 (LinearCombo-sub-eval s27 s33
+  s17 i)) (λ i. Int-sub (s28 s29 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s31 (LinearCombo-add-eval s22 (record {
+  const = s1; coeffs = List-nil-con }) s17 i1)) (λ i1. Int-add (s25 s26 i1) s1)) i)))).out })))))
+
+pub akiva_inversions-proof_1_13 : (t : Timeline) (a : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event Event-siege-con)
+    (t.at_event Event-breach-con)) (b : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event Event-breach-con)
+    (t.at_event Event-temple-con)) → (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event Event-siege-con)
+    (t.at_event Event-temple-con) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+akiva_inversions-proof_1_13 t a b =
+  let s1 = ℤ.of_nat 0 in
+  let s2 : ℤ = Int-neg (ℤ.of_nat 2) in
+  let s3 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s2 } in
+  let s4 : Bool = Constraint-is_impossible s3 in
+  let s5 = List {0} ℤ in
+  let s6 = ℤ.of_nat 1 in
+  let s7 : ℤ = Int-neg s6 in
+  let s8 : s5 = List-cons-con s6 (List-cons-con s7 List-nil-con) in
+  let s9 : s5 = List-cons-con s1 s8 in
+  let s10 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s11 : Event → ℕ = t.at_event in
+  let s12 : ℕ = s11 Event-breach-con in
+  let s13 : ℤ = s10 s12 in
+  let s14 : ℕ = s11 Event-siege-con in
+  let s15 : ℤ = s10 s14 in
+  let s16 : ℕ = s11 Event-temple-con in
+  let s17 : ℤ = s10 s16 in
+  let s18 : s5 = List-cons-con (s10 (s11 (Event-loss-con gedaliah))) List-nil-con in
+  let s19 : s5 = List-cons-con s17 s18 in
+  let s20 : s5 = List-cons-con s15 s19 in
+  let s21 : s5 = Coeffs-of_list (List-cons-con s13 s20) in
+  let s22 : Constraint = record { lower_bound = Option-some-con s6; upper_bound = Option-none-con } in
+  let s23 = λ (a1 : ℤ) (x : s5) (y : s5). Constraint-add_inequality_sat a1 x y in
+  let s24 : ℤ = Int-add s15 s6 in
+  let s25 : ℤ = Int-sub s13 s24 in
+  let s26 : LinearCombo = record { const = s1; coeffs = List-cons-con s6 List-nil-con } in
+  let s27 : s5 = List-cons-con s1 (List-cons-con s6 List-nil-con) in
+  let s28 : LinearCombo = record { const = s6; coeffs = s27 } in
+  let s29 = λ (a1 : ℤ) (b1 : ℤ). Int-sub_nonneg_of_le a1 b1 in
+  let s30 = λ (a1 : ℤ) (b1 : ℤ). Eq-symm {0} {α = ℤ} {a = a1} {b = b1} in
+  let s31 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s21 in
+  let s32 = LinearCombo-coordinate-eval_0 s13 s20 in
+  let s33 : LinearCombo = record { const = s1; coeffs = s27 } in
+  let s34 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s21 in
+  let s35 = LinearCombo-coordinate-eval_1 s13 s15 s19 in
+  let s36 : s5 = List-cons-con s7 s27 in
+  let s37 : ℤ = Int-add s13 s6 in
+  let s38 : ℤ = Int-sub s17 s37 in
+  let s39 : LinearCombo = record { const = s1; coeffs = List-cons-con s1 s27 } in
+  let s40 : LinearCombo = record { const = s6; coeffs = List-cons-con s6 List-nil-con } in
+  let s41 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s21 in
+  let s42 = LinearCombo-coordinate-eval_2 s13 s15 s17 s18 in
+  let s43 : ℤ = Int-sub s15 s17 in
+  λ a1. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s3 (≡ᵖ_elim {0} Bool Bool-coded s4 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s4 true) (inst_decidable_eq_bool s4 true) (λ _. true))) s9 s21 (Constraint-combine-sat' (record {
+  lower_bound = Option-none-con; upper_bound = Option-some-con s2 }) (record { lower_bound = Option-some-con s1;
+  upper_bound = Option-none-con }) s9 s21 (tidy-sat (record { lower_bound = Option-some-con (ℤ.of_nat 2); upper_bound = Option-none-con })
+  (List-cons-con s1 (List-cons-con s7 (List-cons-con s6 List-nil-con))) s21 (combo-sat' s22 (record { lower_bound = Option-none-con;
+  upper_bound = Option-some-con s7 }) s6 s8 s7 (List-cons-con s6 (List-cons-con s1 (List-cons-con s7 List-nil-con)))
+  s21 (s23 s7 s8 s21 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s1} {b = s25} {c = LinearCombo-eval (LinearCombo-sub
+  s26 s28) s21} ⦃i = Int-inst_le_int⦄ (s29 s13 s24 (Int-add-one-le_of_lt s15 s13 (Int-of_nat-lt_of_lt s14 s12
+  a))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s25 (LinearCombo-sub-eval s26 s28 s21 i)) (λ i. Int-sub (s30 s31 s13
+  s32 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s24 (LinearCombo-add-eval s33 (record { const = s6; coeffs = List-nil-con })
+  s21 i1)) (λ i1. Int-add (s30 s34 s15 s35 i1) s6)) i)))).out })) (tidy-sat s22 s36 s21 (s23 s7 s36 s21 (record {
+  out = (le_of_le_of_eq {0} {α = ℤ} {a = s1} {b = s38} {c = LinearCombo-eval (LinearCombo-sub s39 s40) s21} ⦃i = Int-inst_le_int⦄
+  (s29 s17 s37 (Int-add-one-le_of_lt s13 s17 (Int-of_nat-lt_of_lt s12 s16 b))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ}
+  s38 (LinearCombo-sub-eval s39 s40 s21 i)) (λ i. Int-sub (s30 s41 s17 s42 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ}
+  s37 (LinearCombo-add-eval s26 (record { const = s6; coeffs = List-nil-con }) s21 i1)) (λ i1. Int-add (s30 s31
+  s13 s32 i1) s6)) i)))).out }))))) (s23 s1 s9 s21 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s1} {b = s43}
+  {c = LinearCombo-eval (LinearCombo-sub s33 s39) s21} ⦃i = Int-inst_le_int⦄ (s29 s15 s17 (Int-of_nat-le_of_le
+  s16 s14 (Nat-le_of_not_lt s14 s16 a1))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s43 (LinearCombo-sub-eval s33 s39
+  s21 i)) (λ i. Int-sub (s30 s34 s15 s35 i) (s30 s41 s17 s42 i)))).out }))))
+
+pub akiva_inversions-proof_1_14 : (t : Timeline) (a : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event Event-siege-con)
+    (t.at_event Event-breach-con)) (b : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event Event-breach-con)
+    (t.at_event Event-temple-con)) (c : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event Event-temple-con)
+    (t.at_event (Event-loss-con gedaliah))) → (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event Event-siege-con)
+    (t.at_event (Event-loss-con gedaliah)) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+akiva_inversions-proof_1_14 t a b c =
+  let s1 = ℤ.of_nat 2 in
+  let s2 = ℤ.of_nat 1 in
+  let s3 : ℤ = Int-neg s2 in
+  let s4 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s3 } in
+  let s5 : Bool = Constraint-is_impossible s4 in
+  let s6 = List {0} ℤ in
+  let s7 = ℤ.of_nat 0 in
+  let s8 : s6 = List-cons-con s2 (List-cons-con s3 List-nil-con) in
+  let s9 : s6 = List-cons-con s7 s8 in
+  let s10 : s6 = List-cons-con s7 s9 in
+  let s11 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s12 : Event → ℕ = t.at_event in
+  let s13 : ℕ = s12 Event-breach-con in
+  let s14 : ℤ = s11 s13 in
+  let s15 : ℕ = s12 Event-siege-con in
+  let s16 : ℤ = s11 s15 in
+  let s17 : ℕ = s12 Event-temple-con in
+  let s18 : ℤ = s11 s17 in
+  let s19 : ℕ = s12 (Event-loss-con gedaliah) in
+  let s20 : ℤ = s11 s19 in
+  let s21 : s6 = List-cons-con s20 List-nil-con in
+  let s22 : s6 = List-cons-con s18 s21 in
+  let s23 : s6 = List-cons-con s16 s22 in
+  let s24 : s6 = Coeffs-of_list (List-cons-con s14 s23) in
+  let s25 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-none-con } in
+  let s26 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s3 } in
+  let s27 : s6 = List-cons-con s2 (List-cons-con s7 (List-cons-con s3 List-nil-con)) in
+  let s28 : s6 = List-cons-con s7 s27 in
+  let s29 = λ (a1 : ℤ) (x : s6) (y : s6). Constraint-add_inequality_sat a1 x y in
+  let s30 : ℤ = Int-sub s16 s20 in
+  let s31 : s6 = List-cons-con s7 (List-cons-con s2 List-nil-con) in
+  let s32 : LinearCombo = record { const = s7; coeffs = s31 } in
+  let s33 : s6 = List-cons-con s7 s31 in
+  let s34 : LinearCombo = record { const = s7; coeffs = List-cons-con s7 s33 } in
+  let s35 = λ (a1 : ℤ) (b1 : ℤ). Int-sub_nonneg_of_le a1 b1 in
+  let s36 = λ (a1 : ℤ) (b1 : ℤ). Eq-symm {0} {α = ℤ} {a = a1} {b = b1} in
+  let s37 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s24 in
+  let s38 = LinearCombo-coordinate-eval_1 s14 s16 s22 in
+  let s39 : ℤ = LinearCombo-eval (LinearCombo-coordinate 3) s24 in
+  let s40 = LinearCombo-coordinate-eval_3 s14 s16 s18 s20 List-nil-con in
+  let s41 = λ (s : Constraint) (x : s6) (y : s6). tidy-sat s x y in
+  let s42 : s6 = List-cons-con s7 (List-cons-con s3 (List-cons-con s2 List-nil-con)) in
+  let s43 : Constraint = record { lower_bound = Option-some-con s2; upper_bound = Option-none-con } in
+  let s44 : ℤ = Int-add s16 s2 in
+  let s45 : ℤ = Int-sub s14 s44 in
+  let s46 : LinearCombo = record { const = s7; coeffs = List-cons-con s2 List-nil-con } in
+  let s47 : LinearCombo = record { const = s2; coeffs = s31 } in
+  let s48 = λ (a1 : ℤ) (b1 : ℤ). Int-add-one-le_of_lt a1 b1 in
+  let s49 = λ (x : ℕ) (y : ℕ). Int-of_nat-lt_of_lt x y in
+  let s50 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s24 in
+  let s51 = LinearCombo-coordinate-eval_0 s14 s23 in
+  let s52 : s6 = List-cons-con s3 s31 in
+  let s53 : ℤ = Int-add s14 s2 in
+  let s54 : ℤ = Int-sub s18 s53 in
+  let s55 : LinearCombo = record { const = s7; coeffs = s33 } in
+  let s56 : LinearCombo = record { const = s2; coeffs = List-cons-con s2 List-nil-con } in
+  let s57 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s24 in
+  let s58 = LinearCombo-coordinate-eval_2 s14 s16 s18 s21 in
+  let s59 : s6 = List-cons-con s7 s42 in
+  let s60 : ℤ = Int-add s18 s2 in
+  let s61 : ℤ = Int-sub s20 s60 in
+  let s62 : LinearCombo = record { const = s2; coeffs = s33 } in
+  λ a1. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s4 (≡ᵖ_elim {0} Bool Bool-coded s5 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s5 true) (inst_decidable_eq_bool s5 true) (λ _. true))) s10 s24 (Constraint-combine-sat' s25
+  s26 s10 s24 (combo-sat' (record { lower_bound = Option-some-con s7; upper_bound = Option-none-con }) (record {
+  lower_bound = Option-none-con; upper_bound = Option-some-con (Int-neg s1) }) s2 s28 s3 s9 s24 (s29 s7 s28 s24
+  (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s7} {b = s30} {c = LinearCombo-eval (LinearCombo-sub s32 s34)
+  s24} ⦃i = Int-inst_le_int⦄ (s35 s16 s20 (Int-of_nat-le_of_le s19 s15 (Nat-le_of_not_lt s15 s19 a1))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s30 (LinearCombo-sub-eval s32 s34 s24 i)) (λ i. Int-sub (s36 s37 s16 s38 i) (s36 s39 s20 s40 i)))).out }))
+  (s41 s25 s42 s24 (combo-sat' s43 s26 s2 s8 s3 s27 s24 (s29 s3 s8 s24 (record { out = (le_of_le_of_eq {0} {α = ℤ}
+  {a = s7} {b = s45} {c = LinearCombo-eval (LinearCombo-sub s46 s47) s24} ⦃i = Int-inst_le_int⦄ (s35 s14 s44
+  (s48 s16 s14 (s49 s15 s13 a))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s45 (LinearCombo-sub-eval s46 s47 s24 i))
+  (λ i. Int-sub (s36 s50 s14 s51 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s44 (LinearCombo-add-eval s32 (record {
+  const = s2; coeffs = List-nil-con }) s24 i1)) (λ i1. Int-add (s36 s37 s16 s38 i1) s2)) i)))).out })) (s41 s43
+  s52 s24 (s29 s3 s52 s24 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s7} {b = s54} {c = LinearCombo-eval
+  (LinearCombo-sub s55 s56) s24} ⦃i = Int-inst_le_int⦄ (s35 s18 s53 (s48 s14 s18 (s49 s13 s17 b))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s54 (LinearCombo-sub-eval s55 s56 s24 i)) (λ i. Int-sub (s36 s57 s18 s58 i) ((coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℤ} s53 (LinearCombo-add-eval s46 (record { const = s2; coeffs = List-nil-con }) s24 i1)) (λ i1. Int-add
+  (s36 s50 s14 s51 i1) s2)) i)))).out })))))) (s41 s43 s59 s24 (s29 s3 s59 s24 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s7} {b = s61} {c = LinearCombo-eval (LinearCombo-sub s34 s62) s24} ⦃i = Int-inst_le_int⦄ (s35
+  s20 s60 (s48 s18 s20 (s49 s17 s19 c))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s61 (LinearCombo-sub-eval s34 s62
+  s24 i)) (λ i. Int-sub (s36 s39 s20 s40 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s60 (LinearCombo-add-eval s55
+  (record { const = s2; coeffs = List-nil-con }) s24 i1)) (λ i1. Int-add (s36 s57 s18 s58 i1) s2)) i)))).out })))))
+
+pub akiva_inversions : (t : Timeline) (f g : Talmud-FastOrder-Fast) (h : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+    (month f) (month g)) → ◌↔◌ {0, 0} (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event (event Person-akiva
+    g)) (t.at_event (event Person-akiva f))) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} g Fast-tenth-con)
+akiva_inversions t f g h =
+  let s1 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s2 : Event → ℕ = t.at_event in
+  let s3 : ℕ = s2 Event-siege-con in
+  let s4 : ℕ = s2 Event-breach-con in
+  let s5 : ℕ = s2 Event-temple-con in
+  let s6 : ℕ = s2 (Event-loss-con gedaliah) in
+  let s7 : ℕ = s2 (event Person-akiva g) in
+  let s8 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} g Fast-tenth-con in
+  let s9 : ℕ = s2 (event Person-akiva Fast-fourth-con) in
+  let s10 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-fourth-con Fast-tenth-con in
+  let s11 : ℕ → ℕ → Ω = (inst_lt_nat).lt in
+  let s12 : ℕ = s2 (event Person-akiva Fast-fifth-con) in
+  let s13 : Ω = s11 s12 s9 in
+  let s14 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-fifth-con Fast-tenth-con in
+  let s15 : Ω = s11 s5 s4 in
+  let s16 = λ (x : ℕ) (y : ℕ). Nat-not_lt-simp_1 x y in
+  let s17 = λ (x : ℕ) (y : ℕ). ge_iff_le-simp_1 {0} ℕ inst_le_nat x y in
+  let s18 = ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  let s19 : ℕ = s2 (event Person-akiva Fast-seventh-con) in
+  let s20 : Ω = s11 s19 s9 in
+  let s21 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-seventh-con Fast-tenth-con in
+  let s22 : Ω = s11 s6 s4 in
+  let s23 = eq_false {p = s21} in
+  let s24 = no_confusion_of_nat {0} {α = Talmud-FastOrder-Fast} Talmud-FastOrder-Fast-ctor_idx {a = Fast-seventh-con}
+  {b = Fast-tenth-con} in
+  let s25 : ℕ = s2 (event Person-akiva Fast-tenth-con) in
+  let s26 : Ω = s11 s25 s9 in
+  let s27 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-tenth-con Fast-tenth-con in
+  let s28 = ite-eq_left_of_eq_true {0} Event Event-coded (Eqᵖ {0} Person Person-akiva Person-akiva) (inst_decidable_eq_person
+  Person-akiva Person-akiva) in
+  let s29 = eq_self {0} {α = Person} Person-akiva in
+  let s30 = eq_self {0} {α = Talmud-FastOrder-Fast} in
+  let s31 = λ (x : ℕ) (y : ℕ). gt_iff_lt-simp_1 {0} ℕ inst_lt_nat x y in
+  let s32 = λ (p : Ω) (x : Decidable p). eq_false_of_decide p x in
+  let s33 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-fifth-con Fast-tenth-con in
+  let s34 : Ω = s11 s19 s12 in
+  let s35 : Ω = s11 s6 s5 in
+  let s36 : Ω = s11 s25 s12 in
+  let s37 : ℕ = month Fast-seventh-con in
+  let s38 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-seventh-con Fast-tenth-con in
+  let s39 : Ω = s11 s25 s19 in
+  let s40 : ℕ = month Fast-tenth-con in
+  let a : s1 s3 s4 = t.siege_first in
+  let s41 = coe 1 0 (i. El (Iffᵖ (s11 (s2 (s28 Event-siege-con (Event-report-con ezekiel) s29 i)) s4) (s30 Fast-tenth-con
+  i))) (coe 1 0 (i. El (iff_true (s11 s3 s4) i)) (coe 1 0 (i. El (s31 s4 s3 i)) a.out)) in
+  let b : s1 s4 s5 = t.followed in
+  let s42 = coe 1 0 (i. El (Iffᵖ s15 (eq_false {p = s14} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Talmud-FastOrder-Fast}
+  Talmud-FastOrder-Fast-ctor_idx {a = Fast-fifth-con} {b = Fast-tenth-con} (≡ᵖ_elim {0} Talmud-FastOrder-Fast
+  Talmud-FastOrder-Fast-coded Fast-fifth-con Fast-tenth-con h1))) i))) (coe 1 0 (i. El (iff_false s15 i)) (coe 1 0 (i. El
+  (s16 s5 s4 i)) (coe 1 0 (i. El (s17 s5 s4 i)) (by_contra {0} (s18 s4 s5) (λ x _ _. x) (λ a1. ⊥ᵖ_elim (akiva_inversions-proof_1_10
+  t b a1))).out))) in
+  let s43 = coe 1 0 (i. El (Iffᵖ (s11 (s2 (s28 Event-siege-con (Event-report-con ezekiel) s29 i)) s5) (s30 Fast-tenth-con
+  i))) (coe 1 0 (i. El (iff_true (s11 s3 s5) i)) (coe 1 0 (i. El (s31 s5 s3 i)) (by_contra {0} (s1 s3 s5) (λ x _ _. x)
+  (λ a1. ⊥ᵖ_elim (akiva_inversions-proof_1_13 t a b a1))).out)) in
+  let c : s1 s5 s6 = t.later in
+  let s44 = coe 1 0 (i. El (Iffᵖ s22 (s23 (λ h1. ⊥ᵖ_elim (s24 (≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded
+  Fast-seventh-con Fast-tenth-con h1))) i))) (coe 1 0 (i. El (iff_false s22 i)) (coe 1 0 (i. El (s16 s6 s4 i)) (coe 1 0 (i. El
+  (s17 s6 s4 i)) (by_contra {0} (s18 s4 s6) (λ x _ _. x) (λ a1. ⊥ᵖ_elim (akiva_inversions-proof_1_11 t b c
+  a1))).out))) in
+  let s45 = coe 1 0 (i. El (Iffᵖ s35 (s23 (λ h1. ⊥ᵖ_elim (s24 (≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded
+  Fast-seventh-con Fast-tenth-con h1))) i))) (coe 1 0 (i. El (iff_false s35 i)) (coe 1 0 (i. El (s16 s6 s5 i)) (coe 1 0 (i. El
+  (s17 s6 s5 i)) (by_contra {0} (s18 s5 s6) (λ x _ _. x) (λ a1. ⊥ᵖ_elim (akiva_inversions-proof_1_12 t c a1))).out))) in
+  let s46 = coe 1 0 (i. El (Iffᵖ (s11 (s2 (s28 Event-siege-con (Event-report-con ezekiel) s29 i)) s6) (s30 Fast-tenth-con
+  i))) (coe 1 0 (i. El (iff_true (s11 s3 s6) i)) (coe 1 0 (i. El (s31 s6 s3 i)) (by_contra {0} (s1 s3 s6) (λ x _ _. x)
+  (λ a1. ⊥ᵖ_elim (akiva_inversions-proof_1_14 t a b c a1))).out)) in
+  Talmud-FastOrder-Fast-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Talmud-FastOrder-Fast} f t1 → ◌↔◌ {0, 0}
+  (s1 s7 (s2 (event Person-akiva f))) s8} f (λ h1. (coe 1 0 (i. s1 (month (h1 i)) (month g) → ◌↔◌ {0, 0}
+  (s1 s7 (s2 (event Person-akiva (h1 i)))) s8) (λ h2. Talmud-FastOrder-Fast-cases_on {0} {motive = λ t1. ◌≡◌ {0}
+  {A = Talmud-FastOrder-Fast} g t1 → ◌↔◌ {0, 0} (s1 s7 s9) s8} g (λ h3. (coe 1 0 (i. s1 (month Fast-fourth-con)
+  (month (h3 i)) → ◌↔◌ {0, 0} (s1 (s2 (event Person-akiva (h3 i))) s9) (◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  (h3 i) Fast-tenth-con)) (λ h4. void {0} (◌↔◌ {0, 0} (s1 s9 s9) s10) (⊥ᵖ_elim (coe 0 1 (i. El (Nat-lt_irrefl-simp_1
+  4 i)) h4.out)))) h2) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (s1 (s2 (event Person-akiva (h3 i))) s9) (◌≡◌ {0}
+  {A = Talmud-FastOrder-Fast} (h3 i) Fast-tenth-con)) (λ x. ≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded
+  Fast-fifth-con Fast-tenth-con (↔ᵖ_mp s13 s14 s42 x.out), λ x. record { out = ↔ᵖ_mpr s13 s14 s42 (≡ᵖ_intro {0}
+  Talmud-FastOrder-Fast Fast-fifth-con Fast-tenth-con x) })) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (s1 (s2 (event
+  Person-akiva (h3 i))) s9) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h3 i) Fast-tenth-con)) (λ x. ≡ᵖ_elim {0}
+  Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-seventh-con Fast-tenth-con (↔ᵖ_mp s20 s21 s44 x.out),
+  λ x. record { out = ↔ᵖ_mpr s20 s21 s44 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-seventh-con Fast-tenth-con
+  x) })) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (s1 (s2 (event Person-akiva (h3 i))) s9) (◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  (h3 i) Fast-tenth-con)) (λ x. ≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-tenth-con
+  Fast-tenth-con (↔ᵖ_mp s26 s27 s41 x.out), λ x. record { out = ↔ᵖ_mpr s26 s27 s41 (≡ᵖ_intro {0} Talmud-FastOrder-Fast
+  Fast-tenth-con Fast-tenth-con x) })) (λ _. g))) h) (λ h1. (coe 1 0 (i. s1 (month (h1 i)) (month g) → ◌↔◌ {0, 0}
+  (s1 s7 (s2 (event Person-akiva (h1 i)))) s8) (λ h2. Talmud-FastOrder-Fast-cases_on {0} {motive = λ t1. ◌≡◌ {0}
+  {A = Talmud-FastOrder-Fast} g t1 → ◌↔◌ {0, 0} (s1 s7 s12) s8} g (λ h3. (coe 1 0 (i. s1 (month Fast-fifth-con)
+  (month (h3 i)) → ◌↔◌ {0, 0} (s1 (s2 (event Person-akiva (h3 i))) s12) (◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  (h3 i) Fast-tenth-con)) (λ h4. void {0} (◌↔◌ {0, 0} (s1 s9 s12) s10) (⊥ᵖ_elim (coe 0 1 (i. El (s32
+  (s11 5 4) (Nat-dec_lt 5 4) (λ _. false) i)) h4.out)))) h2) (λ h3. (coe 1 0 (i. s1 (month Fast-fifth-con) (month
+  (h3 i)) → ◌↔◌ {0, 0} (s1 (s2 (event Person-akiva (h3 i))) s12) (◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  (h3 i) Fast-tenth-con)) (λ h4. void {0} (◌↔◌ {0, 0} (s1 s12 s12) s33) (⊥ᵖ_elim (coe 0 1 (i. El (Nat-lt_irrefl-simp_1
+  5 i)) h4.out)))) h2) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (s1 (s2 (event Person-akiva (h3 i))) s12) (◌≡◌ {0}
+  {A = Talmud-FastOrder-Fast} (h3 i) Fast-tenth-con)) (λ x. ≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded
+  Fast-seventh-con Fast-tenth-con (↔ᵖ_mp s34 s21 s45 x.out), λ x. record { out = ↔ᵖ_mpr s34 s21 s45 (≡ᵖ_intro {0}
+  Talmud-FastOrder-Fast Fast-seventh-con Fast-tenth-con x) })) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (s1 (s2 (event
+  Person-akiva (h3 i))) s12) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h3 i) Fast-tenth-con)) (λ x. ≡ᵖ_elim {0}
+  Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-tenth-con Fast-tenth-con (↔ᵖ_mp s36 s27 s43 x.out),
+  λ x. record { out = ↔ᵖ_mpr s36 s27 s43 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-tenth-con Fast-tenth-con
+  x) })) (λ _. g))) h) (λ h1. (coe 1 0 (i. s1 (month (h1 i)) (month g) → ◌↔◌ {0, 0} (s1 s7 (s2 (event
+  Person-akiva (h1 i)))) s8) (λ h2. Talmud-FastOrder-Fast-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  g t1 → ◌↔◌ {0, 0} (s1 s7 s19) s8} g (λ h3. (coe 1 0 (i. s1 s37 (month (h3 i)) → ◌↔◌ {0, 0} (s1
+  (s2 (event Person-akiva (h3 i))) s19) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h3 i) Fast-tenth-con)) (λ h4. void {0}
+  (◌↔◌ {0, 0} (s1 s9 s19) s10) (⊥ᵖ_elim (coe 0 1 (i. El (s32 (s11 7 4) (Nat-dec_lt 7 4) (λ _. false)
+  i)) h4.out)))) h2) (λ h3. (coe 1 0 (i. s1 s37 (month (h3 i)) → ◌↔◌ {0, 0} (s1 (s2 (event Person-akiva
+  (h3 i))) s19) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h3 i) Fast-tenth-con)) (λ h4. void {0} (◌↔◌ {0, 0}
+  (s1 s12 s19) s33) (⊥ᵖ_elim (coe 0 1 (i. El (s32 (s11 7 5) (Nat-dec_lt 7 5) (λ _. false) i)) h4.out)))) h2)
+  (λ h3. (coe 1 0 (i. s1 s37 (month (h3 i)) → ◌↔◌ {0, 0} (s1 (s2 (event Person-akiva (h3 i))) s19) (◌≡◌ {0}
+  {A = Talmud-FastOrder-Fast} (h3 i) Fast-tenth-con)) (λ h4. void {0} (◌↔◌ {0, 0} (s1 s19 s19) s38) (⊥ᵖ_elim
+  (coe 0 1 (i. El (Nat-lt_irrefl-simp_1 7 i)) h4.out)))) h2) (λ h3. coe 1 0 (i. ◌↔◌ {0, 0} (s1 (s2 (event
+  Person-akiva (h3 i))) s19) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h3 i) Fast-tenth-con)) (λ x. ≡ᵖ_elim {0}
+  Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-tenth-con Fast-tenth-con (↔ᵖ_mp s39 s27 s46 x.out),
+  λ x. record { out = ↔ᵖ_mpr s39 s27 s46 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-tenth-con Fast-tenth-con
+  x) })) (λ _. g))) h) (λ h1. (coe 1 0 (i. s1 (month (h1 i)) (month g) → ◌↔◌ {0, 0} (s1 s7 (s2 (event
+  Person-akiva (h1 i)))) s8) (λ h2. Talmud-FastOrder-Fast-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  g t1 → ◌↔◌ {0, 0} (s1 s7 s25) s8} g (λ h3. (coe 1 0 (i. s1 s40 (month (h3 i)) → ◌↔◌ {0, 0} (s1
+  (s2 (event Person-akiva (h3 i))) s25) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h3 i) Fast-tenth-con)) (λ h4. void {0}
+  (◌↔◌ {0, 0} (s1 s9 s25) s10) (⊥ᵖ_elim (coe 0 1 (i. El (s32 (s11 10 4) (Nat-dec_lt 10 4) (λ _. false)
+  i)) h4.out)))) h2) (λ h3. (coe 1 0 (i. s1 s40 (month (h3 i)) → ◌↔◌ {0, 0} (s1 (s2 (event Person-akiva
+  (h3 i))) s25) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h3 i) Fast-tenth-con)) (λ h4. void {0} (◌↔◌ {0, 0}
+  (s1 s12 s25) s33) (⊥ᵖ_elim (coe 0 1 (i. El (s32 (s11 10 5) (Nat-dec_lt 10 5) (λ _. false) i)) h4.out))))
+  h2) (λ h3. (coe 1 0 (i. s1 s40 (month (h3 i)) → ◌↔◌ {0, 0} (s1 (s2 (event Person-akiva (h3 i))) s25)
+  (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h3 i) Fast-tenth-con)) (λ h4. void {0} (◌↔◌ {0, 0} (s1 s19
+  s25) s38) (⊥ᵖ_elim (coe 0 1 (i. El (s32 (s11 10 7) (Nat-dec_lt 10 7) (λ _. false) i)) h4.out)))) h2) (λ h3. (coe 1 0 (i. s1
+  s40 (month (h3 i)) → ◌↔◌ {0, 0} (s1 (s2 (event Person-akiva (h3 i))) s25) (◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  (h3 i) Fast-tenth-con)) (λ h4. void {0} (◌↔◌ {0, 0} (s1 s25 s25) (◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  Fast-tenth-con Fast-tenth-con)) (⊥ᵖ_elim (coe 0 1 (i. El (Nat-lt_irrefl-simp_1 10 i)) h4.out)))) h2) (λ _. g)))
+  h) (λ _. f)
+
+pub day_number_ambiguous : (p : Person) → (◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-fourth-con Fast-fifth-con →
+    ⊥) × ((◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-bavli-con p Fast-fourth-con) (Talmud-FastOrder-day
+    Text-bavli-con p Fast-fifth-con)) × (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day Text-yerushalmi-con p Fast-fourth-con)
+    (Talmud-FastOrder-day Text-yerushalmi-con p Fast-fifth-con) → ⊥))
+day_number_ambiguous p =
+  let s1 : Ω = Eqᵖ {0} Talmud-FastOrder-Text Text-yerushalmi-con Text-bavli-con in
+  (λ x. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Talmud-FastOrder-Fast} Talmud-FastOrder-Fast-ctor_idx {a = Fast-fourth-con}
+  {b = Fast-fifth-con} x), (coe 1 0 (i. ◌≡◌ {0} {A = ℕ} (ite-eq_left_of_eq_true {0} ℕ ℕ_coded (Eqᵖ {0}
+  Talmud-FastOrder-Text Text-bavli-con Text-bavli-con) (inst_decidable_eq_text Text-bavli-con Text-bavli-con) 9
+  17 (eq_self {0} {α = Talmud-FastOrder-Text} Text-bavli-con) i) 9) (λ _. 9), coe 1 0 (i. ◌≡◌ {0} {A = ℕ}
+  (ite-eq_right_of_eq_false {0} ℕ ℕ_coded s1 (inst_decidable_eq_text Text-yerushalmi-con Text-bavli-con) 9 17
+  (eq_false {p = s1} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Talmud-FastOrder-Text} Talmud-FastOrder-Text-ctor_idx
+  {a = Text-yerushalmi-con} {b = Text-bavli-con} (≡ᵖ_elim {0} Talmud-FastOrder-Text Talmud-FastOrder-Text-coded
+  Text-yerushalmi-con Text-bavli-con h)))) i) 9 → ⊥) (λ x. ⊥ᵖ_elim (coe 0 1 (i. El (eq_false_of_decide
+  (Eqᵖ {0} ℕ 17 9) (inst_decidable_eq_nat 17 9) (λ _. false) i)) (≡ᵖ_intro {0} ℕ 17 9 x)))))
+
+pub gedaliah_date : (f : Talmud-FastOrder-Fast) (p : Person) (w : Talmud-FastOrder-Text) → ◌↔◌ {0, 0} (◌≡◌ {0}
+    {A = Event} (event p f) (Event-loss-con gedaliah)) ((◌≡◌ {0} {A = ℕ} (month f) 7) × ◌≡◌ {0} {A = ℕ}
+    (Talmud-FastOrder-day w p f) 3)
+gedaliah_date f p w =
+  let s1 : ℕ = month Fast-fourth-con in
+  let s2 : Ω = Eqᵖ {0} ℕ s1 7 in
+  let s3 : ℕ = Talmud-FastOrder-day w p Fast-fourth-con in
+  let s4 : Ω = Eqᵖ {0} ℕ s3 3 in
+  let s5 : Event = event p Fast-fourth-con in
+  let s6 : Ω = Eqᵖ {0} Event s5 (Event-loss-con gedaliah) in
+  let s7 : Ω = Andᵖ s2 s4 in
+  let s8 = λ (f1 : Event → ℕ) (a : Event) (b : Event). no_confusion_of_nat {0} {α = Event} f1 {a = a} {b = b} in
+  let s9 : Ω = Eqᵖ {0} ℕ (ite {0} {α = ℕ} (Eqᵖ {0} Talmud-FastOrder-Text w Text-bavli-con) ⦃h = inst_decidable_eq_text
+  w Text-bavli-con⦄ 9 17) 3 in
+  let s10 = λ (p1 : Ω) (x : Decidable p1). eq_false_of_decide p1 x in
+  let s11 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s12 = coe 1 0 (i. El (Iffᵖ (eq_false {p = Eqᵖ {0} Event Event-breach-con (Event-loss-con gedaliah)} (λ h. ⊥ᵖ_elim
+  (s8 Event-ctor_idx Event-breach-con (Event-loss-con gedaliah) (≡ᵖ_elim {0} Event Event-coded Event-breach-con
+  (Event-loss-con gedaliah) h))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s2 s9) (false_and s9 i1)) (λ i1. Andᵖ
+  (s10 (Eqᵖ {0} ℕ 4 7) (inst_decidable_eq_nat 4 7) (λ _. false) i1) s9)) i))) s11 in
+  let s13 : ℕ = month Fast-fifth-con in
+  let s14 : Ω = Eqᵖ {0} ℕ s13 7 in
+  let s15 : ℕ = Talmud-FastOrder-day w p Fast-fifth-con in
+  let s16 : Ω = Eqᵖ {0} ℕ s15 3 in
+  let s17 : Event = event p Fast-fifth-con in
+  let s18 : Ω = Eqᵖ {0} Event s17 (Event-loss-con gedaliah) in
+  let s19 : Ω = Andᵖ s14 s16 in
+  let s20 = coe 1 0 (i. El (Iffᵖ (eq_false {p = Eqᵖ {0} Event Event-temple-con (Event-loss-con gedaliah)} (λ h. ⊥ᵖ_elim
+  (s8 Event-ctor_idx Event-temple-con (Event-loss-con gedaliah) (≡ᵖ_elim {0} Event Event-coded Event-temple-con
+  (Event-loss-con gedaliah) h))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s19 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  (s10 (Eqᵖ {0} ℕ 5 7) (inst_decidable_eq_nat 5 7) (λ _. false) i1) (s10 (Eqᵖ {0} ℕ 9 3) (inst_decidable_eq_nat
+  9 3) (λ _. false) i1))) i))) s11 in
+  let s21 : ℕ = month Fast-seventh-con in
+  let s22 : Ω = Eqᵖ {0} ℕ s21 7 in
+  let s23 : ℕ = Talmud-FastOrder-day w p Fast-seventh-con in
+  let s24 : Ω = Eqᵖ {0} ℕ s23 3 in
+  let s25 : Event = event p Fast-seventh-con in
+  let s26 : Ω = Eqᵖ {0} Event s25 (Event-loss-con gedaliah) in
+  let s27 : Ω = Andᵖ s22 s24 in
+  let s28 = coe 1 0 (i. El (Iffᵖ (eq_self {0} {α = Event} (Event-loss-con gedaliah) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s27 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = ℕ} 7 i1) (eq_self {0} {α = ℕ} 3 i1)))
+  i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s29 : ℕ = month Fast-tenth-con in
+  let s30 : Ω = Eqᵖ {0} ℕ s29 7 in
+  let s31 : ℕ = Talmud-FastOrder-day w p Fast-tenth-con in
+  let s32 : Ω = Eqᵖ {0} ℕ s31 3 in
+  let s33 : Event = event p Fast-tenth-con in
+  let s34 : Ω = Eqᵖ {0} Event s33 (Event-loss-con gedaliah) in
+  let s35 : Ω = Andᵖ s30 s32 in
+  let s36 : Ω = Eqᵖ {0} Person p Person-akiva in
+  let s37 : Decidable s36 = inst_decidable_eq_person p Person-akiva in
+  let s38 : Event = ite {0} {α = Event} s36 ⦃h = s37⦄ Event-siege-con (Event-report-con ezekiel) in
+  let s39 : Ω = Eqᵖ {0} Event s38 (Event-loss-con gedaliah) in
+  let s40 : Ω = Eqᵖ {0} ℕ (ite {0} {α = ℕ} s36 ⦃h = s37⦄ 10 5) 3 in
+  let s41 = El s39 in
+  let s42 = coe 1 0 (i. El (Iffᵖ s39 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s30 s40) (false_and s40 i1))
+  (λ i1. Andᵖ (s10 (Eqᵖ {0} ℕ 10 7) (inst_decidable_eq_nat 10 7) (λ _. false) i1) s40)) i))) (coe 1 0 (i. El
+  (iff_false s39 i)) (by_cases {0, 0} (◌≡◌ {0} {A = Person} p Person-akiva) (path-prop {0} Person Person-coded
+  p Person-akiva) (El (Notᵖ s39)) (λ h. ∀ᵖ_intro {0} s41 (λ _. Falseᵖ) (λ x. void {0} (El Falseᵖ) (⊥ᵖ_elim
+  (s8 Event-ctor_idx Event-siege-con (Event-loss-con gedaliah) (coe 0 1 (i. ◌≡◌ {0} {A = Event} (ite-eq_left {0}
+  s36 s37 (≡ᵖ_intro {0} Person p Person-akiva h) Event Event-coded Event-siege-con (Event-report-con ezekiel)
+  i) (Event-loss-con gedaliah)) (≡ᵖ_elim {0} Event Event-coded s38 (Event-loss-con gedaliah) x)))))) (λ h. ∀ᵖ_intro {0}
+  s41 (λ _. Falseᵖ) (λ x. void {0} (El Falseᵖ) (⊥ᵖ_elim (s8 Event-ctor_idx (Event-report-con ezekiel)
+  (Event-loss-con gedaliah) (coe 0 1 (i. ◌≡◌ {0} {A = Event} (ite-eq_right {0} s36 s37 (λ x1. h (≡ᵖ_elim {0}
+  Person Person-coded p Person-akiva x1)) Event Event-coded Event-siege-con (Event-report-con ezekiel) i) (Event-loss-con
+  gedaliah)) (≡ᵖ_elim {0} Event Event-coded s38 (Event-loss-con gedaliah) x)))))))) in
+  Talmud-FastOrder-Fast-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Fast} f t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Event} (event p f) (Event-loss-con gedaliah)) ((◌≡◌ {0} {A = ℕ} (month f) 7) × ◌≡◌ {0}
+  {A = ℕ} (Talmud-FastOrder-day w p f) 3)} f (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Event} (event
+  p (h i)) (Event-loss-con gedaliah)) ((◌≡◌ {0} {A = ℕ} (month (h i)) 7) × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day
+  w p (h i)) 3)) (λ x.
+  let s43 = ↔ᵖ_mp s6 s7 s12 (≡ᵖ_intro {0} Event s5 (Event-loss-con gedaliah) x) in
+  (≡ᵖ_elim {0} ℕ ℕ_coded s1 7 (∧ᵖ_left s2 s4 s43), ≡ᵖ_elim {0} ℕ ℕ_coded s3 3 (∧ᵖ_right
+  s2 s4 s43)), λ x. ≡ᵖ_elim {0} Event Event-coded s5 (Event-loss-con gedaliah) (↔ᵖ_mpr s6 s7 s12 (∧ᵖ_intro
+  s2 s4 (≡ᵖ_intro {0} ℕ s1 7 x.0) (≡ᵖ_intro {0} ℕ s3 3 x.1))))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Event} (event p (h i)) (Event-loss-con gedaliah)) ((◌≡◌ {0} {A = ℕ} (month (h i))
+  7) × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w p (h i)) 3)) (λ x.
+  let s43 = ↔ᵖ_mp s18 s19 s20 (≡ᵖ_intro {0} Event s17 (Event-loss-con gedaliah) x) in
+  (≡ᵖ_elim {0} ℕ ℕ_coded s13 7 (∧ᵖ_left s14 s16 s43), ≡ᵖ_elim {0} ℕ ℕ_coded s15 3 (∧ᵖ_right
+  s14 s16 s43)), λ x. ≡ᵖ_elim {0} Event Event-coded s17 (Event-loss-con gedaliah) (↔ᵖ_mpr s18 s19 s20 (∧ᵖ_intro
+  s14 s16 (≡ᵖ_intro {0} ℕ s13 7 x.0) (≡ᵖ_intro {0} ℕ s15 3 x.1))))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Event} (event p (h i)) (Event-loss-con gedaliah)) ((◌≡◌ {0} {A = ℕ} (month (h i))
+  7) × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w p (h i)) 3)) (λ x.
+  let s43 = ↔ᵖ_mp s26 s27 s28 (≡ᵖ_intro {0} Event s25 (Event-loss-con gedaliah) x) in
+  (≡ᵖ_elim {0} ℕ ℕ_coded s21 7 (∧ᵖ_left s22 s24 s43), ≡ᵖ_elim {0} ℕ ℕ_coded s23 3 (∧ᵖ_right
+  s22 s24 s43)), λ x. ≡ᵖ_elim {0} Event Event-coded s25 (Event-loss-con gedaliah) (↔ᵖ_mpr s26 s27 s28 (∧ᵖ_intro
+  s22 s24 (≡ᵖ_intro {0} ℕ s21 7 x.0) (≡ᵖ_intro {0} ℕ s23 3 x.1))))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Event} (event p (h i)) (Event-loss-con gedaliah)) ((◌≡◌ {0} {A = ℕ} (month (h i))
+  7) × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w p (h i)) 3)) (λ x.
+  let s43 = ↔ᵖ_mp s34 s35 s42 (≡ᵖ_intro {0} Event s33 (Event-loss-con gedaliah) x) in
+  (≡ᵖ_elim {0} ℕ ℕ_coded s29 7 (∧ᵖ_left s30 s32 s43), ≡ᵖ_elim {0} ℕ ℕ_coded s31 3 (∧ᵖ_right
+  s30 s32 s43)), λ x. ≡ᵖ_elim {0} Event Event-coded s33 (Event-loss-con gedaliah) (↔ᵖ_mpr s34 s35 s42 (∧ᵖ_intro
+  s30 s32 (≡ᵖ_intro {0} ℕ s29 7 x.0) (≡ᵖ_intro {0} ℕ s31 3 x.1))))) (λ _. f)
+
+pub shimon_preserves_order-proof_1_12 : (t : Timeline) (c : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event
+    Event-temple-con) (t.at_event (Event-loss-con gedaliah))) (d : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+    (t.at_event (Event-loss-con gedaliah)) (t.at_event (Event-report-con ezekiel))) → (◌<◌ {0} {α = ℕ}
+    ⦃i = inst_lt_nat⦄ (t.at_event Event-temple-con) (t.at_event (Event-report-con ezekiel)) → ⊥) → El
+    Falseᵖ
+unfolding Nat-gcd
+shimon_preserves_order-proof_1_12 t c d =
+  let s1 = ℤ.of_nat 0 in
+  let s2 : ℤ = Int-neg (ℤ.of_nat 2) in
+  let s3 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s2 } in
+  let s4 : Bool = Constraint-is_impossible s3 in
+  let s5 = List {0} ℤ in
+  let s6 = ℤ.of_nat 1 in
+  let s7 : ℤ = Int-neg s6 in
+  let s8 : s5 = List-cons-con s1 (List-cons-con s7 List-nil-con) in
+  let s9 : s5 = List-cons-con s6 (List-cons-con s1 s8) in
+  let s10 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s11 : Event → ℕ = t.at_event in
+  let s12 : ℕ = s11 Event-temple-con in
+  let s13 : ℤ = s10 s12 in
+  let s14 : ℤ = s10 (s11 Event-breach-con) in
+  let s15 : ℕ = s11 (Event-loss-con gedaliah) in
+  let s16 : ℤ = s10 s15 in
+  let s17 : ℕ = s11 (Event-report-con ezekiel) in
+  let s18 : ℤ = s10 s17 in
+  let s19 : s5 = List-cons-con s18 List-nil-con in
+  let s20 : s5 = List-cons-con s14 (List-cons-con s16 s19) in
+  let s21 : s5 = Coeffs-of_list (List-cons-con s13 s20) in
+  let s22 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s7 } in
+  let s23 : Constraint = record { lower_bound = Option-some-con s6; upper_bound = Option-none-con } in
+  let s24 : s5 = List-cons-con s1 (List-cons-con s6 List-nil-con) in
+  let s25 : s5 = List-cons-con s7 s24 in
+  let s26 = λ (a : ℤ) (x : s5) (y : s5). Constraint-add_inequality_sat a x y in
+  let s27 : ℤ = Int-add s13 s6 in
+  let s28 : ℤ = Int-sub s16 s27 in
+  let s29 : s5 = List-cons-con s1 s24 in
+  let s30 : LinearCombo = record { const = s1; coeffs = s29 } in
+  let s31 : LinearCombo = record { const = s6; coeffs = List-cons-con s6 List-nil-con } in
+  let s32 = λ (a : ℤ) (b : ℤ). Int-sub_nonneg_of_le a b in
+  let s33 = λ (a : ℤ) (b : ℤ). Eq-symm {0} {α = ℤ} {a = a} {b = b} in
+  let s34 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s21 in
+  let s35 = LinearCombo-coordinate-eval_2 s13 s14 s16 s19 in
+  let s36 : LinearCombo = record { const = s1; coeffs = List-cons-con s6 List-nil-con } in
+  let s37 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s21 in
+  let s38 = LinearCombo-coordinate-eval_0 s13 s20 in
+  let s39 : s5 = List-cons-con s1 (List-cons-con s1 (List-cons-con s7 (List-cons-con s6 List-nil-con))) in
+  let s40 : ℤ = Int-add s16 s6 in
+  let s41 : ℤ = Int-sub s18 s40 in
+  let s42 : LinearCombo = record { const = s1; coeffs = List-cons-con s1 s29 } in
+  let s43 : LinearCombo = record { const = s6; coeffs = s29 } in
+  let s44 : ℤ = LinearCombo-eval (LinearCombo-coordinate 3) s21 in
+  let s45 = LinearCombo-coordinate-eval_3 s13 s14 s16 s18 List-nil-con in
+  let s46 : ℤ = Int-sub s13 s18 in
+  λ a. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s3 (≡ᵖ_elim {0} Bool Bool-coded s4 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s4 true) (inst_decidable_eq_bool s4 true) (λ _. true))) s9 s21 (Constraint-combine-sat' (record {
+  lower_bound = Option-none-con; upper_bound = Option-some-con s2 }) (record { lower_bound = Option-some-con s1;
+  upper_bound = Option-none-con }) s9 s21 (combo-sat' s22 s22 s6 (List-cons-con s6 s8) s6 (List-cons-con s1 (List-cons-con
+  s1 (List-cons-con s6 (List-cons-con s7 List-nil-con)))) s21 (tidy-sat s23 s25 s21 (s26 s7 s25 s21 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s1} {b = s28} {c = LinearCombo-eval (LinearCombo-sub s30 s31) s21} ⦃i = Int-inst_le_int⦄ (s32
+  s16 s27 (Int-add-one-le_of_lt s13 s16 (Int-of_nat-lt_of_lt s12 s15 c))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s28
+  (LinearCombo-sub-eval s30 s31 s21 i)) (λ i. Int-sub (s33 s34 s16 s35 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ}
+  s27 (LinearCombo-add-eval s36 (record { const = s6; coeffs = List-nil-con }) s21 i1)) (λ i1. Int-add (s33 s37
+  s13 s38 i1) s6)) i)))).out }))) (tidy-sat s23 s39 s21 (s26 s7 s39 s21 (record { out = (le_of_le_of_eq {0} {α = ℤ}
+  {a = s1} {b = s41} {c = LinearCombo-eval (LinearCombo-sub s42 s43) s21} ⦃i = Int-inst_le_int⦄ (s32 s18 s40
+  (Int-add-one-le_of_lt s16 s18 (Int-of_nat-lt_of_lt s15 s17 d))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s41 (LinearCombo-sub-eval
+  s42 s43 s21 i)) (λ i. Int-sub (s33 s44 s18 s45 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s40 (LinearCombo-add-eval
+  s30 (record { const = s6; coeffs = List-nil-con }) s21 i1)) (λ i1. Int-add (s33 s34 s16 s35 i1) s6)) i)))).out }))))
+  (s26 s1 s9 s21 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s1} {b = s46} {c = LinearCombo-eval (LinearCombo-sub
+  s36 s42) s21} ⦃i = Int-inst_le_int⦄ (s32 s13 s18 (Int-of_nat-le_of_le s17 s12 (Nat-le_of_not_lt s12 s17 a)))
+  (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s46 (LinearCombo-sub-eval s36 s42 s21 i)) (λ i. Int-sub (s33 s37 s13 s38
+  i) (s33 s44 s18 s45 i)))).out }))))
+
+pub shimon_preserves_order-proof_1_10 : (t : Timeline) (b : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event
+    Event-breach-con) (t.at_event Event-temple-con)) (c : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event
+    Event-temple-con) (t.at_event (Event-loss-con gedaliah))) → (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+    (t.at_event Event-breach-con) (t.at_event (Event-loss-con gedaliah)) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+shimon_preserves_order-proof_1_10 t b c =
+  let s1 = ℤ.of_nat 0 in
+  let s2 : ℤ = Int-neg (ℤ.of_nat 2) in
+  let s3 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s2 } in
+  let s4 : Bool = Constraint-is_impossible s3 in
+  let s5 = List {0} ℤ in
+  let s6 = ℤ.of_nat 1 in
+  let s7 : ℤ = Int-neg s6 in
+  let s8 : s5 = List-cons-con s6 (List-cons-con s7 List-nil-con) in
+  let s9 : s5 = List-cons-con s1 s8 in
+  let s10 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s11 : Event → ℕ = t.at_event in
+  let s12 : ℕ = s11 Event-temple-con in
+  let s13 : ℤ = s10 s12 in
+  let s14 : ℕ = s11 Event-breach-con in
+  let s15 : ℤ = s10 s14 in
+  let s16 : ℕ = s11 (Event-loss-con gedaliah) in
+  let s17 : ℤ = s10 s16 in
+  let s18 : s5 = List-cons-con (s10 (s11 (Event-report-con ezekiel))) List-nil-con in
+  let s19 : s5 = List-cons-con s17 s18 in
+  let s20 : s5 = List-cons-con s15 s19 in
+  let s21 : s5 = Coeffs-of_list (List-cons-con s13 s20) in
+  let s22 : Constraint = record { lower_bound = Option-some-con s6; upper_bound = Option-none-con } in
+  let s23 = λ (a : ℤ) (x : s5) (y : s5). Constraint-add_inequality_sat a x y in
+  let s24 : ℤ = Int-add s15 s6 in
+  let s25 : ℤ = Int-sub s13 s24 in
+  let s26 : LinearCombo = record { const = s1; coeffs = List-cons-con s6 List-nil-con } in
+  let s27 : s5 = List-cons-con s1 (List-cons-con s6 List-nil-con) in
+  let s28 : LinearCombo = record { const = s6; coeffs = s27 } in
+  let s29 = λ (a : ℤ) (b1 : ℤ). Int-sub_nonneg_of_le a b1 in
+  let s30 = λ (a : ℤ) (b1 : ℤ). Eq-symm {0} {α = ℤ} {a = a} {b = b1} in
+  let s31 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s21 in
+  let s32 = LinearCombo-coordinate-eval_0 s13 s20 in
+  let s33 : LinearCombo = record { const = s1; coeffs = s27 } in
+  let s34 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s21 in
+  let s35 = LinearCombo-coordinate-eval_1 s13 s15 s19 in
+  let s36 : s5 = List-cons-con s7 s27 in
+  let s37 : ℤ = Int-add s13 s6 in
+  let s38 : ℤ = Int-sub s17 s37 in
+  let s39 : LinearCombo = record { const = s1; coeffs = List-cons-con s1 s27 } in
+  let s40 : LinearCombo = record { const = s6; coeffs = List-cons-con s6 List-nil-con } in
+  let s41 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s21 in
+  let s42 = LinearCombo-coordinate-eval_2 s13 s15 s17 s18 in
+  let s43 : ℤ = Int-sub s15 s17 in
+  λ a. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s3 (≡ᵖ_elim {0} Bool Bool-coded s4 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s4 true) (inst_decidable_eq_bool s4 true) (λ _. true))) s9 s21 (Constraint-combine-sat' (record {
+  lower_bound = Option-none-con; upper_bound = Option-some-con s2 }) (record { lower_bound = Option-some-con s1;
+  upper_bound = Option-none-con }) s9 s21 (tidy-sat (record { lower_bound = Option-some-con (ℤ.of_nat 2); upper_bound = Option-none-con })
+  (List-cons-con s1 (List-cons-con s7 (List-cons-con s6 List-nil-con))) s21 (combo-sat' s22 (record { lower_bound = Option-none-con;
+  upper_bound = Option-some-con s7 }) s6 s8 s7 (List-cons-con s6 (List-cons-con s1 (List-cons-con s7 List-nil-con)))
+  s21 (s23 s7 s8 s21 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s1} {b = s25} {c = LinearCombo-eval (LinearCombo-sub
+  s26 s28) s21} ⦃i = Int-inst_le_int⦄ (s29 s13 s24 (Int-add-one-le_of_lt s15 s13 (Int-of_nat-lt_of_lt s14 s12
+  b))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s25 (LinearCombo-sub-eval s26 s28 s21 i)) (λ i. Int-sub (s30 s31 s13
+  s32 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s24 (LinearCombo-add-eval s33 (record { const = s6; coeffs = List-nil-con })
+  s21 i1)) (λ i1. Int-add (s30 s34 s15 s35 i1) s6)) i)))).out })) (tidy-sat s22 s36 s21 (s23 s7 s36 s21 (record {
+  out = (le_of_le_of_eq {0} {α = ℤ} {a = s1} {b = s38} {c = LinearCombo-eval (LinearCombo-sub s39 s40) s21} ⦃i = Int-inst_le_int⦄
+  (s29 s17 s37 (Int-add-one-le_of_lt s13 s17 (Int-of_nat-lt_of_lt s12 s16 c))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ}
+  s38 (LinearCombo-sub-eval s39 s40 s21 i)) (λ i. Int-sub (s30 s41 s17 s42 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ}
+  s37 (LinearCombo-add-eval s26 (record { const = s6; coeffs = List-nil-con }) s21 i1)) (λ i1. Int-add (s30 s31
+  s13 s32 i1) s6)) i)))).out }))))) (s23 s1 s9 s21 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s1} {b = s43}
+  {c = LinearCombo-eval (LinearCombo-sub s33 s39) s21} ⦃i = Int-inst_le_int⦄ (s29 s15 s17 (Int-of_nat-le_of_le
+  s16 s14 (Nat-le_of_not_lt s14 s16 a))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s43 (LinearCombo-sub-eval s33 s39
+  s21 i)) (λ i. Int-sub (s30 s34 s15 s35 i) (s30 s41 s17 s42 i)))).out }))))
+
+pub shimon_preserves_order-proof_1_11 : (t : Timeline) (b : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event
+    Event-breach-con) (t.at_event Event-temple-con)) (c : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (t.at_event
+    Event-temple-con) (t.at_event (Event-loss-con gedaliah))) (d : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+    (t.at_event (Event-loss-con gedaliah)) (t.at_event (Event-report-con ezekiel))) → (◌<◌ {0} {α = ℕ}
+    ⦃i = inst_lt_nat⦄ (t.at_event Event-breach-con) (t.at_event (Event-report-con ezekiel)) → ⊥) → El
+    Falseᵖ
+unfolding Nat-gcd
+shimon_preserves_order-proof_1_11 t b c d =
+  let s1 = ℤ.of_nat 2 in
+  let s2 = ℤ.of_nat 1 in
+  let s3 : ℤ = Int-neg s2 in
+  let s4 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s3 } in
+  let s5 : Bool = Constraint-is_impossible s4 in
+  let s6 = List {0} ℤ in
+  let s7 = ℤ.of_nat 0 in
+  let s8 : s6 = List-cons-con s2 (List-cons-con s3 List-nil-con) in
+  let s9 : s6 = List-cons-con s7 s8 in
+  let s10 : s6 = List-cons-con s7 s9 in
+  let s11 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s12 : Event → ℕ = t.at_event in
+  let s13 : ℕ = s12 Event-temple-con in
+  let s14 : ℤ = s11 s13 in
+  let s15 : ℕ = s12 Event-breach-con in
+  let s16 : ℤ = s11 s15 in
+  let s17 : ℕ = s12 (Event-loss-con gedaliah) in
+  let s18 : ℤ = s11 s17 in
+  let s19 : ℕ = s12 (Event-report-con ezekiel) in
+  let s20 : ℤ = s11 s19 in
+  let s21 : s6 = List-cons-con s20 List-nil-con in
+  let s22 : s6 = List-cons-con s18 s21 in
+  let s23 : s6 = List-cons-con s16 s22 in
+  let s24 : s6 = Coeffs-of_list (List-cons-con s14 s23) in
+  let s25 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-none-con } in
+  let s26 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s3 } in
+  let s27 : s6 = List-cons-con s2 (List-cons-con s7 (List-cons-con s3 List-nil-con)) in
+  let s28 : s6 = List-cons-con s7 s27 in
+  let s29 = λ (a : ℤ) (x : s6) (y : s6). Constraint-add_inequality_sat a x y in
+  let s30 : ℤ = Int-sub s16 s20 in
+  let s31 : s6 = List-cons-con s7 (List-cons-con s2 List-nil-con) in
+  let s32 : LinearCombo = record { const = s7; coeffs = s31 } in
+  let s33 : s6 = List-cons-con s7 s31 in
+  let s34 : LinearCombo = record { const = s7; coeffs = List-cons-con s7 s33 } in
+  let s35 = λ (a : ℤ) (b1 : ℤ). Int-sub_nonneg_of_le a b1 in
+  let s36 = λ (a : ℤ) (b1 : ℤ). Eq-symm {0} {α = ℤ} {a = a} {b = b1} in
+  let s37 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s24 in
+  let s38 = LinearCombo-coordinate-eval_1 s14 s16 s22 in
+  let s39 : ℤ = LinearCombo-eval (LinearCombo-coordinate 3) s24 in
+  let s40 = LinearCombo-coordinate-eval_3 s14 s16 s18 s20 List-nil-con in
+  let s41 = λ (s : Constraint) (x : s6) (y : s6). tidy-sat s x y in
+  let s42 : s6 = List-cons-con s7 (List-cons-con s3 (List-cons-con s2 List-nil-con)) in
+  let s43 : Constraint = record { lower_bound = Option-some-con s2; upper_bound = Option-none-con } in
+  let s44 : ℤ = Int-add s16 s2 in
+  let s45 : ℤ = Int-sub s14 s44 in
+  let s46 : LinearCombo = record { const = s7; coeffs = List-cons-con s2 List-nil-con } in
+  let s47 : LinearCombo = record { const = s2; coeffs = s31 } in
+  let s48 = λ (a : ℤ) (b1 : ℤ). Int-add-one-le_of_lt a b1 in
+  let s49 = λ (x : ℕ) (y : ℕ). Int-of_nat-lt_of_lt x y in
+  let s50 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s24 in
+  let s51 = LinearCombo-coordinate-eval_0 s14 s23 in
+  let s52 : s6 = List-cons-con s3 s31 in
+  let s53 : ℤ = Int-add s14 s2 in
+  let s54 : ℤ = Int-sub s18 s53 in
+  let s55 : LinearCombo = record { const = s7; coeffs = s33 } in
+  let s56 : LinearCombo = record { const = s2; coeffs = List-cons-con s2 List-nil-con } in
+  let s57 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s24 in
+  let s58 = LinearCombo-coordinate-eval_2 s14 s16 s18 s21 in
+  let s59 : s6 = List-cons-con s7 s42 in
+  let s60 : ℤ = Int-add s18 s2 in
+  let s61 : ℤ = Int-sub s20 s60 in
+  let s62 : LinearCombo = record { const = s2; coeffs = s33 } in
+  λ a. ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s4 (≡ᵖ_elim {0} Bool Bool-coded s5 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s5 true) (inst_decidable_eq_bool s5 true) (λ _. true))) s10 s24 (Constraint-combine-sat' s25
+  s26 s10 s24 (combo-sat' (record { lower_bound = Option-some-con s7; upper_bound = Option-none-con }) (record {
+  lower_bound = Option-none-con; upper_bound = Option-some-con (Int-neg s1) }) s2 s28 s3 s9 s24 (s29 s7 s28 s24
+  (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s7} {b = s30} {c = LinearCombo-eval (LinearCombo-sub s32 s34)
+  s24} ⦃i = Int-inst_le_int⦄ (s35 s16 s20 (Int-of_nat-le_of_le s19 s15 (Nat-le_of_not_lt s15 s19 a))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s30 (LinearCombo-sub-eval s32 s34 s24 i)) (λ i. Int-sub (s36 s37 s16 s38 i) (s36 s39 s20 s40 i)))).out }))
+  (s41 s25 s42 s24 (combo-sat' s43 s26 s2 s8 s3 s27 s24 (s29 s3 s8 s24 (record { out = (le_of_le_of_eq {0} {α = ℤ}
+  {a = s7} {b = s45} {c = LinearCombo-eval (LinearCombo-sub s46 s47) s24} ⦃i = Int-inst_le_int⦄ (s35 s14 s44
+  (s48 s16 s14 (s49 s15 s13 b))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s45 (LinearCombo-sub-eval s46 s47 s24 i))
+  (λ i. Int-sub (s36 s50 s14 s51 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s44 (LinearCombo-add-eval s32 (record {
+  const = s2; coeffs = List-nil-con }) s24 i1)) (λ i1. Int-add (s36 s37 s16 s38 i1) s2)) i)))).out })) (s41 s43
+  s52 s24 (s29 s3 s52 s24 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s7} {b = s54} {c = LinearCombo-eval
+  (LinearCombo-sub s55 s56) s24} ⦃i = Int-inst_le_int⦄ (s35 s18 s53 (s48 s14 s18 (s49 s13 s17 c))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s54 (LinearCombo-sub-eval s55 s56 s24 i)) (λ i. Int-sub (s36 s57 s18 s58 i) ((coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℤ} s53 (LinearCombo-add-eval s46 (record { const = s2; coeffs = List-nil-con }) s24 i1)) (λ i1. Int-add
+  (s36 s50 s14 s51 i1) s2)) i)))).out })))))) (s41 s43 s59 s24 (s29 s3 s59 s24 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s7} {b = s61} {c = LinearCombo-eval (LinearCombo-sub s34 s62) s24} ⦃i = Int-inst_le_int⦄ (s35
+  s20 s60 (s48 s18 s20 (s49 s17 s19 d))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s61 (LinearCombo-sub-eval s34 s62
+  s24 i)) (λ i. Int-sub (s36 s39 s20 s40 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s60 (LinearCombo-add-eval s55
+  (record { const = s2; coeffs = List-nil-con }) s24 i1)) (λ i1. Int-add (s36 s57 s18 s58 i1) s2)) i)))).out })))))
+
+abbrev pub Increasingᵖ : (t : Timeline) (p : Person) → Ω
+Increasingᵖ t p = Allᵖ {0} Talmud-FastOrder-Fast (λ f. Allᵖ {0} Talmud-FastOrder-Fast (λ g. Allᵖ {0} (El
+  ((inst_lt_nat).lt (month f) (month g))) (λ _. (inst_lt_nat).lt (t.at_event (event p f)) (t.at_event (event p
+  g)))))
+
+pub record Increasing (t : Timeline) (p : Person) : Type 0 where
+  pub out : El (Increasingᵖ t p)
+
+pub shimon_preserves_order : (t : Timeline) → Increasing t shimon_bar_yochai
+shimon_preserves_order t =
+  let s1 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s2 : Event → ℕ = t.at_event in
+  let s3 : ℕ = s2 Event-breach-con in
+  let s4 : ℕ = s2 Event-temple-con in
+  let s5 : ℕ = s2 (Event-loss-con gedaliah) in
+  let s6 : ℕ = s2 (Event-report-con ezekiel) in
+  let s7 : ℕ → ℕ → Ω = (inst_lt_nat).lt in
+  let s8 : ℕ = s2 (event shimon_bar_yochai Fast-fourth-con) in
+  let s9 : ℕ = s2 (event shimon_bar_yochai Fast-seventh-con) in
+  let s10 : Ω = Eqᵖ {0} Person shimon_bar_yochai Person-akiva in
+  let s11 : Decidable s10 = inst_decidable_eq_person shimon_bar_yochai Person-akiva in
+  let s12 = ite-eq_right_of_eq_false {0} Event Event-coded s10 s11 in
+  let s13 = eq_false {p = s10} (¬ᵖ_elim s10 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} shimon_bar_yochai
+  Person-akiva) (inst_decidable_not {p = s10} ⦃dp = s11⦄) (Eq-refl {0} {α = Bool} (Bool-not s11.decide)))) in
+  let s14 : ℕ = s2 (event shimon_bar_yochai Fast-fifth-con) in
+  let s15 = λ (p : Ω) (x : Decidable p). eq_false_of_decide p x in
+  let s16 : ℕ = month Fast-seventh-con in
+  let s17 : ℕ = s2 (event shimon_bar_yochai Fast-tenth-con) in
+  let s18 : ℕ = month Fast-tenth-con in
+  let b : s1 s3 s4 = t.followed in
+  let c : s1 s4 s5 = t.later in
+  let d : s1 s5 s6 = t.last in record { out = ∀ᵖ_intro {0} Talmud-FastOrder-Fast (λ f. Allᵖ {0} Talmud-FastOrder-Fast
+  (λ g. Allᵖ {0} (El (s7 (month f) (month g))) (λ _. s7 (s2 (event shimon_bar_yochai f)) (s2 (event shimon_bar_yochai
+  g))))) (λ f.
+  let s19 : ℕ = s2 (event shimon_bar_yochai f) in
+  ∀ᵖ_intro {0} Talmud-FastOrder-Fast (λ g. Allᵖ {0} (El (s7 (month f) (month g))) (λ _. s7 s19 (s2 (event
+  shimon_bar_yochai g)))) (λ g.
+  let s20 : ℕ = s2 (event shimon_bar_yochai g) in
+  ∀ᵖ_intro {0} (El (s7 (month f) (month g))) (λ _. s7 s19 s20) (λ h. (Talmud-FastOrder-Fast-cases_on {0} {motive = λ t1. ◌≡◌ {0}
+  {A = Talmud-FastOrder-Fast} f t1 → s1 s19 s20} f (λ h1. (coe 1 0 (i. s1 (month (h1 i)) (month g) → s1 (s2
+  (event shimon_bar_yochai (h1 i))) s20) (λ h2. Talmud-FastOrder-Fast-cases_on {0} {motive = λ t1. ◌≡◌ {0}
+  {A = Talmud-FastOrder-Fast} g t1 → s1 s8 s20} g (λ h3. (coe 1 0 (i. s1 (month Fast-fourth-con) (month (h3 i)) →
+  s1 s8 (s2 (event shimon_bar_yochai (h3 i)))) (λ h4. void {0} (s1 s8 s8) (⊥ᵖ_elim (coe 0 1 (i. El (Nat-lt_irrefl-simp_1
+  4 i)) h4.out)))) h2) (λ h3. coe 1 0 (i. s1 s8 (s2 (event shimon_bar_yochai (h3 i)))) b) (λ h3. coe 1 0 (i. s1
+  s8 (s2 (event shimon_bar_yochai (h3 i)))) (by_contra {0} (s1 s8 s9) (λ x _ _. x) (λ x. ⊥ᵖ_elim (shimon_preserves_order-proof_1_10
+  t b c x)))) (λ h3. coe 1 0 (i. s1 s8 (s2 (event shimon_bar_yochai (h3 i)))) (coe 1 0 (i. s1 s3 (s2 (s12 Event-siege-con
+  (Event-report-con ezekiel) s13 i))) (by_contra {0} (s1 s3 s6) (λ x _ _. x) (λ a. ⊥ᵖ_elim (shimon_preserves_order-proof_1_11
+  t b c d a))))) (λ _. g))) (record { out = h })) (λ h1. (coe 1 0 (i. s1 (month (h1 i)) (month g) → s1 (s2 (event
+  shimon_bar_yochai (h1 i))) s20) (λ h2. Talmud-FastOrder-Fast-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  g t1 → s1 s14 s20} g (λ h3. (coe 1 0 (i. s1 (month Fast-fifth-con) (month (h3 i)) → s1 s14 (s2 (event shimon_bar_yochai
+  (h3 i)))) (λ h4. void {0} (s1 s14 s8) (⊥ᵖ_elim (coe 0 1 (i. El (s15 (s7 5 4) (Nat-dec_lt 5 4) (λ _. false)
+  i)) h4.out)))) h2) (λ h3. (coe 1 0 (i. s1 (month Fast-fifth-con) (month (h3 i)) → s1 s14 (s2 (event shimon_bar_yochai
+  (h3 i)))) (λ h4. void {0} (s1 s14 s14) (⊥ᵖ_elim (coe 0 1 (i. El (Nat-lt_irrefl-simp_1 5 i)) h4.out)))) h2)
+  (λ h3. coe 1 0 (i. s1 s14 (s2 (event shimon_bar_yochai (h3 i)))) c) (λ h3. coe 1 0 (i. s1 s14 (s2 (event shimon_bar_yochai
+  (h3 i)))) (coe 1 0 (i. s1 s4 (s2 (s12 Event-siege-con (Event-report-con ezekiel) s13 i))) (by_contra {0} (s1 s4
+  s6) (λ x _ _. x) (λ a. ⊥ᵖ_elim (shimon_preserves_order-proof_1_12 t c d a))))) (λ _. g))) (record { out = h }))
+  (λ h1. (coe 1 0 (i. s1 (month (h1 i)) (month g) → s1 (s2 (event shimon_bar_yochai (h1 i))) s20) (λ h2. Talmud-FastOrder-Fast-cases_on {0}
+  {motive = λ t1. ◌≡◌ {0} {A = Talmud-FastOrder-Fast} g t1 → s1 s9 s20} g (λ h3. (coe 1 0 (i. s1 s16 (month
+  (h3 i)) → s1 s9 (s2 (event shimon_bar_yochai (h3 i)))) (λ h4. void {0} (s1 s9 s8) (⊥ᵖ_elim (coe 0 1 (i. El
+  (s15 (s7 7 4) (Nat-dec_lt 7 4) (λ _. false) i)) h4.out)))) h2) (λ h3. (coe 1 0 (i. s1 s16 (month (h3 i)) →
+  s1 s9 (s2 (event shimon_bar_yochai (h3 i)))) (λ h4. void {0} (s1 s9 s14) (⊥ᵖ_elim (coe 0 1 (i. El (s15 (s7
+  7 5) (Nat-dec_lt 7 5) (λ _. false) i)) h4.out)))) h2) (λ h3. (coe 1 0 (i. s1 s16 (month (h3 i)) → s1 s9 (s2
+  (event shimon_bar_yochai (h3 i)))) (λ h4. void {0} (s1 s9 s9) (⊥ᵖ_elim (coe 0 1 (i. El (Nat-lt_irrefl-simp_1
+  7 i)) h4.out)))) h2) (λ h3. coe 1 0 (i. s1 s9 (s2 (event shimon_bar_yochai (h3 i)))) (coe 1 0 (i. s1 s5 (s2 (s12
+  Event-siege-con (Event-report-con ezekiel) s13 i))) d)) (λ _. g))) (record { out = h })) (λ h1. (coe 1 0 (i. s1
+  (month (h1 i)) (month g) → s1 (s2 (event shimon_bar_yochai (h1 i))) s20) (λ h2. Talmud-FastOrder-Fast-cases_on {0}
+  {motive = λ t1. ◌≡◌ {0} {A = Talmud-FastOrder-Fast} g t1 → s1 s17 s20} g (λ h3. (coe 1 0 (i. s1 s18
+  (month (h3 i)) → s1 s17 (s2 (event shimon_bar_yochai (h3 i)))) (λ h4. void {0} (s1 s17 s8) (⊥ᵖ_elim (coe 0 1 (i. El
+  (s15 (s7 10 4) (Nat-dec_lt 10 4) (λ _. false) i)) h4.out)))) h2) (λ h3. (coe 1 0 (i. s1 s18 (month (h3 i)) →
+  s1 s17 (s2 (event shimon_bar_yochai (h3 i)))) (λ h4. void {0} (s1 s17 s14) (⊥ᵖ_elim (coe 0 1 (i. El (s15
+  (s7 10 5) (Nat-dec_lt 10 5) (λ _. false) i)) h4.out)))) h2) (λ h3. (coe 1 0 (i. s1 s18 (month (h3 i)) → s1
+  s17 (s2 (event shimon_bar_yochai (h3 i)))) (λ h4. void {0} (s1 s17 s9) (⊥ᵖ_elim (coe 0 1 (i. El (s15 (s7
+  10 7) (Nat-dec_lt 10 7) (λ _. false) i)) h4.out)))) h2) (λ h3. (coe 1 0 (i. s1 s18 (month (h3 i)) → s1 s17
+  (s2 (event shimon_bar_yochai (h3 i)))) (λ h4. void {0} (s1 s17 s17) (⊥ᵖ_elim (coe 0 1 (i. El (Nat-lt_irrefl-simp_1
+  10 i)) h4.out)))) h2) (λ _. g))) (record { out = h })) (λ _. f)).out))) }
+
+pub identify_reading : (t : Timeline) (p : Person) (hp : Supports p) → ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant
+    shimon_bar_yochai) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant rabbi_akiva) true) × ((◌≡◌ {0}
+    {A = Bool} (Talmud-FastOrder-participant zechariah) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant
+    apostomos) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant gedaliah) true) × ((◌≡◌ {0}
+    {A = Bool} (Talmud-FastOrder-participant ahikam) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant
+    nebuchadnezzar) true) × ◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant ezekiel) true))))))) × ◌↔◌ {0, 0}
+    (Increasing t p) (◌≡◌ {0} {A = Person} p shimon_bar_yochai)
+identify_reading t p hp =
+  let s1 : Bool = Talmud-FastOrder-participant shimon_bar_yochai in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-FastOrder-participant rabbi_akiva in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 : Bool = Talmud-FastOrder-participant zechariah in
+  let s6 : Ω = Eqᵖ {0} Bool s5 true in
+  let s7 : Bool = Talmud-FastOrder-participant apostomos in
+  let s8 : Ω = Eqᵖ {0} Bool s7 true in
+  let s9 : Bool = Talmud-FastOrder-participant gedaliah in
+  let s10 : Ω = Eqᵖ {0} Bool s9 true in
+  let s11 : Bool = Talmud-FastOrder-participant ahikam in
+  let s12 : Ω = Eqᵖ {0} Bool s11 true in
+  let s13 : Bool = Talmud-FastOrder-participant nebuchadnezzar in
+  let s14 : Ω = Eqᵖ {0} Bool s13 true in
+  let s15 : Bool = Talmud-FastOrder-participant ezekiel in
+  let s16 : Ω = Eqᵖ {0} Bool s15 true in
+  let s17 : Ω = Andᵖ s14 s16 in
+  let s18 : Ω = Andᵖ s12 s17 in
+  let s19 : Ω = Andᵖ s10 s18 in
+  let s20 : Ω = Andᵖ s8 s19 in
+  let s21 : Ω = Andᵖ s6 s20 in
+  let s22 : Ω = Andᵖ s4 s21 in
+  let s23 : Ω = Andᵖ s2 s22 in
+  let s24 = Eq-refl {0} {α = Bool} in
+  let s25 : El s23 = of_decide-eq_true s23 (inst_decidable_and {p = s2} {q = s22} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s21} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = inst_decidable_and
+  {p = s6} {q = s20} ⦃dp = inst_decidable_eq_bool s5 true⦄ ⦃dq = inst_decidable_and {p = s8} {q = s19} ⦃dp = inst_decidable_eq_bool
+  s7 true⦄ ⦃dq = inst_decidable_and {p = s10} {q = s18} ⦃dp = inst_decidable_eq_bool s9 true⦄ ⦃dq = inst_decidable_and
+  {p = s12} {q = s17} ⦃dp = inst_decidable_eq_bool s11 true⦄ ⦃dq = inst_decidable_and {p = s14} {q = s16}
+  ⦃dp = inst_decidable_eq_bool s13 true⦄ ⦃dq = inst_decidable_eq_bool s15 true⦄⦄⦄⦄⦄⦄⦄) (s24
+  (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq s3 true) (Bool-and (Bool-beq s5 true) (Bool-and (Bool-beq s7
+  true) (Bool-and (Bool-beq s9 true) (Bool-and (Bool-beq s11 true) (Bool-and (Bool-beq s13 true) (Bool-beq s15 true))))))))) in
+  let s26 = ∧ᵖ_right s2 s22 s25 in
+  let s27 = ∧ᵖ_right s4 s21 s26 in
+  let s28 = ∧ᵖ_right s6 s20 s27 in
+  let s29 = ∧ᵖ_right s8 s19 s28 in
+  let s30 = ∧ᵖ_right s10 s18 s29 in
+  let s31 = ∧ᵖ_right s12 s17 s30 in
+  let s32 : Event → ℕ = t.at_event in
+  let s33 : ℕ = s32 (event Person-akiva Fast-fourth-con) in
+  let s34 : ℕ = s32 (event Person-akiva Fast-tenth-con) in
+  let s35 : ℕ → ℕ → Ω = (inst_lt_nat).lt in
+  let s36 : ℕ = month Fast-fourth-con in
+  let s37 : Ω = s35 s36 (month Fast-tenth-con) in
+  let s38 = El s37 in
+  let s39 : s38 = of_decide-eq_true s37 (Nat-dec_lt s36 (month Fast-tenth-con)) (λ _. true) in
+  let s40 : Ω = Eqᵖ {0} Person Person-akiva shimon_bar_yochai in
+  let s41 : Decidable s40 = inst_decidable_eq_person Person-akiva shimon_bar_yochai in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s22 s25), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s21 s26), (≡ᵖ_elim {0} Bool Bool-coded s5 true (∧ᵖ_left s6 s20 s27), (≡ᵖ_elim {0} Bool Bool-coded
+  s7 true (∧ᵖ_left s8 s19 s28), (≡ᵖ_elim {0} Bool Bool-coded s9 true (∧ᵖ_left s10 s18 s29), (≡ᵖ_elim {0}
+  Bool Bool-coded s11 true (∧ᵖ_left s12 s17 s30), (≡ᵖ_elim {0} Bool Bool-coded s13 true (∧ᵖ_left s14
+  s16 s31), ≡ᵖ_elim {0} Bool Bool-coded s15 true (∧ᵖ_right s14 s16 s31)))))))), or_recᵖ {0} (Eqᵖ {0}
+  Person p Person-akiva) (Eqᵖ {0} Person p shimon_bar_yochai) (◌↔◌ {0, 0} (Increasing t p) (◌≡◌ {0}
+  {A = Person} p shimon_bar_yochai)) (λ u v i. (λ x. path-prop {0} Person Person-coded p shimon_bar_yochai (u.0
+  x) (v.0 x) i, u.1)) hp.out (λ h. coe 1 0 (i.
+  let s42 = ≡ᵖ_elim {0} Person Person-coded p Person-akiva h i in
+  ◌↔◌ {0, 0} (Increasing t s42) (◌≡◌ {0} {A = Person} s42 shimon_bar_yochai)) (λ h1. void {0} (◌≡◌ {0}
+  {A = Person} Person-akiva shimon_bar_yochai) (Nat-lt_asymm s33 s34 (record { out = ∀ᵖ_elim {0} s38 (λ _. s35
+  s33 s34) (∀ᵖ_elim {0} Talmud-FastOrder-Fast (λ f. Allᵖ {0} (El (s35 s36 (month f))) (λ _. s35 s33 (s32
+  (event Person-akiva f)))) (∀ᵖ_elim {0} Talmud-FastOrder-Fast (λ f. Allᵖ {0} Talmud-FastOrder-Fast (λ g. Allᵖ {0}
+  (El (s35 (month f) (month g))) (λ _. s35 (s32 (event Person-akiva f)) (s32 (event Person-akiva g))))) h1.out
+  Fast-fourth-con) Fast-tenth-con) s39 }) ((akiva_inversions t Fast-fourth-con Fast-tenth-con (record { out = s39 })).1
+  (λ _. Fast-tenth-con))), λ e. void {0} (Increasing t Person-akiva) (⊥ᵖ_elim (∀ᵖ_elim {0} (El s40) (λ _. Falseᵖ)
+  (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} Person-akiva shimon_bar_yochai) (inst_decidable_not {p = s40}
+  ⦃dp = s41⦄) (s24 (Bool-not s41.decide))) (≡ᵖ_intro {0} Person Person-akiva shimon_bar_yochai e))))) (λ h. coe 1 0 (i.
+  let s42 = ≡ᵖ_elim {0} Person Person-coded p shimon_bar_yochai h i in
+  ◌↔◌ {0, 0} (Increasing t s42) (◌≡◌ {0} {A = Person} s42 shimon_bar_yochai)) (λ _ _. shimon_bar_yochai,
+  λ _. shimon_preserves_order t)))
+
+abbrev pub inst_decidable_eq_event : DecidableEq {0} Event
+inst_decidable_eq_event = inst_decidable_eq_event-dec_eq
+
+pub fifth_of_tevet : (f : Talmud-FastOrder-Fast) (p : Person) (hp : Supports p) (w : Talmud-FastOrder-Text) →
+    ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant shimon_bar_yochai) true) × ((◌≡◌ {0} {A = Bool}
+    (Talmud-FastOrder-participant rabbi_akiva) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant
+    zechariah) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant apostomos) true) × ((◌≡◌ {0}
+    {A = Bool} (Talmud-FastOrder-participant gedaliah) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant
+    ahikam) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant nebuchadnezzar) true) × ◌≡◌ {0}
+    {A = Bool} (Talmud-FastOrder-participant ezekiel) true))))))) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Event}
+    (event p f) (Event-report-con ezekiel)) ((◌≡◌ {0} {A = Person} p shimon_bar_yochai) × ((◌≡◌ {0}
+    {A = ℕ} (month f) 10) × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w p f) 5))
+fifth_of_tevet f p hp w =
+  let s1 : Bool = Talmud-FastOrder-participant shimon_bar_yochai in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-FastOrder-participant rabbi_akiva in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 : Bool = Talmud-FastOrder-participant zechariah in
+  let s6 : Ω = Eqᵖ {0} Bool s5 true in
+  let s7 : Bool = Talmud-FastOrder-participant apostomos in
+  let s8 : Ω = Eqᵖ {0} Bool s7 true in
+  let s9 : Bool = Talmud-FastOrder-participant gedaliah in
+  let s10 : Ω = Eqᵖ {0} Bool s9 true in
+  let s11 : Bool = Talmud-FastOrder-participant ahikam in
+  let s12 : Ω = Eqᵖ {0} Bool s11 true in
+  let s13 : Bool = Talmud-FastOrder-participant nebuchadnezzar in
+  let s14 : Ω = Eqᵖ {0} Bool s13 true in
+  let s15 : Bool = Talmud-FastOrder-participant ezekiel in
+  let s16 : Ω = Eqᵖ {0} Bool s15 true in
+  let s17 : Ω = Andᵖ s14 s16 in
+  let s18 : Ω = Andᵖ s12 s17 in
+  let s19 : Ω = Andᵖ s10 s18 in
+  let s20 : Ω = Andᵖ s8 s19 in
+  let s21 : Ω = Andᵖ s6 s20 in
+  let s22 : Ω = Andᵖ s4 s21 in
+  let s23 : Ω = Andᵖ s2 s22 in
+  let s24 = Eq-refl {0} {α = Bool} in
+  let s25 : El s23 = of_decide-eq_true s23 (inst_decidable_and {p = s2} {q = s22} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s21} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = inst_decidable_and
+  {p = s6} {q = s20} ⦃dp = inst_decidable_eq_bool s5 true⦄ ⦃dq = inst_decidable_and {p = s8} {q = s19} ⦃dp = inst_decidable_eq_bool
+  s7 true⦄ ⦃dq = inst_decidable_and {p = s10} {q = s18} ⦃dp = inst_decidable_eq_bool s9 true⦄ ⦃dq = inst_decidable_and
+  {p = s12} {q = s17} ⦃dp = inst_decidable_eq_bool s11 true⦄ ⦃dq = inst_decidable_and {p = s14} {q = s16}
+  ⦃dp = inst_decidable_eq_bool s13 true⦄ ⦃dq = inst_decidable_eq_bool s15 true⦄⦄⦄⦄⦄⦄⦄) (s24
+  (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq s3 true) (Bool-and (Bool-beq s5 true) (Bool-and (Bool-beq s7
+  true) (Bool-and (Bool-beq s9 true) (Bool-and (Bool-beq s11 true) (Bool-and (Bool-beq s13 true) (Bool-beq s15 true))))))))) in
+  let s26 = ∧ᵖ_right s2 s22 s25 in
+  let s27 = ∧ᵖ_right s4 s21 s26 in
+  let s28 = ∧ᵖ_right s6 s20 s27 in
+  let s29 = ∧ᵖ_right s8 s19 s28 in
+  let s30 = ∧ᵖ_right s10 s18 s29 in
+  let s31 = ∧ᵖ_right s12 s17 s30 in
+  let s32 = ◌≡◌ {0} {A = ℕ} (month f) 10 in
+  let s33 : ℕ = Talmud-FastOrder-day w p f in
+  let s34 = ◌≡◌ {0} {A = Person} Person-akiva shimon_bar_yochai in
+  let s35 : Event = event Person-akiva Fast-fourth-con in
+  let s36 = ◌≡◌ {0} {A = Event} s35 (Event-report-con ezekiel) in
+  let s37 : ℕ = month Fast-fourth-con in
+  let s38 = ◌≡◌ {0} {A = ℕ} s37 10 in
+  let s39 : Ω = Eqᵖ {0} Person Person-akiva shimon_bar_yochai in
+  let s40 : Ω = Eqᵖ {0} ℕ s37 10 in
+  let s41 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-fourth-con in
+  let s42 : Ω = Eqᵖ {0} ℕ s41 5 in
+  let s43 : Ω = Andᵖ s40 s42 in
+  let s44 : Ω = Eqᵖ {0} Event s35 (Event-report-con ezekiel) in
+  let s45 : Ω = Andᵖ s39 s43 in
+  let s46 : Ω = Iffᵖ s44 s45 in
+  let s47 : Decidable s44 = inst_decidable_eq_event s35 (Event-report-con ezekiel) in
+  let s48 : Decidable s39 = inst_decidable_eq_person Person-akiva shimon_bar_yochai in
+  let s49 : Decidable s40 = inst_decidable_eq_nat s37 10 in
+  let s50 : Bool = s47.decide in
+  let s51 : Bool = s48.decide in
+  let s52 : Bool = Nat-beq s37 10 in
+  let s53 : El s46 = of_decide-eq_true s46 (inst_decidable_iff {p = s44} {q = s45} ⦃dp = s47⦄ ⦃dq = inst_decidable_and
+  {p = s39} {q = s43} ⦃dp = s48⦄ ⦃dq = inst_decidable_and {p = s40} {q = s42} ⦃dp = s49⦄ ⦃dq = inst_decidable_eq_nat
+  s41 5⦄⦄⦄) (s24 (Bool-beq s50 (Bool-and s51 (Bool-and s52 (Nat-beq s41 5))))) in
+  let s54 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con Person-akiva Fast-fourth-con in
+  let s55 : Ω = Eqᵖ {0} ℕ s54 5 in
+  let s56 : Ω = Andᵖ s40 s55 in
+  let s57 : Ω = Andᵖ s39 s56 in
+  let s58 : Ω = Iffᵖ s44 s57 in
+  let s59 : El s58 = of_decide-eq_true s58 (inst_decidable_iff {p = s44} {q = s57} ⦃dp = s47⦄ ⦃dq = inst_decidable_and
+  {p = s39} {q = s56} ⦃dp = s48⦄ ⦃dq = inst_decidable_and {p = s40} {q = s55} ⦃dp = s49⦄ ⦃dq = inst_decidable_eq_nat
+  s54 5⦄⦄⦄) (s24 (Bool-beq s50 (Bool-and s51 (Bool-and s52 (Nat-beq s54 5))))) in
+  let s60 : Event = event Person-akiva Fast-fifth-con in
+  let s61 = ◌≡◌ {0} {A = Event} s60 (Event-report-con ezekiel) in
+  let s62 : ℕ = month Fast-fifth-con in
+  let s63 = ◌≡◌ {0} {A = ℕ} s62 10 in
+  let s64 : Ω = Eqᵖ {0} ℕ s62 10 in
+  let s65 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-fifth-con in
+  let s66 : Ω = Eqᵖ {0} ℕ s65 5 in
+  let s67 : Ω = Andᵖ s64 s66 in
+  let s68 : Ω = Eqᵖ {0} Event s60 (Event-report-con ezekiel) in
+  let s69 : Ω = Andᵖ s39 s67 in
+  let s70 : Ω = Iffᵖ s68 s69 in
+  let s71 : Decidable s68 = inst_decidable_eq_event s60 (Event-report-con ezekiel) in
+  let s72 : Decidable s64 = inst_decidable_eq_nat s62 10 in
+  let s73 : Bool = s71.decide in
+  let s74 : Bool = Nat-beq s62 10 in
+  let s75 : El s70 = of_decide-eq_true s70 (inst_decidable_iff {p = s68} {q = s69} ⦃dp = s71⦄ ⦃dq = inst_decidable_and
+  {p = s39} {q = s67} ⦃dp = s48⦄ ⦃dq = inst_decidable_and {p = s64} {q = s66} ⦃dp = s72⦄ ⦃dq = inst_decidable_eq_nat
+  s65 5⦄⦄⦄) (s24 (Bool-beq s73 (Bool-and s51 (Bool-and s74 (Nat-beq s65 5))))) in
+  let s76 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con Person-akiva Fast-fifth-con in
+  let s77 : Ω = Eqᵖ {0} ℕ s76 5 in
+  let s78 : Ω = Andᵖ s64 s77 in
+  let s79 : Ω = Andᵖ s39 s78 in
+  let s80 : Ω = Iffᵖ s68 s79 in
+  let s81 : El s80 = of_decide-eq_true s80 (inst_decidable_iff {p = s68} {q = s79} ⦃dp = s71⦄ ⦃dq = inst_decidable_and
+  {p = s39} {q = s78} ⦃dp = s48⦄ ⦃dq = inst_decidable_and {p = s64} {q = s77} ⦃dp = s72⦄ ⦃dq = inst_decidable_eq_nat
+  s76 5⦄⦄⦄) (s24 (Bool-beq s73 (Bool-and s51 (Bool-and s74 (Nat-beq s76 5))))) in
+  let s82 : Event = event Person-akiva Fast-seventh-con in
+  let s83 = ◌≡◌ {0} {A = Event} s82 (Event-report-con ezekiel) in
+  let s84 : ℕ = month Fast-seventh-con in
+  let s85 = ◌≡◌ {0} {A = ℕ} s84 10 in
+  let s86 : Ω = Eqᵖ {0} ℕ s84 10 in
+  let s87 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-seventh-con in
+  let s88 : Ω = Eqᵖ {0} ℕ s87 5 in
+  let s89 : Ω = Andᵖ s86 s88 in
+  let s90 : Ω = Eqᵖ {0} Event s82 (Event-report-con ezekiel) in
+  let s91 : Ω = Andᵖ s39 s89 in
+  let s92 : Ω = Iffᵖ s90 s91 in
+  let s93 : Decidable s90 = inst_decidable_eq_event s82 (Event-report-con ezekiel) in
+  let s94 : Decidable s86 = inst_decidable_eq_nat s84 10 in
+  let s95 : Bool = s93.decide in
+  let s96 : Bool = Nat-beq s84 10 in
+  let s97 : El s92 = of_decide-eq_true s92 (inst_decidable_iff {p = s90} {q = s91} ⦃dp = s93⦄ ⦃dq = inst_decidable_and
+  {p = s39} {q = s89} ⦃dp = s48⦄ ⦃dq = inst_decidable_and {p = s86} {q = s88} ⦃dp = s94⦄ ⦃dq = inst_decidable_eq_nat
+  s87 5⦄⦄⦄) (s24 (Bool-beq s95 (Bool-and s51 (Bool-and s96 (Nat-beq s87 5))))) in
+  let s98 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con Person-akiva Fast-seventh-con in
+  let s99 : Ω = Eqᵖ {0} ℕ s98 5 in
+  let s100 : Ω = Andᵖ s86 s99 in
+  let s101 : Ω = Andᵖ s39 s100 in
+  let s102 : Ω = Iffᵖ s90 s101 in
+  let s103 : El s102 = of_decide-eq_true s102 (inst_decidable_iff {p = s90} {q = s101} ⦃dp = s93⦄ ⦃dq = inst_decidable_and
+  {p = s39} {q = s100} ⦃dp = s48⦄ ⦃dq = inst_decidable_and {p = s86} {q = s99} ⦃dp = s94⦄ ⦃dq = inst_decidable_eq_nat
+  s98 5⦄⦄⦄) (s24 (Bool-beq s95 (Bool-and s51 (Bool-and s96 (Nat-beq s98 5))))) in
+  let s104 : Event = event Person-akiva Fast-tenth-con in
+  let s105 = ◌≡◌ {0} {A = Event} s104 (Event-report-con ezekiel) in
+  let s106 : ℕ = month Fast-tenth-con in
+  let s107 = ◌≡◌ {0} {A = ℕ} s106 10 in
+  let s108 : Ω = Eqᵖ {0} ℕ s106 10 in
+  let s109 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-tenth-con in
+  let s110 : Ω = Eqᵖ {0} ℕ s109 5 in
+  let s111 : Ω = Andᵖ s108 s110 in
+  let s112 : Ω = Eqᵖ {0} Event s104 (Event-report-con ezekiel) in
+  let s113 : Ω = Andᵖ s39 s111 in
+  let s114 : Ω = Iffᵖ s112 s113 in
+  let s115 : Decidable s112 = inst_decidable_eq_event s104 (Event-report-con ezekiel) in
+  let s116 : Decidable s108 = inst_decidable_eq_nat s106 10 in
+  let s117 : Bool = s115.decide in
+  let s118 : Bool = Nat-beq s106 10 in
+  let s119 : El s114 = of_decide-eq_true s114 (inst_decidable_iff {p = s112} {q = s113} ⦃dp = s115⦄ ⦃dq = inst_decidable_and
+  {p = s39} {q = s111} ⦃dp = s48⦄ ⦃dq = inst_decidable_and {p = s108} {q = s110} ⦃dp = s116⦄ ⦃dq = inst_decidable_eq_nat
+  s109 5⦄⦄⦄) (s24 (Bool-beq s117 (Bool-and s51 (Bool-and s118 (Nat-beq s109 5))))) in
+  let s120 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con Person-akiva Fast-tenth-con in
+  let s121 : Ω = Eqᵖ {0} ℕ s120 5 in
+  let s122 : Ω = Andᵖ s108 s121 in
+  let s123 : Ω = Andᵖ s39 s122 in
+  let s124 : Ω = Iffᵖ s112 s123 in
+  let s125 : El s124 = of_decide-eq_true s124 (inst_decidable_iff {p = s112} {q = s123} ⦃dp = s115⦄ ⦃dq = inst_decidable_and
+  {p = s39} {q = s122} ⦃dp = s48⦄ ⦃dq = inst_decidable_and {p = s108} {q = s121} ⦃dp = s116⦄ ⦃dq = inst_decidable_eq_nat
+  s120 5⦄⦄⦄) (s24 (Bool-beq s117 (Bool-and s51 (Bool-and s118 (Nat-beq s120 5))))) in
+  let s126 = ◌≡◌ {0} {A = Person} shimon_bar_yochai shimon_bar_yochai in
+  let s127 : Event = event shimon_bar_yochai Fast-fourth-con in
+  let s128 = ◌≡◌ {0} {A = Event} s127 (Event-report-con ezekiel) in
+  let s129 : Ω = Eqᵖ {0} Person shimon_bar_yochai shimon_bar_yochai in
+  let s130 : ℕ = Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai Fast-fourth-con in
+  let s131 : Ω = Eqᵖ {0} ℕ s130 5 in
+  let s132 : Ω = Andᵖ s40 s131 in
+  let s133 : Ω = Eqᵖ {0} Event s127 (Event-report-con ezekiel) in
+  let s134 : Ω = Andᵖ s129 s132 in
+  let s135 : Ω = Iffᵖ s133 s134 in
+  let s136 : Decidable s133 = inst_decidable_eq_event s127 (Event-report-con ezekiel) in
+  let s137 : Decidable s129 = inst_decidable_eq_person shimon_bar_yochai shimon_bar_yochai in
+  let s138 : Bool = s136.decide in
+  let s139 : Bool = s137.decide in
+  let s140 : El s135 = of_decide-eq_true s135 (inst_decidable_iff {p = s133} {q = s134} ⦃dp = s136⦄ ⦃dq = inst_decidable_and
+  {p = s129} {q = s132} ⦃dp = s137⦄ ⦃dq = inst_decidable_and {p = s40} {q = s131} ⦃dp = s49⦄ ⦃dq = inst_decidable_eq_nat
+  s130 5⦄⦄⦄) (s24 (Bool-beq s138 (Bool-and s139 (Bool-and s52 (Nat-beq s130 5))))) in
+  let s141 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-fourth-con in
+  let s142 : Ω = Eqᵖ {0} ℕ s141 5 in
+  let s143 : Ω = Andᵖ s40 s142 in
+  let s144 : Ω = Andᵖ s129 s143 in
+  let s145 : Ω = Iffᵖ s133 s144 in
+  let s146 : El s145 = of_decide-eq_true s145 (inst_decidable_iff {p = s133} {q = s144} ⦃dp = s136⦄ ⦃dq = inst_decidable_and
+  {p = s129} {q = s143} ⦃dp = s137⦄ ⦃dq = inst_decidable_and {p = s40} {q = s142} ⦃dp = s49⦄ ⦃dq = inst_decidable_eq_nat
+  s141 5⦄⦄⦄) (s24 (Bool-beq s138 (Bool-and s139 (Bool-and s52 (Nat-beq s141 5))))) in
+  let s147 : Event = event shimon_bar_yochai Fast-fifth-con in
+  let s148 = ◌≡◌ {0} {A = Event} s147 (Event-report-con ezekiel) in
+  let s149 : ℕ = Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai Fast-fifth-con in
+  let s150 : Ω = Eqᵖ {0} ℕ s149 5 in
+  let s151 : Ω = Andᵖ s64 s150 in
+  let s152 : Ω = Eqᵖ {0} Event s147 (Event-report-con ezekiel) in
+  let s153 : Ω = Andᵖ s129 s151 in
+  let s154 : Ω = Iffᵖ s152 s153 in
+  let s155 : Decidable s152 = inst_decidable_eq_event s147 (Event-report-con ezekiel) in
+  let s156 : Bool = s155.decide in
+  let s157 : El s154 = of_decide-eq_true s154 (inst_decidable_iff {p = s152} {q = s153} ⦃dp = s155⦄ ⦃dq = inst_decidable_and
+  {p = s129} {q = s151} ⦃dp = s137⦄ ⦃dq = inst_decidable_and {p = s64} {q = s150} ⦃dp = s72⦄ ⦃dq = inst_decidable_eq_nat
+  s149 5⦄⦄⦄) (s24 (Bool-beq s156 (Bool-and s139 (Bool-and s74 (Nat-beq s149 5))))) in
+  let s158 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-fifth-con in
+  let s159 : Ω = Eqᵖ {0} ℕ s158 5 in
+  let s160 : Ω = Andᵖ s64 s159 in
+  let s161 : Ω = Andᵖ s129 s160 in
+  let s162 : Ω = Iffᵖ s152 s161 in
+  let s163 : El s162 = of_decide-eq_true s162 (inst_decidable_iff {p = s152} {q = s161} ⦃dp = s155⦄ ⦃dq = inst_decidable_and
+  {p = s129} {q = s160} ⦃dp = s137⦄ ⦃dq = inst_decidable_and {p = s64} {q = s159} ⦃dp = s72⦄ ⦃dq = inst_decidable_eq_nat
+  s158 5⦄⦄⦄) (s24 (Bool-beq s156 (Bool-and s139 (Bool-and s74 (Nat-beq s158 5))))) in
+  let s164 : Event = event shimon_bar_yochai Fast-seventh-con in
+  let s165 = ◌≡◌ {0} {A = Event} s164 (Event-report-con ezekiel) in
+  let s166 : ℕ = Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai Fast-seventh-con in
+  let s167 : Ω = Eqᵖ {0} ℕ s166 5 in
+  let s168 : Ω = Andᵖ s86 s167 in
+  let s169 : Ω = Eqᵖ {0} Event s164 (Event-report-con ezekiel) in
+  let s170 : Ω = Andᵖ s129 s168 in
+  let s171 : Ω = Iffᵖ s169 s170 in
+  let s172 : Decidable s169 = inst_decidable_eq_event s164 (Event-report-con ezekiel) in
+  let s173 : Bool = s172.decide in
+  let s174 : El s171 = of_decide-eq_true s171 (inst_decidable_iff {p = s169} {q = s170} ⦃dp = s172⦄ ⦃dq = inst_decidable_and
+  {p = s129} {q = s168} ⦃dp = s137⦄ ⦃dq = inst_decidable_and {p = s86} {q = s167} ⦃dp = s94⦄ ⦃dq = inst_decidable_eq_nat
+  s166 5⦄⦄⦄) (s24 (Bool-beq s173 (Bool-and s139 (Bool-and s96 (Nat-beq s166 5))))) in
+  let s175 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-seventh-con in
+  let s176 : Ω = Eqᵖ {0} ℕ s175 5 in
+  let s177 : Ω = Andᵖ s86 s176 in
+  let s178 : Ω = Andᵖ s129 s177 in
+  let s179 : Ω = Iffᵖ s169 s178 in
+  let s180 : El s179 = of_decide-eq_true s179 (inst_decidable_iff {p = s169} {q = s178} ⦃dp = s172⦄ ⦃dq = inst_decidable_and
+  {p = s129} {q = s177} ⦃dp = s137⦄ ⦃dq = inst_decidable_and {p = s86} {q = s176} ⦃dp = s94⦄ ⦃dq = inst_decidable_eq_nat
+  s175 5⦄⦄⦄) (s24 (Bool-beq s173 (Bool-and s139 (Bool-and s96 (Nat-beq s175 5))))) in
+  let s181 : Event = event shimon_bar_yochai Fast-tenth-con in
+  let s182 = ◌≡◌ {0} {A = Event} s181 (Event-report-con ezekiel) in
+  let s183 : ℕ = Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai Fast-tenth-con in
+  let s184 : Ω = Eqᵖ {0} ℕ s183 5 in
+  let s185 : Ω = Andᵖ s108 s184 in
+  let s186 : Ω = Eqᵖ {0} Event s181 (Event-report-con ezekiel) in
+  let s187 : Ω = Andᵖ s129 s185 in
+  let s188 : Ω = Iffᵖ s186 s187 in
+  let s189 : Decidable s186 = inst_decidable_eq_event s181 (Event-report-con ezekiel) in
+  let s190 : Bool = s189.decide in
+  let s191 : El s188 = of_decide-eq_true s188 (inst_decidable_iff {p = s186} {q = s187} ⦃dp = s189⦄ ⦃dq = inst_decidable_and
+  {p = s129} {q = s185} ⦃dp = s137⦄ ⦃dq = inst_decidable_and {p = s108} {q = s184} ⦃dp = s116⦄ ⦃dq = inst_decidable_eq_nat
+  s183 5⦄⦄⦄) (s24 (Bool-beq s190 (Bool-and s139 (Bool-and s118 (Nat-beq s183 5))))) in
+  let s192 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-tenth-con in
+  let s193 : Ω = Eqᵖ {0} ℕ s192 5 in
+  let s194 : Ω = Andᵖ s108 s193 in
+  let s195 : Ω = Andᵖ s129 s194 in
+  let s196 : Ω = Iffᵖ s186 s195 in
+  let s197 : El s196 = of_decide-eq_true s196 (inst_decidable_iff {p = s186} {q = s195} ⦃dp = s189⦄ ⦃dq = inst_decidable_and
+  {p = s129} {q = s194} ⦃dp = s137⦄ ⦃dq = inst_decidable_and {p = s108} {q = s193} ⦃dp = s116⦄ ⦃dq = inst_decidable_eq_nat
+  s192 5⦄⦄⦄) (s24 (Bool-beq s190 (Bool-and s139 (Bool-and s118 (Nat-beq s192 5))))) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s22 s25), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s21 s26), (≡ᵖ_elim {0} Bool Bool-coded s5 true (∧ᵖ_left s6 s20 s27), (≡ᵖ_elim {0} Bool Bool-coded
+  s7 true (∧ᵖ_left s8 s19 s28), (≡ᵖ_elim {0} Bool Bool-coded s9 true (∧ᵖ_left s10 s18 s29), (≡ᵖ_elim {0}
+  Bool Bool-coded s11 true (∧ᵖ_left s12 s17 s30), (≡ᵖ_elim {0} Bool Bool-coded s13 true (∧ᵖ_left s14
+  s16 s31), ≡ᵖ_elim {0} Bool Bool-coded s15 true (∧ᵖ_right s14 s16 s31)))))))), or_recᵖ {0} (Eqᵖ {0}
+  Person p Person-akiva) (Eqᵖ {0} Person p shimon_bar_yochai) (◌↔◌ {0, 0} (◌≡◌ {0} {A = Event} (event
+  p f) (Event-report-con ezekiel)) ((◌≡◌ {0} {A = Person} p shimon_bar_yochai) × (s32 × ◌≡◌ {0} {A = ℕ}
+  s33 5))) (λ u v i. (λ x. (path-prop {0} Person Person-coded p shimon_bar_yochai (u.0 x).0 (v.0 x).0 i, (path-prop {0}
+  ℕ ℕ_coded (month f) 10 (u.0 x).1.0 (v.0 x).1.0 i, path-prop {0} ℕ ℕ_coded s33 5 (u.0 x).1.1 (v.0 x).1.1
+  i)), λ x. path-prop {0} Event Event-coded (event p f) (Event-report-con ezekiel) (u.1 x) (v.1 x) i)) hp.out (λ h. coe 1 0 (i.
+  let s198 = ≡ᵖ_elim {0} Person Person-coded p Person-akiva h i in
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Event} (event s198 f) (Event-report-con ezekiel)) ((◌≡◌ {0} {A = Person}
+  s198 shimon_bar_yochai) × (s32 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w s198 f) 5))) (Talmud-FastOrder-Fast-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Fast} f t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Event}
+  (event Person-akiva f) (Event-report-con ezekiel)) (s34 × (s32 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day
+  w Person-akiva f) 5))} f (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Event} (event Person-akiva (h1
+  i)) (Event-report-con ezekiel)) (s34 × ((◌≡◌ {0} {A = ℕ} (month (h1 i)) 10) × ◌≡◌ {0} {A = ℕ}
+  (Talmud-FastOrder-day w Person-akiva (h1 i)) 5))) (Talmud-FastOrder-Text-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Talmud-FastOrder-Text} w t → ◌↔◌ {0, 0} s36 (s34 × (s38 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day
+  w Person-akiva Fast-fourth-con) 5))} w (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} s36 (s34 × (s38 × ◌≡◌ {0}
+  {A = ℕ} (Talmud-FastOrder-day (h2 i) Person-akiva Fast-fourth-con) 5))) (λ x.
+  let s198 = ↔ᵖ_mp s44 s45 s53 (≡ᵖ_intro {0} Event s35 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s39 s43 s198 in
+  (≡ᵖ_elim {0} Person Person-coded Person-akiva shimon_bar_yochai (∧ᵖ_left s39 s43 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s37 10 (∧ᵖ_left s40 s42 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s41 5 (∧ᵖ_right s40 s42 s199))),
+  λ x. ≡ᵖ_elim {0} Event Event-coded s35 (Event-report-con ezekiel) (↔ᵖ_mpr s44 s45 s53 (∧ᵖ_intro s39
+  s43 (≡ᵖ_intro {0} Person Person-akiva shimon_bar_yochai x.0) (∧ᵖ_intro s40 s42 (≡ᵖ_intro {0} ℕ s37
+  10 x.1.0) (≡ᵖ_intro {0} ℕ s41 5 x.1.1)))))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} s36 (s34 × (s38 × ◌≡◌ {0}
+  {A = ℕ} (Talmud-FastOrder-day (h2 i) Person-akiva Fast-fourth-con) 5))) (λ x.
+  let s198 = ↔ᵖ_mp s44 s57 s59 (≡ᵖ_intro {0} Event s35 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s39 s56 s198 in
+  (≡ᵖ_elim {0} Person Person-coded Person-akiva shimon_bar_yochai (∧ᵖ_left s39 s56 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s37 10 (∧ᵖ_left s40 s55 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s54 5 (∧ᵖ_right s40 s55 s199))),
+  λ x. ≡ᵖ_elim {0} Event Event-coded s35 (Event-report-con ezekiel) (↔ᵖ_mpr s44 s57 s59 (∧ᵖ_intro s39
+  s56 (≡ᵖ_intro {0} Person Person-akiva shimon_bar_yochai x.0) (∧ᵖ_intro s40 s55 (≡ᵖ_intro {0} ℕ s37
+  10 x.1.0) (≡ᵖ_intro {0} ℕ s54 5 x.1.1)))))) (λ _. w))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Event} (event Person-akiva (h1 i)) (Event-report-con ezekiel)) (s34 × ((◌≡◌ {0} {A = ℕ} (month (h1
+  i)) 10) × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w Person-akiva (h1 i)) 5))) (Talmud-FastOrder-Text-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Text} w t → ◌↔◌ {0, 0} s61 (s34 × (s63 × ◌≡◌ {0}
+  {A = ℕ} (Talmud-FastOrder-day w Person-akiva Fast-fifth-con) 5))} w (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} s61
+  (s34 × (s63 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h2 i) Person-akiva Fast-fifth-con) 5))) (λ x.
+  let s198 = ↔ᵖ_mp s68 s69 s75 (≡ᵖ_intro {0} Event s60 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s39 s67 s198 in
+  (≡ᵖ_elim {0} Person Person-coded Person-akiva shimon_bar_yochai (∧ᵖ_left s39 s67 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s62 10 (∧ᵖ_left s64 s66 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s65 5 (∧ᵖ_right s64 s66 s199))),
+  λ x. ≡ᵖ_elim {0} Event Event-coded s60 (Event-report-con ezekiel) (↔ᵖ_mpr s68 s69 s75 (∧ᵖ_intro s39
+  s67 (≡ᵖ_intro {0} Person Person-akiva shimon_bar_yochai x.0) (∧ᵖ_intro s64 s66 (≡ᵖ_intro {0} ℕ s62
+  10 x.1.0) (≡ᵖ_intro {0} ℕ s65 5 x.1.1)))))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} s61 (s34 × (s63 × ◌≡◌ {0}
+  {A = ℕ} (Talmud-FastOrder-day (h2 i) Person-akiva Fast-fifth-con) 5))) (λ x.
+  let s198 = ↔ᵖ_mp s68 s79 s81 (≡ᵖ_intro {0} Event s60 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s39 s78 s198 in
+  (≡ᵖ_elim {0} Person Person-coded Person-akiva shimon_bar_yochai (∧ᵖ_left s39 s78 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s62 10 (∧ᵖ_left s64 s77 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s76 5 (∧ᵖ_right s64 s77 s199))),
+  λ x. ≡ᵖ_elim {0} Event Event-coded s60 (Event-report-con ezekiel) (↔ᵖ_mpr s68 s79 s81 (∧ᵖ_intro s39
+  s78 (≡ᵖ_intro {0} Person Person-akiva shimon_bar_yochai x.0) (∧ᵖ_intro s64 s77 (≡ᵖ_intro {0} ℕ s62
+  10 x.1.0) (≡ᵖ_intro {0} ℕ s76 5 x.1.1)))))) (λ _. w))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Event} (event Person-akiva (h1 i)) (Event-report-con ezekiel)) (s34 × ((◌≡◌ {0} {A = ℕ} (month (h1
+  i)) 10) × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w Person-akiva (h1 i)) 5))) (Talmud-FastOrder-Text-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Text} w t → ◌↔◌ {0, 0} s83 (s34 × (s85 × ◌≡◌ {0}
+  {A = ℕ} (Talmud-FastOrder-day w Person-akiva Fast-seventh-con) 5))} w (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} s83
+  (s34 × (s85 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h2 i) Person-akiva Fast-seventh-con) 5))) (λ x.
+  let s198 = ↔ᵖ_mp s90 s91 s97 (≡ᵖ_intro {0} Event s82 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s39 s89 s198 in
+  (≡ᵖ_elim {0} Person Person-coded Person-akiva shimon_bar_yochai (∧ᵖ_left s39 s89 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s84 10 (∧ᵖ_left s86 s88 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s87 5 (∧ᵖ_right s86 s88 s199))),
+  λ x. ≡ᵖ_elim {0} Event Event-coded s82 (Event-report-con ezekiel) (↔ᵖ_mpr s90 s91 s97 (∧ᵖ_intro s39
+  s89 (≡ᵖ_intro {0} Person Person-akiva shimon_bar_yochai x.0) (∧ᵖ_intro s86 s88 (≡ᵖ_intro {0} ℕ s84
+  10 x.1.0) (≡ᵖ_intro {0} ℕ s87 5 x.1.1)))))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} s83 (s34 × (s85 × ◌≡◌ {0}
+  {A = ℕ} (Talmud-FastOrder-day (h2 i) Person-akiva Fast-seventh-con) 5))) (λ x.
+  let s198 = ↔ᵖ_mp s90 s101 s103 (≡ᵖ_intro {0} Event s82 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s39 s100 s198 in
+  (≡ᵖ_elim {0} Person Person-coded Person-akiva shimon_bar_yochai (∧ᵖ_left s39 s100 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s84 10 (∧ᵖ_left s86 s99 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s98 5 (∧ᵖ_right s86 s99 s199))),
+  λ x. ≡ᵖ_elim {0} Event Event-coded s82 (Event-report-con ezekiel) (↔ᵖ_mpr s90 s101 s103 (∧ᵖ_intro
+  s39 s100 (≡ᵖ_intro {0} Person Person-akiva shimon_bar_yochai x.0) (∧ᵖ_intro s86 s99 (≡ᵖ_intro {0}
+  ℕ s84 10 x.1.0) (≡ᵖ_intro {0} ℕ s98 5 x.1.1)))))) (λ _. w))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Event} (event Person-akiva (h1 i)) (Event-report-con ezekiel)) (s34 × ((◌≡◌ {0} {A = ℕ} (month (h1
+  i)) 10) × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w Person-akiva (h1 i)) 5))) (Talmud-FastOrder-Text-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Text} w t → ◌↔◌ {0, 0} s105 (s34 × (s107 × ◌≡◌ {0}
+  {A = ℕ} (Talmud-FastOrder-day w Person-akiva Fast-tenth-con) 5))} w (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} s105
+  (s34 × (s107 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h2 i) Person-akiva Fast-tenth-con) 5))) (λ x.
+  let s198 = ↔ᵖ_mp s112 s113 s119 (≡ᵖ_intro {0} Event s104 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s39 s111 s198 in
+  (≡ᵖ_elim {0} Person Person-coded Person-akiva shimon_bar_yochai (∧ᵖ_left s39 s111 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s106 10 (∧ᵖ_left s108 s110 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s109 5 (∧ᵖ_right s108 s110
+  s199))), λ x. ≡ᵖ_elim {0} Event Event-coded s104 (Event-report-con ezekiel) (↔ᵖ_mpr s112 s113 s119 (∧ᵖ_intro
+  s39 s111 (≡ᵖ_intro {0} Person Person-akiva shimon_bar_yochai x.0) (∧ᵖ_intro s108 s110 (≡ᵖ_intro {0}
+  ℕ s106 10 x.1.0) (≡ᵖ_intro {0} ℕ s109 5 x.1.1)))))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} s105 (s34 ×
+  (s107 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h2 i) Person-akiva Fast-tenth-con) 5))) (λ x.
+  let s198 = ↔ᵖ_mp s112 s123 s125 (≡ᵖ_intro {0} Event s104 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s39 s122 s198 in
+  (≡ᵖ_elim {0} Person Person-coded Person-akiva shimon_bar_yochai (∧ᵖ_left s39 s122 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s106 10 (∧ᵖ_left s108 s121 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s120 5 (∧ᵖ_right s108 s121
+  s199))), λ x. ≡ᵖ_elim {0} Event Event-coded s104 (Event-report-con ezekiel) (↔ᵖ_mpr s112 s123 s125 (∧ᵖ_intro
+  s39 s122 (≡ᵖ_intro {0} Person Person-akiva shimon_bar_yochai x.0) (∧ᵖ_intro s108 s121 (≡ᵖ_intro {0}
+  ℕ s106 10 x.1.0) (≡ᵖ_intro {0} ℕ s120 5 x.1.1)))))) (λ _. w))) (λ _. f))) (λ h. coe 1 0 (i.
+  let s198 = ≡ᵖ_elim {0} Person Person-coded p shimon_bar_yochai h i in
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Event} (event s198 f) (Event-report-con ezekiel)) ((◌≡◌ {0} {A = Person}
+  s198 shimon_bar_yochai) × (s32 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w s198 f) 5))) (Talmud-FastOrder-Fast-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Fast} f t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Event}
+  (event shimon_bar_yochai f) (Event-report-con ezekiel)) (s126 × (s32 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day
+  w shimon_bar_yochai f) 5))} f (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Event} (event shimon_bar_yochai
+  (h1 i)) (Event-report-con ezekiel)) (s126 × ((◌≡◌ {0} {A = ℕ} (month (h1 i)) 10) × ◌≡◌ {0} {A = ℕ}
+  (Talmud-FastOrder-day w shimon_bar_yochai (h1 i)) 5))) (Talmud-FastOrder-Text-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Talmud-FastOrder-Text} w t → ◌↔◌ {0, 0} s128 (s126 × (s38 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day
+  w shimon_bar_yochai Fast-fourth-con) 5))} w (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} s128 (s126 × (s38 × ◌≡◌ {0}
+  {A = ℕ} (Talmud-FastOrder-day (h2 i) shimon_bar_yochai Fast-fourth-con) 5))) (λ x.
+  let s198 = ↔ᵖ_mp s133 s134 s140 (≡ᵖ_intro {0} Event s127 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s129 s132 s198 in
+  (≡ᵖ_elim {0} Person Person-coded shimon_bar_yochai shimon_bar_yochai (∧ᵖ_left s129 s132 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s37 10 (∧ᵖ_left s40 s131 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s130 5 (∧ᵖ_right s40 s131
+  s199))), λ x. ≡ᵖ_elim {0} Event Event-coded s127 (Event-report-con ezekiel) (↔ᵖ_mpr s133 s134 s140 (∧ᵖ_intro
+  s129 s132 (≡ᵖ_intro {0} Person shimon_bar_yochai shimon_bar_yochai x.0) (∧ᵖ_intro s40 s131 (≡ᵖ_intro {0}
+  ℕ s37 10 x.1.0) (≡ᵖ_intro {0} ℕ s130 5 x.1.1)))))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} s128 (s126 ×
+  (s38 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h2 i) shimon_bar_yochai Fast-fourth-con) 5))) (λ x.
+  let s198 = ↔ᵖ_mp s133 s144 s146 (≡ᵖ_intro {0} Event s127 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s129 s143 s198 in
+  (≡ᵖ_elim {0} Person Person-coded shimon_bar_yochai shimon_bar_yochai (∧ᵖ_left s129 s143 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s37 10 (∧ᵖ_left s40 s142 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s141 5 (∧ᵖ_right s40 s142
+  s199))), λ x. ≡ᵖ_elim {0} Event Event-coded s127 (Event-report-con ezekiel) (↔ᵖ_mpr s133 s144 s146 (∧ᵖ_intro
+  s129 s143 (≡ᵖ_intro {0} Person shimon_bar_yochai shimon_bar_yochai x.0) (∧ᵖ_intro s40 s142 (≡ᵖ_intro {0}
+  ℕ s37 10 x.1.0) (≡ᵖ_intro {0} ℕ s141 5 x.1.1)))))) (λ _. w))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Event} (event shimon_bar_yochai (h1 i)) (Event-report-con ezekiel)) (s126 × ((◌≡◌ {0} {A = ℕ} (month
+  (h1 i)) 10) × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w shimon_bar_yochai (h1 i)) 5))) (Talmud-FastOrder-Text-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Text} w t → ◌↔◌ {0, 0} s148 (s126 × (s63 × ◌≡◌ {0}
+  {A = ℕ} (Talmud-FastOrder-day w shimon_bar_yochai Fast-fifth-con) 5))} w (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  s148 (s126 × (s63 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h2 i) shimon_bar_yochai Fast-fifth-con) 5)))
+  (λ x.
+  let s198 = ↔ᵖ_mp s152 s153 s157 (≡ᵖ_intro {0} Event s147 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s129 s151 s198 in
+  (≡ᵖ_elim {0} Person Person-coded shimon_bar_yochai shimon_bar_yochai (∧ᵖ_left s129 s151 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s62 10 (∧ᵖ_left s64 s150 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s149 5 (∧ᵖ_right s64 s150
+  s199))), λ x. ≡ᵖ_elim {0} Event Event-coded s147 (Event-report-con ezekiel) (↔ᵖ_mpr s152 s153 s157 (∧ᵖ_intro
+  s129 s151 (≡ᵖ_intro {0} Person shimon_bar_yochai shimon_bar_yochai x.0) (∧ᵖ_intro s64 s150 (≡ᵖ_intro {0}
+  ℕ s62 10 x.1.0) (≡ᵖ_intro {0} ℕ s149 5 x.1.1)))))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} s148 (s126 ×
+  (s63 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h2 i) shimon_bar_yochai Fast-fifth-con) 5))) (λ x.
+  let s198 = ↔ᵖ_mp s152 s161 s163 (≡ᵖ_intro {0} Event s147 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s129 s160 s198 in
+  (≡ᵖ_elim {0} Person Person-coded shimon_bar_yochai shimon_bar_yochai (∧ᵖ_left s129 s160 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s62 10 (∧ᵖ_left s64 s159 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s158 5 (∧ᵖ_right s64 s159
+  s199))), λ x. ≡ᵖ_elim {0} Event Event-coded s147 (Event-report-con ezekiel) (↔ᵖ_mpr s152 s161 s163 (∧ᵖ_intro
+  s129 s160 (≡ᵖ_intro {0} Person shimon_bar_yochai shimon_bar_yochai x.0) (∧ᵖ_intro s64 s159 (≡ᵖ_intro {0}
+  ℕ s62 10 x.1.0) (≡ᵖ_intro {0} ℕ s158 5 x.1.1)))))) (λ _. w))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Event} (event shimon_bar_yochai (h1 i)) (Event-report-con ezekiel)) (s126 × ((◌≡◌ {0} {A = ℕ} (month
+  (h1 i)) 10) × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w shimon_bar_yochai (h1 i)) 5))) (Talmud-FastOrder-Text-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Text} w t → ◌↔◌ {0, 0} s165 (s126 × (s85 × ◌≡◌ {0}
+  {A = ℕ} (Talmud-FastOrder-day w shimon_bar_yochai Fast-seventh-con) 5))} w (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  s165 (s126 × (s85 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h2 i) shimon_bar_yochai Fast-seventh-con)
+  5))) (λ x.
+  let s198 = ↔ᵖ_mp s169 s170 s174 (≡ᵖ_intro {0} Event s164 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s129 s168 s198 in
+  (≡ᵖ_elim {0} Person Person-coded shimon_bar_yochai shimon_bar_yochai (∧ᵖ_left s129 s168 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s84 10 (∧ᵖ_left s86 s167 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s166 5 (∧ᵖ_right s86 s167
+  s199))), λ x. ≡ᵖ_elim {0} Event Event-coded s164 (Event-report-con ezekiel) (↔ᵖ_mpr s169 s170 s174 (∧ᵖ_intro
+  s129 s168 (≡ᵖ_intro {0} Person shimon_bar_yochai shimon_bar_yochai x.0) (∧ᵖ_intro s86 s167 (≡ᵖ_intro {0}
+  ℕ s84 10 x.1.0) (≡ᵖ_intro {0} ℕ s166 5 x.1.1)))))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} s165 (s126 ×
+  (s85 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h2 i) shimon_bar_yochai Fast-seventh-con) 5))) (λ x.
+  let s198 = ↔ᵖ_mp s169 s178 s180 (≡ᵖ_intro {0} Event s164 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s129 s177 s198 in
+  (≡ᵖ_elim {0} Person Person-coded shimon_bar_yochai shimon_bar_yochai (∧ᵖ_left s129 s177 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s84 10 (∧ᵖ_left s86 s176 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s175 5 (∧ᵖ_right s86 s176
+  s199))), λ x. ≡ᵖ_elim {0} Event Event-coded s164 (Event-report-con ezekiel) (↔ᵖ_mpr s169 s178 s180 (∧ᵖ_intro
+  s129 s177 (≡ᵖ_intro {0} Person shimon_bar_yochai shimon_bar_yochai x.0) (∧ᵖ_intro s86 s176 (≡ᵖ_intro {0}
+  ℕ s84 10 x.1.0) (≡ᵖ_intro {0} ℕ s175 5 x.1.1)))))) (λ _. w))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Event} (event shimon_bar_yochai (h1 i)) (Event-report-con ezekiel)) (s126 × ((◌≡◌ {0} {A = ℕ} (month
+  (h1 i)) 10) × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w shimon_bar_yochai (h1 i)) 5))) (Talmud-FastOrder-Text-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Text} w t → ◌↔◌ {0, 0} s182 (s126 × (s107 × ◌≡◌ {0}
+  {A = ℕ} (Talmud-FastOrder-day w shimon_bar_yochai Fast-tenth-con) 5))} w (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  s182 (s126 × (s107 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h2 i) shimon_bar_yochai Fast-tenth-con)
+  5))) (λ x.
+  let s198 = ↔ᵖ_mp s186 s187 s191 (≡ᵖ_intro {0} Event s181 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s129 s185 s198 in
+  (≡ᵖ_elim {0} Person Person-coded shimon_bar_yochai shimon_bar_yochai (∧ᵖ_left s129 s185 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s106 10 (∧ᵖ_left s108 s184 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s183 5 (∧ᵖ_right s108 s184
+  s199))), λ x. ≡ᵖ_elim {0} Event Event-coded s181 (Event-report-con ezekiel) (↔ᵖ_mpr s186 s187 s191 (∧ᵖ_intro
+  s129 s185 (≡ᵖ_intro {0} Person shimon_bar_yochai shimon_bar_yochai x.0) (∧ᵖ_intro s108 s184 (≡ᵖ_intro {0}
+  ℕ s106 10 x.1.0) (≡ᵖ_intro {0} ℕ s183 5 x.1.1)))))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} s182 (s126 ×
+  (s107 × ◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h2 i) shimon_bar_yochai Fast-tenth-con) 5))) (λ x.
+  let s198 = ↔ᵖ_mp s186 s195 s197 (≡ᵖ_intro {0} Event s181 (Event-report-con ezekiel) x) in
+  let s199 = ∧ᵖ_right s129 s194 s198 in
+  (≡ᵖ_elim {0} Person Person-coded shimon_bar_yochai shimon_bar_yochai (∧ᵖ_left s129 s194 s198), (≡ᵖ_elim {0}
+  ℕ ℕ_coded s106 10 (∧ᵖ_left s108 s193 s199), ≡ᵖ_elim {0} ℕ ℕ_coded s192 5 (∧ᵖ_right s108 s193
+  s199))), λ x. ≡ᵖ_elim {0} Event Event-coded s181 (Event-report-con ezekiel) (↔ᵖ_mpr s186 s195 s197 (∧ᵖ_intro
+  s129 s194 (≡ᵖ_intro {0} Person shimon_bar_yochai shimon_bar_yochai x.0) (∧ᵖ_intro s108 s193 (≡ᵖ_intro {0}
+  ℕ s106 10 x.1.0) (≡ᵖ_intro {0} ℕ s192 5 x.1.1)))))) (λ _. w))) (λ _. f))))
+
+pub dates_across_teachers : (w : Talmud-FastOrder-Text) (f : Talmud-FastOrder-Fast) → ((◌≡◌ {0} {A = Bool}
+    (Talmud-FastOrder-participant shimon_bar_yochai) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant
+    rabbi_akiva) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant zechariah) true) × ((◌≡◌ {0}
+    {A = Bool} (Talmud-FastOrder-participant apostomos) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant
+    gedaliah) true) × ((◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant ahikam) true) × ((◌≡◌ {0}
+    {A = Bool} (Talmud-FastOrder-participant nebuchadnezzar) true) × ◌≡◌ {0} {A = Bool} (Talmud-FastOrder-participant
+    ezekiel) true))))))) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w Person-akiva f) (Talmud-FastOrder-day
+    w shimon_bar_yochai f) → ⊥) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} f Fast-tenth-con)
+dates_across_teachers w f =
+  let s1 : Bool = Talmud-FastOrder-participant shimon_bar_yochai in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-FastOrder-participant rabbi_akiva in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 : Bool = Talmud-FastOrder-participant zechariah in
+  let s6 : Ω = Eqᵖ {0} Bool s5 true in
+  let s7 : Bool = Talmud-FastOrder-participant apostomos in
+  let s8 : Ω = Eqᵖ {0} Bool s7 true in
+  let s9 : Bool = Talmud-FastOrder-participant gedaliah in
+  let s10 : Ω = Eqᵖ {0} Bool s9 true in
+  let s11 : Bool = Talmud-FastOrder-participant ahikam in
+  let s12 : Ω = Eqᵖ {0} Bool s11 true in
+  let s13 : Bool = Talmud-FastOrder-participant nebuchadnezzar in
+  let s14 : Ω = Eqᵖ {0} Bool s13 true in
+  let s15 : Bool = Talmud-FastOrder-participant ezekiel in
+  let s16 : Ω = Eqᵖ {0} Bool s15 true in
+  let s17 : Ω = Andᵖ s14 s16 in
+  let s18 : Ω = Andᵖ s12 s17 in
+  let s19 : Ω = Andᵖ s10 s18 in
+  let s20 : Ω = Andᵖ s8 s19 in
+  let s21 : Ω = Andᵖ s6 s20 in
+  let s22 : Ω = Andᵖ s4 s21 in
+  let s23 : Ω = Andᵖ s2 s22 in
+  let s24 = Eq-refl {0} {α = Bool} in
+  let s25 : El s23 = of_decide-eq_true s23 (inst_decidable_and {p = s2} {q = s22} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s21} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = inst_decidable_and
+  {p = s6} {q = s20} ⦃dp = inst_decidable_eq_bool s5 true⦄ ⦃dq = inst_decidable_and {p = s8} {q = s19} ⦃dp = inst_decidable_eq_bool
+  s7 true⦄ ⦃dq = inst_decidable_and {p = s10} {q = s18} ⦃dp = inst_decidable_eq_bool s9 true⦄ ⦃dq = inst_decidable_and
+  {p = s12} {q = s17} ⦃dp = inst_decidable_eq_bool s11 true⦄ ⦃dq = inst_decidable_and {p = s14} {q = s16}
+  ⦃dp = inst_decidable_eq_bool s13 true⦄ ⦃dq = inst_decidable_eq_bool s15 true⦄⦄⦄⦄⦄⦄⦄) (s24
+  (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq s3 true) (Bool-and (Bool-beq s5 true) (Bool-and (Bool-beq s7
+  true) (Bool-and (Bool-beq s9 true) (Bool-and (Bool-beq s11 true) (Bool-and (Bool-beq s13 true) (Bool-beq s15 true))))))))) in
+  let s26 = ∧ᵖ_right s2 s22 s25 in
+  let s27 = ∧ᵖ_right s4 s21 s26 in
+  let s28 = ∧ᵖ_right s6 s20 s27 in
+  let s29 = ∧ᵖ_right s8 s19 s28 in
+  let s30 = ∧ᵖ_right s10 s18 s29 in
+  let s31 = ∧ᵖ_right s12 s17 s30 in
+  let s32 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-fourth-con Fast-tenth-con in
+  let s33 = ◌≢ᵖ◌ {0} {A = ℕ} in
+  let s34 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-fourth-con in
+  let s35 : ℕ = Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai Fast-fourth-con in
+  let s36 : Ω = s33 s34 s35 in
+  let s37 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-fourth-con Fast-tenth-con in
+  let s38 : Ω = Iffᵖ s36 s37 in
+  let s39 : Ω = Eqᵖ {0} ℕ s34 s35 in
+  let s40 : Decidable s37 = inst_decidable_eq_fast Fast-fourth-con Fast-tenth-con in
+  let s41 : El s38 = of_decide-eq_true s38 (inst_decidable_iff {p = s36} {q = s37} ⦃dp = inst_decidable_not {p = s39}
+  ⦃dp = inst_decidable_eq_nat s34 s35⦄⦄ ⦃dq = s40⦄) (λ _. true) in
+  let s42 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con Person-akiva Fast-fourth-con in
+  let s43 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-fourth-con in
+  let s44 : Ω = s33 s42 s43 in
+  let s45 : Ω = Iffᵖ s44 s37 in
+  let s46 : Ω = Eqᵖ {0} ℕ s42 s43 in
+  let s47 : El s45 = of_decide-eq_true s45 (inst_decidable_iff {p = s44} {q = s37} ⦃dp = inst_decidable_not {p = s46}
+  ⦃dp = inst_decidable_eq_nat s42 s43⦄⦄ ⦃dq = s40⦄) (λ _. true) in
+  let s48 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-fifth-con Fast-tenth-con in
+  let s49 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-fifth-con in
+  let s50 : ℕ = Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai Fast-fifth-con in
+  let s51 : Ω = s33 s49 s50 in
+  let s52 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-fifth-con Fast-tenth-con in
+  let s53 : Ω = Iffᵖ s51 s52 in
+  let s54 : Ω = Eqᵖ {0} ℕ s49 s50 in
+  let s55 : Decidable s52 = inst_decidable_eq_fast Fast-fifth-con Fast-tenth-con in
+  let s56 : El s53 = of_decide-eq_true s53 (inst_decidable_iff {p = s51} {q = s52} ⦃dp = inst_decidable_not {p = s54}
+  ⦃dp = inst_decidable_eq_nat s49 s50⦄⦄ ⦃dq = s55⦄) (λ _. true) in
+  let s57 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con Person-akiva Fast-fifth-con in
+  let s58 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-fifth-con in
+  let s59 : Ω = s33 s57 s58 in
+  let s60 : Ω = Iffᵖ s59 s52 in
+  let s61 : Ω = Eqᵖ {0} ℕ s57 s58 in
+  let s62 : El s60 = of_decide-eq_true s60 (inst_decidable_iff {p = s59} {q = s52} ⦃dp = inst_decidable_not {p = s61}
+  ⦃dp = inst_decidable_eq_nat s57 s58⦄⦄ ⦃dq = s55⦄) (λ _. true) in
+  let s63 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-seventh-con Fast-tenth-con in
+  let s64 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-seventh-con in
+  let s65 : ℕ = Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai Fast-seventh-con in
+  let s66 : Ω = s33 s64 s65 in
+  let s67 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-seventh-con Fast-tenth-con in
+  let s68 : Ω = Iffᵖ s66 s67 in
+  let s69 : Ω = Eqᵖ {0} ℕ s64 s65 in
+  let s70 : Decidable s67 = inst_decidable_eq_fast Fast-seventh-con Fast-tenth-con in
+  let s71 : El s68 = of_decide-eq_true s68 (inst_decidable_iff {p = s66} {q = s67} ⦃dp = inst_decidable_not {p = s69}
+  ⦃dp = inst_decidable_eq_nat s64 s65⦄⦄ ⦃dq = s70⦄) (λ _. true) in
+  let s72 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con Person-akiva Fast-seventh-con in
+  let s73 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-seventh-con in
+  let s74 : Ω = s33 s72 s73 in
+  let s75 : Ω = Iffᵖ s74 s67 in
+  let s76 : Ω = Eqᵖ {0} ℕ s72 s73 in
+  let s77 : El s75 = of_decide-eq_true s75 (inst_decidable_iff {p = s74} {q = s67} ⦃dp = inst_decidable_not {p = s76}
+  ⦃dp = inst_decidable_eq_nat s72 s73⦄⦄ ⦃dq = s70⦄) (λ _. true) in
+  let s78 = ◌≡◌ {0} {A = Talmud-FastOrder-Fast} Fast-tenth-con Fast-tenth-con in
+  let s79 : ℕ = Talmud-FastOrder-day Text-bavli-con Person-akiva Fast-tenth-con in
+  let s80 : ℕ = Talmud-FastOrder-day Text-bavli-con shimon_bar_yochai Fast-tenth-con in
+  let s81 : Ω = s33 s79 s80 in
+  let s82 : Ω = Eqᵖ {0} Talmud-FastOrder-Fast Fast-tenth-con Fast-tenth-con in
+  let s83 : Ω = Iffᵖ s81 s82 in
+  let s84 : Ω = Eqᵖ {0} ℕ s79 s80 in
+  let s85 : Decidable s82 = inst_decidable_eq_fast Fast-tenth-con Fast-tenth-con in
+  let s86 : Bool = s85.decide in
+  let s87 : El s83 = of_decide-eq_true s83 (inst_decidable_iff {p = s81} {q = s82} ⦃dp = inst_decidable_not {p = s84}
+  ⦃dp = inst_decidable_eq_nat s79 s80⦄⦄ ⦃dq = s85⦄) (s24 (Bool-beq (Bool-not (Nat-beq s79 s80)) s86)) in
+  let s88 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con Person-akiva Fast-tenth-con in
+  let s89 : ℕ = Talmud-FastOrder-day Text-yerushalmi-con shimon_bar_yochai Fast-tenth-con in
+  let s90 : Ω = s33 s88 s89 in
+  let s91 : Ω = Iffᵖ s90 s82 in
+  let s92 : Ω = Eqᵖ {0} ℕ s88 s89 in
+  let s93 : El s91 = of_decide-eq_true s91 (inst_decidable_iff {p = s90} {q = s82} ⦃dp = inst_decidable_not {p = s92}
+  ⦃dp = inst_decidable_eq_nat s88 s89⦄⦄ ⦃dq = s85⦄) (s24 (Bool-beq (Bool-not (Nat-beq s88 s89)) s86)) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s22 s25), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s21 s26), (≡ᵖ_elim {0} Bool Bool-coded s5 true (∧ᵖ_left s6 s20 s27), (≡ᵖ_elim {0} Bool Bool-coded
+  s7 true (∧ᵖ_left s8 s19 s28), (≡ᵖ_elim {0} Bool Bool-coded s9 true (∧ᵖ_left s10 s18 s29), (≡ᵖ_elim {0}
+  Bool Bool-coded s11 true (∧ᵖ_left s12 s17 s30), (≡ᵖ_elim {0} Bool Bool-coded s13 true (∧ᵖ_left s14
+  s16 s31), ≡ᵖ_elim {0} Bool Bool-coded s15 true (∧ᵖ_right s14 s16 s31)))))))), Talmud-FastOrder-Fast-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Fast} f t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day
+  w Person-akiva f) (Talmud-FastOrder-day w shimon_bar_yochai f) → ⊥) (◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  f Fast-tenth-con)} f (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w Person-akiva
+  (h i)) (Talmud-FastOrder-day w shimon_bar_yochai (h i)) → ⊥) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h
+  i) Fast-tenth-con)) (Talmud-FastOrder-Text-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Text}
+  w t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w Person-akiva Fast-fourth-con) (Talmud-FastOrder-day
+  w shimon_bar_yochai Fast-fourth-con) → ⊥) s32} w (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ}
+  (Talmud-FastOrder-day (h1 i) Person-akiva Fast-fourth-con) (Talmud-FastOrder-day (h1 i) shimon_bar_yochai Fast-fourth-con) →
+  ⊥) s32) (λ x. ≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-fourth-con Fast-tenth-con
+  (↔ᵖ_mp s36 s37 s41 (¬ᵖ_intro s39 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded s34 s35 x1)))), λ x x1. ¬ᵖ_elim
+  s39 (↔ᵖ_mpr s36 s37 s41 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-fourth-con Fast-tenth-con x)) (≡ᵖ_intro {0}
+  ℕ s34 s35 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h1 i) Person-akiva
+  Fast-fourth-con) (Talmud-FastOrder-day (h1 i) shimon_bar_yochai Fast-fourth-con) → ⊥) s32) (λ x. ≡ᵖ_elim {0}
+  Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-fourth-con Fast-tenth-con (↔ᵖ_mp s44 s37 s47 (¬ᵖ_intro
+  s46 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded s42 s43 x1)))), λ x x1. ¬ᵖ_elim s46 (↔ᵖ_mpr s44 s37 s47 (≡ᵖ_intro {0}
+  Talmud-FastOrder-Fast Fast-fourth-con Fast-tenth-con x)) (≡ᵖ_intro {0} ℕ s42 s43 x1))) (λ _. w))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w Person-akiva (h i)) (Talmud-FastOrder-day w shimon_bar_yochai
+  (h i)) → ⊥) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h i) Fast-tenth-con)) (Talmud-FastOrder-Text-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Text} w t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day
+  w Person-akiva Fast-fifth-con) (Talmud-FastOrder-day w shimon_bar_yochai Fast-fifth-con) → ⊥) s48} w (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h1 i) Person-akiva Fast-fifth-con) (Talmud-FastOrder-day (h1 i)
+  shimon_bar_yochai Fast-fifth-con) → ⊥) s48) (λ x. ≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded
+  Fast-fifth-con Fast-tenth-con (↔ᵖ_mp s51 s52 s56 (¬ᵖ_intro s54 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded
+  s49 s50 x1)))), λ x x1. ¬ᵖ_elim s54 (↔ᵖ_mpr s51 s52 s56 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-fifth-con
+  Fast-tenth-con x)) (≡ᵖ_intro {0} ℕ s49 s50 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ}
+  (Talmud-FastOrder-day (h1 i) Person-akiva Fast-fifth-con) (Talmud-FastOrder-day (h1 i) shimon_bar_yochai Fast-fifth-con) →
+  ⊥) s48) (λ x. ≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-fifth-con Fast-tenth-con
+  (↔ᵖ_mp s59 s52 s62 (¬ᵖ_intro s61 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded s57 s58 x1)))), λ x x1. ¬ᵖ_elim
+  s61 (↔ᵖ_mpr s59 s52 s62 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-fifth-con Fast-tenth-con x)) (≡ᵖ_intro {0}
+  ℕ s57 s58 x1))) (λ _. w))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day
+  w Person-akiva (h i)) (Talmud-FastOrder-day w shimon_bar_yochai (h i)) → ⊥) (◌≡◌ {0} {A = Talmud-FastOrder-Fast}
+  (h i) Fast-tenth-con)) (Talmud-FastOrder-Text-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Text}
+  w t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w Person-akiva Fast-seventh-con) (Talmud-FastOrder-day
+  w shimon_bar_yochai Fast-seventh-con) → ⊥) s63} w (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ}
+  (Talmud-FastOrder-day (h1 i) Person-akiva Fast-seventh-con) (Talmud-FastOrder-day (h1 i) shimon_bar_yochai Fast-seventh-con) →
+  ⊥) s63) (λ x. ≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-seventh-con Fast-tenth-con
+  (↔ᵖ_mp s66 s67 s71 (¬ᵖ_intro s69 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded s64 s65 x1)))), λ x x1. ¬ᵖ_elim
+  s69 (↔ᵖ_mpr s66 s67 s71 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-seventh-con Fast-tenth-con x)) (≡ᵖ_intro {0}
+  ℕ s64 s65 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h1 i) Person-akiva
+  Fast-seventh-con) (Talmud-FastOrder-day (h1 i) shimon_bar_yochai Fast-seventh-con) → ⊥) s63) (λ x. ≡ᵖ_elim {0}
+  Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-seventh-con Fast-tenth-con (↔ᵖ_mp s74 s67 s77 (¬ᵖ_intro
+  s76 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded s72 s73 x1)))), λ x x1. ¬ᵖ_elim s76 (↔ᵖ_mpr s74 s67 s77 (≡ᵖ_intro {0}
+  Talmud-FastOrder-Fast Fast-seventh-con Fast-tenth-con x)) (≡ᵖ_intro {0} ℕ s72 s73 x1))) (λ _. w))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day w Person-akiva (h i)) (Talmud-FastOrder-day w shimon_bar_yochai
+  (h i)) → ⊥) (◌≡◌ {0} {A = Talmud-FastOrder-Fast} (h i) Fast-tenth-con)) (Talmud-FastOrder-Text-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Talmud-FastOrder-Text} w t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day
+  w Person-akiva Fast-tenth-con) (Talmud-FastOrder-day w shimon_bar_yochai Fast-tenth-con) → ⊥) s78} w (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = ℕ} (Talmud-FastOrder-day (h1 i) Person-akiva Fast-tenth-con) (Talmud-FastOrder-day (h1 i)
+  shimon_bar_yochai Fast-tenth-con) → ⊥) s78) (λ x. ≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded
+  Fast-tenth-con Fast-tenth-con (↔ᵖ_mp s81 s82 s87 (¬ᵖ_intro s84 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded
+  s79 s80 x1)))), λ x x1. ¬ᵖ_elim s84 (↔ᵖ_mpr s81 s82 s87 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-tenth-con
+  Fast-tenth-con x)) (≡ᵖ_intro {0} ℕ s79 s80 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ}
+  (Talmud-FastOrder-day (h1 i) Person-akiva Fast-tenth-con) (Talmud-FastOrder-day (h1 i) shimon_bar_yochai Fast-tenth-con) →
+  ⊥) s78) (λ x. ≡ᵖ_elim {0} Talmud-FastOrder-Fast Talmud-FastOrder-Fast-coded Fast-tenth-con Fast-tenth-con
+  (↔ᵖ_mp s90 s82 s93 (¬ᵖ_intro s92 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded s88 s89 x1)))), λ x x1. ¬ᵖ_elim
+  s92 (↔ᵖ_mpr s90 s82 s93 (≡ᵖ_intro {0} Talmud-FastOrder-Fast Fast-tenth-con Fast-tenth-con x)) (≡ᵖ_intro {0}
+  ℕ s88 s89 x1))) (λ _. w))) (λ _. f))

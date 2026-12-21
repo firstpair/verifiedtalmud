@@ -1,0 +1,325 @@
+from ml.Base.Cases use by_contra, or_rec
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left,
+    ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Int use ℤ
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, le_of_le_of_eq
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Notation use ◌<◌, ◌≤◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Classical use prop_decidable
+from ml.Init.Core use Decidable-of_not_not, bne, inst_decidable_iff
+from ml.Init.Data.Cast use Nat-cast
+from ml.Init.Data.Int.Basic use Int-add, Int-inst_le_int, Int-neg, Int-sub, inst_nat_cast_int
+from ml.Init.Data.Int.Lemmas use Int-sub-eq-zero_of_eq
+from ml.Init.Data.Int.Order use Int-add-one-le_of_lt, Int-sub_nonneg_of_le
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Data.Nat.Gcd use Nat-gcd
+from ml.Init.Omega.Coeffs use Coeffs-of_list
+from ml.Init.Omega.Constraint use Constraint, Constraint-add_equality_sat,
+    Constraint-add_inequality_sat, Constraint-combine-sat', Constraint-is_impossible,
+    Constraint-not_sat'_of_is_impossible, Constraint-sat', tidy-sat
+from ml.Init.Omega.Int use Int-of_nat-le_of_le, Int-of_nat-lt_of_lt
+from ml.Init.Omega.LinearCombo use LinearCombo, LinearCombo-add-eval, LinearCombo-coordinate,
+    LinearCombo-coordinate-eval_0, LinearCombo-coordinate-eval_1, LinearCombo-eval, LinearCombo-sub,
+    LinearCombo-sub-eval
+from ml.Init.Omega.Logic use Decidable-or_not_not_of_not_and
+from ml.Init.Prelude use Bool-and, Bool-beq, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-append, List-coded, List-cons-con, List-nil-con, Option-none-con,
+    Option-some-con, String, String-coded, dite', inst_b_eq_of_decidable_eq, inst_decidable_and,
+    inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string,
+    inst_le_nat, inst_lt_nat, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rabi, rabbi_akiva
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Wording : Type 0 where
+  Wording-hers-con : Wording
+  Wording-his-con : Wording
+  Wording-unmarked-con : Wording
+
+abbrev pub Wording-vcode : Wording → V⁰ {0}
+Wording-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Wording-hers-con ↦ ind_tag {0} 0 (ind_nil {0}) | Wording-his-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Wording-unmarked-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Wording-vinj : (x : Wording) → (x1 : Wording) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Wording-vcode
+    x) (Wording-vcode x1)) → Id {0} Wording x x1
+Wording-vinj = λ x. elim x as (λ x1. (x2 : Wording) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Wording-vcode x1)
+  (Wording-vcode x2)) → Id {0} Wording x1 x2) [ Wording-hers-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Wording-vcode Wording-hers-con) (Wording-vcode x2)) → Id {0} Wording Wording-hers-con x2) [
+  Wording-hers-con ↦ λ _. same_refl {0} Wording Wording-hers-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Wording-his-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Wording-vcode Wording-his-con) (Wording-vcode x2)) → Id {0} Wording
+  Wording-his-con x2) [ Wording-his-con ↦ λ _. same_refl {0} Wording Wording-his-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Wording-unmarked-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Wording-vcode
+  Wording-unmarked-con) (Wording-vcode x2)) → Id {0} Wording Wording-unmarked-con x2) [ Wording-unmarked-con ↦ λ _. same_refl {0}
+  Wording Wording-unmarked-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Wording-coded : Coded {0} Wording
+Wording-coded = record { code = Wording-vcode; inj = Wording-vinj }
+
+abbrev pub Wording-cases_on {ℓu} : {motive : Wording → Type ℓu} (t : Wording) (hers : motive Wording-hers-con)
+    (his : motive Wording-his-con) (unmarked : motive Wording-unmarked-con) → motive t
+Wording-cases_on {motive} t hers his unmarked = elim t as (λ t1. motive t1) [ Wording-hers-con ↦ hers | Wording-his-con ↦ his
+  | Wording-unmarked-con ↦ unmarked ]
+
+abbrev pub Wording-ctor_idx : (x : Wording) → ℕ
+Wording-ctor_idx x = elim x as (λ _. ℕ) [ Wording-hers-con ↦ 0 | Wording-his-con ↦ 1 | Wording-unmarked-con ↦ 2 ]
+
+abbrev pub context28ap8 : List {0} String
+context28ap8 =
+  [ "הלכך", "לרבי", "עקיבא", "שיתא", "קראי", "כתיבי" ]
+
+abbrev pub inst_decidable_eq_wording-proof_2 : (x : Wording) →
+    let s1 : ℕ = Wording-ctor_idx x in
+    (y : Wording) → (h : ◌≡◌ {0} {A = ℕ} s1 (Wording-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Wording}
+    x y → El Falseᵖ
+inst_decidable_eq_wording-proof_2 = λ x.
+  let s1 : ℕ = Wording-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Wording-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Wording-of_nat : (x : ℕ) → Wording
+Wording-of_nat x = elim (Nat-ble x 0) as (λ _. Wording) [ false ↦ elim (Nat-ble x 1) as (λ _. Wording) [ false ↦ Wording-unmarked-con
+  | true ↦ Wording-his-con ] | true ↦ Wording-hers-con ]
+
+abbrev pub paragraph16 : List {0} String
+paragraph16 =
+  [ "ואידך", "א\"כ", "לכתוב", "קרא", "בטנה", "ויריכה", "מאי", "בטן", "וירך", "ש\"מ", "לבועל" ]
+
+abbrev pub context28ap17 : List {0} String
+context28ap17 =
+  [ "ואימא", "כולי", "להכי", "הוא", "דאתא", "אם", "כן", "לכתוב", "בטנו", "ויריכו", "מאי", "בטן",
+       "וירך", "ש\"מ", "תרתי" ]
+
+pub notice_of_order-proof_1_1 : (x y : ℕ) (a : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ x y) → (((◌≤◌ {0}
+    {α = ℕ} ⦃i = inst_le_nat⦄ y x → ⊥) × (◌≡◌ {0} {A = ℕ} x y → ⊥)) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+notice_of_order-proof_1_1 x y a =
+  let s1 : Ω = (inst_le_nat).le y x in
+  let s2 : Ω = Notᵖ s1 in
+  let s3 : Ω = ◌≢ᵖ◌ {0} {A = ℕ} x y in
+  let s4 : Ω = Eqᵖ {0} ℕ x y in
+  let s5 = ℤ.of_nat 1 in
+  let s6 = ℤ.of_nat 0 in
+  let s7 : Constraint = record { lower_bound = Option-some-con s5; upper_bound = Option-some-con s6 } in
+  let s8 : Bool = Constraint-is_impossible s7 in
+  let s9 = List {0} ℤ in
+  let s10 : ℤ = Int-neg s5 in
+  let s11 : s9 = List-cons-con s5 (List-cons-con s10 List-nil-con) in
+  let s12 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s13 : ℤ = s12 y in
+  let s14 : ℤ = s12 x in
+  let s15 : s9 = List-cons-con s14 List-nil-con in
+  let s16 : s9 = Coeffs-of_list (List-cons-con s13 s15) in
+  let s17 = Constraint-not_sat'_of_is_impossible s7 (≡ᵖ_elim {0} Bool Bool-coded s8 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s8 true) (inst_decidable_eq_bool s8 true) (λ _. true))) s11 s16 in
+  let s18 : Constraint = record { lower_bound = Option-some-con s5; upper_bound = Option-none-con } in
+  let s19 : s9 = List-cons-con s10 (List-cons-con s5 List-nil-con) in
+  let s20 : ℤ = Int-sub s14 s13 in
+  let s21 : s9 = List-cons-con s6 (List-cons-con s5 List-nil-con) in
+  let s22 : LinearCombo = record { const = s6; coeffs = s21 } in
+  let s23 : LinearCombo = record { const = s6; coeffs = List-cons-con s5 List-nil-con } in
+  let s24 : ℤ = LinearCombo-eval (LinearCombo-sub s22 s23) s16 in
+  let s25 = λ (a1 : ℤ) (b : ℤ). Eq-symm {0} {α = ℤ} {a = a1} {b = b} in
+  let s26 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s16 in
+  let s27 = LinearCombo-coordinate-eval_1 s13 s14 List-nil-con in
+  let s28 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s16 in
+  let s29 = LinearCombo-coordinate-eval_0 s13 s15 in
+  let s30 : ◌≡◌ {0} {A = ℤ} s20 s24 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s20 (LinearCombo-sub-eval s22
+  s23 s16 i)) (λ i. Int-sub (s25 s26 s14 s27 i) (s25 s28 s13 s29 i)) in
+  let s31 : ℤ = Int-add s14 s5 in
+  let s32 : ℤ = Int-sub s13 s31 in
+  let s33 : LinearCombo = record { const = s5; coeffs = s21 } in
+  let s34 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s18 s11 s16) true = Constraint-add_inequality_sat s10 s11
+  s16 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s6} {b = s32} {c = LinearCombo-eval (LinearCombo-sub s23
+  s33) s16} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le s13 s31 (Int-add-one-le_of_lt s14 s13 (Int-of_nat-lt_of_lt
+  x y a))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s32 (LinearCombo-sub-eval s23 s33 s16 i)) (λ i. Int-sub (s25 s28
+  s13 s29 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s31 (LinearCombo-add-eval s22 (record { const = s5; coeffs = List-nil-con })
+  s16 i1)) (λ i1. Int-add (s25 s26 s14 s27 i1) s5)) i)))).out }) in
+  let s35 : Constraint = record { lower_bound = Option-some-con s6; upper_bound = Option-some-con s6 } in
+  λ a1. or_rec {0, 0, 0} (El s2 → ⊥) (El s3 → ⊥) (El Falseᵖ) (λ x1 _ _. x1) (Decidable-or_not_not_of_not_and
+  s2 s3 (prop_decidable s2) (prop_decidable s3) (λ x1. a1 (λ x2. ¬ᵖ_elim s1 x1.0 x2.out, λ x2. ¬ᵖ_elim
+  s4 x1.1 (≡ᵖ_intro {0} ℕ x y x2)))) (λ h₁. ⊥ᵖ_intro (s17 (Constraint-combine-sat' (record { lower_bound = Option-none-con;
+  upper_bound = Option-some-con s6 }) s18 s11 s16 (tidy-sat (record { lower_bound = Option-some-con s6; upper_bound = Option-none-con })
+  s19 s16 (Constraint-add_inequality_sat s6 s19 s16 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s6} {b = s20}
+  {c = s24} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le s14 s13 (Int-of_nat-le_of_le y x (record { out = Decidable-of_not_not
+  s1 (prop_decidable s1) (λ x1. h₁ (¬ᵖ_intro s1 x1)) }))) s30).out }))) s34))) (λ h₂. ⊥ᵖ_intro (s17
+  (Constraint-combine-sat' s35 s18 s11 s16 (tidy-sat s35 s19 s16 (Constraint-add_equality_sat s6 s19 s16 (coe 0 1 (i. ◌≡◌ {0}
+  {A = ℤ} s24 (Int-sub-eq-zero_of_eq s14 s13 (λ i1. s12 (≡ᵖ_elim {0} ℕ ℕ_coded x y (Decidable-of_not_not
+  s4 (prop_decidable s4) (λ x1. h₂ (¬ᵖ_intro s4 x1))) i1)) i)) (s25 s20 s24 s30)))) s34)))
+
+abbrev pub context28ap14 : List {0} String
+context28ap14 =
+  [ "נפקא", "ליה", "מדתני'", "(במדבר", "ה,", "כב)", "לצבות", "בטן", "ולנפיל", "ירך", "בטנו",
+       "ויריכו", "של", "בועל", "אתה", "אומר", "בטנו", "ויריכו", "של", "בועל", "או", "אינו",
+       "אלא", "בטנה", "ויריכה", "של", "נבעלת", "כשהוא", "אומר", "וצבתה", "בטנה", "ונפלה",
+       "יריכה", "הרי", "בטנה", "ויריכה", "של", "נבעלת", "אמור", "ומה", "אני", "מקיים", "לצבות",
+       "בטן", "ולנפיל", "ירך", "בטנו", "ויריכו", "של", "בועל" ]
+
+abbrev pub Wording-of_nat_ctor_idx : (x : Wording) → ◌≡◌ {0} {A = Wording} (Wording-of_nat (Wording-ctor_idx
+    x)) x
+Wording-of_nat_ctor_idx = λ x. Wording-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Wording} (Wording-of_nat
+  (Wording-ctor_idx x1)) x1} x (λ _. Wording-hers-con) (λ _. Wording-his-con) (λ _. Wording-unmarked-con)
+
+abbrev pub paragraph15 : List {0} String
+paragraph15 =
+  [ "ואידך", "ההוא", "דמודע", "לה", "כהן", "דבטן", "ברישא", "והדר", "ירך", "שלא", "להוציא", "לעז",
+       "על", "המים", "המרים" ]
+
+abbrev pub context28ap12 : List {0} String
+context28ap12 =
+  [ "ורבי", "תלתא", "קראי", "כתיבי", "חד", "לצואה", "וחד", "לעשייה", "וחד", "לידיעה" ]
+
+abbrev pub Talmud-TwoUsesOfTheUnmarkedForm-in_passage : (p : Person) → Bool
+Talmud-TwoUsesOfTheUnmarkedForm-in_passage p =
+  let s1 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_akiva) ⦃h = inst_decidable_eq_person p rabbi_akiva⦄ (s1 (List-take {0}
+  {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 1 context28ap8))
+  [ "לרבי", "עקיבא" ]).decide (ite {0} {α = Bool} (Eqᵖ {0}
+  Person p Talmud-Catalog-rabi) ⦃h = inst_decidable_eq_person p Talmud-Catalog-rabi⦄ (s1 (List-take {0} {α = String}
+  ⦃cα = String-coded⦄ 1 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 0 context28ap12)) [ "ורבי" ]).decide false)
+
+abbrev pub Talmud-TwoUsesOfTheUnmarkedForm-words : List {0} String
+Talmud-TwoUsesOfTheUnmarkedForm-words = List-append {0} {α = String} ⦃cα = String-coded⦄ paragraph15 paragraph16
+
+abbrev pub inst_decidable_eq_wording : DecidableEq {0} Wording
+inst_decidable_eq_wording = λ x y.
+  let s1 : ℕ = Wording-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Wording x y in
+  let s3 : ℕ = Wording-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Wording = Wording-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Wording x (Wording-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Wording (Wording-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Wording (Wording-of_nat s1) s5 (λ i. Wording-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_wording-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Wording Wording-coded x y h1))))
+
+abbrev pub permits_other : (w : Wording) → Bool
+permits_other w = bne {0} {α = Wording} ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = Wording} ⦃i1 = inst_decidable_eq_wording⦄⦄
+  w Wording-hers-con
+
+abbrev pub permits_order : (w : Wording) → Bool
+permits_order w = bne {0} {α = Wording} ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = Wording} ⦃i1 = inst_decidable_eq_wording⦄⦄
+  w Wording-his-con
+
+pub unmarked_nouns : (w : Wording) →
+    let s1 = List {0} String in
+    let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    ((◌≡◌ {0} {A = Bool} (Talmud-TwoUsesOfTheUnmarkedForm-in_passage Talmud-Catalog-rabi) true) × ((◌≡◌ {0}
+    {A = s1} (s2 4 (s3 10 context28ap14)) [ "בטנו", "ויריכו", "של", "בועל" ]) ×
+    ((◌≡◌ {0} {A = s1} (s2 10 (s3 5 context28ap17)) [ "אם", "כן", "לכתוב", "בטנו", "ויריכו", "מאי", "בטן", "וירך", "ש\"מ", "תרתי" ]) × ((◌≡◌ {0} {A = s1} (s2
+    5 (s3 16 Talmud-TwoUsesOfTheUnmarkedForm-words)) [ "א\"כ", "לכתוב", "קרא", "בטנה", "ויריכה" ]) × ◌≡◌ {0} {A = s1} (s2 5 (s3 21 Talmud-TwoUsesOfTheUnmarkedForm-words))
+    [ "מאי", "בטן", "וירך", "ש\"מ", "לבועל" ])))) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Bool-and (permits_order w) (permits_other
+    w)) true) (◌≡◌ {0} {A = Wording} w Wording-unmarked-con)
+unmarked_nouns w =
+  let s1 : Bool = Talmud-TwoUsesOfTheUnmarkedForm-in_passage Talmud-Catalog-rabi in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s6 : s3 = s4 4 (s5 10 context28ap14) in
+  let s17 : s3 = [ "בטנו", "ויריכו", "של", "בועל" ] in
+  let s18 : Ω = Eqᵖ {0} s3 s6 s17 in
+  let s19 : s3 = s4 10 (s5 5 context28ap17) in
+  let s27 : s3 = [ "אם", "כן", "לכתוב", "בטנו", "ויריכו", "מאי", "בטן", "וירך", "ש\"מ", "תרתי" ] in
+  let s28 : Ω = Eqᵖ {0} s3 s19 s27 in
+  let s29 : s3 = s4 5 (s5 16 Talmud-TwoUsesOfTheUnmarkedForm-words) in
+  let s30 : s3 = [ "א\"כ", "לכתוב", "קרא", "בטנה", "ויריכה" ] in
+  let s31 : Ω = Eqᵖ {0} s3 s29 s30 in
+  let s32 : s3 = s4 5 (s5 21 Talmud-TwoUsesOfTheUnmarkedForm-words) in
+  let s33 : s3 = [ "מאי", "בטן", "וירך", "ש\"מ", "לבועל" ] in
+  let s34 : Ω = Eqᵖ {0} s3 s32 s33 in
+  let s35 : Ω = Andᵖ s31 s34 in
+  let s36 : Ω = Andᵖ s28 s35 in
+  let s37 : Ω = Andᵖ s18 s36 in
+  let s38 : Ω = Andᵖ s2 s37 in
+  let s39 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s40 : Decidable s18 = s39 s6 s17 in
+  let s41 : Decidable s28 = s39 s19 s27 in
+  let s42 : Decidable s31 = s39 s29 s30 in
+  let s43 : Decidable s34 = s39 s32 s33 in
+  let s44 : El s38 = of_decide-eq_true s38 (inst_decidable_and {p = s2} {q = s37} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s18} {q = s36} ⦃dp = s40⦄ ⦃dq = inst_decidable_and {p = s28}
+  {q = s35} ⦃dp = s41⦄ ⦃dq = inst_decidable_and {p = s31} {q = s34} ⦃dp = s42⦄ ⦃dq = s43⦄⦄⦄⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) (Bool-and s40.decide (Bool-and s41.decide (Bool-and s42.decide
+  s43.decide))))) in
+  let s45 : Coded {0} s3 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s46 = ∧ᵖ_right s2 s37 s44 in
+  let s47 = ∧ᵖ_right s18 s36 s46 in
+  let s48 = ∧ᵖ_right s28 s35 s47 in
+  let s49 : Bool = Bool-and (permits_order Wording-hers-con) (permits_other Wording-hers-con) in
+  let s50 : Ω = Eqᵖ {0} Bool s49 true in
+  let s51 : Ω = Eqᵖ {0} Wording Wording-hers-con Wording-unmarked-con in
+  let s52 : Ω = Iffᵖ s50 s51 in
+  let s53 : El s52 = of_decide-eq_true s52 (inst_decidable_iff {p = s50} {q = s51} ⦃dp = inst_decidable_eq_bool
+  s49 true⦄ ⦃dq = inst_decidable_eq_wording Wording-hers-con Wording-unmarked-con⦄) (λ _. true) in
+  let s54 : Bool = Bool-and (permits_order Wording-his-con) (permits_other Wording-his-con) in
+  let s55 : Ω = Eqᵖ {0} Bool s54 true in
+  let s56 : Ω = Eqᵖ {0} Wording Wording-his-con Wording-unmarked-con in
+  let s57 : Ω = Iffᵖ s55 s56 in
+  let s58 : El s57 = of_decide-eq_true s57 (inst_decidable_iff {p = s55} {q = s56} ⦃dp = inst_decidable_eq_bool
+  s54 true⦄ ⦃dq = inst_decidable_eq_wording Wording-his-con Wording-unmarked-con⦄) (λ _. true) in
+  let s59 : Bool = Bool-and (permits_order Wording-unmarked-con) (permits_other Wording-unmarked-con) in
+  let s60 : Ω = Eqᵖ {0} Bool s59 true in
+  let s61 : Ω = Eqᵖ {0} Wording Wording-unmarked-con Wording-unmarked-con in
+  let s62 : Ω = Iffᵖ s60 s61 in
+  let s63 : El s62 = of_decide-eq_true s62 (inst_decidable_iff {p = s60} {q = s61} ⦃dp = inst_decidable_eq_bool
+  s59 true⦄ ⦃dq = inst_decidable_eq_wording Wording-unmarked-con Wording-unmarked-con⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s37 s44), (≡ᵖ_elim {0} s3 s45 s6 s17 (∧ᵖ_left
+  s18 s36 s46), (≡ᵖ_elim {0} s3 s45 s19 s27 (∧ᵖ_left s28 s35 s47), (≡ᵖ_elim {0} s3 s45 s29 s30 (∧ᵖ_left
+  s31 s34 s48), ≡ᵖ_elim {0} s3 s45 s32 s33 (∧ᵖ_right s31 s34 s48))))), Wording-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Wording} w t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Bool-and (permits_order w) (permits_other w))
+  true) (◌≡◌ {0} {A = Wording} w Wording-unmarked-con)} w (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (Bool-and (permits_order (h i)) (permits_other (h i))) true) (◌≡◌ {0} {A = Wording} (h i) Wording-unmarked-con))
+  (λ x. ≡ᵖ_elim {0} Wording Wording-coded Wording-hers-con Wording-unmarked-con (↔ᵖ_mp s50 s51 s53 (≡ᵖ_intro {0}
+  Bool s49 true x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s49 true (↔ᵖ_mpr s50 s51 s53 (≡ᵖ_intro {0} Wording
+  Wording-hers-con Wording-unmarked-con x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Bool-and
+  (permits_order (h i)) (permits_other (h i))) true) (◌≡◌ {0} {A = Wording} (h i) Wording-unmarked-con)) (λ x. ≡ᵖ_elim {0}
+  Wording Wording-coded Wording-his-con Wording-unmarked-con (↔ᵖ_mp s55 s56 s58 (≡ᵖ_intro {0} Bool s54 true
+  x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s54 true (↔ᵖ_mpr s55 s56 s58 (≡ᵖ_intro {0} Wording Wording-his-con
+  Wording-unmarked-con x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Bool-and (permits_order
+  (h i)) (permits_other (h i))) true) (◌≡◌ {0} {A = Wording} (h i) Wording-unmarked-con)) (λ x. ≡ᵖ_elim {0}
+  Wording Wording-coded Wording-unmarked-con Wording-unmarked-con (↔ᵖ_mp s60 s61 s63 (≡ᵖ_intro {0} Bool
+  s59 true x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s59 true (↔ᵖ_mpr s60 s61 s63 (≡ᵖ_intro {0} Wording
+  Wording-unmarked-con Wording-unmarked-con x)))) (λ _. w))
+
+pub notice_of_order : (x y : ℕ) → ((◌≡◌ {0} {A = Bool} (Talmud-TwoUsesOfTheUnmarkedForm-in_passage rabbi_akiva)
+    true) × ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 2 Talmud-TwoUsesOfTheUnmarkedForm-words)) [ "דמודע", "לה", "כהן", "דבטן", "ברישא", "והדר", "ירך" ]) × ◌≡◌ {0} {A = List {0}
+    String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    9 Talmud-TwoUsesOfTheUnmarkedForm-words)) [ "שלא", "להוציא", "לעז", "על", "המים", "המרים" ])) × (◌<◌ {0}
+    {α = ℕ} ⦃i = inst_lt_nat⦄ x y → (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ y x → ⊥) × (◌≡◌ {0}
+    {A = ℕ} x y → ⊥))
+notice_of_order x y =
+  let s1 : Bool = Talmud-TwoUsesOfTheUnmarkedForm-in_passage rabbi_akiva in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  2 Talmud-TwoUsesOfTheUnmarkedForm-words) in
+  let s14 : s3 = [ "דמודע", "לה", "כהן", "דבטן", "ברישא", "והדר", "ירך" ] in
+  let s15 : Ω = Eqᵖ {0} s3 s4 s14 in
+  let s16 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  9 Talmud-TwoUsesOfTheUnmarkedForm-words) in
+  let s18 : s3 = [ "שלא", "להוציא", "לעז", "על", "המים", "המרים" ] in
+  let s19 : Ω = Eqᵖ {0} s3 s16 s18 in
+  let s20 : Ω = Andᵖ s15 s19 in
+  let s21 : Ω = Andᵖ s2 s20 in
+  let s22 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s23 : Decidable s15 = s22 s4 s14 in
+  let s24 : Decidable s19 = s22 s16 s18 in
+  let s25 : El s21 = of_decide-eq_true s21 (inst_decidable_and {p = s2} {q = s20} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s15} {q = s19} ⦃dp = s23⦄ ⦃dq = s24⦄⦄) (Eq-refl {0} {α = Bool}
+  (Bool-and (Bool-beq s1 true) (Bool-and s23.decide s24.decide))) in
+  let s26 : Coded {0} s3 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s27 = ∧ᵖ_right s2 s20 s25 in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s20 s25), (≡ᵖ_elim {0} s3 s26 s4 s14 (∧ᵖ_left
+  s15 s19 s27), ≡ᵖ_elim {0} s3 s26 s16 s18 (∧ᵖ_right s15 s19 s27))), λ a. by_contra {0} ((◌≤◌ {0}
+  {α = ℕ} ⦃i = inst_le_nat⦄ y x → ⊥) × (◌≡◌ {0} {A = ℕ} x y → ⊥)) (λ x1 _ _. x1) (λ a1. ⊥ᵖ_elim
+  (notice_of_order-proof_1_1 x y a a1)))

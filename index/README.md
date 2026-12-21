@@ -1,6 +1,10 @@
 # Name and paragraph index
 
-[Download the standalone browser](https://github.com/firstpair/verifiedtalmud/releases/download/v1.1.0/verified-talmud-1.1.0-index.html) or get the [complete release files](https://github.com/firstpair/verifiedtalmud/releases/tag/v1.1.0). The file `reader.html` in this directory is the source template. The release download contains the data.
+[Download the offline reader](https://github.com/firstpair/verifiedtalmud/releases/download/readable-antt-1/verified-talmud-reader-1.html) to see the Hebrew quotations, lists and operators beside the Lean declarations. Select **Source** in the AnTT panel for the archived text. The copy button copies that exact declaration. For an editable input or runnable batch, see [Reading AnTT](../AnTT/reading/README.md).
+
+The reader uses the same statement data as [the original index](https://github.com/firstpair/verifiedtalmud/releases/download/v1.1.0/verified-talmud-1.1.0-index.html) in the [1.1 release](https://github.com/firstpair/verifiedtalmud/releases/tag/v1.1.0). The local files `reader.html`, `anttReading.js` and `inputLinks.js` supply the template, reading notation and links to editable inputs. The download embeds the scripts, the line map and all proof data. You can compare the proofs offline. Opening a linked repository file requires a connection.
+
+Follow **Quoted input** to open an editable declaration. **Quoted words** opens the list behind a cited passage. The line links in the archived source still point to the original checked text.
 
 ## Finding a result
 

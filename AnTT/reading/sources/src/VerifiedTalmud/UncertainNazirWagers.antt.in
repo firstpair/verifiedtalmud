@@ -1,0 +1,58 @@
+from ml.Base.Cases use ex_rec
+from ml.Base.Data use Bool, Prod, false, true
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Trueᵖ, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ⊥ᵖ_elim
+from ml.Base.Iter use Coded
+from ml.Base.Lemmas use eq_self
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Ω
+from ml.Init.Data.Bool use Bool-false_eq_true
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Decidable, List, List-coded, String, String-coded, inst_decidable_eq_list,
+    inst_decidable_eq_string, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, false_and
+from ml.VerifiedTalmud.Catalog use rabbi_tarfon, rabbi_yehudah_b_ilai
+from ml.VerifiedTalmud.Person use Person
+from std.Path use ◌≡◌
+
+abbrev pub Admissibleᵖ : (p q : Person) (sure wins : Bool) → Ω
+Admissibleᵖ p q sure wins = Andᵖ (Eqᵖ {0} (Prod {0, 0} Person Person) (record { 0 = p; 1 = q }) (record {
+  0 = rabbi_yehudah_b_ilai; 1 = rabbi_tarfon })) (Andᵖ (Eqᵖ {0} Bool sure true) (Eqᵖ {0} Bool wins true))
+
+pub record Admissible (p q : Person) (sure wins : Bool) : Type 0 where
+  pub out : El (Admissibleᵖ p q sure wins)
+
+abbrev pub Talmud-UncertainNazirWagers-words : List {0} String
+Talmud-UncertainNazirWagers-words =
+  [ "אלא", "כי", "יפליא", "מיבעי", "ליה", "לכדרבי", "טרפון", "דתניא", "רבי", "יהודה", "אומר",
+       "משום", "רבי", "טרפון", "אין", "אחד", "מהן", "נזיר", "לפי", "שלא", "ניתנה", "נזירות",
+       "אלא", "להפלאה", "הניחא", "לרבי", "טרפון", "אלא", "לרבנן", "מאי", "איכא", "למימר" ]
+
+pub no_winner : (wins : Bool) → (Admissible rabbi_yehudah_b_ilai rabbi_tarfon false wins → ⊥) × ◌≡◌ {0}
+    {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    14 Talmud-UncertainNazirWagers-words)) [ "אין", "אחד", "מהן", "נזיר" ]
+no_winner wins =
+  let s1 = Prod {0, 0} Person Person in
+  let s2 : Ω = Eqᵖ {0} s1 (record { 0 = rabbi_yehudah_b_ilai; 1 = rabbi_tarfon }) (record { 0 = rabbi_yehudah_b_ilai;
+  1 = rabbi_tarfon }) in
+  let s3 : Ω = Eqᵖ {0} Bool false true in
+  let s4 : Ω = Eqᵖ {0} Bool wins true in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 = List {0} String in
+  let s7 : s6 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  14 Talmud-UncertainNazirWagers-words) in
+  let s8 : s6 = [ "אין", "אחד", "מהן", "נזיר" ] in
+  let s9 : Ω = Eqᵖ {0} s6 s7 s8 in
+  let s10 : Decidable s9 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s7 s8 in
+  (λ x.
+  let s11 : El s5 = ∧ᵖ_right s2 s5 x.out in
+  ⊥ᵖ_elim (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (eq_self {0}
+  {α = s1} (record { 0 = rabbi_yehudah_b_ilai; 1 = rabbi_tarfon }) i)) (∧ᵖ_left s2 s5 x.out)) (coe 0 1 (i. El
+  (false_and s4 i)) (∧ᵖ_intro Falseᵖ s4 (coe 0 1 (i. El (Bool-false_eq_true i)) (∧ᵖ_left s3 s4 s11)) (∧ᵖ_right
+  s3 s4 s11))))), ≡ᵖ_elim {0} s6 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s7 s8 (of_decide-eq_true
+  s9 s10 (Eq-refl {0} {α = Bool} s10.decide)))
+
+pub plurality : {ι : Type 0} ⦃cι : Coded {0} ι⦄ (wins : ι → Bool) → ∥◌∥₁ {0} ((i : ι) × Admissible
+    rabbi_yehudah_b_ilai rabbi_tarfon false (wins i)) → ⊥
+plurality {ι} ⦃cι⦄ wins = λ a. ex_rec {0, 0, 0} ι (λ i. Admissible rabbi_yehudah_b_ilai rabbi_tarfon false
+  (wins i)) ⊥ (λ x _ _. x) a (λ i. (no_winner (wins i)).0)

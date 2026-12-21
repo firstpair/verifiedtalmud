@@ -1,0 +1,254 @@
+from ml.Base.Data use Bool, Bool-coded, Prod, Prod-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left,
+    ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_eq_prod, inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Bool-not, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, List, List-coded, String, String-coded, dite',
+    inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat,
+    inst_decidable_eq_string, inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabban_gamliel, rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Layer : Type 0 where
+  Layer-extension-con : Layer
+  Layer-original-con : Layer
+  Layer-seventh_year-con : Layer
+
+abbrev pub Layer-vcode : Layer → V⁰ {0}
+Layer-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Layer-extension-con ↦ ind_tag {0} 0 (ind_nil {0}) | Layer-original-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Layer-seventh_year-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Layer-vinj : (x : Layer) → (x1 : Layer) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Layer-vcode x) (Layer-vcode
+    x1)) → Id {0} Layer x x1
+Layer-vinj = λ x. elim x as (λ x1. (x2 : Layer) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Layer-vcode x1) (Layer-vcode
+  x2)) → Id {0} Layer x1 x2) [ Layer-extension-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Layer-vcode Layer-extension-con) (Layer-vcode x2)) → Id {0} Layer Layer-extension-con x2) [ Layer-extension-con ↦ λ _. same_refl {0}
+  Layer Layer-extension-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Layer-original-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Layer-vcode Layer-original-con) (Layer-vcode x2)) → Id {0} Layer
+  Layer-original-con x2) [ Layer-original-con ↦ λ _. same_refl {0} Layer Layer-original-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Layer-seventh_year-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Layer-vcode Layer-seventh_year-con) (Layer-vcode x2)) → Id {0} Layer Layer-seventh_year-con x2) [ Layer-seventh_year-con ↦ λ _. same_refl {0}
+  Layer Layer-seventh_year-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Layer-coded : Coded {0} Layer
+Layer-coded = record { code = Layer-vcode; inj = Layer-vinj }
+
+abbrev pub Layer-cases_on {ℓu} : {motive : Layer → Type ℓu} (t : Layer) (extension : motive Layer-extension-con)
+    (original : motive Layer-original-con) (seventhYear : motive Layer-seventh_year-con) → motive t
+Layer-cases_on {motive} t extension original seventhYear = elim t as (λ t1. motive t1) [ Layer-extension-con ↦ extension
+  | Layer-original-con ↦ original | Layer-seventh_year-con ↦ seventhYear ]
+
+abbrev pub Layer-ctor_idx : (x : Layer) → ℕ
+Layer-ctor_idx x = elim x as (λ _. ℕ) [ Layer-extension-con ↦ 0 | Layer-original-con ↦ 1 | Layer-seventh_year-con ↦ 2 ]
+
+abbrev pub Layer-of_nat : (x : ℕ) → Layer
+Layer-of_nat x = elim (Nat-ble x 0) as (λ _. Layer) [ false ↦ elim (Nat-ble x 1) as (λ _. Layer) [ false ↦ Layer-seventh_year-con
+  | true ↦ Layer-original-con ] | true ↦ Layer-extension-con ]
+
+abbrev pub Layer-of_nat_ctor_idx : (x : Layer) → ◌≡◌ {0} {A = Layer} (Layer-of_nat (Layer-ctor_idx x)) x
+Layer-of_nat_ctor_idx = λ x. Layer-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Layer} (Layer-of_nat (Layer-ctor_idx
+  x1)) x1} x (λ _. Layer-extension-con) (λ _. Layer-original-con) (λ _. Layer-seventh_year-con)
+
+abbrev pub inst_decidable_eq_layer-proof_2 : (x : Layer) →
+    let s1 : ℕ = Layer-ctor_idx x in
+    (y : Layer) → (h : ◌≡◌ {0} {A = ℕ} s1 (Layer-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Layer} x
+    y → El Falseᵖ
+inst_decidable_eq_layer-proof_2 = λ x.
+  let s1 : ℕ = Layer-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Layer-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_layer : DecidableEq {0} Layer
+inst_decidable_eq_layer = λ x y.
+  let s1 : ℕ = Layer-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Layer x y in
+  let s3 : ℕ = Layer-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Layer = Layer-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Layer x (Layer-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Layer (Layer-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Layer (Layer-of_nat s1) s5 (λ i. Layer-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_layer-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Layer Layer-coded x y h1))))
+
+abbrev pub Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-words : List {0} String
+Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-words =
+  [ "ור'", "יוחנן", "אמר", "רבן", "גמליאל", "ובית", "דינו", "מדאורייתא", "בטיל", "להו" ]
+
+abbrev pub Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-in_passage : (p : Person) → Bool
+Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-in_passage p =
+  let s1 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_yochanan_b_napacha) ⦃h = inst_decidable_eq_person p rabbi_yochanan_b_napacha⦄
+  (s1 (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-words)) [ "ור'", "יוחנן" ]).decide (ite {0} {α = Bool}
+  (Eqᵖ {0} Person p rabban_gamliel) ⦃h = inst_decidable_eq_person p rabban_gamliel⦄ (s1 (List-take {0} {α = String}
+  ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 3 Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-words))
+  [ "רבן", "גמליאל" ]).decide false)
+
+abbrev pub account : Prod {0, 0} Person Person
+account = record { 0 = rabbi_yochanan_b_napacha; 1 = rabban_gamliel }
+
+abbrev pub lifted : (full : Bool) (l : Layer) → Bool
+lifted full l = elim (inst_decidable_eq_layer l Layer-extension-con).decide as (λ _. Bool) [ false ↦ elim full as
+  (λ _. Bool) [ false ↦ false | true ↦ (inst_decidable_eq_layer l Layer-original-con).decide ] | true ↦ true ]
+
+pub Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-textual_case : (l : Layer) → ((◌≡◌ {0} {A = Bool}
+    (Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-in_passage rabbi_yochanan_b_napacha) true) × ((◌≡◌ {0}
+    {A = Bool} (Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-in_passage rabban_gamliel) true) × ((◌≡◌ {0}
+    {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    0 Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-words)) [ "ור'", "יוחנן", "אמר", "רבן", "גמליאל", "ובית", "דינו" ]) ×
+    ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String}
+    ⦃cα = String-coded⦄ 7 Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-words)) [ "מדאורייתא", "בטיל", "להו" ]))) ×
+    ((◌≡◌ {0} {A = Prod {0, 0} Person Person} account (record { 0 = rabbi_yochanan_b_napacha; 1 = rabban_gamliel })) ×
+    ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (lifted true l) (lifted false l) → ⊥) (◌≡◌ {0} {A = Layer}
+    l Layer-original-con))
+Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-textual_case l =
+  let s1 : Bool = Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-in_passage rabbi_yochanan_b_napacha in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-in_passage rabban_gamliel in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 = List {0} String in
+  let s6 : s5 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-words) in
+  let s14 : s5 = [ "ור'", "יוחנן", "אמר", "רבן", "גמליאל", "ובית", "דינו" ] in
+  let s15 : Ω = Eqᵖ {0} s5 s6 s14 in
+  let s16 : s5 = List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  7 Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-words) in
+  let s17 : s5 = [ "מדאורייתא", "בטיל", "להו" ] in
+  let s18 : Ω = Eqᵖ {0} s5 s16 s17 in
+  let s19 : Ω = Andᵖ s15 s18 in
+  let s20 : Ω = Andᵖ s4 s19 in
+  let s21 : Ω = Andᵖ s2 s20 in
+  let s22 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s23 : Decidable s15 = s22 s6 s14 in
+  let s24 : Decidable s18 = s22 s16 s17 in
+  let s25 = Eq-refl {0} {α = Bool} in
+  let s26 : El s21 = of_decide-eq_true s21 (inst_decidable_and {p = s2} {q = s20} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s19} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = inst_decidable_and
+  {p = s15} {q = s18} ⦃dp = s23⦄ ⦃dq = s24⦄⦄⦄) (s25 (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq
+  s3 true) (Bool-and s23.decide s24.decide)))) in
+  let s27 = ∧ᵖ_right s2 s20 s26 in
+  let s28 : Coded {0} s5 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s29 = ∧ᵖ_right s4 s19 s27 in
+  let s30 = Prod {0, 0} Person Person in
+  let s31 : s30 = record { 0 = rabbi_yochanan_b_napacha; 1 = rabban_gamliel } in
+  let s32 = ◌≡◌ {0} {A = s30} account s31 in
+  let s33 : Coded {0} s30 = Prod-coded {0, 0} Person ⦃cα = Person-coded⦄ Person ⦃cβ = Person-coded⦄ in
+  let s34 : Ω = Eqᵖ {0} s30 account s31 in
+  let s35 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s36 : Bool = lifted true Layer-extension-con in
+  let s37 : Bool = lifted false Layer-extension-con in
+  let s38 : Ω = s35 s36 s37 in
+  let s39 : Ω = Eqᵖ {0} Layer Layer-extension-con Layer-original-con in
+  let s40 : Ω = Iffᵖ s38 s39 in
+  let s41 : Ω = Andᵖ s34 s40 in
+  let s42 : Decidable s34 = inst_decidable_eq_prod {0, 0} {α = Person} ⦃cα = Person-coded⦄ {β = Person} ⦃cβ = Person-coded⦄
+  ⦃h = inst_decidable_eq_person⦄ ⦃h' = inst_decidable_eq_person⦄ account s31 in
+  let s43 : Ω = Eqᵖ {0} Bool s36 s37 in
+  let s44 : Decidable s39 = inst_decidable_eq_layer Layer-extension-con Layer-original-con in
+  let s45 : Bool = s42.decide in
+  let s46 : El s41 = of_decide-eq_true s41 (inst_decidable_and {p = s34} {q = s40} ⦃dp = s42⦄ ⦃dq = inst_decidable_iff
+  {p = s38} {q = s39} ⦃dp = inst_decidable_not {p = s43} ⦃dp = inst_decidable_eq_bool s36 s37⦄⦄ ⦃dq = s44⦄⦄)
+  (s25 (Bool-and s45 (Bool-beq (Bool-not (Bool-beq s36 s37)) s44.decide))) in
+  let s47 = ∧ᵖ_right s34 s40 s46 in
+  let s48 : Bool = lifted true Layer-original-con in
+  let s49 : Bool = lifted false Layer-original-con in
+  let s50 : Ω = s35 s48 s49 in
+  let s51 : Ω = Eqᵖ {0} Layer Layer-original-con Layer-original-con in
+  let s52 : Ω = Iffᵖ s50 s51 in
+  let s53 : Ω = Andᵖ s34 s52 in
+  let s54 : Ω = Eqᵖ {0} Bool s48 s49 in
+  let s55 : Decidable s51 = inst_decidable_eq_layer Layer-original-con Layer-original-con in
+  let s56 : El s53 = of_decide-eq_true s53 (inst_decidable_and {p = s34} {q = s52} ⦃dp = s42⦄ ⦃dq = inst_decidable_iff
+  {p = s50} {q = s51} ⦃dp = inst_decidable_not {p = s54} ⦃dp = inst_decidable_eq_bool s48 s49⦄⦄ ⦃dq = s55⦄⦄)
+  (s25 (Bool-and s45 (Bool-beq (Bool-not (Bool-beq s48 s49)) s55.decide))) in
+  let s57 = ∧ᵖ_right s34 s52 s56 in
+  let s58 : Bool = lifted true Layer-seventh_year-con in
+  let s59 : Bool = lifted false Layer-seventh_year-con in
+  let s60 : Ω = s35 s58 s59 in
+  let s61 : Ω = Eqᵖ {0} Layer Layer-seventh_year-con Layer-original-con in
+  let s62 : Ω = Iffᵖ s60 s61 in
+  let s63 : Ω = Andᵖ s34 s62 in
+  let s64 : Ω = Eqᵖ {0} Bool s58 s59 in
+  let s65 : Decidable s61 = inst_decidable_eq_layer Layer-seventh_year-con Layer-original-con in
+  let s66 : El s63 = of_decide-eq_true s63 (inst_decidable_and {p = s34} {q = s62} ⦃dp = s42⦄ ⦃dq = inst_decidable_iff
+  {p = s60} {q = s61} ⦃dp = inst_decidable_not {p = s64} ⦃dp = inst_decidable_eq_bool s58 s59⦄⦄ ⦃dq = s65⦄⦄)
+  (s25 (Bool-and s45 (Bool-beq (Bool-not (Bool-beq s58 s59)) s65.decide))) in
+  let s67 = ∧ᵖ_right s34 s62 s66 in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s20 s26), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s19 s27), (≡ᵖ_elim {0} s5 s28 s6 s14 (∧ᵖ_left s15 s18 s29), ≡ᵖ_elim {0} s5 s28 s16 s17 (∧ᵖ_right
+  s15 s18 s29)))), Layer-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Layer} l t → s32 × ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (lifted true l) (lifted false l) → ⊥) (◌≡◌ {0} {A = Layer} l Layer-original-con)}
+  l (λ h. coe 1 0 (i. s32 × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (lifted true (h i)) (lifted false (h i)) →
+  ⊥) (◌≡◌ {0} {A = Layer} (h i) Layer-original-con)) (≡ᵖ_elim {0} s30 s33 account s31 (∧ᵖ_left s34
+  s40 s46), (λ x. ≡ᵖ_elim {0} Layer Layer-coded Layer-extension-con Layer-original-con (↔ᵖ_mp s38 s39 s47
+  (¬ᵖ_intro s43 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s36 s37 x1)))), λ x x1. ¬ᵖ_elim s43 (↔ᵖ_mpr
+  s38 s39 s47 (≡ᵖ_intro {0} Layer Layer-extension-con Layer-original-con x)) (≡ᵖ_intro {0} Bool s36 s37
+  x1)))) (λ h. coe 1 0 (i. s32 × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (lifted true (h i)) (lifted false
+  (h i)) → ⊥) (◌≡◌ {0} {A = Layer} (h i) Layer-original-con)) (≡ᵖ_elim {0} s30 s33 account s31 (∧ᵖ_left
+  s34 s52 s56), (λ x. ≡ᵖ_elim {0} Layer Layer-coded Layer-original-con Layer-original-con (↔ᵖ_mp s50 s51
+  s57 (¬ᵖ_intro s54 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s48 s49 x1)))), λ x x1. ¬ᵖ_elim s54 (↔ᵖ_mpr
+  s50 s51 s57 (≡ᵖ_intro {0} Layer Layer-original-con Layer-original-con x)) (≡ᵖ_intro {0} Bool s48 s49 x1))))
+  (λ h. coe 1 0 (i. s32 × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (lifted true (h i)) (lifted false (h i)) →
+  ⊥) (◌≡◌ {0} {A = Layer} (h i) Layer-original-con)) (≡ᵖ_elim {0} s30 s33 account s31 (∧ᵖ_left s34
+  s62 s66), (λ x. ≡ᵖ_elim {0} Layer Layer-coded Layer-seventh_year-con Layer-original-con (↔ᵖ_mp s60 s61
+  s67 (¬ᵖ_intro s64 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s58 s59 x1)))), λ x x1. ¬ᵖ_elim s64 (↔ᵖ_mpr
+  s60 s61 s67 (≡ᵖ_intro {0} Layer Layer-seventh_year-con Layer-original-con x)) (≡ᵖ_intro {0} Bool s58 s59
+  x1)))) (λ _. l))
+
+pub Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-consequence : (f : Bool) → ((◌≡◌ {0} {A = Bool} (Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-in_passage
+    rabbi_yochanan_b_napacha) true) × ((◌≡◌ {0} {A = Bool} (Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-in_passage
+    rabban_gamliel) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    3 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 7 Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-words))
+    [ "מדאורייתא", "בטיל", "להו" ])) × ((◌≡◌ {0} {A = Bool} (lifted f Layer-seventh_year-con) false) × ◌≡◌ {0} {A = Bool}
+    (lifted f Layer-extension-con) true)
+Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-consequence f =
+  let s1 : Bool = Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-in_passage rabbi_yochanan_b_napacha in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-in_passage rabban_gamliel in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 = List {0} String in
+  let s6 : s5 = List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  7 Talmud-YohananOnGamlielsCourtAndTheEarlierBoundary-words) in
+  let s8 : s5 = [ "מדאורייתא", "בטיל", "להו" ] in
+  let s9 : Ω = Eqᵖ {0} s5 s6 s8 in
+  let s10 : Ω = Andᵖ s4 s9 in
+  let s11 : Ω = Andᵖ s2 s10 in
+  let s12 : Decidable s9 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s6 s8 in
+  let s13 : El s11 = of_decide-eq_true s11 (inst_decidable_and {p = s2} {q = s10} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s9} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = s12⦄⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq s3 true) s12.decide))) in
+  let s14 = ∧ᵖ_right s2 s10 s13 in
+  let s15 : Bool = lifted false Layer-seventh_year-con in
+  let s16 : Ω = Eqᵖ {0} Bool s15 false in
+  let s17 : Bool = lifted false Layer-extension-con in
+  let s18 : Ω = Eqᵖ {0} Bool s17 true in
+  let s19 : Ω = Andᵖ s16 s18 in
+  let s20 : El s19 = of_decide-eq_true s19 (inst_decidable_and {p = s16} {q = s18} ⦃dp = inst_decidable_eq_bool
+  s15 false⦄ ⦃dq = inst_decidable_eq_bool s17 true⦄) (λ _. true) in
+  let s21 : Bool = lifted true Layer-seventh_year-con in
+  let s22 : Ω = Eqᵖ {0} Bool s21 false in
+  let s23 : Bool = lifted true Layer-extension-con in
+  let s24 : Ω = Eqᵖ {0} Bool s23 true in
+  let s25 : Ω = Andᵖ s22 s24 in
+  let s26 : El s25 = of_decide-eq_true s25 (inst_decidable_and {p = s22} {q = s24} ⦃dp = inst_decidable_eq_bool
+  s21 false⦄ ⦃dq = inst_decidable_eq_bool s23 true⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s10 s13), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s9 s14), ≡ᵖ_elim {0} s5 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s6 s8 (∧ᵖ_right s4
+  s9 s14))), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} f t → (◌≡◌ {0} {A = Bool} (lifted
+  f Layer-seventh_year-con) false) × ◌≡◌ {0} {A = Bool} (lifted f Layer-extension-con) true} f (λ h. coe 1 0 (i. (◌≡◌ {0}
+  {A = Bool} (lifted (h i) Layer-seventh_year-con) false) × ◌≡◌ {0} {A = Bool} (lifted (h i) Layer-extension-con)
+  true) (≡ᵖ_elim {0} Bool Bool-coded s15 false (∧ᵖ_left s16 s18 s20), ≡ᵖ_elim {0} Bool Bool-coded s17
+  true (∧ᵖ_right s16 s18 s20))) (λ h. coe 1 0 (i. (◌≡◌ {0} {A = Bool} (lifted (h i) Layer-seventh_year-con)
+  false) × ◌≡◌ {0} {A = Bool} (lifted (h i) Layer-extension-con) true) (≡ᵖ_elim {0} Bool Bool-coded s21
+  false (∧ᵖ_left s22 s24 s26), ≡ᵖ_elim {0} Bool Bool-coded s23 true (∧ᵖ_right s22 s24 s26))) (λ _. f))

@@ -1,0 +1,247 @@
+from ml.Base.Cases use by_cases, path-prop
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr,
+    ∀ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use imp_false-simp_1, ite-eq_left, ite-eq_right
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.Prelude use Bool-and, Bool-beq, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, Option, Option-coded, Option-ctor_idx, Option-none-con, Option-some-con,
+    String, String-coded, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list,
+    inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, ite, of_decide-eq_true
+from ml.Init.PropLemmas use Decidable-not_not-simp_1, ite-eq_left_iff-simp_1
+from ml.Init.SimpLemmas use iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false,
+    not_false_eq_true, not_true_eq_false
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rav, Talmud-Catalog-ulla,
+    rabban_shimon_b_gamliel__ii_
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Actor : Type 0 where
+  Actor-first-con : Actor
+  Actor-second-con : Actor
+  Actor-freed-con : Actor
+
+abbrev pub Actor-vcode : Actor → V⁰ {0}
+Actor-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Actor-first-con ↦ ind_tag {0} 0 (ind_nil {0}) | Actor-second-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Actor-freed-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Actor-vinj : (x : Actor) → (x1 : Actor) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Actor-vcode x) (Actor-vcode
+    x1)) → Id {0} Actor x x1
+Actor-vinj = λ x. elim x as (λ x1. (x2 : Actor) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Actor-vcode x1) (Actor-vcode
+  x2)) → Id {0} Actor x1 x2) [ Actor-first-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Actor-vcode Actor-first-con) (Actor-vcode x2)) → Id {0} Actor Actor-first-con x2) [ Actor-first-con ↦ λ _. same_refl {0}
+  Actor Actor-first-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Actor-second-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Actor-vcode Actor-second-con) (Actor-vcode x2)) → Id {0} Actor Actor-second-con
+  x2) [ Actor-second-con ↦ λ _. same_refl {0} Actor Actor-second-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Actor-freed-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Actor-vcode Actor-freed-con)
+  (Actor-vcode x2)) → Id {0} Actor Actor-freed-con x2) [ Actor-freed-con ↦ λ _. same_refl {0} Actor Actor-freed-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Actor-coded : Coded {0} Actor
+Actor-coded = record { code = Actor-vcode; inj = Actor-vinj }
+
+abbrev pub writer : (teacher interpretation : Option {0} Person) → Actor
+writer teacher interpretation =
+  let s1 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ in
+  ite {0} {α = Actor} (Eqᵖ {0} (Option {0} Person) teacher (Option-some-con rabban_shimon_b_gamliel__ii_)) ⦃h = s1
+  teacher (Option-some-con rabban_shimon_b_gamliel__ii_)⦄ (ite {0} {α = Actor} (Eqᵖ {0} (Option {0} Person)
+  interpretation (Option-some-con Talmud-Catalog-ulla)) ⦃h = s1 interpretation (Option-some-con Talmud-Catalog-ulla)⦄
+  Actor-second-con Actor-first-con) Actor-freed-con
+
+abbrev pub Actor-cases_on {ℓu} : {motive : Actor → Type ℓu} (t : Actor) (first : motive Actor-first-con) (second : motive
+    Actor-second-con) (freed : motive Actor-freed-con) → motive t
+Actor-cases_on {motive} t first second freed = elim t as (λ t1. motive t1) [ Actor-first-con ↦ first | Actor-second-con ↦ second
+  | Actor-freed-con ↦ freed ]
+
+abbrev pub Actor-ctor_idx : (x : Actor) → ℕ
+Actor-ctor_idx x = elim x as (λ _. ℕ) [ Actor-first-con ↦ 0 | Actor-second-con ↦ 1 | Actor-freed-con ↦ 2 ]
+
+pub Talmud-WritRoles-identify : (i : Option {0} Person) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Actor} (writer
+    (Option-some-con rabban_shimon_b_gamliel__ii_) i) Actor-second-con) (◌≡◌ {0} {A = Option {0} Person} i
+    (Option-some-con Talmud-Catalog-ulla))
+Talmud-WritRoles-identify i =
+  let s1 = Option {0} Person in
+  let s2 : Actor = writer (Option-some-con rabban_shimon_b_gamliel__ii_) i in
+  let s3 : Ω = Eqᵖ {0} Actor s2 Actor-second-con in
+  let s4 : Ω = Eqᵖ {0} s1 i (Option-some-con Talmud-Catalog-ulla) in
+  let s5 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ in
+  let s6 : Decidable s4 = s5 i (Option-some-con Talmud-Catalog-ulla) in
+  let s7 : Ω = Notᵖ s4 in
+  let s8 = El s7 in
+  let s9 : Ω = Eqᵖ {0} Actor Actor-first-con Actor-second-con in
+  let s10 : Ω = Allᵖ {0} s8 (λ _. s9) in
+  let s11 = coe 1 0 (i1. El (Iffᵖ ((coe 1 0 (i2. ◌≡◌ {0} {A = Ω} ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s3 (ite-eq_left_iff-simp_1 {0} Actor Actor-coded s4 s6 Actor-second-con Actor-first-con i3)) (λ i3. Eqᵖ {0}
+  Actor (ite-eq_left_of_eq_true {0} Actor Actor-coded (Eqᵖ {0} s1 (Option-some-con rabban_shimon_b_gamliel__ii_)
+  (Option-some-con rabban_shimon_b_gamliel__ii_)) (s5 (Option-some-con rabban_shimon_b_gamliel__ii_) (Option-some-con
+  rabban_shimon_b_gamliel__ii_)) (ite {0} {α = Actor} s4 ⦃h = s6⦄ Actor-second-con Actor-first-con) Actor-freed-con
+  (eq_self {0} {α = s1} (Option-some-con rabban_shimon_b_gamliel__ii_)) i3) Actor-second-con)) i2) s4) (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s10 (Decidable-not_not-simp_1 s4 s6 i2)) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10 (imp_false-simp_1 s7
+  i2)) (λ i2. Allᵖ {0} s8 (λ _. eq_false {p = s9} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Actor} Actor-ctor_idx
+  {a = Actor-first-con} {b = Actor-second-con} (≡ᵖ_elim {0} Actor Actor-coded Actor-first-con Actor-second-con
+  h))) i2))))) i1) s4)) (coe 1 0 (i1. El (iff_self s4 i1)) ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} s1 (Option-coded {0} {α = Person} ⦃cα = Person-coded⦄) i (Option-some-con Talmud-Catalog-ulla)
+  (↔ᵖ_mp s3 s4 s11 (≡ᵖ_intro {0} Actor s2 Actor-second-con x)), λ x. ≡ᵖ_elim {0} Actor Actor-coded
+  s2 Actor-second-con (↔ᵖ_mpr s3 s4 s11 (≡ᵖ_intro {0} s1 i (Option-some-con Talmud-Catalog-ulla) x)))
+
+abbrev pub Actor-of_nat : (x : ℕ) → Actor
+Actor-of_nat x = elim (Nat-ble x 0) as (λ _. Actor) [ false ↦ elim (Nat-ble x 1) as (λ _. Actor) [ false ↦ Actor-freed-con
+  | true ↦ Actor-second-con ] | true ↦ Actor-first-con ]
+
+abbrev pub Actor-of_nat_ctor_idx : (x : Actor) → ◌≡◌ {0} {A = Actor} (Actor-of_nat (Actor-ctor_idx x)) x
+Actor-of_nat_ctor_idx = λ x. Actor-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Actor} (Actor-of_nat (Actor-ctor_idx
+  x1)) x1} x (λ _. Actor-first-con) (λ _. Actor-second-con) (λ _. Actor-freed-con)
+
+abbrev pub Talmud-WritRoles-attribution4 : List {0} String
+Talmud-WritRoles-attribution4 =
+  [ "עולא", "אמר", "מי", "שיחררו", "רבו", "שני", "שורת", "הדין", "אין", "העבד", "חייב", "כלום",
+       "במצות", "אלא", "מפני", "תיקון", "העולם", "שהרי", "יצא", "עליו", "שם", "בן", "חורין",
+       "כופין", "את", "רבו", "ראשון", "ועושה", "אותו", "בן", "חורין", "וכותב", "שטר", "על",
+       "דמיו", "רשב\"ג", "אומר", "אינו", "כותב", "אלא", "משחרר", "כותב" ]
+
+abbrev pub Talmud-WritRoles-attribution6 : List {0} String
+Talmud-WritRoles-attribution6 =
+  [ "עולא", "מ\"ט", "לא", "אמר", "כרב", "אמר", "לך", "שני", "רבו", "קרית", "ליה" ]
+
+abbrev pub Talmud-WritRoles-participant : (p : Person) → Bool
+Talmud-WritRoles-participant p =
+  let s1 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p Talmud-Catalog-ulla) ⦃h = inst_decidable_eq_person p Talmud-Catalog-ulla⦄
+  (s1 (List-take {0} {α = String} ⦃cα = String-coded⦄ 1 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-WritRoles-attribution4)) [ "עולא" ]).decide
+  (ite {0} {α = Bool} (Eqᵖ {0} Person p Talmud-Catalog-rav) ⦃h = inst_decidable_eq_person p Talmud-Catalog-rav⦄
+  (s1 (List-take {0} {α = String} ⦃cα = String-coded⦄ 1 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  4 Talmud-WritRoles-attribution6)) [ "כרב" ]).decide false)
+
+pub invariant : (t : Option {0} Person) → ((◌≡◌ {0} {A = Bool} (Talmud-WritRoles-participant Talmud-Catalog-ulla)
+    true) × ◌≡◌ {0} {A = Bool} (Talmud-WritRoles-participant Talmud-Catalog-rav) true) × ◌↔◌ {0, 0}
+    (◌≡◌ {0} {A = Actor} (writer t Option-none-con) (writer t (Option-some-con Talmud-Catalog-ulla))) (◌≡◌ {0}
+    {A = Option {0} Person} t (Option-some-con rabban_shimon_b_gamliel__ii_) → ⊥)
+invariant t =
+  let s1 : Bool = Talmud-WritRoles-participant Talmud-Catalog-ulla in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-WritRoles-participant Talmud-Catalog-rav in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : El s5 = of_decide-eq_true s5 (inst_decidable_and {p = s2} {q = s4} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = inst_decidable_eq_bool s3 true⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) (Bool-beq
+  s3 true))) in
+  let s7 = Option {0} Person in
+  let s8 = ◌≡◌ {0} {A = s7} t (Option-some-con rabban_shimon_b_gamliel__ii_) in
+  let s9 : Coded {0} s7 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s10 = s8 → ⊥ in
+  let s11 : Ω = Eqᵖ {0} s7 t (Option-some-con rabban_shimon_b_gamliel__ii_) in
+  let s12 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ in
+  let s13 : Decidable s11 = s12 t (Option-some-con rabban_shimon_b_gamliel__ii_) in
+  let s14 = El s11 in
+  let s15 : Ω = Eqᵖ {0} s7 Option-none-con (Option-some-con Talmud-Catalog-ulla) in
+  let s16 : Decidable s15 = s12 Option-none-con (Option-some-con Talmud-Catalog-ulla) in
+  let s17 : Actor = ite {0} {α = Actor} s15 ⦃h = s16⦄ Actor-second-con Actor-first-con in
+  let s18 : Ω = Eqᵖ {0} s7 (Option-some-con Talmud-Catalog-ulla) (Option-some-con Talmud-Catalog-ulla) in
+  let s19 : Decidable s18 = s12 (Option-some-con Talmud-Catalog-ulla) (Option-some-con Talmud-Catalog-ulla) in
+  let s20 : Actor = ite {0} {α = Actor} s18 ⦃h = s19⦄ Actor-second-con Actor-first-con in
+  let s21 : Ω = Eqᵖ {0} Actor s17 s20 in
+  let s22 : Ω = ◌≢ᵖ◌ {0} {A = s7} t (Option-some-con rabban_shimon_b_gamliel__ii_) in
+  let s23 = λ (p : Ω). eq_false {p = p} in
+  let s24 : Ω = Eqᵖ {0} Actor Actor-freed-con Actor-freed-con in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s4 s6), ≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_right
+  s2 s4 s6)), by_cases {0, 0} s8 (path-prop {0} s7 s9 t (Option-some-con rabban_shimon_b_gamliel__ii_)) (◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Actor} (writer t Option-none-con) (writer t (Option-some-con Talmud-Catalog-ulla))) s10) (λ h.
+  let s25 : s14 = ≡ᵖ_intro {0} s7 t (Option-some-con rabban_shimon_b_gamliel__ii_) h in
+  let s26 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s21 (s23 (Eqᵖ {0} Actor Actor-first-con
+  Actor-second-con) (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Actor} Actor-ctor_idx {a = Actor-first-con}
+  {b = Actor-second-con} (≡ᵖ_elim {0} Actor Actor-coded Actor-first-con Actor-second-con h1))) i1)) (λ i1. Eqᵖ {0}
+  Actor (ite-eq_right_of_eq_false {0} Actor Actor-coded s15 s16 Actor-second-con Actor-first-con (s23 s15 (λ h1. ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = s7} (Option-ctor_idx {0} {α = Person}) {a = Option-none-con} {b = Option-some-con
+  Talmud-Catalog-ulla} (≡ᵖ_elim {0} s7 s9 Option-none-con (Option-some-con Talmud-Catalog-ulla) h1)))) i1) (ite-eq_left_of_eq_true {0}
+  Actor Actor-coded s18 s19 Actor-second-con Actor-first-con (eq_self {0} {α = s7} (Option-some-con Talmud-Catalog-ulla))
+  i1))) i) ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} (◌≢ᵖ◌ {0} {A = s7} (h i1) (Option-some-con rabban_shimon_b_gamliel__ii_))
+  Falseᵖ) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} s7 (Option-some-con rabban_shimon_b_gamliel__ii_)
+  (Option-some-con rabban_shimon_b_gamliel__ii_))) (not_true_eq_false i1)) (λ i1. Notᵖ (eq_self {0} {α = s7}
+  (Option-some-con rabban_shimon_b_gamliel__ii_) i1)))) i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Actor} (ite-eq_left {0} s11 s13 s25 Actor Actor-coded s17 Actor-freed-con
+  i) (ite-eq_left {0} s11 s13 s25 Actor Actor-coded s20 Actor-freed-con i)) s10) (λ x x1. ¬ᵖ_elim s11 (↔ᵖ_mp
+  s21 s22 s26 (≡ᵖ_intro {0} Actor s17 s20 x)) (≡ᵖ_intro {0} s7 t (Option-some-con rabban_shimon_b_gamliel__ii_)
+  x1), λ x. ≡ᵖ_elim {0} Actor Actor-coded s17 s20 (↔ᵖ_mpr s21 s22 s26 (¬ᵖ_intro s11 (λ x1. x (≡ᵖ_elim {0}
+  s7 s9 t (Option-some-con rabban_shimon_b_gamliel__ii_) x1)))))) (λ h.
+  let s25 : s14 → ⊥ = λ x. h (≡ᵖ_elim {0} s7 s9 t (Option-some-con rabban_shimon_b_gamliel__ii_) x) in
+  let s26 = coe 1 0 (i. El (Iffᵖ (eq_self {0} {α = Actor} Actor-freed-con i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Notᵖ s11) (not_false_eq_true i1)) (λ i1. Notᵖ (s23 s11 s25 i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ
+  i)) ⊤ᵖ_intro) in
+  coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Actor} (ite-eq_right {0} s11 s13 s25 Actor Actor-coded s17 Actor-freed-con
+  i) (ite-eq_right {0} s11 s13 s25 Actor Actor-coded s20 Actor-freed-con i)) s10) (λ x x1. ¬ᵖ_elim s11 (↔ᵖ_mp
+  s24 s22 s26 (≡ᵖ_intro {0} Actor Actor-freed-con Actor-freed-con x)) (≡ᵖ_intro {0} s7 t (Option-some-con
+  rabban_shimon_b_gamliel__ii_) x1), λ x. ≡ᵖ_elim {0} Actor Actor-coded Actor-freed-con Actor-freed-con (↔ᵖ_mpr
+  s24 s22 s26 (¬ᵖ_intro s11 (λ x1. x (≡ᵖ_elim {0} s7 s9 t (Option-some-con rabban_shimon_b_gamliel__ii_)
+  x1)))))))
+
+abbrev pub inst_decidable_eq_actor-proof_2 : (x : Actor) →
+    let s1 : ℕ = Actor-ctor_idx x in
+    (y : Actor) → (h : ◌≡◌ {0} {A = ℕ} s1 (Actor-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Actor} x
+    y → El Falseᵖ
+inst_decidable_eq_actor-proof_2 = λ x.
+  let s1 : ℕ = Actor-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Actor-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_actor : DecidableEq {0} Actor
+inst_decidable_eq_actor = λ x y.
+  let s1 : ℕ = Actor-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Actor x y in
+  let s3 : ℕ = Actor-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Actor = Actor-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Actor x (Actor-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Actor (Actor-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Actor (Actor-of_nat s1) s5 (λ i. Actor-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_actor-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Actor Actor-coded x y h1))))
+
+pub difference : (i : Option {0} Person) → ((◌≡◌ {0} {A = Bool} (Talmud-WritRoles-participant Talmud-Catalog-ulla)
+    true) × ◌≡◌ {0} {A = Bool} (Talmud-WritRoles-participant Talmud-Catalog-rav) true) × (◌≡◌ {0}
+    {A = Actor} (writer (Option-some-con rabban_shimon_b_gamliel__ii_) i) (writer Option-none-con i) → ⊥)
+difference i =
+  let s1 : Bool = Talmud-WritRoles-participant Talmud-Catalog-ulla in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-WritRoles-participant Talmud-Catalog-rav in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : El s5 = of_decide-eq_true s5 (inst_decidable_and {p = s2} {q = s4} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = inst_decidable_eq_bool s3 true⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) (Bool-beq
+  s3 true))) in
+  let s7 = Option {0} Person in
+  let s8 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ in
+  let s9 : Ω = Eqᵖ {0} s7 i (Option-some-con Talmud-Catalog-ulla) in
+  let s10 : Decidable s9 = s8 i (Option-some-con Talmud-Catalog-ulla) in
+  let s11 : Actor = ite {0} {α = Actor} s9 ⦃h = s10⦄ Actor-second-con Actor-first-con in
+  let s12 : Ω = Eqᵖ {0} s7 Option-none-con (Option-some-con rabban_shimon_b_gamliel__ii_) in
+  let s13 : Coded {0} s7 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s14 : Ω = Eqᵖ {0} Actor Actor-second-con Actor-freed-con in
+  let s15 : Ω = Eqᵖ {0} Actor Actor-first-con Actor-freed-con in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s4 s6), ≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_right
+  s2 s4 s6)), coe 1 0 (i1. ◌≡◌ {0} {A = Actor} (ite-eq_left_of_eq_true {0} Actor Actor-coded (Eqᵖ {0} s7
+  (Option-some-con rabban_shimon_b_gamliel__ii_) (Option-some-con rabban_shimon_b_gamliel__ii_)) (s8 (Option-some-con
+  rabban_shimon_b_gamliel__ii_) (Option-some-con rabban_shimon_b_gamliel__ii_)) s11 Actor-freed-con (eq_self {0}
+  {α = s7} (Option-some-con rabban_shimon_b_gamliel__ii_)) i1) (ite-eq_right_of_eq_false {0} Actor Actor-coded
+  s12 (s8 Option-none-con (Option-some-con rabban_shimon_b_gamliel__ii_)) s11 Actor-freed-con (eq_false {p = s12}
+  (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = s7} (Option-ctor_idx {0} {α = Person}) {a = Option-none-con}
+  {b = Option-some-con rabban_shimon_b_gamliel__ii_} (≡ᵖ_elim {0} s7 s13 Option-none-con (Option-some-con rabban_shimon_b_gamliel__ii_)
+  h)))) i1) → ⊥) (by_cases {0, 0} (◌≡◌ {0} {A = s7} i (Option-some-con Talmud-Catalog-ulla)) (path-prop {0}
+  s7 s13 i (Option-some-con Talmud-Catalog-ulla)) (◌≡◌ {0} {A = Actor} s11 Actor-freed-con → ⊥) (λ h x. ⊥ᵖ_elim
+  (∀ᵖ_elim {0} (El s14) (λ _. Falseᵖ) (of_decide-eq_true (Notᵖ s14) (inst_decidable_not {p = s14} ⦃dp = inst_decidable_eq_actor
+  Actor-second-con Actor-freed-con⦄) (λ _. true)) (coe 0 1 (i1. El (Eqᵖ {0} Actor (ite-eq_left {0} s9 s10 (≡ᵖ_intro {0}
+  s7 i (Option-some-con Talmud-Catalog-ulla) h) Actor Actor-coded Actor-second-con Actor-first-con i1) Actor-freed-con))
+  (≡ᵖ_intro {0} Actor s11 Actor-freed-con x)))) (λ h x. ⊥ᵖ_elim (∀ᵖ_elim {0} (El s15) (λ _. Falseᵖ)
+  (of_decide-eq_true (Notᵖ s15) (inst_decidable_not {p = s15} ⦃dp = inst_decidable_eq_actor Actor-first-con
+  Actor-freed-con⦄) (λ _. true)) (coe 0 1 (i1. El (Eqᵖ {0} Actor (ite-eq_right {0} s9 s10 (λ x1. h (≡ᵖ_elim {0}
+  s7 s13 i (Option-some-con Talmud-Catalog-ulla) x1)) Actor Actor-coded Actor-second-con Actor-first-con i1) Actor-freed-con))
+  (≡ᵖ_intro {0} Actor s11 Actor-freed-con x))))))

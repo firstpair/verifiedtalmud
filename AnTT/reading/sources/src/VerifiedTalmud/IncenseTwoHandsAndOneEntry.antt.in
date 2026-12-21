@@ -1,0 +1,240 @@
+from ml.Base.Data use Bool, Bool-coded, Prod, Prod-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Trueᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∧ᵖ_left,
+    ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_self
+from ml.Base.Nat use Nat-ble
+from ml.Base.Notation use ◌<◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use imp_self-simp_1, inst_decidable_eq_prod, inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq,
+    List, List-append, List-coded, String, String-coded, dite', inst_decidable_and,
+    inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string,
+    inst_lt_nat, of_decide-eq_true
+from ml.Init.SimpLemmas use and_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+abbrev pub paragraph2 : List {0} String
+paragraph2 =
+  [ "גמ׳", "מחתה", "תנא", "ליה", "נטל", "את", "המחתה", "ועלה", "לראש", "המזבח", "וחותה", "ויורד",
+       "התם", "מחתה", "דגחלים", "והכא", "מחתה", "דקטורת", "דתניא", "הוציאו", "לו", "כף", "ריקן",
+       "מלשכת", "הכלים", "ומחתה", "גדושה", "של", "קטורת", "מלשכת", "בית", "אבטינס" ]
+
+abbrev pub Talmud-IncenseTwoHandsAndOneEntry-paragraph6 : List {0} String
+Talmud-IncenseTwoHandsAndOneEntry-paragraph6 =
+  [ "הלכך", "לא", "אפשר", "וכיון", "דלא", "אפשר", "עבדינן", "כדאשכחן", "בנשיאים" ]
+
+pub data Route : Type 0 where
+  Route-two_trips-con : Route
+  Route-stack-con : Route
+  Route-spoon-con : Route
+
+abbrev pub Route-vcode : Route → V⁰ {0}
+Route-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Route-two_trips-con ↦ ind_tag {0} 0 (ind_nil {0}) | Route-stack-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Route-spoon-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Route-vinj : (x : Route) → (x1 : Route) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Route-vcode x) (Route-vcode
+    x1)) → Id {0} Route x x1
+Route-vinj = λ x. elim x as (λ x1. (x2 : Route) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Route-vcode x1) (Route-vcode
+  x2)) → Id {0} Route x1 x2) [ Route-two_trips-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Route-vcode Route-two_trips-con) (Route-vcode x2)) → Id {0} Route Route-two_trips-con x2) [ Route-two_trips-con ↦ λ _. same_refl {0}
+  Route Route-two_trips-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Route-stack-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Route-vcode Route-stack-con) (Route-vcode x2)) → Id {0} Route Route-stack-con
+  x2) [ Route-stack-con ↦ λ _. same_refl {0} Route Route-stack-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Route-spoon-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Route-vcode Route-spoon-con)
+  (Route-vcode x2)) → Id {0} Route Route-spoon-con x2) [ Route-spoon-con ↦ λ _. same_refl {0} Route Route-spoon-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Route-coded : Coded {0} Route
+Route-coded = record { code = Route-vcode; inj = Route-vinj }
+
+abbrev pub Route-of_nat : (x : ℕ) → Route
+Route-of_nat x = elim (Nat-ble x 0) as (λ _. Route) [ false ↦ elim (Nat-ble x 1) as (λ _. Route) [ false ↦ Route-spoon-con
+  | true ↦ Route-stack-con ] | true ↦ Route-two_trips-con ]
+
+abbrev pub Route-cases_on {ℓu} : {motive : Route → Type ℓu} (t : Route) (twoTrips : motive Route-two_trips-con)
+    (stack : motive Route-stack-con) (spoon : motive Route-spoon-con) → motive t
+Route-cases_on {motive} t twoTrips stack spoon = elim t as (λ t1. motive t1) [ Route-two_trips-con ↦ twoTrips
+  | Route-stack-con ↦ stack | Route-spoon-con ↦ spoon ]
+
+abbrev pub Route-ctor_idx : (x : Route) → ℕ
+Route-ctor_idx x = elim x as (λ _. ℕ) [ Route-two_trips-con ↦ 0 | Route-stack-con ↦ 1 | Route-spoon-con ↦ 2 ]
+
+abbrev pub Route-of_nat_ctor_idx : (x : Route) → ◌≡◌ {0} {A = Route} (Route-of_nat (Route-ctor_idx x)) x
+Route-of_nat_ctor_idx = λ x. Route-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Route} (Route-of_nat (Route-ctor_idx
+  x1)) x1} x (λ _. Route-two_trips-con) (λ _. Route-stack-con) (λ _. Route-spoon-con)
+
+abbrev pub Talmud-IncenseTwoHandsAndOneEntry-paragraph1 : List {0} String
+Talmud-IncenseTwoHandsAndOneEntry-paragraph1 =
+  [ "מתני׳", "הוציאו", "לו", "את", "הכף", "ואת", "המחתה", "חפן", "מלא", "חפניו", "ונתן", "לתוך",
+       "הכף", "הגדול", "לפי", "גדלו", "והקטן", "לפי", "קטנו", "וכך", "היתה", "מדתה", "נטל",
+       "את", "המחתה", "בימינו", "ואת", "הכף", "בשמאלו" ]
+
+abbrev pub Talmud-IncenseTwoHandsAndOneEntry-paragraph3 : List {0} String
+Talmud-IncenseTwoHandsAndOneEntry-paragraph3 =
+  [ "חפן", "מלא", "חפניו", "ונותן", "לתוך", "הכף", "הגדול", "לפי", "גדלו", "והקטן", "לפי", "קטנו",
+       "וכך", "היתה", "מדתה", "כף", "ביום", "הכפורים", "למה", "לי", "(ויקרא", "טז,", "יב)",
+       "מלא", "חפניו", "והביא", "אמר", "רחמנא" ]
+
+abbrev pub Talmud-IncenseTwoHandsAndOneEntry-paragraph4 : List {0} String
+Talmud-IncenseTwoHandsAndOneEntry-paragraph4 =
+  [ "משום", "דלא", "אפשר", "דהיכי", "נעביד", "נעייל", "והדר", "נעייל", "הבאה", "אחת", "אמר",
+       "רחמנא", "ולא", "שתי", "הבאות" ]
+
+abbrev pub Talmud-IncenseTwoHandsAndOneEntry-paragraph5 : List {0} String
+Talmud-IncenseTwoHandsAndOneEntry-paragraph5 =
+  [ "נשקליה", "לקטורת", "בחופניו", "ונחתיה", "[למחתה]", "עלה", "וליעול", "כי", "מטי", "התם",
+       "היכי", "לעביד", "נשקליה", "בשיניה", "ונחתיה", "למחתה", "השתא", "לפני", "מלך", "בשר",
+       "ודם", "אין", "עושין", "כן", "לפני", "מלך", "מלכי", "המלכים", "הקב\"ה", "על", "אחת",
+       "כמה", "וכמה" ]
+
+abbrev pub Talmud-IncenseTwoHandsAndOneEntry-words : List {0} String
+Talmud-IncenseTwoHandsAndOneEntry-words =
+  let s1 = List-append {0} {α = String} ⦃cα = String-coded⦄ in
+  s1 (s1 (s1 (s1 (s1 Talmud-IncenseTwoHandsAndOneEntry-paragraph1 paragraph2) Talmud-IncenseTwoHandsAndOneEntry-paragraph3)
+  Talmud-IncenseTwoHandsAndOneEntry-paragraph4) Talmud-IncenseTwoHandsAndOneEntry-paragraph5) Talmud-IncenseTwoHandsAndOneEntry-paragraph6
+
+abbrev pub Talmud-IncenseTwoHandsAndOneEntry-plan : (a : Route) → Prod {0, 0} ℕ Bool
+Talmud-IncenseTwoHandsAndOneEntry-plan a = elim a as (λ _. Prod {0, 0} ℕ Bool) [ Route-two_trips-con ↦ record {
+  0 = 2; 1 = true } | Route-stack-con ↦ record { 0 = 1; 1 = false } | Route-spoon-con ↦ record { 0 = 1; 1 = true } ]
+
+abbrev pub inst_decidable_eq_route-proof_2 : (x : Route) →
+    let s1 : ℕ = Route-ctor_idx x in
+    (y : Route) → (h : ◌≡◌ {0} {A = ℕ} s1 (Route-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Route} x
+    y → El Falseᵖ
+inst_decidable_eq_route-proof_2 = λ x.
+  let s1 : ℕ = Route-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Route-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_route : DecidableEq {0} Route
+inst_decidable_eq_route = λ x y.
+  let s1 : ℕ = Route-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Route x y in
+  let s3 : ℕ = Route-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Route = Route-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Route x (Route-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Route (Route-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Route (Route-of_nat s1) s5 (λ i. Route-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_route-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Route Route-coded x y h1))))
+
+pub Talmud-IncenseTwoHandsAndOneEntry-consequence : (r : Route) → ((◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 97 Talmud-IncenseTwoHandsAndOneEntry-words))
+    [ "הבאה", "אחת", "אמר", "רחמנא" ]) × ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    2 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 116 Talmud-IncenseTwoHandsAndOneEntry-words)) [ "נשקליה", "בשיניה" ]) × ◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    143 Talmud-IncenseTwoHandsAndOneEntry-words)) [ "עבדינן", "כדאשכחן", "בנשיאים" ])) ×
+    ◌↔◌ {0, 0} (◌≡◌ {0} {A = Prod {0, 0} ℕ Bool} (Talmud-IncenseTwoHandsAndOneEntry-plan r) (record {
+    0 = 1; 1 = true })) (◌≡◌ {0} {A = Route} r Route-spoon-con)
+Talmud-IncenseTwoHandsAndOneEntry-consequence r =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 : s1 = s3 4 (s4 97 Talmud-IncenseTwoHandsAndOneEntry-words) in
+  let s11 : s1 = [ "הבאה", "אחת", "אמר", "רחמנא" ] in
+  let s12 : Ω = Eqᵖ {0} s1 s5 s11 in
+  let s13 : s1 = s3 2 (s4 116 Talmud-IncenseTwoHandsAndOneEntry-words) in
+  let s17 : s1 = [ "נשקליה", "בשיניה" ] in
+  let s18 : Ω = Eqᵖ {0} s1 s13 s17 in
+  let s19 : s1 = s3 3 (s4 143 Talmud-IncenseTwoHandsAndOneEntry-words) in
+  let s20 : s1 = [ "עבדינן", "כדאשכחן", "בנשיאים" ] in
+  let s21 : Ω = Eqᵖ {0} s1 s19 s20 in
+  let s22 : Ω = Andᵖ s18 s21 in
+  let s23 : Ω = Andᵖ s12 s22 in
+  let s24 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s25 : Decidable s12 = s24 s5 s11 in
+  let s26 : Decidable s18 = s24 s13 s17 in
+  let s27 : Decidable s21 = s24 s19 s20 in
+  let s28 : El s23 = of_decide-eq_true s23 (inst_decidable_and {p = s12} {q = s22} ⦃dp = s25⦄ ⦃dq = inst_decidable_and
+  {p = s18} {q = s21} ⦃dp = s26⦄ ⦃dq = s27⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and s25.decide (Bool-and
+  s26.decide s27.decide))) in
+  let s29 = ∧ᵖ_right s12 s22 s28 in
+  let s30 = Prod {0, 0} ℕ Bool in
+  let s31 : s30 = Talmud-IncenseTwoHandsAndOneEntry-plan Route-two_trips-con in
+  let s32 : Ω = Eqᵖ {0} s30 s31 (record { 0 = 1; 1 = true }) in
+  let s33 : Ω = Eqᵖ {0} Route Route-two_trips-con Route-spoon-con in
+  let s34 : Ω = Iffᵖ s32 s33 in
+  let s35 = inst_decidable_eq_prod {0, 0} {α = ℕ} ⦃cα = ℕ_coded⦄ {β = Bool} ⦃cβ = Bool-coded⦄ ⦃h = inst_decidable_eq_nat⦄
+  ⦃h' = inst_decidable_eq_bool⦄ in
+  let s36 : El s34 = of_decide-eq_true s34 (inst_decidable_iff {p = s32} {q = s33} ⦃dp = s35 s31 (record { 0 = 1;
+  1 = true })⦄ ⦃dq = inst_decidable_eq_route Route-two_trips-con Route-spoon-con⦄) (λ _. true) in
+  let s37 : Coded {0} s30 = Prod-coded {0, 0} ℕ ⦃cα = ℕ_coded⦄ Bool ⦃cβ = Bool-coded⦄ in
+  let s38 : s30 = Talmud-IncenseTwoHandsAndOneEntry-plan Route-stack-con in
+  let s39 : Ω = Eqᵖ {0} s30 s38 (record { 0 = 1; 1 = true }) in
+  let s40 : Ω = Eqᵖ {0} Route Route-stack-con Route-spoon-con in
+  let s41 : Ω = Iffᵖ s39 s40 in
+  let s42 : El s41 = of_decide-eq_true s41 (inst_decidable_iff {p = s39} {q = s40} ⦃dp = s35 s38 (record { 0 = 1;
+  1 = true })⦄ ⦃dq = inst_decidable_eq_route Route-stack-con Route-spoon-con⦄) (λ _. true) in
+  let s43 : s30 = Talmud-IncenseTwoHandsAndOneEntry-plan Route-spoon-con in
+  let s44 : Ω = Eqᵖ {0} s30 s43 (record { 0 = 1; 1 = true }) in
+  let s45 : Ω = Eqᵖ {0} Route Route-spoon-con Route-spoon-con in
+  let s46 : Ω = Iffᵖ s44 s45 in
+  let s47 : El s46 = of_decide-eq_true s46 (inst_decidable_iff {p = s44} {q = s45} ⦃dp = s35 s43 (record { 0 = 1;
+  1 = true })⦄ ⦃dq = inst_decidable_eq_route Route-spoon-con Route-spoon-con⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s5 s11 (∧ᵖ_left s12 s22 s28), (≡ᵖ_elim {0} s1 s2 s13 s17 (∧ᵖ_left s18 s21
+  s29), ≡ᵖ_elim {0} s1 s2 s19 s20 (∧ᵖ_right s18 s21 s29))), Route-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Route} r t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = s30} (Talmud-IncenseTwoHandsAndOneEntry-plan r) (record {
+  0 = 1; 1 = true })) (◌≡◌ {0} {A = Route} r Route-spoon-con)} r (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = s30} (Talmud-IncenseTwoHandsAndOneEntry-plan (h i)) (record { 0 = 1; 1 = true })) (◌≡◌ {0} {A = Route}
+  (h i) Route-spoon-con)) (λ x. ≡ᵖ_elim {0} Route Route-coded Route-two_trips-con Route-spoon-con (↔ᵖ_mp
+  s32 s33 s36 (≡ᵖ_intro {0} s30 s31 (record { 0 = 1; 1 = true }) x)), λ x. ≡ᵖ_elim {0} s30 s37 s31 (record {
+  0 = 1; 1 = true }) (↔ᵖ_mpr s32 s33 s36 (≡ᵖ_intro {0} Route Route-two_trips-con Route-spoon-con x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = s30} (Talmud-IncenseTwoHandsAndOneEntry-plan (h i)) (record { 0 = 1; 1 = true })) (◌≡◌ {0}
+  {A = Route} (h i) Route-spoon-con)) (λ x. ≡ᵖ_elim {0} Route Route-coded Route-stack-con Route-spoon-con (↔ᵖ_mp
+  s39 s40 s42 (≡ᵖ_intro {0} s30 s38 (record { 0 = 1; 1 = true }) x)), λ x. ≡ᵖ_elim {0} s30 s37 s38 (record {
+  0 = 1; 1 = true }) (↔ᵖ_mpr s39 s40 s42 (≡ᵖ_intro {0} Route Route-stack-con Route-spoon-con x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = s30} (Talmud-IncenseTwoHandsAndOneEntry-plan (h i)) (record { 0 = 1; 1 = true })) (◌≡◌ {0}
+  {A = Route} (h i) Route-spoon-con)) (λ x. ≡ᵖ_elim {0} Route Route-coded Route-spoon-con Route-spoon-con (↔ᵖ_mp
+  s44 s45 s47 (≡ᵖ_intro {0} s30 s43 (record { 0 = 1; 1 = true }) x)), λ x. ≡ᵖ_elim {0} s30 s37 s43 (record {
+  0 = 1; 1 = true }) (↔ᵖ_mpr s44 s45 s47 (≡ᵖ_intro {0} Route Route-spoon-con Route-spoon-con x)))) (λ _. r))
+
+abbrev pub distribute : (hands : ℕ) → Prod {0, 0} ℕ (Prod {0, 0} ℕ ℕ)
+distribute hands = record { 0 = hands; 1 = record { 0 = 0; 1 = hands } }
+
+pub Talmud-IncenseTwoHandsAndOneEntry-textual_case : (a b : ℕ) →
+    let s1 = List {0} String in
+    let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    let s19 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+    ((◌≡◌ {0} {A = s1} (s2 6 (s3 7 Talmud-IncenseTwoHandsAndOneEntry-words)) [ "חפן", "מלא", "חפניו", "ונתן", "לתוך", "הכף" ]) × ((◌≡◌ {0} {A = s1} (s2 6 (s3
+    41 Talmud-IncenseTwoHandsAndOneEntry-words)) [ "התם", "מחתה", "דגחלים", "והכא", "מחתה", "דקטורת" ]) × ◌≡◌ {0} {A = s1} (s2 6 (s3 67 Talmud-IncenseTwoHandsAndOneEntry-words))
+    [ "הגדול", "לפי", "גדלו", "והקטן", "לפי", "קטנו" ])) × (s19 a b → (s19 (distribute a).1.1 (distribute b).1.1) × ◌≡◌ {0} {A = ℕ}
+    (distribute a).1.0 0)
+Talmud-IncenseTwoHandsAndOneEntry-textual_case a b =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 : s1 = s3 6 (s4 7 Talmud-IncenseTwoHandsAndOneEntry-words) in
+  let s15 : s1 = [ "חפן", "מלא", "חפניו", "ונתן", "לתוך", "הכף" ] in
+  let s16 : Ω = Eqᵖ {0} s1 s5 s15 in
+  let s17 : s1 = s3 6 (s4 41 Talmud-IncenseTwoHandsAndOneEntry-words) in
+  let s23 : s1 = [ "התם", "מחתה", "דגחלים", "והכא", "מחתה", "דקטורת" ] in
+  let s24 : Ω = Eqᵖ {0} s1 s17 s23 in
+  let s25 : s1 = s3 6 (s4 67 Talmud-IncenseTwoHandsAndOneEntry-words) in
+  let s27 : s1 = [ "הגדול", "לפי", "גדלו", "והקטן", "לפי", "קטנו" ] in
+  let s28 : Ω = Eqᵖ {0} s1 s25 s27 in
+  let s29 : Ω = Andᵖ s24 s28 in
+  let s30 : Ω = Andᵖ s16 s29 in
+  let s31 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s32 : Decidable s16 = s31 s5 s15 in
+  let s33 : Decidable s24 = s31 s17 s23 in
+  let s34 : Decidable s28 = s31 s25 s27 in
+  let s35 : El s30 = of_decide-eq_true s30 (inst_decidable_and {p = s16} {q = s29} ⦃dp = s32⦄ ⦃dq = inst_decidable_and
+  {p = s24} {q = s28} ⦃dp = s33⦄ ⦃dq = s34⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and s32.decide (Bool-and
+  s33.decide s34.decide))) in
+  let s36 = ∧ᵖ_right s16 s29 s35 in
+  let s37 : Ω = (inst_lt_nat).lt a b in
+  ((≡ᵖ_elim {0} s1 s2 s5 s15 (∧ᵖ_left s16 s29 s35), (≡ᵖ_elim {0} s1 s2 s17 s23 (∧ᵖ_left s24 s28
+  s36), ≡ᵖ_elim {0} s1 s2 s25 s27 (∧ᵖ_right s24 s28 s36))), λ a1.
+  let s38 : El (Andᵖ s37 Trueᵖ) = coe 1 0 (i. El (and_true s37 i)) (∀ᵖ_elim {0} (El s37) (λ _. s37) (coe 1 0 (i. El
+  (imp_self-simp_1 s37 i)) ⊤ᵖ_intro) a1.out) in
+  (record { out = ∧ᵖ_left s37 Trueᵖ s38 }, ≡ᵖ_elim {0} ℕ ℕ_coded (distribute a).1.0 0 (coe 1 0 (i. El
+  (eq_self {0} {α = ℕ} 0 i)) (∧ᵖ_right s37 Trueᵖ s38))))

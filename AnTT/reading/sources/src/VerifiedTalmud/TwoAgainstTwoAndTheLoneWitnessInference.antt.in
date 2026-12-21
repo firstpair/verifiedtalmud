@@ -1,0 +1,179 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right,
+    ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-cases_on, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-append, List-coded, String, String-coded, dite', inst_decidable_and,
+    inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string,
+    ite, of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Balance : Type 0 where
+  Balance-unresolved-con : Balance
+  Balance-contradicted-con : Balance
+  Balance-credited-con : Balance
+
+abbrev pub Balance-vcode : Balance → V⁰ {0}
+Balance-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Balance-unresolved-con ↦ ind_tag {0} 0 (ind_nil {0}) | Balance-contradicted-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Balance-credited-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Balance-vinj : (x : Balance) → (x1 : Balance) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Balance-vcode
+    x) (Balance-vcode x1)) → Id {0} Balance x x1
+Balance-vinj = λ x. elim x as (λ x1. (x2 : Balance) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Balance-vcode x1)
+  (Balance-vcode x2)) → Id {0} Balance x1 x2) [ Balance-unresolved-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Balance-vcode Balance-unresolved-con) (Balance-vcode x2)) → Id {0} Balance Balance-unresolved-con
+  x2) [ Balance-unresolved-con ↦ λ _. same_refl {0} Balance Balance-unresolved-con | _ ↦ λ p. same_apart _
+  _ _ _ _ p tt ] | Balance-contradicted-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Balance-vcode Balance-contradicted-con) (Balance-vcode x2)) → Id {0} Balance Balance-contradicted-con x2) [
+  Balance-contradicted-con ↦ λ _. same_refl {0} Balance Balance-contradicted-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] | Balance-credited-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Balance-vcode
+  Balance-credited-con) (Balance-vcode x2)) → Id {0} Balance Balance-credited-con x2) [ Balance-credited-con ↦ λ _. same_refl {0}
+  Balance Balance-credited-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Balance-coded : Coded {0} Balance
+Balance-coded = record { code = Balance-vcode; inj = Balance-vinj }
+
+abbrev pub Balance-cases_on {ℓu} : {motive : Balance → Type ℓu} (t : Balance) (unresolved : motive Balance-unresolved-con)
+    (contradicted : motive Balance-contradicted-con) (credited : motive Balance-credited-con) → motive t
+Balance-cases_on {motive} t unresolved contradicted credited = elim t as (λ t1. motive t1) [ Balance-unresolved-con ↦ unresolved
+  | Balance-contradicted-con ↦ contradicted | Balance-credited-con ↦ credited ]
+
+abbrev pub Balance-ctor_idx : (x : Balance) → ℕ
+Balance-ctor_idx x = elim x as (λ _. ℕ) [ Balance-unresolved-con ↦ 0 | Balance-contradicted-con ↦ 1 | Balance-credited-con ↦ 2 ]
+
+abbrev pub Balance-of_nat : (x : ℕ) → Balance
+Balance-of_nat x = elim (Nat-ble x 0) as (λ _. Balance) [ false ↦ elim (Nat-ble x 1) as (λ _. Balance) [ false ↦ Balance-credited-con
+  | true ↦ Balance-contradicted-con ] | true ↦ Balance-unresolved-con ]
+
+abbrev pub Balance-of_nat_ctor_idx : (x : Balance) → ◌≡◌ {0} {A = Balance} (Balance-of_nat (Balance-ctor_idx
+    x)) x
+Balance-of_nat_ctor_idx = λ x. Balance-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Balance} (Balance-of_nat
+  (Balance-ctor_idx x1)) x1} x (λ _. Balance-unresolved-con) (λ _. Balance-contradicted-con) (λ _. Balance-credited-con)
+
+abbrev pub inst_decidable_eq_balance-proof_2 : (x : Balance) →
+    let s1 : ℕ = Balance-ctor_idx x in
+    (y : Balance) → (h : ◌≡◌ {0} {A = ℕ} s1 (Balance-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Balance}
+    x y → El Falseᵖ
+inst_decidable_eq_balance-proof_2 = λ x.
+  let s1 : ℕ = Balance-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Balance-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_balance : DecidableEq {0} Balance
+inst_decidable_eq_balance = λ x y.
+  let s1 : ℕ = Balance-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Balance x y in
+  let s3 : ℕ = Balance-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Balance = Balance-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Balance x (Balance-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Balance (Balance-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Balance (Balance-of_nat s1) s5 (λ i. Balance-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_balance-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Balance Balance-coded x y h1))))
+
+abbrev pub Talmud-TwoAgainstTwoAndTheLoneWitnessInference-paragraph13 : List {0} String
+Talmud-TwoAgainstTwoAndTheLoneWitnessInference-paragraph13 =
+  [ "היכי", "דמי", "אילימא", "דבי", "תרי", "אמרי", "אישתבאי", "ובי", "תרי", "אמרי", "לא",
+       "אישתבאי", "מאי", "חזית", "דסמכת", "אהני", "סמוך", "אהני" ]
+
+abbrev pub proposed : (pairFor pairAgainst : Bool) → Balance
+proposed pairFor pairAgainst = ite {0} {α = Balance} (Eqᵖ {0} Bool pairAgainst true) ⦃h = inst_decidable_eq_bool
+  pairAgainst true⦄ (ite {0} {α = Balance} (Eqᵖ {0} Bool pairFor true) ⦃h = inst_decidable_eq_bool pairFor
+  true⦄ Balance-unresolved-con Balance-contradicted-con) Balance-credited-con
+
+abbrev pub Talmud-TwoAgainstTwoAndTheLoneWitnessInference-paragraph14 : List {0} String
+Talmud-TwoAgainstTwoAndTheLoneWitnessInference-paragraph14 =
+  [ "אלא", "בעד", "אחד", "וטעמא", "דקא", "מכחשי", "ליה", "בי", "תרי", "הא", "לאו", "הכי", "מהימן" ]
+
+abbrev pub Talmud-TwoAgainstTwoAndTheLoneWitnessInference-words : List {0} String
+Talmud-TwoAgainstTwoAndTheLoneWitnessInference-words = List-append {0} {α = String} ⦃cα = String-coded⦄ Talmud-TwoAgainstTwoAndTheLoneWitnessInference-paragraph13
+  Talmud-TwoAgainstTwoAndTheLoneWitnessInference-paragraph14
+
+pub Talmud-TwoAgainstTwoAndTheLoneWitnessInference-consequence : (a : Bool) → (◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 13 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    18 Talmud-TwoAgainstTwoAndTheLoneWitnessInference-words)) [ "אלא", "בעד", "אחד", "וטעמא", "דקא", "מכחשי", "ליה", "בי", "תרי", "הא", "לאו", "הכי", "מהימן" ]) × ◌↔◌ {0, 0} (◌≡◌ {0}
+    {A = Balance} (proposed false a) Balance-credited-con) (◌≡◌ {0} {A = Bool} a false)
+Talmud-TwoAgainstTwoAndTheLoneWitnessInference-consequence a =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 13 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  18 Talmud-TwoAgainstTwoAndTheLoneWitnessInference-words) in
+  let s9 : s1 = [ "אלא", "בעד", "אחד", "וטעמא", "דקא", "מכחשי", "ליה", "בי", "תרי", "הא", "לאו", "הכי", "מהימן" ] in
+  let s10 : Ω = Eqᵖ {0} s1 s2 s9 in
+  let s11 : Decidable s10 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s9 in
+  let s12 : Balance = proposed false false in
+  let s13 : Ω = Eqᵖ {0} Balance s12 Balance-credited-con in
+  let s14 : Ω = Eqᵖ {0} Bool false false in
+  let s15 : Ω = Iffᵖ s13 s14 in
+  let s16 : El s15 = of_decide-eq_true s15 (inst_decidable_iff {p = s13} {q = s14} ⦃dp = inst_decidable_eq_balance
+  s12 Balance-credited-con⦄ ⦃dq = inst_decidable_eq_bool false false⦄) (λ _. true) in
+  let s17 : Balance = proposed false true in
+  let s18 : Ω = Eqᵖ {0} Balance s17 Balance-credited-con in
+  let s19 : Ω = Eqᵖ {0} Bool true false in
+  let s20 : Ω = Iffᵖ s18 s19 in
+  let s21 : El s20 = of_decide-eq_true s20 (inst_decidable_iff {p = s18} {q = s19} ⦃dp = inst_decidable_eq_balance
+  s17 Balance-credited-con⦄ ⦃dq = inst_decidable_eq_bool true false⦄) (λ _. true) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s9 (of_decide-eq_true s10 s11 (Eq-refl {0}
+  {α = Bool} s11.decide)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} a t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Balance} (proposed false a) Balance-credited-con) (◌≡◌ {0} {A = Bool} a false)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Balance} (proposed false (h i)) Balance-credited-con) (◌≡◌ {0} {A = Bool} (h i) false))
+  (λ x. ≡ᵖ_elim {0} Bool Bool-coded false false (↔ᵖ_mp s13 s14 s16 (≡ᵖ_intro {0} Balance s12 Balance-credited-con
+  x)), λ x. ≡ᵖ_elim {0} Balance Balance-coded s12 Balance-credited-con (↔ᵖ_mpr s13 s14 s16 (≡ᵖ_intro {0}
+  Bool false false x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Balance} (proposed false (h i))
+  Balance-credited-con) (◌≡◌ {0} {A = Bool} (h i) false)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded true false
+  (↔ᵖ_mp s18 s19 s21 (≡ᵖ_intro {0} Balance s17 Balance-credited-con x)), λ x. ≡ᵖ_elim {0} Balance Balance-coded
+  s17 Balance-credited-con (↔ᵖ_mpr s18 s19 s21 (≡ᵖ_intro {0} Bool true false x)))) (λ _. a))
+
+pub Talmud-TwoAgainstTwoAndTheLoneWitnessInference-textual_case : (p : Bool) →
+    ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 3 Talmud-TwoAgainstTwoAndTheLoneWitnessInference-words)) [ "דבי", "תרי", "אמרי", "אישתבאי", "ובי", "תרי", "אמרי", "לא", "אישתבאי" ]) ×
+    ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String}
+    ⦃cα = String-coded⦄ 12 Talmud-TwoAgainstTwoAndTheLoneWitnessInference-words)) [ "מאי", "חזית", "דסמכת", "אהני", "סמוך", "אהני" ]) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Balance} (proposed p true) Balance-unresolved-con)
+    (◌≡◌ {0} {A = Bool} p true)
+Talmud-TwoAgainstTwoAndTheLoneWitnessInference-textual_case p =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  3 Talmud-TwoAgainstTwoAndTheLoneWitnessInference-words) in
+  let s15 : s1 = [ "דבי", "תרי", "אמרי", "אישתבאי", "ובי", "תרי", "אמרי", "לא", "אישתבאי" ] in
+  let s16 : Ω = Eqᵖ {0} s1 s3 s15 in
+  let s17 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  12 Talmud-TwoAgainstTwoAndTheLoneWitnessInference-words) in
+  let s19 : s1 = [ "מאי", "חזית", "דסמכת", "אהני", "סמוך", "אהני" ] in
+  let s20 : Ω = Eqᵖ {0} s1 s17 s19 in
+  let s21 : Ω = Andᵖ s16 s20 in
+  let s22 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s23 : Decidable s16 = s22 s3 s15 in
+  let s24 : Decidable s20 = s22 s17 s19 in
+  let s25 : El s21 = of_decide-eq_true s21 (inst_decidable_and {p = s16} {q = s20} ⦃dp = s23⦄ ⦃dq = s24⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s23.decide s24.decide)) in
+  let s26 : Balance = proposed false true in
+  let s27 : Ω = Eqᵖ {0} Balance s26 Balance-unresolved-con in
+  let s28 : Ω = Eqᵖ {0} Bool false true in
+  let s29 : Ω = Iffᵖ s27 s28 in
+  let s30 : El s29 = of_decide-eq_true s29 (inst_decidable_iff {p = s27} {q = s28} ⦃dp = inst_decidable_eq_balance
+  s26 Balance-unresolved-con⦄ ⦃dq = inst_decidable_eq_bool false true⦄) (λ _. true) in
+  let s31 : Balance = proposed true true in
+  let s32 : Ω = Eqᵖ {0} Balance s31 Balance-unresolved-con in
+  let s33 : Ω = Eqᵖ {0} Bool true true in
+  let s34 : Ω = Iffᵖ s32 s33 in
+  let s35 : El s34 = of_decide-eq_true s34 (inst_decidable_iff {p = s32} {q = s33} ⦃dp = inst_decidable_eq_balance
+  s31 Balance-unresolved-con⦄ ⦃dq = inst_decidable_eq_bool true true⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s3 s15 (∧ᵖ_left s16 s20 s25), ≡ᵖ_elim {0} s1 s2 s17 s19 (∧ᵖ_right s16 s20
+  s25)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} p t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Balance}
+  (proposed p true) Balance-unresolved-con) (◌≡◌ {0} {A = Bool} p true)} p (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Balance} (proposed (h i) true) Balance-unresolved-con) (◌≡◌ {0} {A = Bool} (h i) true))
+  (λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mp s27 s28 s30 (≡ᵖ_intro {0} Balance s26 Balance-unresolved-con
+  x)), λ x. ≡ᵖ_elim {0} Balance Balance-coded s26 Balance-unresolved-con (↔ᵖ_mpr s27 s28 s30 (≡ᵖ_intro {0}
+  Bool false true x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Balance} (proposed (h i) true) Balance-unresolved-con)
+  (◌≡◌ {0} {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mp s32 s33 s35
+  (≡ᵖ_intro {0} Balance s31 Balance-unresolved-con x)), λ x. ≡ᵖ_elim {0} Balance Balance-coded s31 Balance-unresolved-con
+  (↔ᵖ_mpr s32 s33 s35 (≡ᵖ_intro {0} Bool true true x)))) (λ _. p))

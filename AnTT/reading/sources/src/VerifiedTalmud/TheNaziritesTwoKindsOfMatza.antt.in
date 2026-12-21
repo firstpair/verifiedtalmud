@@ -1,0 +1,264 @@
+from ml.Base.Cases use by_contra, or_rec, path-prop
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, Orᵖ, ¬ᵖ_elim, ∨ᵖ_elim, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Int use ℤ, ℤ_coded
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, le_of_le_of_eq
+from ml.Base.Nat use Nat-add, Nat-ble, Nat-mul
+from ml.Base.Notation use ◌<◌, ◌>◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Cast use Nat-cast
+from ml.Init.Data.Int.Basic use Int-add, Int-inst_decidable_eq, Int-inst_le_int, Int-mul, Int-neg,
+    Int-sub, inst_nat_cast_int
+from ml.Init.Data.Int.Lemmas use Int-nat_cast-add, Int-nat_cast-mul, Int-sub-eq-zero_of_eq
+from ml.Init.Data.Int.Order use Int-add-one-le_of_lt, Int-sub_nonneg_of_le
+from ml.Init.Data.List.Basic use List-decidable_b_all, List-drop, List-filter, List-take
+from ml.Init.Data.Nat.Basic use Nat-lt_or_gt_of_ne
+from ml.Init.Data.Nat.Gcd use Nat-gcd
+from ml.Init.Omega.Coeffs use Coeffs-IsZero, Coeffs-IsZeroᵖ, Coeffs-of_list
+from ml.Init.Omega.Constraint use Constraint, Constraint-add_equality_sat,
+    Constraint-add_inequality_sat, Constraint-is_impossible, Constraint-not_sat'_of_is_impossible,
+    Constraint-sat', combo-sat', tidy-sat
+from ml.Init.Omega.Int use Int-of_nat-lt_of_lt
+from ml.Init.Omega.LinearCombo use LinearCombo, LinearCombo-add, LinearCombo-add-eval,
+    LinearCombo-coordinate, LinearCombo-coordinate-eval_0, LinearCombo-coordinate-eval_1,
+    LinearCombo-coordinate-eval_2, LinearCombo-eval, LinearCombo-mul, LinearCombo-mul-eval,
+    LinearCombo-sub, LinearCombo-sub-eval
+from ml.Init.Prelude use Bool-not, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq,
+    List, List-coded, List-cons-con, List-nil-con, Option-none-con, Option-some-con, String,
+    String-coded, dite', inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat,
+    inst_decidable_eq_string, inst_decidable_or, inst_lt_nat, of_decide-eq_true
+from ml.VerifiedTalmud.NaziriteLoaves use brought
+from std.Path use ◌≡◌
+
+pub data Bread : Type 0 where
+  Bread-loaf-con : Bread
+  Bread-wafer-con : Bread
+  Bread-poached-con : Bread
+
+abbrev pub Bread-vcode : Bread → V⁰ {0}
+Bread-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Bread-loaf-con ↦ ind_tag {0} 0 (ind_nil {0}) | Bread-wafer-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Bread-poached-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Bread-vinj : (x : Bread) → (x1 : Bread) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Bread-vcode x) (Bread-vcode
+    x1)) → Id {0} Bread x x1
+Bread-vinj = λ x. elim x as (λ x1. (x2 : Bread) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Bread-vcode x1) (Bread-vcode
+  x2)) → Id {0} Bread x1 x2) [ Bread-loaf-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Bread-vcode Bread-loaf-con) (Bread-vcode x2)) → Id {0} Bread Bread-loaf-con x2) [ Bread-loaf-con ↦ λ _. same_refl {0}
+  Bread Bread-loaf-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Bread-wafer-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Bread-vcode Bread-wafer-con) (Bread-vcode x2)) → Id {0} Bread Bread-wafer-con
+  x2) [ Bread-wafer-con ↦ λ _. same_refl {0} Bread Bread-wafer-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Bread-poached-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Bread-vcode Bread-poached-con)
+  (Bread-vcode x2)) → Id {0} Bread Bread-poached-con x2) [ Bread-poached-con ↦ λ _. same_refl {0} Bread Bread-poached-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Bread-coded : Coded {0} Bread
+Bread-coded = record { code = Bread-vcode; inj = Bread-vinj }
+
+abbrev pub Bread-cases_on {ℓu} : {motive : Bread → Type ℓu} (t : Bread) (loaf : motive Bread-loaf-con) (wafer : motive
+    Bread-wafer-con) (poached : motive Bread-poached-con) → motive t
+Bread-cases_on {motive} t loaf wafer poached = elim t as (λ t1. motive t1) [ Bread-loaf-con ↦ loaf | Bread-wafer-con ↦ wafer
+  | Bread-poached-con ↦ poached ]
+
+abbrev pub Bread-ctor_idx : (x : Bread) → ℕ
+Bread-ctor_idx x = elim x as (λ _. ℕ) [ Bread-loaf-con ↦ 0 | Bread-wafer-con ↦ 1 | Bread-poached-con ↦ 2 ]
+
+abbrev pub inst_decidable_eq_bread-proof_2 : (x : Bread) →
+    let s1 : ℕ = Bread-ctor_idx x in
+    (y : Bread) → (h : ◌≡◌ {0} {A = ℕ} s1 (Bread-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Bread} x
+    y → El Falseᵖ
+inst_decidable_eq_bread-proof_2 = λ x.
+  let s1 : ℕ = Bread-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Bread-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Bread-of_nat : (x : ℕ) → Bread
+Bread-of_nat x = elim (Nat-ble x 0) as (λ _. Bread) [ false ↦ elim (Nat-ble x 1) as (λ _. Bread) [ false ↦ Bread-poached-con
+  | true ↦ Bread-wafer-con ] | true ↦ Bread-loaf-con ]
+
+abbrev pub Bread-of_nat_ctor_idx : (x : Bread) → ◌≡◌ {0} {A = Bread} (Bread-of_nat (Bread-ctor_idx x)) x
+Bread-of_nat_ctor_idx = λ x. Bread-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Bread} (Bread-of_nat (Bread-ctor_idx
+  x1)) x1} x (λ _. Bread-loaf-con) (λ _. Bread-wafer-con) (λ _. Bread-poached-con)
+
+abbrev pub Talmud-TheNaziritesTwoKindsOfMatza-words : List {0} String
+Talmud-TheNaziritesTwoKindsOfMatza-words =
+  [ "נזירות", "היתה", "באה", "שתי", "ידות", "כמצה", "שבתודה:" ]
+
+abbrev pub inst_decidable_eq_bread : DecidableEq {0} Bread
+inst_decidable_eq_bread = λ x y.
+  let s1 : ℕ = Bread-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Bread x y in
+  let s3 : ℕ = Bread-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Bread = Bread-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Bread x (Bread-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Bread (Bread-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Bread (Bread-of_nat s1) s5 (λ i. Bread-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_bread-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Bread Bread-coded x y h1))))
+
+abbrev pub selection1684 : (k : Bread) → Bool
+selection1684 k = brought (Bool-not (inst_decidable_eq_bread k Bread-poached-con).decide) (inst_decidable_eq_bread
+  k Bread-poached-con).decide
+
+pub Talmud-TheNaziritesTwoKindsOfMatza-textual_case : (◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 0 Talmud-TheNaziritesTwoKindsOfMatza-words))
+    [ "נזירות", "היתה", "באה", "שתי", "ידות", "כמצה", "שבתודה:" ]) × ◌≡◌ {0} {A = List {0} Bread} (List-filter {0} {α = Bread} ⦃cα = Bread-coded⦄
+    selection1684 (List-cons-con Bread-loaf-con (List-cons-con Bread-wafer-con (List-cons-con Bread-poached-con
+    List-nil-con)))) (List-cons-con Bread-loaf-con (List-cons-con Bread-wafer-con List-nil-con))
+Talmud-TheNaziritesTwoKindsOfMatza-textual_case =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-TheNaziritesTwoKindsOfMatza-words) in
+  let s7 : s1 = [ "נזירות", "היתה", "באה", "שתי", "ידות", "כמצה", "שבתודה:" ] in
+  let s8 : Ω = Eqᵖ {0} s1 s2 s7 in
+  let s9 : Decidable s8 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s7 in
+  let s10 = List {0} Bread in
+  let s11 : s10 = List-filter {0} {α = Bread} ⦃cα = Bread-coded⦄ selection1684 (List-cons-con Bread-loaf-con
+  (List-cons-con Bread-wafer-con (List-cons-con Bread-poached-con List-nil-con))) in
+  let s12 : s10 = List-cons-con Bread-loaf-con (List-cons-con Bread-wafer-con List-nil-con) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s7 (of_decide-eq_true s8 s9 (Eq-refl {0}
+  {α = Bool} s9.decide)), ≡ᵖ_elim {0} s10 (List-coded {0} {α = Bread} ⦃cα = Bread-coded⦄) s11 s12 (of_decide-eq_true
+  (Eqᵖ {0} s10 s11 s12) (inst_decidable_eq_list {0} {α = Bread} ⦃cα = Bread-coded⦄ ⦃i1 = inst_decidable_eq_bread⦄
+  s11 s12) (λ _. true)))
+
+pub Talmud-TheNaziritesTwoKindsOfMatza-consequence-proof_1_1 : (a b c : ℕ) (a' : El (Eqᵖ {0} ℕ a b)) (a'' : El
+    (Eqᵖ {0} ℕ b c)) → (◌≡◌ {0} {A = ℕ} (Nat-mul 3 (Nat-add a b)) (Nat-mul 2 (Nat-add (Nat-add a b)
+    c)) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+Talmud-TheNaziritesTwoKindsOfMatza-consequence-proof_1_1 a b c a' a'' =
+  let s1 : ℕ = Nat-add a b in
+  let s2 : ℕ = Nat-mul 3 s1 in
+  let s3 : ℕ = Nat-add s1 c in
+  let s4 : ℕ = Nat-mul 2 s3 in
+  let s5 = ℤ.of_nat 1 in
+  let s6 = ℤ.of_nat 0 in
+  let s7 : Constraint = record { lower_bound = Option-some-con s5; upper_bound = Option-some-con s6 } in
+  let s8 : Bool = Constraint-is_impossible s7 in
+  let s9 = List {0} ℤ in
+  let s10 : s9 = List-cons-con s6 (List-cons-con s6 (List-cons-con s6 List-nil-con)) in
+  let s11 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s12 : ℤ = s11 a in
+  let s13 : ℤ = s11 b in
+  let s14 : ℤ = s11 c in
+  let s15 : s9 = List-cons-con s14 List-nil-con in
+  let s16 : s9 = List-cons-con s13 s15 in
+  let s17 : s9 = Coeffs-of_list (List-cons-con s12 s16) in
+  let s18 = Constraint-not_sat'_of_is_impossible s7 (≡ᵖ_elim {0} Bool Bool-coded s8 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s8 true) (inst_decidable_eq_bool s8 true) (λ _. true))) s10 s17 in
+  let s19 : Constraint = record { lower_bound = Option-some-con s5; upper_bound = Option-none-con } in
+  let s20 = tidy-sat s19 s10 s17 in
+  let s21 : Constraint = record { lower_bound = Option-some-con s6; upper_bound = Option-some-con s6 } in
+  let s22 = ℤ.of_nat 2 in
+  let s23 : ℤ = Int-neg s5 in
+  let s24 : s9 = List-cons-con s5 (List-cons-con s23 List-nil-con) in
+  let s25 : s9 = List-cons-con s6 s24 in
+  let s26 : ℤ = Int-neg s22 in
+  let s27 : s9 = List-cons-con s6 (List-cons-con s5 List-nil-con) in
+  let s28 : LinearCombo = record { const = s6; coeffs = s27 } in
+  let s29 : LinearCombo = record { const = s6; coeffs = List-cons-con s6 s27 } in
+  let s30 : ℤ = LinearCombo-eval (LinearCombo-sub s28 s29) s17 in
+  let s31 = λ (x : ℤ) (b1 : ℤ). Eq-symm {0} {α = ℤ} {a = x} {b = b1} in
+  let s32 : ℤ = Int-sub s13 s14 in
+  let s33 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s17 in
+  let s34 = LinearCombo-coordinate-eval_1 s12 s13 s15 in
+  let s35 : ℤ = LinearCombo-eval (LinearCombo-coordinate 2) s17 in
+  let s36 = LinearCombo-coordinate-eval_2 s12 s13 s14 List-nil-con in
+  let s37 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s21 s25 s17) true = Constraint-add_equality_sat s6 s25 s17
+  (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s30 (Int-sub-eq-zero_of_eq s13 s14 (λ i1. s11 (≡ᵖ_elim {0} ℕ ℕ_coded
+  b c a'' i1)) i)) (s31 s32 s30 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s32 (LinearCombo-sub-eval s28 s29 s17 i)) (λ i. Int-sub
+  (s31 s33 s13 s34 i) (s31 s35 s14 s36 i))))) in
+  let s38 : s9 = List-cons-con s23 (List-cons-con s23 (List-cons-con s22 List-nil-con)) in
+  let s39 : LinearCombo = record { const = s6; coeffs = List-cons-con s5 List-nil-con } in
+  let s40 : ℤ = LinearCombo-eval (LinearCombo-sub s39 s28) s17 in
+  let s41 : ℤ = Int-sub s12 s13 in
+  let s42 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s17 in
+  let s43 = LinearCombo-coordinate-eval_0 s12 s16 in
+  let s44 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s21 s24 s17) true = Constraint-add_equality_sat s6 s24 s17
+  (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s40 (Int-sub-eq-zero_of_eq s12 s13 (λ i1. s11 (≡ᵖ_elim {0} ℕ ℕ_coded
+  a b a' i1)) i)) (s31 s41 s40 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s41 (LinearCombo-sub-eval s39 s28 s17 i)) (λ i. Int-sub
+  (s31 s42 s12 s43 i) (s31 s33 s13 s34 i))))) in
+  let s45 : ℤ = s11 s4 in
+  let s46 : ℤ = s11 s2 in
+  let s47 : ℤ = Int-add s46 s5 in
+  let s48 : ℤ = Int-sub s45 s47 in
+  let s49 : s9 = List-cons-con s22 (List-cons-con s22 (List-cons-con s22 List-nil-con)) in
+  let s50 : LinearCombo = record { const = s6; coeffs = s49 } in
+  let s51 = ℤ.of_nat 3 in
+  let s52 : s9 = List-cons-con s51 (List-cons-con s51 List-nil-con) in
+  let s53 : LinearCombo = record { const = s5; coeffs = s52 } in
+  let s54 : s9 = List-cons-con s5 (List-cons-con s5 List-nil-con) in
+  let s55 : s9 = List-cons-con s5 s54 in
+  let s56 : LinearCombo = record { const = s6; coeffs = s55 } in
+  let s57 : ℤ = LinearCombo-eval (LinearCombo-mul (record { const = s22; coeffs = List-nil-con }) s56) s17 in
+  let s58 : ℤ = s11 2 in
+  let s59 : Ω = Coeffs-IsZeroᵖ List-nil-con in
+  let s60 : Ω = Coeffs-IsZeroᵖ s55 in
+  let s61 = Coeffs-IsZero List-nil-con in
+  let s62 : Decidable s59 = List-decidable_b_all {0} {α = ℤ} ⦃cα = ℤ_coded⦄ (λ x. Eqᵖ {0} ℤ x s6)
+  ⦃i1 = λ x. Int-inst_decidable_eq x s6⦄ List-nil-con in
+  let s63 : LinearCombo = record { const = s6; coeffs = s54 } in
+  let s64 : ℤ = s11 s1 in
+  let s65 : ℤ = LinearCombo-eval (LinearCombo-add s39 s28) s17 in
+  let s66 : ◌≡◌ {0} {A = ℤ} s64 s65 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add a b i) s65)
+  (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-add s12 s13) (LinearCombo-add-eval s39 s28 s17 i)) (λ i. Int-add (s31
+  s42 s12 s43 i) (s31 s33 s13 s34 i))) in
+  let s67 : ◌≡◌ {0} {A = ℤ} s45 s57 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-mul 2 s3 i) s57)
+  (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-mul s58 (s11 s3)) (LinearCombo-mul-eval (record { const = s22; coeffs = List-nil-con })
+  s56 s17 (∨ᵖ_elim {0, 0} s59 s60 s61 (Coeffs-IsZero s55) (λ x. record { out = x }) (λ x. record { out = x })
+  (of_decide-eq_true (Orᵖ s59 s60) (inst_decidable_or {p = s59} {q = s60} ⦃dp = s62⦄ ⦃dq = List-decidable_b_all {0}
+  {α = ℤ} ⦃cα = ℤ_coded⦄ (λ x. Eqᵖ {0} ℤ x s6) ⦃i1 = λ x. Int-inst_decidable_eq x s6⦄ s55⦄)
+  (λ _. true))) i)) (λ i. Int-mul s58 ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add s1 c i1) (LinearCombo-eval
+  (LinearCombo-add s63 s29) s17)) (coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-add s64 s14) (LinearCombo-add-eval
+  s63 s29 s17 i1)) (λ i1. Int-add (s66 i1) (s31 s35 s14 s36 i1)))) i))) in
+  let s68 : LinearCombo = record { const = s6; coeffs = s52 } in
+  let s69 : ℤ = LinearCombo-eval (LinearCombo-mul (record { const = s51; coeffs = List-nil-con }) s63) s17 in
+  let s70 : ℤ = s11 3 in
+  let s71 : Ω = Coeffs-IsZeroᵖ s54 in
+  let s72 : ◌≡◌ {0} {A = ℤ} s46 s69 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-mul 3 s1 i) s69)
+  (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} (Int-mul s70 s64) (LinearCombo-mul-eval (record { const = s51; coeffs = List-nil-con })
+  s63 s17 (∨ᵖ_elim {0, 0} s59 s71 s61 (Coeffs-IsZero s54) (λ x. record { out = x }) (λ x. record { out = x })
+  (of_decide-eq_true (Orᵖ s59 s71) (inst_decidable_or {p = s59} {q = s71} ⦃dp = s62⦄ ⦃dq = List-decidable_b_all {0}
+  {α = ℤ} ⦃cα = ℤ_coded⦄ (λ x. Eqᵖ {0} ℤ x s6) ⦃i1 = λ x. Int-inst_decidable_eq x s6⦄ s54⦄)
+  (λ _. true))) i)) (λ i. Int-mul s70 (s66 i))) in
+  let s73 : s9 = List-cons-con s5 (List-cons-con s5 (List-cons-con s26 List-nil-con)) in
+  let s74 : ℤ = Int-add s45 s5 in
+  let s75 : ℤ = Int-sub s46 s74 in
+  let s76 : LinearCombo = record { const = s5; coeffs = s49 } in
+  λ a1. or_rec {0, 0, 0} (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ s2 s4) (◌>◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+  s2 s4) (El Falseᵖ) (λ x _ _. x) (Nat-lt_or_gt_of_ne s2 s4 a1) (λ h₁. ⊥ᵖ_intro (s18 (s20 (combo-sat'
+  s21 s19 s22 s25 s5 (List-cons-con s6 (List-cons-con s26 (List-cons-con s22 List-nil-con))) s17 s37 (combo-sat'
+  s21 s19 s5 s24 s5 s38 s17 s44 (Constraint-add_inequality_sat s23 s38 s17 (record { out = (le_of_le_of_eq {0} {α = ℤ}
+  {a = s6} {b = s48} {c = LinearCombo-eval (LinearCombo-sub s50 s53) s17} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le
+  s45 s47 (Int-add-one-le_of_lt s46 s45 (Int-of_nat-lt_of_lt s2 s4 h₁))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ}
+  s48 (LinearCombo-sub-eval s50 s53 s17 i)) (λ i. Int-sub (s67 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s47 (LinearCombo-add-eval
+  s68 (record { const = s5; coeffs = List-nil-con }) s17 i1)) (λ i1. Int-add (s72 i1) s5)) i)))).out }))))))) (λ h₂. ⊥ᵖ_intro
+  (s18 (s20 (combo-sat' s21 s19 s26 s25 s5 (List-cons-con s6 (List-cons-con s22 (List-cons-con s26 List-nil-con)))
+  s17 s37 (combo-sat' s21 s19 s23 s24 s5 s73 s17 s44 (Constraint-add_inequality_sat s23 s73 s17 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s6} {b = s75} {c = LinearCombo-eval (LinearCombo-sub s68 s76) s17} ⦃i = Int-inst_le_int⦄ (Int-sub_nonneg_of_le
+  s46 s74 (Int-add-one-le_of_lt s45 s46 (Int-of_nat-lt_of_lt s4 s2 (record { out = h₂.out })))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s75 (LinearCombo-sub-eval s68 s76 s17 i)) (λ i. Int-sub (s72 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ}
+  s74 (LinearCombo-add-eval s50 (record { const = s5; coeffs = List-nil-con }) s17 i1)) (λ i1. Int-add (s67 i1)
+  s5)) i)))).out })))))))
+
+pub Talmud-TheNaziritesTwoKindsOfMatza-consequence : (a b c : ℕ) → (◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 3 Talmud-TheNaziritesTwoKindsOfMatza-words))
+    [ "שתי", "ידות", "כמצה", "שבתודה:" ]) × (◌≡◌ {0} {A = ℕ} a b → ◌≡◌ {0} {A = ℕ} b c → ◌≡◌ {0} {A = ℕ}
+    (Nat-mul 3 (Nat-add a b)) (Nat-mul 2 (Nat-add (Nat-add a b) c)))
+Talmud-TheNaziritesTwoKindsOfMatza-consequence a b c =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  3 Talmud-TheNaziritesTwoKindsOfMatza-words) in
+  let s4 : s1 = [ "שתי", "ידות", "כמצה", "שבתודה:" ] in
+  let s5 : Ω = Eqᵖ {0} s1 s2 s4 in
+  let s6 : Decidable s5 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s4 in
+  let s7 : ℕ = Nat-mul 3 (Nat-add a b) in
+  let s8 : ℕ = Nat-mul 2 (Nat-add (Nat-add a b) c) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s4 (of_decide-eq_true s5 s6 (Eq-refl {0}
+  {α = Bool} s6.decide)), λ a1 a2. by_contra {0} (◌≡◌ {0} {A = ℕ} s7 s8) (path-prop {0} ℕ ℕ_coded
+  s7 s8) (λ a3. ⊥ᵖ_elim (Talmud-TheNaziritesTwoKindsOfMatza-consequence-proof_1_1 a b c (≡ᵖ_intro {0} ℕ
+  a b a1) (≡ᵖ_intro {0} ℕ b c a2) a3)))

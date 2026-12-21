@@ -1,0 +1,290 @@
+from ml.Base.Cases use by_contra, or-prop
+from ml.Base.Data use Bool, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr,
+    ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro,
+    ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.GetElem use List-get?internal
+from ml.Init.Grind.Norm use Lean-Grind-not_or
+from ml.Init.Prelude use Decidable, List, Option, Option-coded, Option-some-con, String,
+    String-coded, inst_decidable_eq_string, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_iff_right_iff_imp-simp_1, and_self, and_true, false_or,
+    iff_self, not_false_eq_true, or_false, or_self, or_true, true_and, true_or
+from ml.VerifiedTalmud.Catalog use rav_huna_b_r_yehoshua, rav_pappa
+from ml.VerifiedTalmud.Person use Person, Person-coded
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Party : Type 0 where
+  Party-heirs-con : Party
+  Party-guarantor-con : Party
+  Party-estate-con : Party
+
+abbrev pub Party-vcode : Party → V⁰ {0}
+Party-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Party-heirs-con ↦ ind_tag {0} 0 (ind_nil {0}) | Party-guarantor-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Party-estate-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Party-vinj : (x : Party) → (x1 : Party) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Party-vcode x) (Party-vcode
+    x1)) → Id {0} Party x x1
+Party-vinj = λ x. elim x as (λ x1. (x2 : Party) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Party-vcode x1) (Party-vcode
+  x2)) → Id {0} Party x1 x2) [ Party-heirs-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Party-vcode Party-heirs-con) (Party-vcode x2)) → Id {0} Party Party-heirs-con x2) [ Party-heirs-con ↦ λ _. same_refl {0}
+  Party Party-heirs-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Party-guarantor-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Party-vcode Party-guarantor-con) (Party-vcode x2)) → Id {0} Party Party-guarantor-con
+  x2) [ Party-guarantor-con ↦ λ _. same_refl {0} Party Party-guarantor-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] | Party-estate-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Party-vcode Party-estate-con)
+  (Party-vcode x2)) → Id {0} Party Party-estate-con x2) [ Party-estate-con ↦ λ _. same_refl {0} Party Party-estate-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Party-coded : Coded {0} Party
+Party-coded = record { code = Party-vcode; inj = Party-vinj }
+
+abbrev pub Party-cases_on {ℓu} : {motive : Party → Type ℓu} (t : Party) (heirs : motive Party-heirs-con) (guarantor : motive
+    Party-guarantor-con) (estate : motive Party-estate-con) → motive t
+Party-cases_on {motive} t heirs guarantor estate = elim t as (λ t1. motive t1) [ Party-heirs-con ↦ heirs | Party-guarantor-con ↦ guarantor
+  | Party-estate-con ↦ estate ]
+
+abbrev pub Talmud-GuarantorRecourse-words : List {0} String
+Talmud-GuarantorRecourse-words =
+  [ "ההוא", "דשכיב", "ושבק", "ערבא", "סבר", "רב", "פפא", "למימר", "הא", "נמי", "דלא", "לוסיף",
+       "עלה", "הוא", "אמר", "ליה", "רב", "הונא", "בריה", "דרב", "יהושע", "לרב", "פפא", "אטו",
+       "ערבא", "לאו", "בתר", "יתמי", "אזיל" ]
+
+abbrev pub Party-ctor_idx : (x : Party) → ℕ
+Party-ctor_idx x = elim x as (λ _. ℕ) [ Party-heirs-con ↦ 0 | Party-guarantor-con ↦ 1 | Party-estate-con ↦ 2 ]
+
+abbrev pub Talmud-GuarantorRecourse-Edgeᵖ : (p : Person) (a b : Party) → Ω
+Talmud-GuarantorRecourse-Edgeᵖ p a b =
+  let s1 : Ω = Eqᵖ {0} Person p rav_huna_b_r_yehoshua in
+  Orᵖ (Andᵖ (Orᵖ (Eqᵖ {0} Person p rav_pappa) s1) (Andᵖ (Eqᵖ {0} Party a Party-heirs-con) (Eqᵖ {0}
+  Party b Party-guarantor-con))) (Andᵖ s1 (Andᵖ (Eqᵖ {0} Party a Party-guarantor-con) (Eqᵖ {0} Party b Party-estate-con)))
+
+pub record Talmud-GuarantorRecourse-Edge (p : Person) (a b : Party) : Type 0 where
+  pub out : El (Talmud-GuarantorRecourse-Edgeᵖ p a b)
+
+pub route : (Talmud-GuarantorRecourse-Edge rav_pappa Party-heirs-con Party-guarantor-con) × ((Talmud-GuarantorRecourse-Edge
+    rav_pappa Party-heirs-con Party-estate-con → ⊥) × ((Talmud-GuarantorRecourse-Edge rav_huna_b_r_yehoshua
+    Party-heirs-con Party-guarantor-con) × ((Talmud-GuarantorRecourse-Edge rav_huna_b_r_yehoshua Party-guarantor-con
+    Party-estate-con) × ◌≡◌ {0} {A = Option {0} String} (List-get?internal {0} {α = String} ⦃cα = String-coded⦄
+    Talmud-GuarantorRecourse-words 27) (Option-some-con "יתמי"))))
+route =
+  let s1 : Ω = Eqᵖ {0} Person rav_pappa rav_huna_b_r_yehoshua in
+  let s2 : Ω = Orᵖ (Eqᵖ {0} Person rav_pappa rav_pappa) s1 in
+  let s3 : Ω = Eqᵖ {0} Party Party-heirs-con Party-heirs-con in
+  let s4 : Ω = Eqᵖ {0} Party Party-guarantor-con Party-guarantor-con in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 : ◌≡◌ {0} {A = Ω} s2 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s2 (true_or s1 i)) (λ i. Orᵖ
+  (eq_self {0} {α = Person} rav_pappa i) s1) in
+  let s7 : ◌≡◌ {0} {A = Ω} s5 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s5 (and_self Trueᵖ i)) (λ i. Andᵖ
+  (eq_self {0} {α = Party} Party-heirs-con i) (eq_self {0} {α = Party} Party-guarantor-con i)) in
+  let s8 : Ω = Eqᵖ {0} Party Party-heirs-con Party-guarantor-con in
+  let s9 : Ω = Eqᵖ {0} Party Party-guarantor-con Party-estate-con in
+  let s10 : Ω = Andᵖ s8 s9 in
+  let s11 = λ (p : Ω). eq_false {p = p} in
+  let s12 = λ (f : Party → ℕ) (a : Party) (b : Party). no_confusion_of_nat {0} {α = Party} f {a = a} {b = b} in
+  let s13 : ◌≡◌ {0} {A = Ω} s10 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s10 (and_self Falseᵖ i))
+  (λ i. Andᵖ (s11 s8 (λ h. ⊥ᵖ_elim (s12 Party-ctor_idx Party-heirs-con Party-guarantor-con (≡ᵖ_elim {0}
+  Party Party-coded Party-heirs-con Party-guarantor-con h))) i) (s11 s9 (λ h. ⊥ᵖ_elim (s12 Party-ctor_idx Party-guarantor-con
+  Party-estate-con (≡ᵖ_elim {0} Party Party-coded Party-guarantor-con Party-estate-con h))) i)) in
+  let s14 = Option {0} String in
+  let s15 : s14 = List-get?internal {0} {α = String} ⦃cα = String-coded⦄ Talmud-GuarantorRecourse-words 27 in
+  let s16 : s14 = Option-some-con "יתמי" in
+  let s17 : Ω = Eqᵖ {0} s14 s15 s16 in
+  let s18 = El (Andᵖ Trueᵖ s17) in
+  let s19 : Decidable s17 = Option-inst_decidable_eq {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s15 s16 in
+  let s20 : s18 = coe 1 0 (i. El (true_and s17 i)) (of_decide-eq_true s17 s19 (Eq-refl {0} {α = Bool} s19.decide)) in
+  let s21 : s18 = coe 1 0 (i. El (true_and s17 i)) (∧ᵖ_right Trueᵖ s17 s20) in
+  let s22 : Ω = Eqᵖ {0} Party Party-estate-con Party-guarantor-con in
+  let s23 : Ω = Andᵖ s3 s22 in
+  let s24 : Ω = Eqᵖ {0} Party Party-estate-con Party-estate-con in
+  let s25 : Ω = Andᵖ s8 s24 in
+  let s26 : Ω = Eqᵖ {0} Person rav_huna_b_r_yehoshua rav_pappa in
+  let s27 : Ω = Eqᵖ {0} Person rav_huna_b_r_yehoshua rav_huna_b_r_yehoshua in
+  let s28 : Ω = Orᵖ s26 s27 in
+  let s29 : ◌≡◌ {0} {A = Ω} s28 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s28 (or_true s26 i)) (λ i. Orᵖ
+  s26 (eq_self {0} {α = Person} rav_huna_b_r_yehoshua i)) in
+  let s30 : s18 = coe 1 0 (i. El (true_and s17 i)) (∧ᵖ_right Trueᵖ s17 s21) in
+  let s31 : Ω = Eqᵖ {0} Party Party-guarantor-con Party-heirs-con in
+  let s32 : Ω = Andᵖ s31 s22 in
+  let s33 : Ω = Andᵖ s4 s24 in
+  let s34 : s18 = coe 1 0 (i. El (true_and s17 i)) (∧ᵖ_right Trueᵖ s17 s30) in
+  (record { out = coe 1 0 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s2 s5) (and_self Trueᵖ i1))
+  (λ i1. Andᵖ (s6 i1) (s7 i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s10) (and_false s1 i1)) (λ i1. Andᵖ
+  s1 (s13 i1))) i))) (coe 1 0 (i. El (or_false Trueᵖ i)) (∧ᵖ_left Trueᵖ s17 s20)) }, (λ x. ⊥ᵖ_elim
+  (∀ᵖ_elim {0} (El Falseᵖ) (λ _. Falseᵖ) (coe 1 0 (i. El (not_false_eq_true i)) (∧ᵖ_left Trueᵖ s17
+  s21)) (coe 0 1 (i. El (or_self Falseᵖ i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ
+  s2 s23) (and_false Trueᵖ i1)) (λ i1. Andᵖ (s6 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s23 (and_false Trueᵖ
+  i2)) (λ i2. Andᵖ (eq_self {0} {α = Party} Party-heirs-con i2) (s11 s22 (λ h. ⊥ᵖ_elim (s12 Party-ctor_idx
+  Party-estate-con Party-guarantor-con (≡ᵖ_elim {0} Party Party-coded Party-estate-con Party-guarantor-con h)))
+  i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s25) (and_false s1 i1)) (λ i1. Andᵖ s1 ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s25 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s11 s8 (λ h. ⊥ᵖ_elim (s12 Party-ctor_idx Party-heirs-con
+  Party-guarantor-con (≡ᵖ_elim {0} Party Party-coded Party-heirs-con Party-guarantor-con h))) i2) (eq_self {0}
+  {α = Party} Party-estate-con i2))) i1))) i))) x.out))), (record { out = coe 1 0 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s28 s5) (and_self Trueᵖ i1)) (λ i1. Andᵖ (s29 i1) (s7 i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s27 s10) (and_false Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} rav_huna_b_r_yehoshua
+  i1) (s13 i1))) i))) (coe 1 0 (i. El (or_false Trueᵖ i)) (∧ᵖ_left Trueᵖ s17 s30)) }, (record { out = coe 1 0 (i. El
+  (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s28 s32) (and_false Trueᵖ i1)) (λ i1. Andᵖ (s29 i1)
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s32 (and_self Falseᵖ i2)) (λ i2. Andᵖ (s11 s31 (λ h. ⊥ᵖ_elim (s12
+  Party-ctor_idx Party-guarantor-con Party-heirs-con (≡ᵖ_elim {0} Party Party-coded Party-guarantor-con Party-heirs-con
+  h))) i2) (s11 s22 (λ h. ⊥ᵖ_elim (s12 Party-ctor_idx Party-estate-con Party-guarantor-con (≡ᵖ_elim {0}
+  Party Party-coded Party-estate-con Party-guarantor-con h))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Andᵖ s27 s33) (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} rav_huna_b_r_yehoshua i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s33 (and_self Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Party} Party-guarantor-con i2) (eq_self {0}
+  {α = Party} Party-estate-con i2))) i1))) i))) (coe 1 0 (i. El (or_true Falseᵖ i)) (∧ᵖ_left Trueᵖ s17
+  s34)) }, ≡ᵖ_elim {0} s14 (Option-coded {0} {α = String} ⦃cα = String-coded⦄) s15 s16 (∧ᵖ_right Trueᵖ
+  s17 s34)))))
+
+abbrev pub only_route-proof_1_2 : (p : Person) →
+    let s1 = ◌≡◌ {0} {A = Person} p rav_huna_b_r_yehoshua in
+    let s2 : Ω = Eqᵖ {0} Person p rav_pappa in
+    let s3 : Ω = Eqᵖ {0} Person p rav_huna_b_r_yehoshua in
+    let s4 : Ω = Orᵖ s2 s3 in
+    (h : s1) → El s4
+only_route-proof_1_2 = λ p.
+  let s1 = ◌≡◌ {0} {A = Person} p rav_huna_b_r_yehoshua in
+  let s2 : Ω = Eqᵖ {0} Person p rav_pappa in
+  let s3 : Ω = Eqᵖ {0} Person p rav_huna_b_r_yehoshua in
+  let s4 : Ω = Orᵖ s2 s3 in
+  λ h.
+  let s5 = ◌≡◌ {0} {A = Person} p rav_pappa in
+  ∨ᵖ_intro {0, 0} s2 s3 s5 s1 (≡ᵖ_intro {0} Person p rav_pappa) (≡ᵖ_intro {0} Person p rav_huna_b_r_yehoshua)
+  (by_contra {0} (◌∨₁◌ {0, 0} s5 s1) (or-prop {0, 0} s5 s1) (λ x. ⊥ᵖ_elim (∀ᵖ_elim {0} (El s3)
+  (λ _. Falseᵖ) (∧ᵖ_right (Notᵖ s2) (Notᵖ s3) (coe 0 1 (i. El (Lean-Grind-not_or s2 s3 i)) (¬ᵖ_intro
+  s4 (λ x1. x (∨ᵖ_elim {0, 0} s2 s3 s5 s1 (≡ᵖ_elim {0} Person Person-coded p rav_pappa) (≡ᵖ_elim {0}
+  Person Person-coded p rav_huna_b_r_yehoshua) x1))))) (≡ᵖ_intro {0} Person p rav_huna_b_r_yehoshua h))))
+
+pub only_route : (p : Person) (q : Party) → ◌↔◌ {0, 0} ((Talmud-GuarantorRecourse-Edge p Party-heirs-con
+    q) × Talmud-GuarantorRecourse-Edge p q Party-estate-con) ((◌≡◌ {0} {A = Person} p rav_huna_b_r_yehoshua) ×
+    ◌≡◌ {0} {A = Party} q Party-guarantor-con)
+only_route p q =
+  let s1 = ◌≡◌ {0} {A = Person} p rav_huna_b_r_yehoshua in
+  let s2 : Ω = Eqᵖ {0} Person p rav_huna_b_r_yehoshua in
+  let s3 : Ω = Eqᵖ {0} Party Party-heirs-con Party-guarantor-con in
+  let s4 : Ω = Talmud-GuarantorRecourse-Edgeᵖ p Party-heirs-con Party-heirs-con in
+  let s5 : Ω = Talmud-GuarantorRecourse-Edgeᵖ p Party-heirs-con Party-estate-con in
+  let s6 : Ω = Andᵖ s4 s5 in
+  let s7 : Ω = Andᵖ s2 s3 in
+  let s8 : Ω = Orᵖ (Eqᵖ {0} Person p rav_pappa) s2 in
+  let s9 : Ω = Eqᵖ {0} Party Party-heirs-con Party-heirs-con in
+  let s10 : Ω = Andᵖ s9 s3 in
+  let s11 : Ω = Andᵖ s8 s10 in
+  let s12 : Ω = Eqᵖ {0} Party Party-heirs-con Party-estate-con in
+  let s13 : Ω = Andᵖ s3 s12 in
+  let s14 : Ω = Andᵖ s2 s13 in
+  let s15 = λ (p1 : Ω). eq_false {p = p1} in
+  let s16 = λ (f : Party → ℕ) (q1 : Party) (t : Party). no_confusion_of_nat {0} {α = Party} f {a = q1} {b = t} in
+  let s17 : Ω = Eqᵖ {0} Party Party-estate-con Party-guarantor-con in
+  let s18 : Ω = Andᵖ s9 s17 in
+  let s19 : Ω = Andᵖ s8 s18 in
+  let s20 : Ω = Eqᵖ {0} Party Party-estate-con Party-estate-con in
+  let s21 : Ω = Andᵖ s3 s20 in
+  let s22 : Ω = Andᵖ s2 s21 in
+  let s23 : Ω = Orᵖ s19 s22 in
+  let s24 : ◌≡◌ {0} {A = Ω} s23 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s23 (or_self Falseᵖ i)) (λ i. Orᵖ
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s19 (and_false s8 i1)) (λ i1. Andᵖ s8 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s18 (and_false Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Party} Party-heirs-con i2) (s15 s17 (λ h. ⊥ᵖ_elim
+  (s16 Party-ctor_idx Party-estate-con Party-guarantor-con (≡ᵖ_elim {0} Party Party-coded Party-estate-con Party-guarantor-con
+  h))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s22 (and_false s2 i1)) (λ i1. Andᵖ s2 ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s21 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s15 s3 (λ h. ⊥ᵖ_elim (s16 Party-ctor_idx Party-heirs-con
+  Party-guarantor-con (≡ᵖ_elim {0} Party Party-coded Party-heirs-con Party-guarantor-con h))) i2) (eq_self {0}
+  {α = Party} Party-estate-con i2))) i1))) i)) in
+  let s25 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s26 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s11 s14) (or_self Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s11 (and_false s8 i3)) (λ i3. Andᵖ s8 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s10 (and_false Trueᵖ
+  i4)) (λ i4. Andᵖ (eq_self {0} {α = Party} Party-heirs-con i4) (s15 s3 (λ h. ⊥ᵖ_elim (s16 Party-ctor_idx
+  Party-heirs-con Party-guarantor-con (≡ᵖ_elim {0} Party Party-coded Party-heirs-con Party-guarantor-con h)))
+  i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s14 (and_false s2 i3)) (λ i3. Andᵖ s2 ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s13 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s15 s3 (λ h. ⊥ᵖ_elim (s16 Party-ctor_idx Party-heirs-con
+  Party-guarantor-con (≡ᵖ_elim {0} Party Party-coded Party-heirs-con Party-guarantor-con h))) i4) (s15 s12 (λ h. ⊥ᵖ_elim
+  (s16 Party-ctor_idx Party-heirs-con Party-estate-con (≡ᵖ_elim {0} Party Party-coded Party-heirs-con Party-estate-con
+  h))) i4))) i3))) i2))) i1) (s24 i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s7 (and_false s2 i1)) (λ i1. Andᵖ
+  s2 (s15 s3 (λ h. ⊥ᵖ_elim (s16 Party-ctor_idx Party-heirs-con Party-guarantor-con (≡ᵖ_elim {0} Party Party-coded
+  Party-heirs-con Party-guarantor-con h))) i1))) i))) s25 in
+  let s27 : Ω = Eqᵖ {0} Party Party-guarantor-con Party-guarantor-con in
+  let s28 : Ω = Talmud-GuarantorRecourse-Edgeᵖ p Party-heirs-con Party-guarantor-con in
+  let s29 : Ω = Talmud-GuarantorRecourse-Edgeᵖ p Party-guarantor-con Party-estate-con in
+  let s30 : Ω = Andᵖ s28 s29 in
+  let s31 : Ω = Andᵖ s2 s27 in
+  let s32 : Ω = Andᵖ s9 s27 in
+  let s33 : Ω = Andᵖ s8 s32 in
+  let s34 : Ω = Eqᵖ {0} Party Party-guarantor-con Party-estate-con in
+  let s35 : Ω = Andᵖ s3 s34 in
+  let s36 : Ω = Andᵖ s2 s35 in
+  let s37 : Ω = Eqᵖ {0} Party Party-guarantor-con Party-heirs-con in
+  let s38 : Ω = Andᵖ s37 s17 in
+  let s39 : Ω = Andᵖ s8 s38 in
+  let s40 : Ω = Andᵖ s27 s20 in
+  let s41 : Ω = Andᵖ s2 s40 in
+  let s42 = coe 1 0 (i. El (Iffᵖ (Andᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s33 s36) (or_false s8 i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s33 (and_true s8 i2)) (λ i2. Andᵖ s8 ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s32 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Party} Party-heirs-con i3) (eq_self {0}
+  {α = Party} Party-guarantor-con i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s36 (and_false s2 i2))
+  (λ i2. Andᵖ s2 ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s35 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s15 s3 (λ h. ⊥ᵖ_elim
+  (s16 Party-ctor_idx Party-heirs-con Party-guarantor-con (≡ᵖ_elim {0} Party Party-coded Party-heirs-con Party-guarantor-con
+  h))) i3) (s15 s34 (λ h. ⊥ᵖ_elim (s16 Party-ctor_idx Party-guarantor-con Party-estate-con (≡ᵖ_elim {0}
+  Party Party-coded Party-guarantor-con Party-estate-con h))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s39 s41) (false_or s2 i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s39 (and_false
+  s8 i2)) (λ i2. Andᵖ s8 ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s38 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s15
+  s37 (λ h. ⊥ᵖ_elim (s16 Party-ctor_idx Party-guarantor-con Party-heirs-con (≡ᵖ_elim {0} Party Party-coded
+  Party-guarantor-con Party-heirs-con h))) i3) (s15 s17 (λ h. ⊥ᵖ_elim (s16 Party-ctor_idx Party-estate-con
+  Party-guarantor-con (≡ᵖ_elim {0} Party Party-coded Party-estate-con Party-guarantor-con h))) i3))) i2))) i1)
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s41 (and_true s2 i2)) (λ i2. Andᵖ s2 ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s40 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Party} Party-guarantor-con i3) (eq_self {0} {α = Party}
+  Party-estate-con i3))) i2))) i1))) i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s31 (and_true s2 i1)) (λ i1. Andᵖ
+  s2 (eq_self {0} {α = Party} Party-guarantor-con i1))) i))) (coe 1 0 (i. El (and_iff_right_iff_imp-simp_1 s8 s2
+  i)) (∀ᵖ_intro {0} (El s2) (λ _. s8) (λ h. only_route-proof_1_2 p (≡ᵖ_elim {0} Person Person-coded p
+  rav_huna_b_r_yehoshua h)))) in
+  let s43 : Ω = Talmud-GuarantorRecourse-Edgeᵖ p Party-estate-con Party-estate-con in
+  let s44 : Ω = Andᵖ s5 s43 in
+  let s45 : Ω = Andᵖ s2 s17 in
+  let s46 : Ω = Eqᵖ {0} Party Party-estate-con Party-heirs-con in
+  let s47 : Ω = Andᵖ s46 s17 in
+  let s48 : Ω = Andᵖ s8 s47 in
+  let s49 : Ω = Andᵖ s17 s20 in
+  let s50 : Ω = Andᵖ s2 s49 in
+  let s51 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s44 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  (s24 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s48 s50) (or_self Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s48 (and_false s8 i3)) (λ i3. Andᵖ s8 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s47 (and_self Falseᵖ
+  i4)) (λ i4. Andᵖ (s15 s46 (λ h. ⊥ᵖ_elim (s16 Party-ctor_idx Party-estate-con Party-heirs-con (≡ᵖ_elim {0}
+  Party Party-coded Party-estate-con Party-heirs-con h))) i4) (s15 s17 (λ h. ⊥ᵖ_elim (s16 Party-ctor_idx Party-estate-con
+  Party-guarantor-con (≡ᵖ_elim {0} Party Party-coded Party-estate-con Party-guarantor-con h))) i4))) i3))) i2)
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s50 (and_false s2 i3)) (λ i3. Andᵖ s2 ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω}
+  s49 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s15 s17 (λ h. ⊥ᵖ_elim (s16 Party-ctor_idx Party-estate-con Party-guarantor-con
+  (≡ᵖ_elim {0} Party Party-coded Party-estate-con Party-guarantor-con h))) i4) (eq_self {0} {α = Party} Party-estate-con
+  i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s45 (and_false s2 i1)) (λ i1. Andᵖ s2 (s15
+  s17 (λ h. ⊥ᵖ_elim (s16 Party-ctor_idx Party-estate-con Party-guarantor-con (≡ᵖ_elim {0} Party Party-coded
+  Party-estate-con Party-guarantor-con h))) i1))) i))) s25 in
+  Party-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Party} q t → ◌↔◌ {0, 0} ((Talmud-GuarantorRecourse-Edge
+  p Party-heirs-con q) × Talmud-GuarantorRecourse-Edge p q Party-estate-con) (s1 × ◌≡◌ {0} {A = Party} q
+  Party-guarantor-con)} q (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-GuarantorRecourse-Edge p Party-heirs-con
+  (h i)) × Talmud-GuarantorRecourse-Edge p (h i) Party-estate-con) (s1 × ◌≡◌ {0} {A = Party} (h i) Party-guarantor-con))
+  (λ x.
+  let s52 = ↔ᵖ_mp s6 s7 s26 (∧ᵖ_intro s4 s5 x.0.out x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded p rav_huna_b_r_yehoshua (∧ᵖ_left s2 s3 s52), ≡ᵖ_elim {0} Party Party-coded
+  Party-heirs-con Party-guarantor-con (∧ᵖ_right s2 s3 s52)), λ x.
+  let s52 = ↔ᵖ_mpr s6 s7 s26 (∧ᵖ_intro s2 s3 (≡ᵖ_intro {0} Person p rav_huna_b_r_yehoshua x.0) (≡ᵖ_intro {0}
+  Party Party-heirs-con Party-guarantor-con x.1)) in
+  (record { out = ∧ᵖ_left s4 s5 s52 }, record { out = ∧ᵖ_right s4 s5 s52 }))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-GuarantorRecourse-Edge p Party-heirs-con (h i)) × Talmud-GuarantorRecourse-Edge p (h i) Party-estate-con)
+  (s1 × ◌≡◌ {0} {A = Party} (h i) Party-guarantor-con)) (λ x.
+  let s52 = ↔ᵖ_mp s30 s31 s42 (∧ᵖ_intro s28 s29 x.0.out x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded p rav_huna_b_r_yehoshua (∧ᵖ_left s2 s27 s52), ≡ᵖ_elim {0} Party Party-coded
+  Party-guarantor-con Party-guarantor-con (∧ᵖ_right s2 s27 s52)), λ x.
+  let s52 = ↔ᵖ_mpr s30 s31 s42 (∧ᵖ_intro s2 s27 (≡ᵖ_intro {0} Person p rav_huna_b_r_yehoshua x.0) (≡ᵖ_intro {0}
+  Party Party-guarantor-con Party-guarantor-con x.1)) in
+  (record { out = ∧ᵖ_left s28 s29 s52 }, record { out = ∧ᵖ_right s28 s29 s52 }))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-GuarantorRecourse-Edge p Party-heirs-con (h i)) × Talmud-GuarantorRecourse-Edge p (h i) Party-estate-con)
+  (s1 × ◌≡◌ {0} {A = Party} (h i) Party-guarantor-con)) (λ x.
+  let s52 = ↔ᵖ_mp s44 s45 s51 (∧ᵖ_intro s5 s43 x.0.out x.1.out) in
+  (≡ᵖ_elim {0} Person Person-coded p rav_huna_b_r_yehoshua (∧ᵖ_left s2 s17 s52), ≡ᵖ_elim {0} Party Party-coded
+  Party-estate-con Party-guarantor-con (∧ᵖ_right s2 s17 s52)), λ x.
+  let s52 = ↔ᵖ_mpr s44 s45 s51 (∧ᵖ_intro s2 s17 (≡ᵖ_intro {0} Person p rav_huna_b_r_yehoshua x.0) (≡ᵖ_intro {0}
+  Party Party-estate-con Party-guarantor-con x.1)) in
+  (record { out = ∧ᵖ_left s5 s43 s52 }, record { out = ∧ᵖ_right s5 s43 s52 }))) (λ _. q)

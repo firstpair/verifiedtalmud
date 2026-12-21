@@ -1,0 +1,153 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left,
+    ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq,
+    List, List-coded, String, String-coded, dite', inst_decidable_and, inst_decidable_eq_list,
+    inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Lapse : Type 0 where
+  Lapse-oath-con : Lapse
+  Lapse-object-con : Lapse
+
+abbrev pub Lapse-vcode : Lapse → V⁰ {0}
+Lapse-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Lapse-oath-con ↦ ind_tag {0} 0 (ind_nil {0}) | Lapse-object-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Lapse-vinj : (x : Lapse) → (x1 : Lapse) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Lapse-vcode x) (Lapse-vcode
+    x1)) → Id {0} Lapse x x1
+Lapse-vinj = λ x. elim x as (λ x1. (x2 : Lapse) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Lapse-vcode x1) (Lapse-vcode
+  x2)) → Id {0} Lapse x1 x2) [ Lapse-oath-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Lapse-vcode Lapse-oath-con) (Lapse-vcode x2)) → Id {0} Lapse Lapse-oath-con x2) [ Lapse-oath-con ↦ λ _. same_refl {0}
+  Lapse Lapse-oath-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Lapse-object-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Lapse-vcode Lapse-object-con) (Lapse-vcode x2)) → Id {0} Lapse Lapse-object-con
+  x2) [ Lapse-object-con ↦ λ _. same_refl {0} Lapse Lapse-object-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Lapse-coded : Coded {0} Lapse
+Lapse-coded = record { code = Lapse-vcode; inj = Lapse-vinj }
+
+abbrev pub Lapse-cases_on {ℓu} : {motive : Lapse → Type ℓu} (t : Lapse) (oath : motive Lapse-oath-con) (object : motive
+    Lapse-object-con) → motive t
+Lapse-cases_on {motive} t oath object = elim t as (λ t1. motive t1) [ Lapse-oath-con ↦ oath | Lapse-object-con ↦ object ]
+
+abbrev pub Lapse-ctor_idx : (x : Lapse) → ℕ
+Lapse-ctor_idx x = elim x as (λ _. ℕ) [ Lapse-oath-con ↦ 0 | Lapse-object-con ↦ 1 ]
+
+abbrev pub Lapse-of_nat : (x : ℕ) → Lapse
+Lapse-of_nat x = elim (Nat-ble x 0) as (λ _. Lapse) [ false ↦ Lapse-object-con | true ↦ Lapse-oath-con ]
+
+abbrev pub Lapse-of_nat_ctor_idx : (x : Lapse) → ◌≡◌ {0} {A = Lapse} (Lapse-of_nat (Lapse-ctor_idx x)) x
+Lapse-of_nat_ctor_idx x = Lapse-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Lapse} (Lapse-of_nat (Lapse-ctor_idx
+  x1)) x1} x (λ _. Lapse-oath-con) (λ _. Lapse-object-con)
+
+abbrev pub Talmud-TheBaraitasRestrictionToTheForgottenOath-words : List {0} String
+Talmud-TheBaraitasRestrictionToTheForgottenOath-words =
+  [ "ונעלם", "ממנו", "שנתעלם", "ממנו", "שבועה", "יכול", "שנתעלם", "ממנו", "חפץ", "תלמוד", "לומר",
+       "בשבועה", "ונעלם", "ממנו", "על", "העלם", "שבועה", "הוא", "חייב", "ואינו", "חייב", "על",
+       "העלם", "חפץ:" ]
+
+abbrev pub inst_decidable_eq_lapse-proof_2 : (x : Lapse) →
+    let s1 : ℕ = Lapse-ctor_idx x in
+    (y : Lapse) → (h : ◌≡◌ {0} {A = ℕ} s1 (Lapse-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Lapse} x
+    y → El Falseᵖ
+inst_decidable_eq_lapse-proof_2 = λ x.
+  let s1 : ℕ = Lapse-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Lapse-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Liableᵖ : (l : Lapse) → Ω
+Liableᵖ l = Eqᵖ {0} Lapse l Lapse-oath-con
+
+pub record Liable (l : Lapse) : Type 0 where
+  pub out : El (Liableᵖ l)
+
+abbrev pub inst_decidable_eq_lapse : DecidableEq {0} Lapse
+inst_decidable_eq_lapse = λ x y.
+  let s1 : ℕ = Lapse-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Lapse x y in
+  let s3 : ℕ = Lapse-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Lapse = Lapse-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Lapse x (Lapse-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Lapse (Lapse-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Lapse (Lapse-of_nat s1) s5 (λ i. Lapse-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_lapse-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Lapse Lapse-coded x y h1))))
+
+pub Talmud-TheBaraitasRestrictionToTheForgottenOath-consequence : (l : Lapse) → ((◌≡◌ {0} {A = List {0}
+    String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    5 Talmud-TheBaraitasRestrictionToTheForgottenOath-words)) [ "יכול", "שנתעלם", "ממנו", "חפץ" ]) × ◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    9 Talmud-TheBaraitasRestrictionToTheForgottenOath-words)) [ "תלמוד", "לומר", "בשבועה", "ונעלם", "ממנו" ]) × ◌↔◌ {0, 0} (Liable l → ⊥) (◌≡◌ {0} {A = Lapse} l Lapse-object-con)
+Talmud-TheBaraitasRestrictionToTheForgottenOath-consequence l =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  5 Talmud-TheBaraitasRestrictionToTheForgottenOath-words) in
+  let s10 : s1 = [ "יכול", "שנתעלם", "ממנו", "חפץ" ] in
+  let s11 : Ω = Eqᵖ {0} s1 s3 s10 in
+  let s12 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  9 Talmud-TheBaraitasRestrictionToTheForgottenOath-words) in
+  let s13 : s1 = [ "תלמוד", "לומר", "בשבועה", "ונעלם", "ממנו" ] in
+  let s14 : Ω = Eqᵖ {0} s1 s12 s13 in
+  let s15 : Ω = Andᵖ s11 s14 in
+  let s16 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s17 : Decidable s11 = s16 s3 s10 in
+  let s18 : Decidable s14 = s16 s12 s13 in
+  let s19 : El s15 = of_decide-eq_true s15 (inst_decidable_and {p = s11} {q = s14} ⦃dp = s17⦄ ⦃dq = s18⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s17.decide s18.decide)) in
+  let s20 : Ω = Liableᵖ Lapse-oath-con in
+  let s21 : Ω = Notᵖ s20 in
+  let s22 : Ω = Eqᵖ {0} Lapse Lapse-oath-con Lapse-object-con in
+  let s23 : Ω = Iffᵖ s21 s22 in
+  let s24 : El s23 = of_decide-eq_true s23 (inst_decidable_iff {p = s21} {q = s22} ⦃dp = inst_decidable_not {p = s20}
+  ⦃dp = inst_decidable_eq_lapse Lapse-oath-con Lapse-oath-con⦄⦄ ⦃dq = inst_decidable_eq_lapse Lapse-oath-con
+  Lapse-object-con⦄) (λ _. true) in
+  let s25 : Ω = Liableᵖ Lapse-object-con in
+  let s26 : Ω = Notᵖ s25 in
+  let s27 : Ω = Eqᵖ {0} Lapse Lapse-object-con Lapse-object-con in
+  let s28 : Ω = Iffᵖ s26 s27 in
+  let s29 : El s28 = of_decide-eq_true s28 (inst_decidable_iff {p = s26} {q = s27} ⦃dp = inst_decidable_not {p = s25}
+  ⦃dp = inst_decidable_eq_lapse Lapse-object-con Lapse-oath-con⦄⦄ ⦃dq = inst_decidable_eq_lapse Lapse-object-con
+  Lapse-object-con⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s3 s10 (∧ᵖ_left s11 s14 s19), ≡ᵖ_elim {0} s1 s2 s12 s13 (∧ᵖ_right s11 s14
+  s19)), Lapse-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Lapse} l t → ◌↔◌ {0, 0} (Liable l → ⊥)
+  (◌≡◌ {0} {A = Lapse} l Lapse-object-con)} l (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Liable (h i) → ⊥) (◌≡◌ {0}
+  {A = Lapse} (h i) Lapse-object-con)) (λ x. ≡ᵖ_elim {0} Lapse Lapse-coded Lapse-oath-con Lapse-object-con
+  (↔ᵖ_mp s21 s22 s24 (¬ᵖ_intro s20 (λ x1. x (record { out = x1 })))), λ x x1. ¬ᵖ_elim s20 (↔ᵖ_mpr
+  s21 s22 s24 (≡ᵖ_intro {0} Lapse Lapse-oath-con Lapse-object-con x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Liable (h i) → ⊥) (◌≡◌ {0} {A = Lapse} (h i) Lapse-object-con)) (λ x. ≡ᵖ_elim {0} Lapse Lapse-coded
+  Lapse-object-con Lapse-object-con (↔ᵖ_mp s26 s27 s29 (¬ᵖ_intro s25 (λ x1. x (record { out = x1 })))),
+  λ x x1. ¬ᵖ_elim s25 (↔ᵖ_mpr s26 s27 s29 (≡ᵖ_intro {0} Lapse Lapse-object-con Lapse-object-con x))
+  x1.out)) (λ _. l))
+
+pub Talmud-TheBaraitasRestrictionToTheForgottenOath-textual_case : (◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 10 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 14 Talmud-TheBaraitasRestrictionToTheForgottenOath-words))
+    [ "על", "העלם", "שבועה", "הוא", "חייב", "ואינו", "חייב", "על", "העלם", "חפץ:" ]) ×
+    ((Liable Lapse-oath-con) × (Liable Lapse-object-con → ⊥))
+Talmud-TheBaraitasRestrictionToTheForgottenOath-textual_case =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 10 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  14 Talmud-TheBaraitasRestrictionToTheForgottenOath-words) in
+  let s10 : s1 = [ "על", "העלם", "שבועה", "הוא", "חייב", "ואינו", "חייב", "על", "העלם", "חפץ:" ] in
+  let s11 : Ω = Eqᵖ {0} s1 s2 s10 in
+  let s12 : Decidable s11 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s10 in
+  let s13 : Ω = Liableᵖ Lapse-oath-con in
+  let s14 : Ω = Liableᵖ Lapse-object-con in
+  let s15 : Ω = Notᵖ s14 in
+  let s16 : Ω = Andᵖ s13 s15 in
+  let s17 : El s16 = of_decide-eq_true s16 (inst_decidable_and {p = s13} {q = s15} ⦃dp = inst_decidable_eq_lapse
+  Lapse-oath-con Lapse-oath-con⦄ ⦃dq = inst_decidable_not {p = s14} ⦃dp = inst_decidable_eq_lapse Lapse-object-con
+  Lapse-oath-con⦄⦄) (λ _. true) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s10 (of_decide-eq_true s11 s12
+  (Eq-refl {0} {α = Bool} s12.decide)), (record { out = ∧ᵖ_left s13 s15 s17 }, λ x. ¬ᵖ_elim s14 (∧ᵖ_right
+  s13 s15 s17) x.out))

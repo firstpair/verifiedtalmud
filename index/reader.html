@@ -178,10 +178,19 @@ th { font-size:.83rem; color:var(--faint) }
 .proof-actions button { font-size:.83rem; padding:.35rem .62rem }
 .declaration { margin:0; max-height:55vh; overflow:auto; overscroll-behavior:contain; color:var(--ink) }
 .equation { color:var(--green) }
+.reading-note:not(:empty) { margin:0 0 .7rem; max-width:75ch }
+.declaration[data-view=reading] { text-align:left; direction:ltr; line-height:1.7; tab-size:2 }
+.declaration .literal { color:var(--brick); unicode-bidi:isolate }
+.declaration .literal[dir=rtl] { font:1.18em/1.4 var(--roman) }
+.declaration .keyword { font-weight:650; color:var(--ink) }
+.declaration .operator { font-weight:680 }
+.proof-actions .proof-choices { flex-wrap:wrap; max-width:100% }
+.proof-actions .proof-choices button { padding:.32rem .55rem }
+@media(max-width:360px) { .proof-actions .proof-choices button { padding:.32rem .38rem } }
 .check-note { line-height:1.75; margin-top:.75rem }
 @media(min-width:920px) {
   .proof-panes.compare { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .compare .proof-pane { display:grid; grid-template-rows:subgrid; grid-row:span 5; row-gap:0 }
+  .compare .proof-pane { display:grid; grid-template-rows:subgrid; grid-row:span 6; row-gap:0 }
   .compare pre { font-size:.8rem }
 }
 @media print {
@@ -513,10 +522,19 @@ function browseNames(state) {
   show(q,Number(page)||1);
   main.append(split);
 }
+/* INSERT LINKS */
+let inputLines;
+function addInputLink(parent,path,line,caption="Quoted input") {
+  const row=quotedLocation(inputLines,path,line);
+  if (row) parent.append(" · ",link(caption+" · line "+row.line,row.url,"quoted-input"));
+}
 function anttWords(position) {
   const [name,,,,,,line,auxiliary]=position;
-  const path=(auxiliary?"context":"sources")+"/src/VerifiedTalmud/"+name.split(".")[1]+".antt#L"+line;
-  return link(auxiliary?"AnTT words (context)":"AnTT words",repo+"/blob/"+revision+"/AnTT/"+path);
+  const path="AnTT/"+(auxiliary?"context":"sources")+"/src/VerifiedTalmud/"+name.split(".")[1]+".antt";
+  const both=el("span","",link(auxiliary?"AnTT words (context)":"AnTT words",
+                              repo+"/blob/"+revision+"/"+path+"#L"+line));
+  addInputLink(both,path,line,"Quoted words");
+  return both;
 }
 function wordLists(positions,forModule) {
   const box=el("details","positions",el("summary","",
@@ -761,19 +779,43 @@ function leanCode(code,text) {
 }
 // Decode only the requested AnTT block. A failed decode leaves Lean readable.
 let translatedBlock = -1, translated;
-function proofPane(label, file, line, text, equation) {
+// The generator inlines the same pure formatter as talmud.name. Display
+// notation never changes the decoded declaration, source location or report.
+const anttReading = (() => {
+  /* INSERT READER */
+  return {proofNotation,fragments};
+})();
+
+function appendNotation(node,text) {
+  for (const f of anttReading.fragments(text)) {
+    if (f.kind==="quoted") {
+      const literal=el("bdi","literal",f.text);
+      literal.dir=f.rtl?"rtl":"auto";
+      node.append('"',literal,'"');
+    } else if (f.kind) {
+      node.append(el("span",f.kind,f.text));
+    } else {
+      node.append(f.text);
+    }
+  }
+}
+
+function proofPane(label, file, line, text, equation, translatedProof) {
   const pane = el("section","proof-pane");
   const source = link(file.split("/").pop()+" · line "+line,repo+"/blob/"+revision+"/"+file+"#L"+line);
   const actions = el("div","row proof-actions");
   const code = el("pre","declaration");
+  const copyLabel=equation?"Copy checked source":"Copy code";
+  const copy = el("button","",copyLabel);
+  let showSource=()=>{};
   code.tabIndex=0;
   code.setAttribute("aria-label",label+" declaration");
-  const copy = el("button","","Copy code");
   copy.onclick=async()=>{
     try {
       await navigator.clipboard.writeText(text);
       copy.textContent="Copied";
     } catch {
+      showSource();
       code.focus();
       const range=document.createRange();
       range.selectNodeContents(code);
@@ -781,13 +823,51 @@ function proofPane(label, file, line, text, equation) {
       sel.removeAllRanges(); sel.addRange(range);
       copy.textContent="Selected · copy manually";
     }
-    setTimeout(()=>{copy.textContent="Copy code";},2200);
+    setTimeout(()=>{copy.textContent=copyLabel;},2200);
   };
+  const note=el("div","small reading-note");
+  note.setAttribute("aria-live","polite");
   if (equation) {
     const split=text.split("\n",equation-line).join("\n").length+1;
-    const term=el("span","equation",text.slice(split));
-    code.append(text.slice(0,split),term);
+    const term=el("span","equation");
     const jump=el("button","","Jump to proof");
+    const toggle=el("div","row proof-choices");
+    toggle.setAttribute("role","group");
+    toggle.setAttribute("aria-label","AnTT display");
+    let view;
+    try { view=anttReading.proofNotation(translatedProof); } catch { view=null; }
+    function display(original) {
+      copy.textContent=copyLabel;
+      code.replaceChildren();
+      term.replaceChildren();
+      if (original) {
+        term.textContent=text.slice(split);
+        code.append(text.slice(0,split),term);
+        note.textContent="Exact AnTT checked by both kernels. The source link and copy button always use this text.";
+      } else {
+        appendNotation(code,view.statement);
+        appendNotation(term,view.proof);
+        code.append("\n\n",term);
+        note.textContent="The reader shows Hebrew in quotes, word lists in brackets and common operators as symbols. Choose Checked source for the exact AnTT.";
+      }
+      for (const button of toggle.children)
+        button.setAttribute("aria-pressed",String((button.value==="source")===original));
+      code.dataset.view=original?"source":"reading";
+      code.scrollTop=0;
+      code.scrollLeft=0;
+      jump.textContent="Jump to proof";
+    }
+    showSource=()=>display(true);
+    if (view) {
+      for (const [id,title] of [["reading","Reading"],["source","Checked source"]]) {
+        const button=el("button","",title);
+        button.value=id;
+        button.onclick=()=>display(id==="source");
+        toggle.append(button);
+      }
+      actions.append(toggle);
+    }
+    display(!view);
     jump.onclick=()=>{
       const start=code.scrollTop+term.getBoundingClientRect().top-code.getBoundingClientRect().top;
       code.scrollTop=code.scrollTop>=start-18 || jump.textContent==="Back to start"?0:start-10;
@@ -800,7 +880,9 @@ function proofPane(label, file, line, text, equation) {
     leanCode(code,text);
   }
   actions.append(copy);
-  pane.append(el("h3","",label+" source"),el("div","small",source),actions,code);
+  const links=el("div","small",source);
+  if (equation) addInputLink(links,file,line);
+  pane.append(el("h3","",equation?"AnTT proof":label+" source"),links,actions,note,code);
   return pane;
 }
 async function proofViewer(container,state,token,block,theorem,module,line,proof) {
@@ -830,7 +912,7 @@ async function proofViewer(container,state,token,block,theorem,module,line,proof
       const p=translated[theorem];
       if (p?.theorem!==theorem || p.file!=="AnTT/sources/src/VerifiedTalmud/"+module+".antt")
         throw Error("Unmatched translation");
-      const pane=proofPane("AnTT",p.file,p.line,p.code,p.equation);
+      const pane=proofPane("AnTT",p.file,p.line,p.code,p.equation,p);
       const info=el("div","small check-note",
         "Both kernels passed. ",link("Batch report",repo+"/blob/"+revision+"/AnTT/batches/"+p.batch+".json"),
         " · "+count(p.items)+" items per kernel",el("br"),
@@ -927,6 +1009,7 @@ function showReadings() {
     list.append(item);
   }
   box.append(list,link("AnTT sample",repo+"/blob/"+revision+"/AnTT/sources/src/VerifiedTalmud/NameWitnesses.antt#L43"));
+  addInputLink(box,"AnTT/sources/src/VerifiedTalmud/NameWitnesses.antt",43,"Quoted names");
   main.append(box);
 }
 function about() {
@@ -935,6 +1018,10 @@ function about() {
   box.append(para("About this edition","eyebrow"),heading("What was checked"),
     para(count(report.statements)+" registered results. Every numbered paragraph in the two source editions has at least one explicit citation.","lead"),
     para("The index, statements and complete target declarations in both languages work offline. Select Compare to open both proofs, or Jump to proof to move past an AnTT signature. Links marked ↗ require a connection."),
+    el("h2","","Why the AnTT reader shows Hebrew"),
+    el("p","","Lean accepts ",hebrew("נמצא")," in quotes. The AnTT version used for this edition rejects right-to-left letters in source code. The original translation writes each character by number. Reading shows those letters in order. Choose Checked source to see the original spelling. Copy checked source always takes that complete declaration."),
+    el("p","","Quoted words and Quoted input open editable files. The ",link("reading guide",inputGuide),
+       " explains how to change a letter and check the result with stock AnTT."),
     link("See the release",repo+"/releases/tag/"+revision)," · ",
     link("The two proofs about the pot lid",repo+"/blob/"+revision+"/BIG_TALMUD_PROOFS.md"),
     el("h2","","How the links work"));
@@ -1002,6 +1089,7 @@ async function start() {
     return;
   }
   ({books,names,sources,results,report,revision,chunk,quotations,readings}=await decode("catalog"));
+  if (byId("inputLines")) inputLines=await decode("inputLines");
   for (const position of quotations) {
     const [name,book,section,n]=position;
     const module=name.split(".")[1], point=[book,section,n].join("/");

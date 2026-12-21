@@ -1,0 +1,251 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr,
+    ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq,
+    List, List-coded, String, String-coded, dite', inst_decidable_and, inst_decidable_eq_bool,
+    inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not,
+    inst_decidable_or, of_decide-eq_true
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Benefit : Type 0 where
+  Benefit-finds-con : Benefit
+  Benefit-earnings-con : Benefit
+  Benefit-fruits-con : Benefit
+
+abbrev pub Benefit-vcode : Benefit → V⁰ {0}
+Benefit-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Benefit-finds-con ↦ ind_tag {0} 0 (ind_nil {0}) | Benefit-earnings-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Benefit-fruits-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Benefit-vinj : (x : Benefit) → (x1 : Benefit) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Benefit-vcode
+    x) (Benefit-vcode x1)) → Id {0} Benefit x x1
+Benefit-vinj = λ x. elim x as (λ x1. (x2 : Benefit) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Benefit-vcode x1)
+  (Benefit-vcode x2)) → Id {0} Benefit x1 x2) [ Benefit-finds-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Benefit-vcode Benefit-finds-con) (Benefit-vcode x2)) → Id {0} Benefit Benefit-finds-con x2)
+  [ Benefit-finds-con ↦ λ _. same_refl {0} Benefit Benefit-finds-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Benefit-earnings-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Benefit-vcode Benefit-earnings-con)
+  (Benefit-vcode x2)) → Id {0} Benefit Benefit-earnings-con x2) [ Benefit-earnings-con ↦ λ _. same_refl {0}
+  Benefit Benefit-earnings-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Benefit-fruits-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Benefit-vcode Benefit-fruits-con) (Benefit-vcode x2)) → Id {0}
+  Benefit Benefit-fruits-con x2) [ Benefit-fruits-con ↦ λ _. same_refl {0} Benefit Benefit-fruits-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Benefit-coded : Coded {0} Benefit
+Benefit-coded = record { code = Benefit-vcode; inj = Benefit-vinj }
+
+abbrev pub Benefit-cases_on {ℓu} : {motive : Benefit → Type ℓu} (t : Benefit) (finds : motive Benefit-finds-con)
+    (earnings : motive Benefit-earnings-con) (fruits : motive Benefit-fruits-con) → motive t
+Benefit-cases_on {motive} t finds earnings fruits = elim t as (λ t1. motive t1) [ Benefit-finds-con ↦ finds | Benefit-earnings-con ↦ earnings
+  | Benefit-fruits-con ↦ fruits ]
+
+abbrev pub Benefit-of_nat : (x : ℕ) → Benefit
+Benefit-of_nat x = elim (Nat-ble x 0) as (λ _. Benefit) [ false ↦ elim (Nat-ble x 1) as (λ _. Benefit) [ false ↦ Benefit-fruits-con
+  | true ↦ Benefit-earnings-con ] | true ↦ Benefit-finds-con ]
+
+abbrev pub Benefit-ctor_idx : (x : Benefit) → ℕ
+Benefit-ctor_idx x = elim x as (λ _. ℕ) [ Benefit-finds-con ↦ 0 | Benefit-earnings-con ↦ 1 | Benefit-fruits-con ↦ 2 ]
+
+abbrev pub Benefit-of_nat_ctor_idx : (x : Benefit) → ◌≡◌ {0} {A = Benefit} (Benefit-of_nat (Benefit-ctor_idx
+    x)) x
+Benefit-of_nat_ctor_idx = λ x. Benefit-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Benefit} (Benefit-of_nat
+  (Benefit-ctor_idx x1)) x1} x (λ _. Benefit-finds-con) (λ _. Benefit-earnings-con) (λ _. Benefit-fruits-con)
+
+abbrev pub inst_decidable_eq_benefit-proof_2 : (x : Benefit) →
+    let s1 : ℕ = Benefit-ctor_idx x in
+    (y : Benefit) → (h : ◌≡◌ {0} {A = ℕ} s1 (Benefit-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Benefit}
+    x y → El Falseᵖ
+inst_decidable_eq_benefit-proof_2 = λ x.
+  let s1 : ℕ = Benefit-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Benefit-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_benefit : DecidableEq {0} Benefit
+inst_decidable_eq_benefit = λ x y.
+  let s1 : ℕ = Benefit-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Benefit x y in
+  let s3 : ℕ = Benefit-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Benefit = Benefit-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Benefit x (Benefit-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Benefit (Benefit-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Benefit (Benefit-of_nat s1) s5 (λ i. Benefit-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_benefit-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Benefit Benefit-coded x y h1))))
+
+abbrev pub Entitledᵖ : (husband : Bool) (b : Benefit) → Ω
+Entitledᵖ husband b = Orᵖ (◌≢ᵖ◌ {0} {A = Benefit} b Benefit-fruits-con) (Eqᵖ {0} Bool husband true)
+
+pub record Entitled (husband : Bool) (b : Benefit) : Type 0 where
+  pub out : El (Entitledᵖ husband b)
+
+abbrev pub Talmud-FruitsBeyondTheFathersRights-words : List {0} String
+Talmud-FruitsBeyondTheFathersRights-words =
+  [ "גמ׳", "מאי", "קא", "משמע", "לן", "תנינא", "האב", "זכאי", "בבתו", "בקידושיה", "בכסף", "בשטר",
+       "ובביאה", "זכאי", "במציאתה", "ובמעשה", "ידיה", "ובהפרת", "נדריה", "מקבל", "את", "גיטה",
+       "ואינו", "אוכל", "פירות", "בחייה", "נישאת", "יתר", "עליו", "הבעל", "שהוא", "אוכל",
+       "פירות", "בחייה" ]
+
+pub Talmud-FruitsBeyondTheFathersRights-consequence : (b : Benefit) → (◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 26 Talmud-FruitsBeyondTheFathersRights-words))
+    [ "נישאת", "יתר", "עליו", "הבעל", "שהוא", "אוכל", "פירות", "בחייה" ]) × ◌↔◌ {0, 0} ((Entitled true
+    b) × (Entitled false b → ⊥)) (◌≡◌ {0} {A = Benefit} b Benefit-fruits-con)
+Talmud-FruitsBeyondTheFathersRights-consequence b =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  26 Talmud-FruitsBeyondTheFathersRights-words) in
+  let s9 : s1 = [ "נישאת", "יתר", "עליו", "הבעל", "שהוא", "אוכל", "פירות", "בחייה" ] in
+  let s10 : Ω = Eqᵖ {0} s1 s2 s9 in
+  let s11 : Decidable s10 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s9 in
+  let s12 : Ω = Entitledᵖ true Benefit-finds-con in
+  let s13 : Ω = Entitledᵖ false Benefit-finds-con in
+  let s14 : Ω = Notᵖ s13 in
+  let s15 : Ω = Andᵖ s12 s14 in
+  let s16 : Ω = Eqᵖ {0} Benefit Benefit-finds-con Benefit-fruits-con in
+  let s17 : Ω = Iffᵖ s15 s16 in
+  let s18 = ◌≢ᵖ◌ {0} {A = Benefit} in
+  let s19 : Ω = s18 Benefit-finds-con Benefit-fruits-con in
+  let s20 : Ω = Eqᵖ {0} Bool true true in
+  let s21 : Decidable s16 = inst_decidable_eq_benefit Benefit-finds-con Benefit-fruits-con in
+  let s22 : Decidable s19 = inst_decidable_not {p = s16} ⦃dp = s21⦄ in
+  let s23 : Decidable s20 = inst_decidable_eq_bool true true in
+  let s24 : Ω = Eqᵖ {0} Bool false true in
+  let s25 : Decidable s24 = inst_decidable_eq_bool false true in
+  let s26 : El s17 = of_decide-eq_true s17 (inst_decidable_iff {p = s15} {q = s16} ⦃dp = inst_decidable_and {p = s12}
+  {q = s14} ⦃dp = inst_decidable_or {p = s19} {q = s20} ⦃dp = s22⦄ ⦃dq = s23⦄⦄ ⦃dq = inst_decidable_not
+  {p = s13} ⦃dp = inst_decidable_or {p = s19} {q = s24} ⦃dp = s22⦄ ⦃dq = s25⦄⦄⦄⦄ ⦃dq = s21⦄)
+  (λ _. true) in
+  let s27 : Ω = Entitledᵖ true Benefit-earnings-con in
+  let s28 : Ω = Entitledᵖ false Benefit-earnings-con in
+  let s29 : Ω = Notᵖ s28 in
+  let s30 : Ω = Andᵖ s27 s29 in
+  let s31 : Ω = Eqᵖ {0} Benefit Benefit-earnings-con Benefit-fruits-con in
+  let s32 : Ω = Iffᵖ s30 s31 in
+  let s33 : Ω = s18 Benefit-earnings-con Benefit-fruits-con in
+  let s34 : Decidable s31 = inst_decidable_eq_benefit Benefit-earnings-con Benefit-fruits-con in
+  let s35 : Decidable s33 = inst_decidable_not {p = s31} ⦃dp = s34⦄ in
+  let s36 : El s32 = of_decide-eq_true s32 (inst_decidable_iff {p = s30} {q = s31} ⦃dp = inst_decidable_and {p = s27}
+  {q = s29} ⦃dp = inst_decidable_or {p = s33} {q = s20} ⦃dp = s35⦄ ⦃dq = s23⦄⦄ ⦃dq = inst_decidable_not
+  {p = s28} ⦃dp = inst_decidable_or {p = s33} {q = s24} ⦃dp = s35⦄ ⦃dq = s25⦄⦄⦄⦄ ⦃dq = s34⦄)
+  (λ _. true) in
+  let s37 : Ω = Entitledᵖ true Benefit-fruits-con in
+  let s38 : Ω = Entitledᵖ false Benefit-fruits-con in
+  let s39 : Ω = Notᵖ s38 in
+  let s40 : Ω = Andᵖ s37 s39 in
+  let s41 : Ω = Eqᵖ {0} Benefit Benefit-fruits-con Benefit-fruits-con in
+  let s42 : Ω = Iffᵖ s40 s41 in
+  let s43 : Ω = s18 Benefit-fruits-con Benefit-fruits-con in
+  let s44 : Decidable s41 = inst_decidable_eq_benefit Benefit-fruits-con Benefit-fruits-con in
+  let s45 : Decidable s43 = inst_decidable_not {p = s41} ⦃dp = s44⦄ in
+  let s46 : El s42 = of_decide-eq_true s42 (inst_decidable_iff {p = s40} {q = s41} ⦃dp = inst_decidable_and {p = s37}
+  {q = s39} ⦃dp = inst_decidable_or {p = s43} {q = s20} ⦃dp = s45⦄ ⦃dq = s23⦄⦄ ⦃dq = inst_decidable_not
+  {p = s38} ⦃dp = inst_decidable_or {p = s43} {q = s24} ⦃dp = s45⦄ ⦃dq = s25⦄⦄⦄⦄ ⦃dq = s44⦄)
+  (λ _. true) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s9 (of_decide-eq_true s10 s11 (Eq-refl {0}
+  {α = Bool} s11.decide)), Benefit-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Benefit} b t → ◌↔◌ {0, 0}
+  ((Entitled true b) × (Entitled false b → ⊥)) (◌≡◌ {0} {A = Benefit} b Benefit-fruits-con)} b (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Entitled true (h i)) × (Entitled false (h i) → ⊥)) (◌≡◌ {0} {A = Benefit} (h i) Benefit-fruits-con))
+  (λ x. ≡ᵖ_elim {0} Benefit Benefit-coded Benefit-finds-con Benefit-fruits-con (↔ᵖ_mp s15 s16 s26 (∧ᵖ_intro
+  s12 s14 x.0.out (¬ᵖ_intro s13 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s47 = ↔ᵖ_mpr s15 s16 s26 (≡ᵖ_intro {0} Benefit Benefit-finds-con Benefit-fruits-con x) in
+  (record { out = ∧ᵖ_left s12 s14 s47 }, λ x1. ¬ᵖ_elim s13 (∧ᵖ_right s12 s14 s47) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Entitled true (h i)) × (Entitled false (h i) → ⊥)) (◌≡◌ {0} {A = Benefit} (h i) Benefit-fruits-con))
+  (λ x. ≡ᵖ_elim {0} Benefit Benefit-coded Benefit-earnings-con Benefit-fruits-con (↔ᵖ_mp s30 s31 s36 (∧ᵖ_intro
+  s27 s29 x.0.out (¬ᵖ_intro s28 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s47 = ↔ᵖ_mpr s30 s31 s36 (≡ᵖ_intro {0} Benefit Benefit-earnings-con Benefit-fruits-con x) in
+  (record { out = ∧ᵖ_left s27 s29 s47 }, λ x1. ¬ᵖ_elim s28 (∧ᵖ_right s27 s29 s47) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Entitled true (h i)) × (Entitled false (h i) → ⊥)) (◌≡◌ {0} {A = Benefit} (h i) Benefit-fruits-con))
+  (λ x. ≡ᵖ_elim {0} Benefit Benefit-coded Benefit-fruits-con Benefit-fruits-con (↔ᵖ_mp s40 s41 s46 (∧ᵖ_intro
+  s37 s39 x.0.out (¬ᵖ_intro s38 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s47 = ↔ᵖ_mpr s40 s41 s46 (≡ᵖ_intro {0} Benefit Benefit-fruits-con Benefit-fruits-con x) in
+  (record { out = ∧ᵖ_left s37 s39 s47 }, λ x1. ¬ᵖ_elim s38 (∧ᵖ_right s37 s39 s47) x1.out))) (λ _. b))
+
+pub Talmud-FruitsBeyondTheFathersRights-textual_case : (b : Benefit) → ((◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 13 Talmud-FruitsBeyondTheFathersRights-words))
+    [ "זכאי", "במציאתה", "ובמעשה", "ידיה" ]) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 22 Talmud-FruitsBeyondTheFathersRights-words)) [ "ואינו", "אוכל", "פירות", "בחייה" ]) × ◌↔◌ {0, 0} (Entitled false b)
+    (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Benefit} b Benefit-finds-con) (◌≡◌ {0} {A = Benefit} b Benefit-earnings-con))
+Talmud-FruitsBeyondTheFathersRights-textual_case b =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  13 Talmud-FruitsBeyondTheFathersRights-words) in
+  let s10 : s1 = [ "זכאי", "במציאתה", "ובמעשה", "ידיה" ] in
+  let s11 : Ω = Eqᵖ {0} s1 s3 s10 in
+  let s12 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  22 Talmud-FruitsBeyondTheFathersRights-words) in
+  let s13 : s1 = [ "ואינו", "אוכל", "פירות", "בחייה" ] in
+  let s14 : Ω = Eqᵖ {0} s1 s12 s13 in
+  let s15 : Ω = Andᵖ s11 s14 in
+  let s16 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s17 : Decidable s11 = s16 s3 s10 in
+  let s18 : Decidable s14 = s16 s12 s13 in
+  let s19 : El s15 = of_decide-eq_true s15 (inst_decidable_and {p = s11} {q = s14} ⦃dp = s17⦄ ⦃dq = s18⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s17.decide s18.decide)) in
+  let s20 : Ω = Eqᵖ {0} Benefit Benefit-finds-con Benefit-finds-con in
+  let s21 : Ω = Eqᵖ {0} Benefit Benefit-finds-con Benefit-earnings-con in
+  let s22 = ◌≡◌ {0} {A = Benefit} Benefit-finds-con Benefit-finds-con in
+  let s23 = ◌≡◌ {0} {A = Benefit} Benefit-finds-con Benefit-earnings-con in
+  let s24 : Ω = Entitledᵖ false Benefit-finds-con in
+  let s25 : Ω = Orᵖ s20 s21 in
+  let s26 : Ω = Iffᵖ s24 s25 in
+  let s27 = ◌≢ᵖ◌ {0} {A = Benefit} in
+  let s28 : Ω = Eqᵖ {0} Bool false true in
+  let s29 : Decidable s28 = inst_decidable_eq_bool false true in
+  let s30 : El s26 = of_decide-eq_true s26 (inst_decidable_iff {p = s24} {q = s25} ⦃dp = inst_decidable_or {p = s27
+  Benefit-finds-con Benefit-fruits-con} {q = s28} ⦃dp = inst_decidable_not {p = Eqᵖ {0} Benefit Benefit-finds-con
+  Benefit-fruits-con} ⦃dp = inst_decidable_eq_benefit Benefit-finds-con Benefit-fruits-con⦄⦄ ⦃dq = s29⦄⦄
+  ⦃dq = inst_decidable_or {p = s20} {q = s21} ⦃dp = inst_decidable_eq_benefit Benefit-finds-con Benefit-finds-con⦄
+  ⦃dq = inst_decidable_eq_benefit Benefit-finds-con Benefit-earnings-con⦄⦄) (λ _. true) in
+  let s31 : Ω = Eqᵖ {0} Benefit Benefit-earnings-con Benefit-finds-con in
+  let s32 : Ω = Eqᵖ {0} Benefit Benefit-earnings-con Benefit-earnings-con in
+  let s33 = ◌≡◌ {0} {A = Benefit} Benefit-earnings-con Benefit-finds-con in
+  let s34 = ◌≡◌ {0} {A = Benefit} Benefit-earnings-con Benefit-earnings-con in
+  let s35 : Ω = Entitledᵖ false Benefit-earnings-con in
+  let s36 : Ω = Orᵖ s31 s32 in
+  let s37 : Ω = Iffᵖ s35 s36 in
+  let s38 : El s37 = of_decide-eq_true s37 (inst_decidable_iff {p = s35} {q = s36} ⦃dp = inst_decidable_or {p = s27
+  Benefit-earnings-con Benefit-fruits-con} {q = s28} ⦃dp = inst_decidable_not {p = Eqᵖ {0} Benefit Benefit-earnings-con
+  Benefit-fruits-con} ⦃dp = inst_decidable_eq_benefit Benefit-earnings-con Benefit-fruits-con⦄⦄ ⦃dq = s29⦄⦄
+  ⦃dq = inst_decidable_or {p = s31} {q = s32} ⦃dp = inst_decidable_eq_benefit Benefit-earnings-con Benefit-finds-con⦄
+  ⦃dq = inst_decidable_eq_benefit Benefit-earnings-con Benefit-earnings-con⦄⦄) (λ _. true) in
+  let s39 : Ω = Eqᵖ {0} Benefit Benefit-fruits-con Benefit-finds-con in
+  let s40 : Ω = Eqᵖ {0} Benefit Benefit-fruits-con Benefit-earnings-con in
+  let s41 = ◌≡◌ {0} {A = Benefit} Benefit-fruits-con Benefit-finds-con in
+  let s42 = ◌≡◌ {0} {A = Benefit} Benefit-fruits-con Benefit-earnings-con in
+  let s43 : Ω = Entitledᵖ false Benefit-fruits-con in
+  let s44 : Ω = Orᵖ s39 s40 in
+  let s45 : Ω = Iffᵖ s43 s44 in
+  let s46 : El s45 = of_decide-eq_true s45 (inst_decidable_iff {p = s43} {q = s44} ⦃dp = inst_decidable_or {p = s27
+  Benefit-fruits-con Benefit-fruits-con} {q = s28} ⦃dp = inst_decidable_not {p = Eqᵖ {0} Benefit Benefit-fruits-con
+  Benefit-fruits-con} ⦃dp = inst_decidable_eq_benefit Benefit-fruits-con Benefit-fruits-con⦄⦄ ⦃dq = s29⦄⦄
+  ⦃dq = inst_decidable_or {p = s39} {q = s40} ⦃dp = inst_decidable_eq_benefit Benefit-fruits-con Benefit-finds-con⦄
+  ⦃dq = inst_decidable_eq_benefit Benefit-fruits-con Benefit-earnings-con⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s3 s10 (∧ᵖ_left s11 s14 s19), ≡ᵖ_elim {0} s1 s2 s12 s13 (∧ᵖ_right s11 s14
+  s19)), Benefit-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Benefit} b t → ◌↔◌ {0, 0} (Entitled false
+  b) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Benefit} b Benefit-finds-con) (◌≡◌ {0} {A = Benefit} b Benefit-earnings-con))}
+  b (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Entitled false (h i)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Benefit}
+  (h i) Benefit-finds-con) (◌≡◌ {0} {A = Benefit} (h i) Benefit-earnings-con))) (λ x. ∨ᵖ_elim {0, 0}
+  s20 s21 s22 s23 (≡ᵖ_elim {0} Benefit Benefit-coded Benefit-finds-con Benefit-finds-con) (≡ᵖ_elim {0} Benefit
+  Benefit-coded Benefit-finds-con Benefit-earnings-con) (↔ᵖ_mp s24 s25 s30 x.out), λ x. record { out = ↔ᵖ_mpr
+  s24 s25 s30 (∨ᵖ_intro {0, 0} s20 s21 s22 s23 (≡ᵖ_intro {0} Benefit Benefit-finds-con Benefit-finds-con)
+  (≡ᵖ_intro {0} Benefit Benefit-finds-con Benefit-earnings-con) x) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Entitled
+  false (h i)) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Benefit} (h i) Benefit-finds-con) (◌≡◌ {0} {A = Benefit}
+  (h i) Benefit-earnings-con))) (λ x. ∨ᵖ_elim {0, 0} s31 s32 s33 s34 (≡ᵖ_elim {0} Benefit Benefit-coded
+  Benefit-earnings-con Benefit-finds-con) (≡ᵖ_elim {0} Benefit Benefit-coded Benefit-earnings-con Benefit-earnings-con)
+  (↔ᵖ_mp s35 s36 s38 x.out), λ x. record { out = ↔ᵖ_mpr s35 s36 s38 (∨ᵖ_intro {0, 0} s31 s32 s33 s34
+  (≡ᵖ_intro {0} Benefit Benefit-earnings-con Benefit-finds-con) (≡ᵖ_intro {0} Benefit Benefit-earnings-con
+  Benefit-earnings-con) x) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Entitled false (h i)) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Benefit} (h i) Benefit-finds-con) (◌≡◌ {0} {A = Benefit} (h i) Benefit-earnings-con))) (λ x. ∨ᵖ_elim {0, 0}
+  s39 s40 s41 s42 (≡ᵖ_elim {0} Benefit Benefit-coded Benefit-fruits-con Benefit-finds-con) (≡ᵖ_elim {0}
+  Benefit Benefit-coded Benefit-fruits-con Benefit-earnings-con) (↔ᵖ_mp s43 s44 s46 x.out), λ x. record { out = ↔ᵖ_mpr
+  s43 s44 s46 (∨ᵖ_intro {0, 0} s39 s40 s41 s42 (≡ᵖ_intro {0} Benefit Benefit-fruits-con Benefit-finds-con)
+  (≡ᵖ_intro {0} Benefit Benefit-fruits-con Benefit-earnings-con) x) })) (λ _. b))

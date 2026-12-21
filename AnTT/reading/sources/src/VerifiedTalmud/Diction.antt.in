@@ -1,0 +1,684 @@
+from ml.Base.Classes use Membership-mem
+from ml.Base.Data use Bool, Bool-coded, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, Σ_coded',
+    ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro,
+    ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_field, ind_nil, ind_tag, same_apart, same_field, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use congr_arg, eq_comm, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-beq
+from ml.Base.NatLaws use Nat-beq-nat, Nat-beq-nat_eq
+from ml.Base.Primitives use Eq-refl, propext
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use imp_false-simp_1, imp_self-simp_1, mt
+from ml.Init.Data.Char.Basic use Char-inst_inhabited, Char-to_nat, Char-to_nat-nat,
+    Char-to_nat-nat_eq
+from ml.Init.Data.List.Basic use List-inst_membership
+from ml.Init.Data.List.Lemmas use List-mem-cons-simp_1, List-not_mem-nil-simp_1
+from ml.Init.Data.String.Basic use String-of_list_injective
+from ml.Init.GetElem use List-get!internal
+from ml.Init.Prelude use Bool-not, Char, Char-coded, Char-of_nat-nat, Char-of_nat-nat_eq, Decidable,
+    List, List-coded, List-cons, List-cons-con, List-nil-con, Nat-ne_of_beq-eq_false, String,
+    String-coded, inst_decidable_not, of_decide-eq_true
+from ml.Init.PropLemmas use forall_eq-simp_1
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_and, false_or, iff_self,
+    not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and, true_or
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-iddo, abaye, hanania_b_azzur, jeremiah, jonah,
+    obadiah, rabbi_yitzhak, rav_pappa, yehoshafat, zedekiah_the_son_of_chenaanah
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Talmud-Diction-Duty : Type 0 where
+  Duty-deliver-con : Talmud-Diction-Duty
+  Duty-observe-con : Talmud-Diction-Duty
+
+abbrev pub Talmud-Diction-Duty-vcode : Talmud-Diction-Duty → V⁰ {0}
+Talmud-Diction-Duty-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Duty-deliver-con ↦ ind_tag {0} 0 (ind_nil {0})
+  | Duty-observe-con ↦ ind_tag {0} 1 (ind_nil {0}) ]
+
+abbrev pub Talmud-Diction-Duty-vinj : (x : Talmud-Diction-Duty) → (x1 : Talmud-Diction-Duty) → Prf {1} (◌≡◌ {1}
+    {A = V⁰ {0}} (Talmud-Diction-Duty-vcode x) (Talmud-Diction-Duty-vcode x1)) → Id {0} Talmud-Diction-Duty
+    x x1
+Talmud-Diction-Duty-vinj = λ x. elim x as (λ x1. (x2 : Talmud-Diction-Duty) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Talmud-Diction-Duty-vcode x1) (Talmud-Diction-Duty-vcode x2)) → Id {0} Talmud-Diction-Duty x1 x2) [ Duty-deliver-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-Diction-Duty-vcode Duty-deliver-con) (Talmud-Diction-Duty-vcode
+  x2)) → Id {0} Talmud-Diction-Duty Duty-deliver-con x2) [ Duty-deliver-con ↦ λ _. same_refl {0} Talmud-Diction-Duty
+  Duty-deliver-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Duty-observe-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Talmud-Diction-Duty-vcode Duty-observe-con) (Talmud-Diction-Duty-vcode x2)) →
+  Id {0} Talmud-Diction-Duty Duty-observe-con x2) [ Duty-observe-con ↦ λ _. same_refl {0} Talmud-Diction-Duty
+  Duty-observe-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Talmud-Diction-Duty-coded : Coded {0} Talmud-Diction-Duty
+Talmud-Diction-Duty-coded = record { code = Talmud-Diction-Duty-vcode; inj = Talmud-Diction-Duty-vinj }
+
+pub record Utterance : Type 0 where
+  pub speaker : Person
+  pub text : String
+
+abbrev pub Utterance-coded : Coded {0} Utterance
+Utterance-coded =
+  let s1 = Person × String in
+  let s2 = Σ_coded' {0, 0} Person (λ _. String) Person-coded (λ _. String-coded) in
+  record { code = λ s. ind_field {0, 0} s1 s2 (s.speaker, s.text); inj = λ s t p. J {0, 0} s1 (s.speaker, s.text)
+  (λ w _. Id {0} Utterance s (record { speaker = w.0; text = w.1 })) (same_refl {0} Utterance s) (t.speaker, t.text)
+  (same_field {0, 0} s1 s2 (s.speaker, s.text) (t.speaker, t.text) p) }
+
+abbrev pub Utterance-mk : (speaker : Person) (text : String) → Utterance
+Utterance-mk speaker text = record { speaker = speaker; text = text }
+
+abbrev pub Compatibleᵖ : (a b : Utterance) → Ω
+Compatibleᵖ a b = Allᵖ {0} (El (Eqᵖ {0} String a.text b.text)) (λ _. Eqᵖ {0} Person a.speaker b.speaker)
+
+abbrev pub Talmud-Diction-Ruleᵖ : (p : Person) (a b : Utterance) → Ω
+Talmud-Diction-Ruleᵖ p a b = Andᵖ (Orᵖ (Eqᵖ {0} Person p rabbi_yitzhak) (Eqᵖ {0} Person p yehoshafat))
+  (Compatibleᵖ a b)
+
+pub record Talmud-Diction-Rule (p : Person) (a b : Utterance) : Type 0 where
+  pub out : El (Talmud-Diction-Ruleᵖ p a b)
+
+pub same_message : (Talmud-Diction-Rule rabbi_yitzhak (record { speaker = obadiah; text = "זדון לבך השיאך" }) (record { speaker = jeremiah; text = "תפלצתך השיא אותך זדון לבך" })) × (Talmud-Diction-Rule rabbi_yitzhak (record {
+    speaker = obadiah; text = "זדון לבך" })
+    (record { speaker = jeremiah; text = "זדון לבך" }) →
+    ⊥)
+same_message =
+  let s1 = List {0} Char in
+  let s2 : Char = charLit "ז" in
+  let s3 : Char = charLit "ד" in
+  let s4 : Char = charLit "ו" in
+  let s5 : Char = charLit "ן" in
+  let s6 : Char = charLit " " in
+  let s7 : Char = charLit "ל" in
+  let s8 : Char = charLit "ב" in
+  let s9 : Char = charLit "ך" in
+  let s10 : Char = charLit "ה" in
+  let s11 : Char = charLit "ש" in
+  let s12 : Char = charLit "י" in
+  let s13 : Char = charLit "א" in
+  let s14 : s1 = charList "אך" in
+  let s15 : s1 = charList "יאך" in
+  let s16 : s1 = charList "שיאך" in
+  let s17 : s1 = charList "השיאך" in
+  let s18 : s1 = charList " השיאך" in
+  let s19 : s1 = charList "ך השיאך" in
+  let s20 : s1 = charList "בך השיאך" in
+  let s21 : s1 = charList "לבך השיאך" in
+  let s22 : s1 = charList " לבך השיאך" in
+  let s23 : s1 = charList "ן לבך השיאך" in
+  let s24 : s1 = charList "ון לבך השיאך" in
+  let s25 : s1 = charList "דון לבך השיאך" in
+  let s26 : s1 = charList "זדון לבך השיאך" in
+  let s28 : Char = charLit "ת" in
+  let s29 : Char = charLit "פ" in
+  let s30 : Char = charLit "צ" in
+  let s31 : s1 = charList "בך" in
+  let s32 : s1 = charList "לבך" in
+  let s33 : s1 = charList " לבך" in
+  let s34 : s1 = charList "ן לבך" in
+  let s35 : s1 = charList "ון לבך" in
+  let s36 : s1 = charList "דון לבך" in
+  let s37 : s1 = charList "זדון לבך" in
+  let s38 : s1 = charList " זדון לבך" in
+  let s39 : s1 = charList "ך זדון לבך" in
+  let s40 : s1 = charList "תך זדון לבך" in
+  let s41 : s1 = charList "ותך זדון לבך" in
+  let s42 : s1 = charList "אותך זדון לבך" in
+  let s43 : s1 = charList " אותך זדון לבך" in
+  let s44 : s1 = charList "א אותך זדון לבך" in
+  let s45 : s1 = charList "יא אותך זדון לבך" in
+  let s46 : s1 = charList "שיא אותך זדון לבך" in
+  let s47 : s1 = charList "השיא אותך זדון לבך" in
+  let s48 : s1 = charList " השיא אותך זדון לבך" in
+  let s49 : s1 = charList "ך השיא אותך זדון לבך" in
+  let s50 : s1 = charList "תך השיא אותך זדון לבך" in
+  let s51 : s1 = charList "צתך השיא אותך זדון לבך" in
+  let s52 : s1 = charList "לצתך השיא אותך זדון לבך" in
+  let s53 : s1 = charList "פלצתך השיא אותך זדון לבך" in
+  let s54 : s1 = charList "תפלצתך השיא אותך זדון לבך" in
+  let s56 : Ω = Eqᵖ {0} Person rabbi_yitzhak yehoshafat in
+  let s57 : Ω = Orᵖ (Eqᵖ {0} Person rabbi_yitzhak rabbi_yitzhak) s56 in
+  let s58 : Utterance = Utterance-mk obadiah "זדון לבך השיאך" in
+  let s59 : Utterance = Utterance-mk jeremiah "תפלצתך השיא אותך זדון לבך" in
+  let s60 : Ω = Eqᵖ {0} Person obadiah jeremiah in
+  let s61 : Ω = ◌≢ᵖ◌ {0} {A = Person} obadiah jeremiah in
+  let s62 : Decidable s60 = inst_decidable_eq_person obadiah jeremiah in
+  let s63 : El s61 = of_decide-eq_true s61 (inst_decidable_not {p = s60} ⦃dp = s62⦄) (Eq-refl {0} {α = Bool}
+  (Bool-not s62.decide)) in
+  let s64 : Ω = Eqᵖ {0} s1 s26 s54 in
+  let s65 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s66 : Char = s65 s26 0 in
+  let s67 : ℕ = Char-to_nat s66 in
+  let s68 : Char = s65 s54 0 in
+  let s69 : ℕ = Char-to_nat s68 in
+  let s70 : Char = Char-of_nat-nat 1494 in
+  let s71 : Char = Char-of_nat-nat 1491 in
+  let s72 : Char = Char-of_nat-nat 1493 in
+  let s73 : Char = Char-of_nat-nat 1503 in
+  let s74 : Char = Char-of_nat-nat 32 in
+  let s75 : Char = Char-of_nat-nat 1500 in
+  let s76 : Char = Char-of_nat-nat 1489 in
+  let s77 : Char = Char-of_nat-nat 1498 in
+  let s78 : Char = Char-of_nat-nat 1492 in
+  let s79 : Char = Char-of_nat-nat 1513 in
+  let s80 : Char = Char-of_nat-nat 1497 in
+  let s81 : Char = Char-of_nat-nat 1488 in
+  let s82 : s1 = List-cons-con s81 (List-cons-con s77 List-nil-con) in
+  let s83 : s1 = List-cons-con s80 s82 in
+  let s84 : s1 = List-cons-con s79 s83 in
+  let s85 : s1 = List-cons-con s78 s84 in
+  let s86 : s1 = List-cons-con s74 s85 in
+  let s87 : s1 = List-cons-con s77 s86 in
+  let s88 : s1 = List-cons-con s76 s87 in
+  let s89 : s1 = List-cons-con s75 s88 in
+  let s90 : s1 = List-cons-con s74 s89 in
+  let s91 : s1 = List-cons-con s73 s90 in
+  let s92 : s1 = List-cons-con s72 s91 in
+  let s93 : s1 = List-cons-con s71 s92 in
+  let s94 : Char = s65 (List-cons-con s70 s93) 0 in
+  let s95 : ℕ = Char-to_nat-nat s94 in
+  let s96 : Char = Char-of_nat-nat 1514 in
+  let s97 : Char = Char-of_nat-nat 1508 in
+  let s98 : Char = Char-of_nat-nat 1510 in
+  let s99 : s1 = List-cons-con s76 (List-cons-con s77 List-nil-con) in
+  let s100 : s1 = List-cons-con s75 s99 in
+  let s101 : s1 = List-cons-con s74 s100 in
+  let s102 : s1 = List-cons-con s73 s101 in
+  let s103 : s1 = List-cons-con s72 s102 in
+  let s104 : s1 = List-cons-con s71 s103 in
+  let s105 : s1 = List-cons-con s70 s104 in
+  let s106 : s1 = List-cons-con s74 s105 in
+  let s107 : s1 = List-cons-con s77 s106 in
+  let s108 : s1 = List-cons-con s96 s107 in
+  let s109 : s1 = List-cons-con s72 s108 in
+  let s110 : s1 = List-cons-con s81 s109 in
+  let s111 : s1 = List-cons-con s74 s110 in
+  let s112 : s1 = List-cons-con s81 s111 in
+  let s113 : s1 = List-cons-con s80 s112 in
+  let s114 : s1 = List-cons-con s79 s113 in
+  let s115 : s1 = List-cons-con s78 s114 in
+  let s116 : s1 = List-cons-con s74 s115 in
+  let s117 : s1 = List-cons-con s77 s116 in
+  let s118 : s1 = List-cons-con s96 s117 in
+  let s119 : s1 = List-cons-con s98 s118 in
+  let s120 : s1 = List-cons-con s75 s119 in
+  let s121 : s1 = List-cons-con s97 s120 in
+  let s122 : Char = s65 (List-cons-con s96 s121) 0 in
+  let s123 : ℕ = Char-to_nat-nat s122 in
+  let s124 = List-cons {0} {α = Char} in
+  let s125 = ℕ → Char in
+  let s126 : ◌≡◌ {0} {A = Char} s2 s70 = λ i.
+  let x : s125 = Char-of_nat-nat_eq i in x 1494 in
+  let s127 : ◌≡◌ {0} {A = Char} s3 s71 = λ i.
+  let x : s125 = Char-of_nat-nat_eq i in x 1491 in
+  let s128 : ◌≡◌ {0} {A = Char} s4 s72 = λ i.
+  let x : s125 = Char-of_nat-nat_eq i in x 1493 in
+  let s129 : ◌≡◌ {0} {A = Char} s5 s73 = λ i.
+  let x : s125 = Char-of_nat-nat_eq i in x 1503 in
+  let s130 : ◌≡◌ {0} {A = Char} s6 s74 = λ i.
+  let x : s125 = Char-of_nat-nat_eq i in x 32 in
+  let s131 : ◌≡◌ {0} {A = Char} s7 s75 = λ i.
+  let x : s125 = Char-of_nat-nat_eq i in x 1500 in
+  let s132 : ◌≡◌ {0} {A = Char} s8 s76 = λ i.
+  let x : s125 = Char-of_nat-nat_eq i in x 1489 in
+  let s133 : ◌≡◌ {0} {A = Char} s9 s77 = λ i.
+  let x : s125 = Char-of_nat-nat_eq i in x 1498 in
+  let s134 : ◌≡◌ {0} {A = Char} s10 s78 = λ i.
+  let x : s125 = Char-of_nat-nat_eq i in x 1492 in
+  let s135 : ◌≡◌ {0} {A = Char} s11 s79 = λ i.
+  let x : s125 = Char-of_nat-nat_eq i in x 1513 in
+  let s136 : ◌≡◌ {0} {A = Char} s12 s80 = λ i.
+  let x : s125 = Char-of_nat-nat_eq i in x 1497 in
+  let s137 : ◌≡◌ {0} {A = Char} s13 s81 = λ i.
+  let x : s125 = Char-of_nat-nat_eq i in x 1488 in
+  let s138 : ◌≡◌ {0} {A = s1} (s124 s9 List-nil-con) (s124 s77 List-nil-con) = λ i.
+  let x : Char = s133 i in s124 x List-nil-con in
+  let s139 : ◌≡◌ {0} {A = Char} s28 s96 = λ i.
+  let x : s125 = Char-of_nat-nat_eq i in x 1514 in
+  let s141 : Ω = Compatibleᵖ (record { speaker = obadiah; text = "זדון לבך" }) (record { speaker = jeremiah; text = "זדון לבך" }) in
+  let s142 : Utterance = Utterance-mk obadiah "זדון לבך" in
+  let s143 : Utterance = Utterance-mk jeremiah "זדון לבך" in
+  (record { out = ∧ᵖ_intro s57 (Compatibleᵖ (record { speaker = obadiah; text = "זדון לבך השיאך" }) (record { speaker = jeremiah;
+  text = "תפלצתך השיא אותך זדון לבך" })) (coe 1 0 (i. El (Orᵖ (eq_self {0} {α = Person} rabbi_yitzhak i) s56)) (coe 1 0 (i. El (true_or
+  s56 i)) ⊤ᵖ_intro)) (∀ᵖ_intro {0} (El (Eqᵖ {0} String s58.text s59.text)) (λ _. Eqᵖ {0} Person s58.speaker
+  s59.speaker) (λ x. coe 1 0 (i. El (eq_false {p = s60} (¬ᵖ_elim s60 s63) i)) (∀ᵖ_elim {0} (El Falseᵖ)
+  (λ _. Falseᵖ) (coe 1 0 (i. El (imp_self-simp_1 Falseᵖ i)) ⊤ᵖ_intro) (⊥ᵖ_intro (mt (Eqᵖ {0} String
+  "זדון לבך השיאך" "תפלצתך השיא אותך זדון לבך") s64 (λ a. ≡ᵖ_intro {0} s1 s26 s54 (String-of_list_injective s26 s54 (≡ᵖ_elim {0} String String-coded
+  "זדון לבך השיאך" "תפלצתך השיא אותך זדון לבך" a))) (mt s64 (Eqᵖ {0} ℕ s67 s69) (λ a. ≡ᵖ_intro {0} ℕ s67 s69 (congr_arg {0, 0} {α = s1} {β = ℕ}
+  {a₁ = s26} {a₂ = s54} (λ l. Char-to_nat (s65 l 0)) (≡ᵖ_elim {0} s1 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄)
+  s26 s54 a))) (λ x1. Nat-ne_of_beq-eq_false s67 s69 (let a : ◌≡◌ {0} {A = Bool} (Nat-beq s67 s69) (Nat-beq-nat
+  s95 s123) = λ i.
+  let x2 : ℕ → ℕ → Bool = Nat-beq-nat_eq i in
+  let x3 : ℕ = (let a1 : ◌≡◌ {0} {A = ℕ} s67 s95 = λ i1.
+  let x4 : Char → ℕ = Char-to_nat-nat_eq i1 in
+  let x5 : Char = (let a2 : ◌≡◌ {0} {A = Char} s66 s94 = λ i2.
+  let x6 : s1 = (let a3 : ◌≡◌ {0} {A = s1} (s124 s2 s25) (s124 s70 s93) = λ i3.
+  let x7 : Char = s126 i3 in
+  let x8 : s1 = (let a4 : ◌≡◌ {0} {A = s1} (s124 s3 s24) (s124 s71 s92) = λ i4.
+  let x9 : Char = s127 i4 in
+  let x10 : s1 = (let a5 : ◌≡◌ {0} {A = s1} (s124 s4 s23) (s124 s72 s91) = λ i5.
+  let x11 : Char = s128 i5 in
+  let x12 : s1 = (let a6 : ◌≡◌ {0} {A = s1} (s124 s5 s22) (s124 s73 s90) = λ i6.
+  let x13 : Char = s129 i6 in
+  let x14 : s1 = (let a7 : ◌≡◌ {0} {A = s1} (s124 s6 s21) (s124 s74 s89) = λ i7.
+  let x15 : Char = s130 i7 in
+  let x16 : s1 = (let a8 : ◌≡◌ {0} {A = s1} (s124 s7 s20) (s124 s75 s88) = λ i8.
+  let x17 : Char = s131 i8 in
+  let x18 : s1 = (let a9 : ◌≡◌ {0} {A = s1} (s124 s8 s19) (s124 s76 s87) = λ i9.
+  let x19 : Char = s132 i9 in
+  let x20 : s1 = (let a10 : ◌≡◌ {0} {A = s1} (s124 s9 s18) (s124 s77 s86) = λ i10.
+  let x21 : Char = s133 i10 in
+  let x22 : s1 = (let a11 : ◌≡◌ {0} {A = s1} (s124 s6 s17) (s124 s74 s85) = λ i11.
+  let x23 : Char = s130 i11 in
+  let x24 : s1 = (let a12 : ◌≡◌ {0} {A = s1} (s124 s10 s16) (s124 s78 s84) = λ i12.
+  let x25 : Char = s134 i12 in
+  let x26 : s1 = (let a13 : ◌≡◌ {0} {A = s1} (s124 s11 s15) (s124 s79 s83) = λ i13.
+  let x27 : Char = s135 i13 in
+  let x28 : s1 = (let a14 : ◌≡◌ {0} {A = s1} (s124 s12 s14) (s124 s80 s82) = λ i14.
+  let x29 : Char = s136 i14 in
+  let x30 : s1 = (let a15 : ◌≡◌ {0} {A = s1} (s124 s13 (charList "ך")) (s124 s81 (List-cons-con
+  s77 List-nil-con)) = λ i15.
+  let x31 : Char = s137 i15 in
+  let x32 : s1 = s138 i15 in s124 x31 x32 in a15) i14 in s124 x29 x30 in a14) i13 in s124 x27 x28 in a13) i12 in
+  s124 x25 x26 in a12) i11 in s124 x23 x24 in a11) i10 in s124 x21 x22 in a10) i9 in s124 x19 x20 in a9) i8 in s124
+  x17 x18 in a8) i7 in s124 x15 x16 in a7) i6 in s124 x13 x14 in a6) i5 in s124 x11 x12 in a5) i4 in s124 x9 x10 in a4)
+  i3 in s124 x7 x8 in a3) i2 in s65 x6 0 in a2) i1 in x4 x5 in a1) i in
+  let x4 : ℕ = (let a1 : ◌≡◌ {0} {A = ℕ} s69 s123 = λ i1.
+  let x5 : Char → ℕ = Char-to_nat-nat_eq i1 in
+  let x6 : Char = (let a2 : ◌≡◌ {0} {A = Char} s68 s122 = λ i2.
+  let x7 : s1 = (let a3 : ◌≡◌ {0} {A = s1} (s124 s28 s53) (s124 s96 s121) = λ i3.
+  let x8 : Char = s139 i3 in
+  let x9 : s1 = (let a4 : ◌≡◌ {0} {A = s1} (s124 s29 s52) (s124 s97 s120) = λ i4.
+  let x10 : Char = (let a5 : ◌≡◌ {0} {A = Char} s29 s97 = λ i5.
+  let x11 : s125 = Char-of_nat-nat_eq i5 in x11 1508 in a5) i4 in
+  let x11 : s1 = (let a5 : ◌≡◌ {0} {A = s1} (s124 s7 s51) (s124 s75 s119) = λ i5.
+  let x12 : Char = s131 i5 in
+  let x13 : s1 = (let a6 : ◌≡◌ {0} {A = s1} (s124 s30 s50) (s124 s98 s118) = λ i6.
+  let x14 : Char = (let a7 : ◌≡◌ {0} {A = Char} s30 s98 = λ i7.
+  let x15 : s125 = Char-of_nat-nat_eq i7 in x15 1510 in a7) i6 in
+  let x15 : s1 = (let a7 : ◌≡◌ {0} {A = s1} (s124 s28 s49) (s124 s96 s117) = λ i7.
+  let x16 : Char = s139 i7 in
+  let x17 : s1 = (let a8 : ◌≡◌ {0} {A = s1} (s124 s9 s48) (s124 s77 s116) = λ i8.
+  let x18 : Char = s133 i8 in
+  let x19 : s1 = (let a9 : ◌≡◌ {0} {A = s1} (s124 s6 s47) (s124 s74 s115) = λ i9.
+  let x20 : Char = s130 i9 in
+  let x21 : s1 = (let a10 : ◌≡◌ {0} {A = s1} (s124 s10 s46) (s124 s78 s114) = λ i10.
+  let x22 : Char = s134 i10 in
+  let x23 : s1 = (let a11 : ◌≡◌ {0} {A = s1} (s124 s11 s45) (s124 s79 s113) = λ i11.
+  let x24 : Char = s135 i11 in
+  let x25 : s1 = (let a12 : ◌≡◌ {0} {A = s1} (s124 s12 s44) (s124 s80 s112) = λ i12.
+  let x26 : Char = s136 i12 in
+  let x27 : s1 = (let a13 : ◌≡◌ {0} {A = s1} (s124 s13 s43) (s124 s81 s111) = λ i13.
+  let x28 : Char = s137 i13 in
+  let x29 : s1 = (let a14 : ◌≡◌ {0} {A = s1} (s124 s6 s42) (s124 s74 s110) = λ i14.
+  let x30 : Char = s130 i14 in
+  let x31 : s1 = (let a15 : ◌≡◌ {0} {A = s1} (s124 s13 s41) (s124 s81 s109) = λ i15.
+  let x32 : Char = s137 i15 in
+  let x33 : s1 = (let a16 : ◌≡◌ {0} {A = s1} (s124 s4 s40) (s124 s72 s108) = λ i16.
+  let x34 : Char = s128 i16 in
+  let x35 : s1 = (let a17 : ◌≡◌ {0} {A = s1} (s124 s28 s39) (s124 s96 s107) = λ i17.
+  let x36 : Char = s139 i17 in
+  let x37 : s1 = (let a18 : ◌≡◌ {0} {A = s1} (s124 s9 s38) (s124 s77 s106) = λ i18.
+  let x38 : Char = s133 i18 in
+  let x39 : s1 = (let a19 : ◌≡◌ {0} {A = s1} (s124 s6 s37) (s124 s74 s105) = λ i19.
+  let x40 : Char = s130 i19 in
+  let x41 : s1 = (let a20 : ◌≡◌ {0} {A = s1} (s124 s2 s36) (s124 s70 s104) = λ i20.
+  let x42 : Char = s126 i20 in
+  let x43 : s1 = (let a21 : ◌≡◌ {0} {A = s1} (s124 s3 s35) (s124 s71 s103) = λ i21.
+  let x44 : Char = s127 i21 in
+  let x45 : s1 = (let a22 : ◌≡◌ {0} {A = s1} (s124 s4 s34) (s124 s72 s102) = λ i22.
+  let x46 : Char = s128 i22 in
+  let x47 : s1 = (let a23 : ◌≡◌ {0} {A = s1} (s124 s5 s33) (s124 s73 s101) = λ i23.
+  let x48 : Char = s129 i23 in
+  let x49 : s1 = (let a24 : ◌≡◌ {0} {A = s1} (s124 s6 s32) (s124 s74 s100) = λ i24.
+  let x50 : Char = s130 i24 in
+  let x51 : s1 = (let a25 : ◌≡◌ {0} {A = s1} (s124 s7 s31) (s124 s75 s99) = λ i25.
+  let x52 : Char = s131 i25 in
+  let x53 : s1 = (let a26 : ◌≡◌ {0} {A = s1} (s124 s8 (charList "ך")) (s124 s76 (List-cons-con
+  s77 List-nil-con)) = λ i26.
+  let x54 : Char = s132 i26 in
+  let x55 : s1 = s138 i26 in s124 x54 x55 in a26) i25 in s124 x52 x53 in a25) i24 in s124 x50 x51 in a24) i23 in
+  s124 x48 x49 in a23) i22 in s124 x46 x47 in a22) i21 in s124 x44 x45 in a21) i20 in s124 x42 x43 in a20) i19 in
+  s124 x40 x41 in a19) i18 in s124 x38 x39 in a18) i17 in s124 x36 x37 in a17) i16 in s124 x34 x35 in a16) i15 in
+  s124 x32 x33 in a15) i14 in s124 x30 x31 in a14) i13 in s124 x28 x29 in a13) i12 in s124 x26 x27 in a12) i11 in
+  s124 x24 x25 in a11) i10 in s124 x22 x23 in a10) i9 in s124 x20 x21 in a9) i8 in s124 x18 x19 in a8) i7 in s124
+  x16 x17 in a7) i6 in s124 x14 x15 in a6) i5 in s124 x12 x13 in a5) i4 in s124 x10 x11 in a4) i3 in s124 x8 x9 in a3)
+  i2 in s65 x7 0 in a2) i1 in x5 x6 in a1) i in x2 x3 x4 in a) (≡ᵖ_elim {0} ℕ ℕ_coded s67 s69 x1))) x))))) },
+  λ x. ⊥ᵖ_elim (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (true_or
+  s56 i)) (coe 0 1 (i. El (Orᵖ (eq_self {0} {α = Person} rabbi_yitzhak i) s56)) (∧ᵖ_left s57 s141 x.out)))
+  (coe 0 1 (i. El (not_true_eq_false i)) (coe 0 1 (i. El (imp_false-simp_1 Trueᵖ i)) (∀ᵖ_intro {0} (El Trueᵖ)
+  (λ _. Falseᵖ) (λ x1. ∀ᵖ_elim {0} (El s60) (λ _. Falseᵖ) s63 (∀ᵖ_elim {0} (El (Eqᵖ {0} String
+  s142.text s143.text)) (λ _. Eqᵖ {0} Person s142.speaker s143.speaker) (∧ᵖ_right s57 s141 x.out) (coe 1 0 (i. El
+  (eq_self {0} {α = String} "זדון לבך" i)) x1)))))))))
+
+abbrev pub Distinguishableᵖ : (group : List {0} Utterance) → Ω
+Distinguishableᵖ group = Allᵖ {0} Utterance (λ a. Allᵖ {0} (El ((List-inst_membership {0} {α = Utterance}).mem
+  group a)) (λ _. Allᵖ {0} Utterance (λ b. Allᵖ {0} (El ((List-inst_membership {0} {α = Utterance}).mem group
+  b)) (λ _. Compatibleᵖ a b))))
+
+pub record Distinguishable (group : List {0} Utterance) : Type 0 where
+  pub out : El (Distinguishableᵖ group)
+
+pub at_most_one : (group : List {0} Utterance) (ok : Distinguishable group) (same : (a : Utterance) → Membership-mem {0, 0}
+    {α = Utterance} {γ = List {0} Utterance} ⦃i = List-inst_membership {0} {α = Utterance}⦄ group a → (b : Utterance) →
+    Membership-mem {0, 0} {α = Utterance} {γ = List {0} Utterance} ⦃i = List-inst_membership {0} {α = Utterance}⦄
+    group b → ◌≡◌ {0} {A = String} a.text b.text) (a : Utterance) (a' : Membership-mem {0, 0} {α = Utterance}
+    {γ = List {0} Utterance} ⦃i = List-inst_membership {0} {α = Utterance}⦄ group a) (b : Utterance) (a'' : Membership-mem {0, 0}
+    {α = Utterance} {γ = List {0} Utterance} ⦃i = List-inst_membership {0} {α = Utterance}⦄ group b) →
+    ◌≡◌ {0} {A = Person} a.speaker b.speaker
+at_most_one group ok same a a' b a'' =
+  let s1 : List {0} Utterance → Utterance → Ω = (List-inst_membership {0} {α = Utterance}).mem in
+  ≡ᵖ_elim {0} Person Person-coded a.speaker b.speaker (∀ᵖ_elim {0} (El (Eqᵖ {0} String a.text b.text))
+  (λ _. Eqᵖ {0} Person a.speaker b.speaker) (∀ᵖ_elim {0} (El (s1 group b)) (λ _. Compatibleᵖ a b) (∀ᵖ_elim {0}
+  Utterance (λ b1. Allᵖ {0} (El (s1 group b1)) (λ _. Compatibleᵖ a b1)) (∀ᵖ_elim {0} (El (s1 group a))
+  (λ _. Allᵖ {0} Utterance (λ b1. Allᵖ {0} (El (s1 group b1)) (λ _. Compatibleᵖ a b1))) (∀ᵖ_elim {0}
+  Utterance (λ a1. Allᵖ {0} (El (s1 group a1)) (λ _. Allᵖ {0} Utterance (λ b1. Allᵖ {0} (El (s1 group b1))
+  (λ _. Compatibleᵖ a1 b1)))) ok.out a) a'.out) b) a''.out) (≡ᵖ_intro {0} String a.text b.text (same a a'
+  b a'')))
+
+abbrev pub attribution-simp_1_2 {ℓu_1} : (α : Type ℓu_1) → (cα : Coded {ℓu_1} α) → (a : α) → (b : α) →
+    let s1 : Ω = Eqᵖ {ℓu_1} α a b in
+    let s2 : Ω = Eqᵖ {ℓu_1} α b a in
+    ◌≡◌ {0} {A = Ω} s1 s2
+attribution-simp_1_2 = λ α. λ cα. λ a. λ b.
+  let s1 : Ω = Eqᵖ {ℓu_1} α a b in
+  let s2 : Ω = Eqᵖ {ℓu_1} α b a in
+  propext {a = s1} {b = s2} (λ x. ≡ᵖ_intro {ℓu_1} α b a ((eq_comm {ℓu_1} {α = α} {a = a} {b = b}).0
+  (≡ᵖ_elim {ℓu_1} α cα a b x)), λ x. ≡ᵖ_intro {ℓu_1} α a b ((eq_comm {ℓu_1} {α = α} {a = a}
+  {b = b}).1 (≡ᵖ_elim {ℓu_1} α cα b a x)))
+
+pub no_individual_verdict : (a b : Utterance) (diff : ◌≡◌ {0} {A = Person} a.speaker b.speaker → ⊥) (same : ◌≡◌ {0}
+    {A = String} a.text b.text) → (Distinguishable (List-cons-con a (List-cons-con b List-nil-con)) → ⊥) ×
+    ((Distinguishable (List-cons-con a List-nil-con)) × Distinguishable (List-cons-con b List-nil-con))
+no_individual_verdict a b diff same =
+  let s1 : List {0} Utterance → Utterance → Ω = (List-inst_membership {0} {α = Utterance}).mem in
+  let s2 = λ (a1 : Utterance) (l : List {0} Utterance) (a2 : Utterance). List-mem-cons-simp_1 {0} Utterance Utterance-coded
+  a1 l a2 in
+  let s3 : Ω = Eqᵖ {0} Utterance a b in
+  let s4 = λ (a1 : Utterance). List-not_mem-nil-simp_1 {0} Utterance Utterance-coded a1 in
+  let s5 : Ω = Eqᵖ {0} Utterance b a in
+  let s6 = λ (p : Utterance → Ω) (b1 : Utterance). forall_eq-simp_1 {0} Utterance Utterance-coded p b1 in
+  let s7 : El (Allᵖ {0} (El Trueᵖ) (λ _. Trueᵖ)) = coe 1 0 (i. El (imp_self-simp_1 Trueᵖ i)) ⊤ᵖ_intro in
+  (λ h. diff (≡ᵖ_elim {0} Person Person-coded a.speaker b.speaker (∀ᵖ_elim {0} (El (Eqᵖ {0} String a.text
+  b.text)) (λ _. Eqᵖ {0} Person a.speaker b.speaker) (∀ᵖ_elim {0} (El (s1 (List-cons-con a (List-cons-con
+  b List-nil-con)) b)) (λ _. Compatibleᵖ a b) (∀ᵖ_elim {0} Utterance (λ a1. Allᵖ {0} (El (s1 (List-cons-con
+  a (List-cons-con b List-nil-con)) a1)) (λ _. Compatibleᵖ a a1)) (∀ᵖ_elim {0} (El (s1 (List-cons-con a (List-cons-con
+  b List-nil-con)) a)) (λ _. Allᵖ {0} Utterance (λ a1. Allᵖ {0} (El (s1 (List-cons-con a (List-cons-con b
+  List-nil-con)) a1)) (λ _. Compatibleᵖ a a1))) (∀ᵖ_elim {0} Utterance (λ a1. Allᵖ {0} (El (s1 (List-cons-con
+  a (List-cons-con b List-nil-con)) a1)) (λ _. Allᵖ {0} Utterance (λ b1. Allᵖ {0} (El (s1 (List-cons-con a
+  (List-cons-con b List-nil-con)) b1)) (λ _. Compatibleᵖ a1 b1)))) h.out a) (coe 1 0 (i. El (s2 a (List-cons-con
+  b List-nil-con) a i)) (coe 1 0 (i. El (Orᵖ (eq_self {0} {α = Utterance} a i) ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω}
+  (s2 b List-nil-con a i1) s3) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s3 (s1 List-nil-con a)) (or_false s3
+  i1)) (λ i1. Orᵖ s3 (s4 a i1)))) i))) (coe 1 0 (i. El (true_or s3 i)) ⊤ᵖ_intro)))) b) (coe 1 0 (i. El (s2
+  a (List-cons-con b List-nil-con) b i)) (coe 1 0 (i. El (Orᵖ s5 ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} (s2 b List-nil-con
+  b i1) Trueᵖ) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Eqᵖ {0} Utterance b b) (s1 List-nil-con b)) (or_false
+  Trueᵖ i1)) (λ i1. Orᵖ (eq_self {0} {α = Utterance} b i1) (s4 b i1)))) i))) (coe 1 0 (i. El (or_true s5 i))
+  ⊤ᵖ_intro)))) (≡ᵖ_intro {0} String a.text b.text same))), (record { out = ∀ᵖ_intro {0} Utterance (λ b1. Allᵖ {0}
+  (El (s1 (List-cons-con a List-nil-con) b1)) (λ _. Allᵖ {0} Utterance (λ a1. Allᵖ {0} (El (s1 (List-cons-con
+  a List-nil-con) a1)) (λ _. Compatibleᵖ b1 a1)))) (λ b1.
+  let s8 : Ω = Eqᵖ {0} Utterance b1 a in
+  ∀ᵖ_intro {0} (El (s1 (List-cons-con a List-nil-con) b1)) (λ _. Allᵖ {0} Utterance (λ a1. Allᵖ {0} (El
+  (s1 (List-cons-con a List-nil-con) a1)) (λ _. Compatibleᵖ b1 a1))) (λ x. ∀ᵖ_intro {0} Utterance (λ a1. Allᵖ {0}
+  (El (s1 (List-cons-con a List-nil-con) a1)) (λ _. Compatibleᵖ b1 a1)) (λ b2.
+  let s9 : Ω = Eqᵖ {0} Utterance b2 a in
+  ∀ᵖ_intro {0} (El (s1 (List-cons-con a List-nil-con) b2)) (λ _. Compatibleᵖ b1 b2) (λ x1. ∀ᵖ_elim {0}
+  (El s9) (λ _. Allᵖ {0} (El (Eqᵖ {0} String b1.text b2.text)) (λ _. Eqᵖ {0} Person b1.speaker b2.speaker))
+  (∀ᵖ_elim {0} Utterance (λ a1. Allᵖ {0} (El (Eqᵖ {0} Utterance a1 a)) (λ _. Allᵖ {0} (El (Eqᵖ {0}
+  String b1.text a1.text)) (λ _. Eqᵖ {0} Person b1.speaker a1.speaker))) (coe 1 0 (i. El (s6 (λ a1. Allᵖ {0}
+  (El (Eqᵖ {0} String b1.text a1.text)) (λ _. Eqᵖ {0} Person b1.speaker a1.speaker)) a i)) (∀ᵖ_elim {0}
+  (El s8) (λ _. Allᵖ {0} (El (Eqᵖ {0} String b1.text a.text)) (λ _. Eqᵖ {0} Person b1.speaker a.speaker))
+  (∀ᵖ_elim {0} Utterance (λ b3. Allᵖ {0} (El (Eqᵖ {0} Utterance b3 a)) (λ _. Allᵖ {0} (El (Eqᵖ {0}
+  String b3.text a.text)) (λ _. Eqᵖ {0} Person b3.speaker a.speaker))) (coe 1 0 (i. El (s6 (λ b3. Allᵖ {0}
+  (El (Eqᵖ {0} String b3.text a.text)) (λ _. Eqᵖ {0} Person b3.speaker a.speaker)) a i)) (∀ᵖ_intro {0}
+  (El (Eqᵖ {0} String a.text a.text)) (λ _. Eqᵖ {0} Person a.speaker a.speaker) (λ x2. coe 1 0 (i. El (eq_self {0}
+  {α = Person} a.speaker i)) (∀ᵖ_elim {0} (El Trueᵖ) (λ _. Trueᵖ) s7 (coe 0 1 (i. El (eq_self {0} {α = String}
+  a.text i)) x2))))) b1) (coe 0 1 (i. El (or_false s8 i)) (coe 0 1 (i. El (Orᵖ s8 (s4 b1 i))) (coe 0 1 (i. El
+  (s2 a List-nil-con b1 i)) x))))) b2) (coe 0 1 (i. El (or_false s9 i)) (coe 0 1 (i. El (Orᵖ s9 (s4 b2 i))) (coe 0 1 (i. El
+  (s2 a List-nil-con b2 i)) x1))))))) }, record { out = ∀ᵖ_intro {0} Utterance (λ a1. Allᵖ {0} (El (s1 (List-cons-con
+  b List-nil-con) a1)) (λ _. Allᵖ {0} Utterance (λ b1. Allᵖ {0} (El (s1 (List-cons-con b List-nil-con) b1))
+  (λ _. Compatibleᵖ a1 b1)))) (λ a1.
+  let s8 : Ω = Eqᵖ {0} Utterance a1 b in
+  ∀ᵖ_intro {0} (El (s1 (List-cons-con b List-nil-con) a1)) (λ _. Allᵖ {0} Utterance (λ b1. Allᵖ {0} (El
+  (s1 (List-cons-con b List-nil-con) b1)) (λ _. Compatibleᵖ a1 b1))) (λ x. ∀ᵖ_intro {0} Utterance (λ b1. Allᵖ {0}
+  (El (s1 (List-cons-con b List-nil-con) b1)) (λ _. Compatibleᵖ a1 b1)) (λ b1.
+  let s9 : Ω = Eqᵖ {0} Utterance b1 b in
+  ∀ᵖ_intro {0} (El (s1 (List-cons-con b List-nil-con) b1)) (λ _. Compatibleᵖ a1 b1) (λ x1. ∀ᵖ_elim {0}
+  (El s9) (λ _. Allᵖ {0} (El (Eqᵖ {0} String a1.text b1.text)) (λ _. Eqᵖ {0} Person a1.speaker b1.speaker))
+  (∀ᵖ_elim {0} Utterance (λ b2. Allᵖ {0} (El (Eqᵖ {0} Utterance b2 b)) (λ _. Allᵖ {0} (El (Eqᵖ {0}
+  String a1.text b2.text)) (λ _. Eqᵖ {0} Person a1.speaker b2.speaker))) (coe 1 0 (i. El (s6 (λ b2. Allᵖ {0}
+  (El (Eqᵖ {0} String a1.text b2.text)) (λ _. Eqᵖ {0} Person a1.speaker b2.speaker)) b i)) (∀ᵖ_elim {0}
+  (El s8) (λ _. Allᵖ {0} (El (Eqᵖ {0} String a1.text b.text)) (λ _. Eqᵖ {0} Person a1.speaker b.speaker))
+  (∀ᵖ_elim {0} Utterance (λ a2. Allᵖ {0} (El (Eqᵖ {0} Utterance a2 b)) (λ _. Allᵖ {0} (El (Eqᵖ {0}
+  String a2.text b.text)) (λ _. Eqᵖ {0} Person a2.speaker b.speaker))) (coe 1 0 (i. El (s6 (λ a2. Allᵖ {0}
+  (El (Eqᵖ {0} String a2.text b.text)) (λ _. Eqᵖ {0} Person a2.speaker b.speaker)) b i)) (∀ᵖ_intro {0}
+  (El (Eqᵖ {0} String b.text b.text)) (λ _. Eqᵖ {0} Person b.speaker b.speaker) (λ x2. coe 1 0 (i. El (eq_self {0}
+  {α = Person} b.speaker i)) (∀ᵖ_elim {0} (El Trueᵖ) (λ _. Trueᵖ) s7 (coe 0 1 (i. El (eq_self {0} {α = String}
+  b.text i)) x2))))) a1) (coe 0 1 (i. El (or_false s8 i)) (coe 0 1 (i. El (Orᵖ s8 (s4 a1 i))) (coe 0 1 (i. El
+  (s2 b List-nil-con a1 i)) x))))) b1) (coe 0 1 (i. El (or_false s9 i)) (coe 0 1 (i. El (Orᵖ s9 (s4 b1 i))) (coe 0 1 (i. El
+  (s2 b List-nil-con b1 i)) x1))))))) }))
+
+abbrev pub Recipientᵖ : (reader premiseRecipient candidate : Person) (valid : Bool) → Ω
+Recipientᵖ reader premiseRecipient candidate valid = Andᵖ (Eqᵖ {0} Person reader abaye) (Andᵖ (Eqᵖ {0}
+  Bool valid true) (Eqᵖ {0} Person premiseRecipient candidate))
+
+pub record Recipient (reader premiseRecipient candidate : Person) (valid : Bool) : Type 0 where
+  pub out : El (Recipientᵖ reader premiseRecipient candidate valid)
+
+pub attribution : (p : Person) (ok : Bool) → ◌↔◌ {0, 0} (Recipient abaye jeremiah p ok) ((◌≡◌ {0}
+    {A = Bool} ok true) × ◌≡◌ {0} {A = Person} p jeremiah)
+attribution p ok =
+  let s1 : Ω = Eqᵖ {0} Bool ok true in
+  let s2 : Ω = Eqᵖ {0} Person p jeremiah in
+  let s3 : Ω = Recipientᵖ abaye jeremiah p ok in
+  let s4 : Ω = Andᵖ s1 s2 in
+  let s5 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} Person abaye abaye) (Andᵖ
+  s1 (Eqᵖ {0} Person jeremiah p))) (true_and s4 i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} abaye i1) (Andᵖ
+  s1 (attribution-simp_1_2 {0} Person Person-coded jeremiah p i1)))) i) s4)) (coe 1 0 (i. El (iff_self s4 i)) ⊤ᵖ_intro) in
+  (λ x.
+  let s6 = ↔ᵖ_mp s3 s4 s5 x.out in
+  (≡ᵖ_elim {0} Bool Bool-coded ok true (∧ᵖ_left s1 s2 s6), ≡ᵖ_elim {0} Person Person-coded p jeremiah
+  (∧ᵖ_right s1 s2 s6)), λ x. record { out = ↔ᵖ_mpr s3 s4 s5 (∧ᵖ_intro s1 s2 (≡ᵖ_intro {0} Bool
+  ok true x.0) (≡ᵖ_intro {0} Person p jeremiah x.1)) })
+
+abbrev pub where_they_differ-simp_1_1 : (p : Person) →
+    let s1 : Ω = Eqᵖ {0} Person p jeremiah in
+    (ok : Bool) →
+    let s2 : Ω = Recipientᵖ abaye jeremiah p ok in
+    let s3 : Ω = Eqᵖ {0} Bool ok true in
+    let s4 : Ω = Andᵖ s3 s1 in
+    ◌≡◌ {0} {A = Ω} s2 s4
+where_they_differ-simp_1_1 = λ p.
+  let s1 : Ω = Eqᵖ {0} Person p jeremiah in
+  λ ok.
+  let s2 : Ω = Recipientᵖ abaye jeremiah p ok in
+  let s3 : Ω = Eqᵖ {0} Bool ok true in
+  let s4 : Ω = Andᵖ s3 s1 in
+  propext {a = s2} {b = s4} (λ x.
+  let s5 = (attribution p ok).0 (record { out = x }) in
+  ∧ᵖ_intro s3 s1 (≡ᵖ_intro {0} Bool ok true s5.0) (≡ᵖ_intro {0} Person p jeremiah s5.1), λ x. ((attribution
+  p ok).1 (≡ᵖ_elim {0} Bool Bool-coded ok true (∧ᵖ_left s3 s1 x), ≡ᵖ_elim {0} Person Person-coded p
+  jeremiah (∧ᵖ_right s3 s1 x))).out)
+
+abbrev pub Talmud-Diction-Duty-ctor_idx : (x : Talmud-Diction-Duty) → ℕ
+Talmud-Diction-Duty-ctor_idx x = elim x as (λ _. ℕ) [ Duty-deliver-con ↦ 0 | Duty-observe-con ↦ 1 ]
+
+pub compatible_subgroup : (whole part : List {0} Utterance) (ok : Distinguishable whole) (sub : (a : Utterance) →
+    Membership-mem {0, 0} {α = Utterance} {γ = List {0} Utterance} ⦃i = List-inst_membership {0} {α = Utterance}⦄
+    part a → Membership-mem {0, 0} {α = Utterance} {γ = List {0} Utterance} ⦃i = List-inst_membership {0}
+    {α = Utterance}⦄ whole a) → Distinguishable part
+compatible_subgroup whole part ok sub =
+  let s1 : List {0} Utterance → Utterance → Ω = (List-inst_membership {0} {α = Utterance}).mem in
+  record { out = ∀ᵖ_intro {0} Utterance (λ a. Allᵖ {0} (El (s1 part a)) (λ _. Allᵖ {0} Utterance (λ b. Allᵖ {0}
+  (El (s1 part b)) (λ _. Compatibleᵖ a b)))) (λ a. ∀ᵖ_intro {0} (El (s1 part a)) (λ _. Allᵖ {0} Utterance
+  (λ b. Allᵖ {0} (El (s1 part b)) (λ _. Compatibleᵖ a b))) (λ ha. ∀ᵖ_intro {0} Utterance (λ b. Allᵖ {0}
+  (El (s1 part b)) (λ _. Compatibleᵖ a b)) (λ b. ∀ᵖ_intro {0} (El (s1 part b)) (λ _. Compatibleᵖ a b)
+  (λ hb. ∀ᵖ_elim {0} (El (s1 whole b)) (λ _. Compatibleᵖ a b) (∀ᵖ_elim {0} Utterance (λ b1. Allᵖ {0}
+  (El (s1 whole b1)) (λ _. Compatibleᵖ a b1)) (∀ᵖ_elim {0} (El (s1 whole a)) (λ _. Allᵖ {0} Utterance
+  (λ b1. Allᵖ {0} (El (s1 whole b1)) (λ _. Compatibleᵖ a b1))) (∀ᵖ_elim {0} Utterance (λ a1. Allᵖ {0}
+  (El (s1 whole a1)) (λ _. Allᵖ {0} Utterance (λ a2. Allᵖ {0} (El (s1 whole a2)) (λ _. Compatibleᵖ a1 a2))))
+  ok.out a) (sub a (record { out = ha })).out) b) (sub b (record { out = hb })).out)))) }
+
+abbrev pub Omittedᵖ : (p : Person) (d : Talmud-Diction-Duty) → Ω
+Omittedᵖ p d = Orᵖ (Andᵖ (Eqᵖ {0} Person p jonah) (Eqᵖ {0} Talmud-Diction-Duty d Duty-deliver-con)) (Andᵖ
+  (Eqᵖ {0} Person p Talmud-Catalog-iddo) (Eqᵖ {0} Talmud-Diction-Duty d Duty-observe-con))
+
+pub record Omitted (p : Person) (d : Talmud-Diction-Duty) : Type 0 where
+  pub out : El (Omittedᵖ p d)
+
+pub different_examples : (d e : Talmud-Diction-Duty) (h : Omitted jonah d) (i : Omitted Talmud-Catalog-iddo e) →
+    ◌≡◌ {0} {A = Talmud-Diction-Duty} d e → ⊥
+different_examples d e h i =
+  let s1 : Ω = Eqᵖ {0} Talmud-Diction-Duty d Duty-deliver-con in
+  let s2 : Ω = Eqᵖ {0} Person jonah Talmud-Catalog-iddo in
+  let s3 : Ω = Eqᵖ {0} Talmud-Diction-Duty d Duty-observe-con in
+  let s4 : Decidable s2 = inst_decidable_eq_person jonah Talmud-Catalog-iddo in
+  let s5 = Eq-refl {0} {α = Bool} in
+  let s6 : Ω = Eqᵖ {0} Talmud-Diction-Duty e Duty-observe-con in
+  let s7 : Ω = Eqᵖ {0} Person Talmud-Catalog-iddo jonah in
+  let s8 : Ω = Eqᵖ {0} Talmud-Diction-Duty e Duty-deliver-con in
+  let s9 : Decidable s7 = inst_decidable_eq_person Talmud-Catalog-iddo jonah in
+  coe 1 0 (i1. ◌≡◌ {0} {A = Talmud-Diction-Duty} (≡ᵖ_elim {0} Talmud-Diction-Duty Talmud-Diction-Duty-coded
+  d Duty-deliver-con (coe 0 1 (i2. El (or_false s1 i2)) (coe 0 1 (i2. El (Orᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  (Andᵖ (Eqᵖ {0} Person jonah jonah) s1) (true_and s1 i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} jonah i3)
+  s1)) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s2 s3) (false_and s3 i3)) (λ i3. Andᵖ (eq_false {p = s2}
+  (¬ᵖ_elim s2 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} jonah Talmud-Catalog-iddo) (inst_decidable_not
+  {p = s2} ⦃dp = s4⦄) (s5 (Bool-not s4.decide)))) i3) s3)) i2))) h.out)) i1) (≡ᵖ_elim {0} Talmud-Diction-Duty
+  Talmud-Diction-Duty-coded e Duty-observe-con (coe 0 1 (i2. El (false_or s6 i2)) (coe 0 1 (i2. El (Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s7 s8) (false_and s8 i3)) (λ i3. Andᵖ (eq_false {p = s7} (¬ᵖ_elim s7 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Person} Talmud-Catalog-iddo jonah) (inst_decidable_not {p = s7} ⦃dp = s9⦄) (s5 (Bool-not
+  s9.decide)))) i3) s8)) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} Person Talmud-Catalog-iddo
+  Talmud-Catalog-iddo) s6) (true_and s6 i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} Talmud-Catalog-iddo i3) s6))
+  i2))) i.out)) i1) → ⊥) (λ x. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Talmud-Diction-Duty} Talmud-Diction-Duty-ctor_idx
+  {a = Duty-deliver-con} {b = Duty-observe-con} x))
+
+pub one_voice : (p : Person) (line : String) (different : ◌≡◌ {0} {A = Person} p zedekiah_the_son_of_chenaanah →
+    ⊥) → Talmud-Diction-Rule yehoshafat (record { speaker = p; text = line }) (record { speaker = zedekiah_the_son_of_chenaanah;
+    text = line }) → ⊥
+one_voice p line different =
+  let s1 : Ω = Eqᵖ {0} Person yehoshafat rabbi_yitzhak in
+  let s2 : Ω = Orᵖ s1 (Eqᵖ {0} Person yehoshafat yehoshafat) in
+  let s3 : Ω = Compatibleᵖ (record { speaker = p; text = line }) (record { speaker = zedekiah_the_son_of_chenaanah;
+  text = line }) in
+  let s4 : Utterance = Utterance-mk zedekiah_the_son_of_chenaanah line in
+  λ x. ⊥ᵖ_elim (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (or_true
+  s1 i)) (coe 0 1 (i. El (Orᵖ s1 (eq_self {0} {α = Person} yehoshafat i))) (∧ᵖ_left s2 s3 x.out))) (coe 0 1 (i. El
+  (not_true_eq_false i)) (coe 0 1 (i. El (imp_false-simp_1 Trueᵖ i)) (∀ᵖ_intro {0} (El Trueᵖ) (λ _. Falseᵖ)
+  (λ x1. ⊥ᵖ_intro (different (≡ᵖ_elim {0} Person Person-coded p zedekiah_the_son_of_chenaanah (∀ᵖ_elim {0}
+  (El (Eqᵖ {0} String (Utterance-mk p line).text s4.text)) (λ _. Eqᵖ {0} Person (Utterance-mk p line).speaker
+  s4.speaker) (∧ᵖ_right s2 s3 x.out) (coe 1 0 (i. El (eq_self {0} {α = String} line i)) x1))))))))))
+
+pub same_test : (a b : Utterance) → ◌↔◌ {0, 0} (Talmud-Diction-Rule rabbi_yitzhak a b) (Talmud-Diction-Rule
+    yehoshafat a b)
+same_test a b =
+  let s1 : Ω = Talmud-Diction-Ruleᵖ rabbi_yitzhak a b in
+  let s2 : Ω = Talmud-Diction-Ruleᵖ yehoshafat a b in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_yitzhak yehoshafat in
+  let s4 : Ω = Orᵖ (Eqᵖ {0} Person rabbi_yitzhak rabbi_yitzhak) s3 in
+  let s5 : Ω = Compatibleᵖ a b in
+  let s6 : Ω = Eqᵖ {0} Person yehoshafat rabbi_yitzhak in
+  let s7 : Ω = Orᵖ s6 (Eqᵖ {0} Person yehoshafat yehoshafat) in
+  let s8 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s4 s5) (true_and s5 i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s4 (true_or s3 i2)) (λ i2. Orᵖ (eq_self {0} {α = Person} rabbi_yitzhak
+  i2) s3)) i1) s5)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s5) (true_and s5 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s7 (or_true s6 i2)) (λ i2. Orᵖ s6 (eq_self {0} {α = Person} yehoshafat i2))) i1) s5)) i))) (coe 1 0 (i. El
+  (iff_self s5 i)) ⊤ᵖ_intro) in
+  (λ x. record { out = ↔ᵖ_mp s1 s2 s8 x.out }, λ x. record { out = ↔ᵖ_mpr s1 s2 s8 x.out })
+
+pub where_they_differ : (p : Person) (valid : Bool) → ◌↔◌ {0, 0} ((Recipient abaye jeremiah p valid) ×
+    (Recipient rav_pappa jeremiah p valid → ⊥)) ((◌≡◌ {0} {A = Bool} valid true) × ◌≡◌ {0} {A = Person}
+    p jeremiah)
+where_they_differ p valid =
+  let s1 : Ω = Eqᵖ {0} Bool valid true in
+  let s2 : Ω = Eqᵖ {0} Person p jeremiah in
+  let s3 : Ω = Recipientᵖ abaye jeremiah p valid in
+  let s4 : Ω = Recipientᵖ rav_pappa jeremiah p valid in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 : Ω = Andᵖ s1 s2 in
+  let s8 : Ω = Eqᵖ {0} Person rav_pappa abaye in
+  let s9 : Decidable s8 = inst_decidable_eq_person rav_pappa abaye in
+  let s10 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s6 (and_true s7 i1)) (λ i1. Andᵖ (where_they_differ-simp_1_1
+  p valid i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s5 (not_false_eq_true i2)) (λ i2. Notᵖ (eq_false {p = s4}
+  (λ x. (let a : (p1 : Person) → (valid1 : Bool) → Recipient rav_pappa jeremiah p1 valid1 → ⊥ = λ p1 valid1 h. ⊥ᵖ_elim
+  (∀ᵖ_elim {0} (El s8) (λ _. Falseᵖ) (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} rav_pappa abaye) (inst_decidable_not
+  {p = s8} ⦃dp = s9⦄) (Eq-refl {0} {α = Bool} (Bool-not s9.decide))) (∧ᵖ_left s8 (Andᵖ (Eqᵖ {0} Bool
+  valid1 true) (Eqᵖ {0} Person jeremiah p1)) h.out)) in a) p valid (record { out = x })) i2))) i1))) i) s7)) (coe 1 0 (i. El
+  (iff_self s7 i)) ⊤ᵖ_intro) in
+  (λ x.
+  let s11 = ↔ᵖ_mp s6 s7 s10 (∧ᵖ_intro s3 s5 x.0.out (¬ᵖ_intro s4 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Bool Bool-coded valid true (∧ᵖ_left s1 s2 s11), ≡ᵖ_elim {0} Person Person-coded p jeremiah
+  (∧ᵖ_right s1 s2 s11)), λ x.
+  let s11 = ↔ᵖ_mpr s6 s7 s10 (∧ᵖ_intro s1 s2 (≡ᵖ_intro {0} Bool valid true x.0) (≡ᵖ_intro {0} Person
+  p jeremiah x.1)) in
+  (record { out = ∧ᵖ_left s3 s5 s11 }, λ x1. ¬ᵖ_elim s4 (∧ᵖ_right s3 s5 s11) x1.out))
+
+pub unchanged_exclusion : (ok : Bool) → (Recipient abaye jeremiah hanania_b_azzur ok → ⊥) × (Recipient rav_pappa
+    jeremiah hanania_b_azzur ok → ⊥)
+unchanged_exclusion ok =
+  let s1 : Ω = Eqᵖ {0} Person abaye abaye in
+  let s2 : Ω = Eqᵖ {0} Bool ok true in
+  let s3 : Ω = Eqᵖ {0} Person jeremiah hanania_b_azzur in
+  let s4 : Ω = Andᵖ s2 s3 in
+  let s5 = El s4 in
+  let s6 = El s3 in
+  let s7 : Ω = ◌≢ᵖ◌ {0} {A = Person} jeremiah hanania_b_azzur in
+  let s8 : Decidable s3 = inst_decidable_eq_person jeremiah hanania_b_azzur in
+  let s9 = Eq-refl {0} {α = Bool} in
+  let s10 : El s7 = of_decide-eq_true s7 (inst_decidable_not {p = s3} ⦃dp = s8⦄) (s9 (Bool-not s8.decide)) in
+  let s11 : Ω = Eqᵖ {0} Person rav_pappa abaye in
+  let s12 : Decidable s11 = inst_decidable_eq_person rav_pappa abaye in
+  (λ x.
+  let s13 : s5 = ∧ᵖ_right s1 s4 x.out in
+  ⊥ᵖ_elim (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (eq_self {0}
+  {α = Person} abaye i)) (∧ᵖ_left s1 s4 x.out)) (coe 0 1 (i. El (and_false s2 i)) (∧ᵖ_intro s2 Falseᵖ
+  (∧ᵖ_left s2 s3 s13) (∀ᵖ_elim {0} s6 (λ _. Falseᵖ) s10 (∧ᵖ_right s2 s3 s13)))))), λ x.
+  let s13 : s5 = ∧ᵖ_right s11 s4 x.out in
+  ⊥ᵖ_elim (coe 0 1 (i. El (and_self Falseᵖ i)) (∧ᵖ_intro Falseᵖ Falseᵖ (∀ᵖ_elim {0} (El s11) (λ _. Falseᵖ)
+  (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} rav_pappa abaye) (inst_decidable_not {p = s11} ⦃dp = s12⦄)
+  (s9 (Bool-not s12.decide))) (∧ᵖ_left s11 s4 x.out)) (coe 0 1 (i. El (and_false s2 i)) (∧ᵖ_intro s2 Falseᵖ
+  (∧ᵖ_left s2 s3 s13) (∀ᵖ_elim {0} s6 (λ _. Falseᵖ) s10 (∧ᵖ_right s2 s3 s13)))))))
+
+pub independent_duties : (∥◌∥₁ {0} ((p : Person) × ((Omitted p Duty-deliver-con) × (Omitted p Duty-observe-con →
+    ⊥)))) × ∥◌∥₁ {0} ((p : Person) × ((Omitted p Duty-observe-con) × (Omitted p Duty-deliver-con →
+    ⊥)))
+independent_duties =
+  let s1 : Ω = Eqᵖ {0} Person jonah jonah in
+  let s2 : Ω = Eqᵖ {0} Talmud-Diction-Duty Duty-deliver-con Duty-deliver-con in
+  let s3 = eq_self {0} {α = Person} in
+  let s4 : Ω = Eqᵖ {0} Person jonah Talmud-Catalog-iddo in
+  let s5 : Ω = Eqᵖ {0} Talmud-Diction-Duty Duty-deliver-con Duty-observe-con in
+  let s6 = λ (p : Ω). eq_false {p = p} in
+  let s7 : Decidable s4 = inst_decidable_eq_person jonah Talmud-Catalog-iddo in
+  let s8 = Eq-refl {0} {α = Bool} in
+  let s9 = ¬ᵖ_elim s4 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} jonah Talmud-Catalog-iddo) (inst_decidable_not
+  {p = s4} ⦃dp = s7⦄) (s8 (Bool-not s7.decide))) in
+  let s10 = no_confusion_of_nat {0} {α = Talmud-Diction-Duty} Talmud-Diction-Duty-ctor_idx {a = Duty-deliver-con}
+  {b = Duty-observe-con} in
+  let s11 : Ω = Eqᵖ {0} Talmud-Diction-Duty Duty-observe-con Duty-deliver-con in
+  let s12 = no_confusion_of_nat {0} {α = Talmud-Diction-Duty} Talmud-Diction-Duty-ctor_idx {a = Duty-observe-con}
+  {b = Duty-deliver-con} in
+  let s13 : Ω = Eqᵖ {0} Talmud-Diction-Duty Duty-observe-con Duty-observe-con in
+  let s14 : Ω = Eqᵖ {0} Person Talmud-Catalog-iddo jonah in
+  let s15 : Decidable s14 = inst_decidable_eq_person Talmud-Catalog-iddo jonah in
+  let s16 = ¬ᵖ_elim s14 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} Talmud-Catalog-iddo jonah) (inst_decidable_not
+  {p = s14} ⦃dp = s15⦄) (s8 (Bool-not s15.decide))) in
+  let s17 : Ω = Eqᵖ {0} Person Talmud-Catalog-iddo Talmud-Catalog-iddo in
+  (∣◌∣₁ (jonah, (record { out = coe 1 0 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s2)
+  (and_self Trueᵖ i1)) (λ i1. Andᵖ (s3 jonah i1) (eq_self {0} {α = Talmud-Diction-Duty} Duty-deliver-con i1)))
+  i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s4 s5) (and_self Falseᵖ i1)) (λ i1. Andᵖ (s6 s4 s9 i1) (s6
+  s5 (λ h. ⊥ᵖ_elim (s10 (≡ᵖ_elim {0} Talmud-Diction-Duty Talmud-Diction-Duty-coded Duty-deliver-con Duty-observe-con
+  h))) i1))) i))) (coe 1 0 (i. El (or_false Trueᵖ i)) ⊤ᵖ_intro) }, λ x. ⊥ᵖ_elim (coe 0 1 (i. El (or_self
+  Falseᵖ i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s11) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (s3 jonah i1) (s6 s11 (λ h. ⊥ᵖ_elim (s12 (≡ᵖ_elim {0} Talmud-Diction-Duty Talmud-Diction-Duty-coded
+  Duty-observe-con Duty-deliver-con h))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s4 s13) (and_true
+  Falseᵖ i1)) (λ i1. Andᵖ (s6 s4 s9 i1) (eq_self {0} {α = Talmud-Diction-Duty} Duty-observe-con i1))) i)))
+  x.out)))), ∣◌∣₁ (Talmud-Catalog-iddo, (record { out = coe 1 0 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s14 s11) (and_self Falseᵖ i1)) (λ i1. Andᵖ (s6 s14 s16 i1) (s6 s11 (λ h. ⊥ᵖ_elim (s12
+  (≡ᵖ_elim {0} Talmud-Diction-Duty Talmud-Diction-Duty-coded Duty-observe-con Duty-deliver-con h))) i1))) i)
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s17 s13) (and_self Trueᵖ i1)) (λ i1. Andᵖ (s3 Talmud-Catalog-iddo
+  i1) (eq_self {0} {α = Talmud-Diction-Duty} Duty-observe-con i1))) i))) (coe 1 0 (i. El (or_true Falseᵖ i))
+  ⊤ᵖ_intro) }, λ x. ⊥ᵖ_elim (coe 0 1 (i. El (or_self Falseᵖ i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s14 s2) (and_true Falseᵖ i1)) (λ i1. Andᵖ (s6 s14 s16 i1) (eq_self {0} {α = Talmud-Diction-Duty}
+  Duty-deliver-con i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s17 s5) (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (s3 Talmud-Catalog-iddo i1) (s6 s5 (λ h. ⊥ᵖ_elim (s10 (≡ᵖ_elim {0} Talmud-Diction-Duty Talmud-Diction-Duty-coded
+  Duty-deliver-con Duty-observe-con h))) i1))) i))) x.out)))))

@@ -1,0 +1,180 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right,
+    ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, List, List-coded, String, String-coded, dite',
+    inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat,
+    inst_decidable_eq_string, inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_yishmael_b_elisha
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Timing : Type 0 where
+  Timing-before_death-con : Timing
+  Timing-after_death-con : Timing
+
+abbrev pub Timing-vcode : Timing → V⁰ {0}
+Timing-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Timing-before_death-con ↦ ind_tag {0} 0 (ind_nil {0}) | Timing-after_death-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Timing-vinj : (x : Timing) → (x1 : Timing) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Timing-vcode
+    x) (Timing-vcode x1)) → Id {0} Timing x x1
+Timing-vinj = λ x. elim x as (λ x1. (x2 : Timing) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Timing-vcode x1)
+  (Timing-vcode x2)) → Id {0} Timing x1 x2) [ Timing-before_death-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Timing-vcode Timing-before_death-con) (Timing-vcode x2)) → Id {0} Timing Timing-before_death-con
+  x2) [ Timing-before_death-con ↦ λ _. same_refl {0} Timing Timing-before_death-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Timing-after_death-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Timing-vcode Timing-after_death-con) (Timing-vcode x2)) → Id {0} Timing Timing-after_death-con x2) [ Timing-after_death-con ↦ λ _. same_refl {0}
+  Timing Timing-after_death-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Timing-coded : Coded {0} Timing
+Timing-coded = record { code = Timing-vcode; inj = Timing-vinj }
+
+abbrev pub Timing-cases_on {ℓu} : {motive : Timing → Type ℓu} (t : Timing) (beforeDeath : motive Timing-before_death-con)
+    (afterDeath : motive Timing-after_death-con) → motive t
+Timing-cases_on {motive} t beforeDeath afterDeath = elim t as (λ t1. motive t1) [ Timing-before_death-con ↦ beforeDeath
+  | Timing-after_death-con ↦ afterDeath ]
+
+abbrev pub Timing-ctor_idx : (x : Timing) → ℕ
+Timing-ctor_idx x = elim x as (λ _. ℕ) [ Timing-before_death-con ↦ 0 | Timing-after_death-con ↦ 1 ]
+
+abbrev pub inst_decidable_eq_timing-proof_2 : (x : Timing) →
+    let s1 : ℕ = Timing-ctor_idx x in
+    (y : Timing) → (h : ◌≡◌ {0} {A = ℕ} s1 (Timing-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Timing}
+    x y → El Falseᵖ
+inst_decidable_eq_timing-proof_2 = λ x.
+  let s1 : ℕ = Timing-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Timing-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Timing-of_nat : (x : ℕ) → Timing
+Timing-of_nat x = elim (Nat-ble x 0) as (λ _. Timing) [ false ↦ Timing-after_death-con | true ↦ Timing-before_death-con ]
+
+abbrev pub Timing-of_nat_ctor_idx : (x : Timing) → ◌≡◌ {0} {A = Timing} (Timing-of_nat (Timing-ctor_idx
+    x)) x
+Timing-of_nat_ctor_idx = λ x. Timing-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Timing} (Timing-of_nat (Timing-ctor_idx
+  x1)) x1} x (λ _. Timing-before_death-con) (λ _. Timing-after_death-con)
+
+abbrev pub Talmud-TheSchoolOfYishmaelOnSusceptibility-words : List {0} String
+Talmud-TheSchoolOfYishmaelOnSusceptibility-words =
+  [ "תנא", "דבי", "רבי", "ישמעאל", "(במדבר", "כג,", "כד)", "ודם", "חללים", "ישתה", "פרט", "לדם",
+       "קילוח", "שאינו", "מכשיר", "את", "הזרעים" ]
+
+abbrev pub Talmud-TheSchoolOfYishmaelOnSusceptibility-in_passage : (p : Person) → Bool
+Talmud-TheSchoolOfYishmaelOnSusceptibility-in_passage p =
+  ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_yishmael_b_elisha) ⦃h = inst_decidable_eq_person p rabbi_yishmael_b_elisha⦄
+  (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ (List-take {0}
+  {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 1 Talmud-TheSchoolOfYishmaelOnSusceptibility-words))
+  [ "דבי", "רבי", "ישמעאל" ]).decide false
+
+abbrev pub Susceptibleᵖ : (otherConditions : Bool) (t : Timing) → Ω
+Susceptibleᵖ otherConditions t = Andᵖ (Eqᵖ {0} Bool otherConditions true) (Eqᵖ {0} Timing t Timing-after_death-con)
+
+pub record Susceptible (otherConditions : Bool) (t : Timing) : Type 0 where
+  pub out : El (Susceptibleᵖ otherConditions t)
+
+abbrev pub inst_decidable_eq_timing : DecidableEq {0} Timing
+inst_decidable_eq_timing = λ x y.
+  let s1 : ℕ = Timing-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Timing x y in
+  let s3 : ℕ = Timing-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Timing = Timing-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Timing x (Timing-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Timing (Timing-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Timing (Timing-of_nat s1) s5 (λ i. Timing-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_timing-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Timing Timing-coded x y h1))))
+
+pub Talmud-TheSchoolOfYishmaelOnSusceptibility-textual_case : (o : Bool) → ((◌≡◌ {0} {A = Bool} (Talmud-TheSchoolOfYishmaelOnSusceptibility-in_passage
+    rabbi_yishmael_b_elisha) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    7 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 10 Talmud-TheSchoolOfYishmaelOnSusceptibility-words))
+    [ "פרט", "לדם", "קילוח", "שאינו", "מכשיר", "את", "הזרעים" ]) ×
+    (Susceptible o Timing-before_death-con → ⊥)
+Talmud-TheSchoolOfYishmaelOnSusceptibility-textual_case o =
+  let s1 : Bool = Talmud-TheSchoolOfYishmaelOnSusceptibility-in_passage rabbi_yishmael_b_elisha in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  10 Talmud-TheSchoolOfYishmaelOnSusceptibility-words) in
+  let s7 : s3 = [ "פרט", "לדם", "קילוח", "שאינו", "מכשיר", "את", "הזרעים" ] in
+  let s8 : Ω = Eqᵖ {0} s3 s4 s7 in
+  let s9 : Ω = Andᵖ s2 s8 in
+  let s10 : Decidable s8 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s7 in
+  let s11 : El s9 = of_decide-eq_true s9 (inst_decidable_and {p = s2} {q = s8} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = s10⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s10.decide)) in
+  let s12 : Ω = Susceptibleᵖ false Timing-before_death-con in
+  let s13 : Ω = Eqᵖ {0} Timing Timing-before_death-con Timing-after_death-con in
+  let s14 : Decidable s13 = inst_decidable_eq_timing Timing-before_death-con Timing-after_death-con in
+  let s15 : Ω = Susceptibleᵖ true Timing-before_death-con in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s8 s11), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s7 (∧ᵖ_right s2 s8 s11)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  o t → Susceptible o Timing-before_death-con → ⊥} o (λ h. coe 1 0 (i. Susceptible (h i) Timing-before_death-con →
+  ⊥) (λ x. ¬ᵖ_elim s12 (of_decide-eq_true (Notᵖ s12) (inst_decidable_not {p = s12} ⦃dp = inst_decidable_and
+  {p = Eqᵖ {0} Bool false true} {q = s13} ⦃dp = inst_decidable_eq_bool false true⦄ ⦃dq = s14⦄⦄) (λ _. true))
+  x.out)) (λ h. coe 1 0 (i. Susceptible (h i) Timing-before_death-con → ⊥) (λ x. ¬ᵖ_elim s15 (of_decide-eq_true
+  (Notᵖ s15) (inst_decidable_not {p = s15} ⦃dp = inst_decidable_and {p = Eqᵖ {0} Bool true true} {q = s13}
+  ⦃dp = inst_decidable_eq_bool true true⦄ ⦃dq = s14⦄⦄) (λ _. true)) x.out)) (λ _. o))
+
+pub Talmud-TheSchoolOfYishmaelOnSusceptibility-consequence : (t : Timing) → ((◌≡◌ {0} {A = Bool} (Talmud-TheSchoolOfYishmaelOnSusceptibility-in_passage
+    rabbi_yishmael_b_elisha) true) × ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    3 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 7 Talmud-TheSchoolOfYishmaelOnSusceptibility-words))
+    [ "ודם", "חללים", "ישתה" ]) ×
+    ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String}
+    ⦃cα = String-coded⦄ 13 Talmud-TheSchoolOfYishmaelOnSusceptibility-words)) [ "שאינו", "מכשיר", "את", "הזרעים" ])) ×
+    ◌↔◌ {0, 0} (Susceptible true t) (◌≡◌ {0} {A = Timing} t Timing-after_death-con)
+Talmud-TheSchoolOfYishmaelOnSusceptibility-consequence t =
+  let s1 : Bool = Talmud-TheSchoolOfYishmaelOnSusceptibility-in_passage rabbi_yishmael_b_elisha in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  7 Talmud-TheSchoolOfYishmaelOnSusceptibility-words) in
+  let s8 : s3 = [ "ודם", "חללים", "ישתה" ] in
+  let s9 : Ω = Eqᵖ {0} s3 s4 s8 in
+  let s10 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  13 Talmud-TheSchoolOfYishmaelOnSusceptibility-words) in
+  let s11 : s3 = [ "שאינו", "מכשיר", "את", "הזרעים" ] in
+  let s12 : Ω = Eqᵖ {0} s3 s10 s11 in
+  let s13 : Ω = Andᵖ s9 s12 in
+  let s14 : Ω = Andᵖ s2 s13 in
+  let s15 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s16 : Decidable s9 = s15 s4 s8 in
+  let s17 : Decidable s12 = s15 s10 s11 in
+  let s18 : El s14 = of_decide-eq_true s14 (inst_decidable_and {p = s2} {q = s13} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s9} {q = s12} ⦃dp = s16⦄ ⦃dq = s17⦄⦄) (Eq-refl {0} {α = Bool}
+  (Bool-and (Bool-beq s1 true) (Bool-and s16.decide s17.decide))) in
+  let s19 : Coded {0} s3 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s20 = ∧ᵖ_right s2 s13 s18 in
+  let s21 : Ω = Susceptibleᵖ true Timing-before_death-con in
+  let s22 : Ω = Eqᵖ {0} Timing Timing-before_death-con Timing-after_death-con in
+  let s23 : Ω = Iffᵖ s21 s22 in
+  let s24 : Ω = Eqᵖ {0} Bool true true in
+  let s25 : Decidable s24 = inst_decidable_eq_bool true true in
+  let s26 : Decidable s22 = inst_decidable_eq_timing Timing-before_death-con Timing-after_death-con in
+  let s27 : El s23 = of_decide-eq_true s23 (inst_decidable_iff {p = s21} {q = s22} ⦃dp = inst_decidable_and {p = s24}
+  {q = s22} ⦃dp = s25⦄ ⦃dq = s26⦄⦄ ⦃dq = s26⦄) (λ _. true) in
+  let s28 : Ω = Susceptibleᵖ true Timing-after_death-con in
+  let s29 : Ω = Eqᵖ {0} Timing Timing-after_death-con Timing-after_death-con in
+  let s30 : Ω = Iffᵖ s28 s29 in
+  let s31 : Decidable s29 = inst_decidable_eq_timing Timing-after_death-con Timing-after_death-con in
+  let s32 : El s30 = of_decide-eq_true s30 (inst_decidable_iff {p = s28} {q = s29} ⦃dp = inst_decidable_and {p = s24}
+  {q = s29} ⦃dp = s25⦄ ⦃dq = s31⦄⦄ ⦃dq = s31⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s13 s18), (≡ᵖ_elim {0} s3 s19 s4 s8 (∧ᵖ_left
+  s9 s12 s20), ≡ᵖ_elim {0} s3 s19 s10 s11 (∧ᵖ_right s9 s12 s20))), Timing-cases_on {0} {motive = λ t1. ◌≡◌ {0}
+  {A = Timing} t t1 → ◌↔◌ {0, 0} (Susceptible true t) (◌≡◌ {0} {A = Timing} t Timing-after_death-con)}
+  t (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Susceptible true (h i)) (◌≡◌ {0} {A = Timing} (h i) Timing-after_death-con))
+  (λ x. ≡ᵖ_elim {0} Timing Timing-coded Timing-before_death-con Timing-after_death-con (↔ᵖ_mp s21 s22 s27
+  x.out), λ x. record { out = ↔ᵖ_mpr s21 s22 s27 (≡ᵖ_intro {0} Timing Timing-before_death-con Timing-after_death-con
+  x) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Susceptible true (h i)) (◌≡◌ {0} {A = Timing} (h i) Timing-after_death-con))
+  (λ x. ≡ᵖ_elim {0} Timing Timing-coded Timing-after_death-con Timing-after_death-con (↔ᵖ_mp s28 s29 s32
+  x.out), λ x. record { out = ↔ᵖ_mpr s28 s29 s32 (≡ᵖ_intro {0} Timing Timing-after_death-con Timing-after_death-con
+  x) })) (λ _. t))

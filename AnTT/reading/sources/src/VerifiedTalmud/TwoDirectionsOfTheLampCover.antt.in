@@ -1,0 +1,158 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, ¬ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim,
+    ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-beq, Bool-cases_on, Bool-not, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, List, List-coded, String, String-coded, dite',
+    inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat,
+    inst_decidable_eq_string, inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.CatalogAdditions use elazar_ben_tzadok_unspecified
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Path use ◌≡◌
+
+abbrev pub Talmud-TwoDirectionsOfTheLampCover-words : List {0} String
+Talmud-TwoDirectionsOfTheLampCover-words =
+  [ "ומאן", "חכמים", "ר'", "אלעזר", "הוא", "דתניא", "רבי", "אלעזר", "ברבי", "צדוק", "אומר",
+       "כמין", "טס", "של", "זהב", "היה", "לה", "על", "גבה", "כשהוא", "מטיבה", "דוחקו", "כלפי",
+       "פיה", "כשהוא", "נותן", "בה", "שמן", "דוחקו", "כלפי", "ראשה" ]
+
+abbrev pub Talmud-TwoDirectionsOfTheLampCover-participant : (p : Person) → Bool
+Talmud-TwoDirectionsOfTheLampCover-participant p =
+  ite {0} {α = Bool} (Eqᵖ {0} Person p elazar_ben_tzadok_unspecified) ⦃h = inst_decidable_eq_person p elazar_ben_tzadok_unspecified⦄
+  (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ (List-take {0}
+  {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 6 Talmud-TwoDirectionsOfTheLampCover-words))
+  [ "רבי", "אלעזר", "ברבי", "צדוק" ]).decide false
+
+pub data EndPoint : Type 0 where
+  EndPoint-mouth-con : EndPoint
+  EndPoint-head-con : EndPoint
+
+abbrev pub EndPoint-vcode : EndPoint → V⁰ {0}
+EndPoint-vcode = λ x. elim x as (λ _. V⁰ {0}) [ EndPoint-mouth-con ↦ ind_tag {0} 0 (ind_nil {0}) | EndPoint-head-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub EndPoint-vinj : (x : EndPoint) → (x1 : EndPoint) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (EndPoint-vcode
+    x) (EndPoint-vcode x1)) → Id {0} EndPoint x x1
+EndPoint-vinj = λ x. elim x as (λ x1. (x2 : EndPoint) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (EndPoint-vcode
+  x1) (EndPoint-vcode x2)) → Id {0} EndPoint x1 x2) [ EndPoint-mouth-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (EndPoint-vcode EndPoint-mouth-con) (EndPoint-vcode x2)) → Id {0} EndPoint EndPoint-mouth-con
+  x2) [ EndPoint-mouth-con ↦ λ _. same_refl {0} EndPoint EndPoint-mouth-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | EndPoint-head-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (EndPoint-vcode
+  EndPoint-head-con) (EndPoint-vcode x2)) → Id {0} EndPoint EndPoint-head-con x2) [ EndPoint-head-con ↦ λ _. same_refl {0}
+  EndPoint EndPoint-head-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub EndPoint-coded : Coded {0} EndPoint
+EndPoint-coded = record { code = EndPoint-vcode; inj = EndPoint-vinj }
+
+abbrev pub Talmud-TwoDirectionsOfTheLampCover-side : (addingOil : Bool) → EndPoint
+Talmud-TwoDirectionsOfTheLampCover-side addingOil = ite {0} {α = EndPoint} (Eqᵖ {0} Bool addingOil true) ⦃h = inst_decidable_eq_bool
+  addingOil true⦄ EndPoint-head-con EndPoint-mouth-con
+
+abbrev pub EndPoint-cases_on {ℓu} : {motive : EndPoint → Type ℓu} (t : EndPoint) (mouth : motive EndPoint-mouth-con)
+    (head : motive EndPoint-head-con) → motive t
+EndPoint-cases_on {motive} t mouth head = elim t as (λ t1. motive t1) [ EndPoint-mouth-con ↦ mouth | EndPoint-head-con ↦ head ]
+
+abbrev pub EndPoint-ctor_idx : (x : EndPoint) → ℕ
+EndPoint-ctor_idx x = elim x as (λ _. ℕ) [ EndPoint-mouth-con ↦ 0 | EndPoint-head-con ↦ 1 ]
+
+abbrev pub EndPoint-of_nat : (x : ℕ) → EndPoint
+EndPoint-of_nat x = elim (Nat-ble x 0) as (λ _. EndPoint) [ false ↦ EndPoint-head-con | true ↦ EndPoint-mouth-con ]
+
+abbrev pub EndPoint-of_nat_ctor_idx : (x : EndPoint) → ◌≡◌ {0} {A = EndPoint} (EndPoint-of_nat (EndPoint-ctor_idx
+    x)) x
+EndPoint-of_nat_ctor_idx = λ x. EndPoint-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = EndPoint} (EndPoint-of_nat
+  (EndPoint-ctor_idx x1)) x1} x (λ _. EndPoint-mouth-con) (λ _. EndPoint-head-con)
+
+abbrev pub inst_decidable_eq_end_point-proof_2 : (x : EndPoint) →
+    let s1 : ℕ = EndPoint-ctor_idx x in
+    (y : EndPoint) → (h : ◌≡◌ {0} {A = ℕ} s1 (EndPoint-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = EndPoint}
+    x y → El Falseᵖ
+inst_decidable_eq_end_point-proof_2 = λ x.
+  let s1 : ℕ = EndPoint-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (EndPoint-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_end_point : DecidableEq {0} EndPoint
+inst_decidable_eq_end_point = λ x y.
+  let s1 : ℕ = EndPoint-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} EndPoint x y in
+  let s3 : ℕ = EndPoint-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : EndPoint = EndPoint-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} EndPoint x (EndPoint-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} EndPoint (EndPoint-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} EndPoint (EndPoint-of_nat s1) s5 (λ i. EndPoint-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_end_point-proof_2 x
+  y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} EndPoint EndPoint-coded x y h1))))
+
+pub Talmud-TwoDirectionsOfTheLampCover-consequence : (o : Bool) → (◌≡◌ {0} {A = Bool} (Talmud-TwoDirectionsOfTheLampCover-participant
+    elazar_ben_tzadok_unspecified) true) × ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    7 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 24 Talmud-TwoDirectionsOfTheLampCover-words)) [ "כשהוא", "נותן", "בה", "שמן", "דוחקו", "כלפי", "ראשה" ]) ×
+    ((◌≡◌ {0} {A = EndPoint} (Talmud-TwoDirectionsOfTheLampCover-side true) EndPoint-head-con) × (◌≡◌ {0}
+    {A = EndPoint} (Talmud-TwoDirectionsOfTheLampCover-side o) (Talmud-TwoDirectionsOfTheLampCover-side (Bool-not
+    o)) → ⊥)))
+Talmud-TwoDirectionsOfTheLampCover-consequence o =
+  let s1 : Bool = Talmud-TwoDirectionsOfTheLampCover-participant elazar_ben_tzadok_unspecified in
+  let s2 = Eq-refl {0} {α = Bool} in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  24 Talmud-TwoDirectionsOfTheLampCover-words) in
+  let s8 : s3 = [ "כשהוא", "נותן", "בה", "שמן", "דוחקו", "כלפי", "ראשה" ] in
+  let s9 : Ω = Eqᵖ {0} s3 s4 s8 in
+  let s10 : Decidable s9 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s8 in
+  let s11 : EndPoint = Talmud-TwoDirectionsOfTheLampCover-side true in
+  let s12 = ◌≡◌ {0} {A = EndPoint} s11 EndPoint-head-con in
+  let s13 : Ω = Eqᵖ {0} EndPoint s11 EndPoint-head-con in
+  let s14 : EndPoint = Talmud-TwoDirectionsOfTheLampCover-side false in
+  let s15 : EndPoint = Talmud-TwoDirectionsOfTheLampCover-side (Bool-not false) in
+  let s16 : Ω = ◌≢ᵖ◌ {0} {A = EndPoint} s14 s15 in
+  let s17 : Ω = Andᵖ s13 s16 in
+  let s18 : Decidable s13 = inst_decidable_eq_end_point s11 EndPoint-head-con in
+  let s19 : Ω = Eqᵖ {0} EndPoint s14 s15 in
+  let s20 : El s17 = of_decide-eq_true s17 (inst_decidable_and {p = s13} {q = s16} ⦃dp = s18⦄ ⦃dq = inst_decidable_not
+  {p = s19} ⦃dp = inst_decidable_eq_end_point s14 s15⦄⦄) (λ _. true) in
+  let s21 : EndPoint = Talmud-TwoDirectionsOfTheLampCover-side (Bool-not true) in
+  let s22 : Ω = ◌≢ᵖ◌ {0} {A = EndPoint} s11 s21 in
+  let s23 : Ω = Andᵖ s13 s22 in
+  let s24 : Ω = Eqᵖ {0} EndPoint s11 s21 in
+  let s25 : El s23 = of_decide-eq_true s23 (inst_decidable_and {p = s13} {q = s22} ⦃dp = s18⦄ ⦃dq = inst_decidable_not
+  {p = s24} ⦃dp = inst_decidable_eq_end_point s11 s21⦄⦄) (λ _. true) in
+  (≡ᵖ_elim {0} Bool Bool-coded s1 true (of_decide-eq_true (Eqᵖ {0} Bool s1 true) (inst_decidable_eq_bool s1
+  true) (s2 (Bool-beq s1 true))), (≡ᵖ_elim {0} s3 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s4
+  s8 (of_decide-eq_true s9 s10 (s2 s10.decide)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} o t →
+  s12 × (◌≡◌ {0} {A = EndPoint} (Talmud-TwoDirectionsOfTheLampCover-side o) (Talmud-TwoDirectionsOfTheLampCover-side
+  (Bool-not o)) → ⊥)} o (λ h. coe 1 0 (i. s12 × (◌≡◌ {0} {A = EndPoint} (Talmud-TwoDirectionsOfTheLampCover-side
+  (h i)) (Talmud-TwoDirectionsOfTheLampCover-side (Bool-not (h i))) → ⊥)) (≡ᵖ_elim {0} EndPoint EndPoint-coded
+  s11 EndPoint-head-con (∧ᵖ_left s13 s16 s20), λ x. ¬ᵖ_elim s19 (∧ᵖ_right s13 s16 s20) (≡ᵖ_intro {0}
+  EndPoint s14 s15 x))) (λ h. coe 1 0 (i. s12 × (◌≡◌ {0} {A = EndPoint} (Talmud-TwoDirectionsOfTheLampCover-side
+  (h i)) (Talmud-TwoDirectionsOfTheLampCover-side (Bool-not (h i))) → ⊥)) (≡ᵖ_elim {0} EndPoint EndPoint-coded
+  s11 EndPoint-head-con (∧ᵖ_left s13 s22 s25), λ x. ¬ᵖ_elim s24 (∧ᵖ_right s13 s22 s25) (≡ᵖ_intro {0}
+  EndPoint s11 s21 x))) (λ _. o)))
+
+pub Talmud-TwoDirectionsOfTheLampCover-textual_case : (◌≡◌ {0} {A = Bool} (Talmud-TwoDirectionsOfTheLampCover-participant
+    elazar_ben_tzadok_unspecified) true) × ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    5 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 19 Talmud-TwoDirectionsOfTheLampCover-words)) [ "כשהוא", "מטיבה", "דוחקו", "כלפי", "פיה" ]) ×
+    ◌≡◌ {0} {A = EndPoint} (Talmud-TwoDirectionsOfTheLampCover-side false) EndPoint-mouth-con)
+Talmud-TwoDirectionsOfTheLampCover-textual_case =
+  let s1 : Bool = Talmud-TwoDirectionsOfTheLampCover-participant elazar_ben_tzadok_unspecified in
+  let s2 = Eq-refl {0} {α = Bool} in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  19 Talmud-TwoDirectionsOfTheLampCover-words) in
+  let s8 : s3 = [ "כשהוא", "מטיבה", "דוחקו", "כלפי", "פיה" ] in
+  let s9 : Ω = Eqᵖ {0} s3 s4 s8 in
+  let s10 : Decidable s9 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s8 in
+  let s11 : EndPoint = Talmud-TwoDirectionsOfTheLampCover-side false in
+  (≡ᵖ_elim {0} Bool Bool-coded s1 true (of_decide-eq_true (Eqᵖ {0} Bool s1 true) (inst_decidable_eq_bool s1
+  true) (s2 (Bool-beq s1 true))), (≡ᵖ_elim {0} s3 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s4
+  s8 (of_decide-eq_true s9 s10 (s2 s10.decide)), ≡ᵖ_elim {0} EndPoint EndPoint-coded s11 EndPoint-mouth-con
+  (of_decide-eq_true (Eqᵖ {0} EndPoint s11 EndPoint-mouth-con) (inst_decidable_eq_end_point s11 EndPoint-mouth-con)
+  (λ _. true))))

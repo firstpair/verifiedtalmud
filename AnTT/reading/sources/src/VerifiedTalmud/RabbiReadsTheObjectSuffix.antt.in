@@ -1,0 +1,152 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, ¬ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim,
+    ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-append, List-coded, List-cons-con, List-length, List-nil-con, String,
+    String-coded, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list,
+    inst_decidable_eq_nat, inst_decidable_eq_string, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rabi
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Path use ◌≡◌
+
+pub data Lesson : Type 0 where
+  Lesson-betrothal-con : Lesson
+  Lesson-exclusion-con : Lesson
+
+abbrev pub Lesson-vcode : Lesson → V⁰ {0}
+Lesson-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Lesson-betrothal-con ↦ ind_tag {0} 0 (ind_nil {0}) | Lesson-exclusion-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Lesson-vinj : (x : Lesson) → (x1 : Lesson) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Lesson-vcode
+    x) (Lesson-vcode x1)) → Id {0} Lesson x x1
+Lesson-vinj = λ x. elim x as (λ x1. (x2 : Lesson) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Lesson-vcode x1)
+  (Lesson-vcode x2)) → Id {0} Lesson x1 x2) [ Lesson-betrothal-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Lesson-vcode Lesson-betrothal-con) (Lesson-vcode x2)) → Id {0} Lesson Lesson-betrothal-con x2)
+  [ Lesson-betrothal-con ↦ λ _. same_refl {0} Lesson Lesson-betrothal-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] | Lesson-exclusion-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Lesson-vcode
+  Lesson-exclusion-con) (Lesson-vcode x2)) → Id {0} Lesson Lesson-exclusion-con x2) [ Lesson-exclusion-con ↦ λ _. same_refl {0}
+  Lesson Lesson-exclusion-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Lesson-coded : Coded {0} Lesson
+Lesson-coded = record { code = Lesson-vcode; inj = Lesson-vinj }
+
+abbrev pub lessons : (suffixPresent : Bool) → List {0} Lesson
+lessons suffixPresent = ite {0} {α = List {0} Lesson} (Eqᵖ {0} Bool suffixPresent true) ⦃h = inst_decidable_eq_bool
+  suffixPresent true⦄ (List-cons-con Lesson-betrothal-con (List-cons-con Lesson-exclusion-con List-nil-con)) (List-cons-con
+  Lesson-betrothal-con List-nil-con)
+
+abbrev pub Lesson-cases_on {ℓu} : {motive : Lesson → Type ℓu} (t : Lesson) (betrothal : motive Lesson-betrothal-con)
+    (exclusion : motive Lesson-exclusion-con) → motive t
+Lesson-cases_on {motive} t betrothal exclusion = elim t as (λ t1. motive t1) [ Lesson-betrothal-con ↦ betrothal
+  | Lesson-exclusion-con ↦ exclusion ]
+
+abbrev pub Lesson-ctor_idx : (x : Lesson) → ℕ
+Lesson-ctor_idx x = elim x as (λ _. ℕ) [ Lesson-betrothal-con ↦ 0 | Lesson-exclusion-con ↦ 1 ]
+
+abbrev pub Lesson-of_nat : (x : ℕ) → Lesson
+Lesson-of_nat x = elim (Nat-ble x 0) as (λ _. Lesson) [ false ↦ Lesson-exclusion-con | true ↦ Lesson-betrothal-con ]
+
+abbrev pub Lesson-of_nat_ctor_idx : (x : Lesson) → ◌≡◌ {0} {A = Lesson} (Lesson-of_nat (Lesson-ctor_idx
+    x)) x
+Lesson-of_nat_ctor_idx = λ x. Lesson-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Lesson} (Lesson-of_nat (Lesson-ctor_idx
+  x1)) x1} x (λ _. Lesson-betrothal-con) (λ _. Lesson-exclusion-con)
+
+abbrev pub inst_decidable_eq_lesson-proof_2 : (x : Lesson) →
+    let s1 : ℕ = Lesson-ctor_idx x in
+    (y : Lesson) → (h : ◌≡◌ {0} {A = ℕ} s1 (Lesson-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Lesson}
+    x y → El Falseᵖ
+inst_decidable_eq_lesson-proof_2 = λ x.
+  let s1 : ℕ = Lesson-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Lesson-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_lesson : DecidableEq {0} Lesson
+inst_decidable_eq_lesson = λ x y.
+  let s1 : ℕ = Lesson-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Lesson x y in
+  let s3 : ℕ = Lesson-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Lesson = Lesson-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Lesson x (Lesson-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Lesson (Lesson-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Lesson (Lesson-of_nat s1) s5 (λ i. Lesson-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_lesson-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Lesson Lesson-coded x y h1))))
+
+abbrev pub Talmud-RabbiReadsTheObjectSuffix-words : List {0} String
+Talmud-RabbiReadsTheObjectSuffix-words =
+  [ "ורבי", "האי", "סברא", "מנא", "ליה", "א\"כ", "לכתוב", "רחמנא", "ובעל", "מאי", "ובעלה", "שמע",
+       "מינה", "תרתי" ]
+
+abbrev pub Talmud-RabbiReadsTheObjectSuffix-in_passage : (p : Person) → Bool
+Talmud-RabbiReadsTheObjectSuffix-in_passage p = ite {0} {α = Bool} (Eqᵖ {0} Person p Talmud-Catalog-rabi) ⦃h = inst_decidable_eq_person
+  p Talmud-Catalog-rabi⦄ (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  (List-take {0} {α = String} ⦃cα = String-coded⦄ 1 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-RabbiReadsTheObjectSuffix-words)) [ "ורבי" ]).decide
+  false
+
+pub Talmud-RabbiReadsTheObjectSuffix-textual_case : ((◌≡◌ {0} {A = Bool} (Talmud-RabbiReadsTheObjectSuffix-in_passage
+    Talmud-Catalog-rabi) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    3 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 6 Talmud-RabbiReadsTheObjectSuffix-words)) [ "לכתוב", "רחמנא", "ובעל" ]) × ◌≡◌ {0} {A = List {0} Lesson}
+    (lessons false) (List-cons-con Lesson-betrothal-con List-nil-con)
+Talmud-RabbiReadsTheObjectSuffix-textual_case =
+  let s1 : Bool = Talmud-RabbiReadsTheObjectSuffix-in_passage Talmud-Catalog-rabi in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  6 Talmud-RabbiReadsTheObjectSuffix-words) in
+  let s5 : s3 = [ "לכתוב", "רחמנא", "ובעל" ] in
+  let s6 : Ω = Eqᵖ {0} s3 s4 s5 in
+  let s7 : Ω = Andᵖ s2 s6 in
+  let s8 : Decidable s6 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s5 in
+  let s9 : El s7 = of_decide-eq_true s7 (inst_decidable_and {p = s2} {q = s6} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = s8⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s8.decide)) in
+  let s10 = List {0} Lesson in
+  let s11 : s10 = lessons false in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s6 s9), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s5 (∧ᵖ_right s2 s6 s9)), ≡ᵖ_elim {0} s10 (List-coded {0} {α = Lesson} ⦃cα = Lesson-coded⦄)
+  s11 (List-cons-con Lesson-betrothal-con List-nil-con) (of_decide-eq_true (Eqᵖ {0} s10 s11 (List-cons-con Lesson-betrothal-con
+  List-nil-con)) (inst_decidable_eq_list {0} {α = Lesson} ⦃cα = Lesson-coded⦄ ⦃i1 = inst_decidable_eq_lesson⦄
+  s11 (List-cons-con Lesson-betrothal-con List-nil-con)) (λ _. true)))
+
+pub Talmud-RabbiReadsTheObjectSuffix-consequence : ((◌≡◌ {0} {A = Bool} (Talmud-RabbiReadsTheObjectSuffix-in_passage
+    Talmud-Catalog-rabi) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    5 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 9 Talmud-RabbiReadsTheObjectSuffix-words)) [ "מאי", "ובעלה", "שמע", "מינה", "תרתי" ]) ×
+    ((◌≡◌ {0} {A = List {0} Lesson} (lessons true) (List-append {0} {α = Lesson} ⦃cα = Lesson-coded⦄
+    (lessons false) (List-cons-con Lesson-exclusion-con List-nil-con))) × ◌≡◌ {0} {A = ℕ} (List-length {0}
+    {α = Lesson} (lessons true)) 2)
+Talmud-RabbiReadsTheObjectSuffix-consequence =
+  let s1 : Bool = Talmud-RabbiReadsTheObjectSuffix-in_passage Talmud-Catalog-rabi in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  9 Talmud-RabbiReadsTheObjectSuffix-words) in
+  let s7 : s3 = [ "מאי", "ובעלה", "שמע", "מינה", "תרתי" ] in
+  let s8 : Ω = Eqᵖ {0} s3 s4 s7 in
+  let s9 : Ω = Andᵖ s2 s8 in
+  let s10 : Decidable s8 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s7 in
+  let s11 : El s9 = of_decide-eq_true s9 (inst_decidable_and {p = s2} {q = s8} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = s10⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s10.decide)) in
+  let s12 = List {0} Lesson in
+  let s13 : s12 = lessons true in
+  let s14 : s12 = List-append {0} {α = Lesson} ⦃cα = Lesson-coded⦄ (lessons false) (List-cons-con Lesson-exclusion-con
+  List-nil-con) in
+  let s15 : Ω = Eqᵖ {0} s12 s13 s14 in
+  let s16 : ℕ = List-length {0} {α = Lesson} s13 in
+  let s17 : Ω = Eqᵖ {0} ℕ s16 2 in
+  let s18 : Ω = Andᵖ s15 s17 in
+  let s19 : El s18 = of_decide-eq_true s18 (inst_decidable_and {p = s15} {q = s17} ⦃dp = inst_decidable_eq_list {0}
+  {α = Lesson} ⦃cα = Lesson-coded⦄ ⦃i1 = inst_decidable_eq_lesson⦄ s13 s14⦄ ⦃dq = inst_decidable_eq_nat
+  s16 2⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s8 s11), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s7 (∧ᵖ_right s2 s8 s11)), (≡ᵖ_elim {0} s12 (List-coded {0} {α = Lesson}
+  ⦃cα = Lesson-coded⦄) s13 s14 (∧ᵖ_left s15 s17 s19), ≡ᵖ_elim {0} ℕ ℕ_coded s16 2 (∧ᵖ_right
+  s15 s17 s19)))

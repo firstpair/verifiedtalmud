@@ -1,0 +1,207 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left,
+    ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq,
+    List, List-append, List-coded, String, String-coded, dite', inst_decidable_and,
+    inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string,
+    inst_decidable_not, inst_decidable_or, of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Offering : Type 0 where
+  Offering-sin-con : Offering
+  Offering-definite-con : Offering
+  Offering-provisional-con : Offering
+
+abbrev pub Offering-vcode : Offering → V⁰ {0}
+Offering-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Offering-sin-con ↦ ind_tag {0} 0 (ind_nil {0}) | Offering-definite-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Offering-provisional-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Offering-vinj : (x : Offering) → (x1 : Offering) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Offering-vcode
+    x) (Offering-vcode x1)) → Id {0} Offering x x1
+Offering-vinj = λ x. elim x as (λ x1. (x2 : Offering) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Offering-vcode
+  x1) (Offering-vcode x2)) → Id {0} Offering x1 x2) [ Offering-sin-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Offering-vcode Offering-sin-con) (Offering-vcode x2)) → Id {0} Offering Offering-sin-con x2)
+  [ Offering-sin-con ↦ λ _. same_refl {0} Offering Offering-sin-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Offering-definite-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Offering-vcode Offering-definite-con)
+  (Offering-vcode x2)) → Id {0} Offering Offering-definite-con x2) [ Offering-definite-con ↦ λ _. same_refl {0}
+  Offering Offering-definite-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Offering-provisional-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Offering-vcode Offering-provisional-con) (Offering-vcode x2)) →
+  Id {0} Offering Offering-provisional-con x2) [ Offering-provisional-con ↦ λ _. same_refl {0} Offering Offering-provisional-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Offering-coded : Coded {0} Offering
+Offering-coded = record { code = Offering-vcode; inj = Offering-vinj }
+
+abbrev pub Offering-of_nat : (x : ℕ) → Offering
+Offering-of_nat x = elim (Nat-ble x 0) as (λ _. Offering) [ false ↦ elim (Nat-ble x 1) as (λ _. Offering) [
+  false ↦ Offering-provisional-con | true ↦ Offering-definite-con ] | true ↦ Offering-sin-con ]
+
+abbrev pub Offering-cases_on {ℓu} : {motive : Offering → Type ℓu} (t : Offering) (sin : motive Offering-sin-con)
+    (definite : motive Offering-definite-con) (provisional : motive Offering-provisional-con) → motive t
+Offering-cases_on {motive} t sin definite provisional = elim t as (λ t1. motive t1) [ Offering-sin-con ↦ sin
+  | Offering-definite-con ↦ definite | Offering-provisional-con ↦ provisional ]
+
+abbrev pub Offering-ctor_idx : (x : Offering) → ℕ
+Offering-ctor_idx x = elim x as (λ _. ℕ) [ Offering-sin-con ↦ 0 | Offering-definite-con ↦ 1 | Offering-provisional-con ↦ 2 ]
+
+abbrev pub Offering-of_nat_ctor_idx : (x : Offering) → ◌≡◌ {0} {A = Offering} (Offering-of_nat (Offering-ctor_idx
+    x)) x
+Offering-of_nat_ctor_idx = λ x. Offering-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Offering} (Offering-of_nat
+  (Offering-ctor_idx x1)) x1} x (λ _. Offering-sin-con) (λ _. Offering-definite-con) (λ _. Offering-provisional-con)
+
+abbrev pub inst_decidable_eq_offering-proof_2 : (x : Offering) →
+    let s1 : ℕ = Offering-ctor_idx x in
+    (y : Offering) → (h : ◌≡◌ {0} {A = ℕ} s1 (Offering-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Offering}
+    x y → El Falseᵖ
+inst_decidable_eq_offering-proof_2 = λ x.
+  let s1 : ℕ = Offering-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Offering-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_offering : DecidableEq {0} Offering
+inst_decidable_eq_offering = λ x y.
+  let s1 : ℕ = Offering-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Offering x y in
+  let s3 : ℕ = Offering-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Offering = Offering-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Offering x (Offering-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Offering (Offering-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Offering (Offering-of_nat s1) s5 (λ i. Offering-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_offering-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Offering Offering-coded x y h1))))
+
+abbrev pub RemainsDueᵖ : (o : Offering) (dayPassed : Bool) → Ω
+RemainsDueᵖ o dayPassed = Orᵖ (Eqᵖ {0} Bool dayPassed false) (Orᵖ (Eqᵖ {0} Offering o Offering-sin-con)
+  (Eqᵖ {0} Offering o Offering-definite-con))
+
+pub record RemainsDue (o : Offering) (dayPassed : Bool) : Type 0 where
+  pub out : El (RemainsDueᵖ o dayPassed)
+
+abbrev pub Talmud-AtonementAndTheRemainingObligation-paragraph10 : List {0} String
+Talmud-AtonementAndTheRemainingObligation-paragraph10 =
+  [ "אי", "נמי", "הנך", "אין", "אחר", "מכפר", "כפרתן", "אשם", "תלוי", "אחר", "מכפר", "כפרתן",
+       "דתנן", "חייבי", "חטאות", "ואשמות", "ודאין", "שעבר", "עליהן", "יוה\"כ", "חייבין",
+       "אשמות", "תלוין", "פטורין" ]
+
+abbrev pub Talmud-AtonementAndTheRemainingObligation-paragraph9 : List {0} String
+Talmud-AtonementAndTheRemainingObligation-paragraph9 =
+  [ "גמ׳", "אשם", "ודאי", "אין", "אשם", "תלוי", "לא", "והא", "כפרה", "כתיבא", "ביה", "הנך",
+       "מכפרי", "כפרה", "גמורה", "אשם", "תלוי", "אינו", "מכפר", "כפרה", "גמורה" ]
+
+abbrev pub Talmud-AtonementAndTheRemainingObligation-words : List {0} String
+Talmud-AtonementAndTheRemainingObligation-words = List-append {0} {α = String} ⦃cα = String-coded⦄ Talmud-AtonementAndTheRemainingObligation-paragraph9
+  Talmud-AtonementAndTheRemainingObligation-paragraph10
+
+abbrev pub CompleteAtonementᵖ : (o : Offering) → Ω
+CompleteAtonementᵖ o = ◌≢ᵖ◌ {0} {A = Offering} o Offering-provisional-con
+
+pub record CompleteAtonement (o : Offering) : Type 0 where
+  pub out : El (CompleteAtonementᵖ o)
+
+pub Talmud-AtonementAndTheRemainingObligation-textual_case : ((◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 7 Talmud-AtonementAndTheRemainingObligation-words))
+    [ "והא", "כפרה", "כתיבא", "ביה" ]) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 15 Talmud-AtonementAndTheRemainingObligation-words))
+    [ "אשם", "תלוי", "אינו", "מכפר", "כפרה", "גמורה" ]) × ((CompleteAtonement
+    Offering-definite-con) × (CompleteAtonement Offering-provisional-con → ⊥))
+Talmud-AtonementAndTheRemainingObligation-textual_case =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  7 Talmud-AtonementAndTheRemainingObligation-words) in
+  let s11 : s1 = [ "והא", "כפרה", "כתיבא", "ביה" ] in
+  let s12 : Ω = Eqᵖ {0} s1 s3 s11 in
+  let s13 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  15 Talmud-AtonementAndTheRemainingObligation-words) in
+  let s14 : s1 = [ "אשם", "תלוי", "אינו", "מכפר", "כפרה", "גמורה" ] in
+  let s15 : Ω = Eqᵖ {0} s1 s13 s14 in
+  let s16 : Ω = Andᵖ s12 s15 in
+  let s17 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s18 : Decidable s12 = s17 s3 s11 in
+  let s19 : Decidable s15 = s17 s13 s14 in
+  let s20 : El s16 = of_decide-eq_true s16 (inst_decidable_and {p = s12} {q = s15} ⦃dp = s18⦄ ⦃dq = s19⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s18.decide s19.decide)) in
+  let s21 : Ω = CompleteAtonementᵖ Offering-definite-con in
+  let s22 : Ω = CompleteAtonementᵖ Offering-provisional-con in
+  let s23 : Ω = Notᵖ s22 in
+  let s24 : Ω = Andᵖ s21 s23 in
+  let s25 : El s24 = of_decide-eq_true s24 (inst_decidable_and {p = s21} {q = s23} ⦃dp = inst_decidable_not {p = Eqᵖ {0}
+  Offering Offering-definite-con Offering-provisional-con} ⦃dp = inst_decidable_eq_offering Offering-definite-con
+  Offering-provisional-con⦄⦄ ⦃dq = inst_decidable_not {p = s22} ⦃dp = inst_decidable_not {p = Eqᵖ {0}
+  Offering Offering-provisional-con Offering-provisional-con} ⦃dp = inst_decidable_eq_offering Offering-provisional-con
+  Offering-provisional-con⦄⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s3 s11 (∧ᵖ_left s12 s15 s20), ≡ᵖ_elim {0} s1 s2 s13 s14 (∧ᵖ_right s12 s15
+  s20)), (record { out = ∧ᵖ_left s21 s23 s25 }, λ x. ¬ᵖ_elim s22 (∧ᵖ_right s21 s23 s25) x.out))
+
+pub Talmud-AtonementAndTheRemainingObligation-consequence : (o : Offering) →
+    ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 21 Talmud-AtonementAndTheRemainingObligation-words)) [ "אי", "נמי", "הנך", "אין", "אחר", "מכפר", "כפרתן" ]) × ◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 38 Talmud-AtonementAndTheRemainingObligation-words))
+    [ "שעבר", "עליהן", "יוה\"כ", "חייבין", "אשמות", "תלוין", "פטורין" ]) × ◌↔◌ {0, 0} (RemainsDue o true) (CompleteAtonement o)
+Talmud-AtonementAndTheRemainingObligation-consequence o =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  21 Talmud-AtonementAndTheRemainingObligation-words) in
+  let s14 : s1 = [ "אי", "נמי", "הנך", "אין", "אחר", "מכפר", "כפרתן" ] in
+  let s15 : Ω = Eqᵖ {0} s1 s3 s14 in
+  let s16 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  38 Talmud-AtonementAndTheRemainingObligation-words) in
+  let s18 : s1 = [ "שעבר", "עליהן", "יוה\"כ", "חייבין", "אשמות", "תלוין", "פטורין" ] in
+  let s19 : Ω = Eqᵖ {0} s1 s16 s18 in
+  let s20 : Ω = Andᵖ s15 s19 in
+  let s21 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s22 : Decidable s15 = s21 s3 s14 in
+  let s23 : Decidable s19 = s21 s16 s18 in
+  let s24 : El s20 = of_decide-eq_true s20 (inst_decidable_and {p = s15} {q = s19} ⦃dp = s22⦄ ⦃dq = s23⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s22.decide s23.decide)) in
+  let s25 : Ω = RemainsDueᵖ Offering-sin-con true in
+  let s26 : Ω = CompleteAtonementᵖ Offering-sin-con in
+  let s27 : Ω = Iffᵖ s25 s26 in
+  let s28 : Ω = Eqᵖ {0} Bool true false in
+  let s29 : Ω = Eqᵖ {0} Offering Offering-sin-con Offering-sin-con in
+  let s30 : Ω = Eqᵖ {0} Offering Offering-sin-con Offering-definite-con in
+  let s31 : Decidable s28 = inst_decidable_eq_bool true false in
+  let s32 : El s27 = of_decide-eq_true s27 (inst_decidable_iff {p = s25} {q = s26} ⦃dp = inst_decidable_or {p = s28}
+  {q = Orᵖ s29 s30} ⦃dp = s31⦄ ⦃dq = inst_decidable_or {p = s29} {q = s30} ⦃dp = inst_decidable_eq_offering
+  Offering-sin-con Offering-sin-con⦄ ⦃dq = inst_decidable_eq_offering Offering-sin-con Offering-definite-con⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = Eqᵖ {0} Offering Offering-sin-con Offering-provisional-con} ⦃dp = inst_decidable_eq_offering
+  Offering-sin-con Offering-provisional-con⦄⦄) (λ _. true) in
+  let s33 : Ω = RemainsDueᵖ Offering-definite-con true in
+  let s34 : Ω = CompleteAtonementᵖ Offering-definite-con in
+  let s35 : Ω = Iffᵖ s33 s34 in
+  let s36 : Ω = Eqᵖ {0} Offering Offering-definite-con Offering-sin-con in
+  let s37 : Ω = Eqᵖ {0} Offering Offering-definite-con Offering-definite-con in
+  let s38 : El s35 = of_decide-eq_true s35 (inst_decidable_iff {p = s33} {q = s34} ⦃dp = inst_decidable_or {p = s28}
+  {q = Orᵖ s36 s37} ⦃dp = s31⦄ ⦃dq = inst_decidable_or {p = s36} {q = s37} ⦃dp = inst_decidable_eq_offering
+  Offering-definite-con Offering-sin-con⦄ ⦃dq = inst_decidable_eq_offering Offering-definite-con Offering-definite-con⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = Eqᵖ {0} Offering Offering-definite-con Offering-provisional-con} ⦃dp = inst_decidable_eq_offering
+  Offering-definite-con Offering-provisional-con⦄⦄) (λ _. true) in
+  let s39 : Ω = RemainsDueᵖ Offering-provisional-con true in
+  let s40 : Ω = CompleteAtonementᵖ Offering-provisional-con in
+  let s41 : Ω = Iffᵖ s39 s40 in
+  let s42 : Ω = Eqᵖ {0} Offering Offering-provisional-con Offering-sin-con in
+  let s43 : Ω = Eqᵖ {0} Offering Offering-provisional-con Offering-definite-con in
+  let s44 : El s41 = of_decide-eq_true s41 (inst_decidable_iff {p = s39} {q = s40} ⦃dp = inst_decidable_or {p = s28}
+  {q = Orᵖ s42 s43} ⦃dp = s31⦄ ⦃dq = inst_decidable_or {p = s42} {q = s43} ⦃dp = inst_decidable_eq_offering
+  Offering-provisional-con Offering-sin-con⦄ ⦃dq = inst_decidable_eq_offering Offering-provisional-con Offering-definite-con⦄⦄⦄
+  ⦃dq = inst_decidable_not {p = Eqᵖ {0} Offering Offering-provisional-con Offering-provisional-con} ⦃dp = inst_decidable_eq_offering
+  Offering-provisional-con Offering-provisional-con⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s3 s14 (∧ᵖ_left s15 s19 s24), ≡ᵖ_elim {0} s1 s2 s16 s18 (∧ᵖ_right s15 s19
+  s24)), Offering-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Offering} o t → ◌↔◌ {0, 0} (RemainsDue
+  o true) (CompleteAtonement o)} o (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (RemainsDue (h i) true) (CompleteAtonement
+  (h i))) (λ x. record { out = ↔ᵖ_mp s25 s26 s32 x.out }, λ x. record { out = ↔ᵖ_mpr s25 s26 s32 x.out }))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (RemainsDue (h i) true) (CompleteAtonement (h i))) (λ x. record { out = ↔ᵖ_mp
+  s33 s34 s38 x.out }, λ x. record { out = ↔ᵖ_mpr s33 s34 s38 x.out })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (RemainsDue (h i) true) (CompleteAtonement (h i))) (λ x. record { out = ↔ᵖ_mp s39 s40 s44 x.out }, λ x. record {
+  out = ↔ᵖ_mpr s39 s40 s44 x.out })) (λ _. o))

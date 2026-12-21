@@ -1,0 +1,1343 @@
+from ml.Base.Cases use by_contra, ex_recᵖ, or_rec, path-prop, void
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro,
+    ↔ᵖ_mp, ↔ᵖ_mpr, ∃ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim,
+    ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Int use ℤ
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, congr_arg, eq_false, eq_self, eq_true, le_of_le_of_eq,
+    no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-add, Nat-ble
+from ml.Base.Notation use ◌<◌, ◌>◌, ◌≤◌
+from ml.Base.Primitives use And-intro, Exists-intro
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∃ᵖ_of
+from ml.Init.Classical use prop_decidable
+from ml.Init.Core use Option-some-inj_eq, decide_false, decide_true, inst_decidable_false,
+    inst_decidable_true, mt
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Data.Cast use Nat-cast
+from ml.Init.Data.Char.Basic use Char-inst_inhabited, Char-to_nat
+from ml.Init.Data.Int.Basic use Int-add, Int-inst_le_int, Int-neg, Int-sub, inst_nat_cast_int
+from ml.Init.Data.Int.Lemmas use Int-sub-eq-zero_of_eq
+from ml.Init.Data.Int.Order use Int-add-one-le_of_lt, Int-sub_nonneg_of_le
+from ml.Init.Data.Nat.Basic use Nat-lt_or_gt_of_ne, Nat-not_le
+from ml.Init.Data.Nat.Gcd use Nat-gcd
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.Data.String.Basic use String-of_list_injective
+from ml.Init.GetElem use List-get!internal
+from ml.Init.Omega.Coeffs use Coeffs-of_list
+from ml.Init.Omega.Constraint use Constraint, Constraint-add_equality_sat,
+    Constraint-add_inequality_sat, Constraint-combine-sat', Constraint-is_impossible,
+    Constraint-not_sat'_of_is_impossible, Constraint-sat', combo-sat', tidy-sat
+from ml.Init.Omega.Int use Int-of_nat-le_of_le, Int-of_nat-lt_of_lt
+from ml.Init.Omega.LinearCombo use LinearCombo, LinearCombo-add-eval, LinearCombo-coordinate,
+    LinearCombo-coordinate-eval_0, LinearCombo-coordinate-eval_1, LinearCombo-eval, LinearCombo-sub,
+    LinearCombo-sub-eval
+from ml.Init.Omega.Logic use Decidable-and_not_or_not_and_of_not_iff,
+    Decidable-or_not_not_of_not_and
+from ml.Init.Prelude use Bool-and, Bool-cases_on, Bool-or, Char, Char-coded, Decidable,
+    Decidable-is_false, Decidable-is_true, DecidableEq, List, List-coded, List-cons-con,
+    List-nil-con, Nat-le_refl, Nat-le_trans, Nat-lt-succ_self, Nat-lt_of_not_le,
+    Nat-ne_of_beq-eq_false, Option, Option-coded, Option-ctor_idx, Option-none-con, Option-some-con,
+    String, String-coded, dite', inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_nat,
+    inst_decidable_or, inst_le_nat, inst_lt_nat, of_decide-eq_true
+from ml.Init.PropLemmas use exists_eq_left'-simp_1
+from ml.Init.SimpLemmas use Decidable-decide-congr_simp, and_false, and_self, and_true, false_and,
+    iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true, true_and
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rav, rabbi_eliezer_b_hyrcanus, rabbi_shimon_b_abba,
+    rabbi_shimon_b_lakish, rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person, Person-coded, Person-mk-inj_eq, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Document : Type 0 where
+  Document-prozbol-con : Document
+  Document-note-con : Document
+
+abbrev pub Document-cases_on {ℓu} : {motive : Document → Type ℓu} (t : Document) (prozbol : motive Document-prozbol-con)
+    (note : motive Document-note-con) → motive t
+Document-cases_on {motive} t prozbol note = elim t as (λ t1. motive t1) [ Document-prozbol-con ↦ prozbol | Document-note-con ↦ note ]
+
+abbrev pub Timelyᵖ : (a : Document) (a' a'' : ℕ) → Ω
+Timelyᵖ a a' a'' = elim a as (λ _. Ω) [ Document-prozbol-con ↦ (inst_le_nat).le a'' a' | Document-note-con ↦ (inst_le_nat).le
+  a' a'' ]
+
+pub record Timely (a : Document) (a' a'' : ℕ) : Type 0 where
+  pub out : El (Timelyᵖ a a' a'')
+
+abbrev pub Talmud-Release-Reachesᵖ : (a : Document) (a' a'' : ℕ) → Ω
+Talmud-Release-Reachesᵖ a a' a'' = elim a as (λ _. Ω) [ Document-prozbol-con ↦ (inst_le_nat).le a'' a' | Document-note-con ↦ (inst_le_nat).le
+  a' a'' ]
+
+pub record Talmud-Release-Reaches (a : Document) (a' a'' : ℕ) : Type 0 where
+  pub out : El (Talmud-Release-Reachesᵖ a a' a'')
+
+pub no_extra_reach : (kind : Document) (actual stated : ℕ) → ◌↔◌ {0, 0} (Timely kind actual stated) ((day : ℕ) →
+    Talmud-Release-Reaches kind stated day → Talmud-Release-Reaches kind actual day)
+no_extra_reach kind actual stated = Document-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Document} kind t →
+  ◌↔◌ {0, 0} (Timely kind actual stated) ((day : ℕ) → Talmud-Release-Reaches kind stated day → Talmud-Release-Reaches
+  kind actual day)} kind (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Timely (h i) actual stated) ((day : ℕ) → Talmud-Release-Reaches
+  (h i) stated day → Talmud-Release-Reaches (h i) actual day)) (λ h1 x hd. record { out = (Nat-le_trans x stated
+  actual (record { out = hd.out }) (record { out = h1.out })).out }, λ h1. record { out = (h1 stated (record {
+  out = (Nat-le_refl stated).out })).out })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Timely (h i) actual stated) ((day : ℕ) →
+  Talmud-Release-Reaches (h i) stated day → Talmud-Release-Reaches (h i) actual day)) (λ h1 x a. record { out = (Nat-le_trans
+  actual stated x (record { out = h1.out }) (record { out = a.out })).out }, λ h1. record { out = (h1 stated (record {
+  out = (Nat-le_refl stated).out })).out })) (λ _. kind)
+
+pub data Talmud-Release-Hive : Type 0 where
+  Hive-attached-con : Talmud-Release-Hive
+  Hive-raised-con : Talmud-Release-Hive
+  Hive-resting-con : Talmud-Release-Hive
+
+abbrev pub Talmud-Release-Hive-vcode : Talmud-Release-Hive → V⁰ {0}
+Talmud-Release-Hive-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Hive-attached-con ↦ ind_tag {0} 0 (ind_nil {0})
+  | Hive-raised-con ↦ ind_tag {0} 1 (ind_nil {0}) | Hive-resting-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Talmud-Release-Hive-vinj : (x : Talmud-Release-Hive) → (x1 : Talmud-Release-Hive) → Prf {1} (◌≡◌ {1}
+    {A = V⁰ {0}} (Talmud-Release-Hive-vcode x) (Talmud-Release-Hive-vcode x1)) → Id {0} Talmud-Release-Hive
+    x x1
+Talmud-Release-Hive-vinj = λ x. elim x as (λ x1. (x2 : Talmud-Release-Hive) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Talmud-Release-Hive-vcode x1) (Talmud-Release-Hive-vcode x2)) → Id {0} Talmud-Release-Hive x1 x2) [ Hive-attached-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-Release-Hive-vcode Hive-attached-con) (Talmud-Release-Hive-vcode
+  x2)) → Id {0} Talmud-Release-Hive Hive-attached-con x2) [ Hive-attached-con ↦ λ _. same_refl {0} Talmud-Release-Hive
+  Hive-attached-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Hive-raised-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Talmud-Release-Hive-vcode Hive-raised-con) (Talmud-Release-Hive-vcode x2)) →
+  Id {0} Talmud-Release-Hive Hive-raised-con x2) [ Hive-raised-con ↦ λ _. same_refl {0} Talmud-Release-Hive Hive-raised-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Hive-resting-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Talmud-Release-Hive-vcode Hive-resting-con) (Talmud-Release-Hive-vcode x2)) → Id {0} Talmud-Release-Hive
+  Hive-resting-con x2) [ Hive-resting-con ↦ λ _. same_refl {0} Talmud-Release-Hive Hive-resting-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Talmud-Release-Hive-coded : Coded {0} Talmud-Release-Hive
+Talmud-Release-Hive-coded = record { code = Talmud-Release-Hive-vcode; inj = Talmud-Release-Hive-vinj }
+
+abbrev pub Talmud-Release-Hive-cases_on {ℓu} : {motive : Talmud-Release-Hive → Type ℓu} (t : Talmud-Release-Hive)
+    (attached : motive Hive-attached-con) (raised : motive Hive-raised-con) (resting : motive Hive-resting-con) →
+    motive t
+Talmud-Release-Hive-cases_on {motive} t attached raised resting = elim t as (λ t1. motive t1) [ Hive-attached-con ↦ attached
+  | Hive-raised-con ↦ raised | Hive-resting-con ↦ resting ]
+
+abbrev pub Talmud-Release-Hive-ctor_idx : (x : Talmud-Release-Hive) → ℕ
+Talmud-Release-Hive-ctor_idx x = elim x as (λ _. ℕ) [ Hive-attached-con ↦ 0 | Hive-raised-con ↦ 1 | Hive-resting-con ↦ 2 ]
+
+abbrev pub Talmud-Release-Hive-of_nat : (x : ℕ) → Talmud-Release-Hive
+Talmud-Release-Hive-of_nat x = elim (Nat-ble x 0) as (λ _. Talmud-Release-Hive) [ false ↦ elim (Nat-ble x 1) as
+  (λ _. Talmud-Release-Hive) [ false ↦ Hive-resting-con | true ↦ Hive-raised-con ] | true ↦ Hive-attached-con ]
+
+abbrev pub Talmud-Release-Hive-of_nat_ctor_idx : (x : Talmud-Release-Hive) → ◌≡◌ {0} {A = Talmud-Release-Hive}
+    (Talmud-Release-Hive-of_nat (Talmud-Release-Hive-ctor_idx x)) x
+Talmud-Release-Hive-of_nat_ctor_idx = λ x. Talmud-Release-Hive-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Talmud-Release-Hive}
+  (Talmud-Release-Hive-of_nat (Talmud-Release-Hive-ctor_idx x1)) x1} x (λ _. Hive-attached-con) (λ _. Hive-raised-con)
+  (λ _. Hive-resting-con)
+
+abbrev pub inst_decidable_eq_hive-proof_2 : (x : Talmud-Release-Hive) →
+    let s1 : ℕ = Talmud-Release-Hive-ctor_idx x in
+    (y : Talmud-Release-Hive) → (h : ◌≡◌ {0} {A = ℕ} s1 (Talmud-Release-Hive-ctor_idx y) → ⊥) →
+    ◌≡◌ {0} {A = Talmud-Release-Hive} x y → El Falseᵖ
+inst_decidable_eq_hive-proof_2 = λ x.
+  let s1 : ℕ = Talmud-Release-Hive-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Talmud-Release-Hive-ctor_idx (h1 i)) →
+  ⊥) → ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_hive : DecidableEq {0} Talmud-Release-Hive
+inst_decidable_eq_hive = λ x y.
+  let s1 : ℕ = Talmud-Release-Hive-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Talmud-Release-Hive x y in
+  let s3 : ℕ = Talmud-Release-Hive-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Talmud-Release-Hive = Talmud-Release-Hive-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Talmud-Release-Hive x (Talmud-Release-Hive-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Talmud-Release-Hive
+  (Talmud-Release-Hive-of_nat_ctor_idx x i) s5)) (≡ᵖ_intro {0} Talmud-Release-Hive (Talmud-Release-Hive-of_nat
+  s1) s5 (λ i. Talmud-Release-Hive-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i)))))) (λ h. Decidable-is_false
+  {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_hive-proof_2 x y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ
+  s1 s3 x1)) (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded x y h1))))
+
+abbrev pub Correctionᵖ : (reporter source : Person) (statement : Option {0} ℕ) (stated : ℕ) → Ω
+Correctionᵖ reporter source statement stated = Andᵖ (Eqᵖ {0} Person reporter rabbi_shimon_b_abba) (Andᵖ
+  (Eqᵖ {0} Person source rabbi_yochanan_b_napacha) (Existsᵖ {0} ℕ (λ actual. Andᵖ (Eqᵖ {0} (Option {0}
+  ℕ) statement (Option-some-con actual)) ((inst_lt_nat).lt stated actual))))
+
+pub record Correction (reporter source : Person) (statement : Option {0} ℕ) (stated : ℕ) : Type 0 where
+  pub out : El (Correctionᵖ reporter source statement stated)
+
+abbrev pub denial_not_correction-match_1_1 :
+    let s1 = Option {0} ℕ in
+    let s2 : Ω = Eqᵖ {0} Person rabbi_shimon_b_abba rabbi_shimon_b_abba in
+    let s3 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+    (stated : ℕ) →
+    let s4 : ℕ → Ω = λ actual. Andᵖ (Eqᵖ {0} s1 Option-none-con (Option-some-con actual)) ((inst_lt_nat).lt
+    stated actual) in
+    let s5 : Ω = Existsᵖ {0} ℕ s4 in
+    let s6 : Ω = Andᵖ s3 s5 in
+    let s7 = El s6 in
+    (motive : El (Correctionᵖ rabbi_shimon_b_abba rabbi_yochanan_b_napacha Option-none-con stated) → Ω) →
+    (x : Correction rabbi_shimon_b_abba rabbi_yochanan_b_napacha Option-none-con stated) → (h_1 : (left : ◌≡◌ {0}
+    {A = Person} rabbi_shimon_b_abba rabbi_shimon_b_abba) → (left1 : ◌≡◌ {0} {A = Person} rabbi_yochanan_b_napacha
+    rabbi_yochanan_b_napacha) → (w : ℕ) →
+    let s8 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con w) in
+    let s9 : Ω = (inst_lt_nat).lt stated w in
+    (bad : ◌≡◌ {0} {A = s1} Option-none-con (Option-some-con w)) → (right : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+    stated w) →
+    let s10 : (El s8) × El s9 = And-intro {a = s8} {b = s9} (≡ᵖ_intro {0} s1 Option-none-con (Option-some-con
+    w) bad) right.out in
+    let s11 : (El s3) × El s5 = And-intro {a = s3} {b = s5} (≡ᵖ_intro {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha
+    left1) (∃ᵖ_intro {0, 0} ℕ s4 (λ actual. El (Andᵖ (Eqᵖ {0} s1 Option-none-con (Option-some-con actual))
+    ((inst_lt_nat).lt stated actual))) (λ _ x1. x1) (Exists-intro {0} {α = ℕ} {p = s4} w (∧ᵖ_intro s8 s9
+    s10.0 s10.1))) in
+    let s12 : (El s2) × s7 = And-intro {a = s2} {b = s6} (≡ᵖ_intro {0} Person rabbi_shimon_b_abba rabbi_shimon_b_abba
+    left) (∧ᵖ_intro s3 s5 s11.0 s11.1) in
+    El (motive (∧ᵖ_intro s2 s6 s12.0 s12.1))) → El (motive x.out)
+denial_not_correction-match_1_1 =
+  let s1 = Option {0} ℕ in
+  let s2 : Ω = Eqᵖ {0} Person rabbi_shimon_b_abba rabbi_shimon_b_abba in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  λ stated.
+  let s4 : ℕ → Ω = λ actual. Andᵖ (Eqᵖ {0} s1 Option-none-con (Option-some-con actual)) ((inst_lt_nat).lt
+  stated actual) in
+  let s5 : Ω = Existsᵖ {0} ℕ s4 in
+  let s6 : Ω = Andᵖ s3 s5 in
+  let s7 = El s6 in
+  λ motive. λ x. λ h_1.
+  let s8 : s7 = ∧ᵖ_right s2 s6 x.out in
+  ex_recᵖ {0, 0} ℕ s4 (El (motive x.out)) (λ x1 _ _. x1) (∧ᵖ_right s3 s5 s8) (λ w h.
+  let s9 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con w) in
+  let s10 : Ω = (inst_lt_nat).lt stated w in
+  h_1 (≡ᵖ_elim {0} Person Person-coded rabbi_shimon_b_abba rabbi_shimon_b_abba (∧ᵖ_left s2 s6 x.out)) (≡ᵖ_elim {0}
+  Person Person-coded rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha (∧ᵖ_left s3 s5 s8)) w (≡ᵖ_elim {0}
+  s1 (Option-coded {0} {α = ℕ} ⦃cα = ℕ_coded⦄) Option-none-con (Option-some-con w) (∧ᵖ_left s9 s10
+  h)) (record { out = ∧ᵖ_right s9 s10 h }))
+
+pub shared_safe_date-proof_1_4 : (actual stated : ℕ) → (◌↔◌ {0, 0} ((◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    stated actual) × ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ actual stated) (◌≡◌ {0} {A = ℕ} actual
+    stated) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+shared_safe_date-proof_1_4 actual stated =
+  let s1 : Ω = (inst_le_nat).le stated actual in
+  let s2 : Ω = (inst_le_nat).le actual stated in
+  let s3 : Ω = Andᵖ s1 s2 in
+  let s4 = El s3 in
+  let s5 : Ω = Eqᵖ {0} ℕ actual stated in
+  let s6 = El s5 in
+  let s7 = ℤ.of_nat 1 in
+  let s8 = ℤ.of_nat 0 in
+  let s9 : Constraint = record { lower_bound = Option-some-con s7; upper_bound = Option-some-con s8 } in
+  let s10 : Bool = Constraint-is_impossible s9 in
+  let s11 = List {0} ℤ in
+  let s12 : s11 = List-cons-con s8 (List-cons-con s8 List-nil-con) in
+  let s13 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s14 : ℤ = s13 actual in
+  let s15 : ℤ = s13 stated in
+  let s16 : s11 = List-cons-con s15 List-nil-con in
+  let s17 : s11 = Coeffs-of_list (List-cons-con s14 s16) in
+  let s18 = Constraint-not_sat'_of_is_impossible s9 (≡ᵖ_elim {0} Bool Bool-coded s10 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s10 true) (inst_decidable_eq_bool s10 true) (λ _. true))) s12 s17 in
+  let s19 : Constraint = record { lower_bound = Option-some-con s7; upper_bound = Option-none-con } in
+  let s20 = tidy-sat s19 s12 s17 in
+  let s21 : Constraint = record { lower_bound = Option-some-con s8; upper_bound = Option-some-con s8 } in
+  let s22 : ℤ = Int-neg s7 in
+  let s23 : s11 = List-cons-con s7 (List-cons-con s22 List-nil-con) in
+  let s24 : s11 = List-cons-con s22 (List-cons-con s7 List-nil-con) in
+  let s25 = ◌≡◌ {0} {A = Bool} (Constraint-sat' s21 s23 s17) true in
+  let s26 : Constraint = record { lower_bound = Option-some-con s8; upper_bound = Option-none-con } in
+  let s27 = λ (a : ℤ) (x : s11) (y : s11). Constraint-add_inequality_sat a x y in
+  let s28 : ℤ = Int-sub s15 s14 in
+  let s29 : s11 = List-cons-con s8 (List-cons-con s7 List-nil-con) in
+  let s30 : LinearCombo = record { const = s8; coeffs = s29 } in
+  let s31 : LinearCombo = record { const = s8; coeffs = List-cons-con s7 List-nil-con } in
+  let s32 = λ (a : ℤ) (b : ℤ). Int-sub_nonneg_of_le a b in
+  let s33 = λ (a : ℤ) (b : ℤ). Eq-symm {0} {α = ℤ} {a = a} {b = b} in
+  let s34 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s17 in
+  let s35 = LinearCombo-coordinate-eval_1 s14 s15 List-nil-con in
+  let s36 : ℤ = LinearCombo-eval (LinearCombo-coordinate 0) s17 in
+  let s37 = LinearCombo-coordinate-eval_0 s14 s16 in
+  let s38 : ℤ = Int-sub s14 s15 in
+  let s39 : ℤ = LinearCombo-eval (LinearCombo-sub s31 s30) s17 in
+  let s40 : ◌≡◌ {0} {A = ℤ} s38 s39 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s38 (LinearCombo-sub-eval s31
+  s30 s17 i)) (λ i. Int-sub (s33 s36 s14 s37 i) (s33 s34 s15 s35 i)) in
+  let s41 : ℤ = Int-add s14 s7 in
+  let s42 : ℤ = Int-sub s15 s41 in
+  let s43 : LinearCombo = record { const = s7; coeffs = List-cons-con s7 List-nil-con } in
+  let s44 : ℤ = LinearCombo-eval (LinearCombo-sub s30 s43) s17 in
+  let s45 = le_of_le_of_eq {0} {α = ℤ} {a = s8} {b = s42} {c = s44} ⦃i = Int-inst_le_int⦄ in
+  let s46 : ◌≡◌ {0} {A = ℤ} s42 s44 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s42 (LinearCombo-sub-eval s30
+  s43 s17 i)) (λ i. Int-sub (s33 s34 s15 s35 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s41 (LinearCombo-add-eval
+  s31 (record { const = s7; coeffs = List-nil-con }) s17 i1)) (λ i1. Int-add (s33 s36 s14 s37 i1) s7)) i)) in
+  let s47 : ℤ = Int-add s15 s7 in
+  let s48 : ℤ = Int-sub s14 s47 in
+  let s49 : LinearCombo = record { const = s7; coeffs = s29 } in
+  let s50 : ℤ = LinearCombo-eval (LinearCombo-sub s31 s49) s17 in
+  let s51 = le_of_le_of_eq {0} {α = ℤ} {a = s8} {b = s48} {c = s50} ⦃i = Int-inst_le_int⦄ in
+  let s52 : ◌≡◌ {0} {A = ℤ} s48 s50 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s48 (LinearCombo-sub-eval s31
+  s49 s17 i)) (λ i. Int-sub (s33 s36 s14 s37 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s47 (LinearCombo-add-eval
+  s30 (record { const = s7; coeffs = List-nil-con }) s17 i1)) (λ i1. Int-add (s33 s34 s15 s35 i1) s7)) i)) in
+  λ a. or_rec {0, 0, 0} (s4 × (s6 → ⊥)) ((s4 → ⊥) × s6) (El Falseᵖ) (λ x _ _. x) (Decidable-and_not_or_not_and_of_not_iff
+  s3 s5 (prop_decidable s3) (prop_decidable s5) (λ x. a (λ x1. ≡ᵖ_elim {0} ℕ ℕ_coded actual stated (x.0
+  (∧ᵖ_intro s1 s2 x1.0.out x1.1.out)), λ x1.
+  let s53 = x.1 (≡ᵖ_intro {0} ℕ actual stated x1) in
+  (record { out = ∧ᵖ_left s1 s2 s53 }, record { out = ∧ᵖ_right s1 s2 s53 })))) (λ h₁.
+  let s53 : s25 = Constraint-combine-sat' (record { lower_bound = Option-none-con; upper_bound = Option-some-con
+  s8 }) s26 s23 s17 (tidy-sat s26 s24 s17 (s27 s8 s24 s17 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s8}
+  {b = s28} {c = LinearCombo-eval (LinearCombo-sub s30 s31) s17} ⦃i = Int-inst_le_int⦄ (s32 s15 s14 (Int-of_nat-le_of_le
+  actual stated (record { out = ∧ᵖ_right s1 s2 h₁.0 }))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s28 (LinearCombo-sub-eval
+  s30 s31 s17 i)) (λ i. Int-sub (s33 s34 s15 s35 i) (s33 s36 s14 s37 i)))).out }))) (s27 s8 s23 s17 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s8} {b = s38} {c = s39} ⦃i = Int-inst_le_int⦄ (s32 s14 s15 (Int-of_nat-le_of_le stated actual
+  (record { out = ∧ᵖ_left s1 s2 h₁.0 }))) s40).out })) in
+  or_rec {0, 0, 0} (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ actual stated) (◌>◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+  actual stated) (El Falseᵖ) (λ x _ _. x) (Nat-lt_or_gt_of_ne actual stated (λ x. h₁.1 (≡ᵖ_intro {0} ℕ
+  actual stated x))) (λ h₁1. ⊥ᵖ_intro (s18 (s20 (combo-sat' s21 s19 s7 s23 s7 s24 s17 s53 (s27 s22 s24 s17
+  (record { out = (s45 (s32 s15 s41 (Int-add-one-le_of_lt s14 s15 (Int-of_nat-lt_of_lt actual stated h₁1))) s46).out }))))))
+  (λ h₂. ⊥ᵖ_intro (s18 (s20 (combo-sat' s21 s19 s22 s23 s7 s23 s17 s53 (s27 s22 s23 s17 (record { out = (s51
+  (s32 s14 s47 (Int-add-one-le_of_lt s15 s14 (Int-of_nat-lt_of_lt stated actual (record { out = h₂.out })))) s52).out })))))))
+  (λ h₂.
+  let s53 : s25 = Constraint-add_equality_sat s8 s23 s17 (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s39 (Int-sub-eq-zero_of_eq
+  s14 s15 (λ i1. s13 (≡ᵖ_elim {0} ℕ ℕ_coded actual stated h₂.1 i1)) i)) (s33 s38 s39 s40)) in
+  or_rec {0, 0, 0} (El s1 → ⊥) (El s2 → ⊥) (El Falseᵖ) (λ x _ _. x) (Decidable-or_not_not_of_not_and
+  s1 s2 (prop_decidable s1) (prop_decidable s2) (λ x. h₂.0 (∧ᵖ_intro s1 s2 x.0 x.1))) (λ h₁. ⊥ᵖ_intro
+  (s18 (s20 (combo-sat' s21 s19 s7 s23 s7 s24 s17 s53 (s27 s22 s24 s17 (record { out = (s45 (s32 s15 s41 (Int-add-one-le_of_lt
+  s14 s15 (Int-of_nat-lt_of_lt actual stated (Nat-lt_of_not_le stated actual (λ x. h₁ x.out))))) s46).out }))))))
+  (λ h₂1. ⊥ᵖ_intro (s18 (s20 (combo-sat' s21 s19 s22 s23 s7 s23 s17 s53 (s27 s22 s23 s17 (record { out = (s51
+  (s32 s14 s47 (Int-add-one-le_of_lt s15 s14 (Int-of_nat-lt_of_lt stated actual (Nat-lt_of_not_le actual stated
+  (λ x. h₂1 x.out))))) s52).out })))))))
+
+pub shared_safe_date : (actual stated : ℕ) → ◌↔◌ {0, 0} ((Timely Document-prozbol-con actual stated) ×
+    Timely Document-note-con actual stated) (◌≡◌ {0} {A = ℕ} actual stated)
+shared_safe_date actual stated =
+  let s1 = ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  let s2 = ◌↔◌ {0, 0} ((s1 stated actual) × s1 actual stated) (◌≡◌ {0} {A = ℕ} actual stated) in
+  let s3 : s2 = by_contra {0} s2 (λ u v i. (λ x. path-prop {0} ℕ ℕ_coded actual stated (u.0 x) (v.0 x) i,
+  u.1)) (λ a. ⊥ᵖ_elim (shared_safe_date-proof_1_4 actual stated a)) in
+  (λ x. s3.0 (record { out = x.0.out }, record { out = x.1.out }), λ x.
+  let s4 = s3.1 x in
+  (record { out = s4.0.out }, record { out = s4.1.out }))
+
+abbrev pub counts : (judge : Option {0} Person) (h : Talmud-Release-Hive) → Bool
+counts judge h = Bool-or (inst_decidable_eq_hive h Hive-attached-con).decide (Bool-and (inst_decidable_eq_hive h
+  Hive-resting-con).decide (Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄
+  judge (Option-some-con rabbi_eliezer_b_hyrcanus)).decide)
+
+abbrev pub CorrectedReachᵖ : (judge : Person) (actual stated sale : ℕ) → Ω
+CorrectedReachᵖ judge actual stated sale = Andᵖ ((inst_lt_nat).lt stated actual) (Andᵖ (Eqᵖ {0} Person judge
+  rabbi_shimon_b_lakish) (Talmud-Release-Reachesᵖ Document-note-con actual sale))
+
+pub record CorrectedReach (judge : Person) (actual stated sale : ℕ) : Type 0 where
+  pub out : El (CorrectedReachᵖ judge actual stated sale)
+
+abbrev pub Talmud-Release-Landᵖ : (judge : Person) (creditor debtor : Bool) → Ω
+Talmud-Release-Landᵖ judge creditor debtor = Orᵖ (Andᵖ (Eqᵖ {0} Person judge Talmud-Catalog-rav) (Andᵖ
+  (Eqᵖ {0} Bool creditor true) (Eqᵖ {0} Bool debtor true))) (Andᵖ (Eqᵖ {0} Person judge rabbi_yochanan_b_napacha)
+  (Orᵖ (Eqᵖ {0} Bool creditor true) (Eqᵖ {0} Bool debtor true)))
+
+pub record Talmud-Release-Land (judge : Person) (creditor debtor : Bool) : Type 0 where
+  pub out : El (Talmud-Release-Landᵖ judge creditor debtor)
+
+pub hive_pivotal_yohanan : (c : Bool) (h : Talmud-Release-Hive) → ◌↔◌ {0, 0} ((Talmud-Release-Land rabbi_yochanan_b_napacha
+    c (counts (Option-some-con rabbi_eliezer_b_hyrcanus) h)) × (Talmud-Release-Land rabbi_yochanan_b_napacha c
+    (counts Option-none-con h) → ⊥)) ((◌≡◌ {0} {A = Talmud-Release-Hive} h Hive-resting-con) × ◌≡◌ {0}
+    {A = Bool} c false)
+hive_pivotal_yohanan c h =
+  let s1 = Option {0} Person in
+  let s2 = ◌≡◌ {0} {A = Bool} c false in
+  let s3 : Bool = counts (Option-some-con rabbi_eliezer_b_hyrcanus) Hive-attached-con in
+  let s4 : Bool = counts Option-none-con Hive-attached-con in
+  let s5 = ◌≡◌ {0} {A = Talmud-Release-Hive} Hive-attached-con Hive-resting-con in
+  let s6 : Ω = Eqᵖ {0} Talmud-Release-Hive Hive-attached-con Hive-resting-con in
+  let s7 : Ω = Eqᵖ {0} Bool false false in
+  let s8 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha false s3 in
+  let s9 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha false s4 in
+  let s10 : Ω = Notᵖ s9 in
+  let s11 : Ω = Andᵖ s8 s10 in
+  let s12 : Ω = Andᵖ s6 s7 in
+  let s13 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha Talmud-Catalog-rav in
+  let s14 : Ω = Eqᵖ {0} Bool false true in
+  let s15 : Ω = Eqᵖ {0} Bool s3 true in
+  let s16 : Ω = Andᵖ s14 s15 in
+  let s17 : Ω = Andᵖ s13 s16 in
+  let s18 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s19 : Ω = Orᵖ s14 s15 in
+  let s20 : Ω = Andᵖ s18 s19 in
+  let s21 = List {0} Char in
+  let s26 : s21 = charList "rabbi-yochanan-b-napacha" in
+  let s28 : Person = record { slug = "rabbi-yochanan-b-napacha" } in
+  let s29 : s21 = charList "rav" in
+  let s31 : Ω = Eqᵖ {0} Person s28 (record { slug = "rav" }) in
+  let s32 = λ (p : Ω). eq_false {p = p} in
+  let s33 : Ω = Eqᵖ {0} String "rabbi-yochanan-b-napacha" "rav" in
+  let s34 : Ω = Eqᵖ {0} s21 s26 s29 in
+  let s35 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s36 : ℕ = Char-to_nat (s35 s26 2) in
+  let s37 : ℕ = Char-to_nat (s35 s29 2) in
+  let s38 : ◌≡◌ {0} {A = Ω} s31 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s31 (s32 s33 (mt s33 s34 (λ a. ≡ᵖ_intro {0}
+  s21 s26 s29 (String-of_list_injective s26 s29 (≡ᵖ_elim {0} String String-coded "rabbi-yochanan-b-napacha" "rav" a))) (mt s34 (Eqᵖ {0}
+  ℕ s36 s37) (λ a. ≡ᵖ_intro {0} ℕ s36 s37 (congr_arg {0, 0} {α = s21} {β = ℕ} {a₁ = s26} {a₂ = s29}
+  (λ l. Char-to_nat (s35 l 2)) (≡ᵖ_elim {0} s21 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄) s26 s29
+  a))) (λ x. Nat-ne_of_beq-eq_false s36 s37 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s36 s37 x)))) i)) (Person-mk-inj_eq
+  "rabbi-yochanan-b-napacha" "rav") in
+  let s39 : Ω = Eqᵖ {0} Talmud-Release-Hive Hive-attached-con Hive-attached-con in
+  let s40 : Decidable s39 = inst_decidable_eq_hive Hive-attached-con Hive-attached-con in
+  let s41 : Bool = s40.decide in
+  let s42 : Decidable s6 = inst_decidable_eq_hive Hive-attached-con Hive-resting-con in
+  let s43 : Bool = s42.decide in
+  let s44 : Ω = Eqᵖ {0} s1 (Option-some-con rabbi_eliezer_b_hyrcanus) (Option-some-con rabbi_eliezer_b_hyrcanus) in
+  let s45 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ in
+  let s46 : Decidable s44 = s45 (Option-some-con rabbi_eliezer_b_hyrcanus) (Option-some-con rabbi_eliezer_b_hyrcanus) in
+  let s47 : Bool = s46.decide in
+  let s48 : Ω = Andᵖ s6 s44 in
+  let s49 : Ω = Orᵖ s39 s48 in
+  let s50 = λ (f : Talmud-Release-Hive → ℕ) (h1 : Talmud-Release-Hive) (t : Talmud-Release-Hive). no_confusion_of_nat {0}
+  {α = Talmud-Release-Hive} f {a = h1} {b = t} in
+  let s51 = eq_self {0} {α = s1} in
+  let s52 : ◌≡◌ {0} {A = Ω} s15 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s15 (eq_self {0} {α = Bool}
+  true i)) (λ i. Eqᵖ {0} Bool ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool} (Bool-or s41 (Bool-and s43 s47)) (decide_true
+  inst_decidable_true i1)) (Decidable-decide-congr_simp s49 Trueᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s49 (or_false
+  Trueᵖ i1)) (λ i1. Orᵖ (eq_self {0} {α = Talmud-Release-Hive} Hive-attached-con i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s48 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s32 s6 (λ h1. ⊥ᵖ_elim (s50 Talmud-Release-Hive-ctor_idx
+  Hive-attached-con Hive-resting-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-attached-con
+  Hive-resting-con h1))) i2) (s51 (Option-some-con rabbi_eliezer_b_hyrcanus) i2))) i1))) (inst_decidable_or {p = s39}
+  {q = s48} ⦃dp = s40⦄ ⦃dq = inst_decidable_and {p = s6} {q = s44} ⦃dp = s42⦄ ⦃dq = s46⦄⦄) inst_decidable_true))
+  i) true) in
+  let s53 = eq_self {0} {α = Person} in
+  let s54 : Ω = Eqᵖ {0} Bool s4 true in
+  let s55 : Ω = Andᵖ s14 s54 in
+  let s56 : Ω = Andᵖ s13 s55 in
+  let s57 : Ω = Orᵖ s14 s54 in
+  let s58 : Ω = Andᵖ s18 s57 in
+  let s59 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con rabbi_eliezer_b_hyrcanus) in
+  let s60 : Decidable s59 = s45 Option-none-con (Option-some-con rabbi_eliezer_b_hyrcanus) in
+  let s61 : Bool = s60.decide in
+  let s62 : Ω = Andᵖ s6 s59 in
+  let s63 : Ω = Orᵖ s39 s62 in
+  let s64 = no_confusion_of_nat {0} {α = s1} (Option-ctor_idx {0} {α = Person}) {a = Option-none-con} {b = Option-some-con
+  rabbi_eliezer_b_hyrcanus} in
+  let s65 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s66 : ◌≡◌ {0} {A = Ω} s54 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s54 (eq_self {0} {α = Bool}
+  true i)) (λ i. Eqᵖ {0} Bool ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool} (Bool-or s41 (Bool-and s43 s61)) (decide_true
+  inst_decidable_true i1)) (Decidable-decide-congr_simp s63 Trueᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s63 (or_false
+  Trueᵖ i1)) (λ i1. Orᵖ (eq_self {0} {α = Talmud-Release-Hive} Hive-attached-con i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s62 (and_self Falseᵖ i2)) (λ i2. Andᵖ (s32 s6 (λ h1. ⊥ᵖ_elim (s50 Talmud-Release-Hive-ctor_idx
+  Hive-attached-con Hive-resting-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-attached-con
+  Hive-resting-con h1))) i2) (s32 s59 (λ h1. ⊥ᵖ_elim (s64 (≡ᵖ_elim {0} s1 s65 Option-none-con (Option-some-con
+  rabbi_eliezer_b_hyrcanus) h1))) i2))) i1))) (inst_decidable_or {p = s39} {q = s62} ⦃dp = s40⦄ ⦃dq = inst_decidable_and
+  {p = s6} {q = s59} ⦃dp = s42⦄ ⦃dq = s60⦄⦄) inst_decidable_true)) i) true) in
+  let s67 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s68 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s11 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s17 s20) (or_true Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s17 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s38 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s16 (and_true
+  Falseᵖ i4)) (λ i4. Andᵖ (Bool-false_eq_true i4) (s52 i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s20 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s53 s28 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s19 (or_true Falseᵖ
+  i4)) (λ i4. Orᵖ (Bool-false_eq_true i4) (s52 i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10
+  (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s56 s58) (or_true Falseᵖ
+  i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s56 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s38 i4) ((coe 0 1 (i5. ◌≡◌ {0}
+  {A = Ω} s55 (and_true Falseᵖ i5)) (λ i5. Andᵖ (Bool-false_eq_true i5) (s66 i5))) i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s58 (and_self Trueᵖ i4)) (λ i4. Andᵖ (s53 s28 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s57 (or_true
+  Falseᵖ i5)) (λ i5. Orᵖ (Bool-false_eq_true i5) (s66 i5))) i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s12 (and_true Falseᵖ i1)) (λ i1. Andᵖ (s32 s6 (λ h1. ⊥ᵖ_elim (s50 Talmud-Release-Hive-ctor_idx
+  Hive-attached-con Hive-resting-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-attached-con
+  Hive-resting-con h1))) i1) (eq_self {0} {α = Bool} false i1))) i))) s67 in
+  let s69 : Ω = Eqᵖ {0} Bool true false in
+  let s70 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha true s3 in
+  let s71 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha true s4 in
+  let s72 : Ω = Notᵖ s71 in
+  let s73 : Ω = Andᵖ s70 s72 in
+  let s74 : Ω = Andᵖ s6 s69 in
+  let s75 : Ω = Eqᵖ {0} Bool true true in
+  let s76 : Ω = Andᵖ s75 s15 in
+  let s77 : Ω = Andᵖ s13 s76 in
+  let s78 : Ω = Orᵖ s75 s15 in
+  let s79 : Ω = Andᵖ s18 s78 in
+  let s80 : Ω = Andᵖ s75 s54 in
+  let s81 : Ω = Andᵖ s13 s80 in
+  let s82 : Ω = Orᵖ s75 s54 in
+  let s83 : Ω = Andᵖ s18 s82 in
+  let s84 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s73 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s77 s79) (or_true Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s77 (and_true Falseᵖ i3)) (λ i3. Andᵖ (s38 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s76 (and_self
+  Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Bool} true i4) (s52 i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s79 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s53 s28 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s78 (or_self
+  Trueᵖ i4)) (λ i4. Orᵖ (eq_self {0} {α = Bool} true i4) (s52 i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s72 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s81 s83) (or_true
+  Falseᵖ i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s81 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s38
+  i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s80 (and_self Trueᵖ i5)) (λ i5. Andᵖ (eq_self {0} {α = Bool} true
+  i5) (s66 i5))) i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s83 (and_self Trueᵖ i4)) (λ i4. Andᵖ (s53
+  s28 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s82 (or_self Trueᵖ i5)) (λ i5. Orᵖ (eq_self {0} {α = Bool}
+  true i5) (s66 i5))) i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s74 (and_self Falseᵖ i1))
+  (λ i1. Andᵖ (s32 s6 (λ h1. ⊥ᵖ_elim (s50 Talmud-Release-Hive-ctor_idx Hive-attached-con Hive-resting-con
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-attached-con Hive-resting-con h1))) i1) (Bool-true_eq_false
+  i1))) i))) s67 in
+  let s85 : Bool = counts (Option-some-con rabbi_eliezer_b_hyrcanus) Hive-raised-con in
+  let s86 : Bool = counts Option-none-con Hive-raised-con in
+  let s87 = ◌≡◌ {0} {A = Talmud-Release-Hive} Hive-raised-con Hive-resting-con in
+  let s88 : Ω = Eqᵖ {0} Talmud-Release-Hive Hive-raised-con Hive-resting-con in
+  let s89 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha false s85 in
+  let s90 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha false s86 in
+  let s91 : Ω = Notᵖ s90 in
+  let s92 : Ω = Andᵖ s89 s91 in
+  let s93 : Ω = Andᵖ s88 s7 in
+  let s94 : Ω = Eqᵖ {0} Bool s85 true in
+  let s95 : Ω = Andᵖ s14 s94 in
+  let s96 : Ω = Andᵖ s13 s95 in
+  let s97 : Ω = Orᵖ s14 s94 in
+  let s98 : Ω = Andᵖ s18 s97 in
+  let s99 : Ω = Eqᵖ {0} Talmud-Release-Hive Hive-raised-con Hive-attached-con in
+  let s100 : Decidable s99 = inst_decidable_eq_hive Hive-raised-con Hive-attached-con in
+  let s101 : Bool = s100.decide in
+  let s102 : Decidable s88 = inst_decidable_eq_hive Hive-raised-con Hive-resting-con in
+  let s103 : Bool = s102.decide in
+  let s104 : Ω = Andᵖ s88 s44 in
+  let s105 : Ω = Orᵖ s99 s104 in
+  let s106 : ◌≡◌ {0} {A = Ω} s94 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s94 (Bool-false_eq_true i))
+  (λ i. Eqᵖ {0} Bool ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool} (Bool-or s101 (Bool-and s103 s47)) (decide_false
+  inst_decidable_false i1)) (Decidable-decide-congr_simp s105 Falseᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s105
+  (or_self Falseᵖ i1)) (λ i1. Orᵖ (s32 s99 (λ h1. ⊥ᵖ_elim (s50 Talmud-Release-Hive-ctor_idx Hive-raised-con
+  Hive-attached-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-raised-con Hive-attached-con
+  h1))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s104 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s32 s88 (λ h1. ⊥ᵖ_elim
+  (s50 Talmud-Release-Hive-ctor_idx Hive-raised-con Hive-resting-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded
+  Hive-raised-con Hive-resting-con h1))) i2) (s51 (Option-some-con rabbi_eliezer_b_hyrcanus) i2))) i1))) (inst_decidable_or
+  {p = s99} {q = s104} ⦃dp = s100⦄ ⦃dq = inst_decidable_and {p = s88} {q = s44} ⦃dp = s102⦄ ⦃dq = s46⦄⦄)
+  inst_decidable_false)) i) true) in
+  let s107 : Ω = Eqᵖ {0} Bool s86 true in
+  let s108 : Ω = Andᵖ s14 s107 in
+  let s109 : Ω = Andᵖ s13 s108 in
+  let s110 : Ω = Orᵖ s14 s107 in
+  let s111 : Ω = Andᵖ s18 s110 in
+  let s112 : Ω = Andᵖ s88 s59 in
+  let s113 : Ω = Orᵖ s99 s112 in
+  let s114 : ◌≡◌ {0} {A = Ω} s107 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s107 (Bool-false_eq_true
+  i)) (λ i. Eqᵖ {0} Bool ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool} (Bool-or s101 (Bool-and s103 s61)) (decide_false
+  inst_decidable_false i1)) (Decidable-decide-congr_simp s113 Falseᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s113
+  (or_self Falseᵖ i1)) (λ i1. Orᵖ (s32 s99 (λ h1. ⊥ᵖ_elim (s50 Talmud-Release-Hive-ctor_idx Hive-raised-con
+  Hive-attached-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-raised-con Hive-attached-con
+  h1))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s112 (and_self Falseᵖ i2)) (λ i2. Andᵖ (s32 s88 (λ h1. ⊥ᵖ_elim
+  (s50 Talmud-Release-Hive-ctor_idx Hive-raised-con Hive-resting-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded
+  Hive-raised-con Hive-resting-con h1))) i2) (s32 s59 (λ h1. ⊥ᵖ_elim (s64 (≡ᵖ_elim {0} s1 s65 Option-none-con
+  (Option-some-con rabbi_eliezer_b_hyrcanus) h1))) i2))) i1))) (inst_decidable_or {p = s99} {q = s112} ⦃dp = s100⦄
+  ⦃dq = inst_decidable_and {p = s88} {q = s59} ⦃dp = s102⦄ ⦃dq = s60⦄⦄) inst_decidable_false)) i) true) in
+  let s115 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s92 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s96 s98) (or_self Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s96 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s38 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s95 (and_self
+  Falseᵖ i4)) (λ i4. Andᵖ (Bool-false_eq_true i4) (s106 i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s98 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s53 s28 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s97 (or_self Falseᵖ
+  i4)) (λ i4. Orᵖ (Bool-false_eq_true i4) (s106 i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s91
+  (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s109 s111) (or_self Falseᵖ
+  i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s109 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s38 i4)
+  ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s108 (and_self Falseᵖ i5)) (λ i5. Andᵖ (Bool-false_eq_true i5) (s114
+  i5))) i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s111 (and_false Trueᵖ i4)) (λ i4. Andᵖ (s53 s28 i4)
+  ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s110 (or_self Falseᵖ i5)) (λ i5. Orᵖ (Bool-false_eq_true i5) (s114
+  i5))) i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s93 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  (s32 s88 (λ h1. ⊥ᵖ_elim (s50 Talmud-Release-Hive-ctor_idx Hive-raised-con Hive-resting-con (≡ᵖ_elim {0}
+  Talmud-Release-Hive Talmud-Release-Hive-coded Hive-raised-con Hive-resting-con h1))) i1) (eq_self {0} {α = Bool}
+  false i1))) i))) s67 in
+  let s116 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha true s85 in
+  let s117 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha true s86 in
+  let s118 : Ω = Notᵖ s117 in
+  let s119 : Ω = Andᵖ s116 s118 in
+  let s120 : Ω = Andᵖ s88 s69 in
+  let s121 : Ω = Andᵖ s75 s94 in
+  let s122 : Ω = Andᵖ s13 s121 in
+  let s123 : Ω = Orᵖ s75 s94 in
+  let s124 : Ω = Andᵖ s18 s123 in
+  let s125 : Ω = Andᵖ s75 s107 in
+  let s126 : Ω = Andᵖ s13 s125 in
+  let s127 : Ω = Orᵖ s75 s107 in
+  let s128 : Ω = Andᵖ s18 s127 in
+  let s129 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s119 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s122 s124) (or_true Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s122 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s38 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s121 (and_false
+  Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Bool} true i4) (s106 i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s124 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s53 s28 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s123 (or_false
+  Trueᵖ i4)) (λ i4. Orᵖ (eq_self {0} {α = Bool} true i4) (s106 i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s118 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s126 s128) (or_true
+  Falseᵖ i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s126 (and_self Falseᵖ i4)) (λ i4. Andᵖ
+  (s38 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s125 (and_false Trueᵖ i5)) (λ i5. Andᵖ (eq_self {0} {α = Bool}
+  true i5) (s114 i5))) i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s128 (and_self Trueᵖ i4)) (λ i4. Andᵖ
+  (s53 s28 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s127 (or_false Trueᵖ i5)) (λ i5. Orᵖ (eq_self {0} {α = Bool}
+  true i5) (s114 i5))) i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s120 (and_self Falseᵖ
+  i1)) (λ i1. Andᵖ (s32 s88 (λ h1. ⊥ᵖ_elim (s50 Talmud-Release-Hive-ctor_idx Hive-raised-con Hive-resting-con
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-raised-con Hive-resting-con h1))) i1) (Bool-true_eq_false
+  i1))) i))) s67 in
+  let s130 : Bool = counts (Option-some-con rabbi_eliezer_b_hyrcanus) Hive-resting-con in
+  let s131 : Bool = counts Option-none-con Hive-resting-con in
+  let s132 = ◌≡◌ {0} {A = Talmud-Release-Hive} Hive-resting-con Hive-resting-con in
+  let s133 : Ω = Eqᵖ {0} Talmud-Release-Hive Hive-resting-con Hive-resting-con in
+  let s134 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha false s130 in
+  let s135 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha false s131 in
+  let s136 : Ω = Notᵖ s135 in
+  let s137 : Ω = Andᵖ s134 s136 in
+  let s138 : Ω = Andᵖ s133 s7 in
+  let s139 : Ω = Eqᵖ {0} Bool s130 true in
+  let s140 : Ω = Andᵖ s14 s139 in
+  let s141 : Ω = Andᵖ s13 s140 in
+  let s142 : Ω = Orᵖ s14 s139 in
+  let s143 : Ω = Andᵖ s18 s142 in
+  let s144 : Ω = Eqᵖ {0} Talmud-Release-Hive Hive-resting-con Hive-attached-con in
+  let s145 : Decidable s144 = inst_decidable_eq_hive Hive-resting-con Hive-attached-con in
+  let s146 : Bool = s145.decide in
+  let s147 : Decidable s133 = inst_decidable_eq_hive Hive-resting-con Hive-resting-con in
+  let s148 : Bool = s147.decide in
+  let s149 : Ω = Andᵖ s133 s44 in
+  let s150 : Ω = Orᵖ s144 s149 in
+  let s151 : ◌≡◌ {0} {A = Ω} s139 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s139 (eq_self {0} {α = Bool}
+  true i)) (λ i. Eqᵖ {0} Bool ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool} (Bool-or s146 (Bool-and s148 s47)) (decide_true
+  inst_decidable_true i1)) (Decidable-decide-congr_simp s150 Trueᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s150 (or_true
+  Falseᵖ i1)) (λ i1. Orᵖ (s32 s144 (λ h1. ⊥ᵖ_elim (s50 Talmud-Release-Hive-ctor_idx Hive-resting-con Hive-attached-con
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-resting-con Hive-attached-con h1))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s149 (and_self Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Talmud-Release-Hive} Hive-resting-con i2)
+  (s51 (Option-some-con rabbi_eliezer_b_hyrcanus) i2))) i1))) (inst_decidable_or {p = s144} {q = s149} ⦃dp = s145⦄
+  ⦃dq = inst_decidable_and {p = s133} {q = s44} ⦃dp = s147⦄ ⦃dq = s46⦄⦄) inst_decidable_true)) i) true) in
+  let s152 : Ω = Eqᵖ {0} Bool s131 true in
+  let s153 : Ω = Andᵖ s14 s152 in
+  let s154 : Ω = Andᵖ s13 s153 in
+  let s155 : Ω = Orᵖ s14 s152 in
+  let s156 : Ω = Andᵖ s18 s155 in
+  let s157 : Ω = Andᵖ s133 s59 in
+  let s158 : Ω = Orᵖ s144 s157 in
+  let s159 : ◌≡◌ {0} {A = Ω} s152 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s152 (Bool-false_eq_true
+  i)) (λ i. Eqᵖ {0} Bool ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool} (Bool-or s146 (Bool-and s148 s61)) (decide_false
+  inst_decidable_false i1)) (Decidable-decide-congr_simp s158 Falseᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s158
+  (or_self Falseᵖ i1)) (λ i1. Orᵖ (s32 s144 (λ h1. ⊥ᵖ_elim (s50 Talmud-Release-Hive-ctor_idx Hive-resting-con
+  Hive-attached-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-resting-con Hive-attached-con
+  h1))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s157 (and_false Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Talmud-Release-Hive}
+  Hive-resting-con i2) (s32 s59 (λ h1. ⊥ᵖ_elim (s64 (≡ᵖ_elim {0} s1 s65 Option-none-con (Option-some-con
+  rabbi_eliezer_b_hyrcanus) h1))) i2))) i1))) (inst_decidable_or {p = s144} {q = s157} ⦃dp = s145⦄ ⦃dq = inst_decidable_and
+  {p = s133} {q = s59} ⦃dp = s147⦄ ⦃dq = s60⦄⦄) inst_decidable_false)) i) true) in
+  let s160 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s137 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s141 s143) (or_true Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s141 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s38 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s140 (and_true
+  Falseᵖ i4)) (λ i4. Andᵖ (Bool-false_eq_true i4) (s151 i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s143 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s53 s28 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s142 (or_true Falseᵖ
+  i4)) (λ i4. Orᵖ (Bool-false_eq_true i4) (s151 i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s136
+  (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s154 s156) (or_self Falseᵖ
+  i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s154 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s38 i4)
+  ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s153 (and_self Falseᵖ i5)) (λ i5. Andᵖ (Bool-false_eq_true i5) (s159
+  i5))) i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s156 (and_false Trueᵖ i4)) (λ i4. Andᵖ (s53 s28 i4)
+  ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s155 (or_self Falseᵖ i5)) (λ i5. Orᵖ (Bool-false_eq_true i5) (s159
+  i5))) i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s138 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Talmud-Release-Hive} Hive-resting-con i1) (eq_self {0} {α = Bool} false i1))) i))) (coe 1 0 (i. El
+  (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s161 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha true s130 in
+  let s162 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha true s131 in
+  let s163 : Ω = Notᵖ s162 in
+  let s164 : Ω = Andᵖ s161 s163 in
+  let s165 : Ω = Andᵖ s133 s69 in
+  let s166 : Ω = Andᵖ s75 s139 in
+  let s167 : Ω = Andᵖ s13 s166 in
+  let s168 : Ω = Orᵖ s75 s139 in
+  let s169 : Ω = Andᵖ s18 s168 in
+  let s170 : Ω = Andᵖ s75 s152 in
+  let s171 : Ω = Andᵖ s13 s170 in
+  let s172 : Ω = Orᵖ s75 s152 in
+  let s173 : Ω = Andᵖ s18 s172 in
+  let s174 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s164 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s167 s169) (or_true Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s167 (and_true Falseᵖ i3)) (λ i3. Andᵖ (s38 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s166 (and_self
+  Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Bool} true i4) (s151 i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s169 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s53 s28 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s168 (or_self
+  Trueᵖ i4)) (λ i4. Orᵖ (eq_self {0} {α = Bool} true i4) (s151 i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s163 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s171 s173) (or_true
+  Falseᵖ i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s171 (and_self Falseᵖ i4)) (λ i4. Andᵖ
+  (s38 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s170 (and_false Trueᵖ i5)) (λ i5. Andᵖ (eq_self {0} {α = Bool}
+  true i5) (s159 i5))) i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s173 (and_self Trueᵖ i4)) (λ i4. Andᵖ
+  (s53 s28 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s172 (or_false Trueᵖ i5)) (λ i5. Orᵖ (eq_self {0} {α = Bool}
+  true i5) (s159 i5))) i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s165 (and_false Trueᵖ
+  i1)) (λ i1. Andᵖ (eq_self {0} {α = Talmud-Release-Hive} Hive-resting-con i1) (Bool-true_eq_false i1))) i)))
+  s67 in
+  Talmud-Release-Hive-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-Release-Hive} h t → ◌↔◌ {0, 0}
+  ((Talmud-Release-Land rabbi_yochanan_b_napacha c (counts (Option-some-con rabbi_eliezer_b_hyrcanus) h)) × (Talmud-Release-Land
+  rabbi_yochanan_b_napacha c (counts Option-none-con h) → ⊥)) ((◌≡◌ {0} {A = Talmud-Release-Hive} h Hive-resting-con) ×
+  s2)} h (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-Release-Land rabbi_yochanan_b_napacha c (counts (Option-some-con
+  rabbi_eliezer_b_hyrcanus) (h1 i))) × (Talmud-Release-Land rabbi_yochanan_b_napacha c (counts Option-none-con
+  (h1 i)) → ⊥)) ((◌≡◌ {0} {A = Talmud-Release-Hive} (h1 i) Hive-resting-con) × s2)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} c t → ◌↔◌ {0, 0} ((Talmud-Release-Land rabbi_yochanan_b_napacha
+  c s3) × (Talmud-Release-Land rabbi_yochanan_b_napacha c s4 → ⊥)) (s5 × s2)} c (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-Release-Land rabbi_yochanan_b_napacha (h2 i) s3) × (Talmud-Release-Land rabbi_yochanan_b_napacha (h2
+  i) s4 → ⊥)) (s5 × ◌≡◌ {0} {A = Bool} (h2 i) false)) (λ x.
+  let s175 = ↔ᵖ_mp s11 s12 s68 (∧ᵖ_intro s8 s10 x.0.out (¬ᵖ_intro s9 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-attached-con Hive-resting-con (∧ᵖ_left
+  s6 s7 s175), ≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_right s6 s7 s175)), λ x.
+  let s175 = ↔ᵖ_mpr s11 s12 s68 (∧ᵖ_intro s6 s7 (≡ᵖ_intro {0} Talmud-Release-Hive Hive-attached-con
+  Hive-resting-con x.0) (≡ᵖ_intro {0} Bool false false x.1)) in
+  (record { out = ∧ᵖ_left s8 s10 s175 }, λ x1. ¬ᵖ_elim s9 (∧ᵖ_right s8 s10 s175) x1.out))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-Release-Land rabbi_yochanan_b_napacha (h2 i) s3) × (Talmud-Release-Land rabbi_yochanan_b_napacha (h2
+  i) s4 → ⊥)) (s5 × ◌≡◌ {0} {A = Bool} (h2 i) false)) (λ x.
+  let s175 = ↔ᵖ_mp s73 s74 s84 (∧ᵖ_intro s70 s72 x.0.out (¬ᵖ_intro s71 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-attached-con Hive-resting-con (∧ᵖ_left
+  s6 s69 s175), ≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_right s6 s69 s175)), λ x.
+  let s175 = ↔ᵖ_mpr s73 s74 s84 (∧ᵖ_intro s6 s69 (≡ᵖ_intro {0} Talmud-Release-Hive Hive-attached-con
+  Hive-resting-con x.0) (≡ᵖ_intro {0} Bool true false x.1)) in
+  (record { out = ∧ᵖ_left s70 s72 s175 }, λ x1. ¬ᵖ_elim s71 (∧ᵖ_right s70 s72 s175) x1.out))) (λ _. c)))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-Release-Land rabbi_yochanan_b_napacha c (counts (Option-some-con
+  rabbi_eliezer_b_hyrcanus) (h1 i))) × (Talmud-Release-Land rabbi_yochanan_b_napacha c (counts Option-none-con
+  (h1 i)) → ⊥)) ((◌≡◌ {0} {A = Talmud-Release-Hive} (h1 i) Hive-resting-con) × s2)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} c t → ◌↔◌ {0, 0} ((Talmud-Release-Land rabbi_yochanan_b_napacha
+  c s85) × (Talmud-Release-Land rabbi_yochanan_b_napacha c s86 → ⊥)) (s87 × s2)} c (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-Release-Land rabbi_yochanan_b_napacha (h2 i) s85) × (Talmud-Release-Land rabbi_yochanan_b_napacha (h2
+  i) s86 → ⊥)) (s87 × ◌≡◌ {0} {A = Bool} (h2 i) false)) (λ x.
+  let s175 = ↔ᵖ_mp s92 s93 s115 (∧ᵖ_intro s89 s91 x.0.out (¬ᵖ_intro s90 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-raised-con Hive-resting-con (∧ᵖ_left s88
+  s7 s175), ≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_right s88 s7 s175)), λ x.
+  let s175 = ↔ᵖ_mpr s92 s93 s115 (∧ᵖ_intro s88 s7 (≡ᵖ_intro {0} Talmud-Release-Hive Hive-raised-con
+  Hive-resting-con x.0) (≡ᵖ_intro {0} Bool false false x.1)) in
+  (record { out = ∧ᵖ_left s89 s91 s175 }, λ x1. ¬ᵖ_elim s90 (∧ᵖ_right s89 s91 s175) x1.out))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-Release-Land rabbi_yochanan_b_napacha (h2 i) s85) × (Talmud-Release-Land rabbi_yochanan_b_napacha (h2
+  i) s86 → ⊥)) (s87 × ◌≡◌ {0} {A = Bool} (h2 i) false)) (λ x.
+  let s175 = ↔ᵖ_mp s119 s120 s129 (∧ᵖ_intro s116 s118 x.0.out (¬ᵖ_intro s117 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-raised-con Hive-resting-con (∧ᵖ_left s88
+  s69 s175), ≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_right s88 s69 s175)), λ x.
+  let s175 = ↔ᵖ_mpr s119 s120 s129 (∧ᵖ_intro s88 s69 (≡ᵖ_intro {0} Talmud-Release-Hive Hive-raised-con
+  Hive-resting-con x.0) (≡ᵖ_intro {0} Bool true false x.1)) in
+  (record { out = ∧ᵖ_left s116 s118 s175 }, λ x1. ¬ᵖ_elim s117 (∧ᵖ_right s116 s118 s175) x1.out))) (λ _. c)))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-Release-Land rabbi_yochanan_b_napacha c (counts (Option-some-con
+  rabbi_eliezer_b_hyrcanus) (h1 i))) × (Talmud-Release-Land rabbi_yochanan_b_napacha c (counts Option-none-con
+  (h1 i)) → ⊥)) ((◌≡◌ {0} {A = Talmud-Release-Hive} (h1 i) Hive-resting-con) × s2)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} c t → ◌↔◌ {0, 0} ((Talmud-Release-Land rabbi_yochanan_b_napacha
+  c s130) × (Talmud-Release-Land rabbi_yochanan_b_napacha c s131 → ⊥)) (s132 × s2)} c (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-Release-Land rabbi_yochanan_b_napacha (h2 i) s130) × (Talmud-Release-Land rabbi_yochanan_b_napacha (h2
+  i) s131 → ⊥)) (s132 × ◌≡◌ {0} {A = Bool} (h2 i) false)) (λ x.
+  let s175 = ↔ᵖ_mp s137 s138 s160 (∧ᵖ_intro s134 s136 x.0.out (¬ᵖ_intro s135 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-resting-con Hive-resting-con (∧ᵖ_left
+  s133 s7 s175), ≡ᵖ_elim {0} Bool Bool-coded false false (∧ᵖ_right s133 s7 s175)), λ x.
+  let s175 = ↔ᵖ_mpr s137 s138 s160 (∧ᵖ_intro s133 s7 (≡ᵖ_intro {0} Talmud-Release-Hive Hive-resting-con
+  Hive-resting-con x.0) (≡ᵖ_intro {0} Bool false false x.1)) in
+  (record { out = ∧ᵖ_left s134 s136 s175 }, λ x1. ¬ᵖ_elim s135 (∧ᵖ_right s134 s136 s175) x1.out))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-Release-Land rabbi_yochanan_b_napacha (h2 i) s130) × (Talmud-Release-Land rabbi_yochanan_b_napacha (h2
+  i) s131 → ⊥)) (s132 × ◌≡◌ {0} {A = Bool} (h2 i) false)) (λ x.
+  let s175 = ↔ᵖ_mp s164 s165 s174 (∧ᵖ_intro s161 s163 x.0.out (¬ᵖ_intro s162 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-resting-con Hive-resting-con (∧ᵖ_left
+  s133 s69 s175), ≡ᵖ_elim {0} Bool Bool-coded true false (∧ᵖ_right s133 s69 s175)), λ x.
+  let s175 = ↔ᵖ_mpr s164 s165 s174 (∧ᵖ_intro s133 s69 (≡ᵖ_intro {0} Talmud-Release-Hive Hive-resting-con
+  Hive-resting-con x.0) (≡ᵖ_intro {0} Bool true false x.1)) in
+  (record { out = ∧ᵖ_left s161 s163 s175 }, λ x1. ¬ᵖ_elim s162 (∧ᵖ_right s161 s163 s175) x1.out))) (λ _. c)))
+  (λ _. h)
+
+pub denial_not_correction : (stated : ℕ) → (∥◌∥₁ {0} ((day : ℕ) × Correction rabbi_shimon_b_abba
+    rabbi_yochanan_b_napacha (Option-some-con day) stated)) × (Correction rabbi_shimon_b_abba rabbi_yochanan_b_napacha
+    Option-none-con stated → ⊥)
+denial_not_correction stated =
+  let s1 = Option {0} ℕ in
+  let s2 : ℕ = Nat-add stated 1 in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s4 : ℕ → Ω = λ day. Andᵖ (Eqᵖ {0} s1 (Option-some-con s2) (Option-some-con day)) ((inst_lt_nat).lt
+  stated day) in
+  let s5 : Ω = Existsᵖ {0} ℕ s4 in
+  (∣◌∣₁ (s2, record { out = ∧ᵖ_intro (Eqᵖ {0} Person rabbi_shimon_b_abba rabbi_shimon_b_abba) (Andᵖ
+  s3 s5) (≡ᵖ_intro {0} Person rabbi_shimon_b_abba rabbi_shimon_b_abba (λ _. rabbi_shimon_b_abba)) (∧ᵖ_intro
+  s3 s5 (≡ᵖ_intro {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha (λ _. rabbi_yochanan_b_napacha))
+  (∃ᵖ_of {0} ℕ s4 s2 (∧ᵖ_intro (Eqᵖ {0} s1 (Option-some-con s2) (Option-some-con s2)) ((inst_lt_nat).lt
+  stated s2) (≡ᵖ_intro {0} s1 (Option-some-con s2) (Option-some-con s2) (λ _. Option-some-con s2)) (Nat-lt-succ_self
+  stated).out))) }), λ x. ⊥ᵖ_elim (denial_not_correction-match_1_1 stated (λ _. Falseᵖ) x (λ _ _ day bad _. void {0}
+  (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = s1} (Option-ctor_idx {0} {α = ℕ}) {a = Option-some-con
+  day} {b = Option-none-con} (Eq-symm {0} {α = s1} {a = Option-none-con} {b = Option-some-con day} bad))))))
+
+pub hive_pivotal_rav : (c : Bool) (h : Talmud-Release-Hive) → ◌↔◌ {0, 0} ((Talmud-Release-Land Talmud-Catalog-rav
+    c (counts (Option-some-con rabbi_eliezer_b_hyrcanus) h)) × (Talmud-Release-Land Talmud-Catalog-rav c (counts
+    Option-none-con h) → ⊥)) ((◌≡◌ {0} {A = Talmud-Release-Hive} h Hive-resting-con) × ◌≡◌ {0}
+    {A = Bool} c true)
+hive_pivotal_rav c h =
+  let s1 = Option {0} Person in
+  let s2 = ◌≡◌ {0} {A = Bool} c true in
+  let s3 : Bool = counts (Option-some-con rabbi_eliezer_b_hyrcanus) Hive-attached-con in
+  let s4 : Bool = counts Option-none-con Hive-attached-con in
+  let s5 = ◌≡◌ {0} {A = Talmud-Release-Hive} Hive-attached-con Hive-resting-con in
+  let s6 : Ω = Eqᵖ {0} Talmud-Release-Hive Hive-attached-con Hive-resting-con in
+  let s7 : Ω = Eqᵖ {0} Bool false true in
+  let s8 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav false s3 in
+  let s9 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav false s4 in
+  let s10 : Ω = Notᵖ s9 in
+  let s11 : Ω = Andᵖ s8 s10 in
+  let s12 : Ω = Andᵖ s6 s7 in
+  let s13 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav in
+  let s14 : Ω = Eqᵖ {0} Bool s3 true in
+  let s15 : Ω = Andᵖ s7 s14 in
+  let s16 : Ω = Andᵖ s13 s15 in
+  let s17 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav rabbi_yochanan_b_napacha in
+  let s18 : Ω = Orᵖ s7 s14 in
+  let s19 : Ω = Andᵖ s17 s18 in
+  let s20 = eq_self {0} {α = Person} in
+  let s21 = List {0} Char in
+  let s23 : s21 = charList "rav" in
+  let s25 : Person = record { slug = "rav" } in
+  let s26 = eq_self {0} {α = Bool} in
+  let s27 : Ω = Eqᵖ {0} Talmud-Release-Hive Hive-attached-con Hive-attached-con in
+  let s28 : Decidable s27 = inst_decidable_eq_hive Hive-attached-con Hive-attached-con in
+  let s29 : Bool = s28.decide in
+  let s30 : Decidable s6 = inst_decidable_eq_hive Hive-attached-con Hive-resting-con in
+  let s31 : Bool = s30.decide in
+  let s32 : Ω = Eqᵖ {0} s1 (Option-some-con rabbi_eliezer_b_hyrcanus) (Option-some-con rabbi_eliezer_b_hyrcanus) in
+  let s33 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ in
+  let s34 : Decidable s32 = s33 (Option-some-con rabbi_eliezer_b_hyrcanus) (Option-some-con rabbi_eliezer_b_hyrcanus) in
+  let s35 : Bool = s34.decide in
+  let s36 : Ω = Andᵖ s6 s32 in
+  let s37 : Ω = Orᵖ s27 s36 in
+  let s38 = λ (p : Ω). eq_false {p = p} in
+  let s39 = λ (f : Talmud-Release-Hive → ℕ) (h1 : Talmud-Release-Hive) (t : Talmud-Release-Hive). no_confusion_of_nat {0}
+  {α = Talmud-Release-Hive} f {a = h1} {b = t} in
+  let s40 = eq_self {0} {α = s1} in
+  let s41 : ◌≡◌ {0} {A = Ω} s14 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s14 (s26 true i)) (λ i. Eqᵖ {0}
+  Bool ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool} (Bool-or s29 (Bool-and s31 s35)) (decide_true inst_decidable_true
+  i1)) (Decidable-decide-congr_simp s37 Trueᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s37 (or_false Trueᵖ i1))
+  (λ i1. Orᵖ (eq_self {0} {α = Talmud-Release-Hive} Hive-attached-con i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s36 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s38 s6 (λ h1. ⊥ᵖ_elim (s39 Talmud-Release-Hive-ctor_idx Hive-attached-con
+  Hive-resting-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-attached-con Hive-resting-con
+  h1))) i2) (s40 (Option-some-con rabbi_eliezer_b_hyrcanus) i2))) i1))) (inst_decidable_or {p = s27} {q = s36} ⦃dp = s28⦄
+  ⦃dq = inst_decidable_and {p = s6} {q = s32} ⦃dp = s30⦄ ⦃dq = s34⦄⦄) inst_decidable_true)) i) true) in
+  let s45 : s21 = charList "rabbi-yochanan-b-napacha" in
+  let s47 : Ω = Eqᵖ {0} Person s25 (record { slug = "rabbi-yochanan-b-napacha" }) in
+  let s48 : Ω = Eqᵖ {0} String "rav" "rabbi-yochanan-b-napacha" in
+  let s49 : Ω = Eqᵖ {0} s21 s23 s45 in
+  let s50 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s51 : ℕ = Char-to_nat (s50 s23 2) in
+  let s52 : ℕ = Char-to_nat (s50 s45 2) in
+  let s53 : ◌≡◌ {0} {A = Ω} s47 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s47 (s38 s48 (mt s48 s49 (λ a. ≡ᵖ_intro {0}
+  s21 s23 s45 (String-of_list_injective s23 s45 (≡ᵖ_elim {0} String String-coded "rav" "rabbi-yochanan-b-napacha" a))) (mt s49 (Eqᵖ {0}
+  ℕ s51 s52) (λ a. ≡ᵖ_intro {0} ℕ s51 s52 (congr_arg {0, 0} {α = s21} {β = ℕ} {a₁ = s23} {a₂ = s45}
+  (λ l. Char-to_nat (s50 l 2)) (≡ᵖ_elim {0} s21 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄) s23 s45
+  a))) (λ x. Nat-ne_of_beq-eq_false s51 s52 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s51 s52 x)))) i)) (Person-mk-inj_eq
+  "rav" "rabbi-yochanan-b-napacha") in
+  let s54 : Ω = Eqᵖ {0} Bool s4 true in
+  let s55 : Ω = Andᵖ s7 s54 in
+  let s56 : Ω = Andᵖ s13 s55 in
+  let s57 : Ω = Orᵖ s7 s54 in
+  let s58 : Ω = Andᵖ s17 s57 in
+  let s59 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con rabbi_eliezer_b_hyrcanus) in
+  let s60 : Decidable s59 = s33 Option-none-con (Option-some-con rabbi_eliezer_b_hyrcanus) in
+  let s61 : Bool = s60.decide in
+  let s62 : Ω = Andᵖ s6 s59 in
+  let s63 : Ω = Orᵖ s27 s62 in
+  let s64 = no_confusion_of_nat {0} {α = s1} (Option-ctor_idx {0} {α = Person}) {a = Option-none-con} {b = Option-some-con
+  rabbi_eliezer_b_hyrcanus} in
+  let s65 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s66 : ◌≡◌ {0} {A = Ω} s54 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s54 (s26 true i)) (λ i. Eqᵖ {0}
+  Bool ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool} (Bool-or s29 (Bool-and s31 s61)) (decide_true inst_decidable_true
+  i1)) (Decidable-decide-congr_simp s63 Trueᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s63 (or_false Trueᵖ i1))
+  (λ i1. Orᵖ (eq_self {0} {α = Talmud-Release-Hive} Hive-attached-con i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω}
+  s62 (and_self Falseᵖ i2)) (λ i2. Andᵖ (s38 s6 (λ h1. ⊥ᵖ_elim (s39 Talmud-Release-Hive-ctor_idx Hive-attached-con
+  Hive-resting-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-attached-con Hive-resting-con
+  h1))) i2) (s38 s59 (λ h1. ⊥ᵖ_elim (s64 (≡ᵖ_elim {0} s1 s65 Option-none-con (Option-some-con rabbi_eliezer_b_hyrcanus)
+  h1))) i2))) i1))) (inst_decidable_or {p = s27} {q = s62} ⦃dp = s28⦄ ⦃dq = inst_decidable_and {p = s6} {q = s59}
+  ⦃dp = s30⦄ ⦃dq = s60⦄⦄) inst_decidable_true)) i) true) in
+  let s67 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s68 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s11 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s16 s19) (or_self Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s16 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s20 s25 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s15 (and_true
+  Falseᵖ i4)) (λ i4. Andᵖ (Bool-false_eq_true i4) (s41 i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s19 (and_true Falseᵖ i3)) (λ i3. Andᵖ (s53 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s18 (or_true Falseᵖ
+  i4)) (λ i4. Orᵖ (Bool-false_eq_true i4) (s41 i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10
+  (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s56 s58) (or_self Falseᵖ
+  i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s56 (and_false Trueᵖ i4)) (λ i4. Andᵖ (s20 s25 i4)
+  ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s55 (and_true Falseᵖ i5)) (λ i5. Andᵖ (Bool-false_eq_true i5) (s66
+  i5))) i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s58 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s53 i4) ((coe 0 1 (i5. ◌≡◌ {0}
+  {A = Ω} s57 (or_true Falseᵖ i5)) (λ i5. Orᵖ (Bool-false_eq_true i5) (s66 i5))) i4))) i3))) i2))) i1))) i)
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s12 (and_self Falseᵖ i1)) (λ i1. Andᵖ (s38 s6 (λ h1. ⊥ᵖ_elim (s39
+  Talmud-Release-Hive-ctor_idx Hive-attached-con Hive-resting-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded
+  Hive-attached-con Hive-resting-con h1))) i1) (Bool-false_eq_true i1))) i))) s67 in
+  let s69 : Ω = Eqᵖ {0} Bool true true in
+  let s70 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav true s3 in
+  let s71 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav true s4 in
+  let s72 : Ω = Notᵖ s71 in
+  let s73 : Ω = Andᵖ s70 s72 in
+  let s74 : Ω = Andᵖ s6 s69 in
+  let s75 : Ω = Andᵖ s69 s14 in
+  let s76 : Ω = Andᵖ s13 s75 in
+  let s77 : Ω = Orᵖ s69 s14 in
+  let s78 : Ω = Andᵖ s17 s77 in
+  let s79 : Ω = Andᵖ s69 s54 in
+  let s80 : Ω = Andᵖ s13 s79 in
+  let s81 : Ω = Orᵖ s69 s54 in
+  let s82 : Ω = Andᵖ s17 s81 in
+  let s83 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s73 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s76 s78) (or_false Trueᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s76 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s20 s25 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s75 (and_self
+  Trueᵖ i4)) (λ i4. Andᵖ (s26 true i4) (s41 i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s78 (and_true
+  Falseᵖ i3)) (λ i3. Andᵖ (s53 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s77 (or_self Trueᵖ i4)) (λ i4. Orᵖ
+  (s26 true i4) (s41 i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s72 (not_true_eq_false i2)) (λ i2. Notᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s80 s82) (or_false Trueᵖ i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s80 (and_self Trueᵖ i4)) (λ i4. Andᵖ (s20 s25 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s79 (and_self
+  Trueᵖ i5)) (λ i5. Andᵖ (s26 true i5) (s66 i5))) i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s82 (and_true
+  Falseᵖ i4)) (λ i4. Andᵖ (s53 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s81 (or_self Trueᵖ i5)) (λ i5. Orᵖ
+  (s26 true i5) (s66 i5))) i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s74 (and_true Falseᵖ
+  i1)) (λ i1. Andᵖ (s38 s6 (λ h1. ⊥ᵖ_elim (s39 Talmud-Release-Hive-ctor_idx Hive-attached-con Hive-resting-con
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-attached-con Hive-resting-con h1))) i1) (s26
+  true i1))) i))) s67 in
+  let s84 : Bool = counts (Option-some-con rabbi_eliezer_b_hyrcanus) Hive-raised-con in
+  let s85 : Bool = counts Option-none-con Hive-raised-con in
+  let s86 = ◌≡◌ {0} {A = Talmud-Release-Hive} Hive-raised-con Hive-resting-con in
+  let s87 : Ω = Eqᵖ {0} Talmud-Release-Hive Hive-raised-con Hive-resting-con in
+  let s88 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav false s84 in
+  let s89 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav false s85 in
+  let s90 : Ω = Notᵖ s89 in
+  let s91 : Ω = Andᵖ s88 s90 in
+  let s92 : Ω = Andᵖ s87 s7 in
+  let s93 : Ω = Eqᵖ {0} Bool s84 true in
+  let s94 : Ω = Andᵖ s7 s93 in
+  let s95 : Ω = Andᵖ s13 s94 in
+  let s96 : Ω = Orᵖ s7 s93 in
+  let s97 : Ω = Andᵖ s17 s96 in
+  let s98 : Ω = Eqᵖ {0} Talmud-Release-Hive Hive-raised-con Hive-attached-con in
+  let s99 : Decidable s98 = inst_decidable_eq_hive Hive-raised-con Hive-attached-con in
+  let s100 : Bool = s99.decide in
+  let s101 : Decidable s87 = inst_decidable_eq_hive Hive-raised-con Hive-resting-con in
+  let s102 : Bool = s101.decide in
+  let s103 : Ω = Andᵖ s87 s32 in
+  let s104 : Ω = Orᵖ s98 s103 in
+  let s105 : ◌≡◌ {0} {A = Ω} s93 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s93 (Bool-false_eq_true i))
+  (λ i. Eqᵖ {0} Bool ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool} (Bool-or s100 (Bool-and s102 s35)) (decide_false
+  inst_decidable_false i1)) (Decidable-decide-congr_simp s104 Falseᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s104
+  (or_self Falseᵖ i1)) (λ i1. Orᵖ (s38 s98 (λ h1. ⊥ᵖ_elim (s39 Talmud-Release-Hive-ctor_idx Hive-raised-con
+  Hive-attached-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-raised-con Hive-attached-con
+  h1))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s103 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s38 s87 (λ h1. ⊥ᵖ_elim
+  (s39 Talmud-Release-Hive-ctor_idx Hive-raised-con Hive-resting-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded
+  Hive-raised-con Hive-resting-con h1))) i2) (s40 (Option-some-con rabbi_eliezer_b_hyrcanus) i2))) i1))) (inst_decidable_or
+  {p = s98} {q = s103} ⦃dp = s99⦄ ⦃dq = inst_decidable_and {p = s87} {q = s32} ⦃dp = s101⦄ ⦃dq = s34⦄⦄)
+  inst_decidable_false)) i) true) in
+  let s106 : Ω = Eqᵖ {0} Bool s85 true in
+  let s107 : Ω = Andᵖ s7 s106 in
+  let s108 : Ω = Andᵖ s13 s107 in
+  let s109 : Ω = Orᵖ s7 s106 in
+  let s110 : Ω = Andᵖ s17 s109 in
+  let s111 : Ω = Andᵖ s87 s59 in
+  let s112 : Ω = Orᵖ s98 s111 in
+  let s113 : ◌≡◌ {0} {A = Ω} s106 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s106 (Bool-false_eq_true
+  i)) (λ i. Eqᵖ {0} Bool ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool} (Bool-or s100 (Bool-and s102 s61)) (decide_false
+  inst_decidable_false i1)) (Decidable-decide-congr_simp s112 Falseᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s112
+  (or_self Falseᵖ i1)) (λ i1. Orᵖ (s38 s98 (λ h1. ⊥ᵖ_elim (s39 Talmud-Release-Hive-ctor_idx Hive-raised-con
+  Hive-attached-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-raised-con Hive-attached-con
+  h1))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s111 (and_self Falseᵖ i2)) (λ i2. Andᵖ (s38 s87 (λ h1. ⊥ᵖ_elim
+  (s39 Talmud-Release-Hive-ctor_idx Hive-raised-con Hive-resting-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded
+  Hive-raised-con Hive-resting-con h1))) i2) (s38 s59 (λ h1. ⊥ᵖ_elim (s64 (≡ᵖ_elim {0} s1 s65 Option-none-con
+  (Option-some-con rabbi_eliezer_b_hyrcanus) h1))) i2))) i1))) (inst_decidable_or {p = s98} {q = s111} ⦃dp = s99⦄
+  ⦃dq = inst_decidable_and {p = s87} {q = s59} ⦃dp = s101⦄ ⦃dq = s60⦄⦄) inst_decidable_false)) i) true) in
+  let s114 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s91 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s95 s97) (or_self Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s95 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s20 s25 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s94 (and_self
+  Falseᵖ i4)) (λ i4. Andᵖ (Bool-false_eq_true i4) (s105 i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s97 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s53 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s96 (or_self Falseᵖ
+  i4)) (λ i4. Orᵖ (Bool-false_eq_true i4) (s105 i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s90
+  (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s108 s110) (or_self Falseᵖ
+  i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s108 (and_false Trueᵖ i4)) (λ i4. Andᵖ (s20 s25
+  i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s107 (and_self Falseᵖ i5)) (λ i5. Andᵖ (Bool-false_eq_true i5)
+  (s113 i5))) i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s110 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s53 i4)
+  ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s109 (or_self Falseᵖ i5)) (λ i5. Orᵖ (Bool-false_eq_true i5) (s113
+  i5))) i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s92 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  (s38 s87 (λ h1. ⊥ᵖ_elim (s39 Talmud-Release-Hive-ctor_idx Hive-raised-con Hive-resting-con (≡ᵖ_elim {0}
+  Talmud-Release-Hive Talmud-Release-Hive-coded Hive-raised-con Hive-resting-con h1))) i1) (Bool-false_eq_true i1)))
+  i))) s67 in
+  let s115 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav true s84 in
+  let s116 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav true s85 in
+  let s117 : Ω = Notᵖ s116 in
+  let s118 : Ω = Andᵖ s115 s117 in
+  let s119 : Ω = Andᵖ s87 s69 in
+  let s120 : Ω = Andᵖ s69 s93 in
+  let s121 : Ω = Andᵖ s13 s120 in
+  let s122 : Ω = Orᵖ s69 s93 in
+  let s123 : Ω = Andᵖ s17 s122 in
+  let s124 : Ω = Andᵖ s69 s106 in
+  let s125 : Ω = Andᵖ s13 s124 in
+  let s126 : Ω = Orᵖ s69 s106 in
+  let s127 : Ω = Andᵖ s17 s126 in
+  let s128 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s118 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s121 s123) (or_self Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s121 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s20 s25 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s120 (and_false
+  Trueᵖ i4)) (λ i4. Andᵖ (s26 true i4) (s105 i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s123 (and_true
+  Falseᵖ i3)) (λ i3. Andᵖ (s53 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s122 (or_false Trueᵖ i4)) (λ i4. Orᵖ
+  (s26 true i4) (s105 i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s117 (not_false_eq_true i2)) (λ i2. Notᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s125 s127) (or_self Falseᵖ i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s125 (and_false Trueᵖ i4)) (λ i4. Andᵖ (s20 s25 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s124 (and_false
+  Trueᵖ i5)) (λ i5. Andᵖ (s26 true i5) (s113 i5))) i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s127 (and_true
+  Falseᵖ i4)) (λ i4. Andᵖ (s53 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s126 (or_false Trueᵖ i5)) (λ i5. Orᵖ
+  (s26 true i5) (s113 i5))) i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s119 (and_true Falseᵖ
+  i1)) (λ i1. Andᵖ (s38 s87 (λ h1. ⊥ᵖ_elim (s39 Talmud-Release-Hive-ctor_idx Hive-raised-con Hive-resting-con
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-raised-con Hive-resting-con h1))) i1) (s26
+  true i1))) i))) s67 in
+  let s129 : Bool = counts (Option-some-con rabbi_eliezer_b_hyrcanus) Hive-resting-con in
+  let s130 : Bool = counts Option-none-con Hive-resting-con in
+  let s131 = ◌≡◌ {0} {A = Talmud-Release-Hive} Hive-resting-con Hive-resting-con in
+  let s132 : Ω = Eqᵖ {0} Talmud-Release-Hive Hive-resting-con Hive-resting-con in
+  let s133 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav false s129 in
+  let s134 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav false s130 in
+  let s135 : Ω = Notᵖ s134 in
+  let s136 : Ω = Andᵖ s133 s135 in
+  let s137 : Ω = Andᵖ s132 s7 in
+  let s138 : Ω = Eqᵖ {0} Bool s129 true in
+  let s139 : Ω = Andᵖ s7 s138 in
+  let s140 : Ω = Andᵖ s13 s139 in
+  let s141 : Ω = Orᵖ s7 s138 in
+  let s142 : Ω = Andᵖ s17 s141 in
+  let s143 : Ω = Eqᵖ {0} Talmud-Release-Hive Hive-resting-con Hive-attached-con in
+  let s144 : Decidable s143 = inst_decidable_eq_hive Hive-resting-con Hive-attached-con in
+  let s145 : Bool = s144.decide in
+  let s146 : Decidable s132 = inst_decidable_eq_hive Hive-resting-con Hive-resting-con in
+  let s147 : Bool = s146.decide in
+  let s148 : Ω = Andᵖ s132 s32 in
+  let s149 : Ω = Orᵖ s143 s148 in
+  let s150 : ◌≡◌ {0} {A = Ω} s138 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s138 (s26 true i)) (λ i. Eqᵖ {0}
+  Bool ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool} (Bool-or s145 (Bool-and s147 s35)) (decide_true inst_decidable_true
+  i1)) (Decidable-decide-congr_simp s149 Trueᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s149 (or_true Falseᵖ i1))
+  (λ i1. Orᵖ (s38 s143 (λ h1. ⊥ᵖ_elim (s39 Talmud-Release-Hive-ctor_idx Hive-resting-con Hive-attached-con
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-resting-con Hive-attached-con h1))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s148 (and_self Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Talmud-Release-Hive} Hive-resting-con i2)
+  (s40 (Option-some-con rabbi_eliezer_b_hyrcanus) i2))) i1))) (inst_decidable_or {p = s143} {q = s148} ⦃dp = s144⦄
+  ⦃dq = inst_decidable_and {p = s132} {q = s32} ⦃dp = s146⦄ ⦃dq = s34⦄⦄) inst_decidable_true)) i) true) in
+  let s151 : Ω = Eqᵖ {0} Bool s130 true in
+  let s152 : Ω = Andᵖ s7 s151 in
+  let s153 : Ω = Andᵖ s13 s152 in
+  let s154 : Ω = Orᵖ s7 s151 in
+  let s155 : Ω = Andᵖ s17 s154 in
+  let s156 : Ω = Andᵖ s132 s59 in
+  let s157 : Ω = Orᵖ s143 s156 in
+  let s158 : ◌≡◌ {0} {A = Ω} s151 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s151 (Bool-false_eq_true
+  i)) (λ i. Eqᵖ {0} Bool ((coe 0 1 (i1. ◌≡◌ {0} {A = Bool} (Bool-or s145 (Bool-and s147 s61)) (decide_false
+  inst_decidable_false i1)) (Decidable-decide-congr_simp s157 Falseᵖ (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s157
+  (or_self Falseᵖ i1)) (λ i1. Orᵖ (s38 s143 (λ h1. ⊥ᵖ_elim (s39 Talmud-Release-Hive-ctor_idx Hive-resting-con
+  Hive-attached-con (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-resting-con Hive-attached-con
+  h1))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s156 (and_false Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Talmud-Release-Hive}
+  Hive-resting-con i2) (s38 s59 (λ h1. ⊥ᵖ_elim (s64 (≡ᵖ_elim {0} s1 s65 Option-none-con (Option-some-con
+  rabbi_eliezer_b_hyrcanus) h1))) i2))) i1))) (inst_decidable_or {p = s143} {q = s156} ⦃dp = s144⦄ ⦃dq = inst_decidable_and
+  {p = s132} {q = s59} ⦃dp = s146⦄ ⦃dq = s60⦄⦄) inst_decidable_false)) i) true) in
+  let s159 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s136 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s140 s142) (or_self Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s140 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s20 s25 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s139 (and_true
+  Falseᵖ i4)) (λ i4. Andᵖ (Bool-false_eq_true i4) (s150 i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s142 (and_true Falseᵖ i3)) (λ i3. Andᵖ (s53 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s141 (or_true Falseᵖ
+  i4)) (λ i4. Orᵖ (Bool-false_eq_true i4) (s150 i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s135
+  (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s153 s155) (or_self Falseᵖ
+  i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s153 (and_false Trueᵖ i4)) (λ i4. Andᵖ (s20 s25
+  i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s152 (and_self Falseᵖ i5)) (λ i5. Andᵖ (Bool-false_eq_true i5)
+  (s158 i5))) i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s155 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s53 i4)
+  ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s154 (or_self Falseᵖ i5)) (λ i5. Orᵖ (Bool-false_eq_true i5) (s158
+  i5))) i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s137 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Talmud-Release-Hive} Hive-resting-con i1) (Bool-false_eq_true i1))) i))) s67 in
+  let s160 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav true s129 in
+  let s161 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav true s130 in
+  let s162 : Ω = Notᵖ s161 in
+  let s163 : Ω = Andᵖ s160 s162 in
+  let s164 : Ω = Andᵖ s132 s69 in
+  let s165 : Ω = Andᵖ s69 s138 in
+  let s166 : Ω = Andᵖ s13 s165 in
+  let s167 : Ω = Orᵖ s69 s138 in
+  let s168 : Ω = Andᵖ s17 s167 in
+  let s169 : Ω = Andᵖ s69 s151 in
+  let s170 : Ω = Andᵖ s13 s169 in
+  let s171 : Ω = Orᵖ s69 s151 in
+  let s172 : Ω = Andᵖ s17 s171 in
+  let s173 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s163 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s166 s168) (or_false Trueᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s166 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s20 s25 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s165 (and_self
+  Trueᵖ i4)) (λ i4. Andᵖ (s26 true i4) (s150 i4))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s168 (and_true
+  Falseᵖ i3)) (λ i3. Andᵖ (s53 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s167 (or_self Trueᵖ i4)) (λ i4. Orᵖ
+  (s26 true i4) (s150 i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s162 (not_false_eq_true i2)) (λ i2. Notᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s170 s172) (or_self Falseᵖ i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s170 (and_false Trueᵖ i4)) (λ i4. Andᵖ (s20 s25 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s169 (and_false
+  Trueᵖ i5)) (λ i5. Andᵖ (s26 true i5) (s158 i5))) i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s172 (and_true
+  Falseᵖ i4)) (λ i4. Andᵖ (s53 i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s171 (or_false Trueᵖ i5)) (λ i5. Orᵖ
+  (s26 true i5) (s158 i5))) i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s164 (and_self Trueᵖ
+  i1)) (λ i1. Andᵖ (eq_self {0} {α = Talmud-Release-Hive} Hive-resting-con i1) (s26 true i1))) i))) (coe 1 0 (i. El
+  (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Talmud-Release-Hive-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Talmud-Release-Hive} h t → ◌↔◌ {0, 0}
+  ((Talmud-Release-Land Talmud-Catalog-rav c (counts (Option-some-con rabbi_eliezer_b_hyrcanus) h)) × (Talmud-Release-Land
+  Talmud-Catalog-rav c (counts Option-none-con h) → ⊥)) ((◌≡◌ {0} {A = Talmud-Release-Hive} h Hive-resting-con) ×
+  s2)} h (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-Release-Land Talmud-Catalog-rav c (counts (Option-some-con
+  rabbi_eliezer_b_hyrcanus) (h1 i))) × (Talmud-Release-Land Talmud-Catalog-rav c (counts Option-none-con (h1 i)) →
+  ⊥)) ((◌≡◌ {0} {A = Talmud-Release-Hive} (h1 i) Hive-resting-con) × s2)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} c t → ◌↔◌ {0, 0} ((Talmud-Release-Land Talmud-Catalog-rav c s3) × (Talmud-Release-Land Talmud-Catalog-rav
+  c s4 → ⊥)) (s5 × s2)} c (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-Release-Land Talmud-Catalog-rav (h2
+  i) s3) × (Talmud-Release-Land Talmud-Catalog-rav (h2 i) s4 → ⊥)) (s5 × ◌≡◌ {0} {A = Bool} (h2 i) true))
+  (λ x.
+  let s174 = ↔ᵖ_mp s11 s12 s68 (∧ᵖ_intro s8 s10 x.0.out (¬ᵖ_intro s9 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-attached-con Hive-resting-con (∧ᵖ_left
+  s6 s7 s174), ≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_right s6 s7 s174)), λ x.
+  let s174 = ↔ᵖ_mpr s11 s12 s68 (∧ᵖ_intro s6 s7 (≡ᵖ_intro {0} Talmud-Release-Hive Hive-attached-con
+  Hive-resting-con x.0) (≡ᵖ_intro {0} Bool false true x.1)) in
+  (record { out = ∧ᵖ_left s8 s10 s174 }, λ x1. ¬ᵖ_elim s9 (∧ᵖ_right s8 s10 s174) x1.out))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-Release-Land Talmud-Catalog-rav (h2 i) s3) × (Talmud-Release-Land Talmud-Catalog-rav (h2 i) s4 → ⊥))
+  (s5 × ◌≡◌ {0} {A = Bool} (h2 i) true)) (λ x.
+  let s174 = ↔ᵖ_mp s73 s74 s83 (∧ᵖ_intro s70 s72 x.0.out (¬ᵖ_intro s71 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-attached-con Hive-resting-con (∧ᵖ_left
+  s6 s69 s174), ≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_right s6 s69 s174)), λ x.
+  let s174 = ↔ᵖ_mpr s73 s74 s83 (∧ᵖ_intro s6 s69 (≡ᵖ_intro {0} Talmud-Release-Hive Hive-attached-con
+  Hive-resting-con x.0) (≡ᵖ_intro {0} Bool true true x.1)) in
+  (record { out = ∧ᵖ_left s70 s72 s174 }, λ x1. ¬ᵖ_elim s71 (∧ᵖ_right s70 s72 s174) x1.out))) (λ _. c)))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-Release-Land Talmud-Catalog-rav c (counts (Option-some-con rabbi_eliezer_b_hyrcanus)
+  (h1 i))) × (Talmud-Release-Land Talmud-Catalog-rav c (counts Option-none-con (h1 i)) → ⊥)) ((◌≡◌ {0}
+  {A = Talmud-Release-Hive} (h1 i) Hive-resting-con) × s2)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  c t → ◌↔◌ {0, 0} ((Talmud-Release-Land Talmud-Catalog-rav c s84) × (Talmud-Release-Land Talmud-Catalog-rav
+  c s85 → ⊥)) (s86 × s2)} c (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-Release-Land Talmud-Catalog-rav (h2
+  i) s84) × (Talmud-Release-Land Talmud-Catalog-rav (h2 i) s85 → ⊥)) (s86 × ◌≡◌ {0} {A = Bool} (h2 i)
+  true)) (λ x.
+  let s174 = ↔ᵖ_mp s91 s92 s114 (∧ᵖ_intro s88 s90 x.0.out (¬ᵖ_intro s89 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-raised-con Hive-resting-con (∧ᵖ_left s87
+  s7 s174), ≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_right s87 s7 s174)), λ x.
+  let s174 = ↔ᵖ_mpr s91 s92 s114 (∧ᵖ_intro s87 s7 (≡ᵖ_intro {0} Talmud-Release-Hive Hive-raised-con
+  Hive-resting-con x.0) (≡ᵖ_intro {0} Bool false true x.1)) in
+  (record { out = ∧ᵖ_left s88 s90 s174 }, λ x1. ¬ᵖ_elim s89 (∧ᵖ_right s88 s90 s174) x1.out))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-Release-Land Talmud-Catalog-rav (h2 i) s84) × (Talmud-Release-Land Talmud-Catalog-rav (h2 i) s85 →
+  ⊥)) (s86 × ◌≡◌ {0} {A = Bool} (h2 i) true)) (λ x.
+  let s174 = ↔ᵖ_mp s118 s119 s128 (∧ᵖ_intro s115 s117 x.0.out (¬ᵖ_intro s116 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-raised-con Hive-resting-con (∧ᵖ_left s87
+  s69 s174), ≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_right s87 s69 s174)), λ x.
+  let s174 = ↔ᵖ_mpr s118 s119 s128 (∧ᵖ_intro s87 s69 (≡ᵖ_intro {0} Talmud-Release-Hive Hive-raised-con
+  Hive-resting-con x.0) (≡ᵖ_intro {0} Bool true true x.1)) in
+  (record { out = ∧ᵖ_left s115 s117 s174 }, λ x1. ¬ᵖ_elim s116 (∧ᵖ_right s115 s117 s174) x1.out))) (λ _. c)))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-Release-Land Talmud-Catalog-rav c (counts (Option-some-con rabbi_eliezer_b_hyrcanus)
+  (h1 i))) × (Talmud-Release-Land Talmud-Catalog-rav c (counts Option-none-con (h1 i)) → ⊥)) ((◌≡◌ {0}
+  {A = Talmud-Release-Hive} (h1 i) Hive-resting-con) × s2)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  c t → ◌↔◌ {0, 0} ((Talmud-Release-Land Talmud-Catalog-rav c s129) × (Talmud-Release-Land Talmud-Catalog-rav
+  c s130 → ⊥)) (s131 × s2)} c (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-Release-Land Talmud-Catalog-rav
+  (h2 i) s129) × (Talmud-Release-Land Talmud-Catalog-rav (h2 i) s130 → ⊥)) (s131 × ◌≡◌ {0} {A = Bool}
+  (h2 i) true)) (λ x.
+  let s174 = ↔ᵖ_mp s136 s137 s159 (∧ᵖ_intro s133 s135 x.0.out (¬ᵖ_intro s134 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-resting-con Hive-resting-con (∧ᵖ_left
+  s132 s7 s174), ≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_right s132 s7 s174)), λ x.
+  let s174 = ↔ᵖ_mpr s136 s137 s159 (∧ᵖ_intro s132 s7 (≡ᵖ_intro {0} Talmud-Release-Hive Hive-resting-con
+  Hive-resting-con x.0) (≡ᵖ_intro {0} Bool false true x.1)) in
+  (record { out = ∧ᵖ_left s133 s135 s174 }, λ x1. ¬ᵖ_elim s134 (∧ᵖ_right s133 s135 s174) x1.out))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-Release-Land Talmud-Catalog-rav (h2 i) s129) × (Talmud-Release-Land Talmud-Catalog-rav (h2 i) s130 →
+  ⊥)) (s131 × ◌≡◌ {0} {A = Bool} (h2 i) true)) (λ x.
+  let s174 = ↔ᵖ_mp s163 s164 s173 (∧ᵖ_intro s160 s162 x.0.out (¬ᵖ_intro s161 (λ x1. x.1 (record { out = x1 })))) in
+  (≡ᵖ_elim {0} Talmud-Release-Hive Talmud-Release-Hive-coded Hive-resting-con Hive-resting-con (∧ᵖ_left
+  s132 s69 s174), ≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_right s132 s69 s174)), λ x.
+  let s174 = ↔ᵖ_mpr s163 s164 s173 (∧ᵖ_intro s132 s69 (≡ᵖ_intro {0} Talmud-Release-Hive Hive-resting-con
+  Hive-resting-con x.0) (≡ᵖ_intro {0} Bool true true x.1)) in
+  (record { out = ∧ᵖ_left s160 s162 s174 }, λ x1. ¬ᵖ_elim s161 (∧ᵖ_right s160 s162 s174) x1.out))) (λ _. c)))
+  (λ _. h)
+
+pub both_exclude_intervening_sale : (actual stated sale : ℕ) (early : ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    stated sale) (late : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ sale actual) → (Talmud-Release-Reaches Document-note-con
+    stated sale) × ((CorrectedReach rabbi_shimon_b_lakish actual stated sale → ⊥) × (CorrectedReach rabbi_yochanan_b_napacha
+    actual stated sale → ⊥))
+both_exclude_intervening_sale actual stated sale early late =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_shimon_b_lakish rabbi_shimon_b_lakish in
+  let s2 : Ω = Talmud-Release-Reachesᵖ Document-note-con actual sale in
+  let s3 : Ω = (inst_lt_nat).lt stated actual in
+  let s4 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_shimon_b_lakish in
+  (record { out = early.out }, (λ h. (Nat-not_le actual sale).1 late (record { out = ∧ᵖ_right s1 s2 (∧ᵖ_right
+  s3 (Andᵖ s1 s2) h.out) }), λ h. (Nat-not_le actual sale).1 late (record { out = ∧ᵖ_right s4 s2 (∧ᵖ_right
+  s3 (Andᵖ s4 s2) h.out) })))
+
+pub land_disagreement : (c d : Bool) → ◌↔◌ {0, 0} ((Talmud-Release-Land rabbi_yochanan_b_napacha c d) ×
+    (Talmud-Release-Land Talmud-Catalog-rav c d → ⊥)) (◌≡◌ {0} {A = Bool} c d → ⊥)
+land_disagreement c d =
+  let s1 : Ω = Eqᵖ {0} Bool false false in
+  let s2 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha false false in
+  let s3 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav false false in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s7 : Ω = s6 false false in
+  let s8 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha Talmud-Catalog-rav in
+  let s9 : Ω = Eqᵖ {0} Bool false true in
+  let s10 : Ω = Andᵖ s9 s9 in
+  let s11 : Ω = Andᵖ s8 s10 in
+  let s12 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s13 : Ω = Orᵖ s9 s9 in
+  let s14 : Ω = Andᵖ s12 s13 in
+  let s15 = List {0} Char in
+  let s20 : s15 = charList "rabbi-yochanan-b-napacha" in
+  let s22 : Person = record { slug = "rabbi-yochanan-b-napacha" } in
+  let s23 : s15 = charList "rav" in
+  let s25 : Person = record { slug = "rav" } in
+  let s26 : Ω = Eqᵖ {0} Person s22 s25 in
+  let s27 : Ω = Eqᵖ {0} String "rabbi-yochanan-b-napacha" "rav" in
+  let s28 = λ (a : Ω) (x : Ω). mt a x in
+  let s29 : Ω = Eqᵖ {0} s15 s20 s23 in
+  let s30 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s31 : ℕ = Char-to_nat (s30 s20 2) in
+  let s32 : ℕ = Char-to_nat (s30 s23 2) in
+  let s33 : s15 → ℕ = λ l. Char-to_nat (s30 l 2) in
+  let s34 : Coded {0} s15 = List-coded {0} {α = Char} ⦃cα = Char-coded⦄ in
+  let s35 : ◌≡◌ {0} {A = Ω} s26 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s26 (eq_false {p = s27} (s28
+  s27 s29 (λ a. ≡ᵖ_intro {0} s15 s20 s23 (String-of_list_injective s20 s23 (≡ᵖ_elim {0} String String-coded
+  "rabbi-yochanan-b-napacha" "rav" a))) (s28 s29 (Eqᵖ {0} ℕ s31 s32) (λ a. ≡ᵖ_intro {0} ℕ s31 s32 (congr_arg {0, 0} {α = s15}
+  {β = ℕ} {a₁ = s20} {a₂ = s23} s33 (≡ᵖ_elim {0} s15 s34 s20 s23 a))) (λ x. Nat-ne_of_beq-eq_false s31
+  s32 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s31 s32 x)))) i)) (Person-mk-inj_eq "rabbi-yochanan-b-napacha" "rav") in
+  let s36 : ◌≡◌ {0} {A = Ω} s10 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s10 (and_self Falseᵖ i))
+  (λ i. Andᵖ (Bool-false_eq_true i) (Bool-false_eq_true i)) in
+  let s37 : ◌≡◌ {0} {A = Ω} s13 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s13 (or_self Falseᵖ i)) (λ i. Orᵖ
+  (Bool-false_eq_true i) (Bool-false_eq_true i)) in
+  let s38 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav in
+  let s39 : Ω = Andᵖ s38 s10 in
+  let s40 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav rabbi_yochanan_b_napacha in
+  let s41 : Ω = Andᵖ s40 s13 in
+  let s42 : Ω = Eqᵖ {0} Person s25 s22 in
+  let s43 : Ω = Eqᵖ {0} String "rav" "rabbi-yochanan-b-napacha" in
+  let s44 : Ω = Eqᵖ {0} s15 s23 s20 in
+  let s45 : ◌≡◌ {0} {A = Ω} s42 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s42 (eq_false {p = s43} (s28
+  s43 s44 (λ a. ≡ᵖ_intro {0} s15 s23 s20 (String-of_list_injective s23 s20 (≡ᵖ_elim {0} String String-coded
+  "rav" "rabbi-yochanan-b-napacha" a))) (s28 s44 (Eqᵖ {0} ℕ s32 s31) (λ a. ≡ᵖ_intro {0} ℕ s32 s31 (congr_arg {0, 0} {α = s15}
+  {β = ℕ} {a₁ = s23} {a₂ = s20} s33 (≡ᵖ_elim {0} s15 s34 s23 s20 a))) (λ x. Nat-ne_of_beq-eq_false s32
+  s31 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s32 s31 x)))) i)) (Person-mk-inj_eq "rav" "rabbi-yochanan-b-napacha") in
+  let s46 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s47 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s11 s14) (or_self Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s11 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s35 i3) (s36 i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s14 (and_false Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} s22 i3) (s37 i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s4 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s39 s41) (or_self
+  Falseᵖ i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s39 (and_false Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0}
+  {α = Person} s25 i4) (s36 i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s41 (and_self Falseᵖ i4)) (λ i4. Andᵖ
+  (s45 i4) (s37 i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s1) (not_true_eq_false
+  i1)) (λ i1. Notᵖ (eq_self {0} {α = Bool} false i1))) i))) s46 in
+  let s48 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha false true in
+  let s49 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav false true in
+  let s50 : Ω = Notᵖ s49 in
+  let s51 : Ω = Andᵖ s48 s50 in
+  let s52 : Ω = s6 false true in
+  let s53 : Ω = Eqᵖ {0} Bool true true in
+  let s54 : Ω = Andᵖ s9 s53 in
+  let s55 : Ω = Andᵖ s8 s54 in
+  let s56 : Ω = Orᵖ s9 s53 in
+  let s57 : Ω = Andᵖ s12 s56 in
+  let s58 : ◌≡◌ {0} {A = Ω} s54 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s54 (and_true Falseᵖ i))
+  (λ i. Andᵖ (Bool-false_eq_true i) (eq_self {0} {α = Bool} true i)) in
+  let s59 : ◌≡◌ {0} {A = Ω} s56 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s56 (or_true Falseᵖ i)) (λ i. Orᵖ
+  (Bool-false_eq_true i) (eq_self {0} {α = Bool} true i)) in
+  let s60 : Ω = Andᵖ s38 s54 in
+  let s61 : Ω = Andᵖ s40 s56 in
+  let s62 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s63 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s51 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s55 s57) (or_true Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s55 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s35 i3) (s58 i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s57 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} s22 i3) (s59 i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s50 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s60 s61) (or_self
+  Falseᵖ i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s60 (and_false Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0}
+  {α = Person} s25 i4) (s58 i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s61 (and_true Falseᵖ i4)) (λ i4. Andᵖ
+  (s45 i4) (s59 i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s9) (not_false_eq_true
+  i1)) (λ i1. Notᵖ (Bool-false_eq_true i1))) i))) s62 in
+  let s64 : Ω = Eqᵖ {0} Bool true false in
+  let s65 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha true false in
+  let s66 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav true false in
+  let s67 : Ω = Notᵖ s66 in
+  let s68 : Ω = Andᵖ s65 s67 in
+  let s69 : Ω = s6 true false in
+  let s70 : Ω = Andᵖ s53 s9 in
+  let s71 : Ω = Andᵖ s8 s70 in
+  let s72 : Ω = Orᵖ s53 s9 in
+  let s73 : Ω = Andᵖ s12 s72 in
+  let s74 : ◌≡◌ {0} {A = Ω} s70 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s70 (and_false Trueᵖ i))
+  (λ i. Andᵖ (eq_self {0} {α = Bool} true i) (Bool-false_eq_true i)) in
+  let s75 : ◌≡◌ {0} {A = Ω} s72 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s72 (or_false Trueᵖ i)) (λ i. Orᵖ
+  (eq_self {0} {α = Bool} true i) (Bool-false_eq_true i)) in
+  let s76 : Ω = Andᵖ s38 s70 in
+  let s77 : Ω = Andᵖ s40 s72 in
+  let s78 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s68 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s71 s73) (or_true Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s71 (and_self Falseᵖ i3)) (λ i3. Andᵖ (s35 i3) (s74 i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s73 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} s22 i3) (s75 i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s67 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s76 s77) (or_self
+  Falseᵖ i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s76 (and_false Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0}
+  {α = Person} s25 i4) (s74 i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s77 (and_true Falseᵖ i4)) (λ i4. Andᵖ
+  (s45 i4) (s75 i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s64) (not_false_eq_true
+  i1)) (λ i1. Notᵖ (Bool-true_eq_false i1))) i))) s62 in
+  let s79 : Ω = Talmud-Release-Landᵖ rabbi_yochanan_b_napacha true true in
+  let s80 : Ω = Talmud-Release-Landᵖ Talmud-Catalog-rav true true in
+  let s81 : Ω = Notᵖ s80 in
+  let s82 : Ω = Andᵖ s79 s81 in
+  let s83 : Ω = s6 true true in
+  let s84 : Ω = Andᵖ s53 s53 in
+  let s85 : Ω = Andᵖ s8 s84 in
+  let s86 : Ω = Orᵖ s53 s53 in
+  let s87 : Ω = Andᵖ s12 s86 in
+  let s88 : ◌≡◌ {0} {A = Ω} s84 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s84 (and_self Trueᵖ i)) (λ i.
+  let s89 = eq_self {0} {α = Bool} true i in
+  Andᵖ s89 s89) in
+  let s89 : ◌≡◌ {0} {A = Ω} s86 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s86 (or_self Trueᵖ i)) (λ i.
+  let s90 = eq_self {0} {α = Bool} true i in
+  Orᵖ s90 s90) in
+  let s90 : Ω = Andᵖ s38 s84 in
+  let s91 : Ω = Andᵖ s40 s86 in
+  let s92 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s82 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s85 s87) (or_true Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s85 (and_true Falseᵖ i3)) (λ i3. Andᵖ (s35 i3) (s88 i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s87 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} s22 i3) (s89 i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s81 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s90 s91) (or_false
+  Trueᵖ i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s90 (and_self Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0}
+  {α = Person} s25 i4) (s88 i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s91 (and_true Falseᵖ i4)) (λ i4. Andᵖ
+  (s45 i4) (s89 i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s53) (not_true_eq_false
+  i1)) (λ i1. Notᵖ (eq_self {0} {α = Bool} true i1))) i))) s46 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} c t → ◌↔◌ {0, 0} ((Talmud-Release-Land rabbi_yochanan_b_napacha
+  c d) × (Talmud-Release-Land Talmud-Catalog-rav c d → ⊥)) (◌≡◌ {0} {A = Bool} c d → ⊥)} c (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-Release-Land rabbi_yochanan_b_napacha (h i) d) × (Talmud-Release-Land Talmud-Catalog-rav (h i) d →
+  ⊥)) (◌≡◌ {0} {A = Bool} (h i) d → ⊥)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  d t → ◌↔◌ {0, 0} ((Talmud-Release-Land rabbi_yochanan_b_napacha false d) × (Talmud-Release-Land Talmud-Catalog-rav
+  false d → ⊥)) (◌≡◌ {0} {A = Bool} false d → ⊥)} d (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-Release-Land
+  rabbi_yochanan_b_napacha false (h1 i)) × (Talmud-Release-Land Talmud-Catalog-rav false (h1 i) → ⊥)) (◌≡◌ {0}
+  {A = Bool} false (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s1 (↔ᵖ_mp s5 s7 s47 (∧ᵖ_intro s2 s4 x.0.out (¬ᵖ_intro
+  s3 (λ x2. x.1 (record { out = x2 }))))) (≡ᵖ_intro {0} Bool false false x1), λ x.
+  let s93 = ↔ᵖ_mpr s5 s7 s47 (¬ᵖ_intro s1 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded false false x1))) in
+  (record { out = ∧ᵖ_left s2 s4 s93 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s93) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-Release-Land rabbi_yochanan_b_napacha false (h1 i)) × (Talmud-Release-Land Talmud-Catalog-rav false
+  (h1 i) → ⊥)) (◌≡◌ {0} {A = Bool} false (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s9 (↔ᵖ_mp s51 s52 s63
+  (∧ᵖ_intro s48 s50 x.0.out (¬ᵖ_intro s49 (λ x2. x.1 (record { out = x2 }))))) (≡ᵖ_intro {0} Bool false
+  true x1), λ x.
+  let s93 = ↔ᵖ_mpr s51 s52 s63 (¬ᵖ_intro s9 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded false true x1))) in
+  (record { out = ∧ᵖ_left s48 s50 s93 }, λ x1. ¬ᵖ_elim s49 (∧ᵖ_right s48 s50 s93) x1.out))) (λ _. d)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-Release-Land rabbi_yochanan_b_napacha (h i) d) × (Talmud-Release-Land
+  Talmud-Catalog-rav (h i) d → ⊥)) (◌≡◌ {0} {A = Bool} (h i) d → ⊥)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} d t → ◌↔◌ {0, 0} ((Talmud-Release-Land rabbi_yochanan_b_napacha true d) × (Talmud-Release-Land
+  Talmud-Catalog-rav true d → ⊥)) (◌≡◌ {0} {A = Bool} true d → ⊥)} d (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-Release-Land rabbi_yochanan_b_napacha true (h1 i)) × (Talmud-Release-Land Talmud-Catalog-rav true (h1
+  i) → ⊥)) (◌≡◌ {0} {A = Bool} true (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s64 (↔ᵖ_mp s68 s69 s78 (∧ᵖ_intro
+  s65 s67 x.0.out (¬ᵖ_intro s66 (λ x2. x.1 (record { out = x2 }))))) (≡ᵖ_intro {0} Bool true false x1),
+  λ x.
+  let s93 = ↔ᵖ_mpr s68 s69 s78 (¬ᵖ_intro s64 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded true false x1))) in
+  (record { out = ∧ᵖ_left s65 s67 s93 }, λ x1. ¬ᵖ_elim s66 (∧ᵖ_right s65 s67 s93) x1.out))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-Release-Land rabbi_yochanan_b_napacha true (h1 i)) × (Talmud-Release-Land Talmud-Catalog-rav true (h1
+  i) → ⊥)) (◌≡◌ {0} {A = Bool} true (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s53 (↔ᵖ_mp s82 s83 s92 (∧ᵖ_intro
+  s79 s81 x.0.out (¬ᵖ_intro s80 (λ x2. x.1 (record { out = x2 }))))) (≡ᵖ_intro {0} Bool true true x1), λ x.
+  let s93 = ↔ᵖ_mpr s82 s83 s92 (¬ᵖ_intro s53 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded true true x1))) in
+  (record { out = ∧ᵖ_left s79 s81 s93 }, λ x1. ¬ᵖ_elim s80 (∧ᵖ_right s79 s81 s93) x1.out))) (λ _. d)))
+  (λ _. c)
+
+pub effect_of_correction : (actual stated sale : ℕ) (h : Correction rabbi_shimon_b_abba rabbi_yochanan_b_napacha
+    (Option-some-con actual) stated) → ◌↔◌ {0, 0} ((CorrectedReach rabbi_shimon_b_lakish actual stated sale) ×
+    (CorrectedReach rabbi_yochanan_b_napacha actual stated sale → ⊥)) (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    actual sale)
+effect_of_correction actual stated sale h =
+  let s1 : Ω = CorrectedReachᵖ rabbi_shimon_b_lakish actual stated sale in
+  let s2 : Ω = CorrectedReachᵖ rabbi_yochanan_b_napacha actual stated sale in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = (inst_le_nat).le actual sale in
+  let s6 = (inst_lt_nat).lt in
+  let s7 : Ω = s6 stated actual in
+  let s8 : Ω = Eqᵖ {0} Person rabbi_shimon_b_lakish rabbi_shimon_b_lakish in
+  let s9 : Ω = Talmud-Release-Reachesᵖ Document-note-con actual sale in
+  let s10 = eq_true {p = s7} in
+  let s11 : Ω = Eqᵖ {0} Person rabbi_shimon_b_abba rabbi_shimon_b_abba in
+  let s12 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha in
+  let s13 : Ω = Existsᵖ {0} ℕ (λ sale1. Andᵖ (Eqᵖ {0} (Option {0} ℕ) (Option-some-con actual) (Option-some-con
+  sale1)) (s6 stated sale1)) in
+  let s14 : Ω = Andᵖ s12 s13 in
+  let s15 : El s14 = ∧ᵖ_right s11 s14 h.out in
+  let s16 = coe 0 1 (i. El (true_and s7 i)) (∧ᵖ_intro Trueᵖ s7 (coe 0 1 (i. El (eq_self {0} {α = Person}
+  rabbi_shimon_b_abba i)) (∧ᵖ_left s11 s14 h.out)) (coe 0 1 (i. El (true_and s7 i)) (∧ᵖ_intro Trueᵖ s7
+  (coe 0 1 (i. El (eq_self {0} {α = Person} rabbi_yochanan_b_napacha i)) (∧ᵖ_left s12 s13 s15)) (coe 0 1 (i. El
+  (exists_eq_left'-simp_1 {0} ℕ ℕ_coded (s6 stated) actual i)) (coe 0 1 (i. El (Existsᵖ {0} ℕ (λ actual1. Andᵖ
+  (Option-some-inj_eq {0} ℕ ℕ_coded actual actual1 i) (s6 stated actual1)))) (∧ᵖ_right s12 s13 s15)))))) in
+  let s17 = List {0} Char in
+  let s24 : s17 = charList "rabbi-shimon-b-lakish" in
+  let s26 : Person = record { slug = "rabbi-shimon-b-lakish" } in
+  let s27 : Ω = Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_shimon_b_lakish in
+  let s28 : s17 = charList "rabbi-yochanan-b-napacha" in
+  let s30 : Ω = Eqᵖ {0} String "rabbi-yochanan-b-napacha" "rabbi-shimon-b-lakish" in
+  let s31 : Ω = Eqᵖ {0} s17 s28 s24 in
+  let s32 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s33 : ℕ = Char-to_nat (s32 s28 6) in
+  let s34 : ℕ = Char-to_nat (s32 s24 6) in
+  let s35 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (and_true s5 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s7 (Andᵖ s8 s9)) (true_and s5 i2)) (λ i2. Andᵖ (s10 s16 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s8 s5) (true_and s5 i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} s26 i3) s5)) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s3 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ s7 (Andᵖ s27
+  s9)) (and_false Trueᵖ i3)) (λ i3. Andᵖ (s10 s16 i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Andᵖ s27 s5)
+  (false_and s5 i4)) (λ i4. Andᵖ ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Person (record { slug = "rabbi-yochanan-b-napacha" })
+  s26) (eq_false {p = s30} (mt s30 s31 (λ a. ≡ᵖ_intro {0} s17 s28 s24 (String-of_list_injective s28 s24 (≡ᵖ_elim {0}
+  String String-coded "rabbi-yochanan-b-napacha" "rabbi-shimon-b-lakish" a))) (mt s31 (Eqᵖ {0} ℕ s33 s34) (λ a. ≡ᵖ_intro {0} ℕ s33 s34 (congr_arg {0, 0}
+  {α = s17} {β = ℕ} {a₁ = s28} {a₂ = s24} (λ l. Char-to_nat (s32 l 6)) (≡ᵖ_elim {0} s17 (List-coded {0}
+  {α = Char} ⦃cα = Char-coded⦄) s28 s24 a))) (λ x. Nat-ne_of_beq-eq_false s33 s34 (λ _. false) (≡ᵖ_elim {0}
+  ℕ ℕ_coded s33 s34 x)))) i5)) (Person-mk-inj_eq "rabbi-yochanan-b-napacha" "rabbi-shimon-b-lakish")) i4) s5)) i3))) i2))) i1))) i) s5)) (coe 1 0 (i. El
+  (iff_self s5 i)) ⊤ᵖ_intro) in
+  (λ x. record { out = ↔ᵖ_mp s4 s5 s35 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 (λ x1. x.1 (record { out = x1 })))) },
+  λ x.
+  let s36 = ↔ᵖ_mpr s4 s5 s35 x.out in
+  (record { out = ∧ᵖ_left s1 s3 s36 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s36) x1.out))

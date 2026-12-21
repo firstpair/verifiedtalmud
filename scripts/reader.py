@@ -6,7 +6,9 @@ import gzip
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 if __package__:
     from .phrases import locator
@@ -79,6 +81,18 @@ def pack(books, people, rows, report, revision, positions, word_sources, locate,
 def write(file, blocks):
     template = (INDEX / "reader.html").read_text(encoding="utf-8")
     require(template.count(MARKER) == 1, "Missing index placeholder")
+    marker = "/* INSERT READER */"
+    renderer = (INDEX / "anttReading.js").read_text(encoding="utf-8")
+    require(template.count(marker) == 1 and "</script" not in renderer.lower(), "Bad inline reader")
+    require("export function proofNotation(" in renderer and "export function fragments(" in renderer,
+            "Missing AnTT display functions")
+    template = template.replace(marker, renderer.replace("export function ", "function "))
+    links = (INDEX / "inputLinks.js").read_text(encoding="utf-8")
+    marker = "/* INSERT LINKS */"
+    require(template.count(marker) == 1 and "</script" not in links.lower()
+            and "export function quotedLocation(" in links, "Bad input links")
+    template = template.replace(marker, links.replace("export function ", "function ")
+                                .replace("export const ", "const "))
     before, after = template.split(MARKER)
     with file.open("x", encoding="utf-8", newline="\n") as f:
         f.write(before)
@@ -93,6 +107,14 @@ def paired(books, names, rows, report, revision, positions):
                     read(INDEX / "name-readings.json"))
     for i, data in enumerate(blocks(pairs(rows))):
         yield binary(f"antt{i}", data)
+    # Keep the original statement and translation blocks byte-for-byte intact.
+    # A separate table maps the archived lines to the quoted input edition.
+    tool = INDEX.parent / "AnTT/reading/tools/map_lines.py"
+    if tool.is_file():
+        with TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "lines.json.gz"
+            subprocess.run([sys.executable, "-B", str(tool), str(dest)], check=True)
+            yield binary("inputLines", dest.read_bytes())
 
 
 def main():
@@ -113,5 +135,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, KeyError, OSError, TypeError) as error:
+    except (ValueError, KeyError, OSError, TypeError, subprocess.CalledProcessError) as error:
         sys.exit(str(error))

@@ -1,0 +1,158 @@
+from ml.Base.Data use Bool, Prod, false, suc, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, ¬ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim,
+    ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-beq, Nat-ble
+from ml.Base.Notation use ◌<◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.List.Basic use List-count, List-drop, List-idx_of, List-take
+from ml.Init.Prelude use Bool-and, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq,
+    List, List-coded, List-length, Nat-dec_lt, String, String-coded, dite',
+    inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_list, inst_decidable_eq_nat,
+    inst_decidable_eq_string, inst_lt_nat, ite, of_decide-eq_true
+from std.Path use ◌≡◌
+
+pub data Evidence64 : Type 0 where
+  Evidence64-taking-con : Evidence64
+  Evidence64-eating-con : Evidence64
+
+abbrev pub Evidence64-vcode : Evidence64 → V⁰ {0}
+Evidence64-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Evidence64-taking-con ↦ ind_tag {0} 0 (ind_nil {0}) | Evidence64-eating-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Evidence64-vinj : (x : Evidence64) → (x1 : Evidence64) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence64-vcode
+    x) (Evidence64-vcode x1)) → Id {0} Evidence64 x x1
+Evidence64-vinj = λ x. elim x as (λ x1. (x2 : Evidence64) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence64-vcode
+  x1) (Evidence64-vcode x2)) → Id {0} Evidence64 x1 x2) [ Evidence64-taking-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Evidence64-vcode Evidence64-taking-con) (Evidence64-vcode x2)) → Id {0} Evidence64
+  Evidence64-taking-con x2) [ Evidence64-taking-con ↦ λ _. same_refl {0} Evidence64 Evidence64-taking-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Evidence64-eating-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Evidence64-vcode
+  Evidence64-eating-con) (Evidence64-vcode x2)) → Id {0} Evidence64 Evidence64-eating-con x2) [ Evidence64-eating-con ↦ λ _. same_refl {0}
+  Evidence64 Evidence64-eating-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Evidence64-coded : Coded {0} Evidence64
+Evidence64-coded = record { code = Evidence64-vcode; inj = Evidence64-vinj }
+
+abbrev pub Evidence64-of_nat : (x : ℕ) → Evidence64
+Evidence64-of_nat x = elim (Nat-ble x 0) as (λ _. Evidence64) [ false ↦ Evidence64-eating-con | true ↦ Evidence64-taking-con ]
+
+abbrev pub Evidence64-cases_on {ℓu} : {motive : Evidence64 → Type ℓu} (t : Evidence64) (taking : motive Evidence64-taking-con)
+    (eating : motive Evidence64-eating-con) → motive t
+Evidence64-cases_on {motive} t taking eating = elim t as (λ t1. motive t1) [ Evidence64-taking-con ↦ taking | Evidence64-eating-con ↦ eating ]
+
+abbrev pub Evidence64-ctor_idx : (x : Evidence64) → ℕ
+Evidence64-ctor_idx x = elim x as (λ _. ℕ) [ Evidence64-taking-con ↦ 0 | Evidence64-eating-con ↦ 1 ]
+
+abbrev pub Evidence64-of_nat_ctor_idx : (x : Evidence64) → ◌≡◌ {0} {A = Evidence64} (Evidence64-of_nat (Evidence64-ctor_idx
+    x)) x
+Evidence64-of_nat_ctor_idx = λ x. Evidence64-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Evidence64} (Evidence64-of_nat
+  (Evidence64-ctor_idx x1)) x1} x (λ _. Evidence64-taking-con) (λ _. Evidence64-eating-con)
+
+abbrev pub Talmud-TwoPairsWithDifferentTestimony-words : List {0} String
+Talmud-TwoPairsWithDifferentTestimony-words =
+  [ "ומחלוקת", "בבן", "סורר", "ומורה", "שנים", "אומרים", "בפנינו", "גנב", "ושנים", "אומרים",
+       "בפנינו", "אכל" ]
+
+abbrev pub allegations64 : Prod {0, 0} ℕ ℕ
+allegations64 =
+  let s1 = List-idx_of {0} {α = String} ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = String} ⦃i1 = inst_decidable_eq_string⦄⦄ in
+  record { 0 = s1 "גנב" Talmud-TwoPairsWithDifferentTestimony-words; 1 = s1 "אכל" Talmud-TwoPairsWithDifferentTestimony-words }
+
+pub Talmud-TwoPairsWithDifferentTestimony-consequence : (◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 6 Talmud-TwoPairsWithDifferentTestimony-words))
+    [ "בפנינו", "גנב", "ושנים", "אומרים", "בפנינו", "אכל" ]) × ((◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (allegations64).0
+    (List-idx_of {0} {α = String} ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = String} ⦃i1 = inst_decidable_eq_string⦄⦄
+    "ושנים" Talmud-TwoPairsWithDifferentTestimony-words)) ×
+    ((◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ (List-idx_of {0} {α = String} ⦃i1 = inst_b_eq_of_decidable_eq {0}
+    {α = String} ⦃i1 = inst_decidable_eq_string⦄⦄ "ושנים" Talmud-TwoPairsWithDifferentTestimony-words) (allegations64).1) × ◌<◌ {0} {α = ℕ}
+    ⦃i = inst_lt_nat⦄ (allegations64).1 (List-length {0} {α = String} Talmud-TwoPairsWithDifferentTestimony-words)))
+Talmud-TwoPairsWithDifferentTestimony-consequence =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  6 Talmud-TwoPairsWithDifferentTestimony-words) in
+  let s8 : s1 = [ "בפנינו", "גנב", "ושנים", "אומרים", "בפנינו", "אכל" ] in
+  let s9 : Ω = Eqᵖ {0} s1 s2 s8 in
+  let s10 : Decidable s9 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s8 in
+  let s11 = Eq-refl {0} {α = Bool} in
+  let s12 : ℕ = (allegations64).0 in
+  let s13 : ℕ = List-idx_of {0} {α = String} ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = String} ⦃i1 = inst_decidable_eq_string⦄⦄
+  "ושנים" Talmud-TwoPairsWithDifferentTestimony-words in
+  let s14 : ℕ → ℕ → Ω = (inst_lt_nat).lt in
+  let s15 : Ω = s14 s12 s13 in
+  let s16 : ℕ = (allegations64).1 in
+  let s17 : Ω = s14 s13 s16 in
+  let s18 : ℕ = List-length {0} {α = String} Talmud-TwoPairsWithDifferentTestimony-words in
+  let s19 : Ω = s14 s16 s18 in
+  let s20 : Ω = Andᵖ s17 s19 in
+  let s21 : Ω = Andᵖ s15 s20 in
+  let s22 : El s21 = of_decide-eq_true s21 (inst_decidable_and {p = s15} {q = s20} ⦃dp = Nat-dec_lt s12 s13⦄
+  ⦃dq = inst_decidable_and {p = s17} {q = s19} ⦃dp = Nat-dec_lt s13 s16⦄ ⦃dq = Nat-dec_lt s16 s18⦄⦄)
+  (s11 (Bool-and (Nat-ble (suc s12) s13) (Bool-and (Nat-ble (suc s13) s16) (Nat-ble (suc s16) s18)))) in
+  let s23 = ∧ᵖ_right s15 s20 s22 in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s8 (of_decide-eq_true s9 s10 (s11
+  s10.decide)), (record { out = ∧ᵖ_left s15 s20 s22 }, (record { out = ∧ᵖ_left s17 s19 s23 }, record { out = ∧ᵖ_right
+  s17 s19 s23 })))
+
+abbrev pub inst_decidable_eq_evidence64-proof_2 : (x : Evidence64) →
+    let s1 : ℕ = Evidence64-ctor_idx x in
+    (y : Evidence64) → (h : ◌≡◌ {0} {A = ℕ} s1 (Evidence64-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Evidence64}
+    x y → El Falseᵖ
+inst_decidable_eq_evidence64-proof_2 = λ x.
+  let s1 : ℕ = Evidence64-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Evidence64-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_evidence64 : DecidableEq {0} Evidence64
+inst_decidable_eq_evidence64 = λ x y.
+  let s1 : ℕ = Evidence64-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Evidence64 x y in
+  let s3 : ℕ = Evidence64-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Evidence64 = Evidence64-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Evidence64 x (Evidence64-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Evidence64 (Evidence64-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Evidence64 (Evidence64-of_nat s1) s5 (λ i. Evidence64-of_nat (≡ᵖ_elim {0} ℕ
+  ℕ_coded s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_evidence64-proof_2
+  x y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Evidence64 Evidence64-coded x y
+  h1))))
+
+abbrev pub count64 : (e : Evidence64) → ℕ
+count64 e =
+  let s1 = List-count {0} {α = String} ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = String} ⦃i1 = inst_decidable_eq_string⦄⦄ in
+  ite {0} {α = ℕ} (Eqᵖ {0} Evidence64 e Evidence64-taking-con) ⦃h = inst_decidable_eq_evidence64 e Evidence64-taking-con⦄
+  (s1 "שנים" Talmud-TwoPairsWithDifferentTestimony-words) (s1 "ושנים" Talmud-TwoPairsWithDifferentTestimony-words)
+
+pub Talmud-TwoPairsWithDifferentTestimony-textual_case : (◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 4 Talmud-TwoPairsWithDifferentTestimony-words))
+    [ "שנים", "אומרים", "בפנינו", "גנב", "ושנים", "אומרים", "בפנינו", "אכל" ]) × ((◌≡◌ {0} {A = ℕ} (count64 Evidence64-taking-con) 1) ×
+    ((◌≡◌ {0} {A = ℕ} (count64 Evidence64-eating-con) 1) × ◌≡◌ {0} {A = ℕ} (List-count {0} {α = String}
+    ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = String} ⦃i1 = inst_decidable_eq_string⦄⦄ "בפנינו" Talmud-TwoPairsWithDifferentTestimony-words)
+    2))
+Talmud-TwoPairsWithDifferentTestimony-textual_case =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  4 Talmud-TwoPairsWithDifferentTestimony-words) in
+  let s9 : s1 = [ "שנים", "אומרים", "בפנינו", "גנב", "ושנים", "אומרים", "בפנינו", "אכל" ] in
+  let s10 : Ω = Eqᵖ {0} s1 s2 s9 in
+  let s11 : Decidable s10 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s9 in
+  let s12 = Eq-refl {0} {α = Bool} in
+  let s13 : ℕ = count64 Evidence64-taking-con in
+  let s14 : Ω = Eqᵖ {0} ℕ s13 1 in
+  let s15 : ℕ = count64 Evidence64-eating-con in
+  let s16 : Ω = Eqᵖ {0} ℕ s15 1 in
+  let s17 : ℕ = List-count {0} {α = String} ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = String} ⦃i1 = inst_decidable_eq_string⦄⦄
+  "בפנינו" Talmud-TwoPairsWithDifferentTestimony-words in
+  let s18 : Ω = Eqᵖ {0} ℕ s17 2 in
+  let s19 : Ω = Andᵖ s16 s18 in
+  let s20 : Ω = Andᵖ s14 s19 in
+  let s21 : El s20 = of_decide-eq_true s20 (inst_decidable_and {p = s14} {q = s19} ⦃dp = inst_decidable_eq_nat
+  s13 1⦄ ⦃dq = inst_decidable_and {p = s16} {q = s18} ⦃dp = inst_decidable_eq_nat s15 1⦄ ⦃dq = inst_decidable_eq_nat
+  s17 2⦄⦄) (s12 (Bool-and (Nat-beq s13 1) (Bool-and (Nat-beq s15 1) (Nat-beq s17 2)))) in
+  let s22 = ∧ᵖ_right s14 s19 s21 in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s9 (of_decide-eq_true s10 s11 (s12
+  s11.decide)), (≡ᵖ_elim {0} ℕ ℕ_coded s13 1 (∧ᵖ_left s14 s19 s21), (≡ᵖ_elim {0} ℕ ℕ_coded s15
+  1 (∧ᵖ_left s16 s18 s22), ≡ᵖ_elim {0} ℕ ℕ_coded s17 2 (∧ᵖ_right s16 s18 s22))))

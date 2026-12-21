@@ -1,0 +1,161 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim,
+    ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-cases_on, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-coded, String, String-coded, dite', inst_decidable_eq_bool,
+    inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Scope : Type 0 where
+  Scope-single-con : Scope
+  Scope-universal-con : Scope
+
+abbrev pub Scope-vcode : Scope → V⁰ {0}
+Scope-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Scope-single-con ↦ ind_tag {0} 0 (ind_nil {0}) | Scope-universal-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Scope-vinj : (x : Scope) → (x1 : Scope) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Scope-vcode x) (Scope-vcode
+    x1)) → Id {0} Scope x x1
+Scope-vinj = λ x. elim x as (λ x1. (x2 : Scope) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Scope-vcode x1) (Scope-vcode
+  x2)) → Id {0} Scope x1 x2) [ Scope-single-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Scope-vcode Scope-single-con) (Scope-vcode x2)) → Id {0} Scope Scope-single-con x2) [ Scope-single-con ↦ λ _. same_refl {0}
+  Scope Scope-single-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Scope-universal-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Scope-vcode Scope-universal-con) (Scope-vcode x2)) → Id {0} Scope Scope-universal-con
+  x2) [ Scope-universal-con ↦ λ _. same_refl {0} Scope Scope-universal-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] ]
+
+abbrev pub Scope-coded : Coded {0} Scope
+Scope-coded = record { code = Scope-vcode; inj = Scope-vinj }
+
+abbrev pub Scope-cases_on {ℓu} : {motive : Scope → Type ℓu} (t : Scope) (single : motive Scope-single-con)
+    (universal : motive Scope-universal-con) → motive t
+Scope-cases_on {motive} t single universal = elim t as (λ t1. motive t1) [ Scope-single-con ↦ single | Scope-universal-con ↦ universal ]
+
+abbrev pub Scope-ctor_idx : (x : Scope) → ℕ
+Scope-ctor_idx x = elim x as (λ _. ℕ) [ Scope-single-con ↦ 0 | Scope-universal-con ↦ 1 ]
+
+abbrev pub Scope-of_nat : (x : ℕ) → Scope
+Scope-of_nat x = elim (Nat-ble x 0) as (λ _. Scope) [ false ↦ Scope-universal-con | true ↦ Scope-single-con ]
+
+abbrev pub Scope-of_nat_ctor_idx : (x : Scope) → ◌≡◌ {0} {A = Scope} (Scope-of_nat (Scope-ctor_idx x)) x
+Scope-of_nat_ctor_idx = λ x. Scope-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Scope} (Scope-of_nat (Scope-ctor_idx
+  x1)) x1} x (λ _. Scope-single-con) (λ _. Scope-universal-con)
+
+abbrev pub inst_decidable_eq_scope-proof_2 : (x : Scope) →
+    let s1 : ℕ = Scope-ctor_idx x in
+    (y : Scope) → (h : ◌≡◌ {0} {A = ℕ} s1 (Scope-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Scope} x
+    y → El Falseᵖ
+inst_decidable_eq_scope-proof_2 = λ x.
+  let s1 : ℕ = Scope-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Scope-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_scope : DecidableEq {0} Scope
+inst_decidable_eq_scope = λ x y.
+  let s1 : ℕ = Scope-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Scope x y in
+  let s3 : ℕ = Scope-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Scope = Scope-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Scope x (Scope-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Scope (Scope-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Scope (Scope-of_nat s1) s5 (λ i. Scope-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_scope-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Scope Scope-coded x y h1))))
+
+abbrev pub accepts : (scope : Scope) (explicitException : Bool) → Bool
+accepts scope explicitException = elim (inst_decidable_eq_scope scope Scope-single-con).decide as (λ _. Bool) [
+  false ↦ false | true ↦ elim explicitException as (λ _. Bool) [ false ↦ true | true ↦ false ] ]
+
+abbrev pub Talmud-ScopeOfTheTransgression-words : List {0} String
+Talmud-ScopeOfTheTransgression-words =
+  [ "הא", "לא", "קשיא", "רישא", "מומר", "לכל", "התורה", "כולה", "מציעתא", "מומר", "לדבר", "אחד" ]
+
+abbrev pub context5ap11 : List {0} String
+context5ap11 =
+  [ "הא", "גופא", "קשיא", "אמרת", "מכם", "ולא", "כולכם", "להוציא", "את", "המומר", "והדר", "תני",
+       "מקבלין", "קרבנות", "מפושעי", "ישראל" ]
+
+pub Talmud-ScopeOfTheTransgression-textual_case : (exceptionCase : Bool) →
+    (◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 0 Talmud-ScopeOfTheTransgression-words)) [ "הא", "לא", "קשיא", "רישא", "מומר", "לכל", "התורה", "כולה" ]) × ((◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 7 context5ap11))
+    [ "להוציא", "את", "המומר", "והדר", "תני", "מקבלין", "קרבנות", "מפושעי", "ישראל" ]) ×
+    ◌≡◌ {0} {A = Bool} (accepts Scope-universal-con exceptionCase) false)
+Talmud-ScopeOfTheTransgression-textual_case exceptionCase =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-ScopeOfTheTransgression-words) in
+  let s16 : s1 = [ "הא", "לא", "קשיא", "רישא", "מומר", "לכל", "התורה", "כולה" ] in
+  let s17 : Ω = Eqᵖ {0} s1 s3 s16 in
+  let s18 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s19 : Decidable s17 = s18 s3 s16 in
+  let s20 = Eq-refl {0} {α = Bool} in
+  let s21 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  7 context5ap11) in
+  let s22 : s1 = [ "להוציא", "את", "המומר", "והדר", "תני", "מקבלין", "קרבנות", "מפושעי", "ישראל" ] in
+  let s23 : Ω = Eqᵖ {0} s1 s21 s22 in
+  let s24 : Decidable s23 = s18 s21 s22 in
+  let s25 : Bool = accepts Scope-universal-con false in
+  let s26 : Bool = accepts Scope-universal-con true in
+  (≡ᵖ_elim {0} s1 s2 s3 s16 (of_decide-eq_true s17 s19 (s20 s19.decide)), (≡ᵖ_elim {0} s1 s2 s21 s22 (of_decide-eq_true
+  s23 s24 (s20 s24.decide)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} exceptionCase t → ◌≡◌ {0}
+  {A = Bool} (accepts Scope-universal-con exceptionCase) false} exceptionCase (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool}
+  (accepts Scope-universal-con (h i)) false) (≡ᵖ_elim {0} Bool Bool-coded s25 false (of_decide-eq_true (Eqᵖ {0}
+  Bool s25 false) (inst_decidable_eq_bool s25 false) (λ _. true)))) (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool}
+  (accepts Scope-universal-con (h i)) false) (≡ᵖ_elim {0} Bool Bool-coded s26 false (of_decide-eq_true (Eqᵖ {0}
+  Bool s26 false) (inst_decidable_eq_bool s26 false) (λ _. true)))) (λ _. exceptionCase)))
+
+pub Talmud-ScopeOfTheTransgression-consequence : (scope : Scope) →
+    (◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 8 Talmud-ScopeOfTheTransgression-words)) [ "מציעתא", "מומר", "לדבר", "אחד" ]) × ((◌≡◌ {0}
+    {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    7 context5ap11)) [ "להוציא", "את", "המומר", "והדר", "תני", "מקבלין", "קרבנות", "מפושעי", "ישראל" ]) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (accepts scope false) true) (◌≡◌ {0}
+    {A = Scope} scope Scope-single-con))
+Talmud-ScopeOfTheTransgression-consequence scope =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  8 Talmud-ScopeOfTheTransgression-words) in
+  let s14 : s1 = [ "מציעתא", "מומר", "לדבר", "אחד" ] in
+  let s15 : Ω = Eqᵖ {0} s1 s3 s14 in
+  let s16 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s17 : Decidable s15 = s16 s3 s14 in
+  let s18 = Eq-refl {0} {α = Bool} in
+  let s19 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  7 context5ap11) in
+  let s21 : s1 = [ "להוציא", "את", "המומר", "והדר", "תני", "מקבלין", "קרבנות", "מפושעי", "ישראל" ] in
+  let s22 : Ω = Eqᵖ {0} s1 s19 s21 in
+  let s23 : Decidable s22 = s16 s19 s21 in
+  let s24 : Bool = accepts Scope-single-con false in
+  let s25 : Ω = Eqᵖ {0} Bool s24 true in
+  let s26 : Ω = Eqᵖ {0} Scope Scope-single-con Scope-single-con in
+  let s27 : Ω = Iffᵖ s25 s26 in
+  let s28 : El s27 = of_decide-eq_true s27 (inst_decidable_iff {p = s25} {q = s26} ⦃dp = inst_decidable_eq_bool
+  s24 true⦄ ⦃dq = inst_decidable_eq_scope Scope-single-con Scope-single-con⦄) (λ _. true) in
+  let s29 : Bool = accepts Scope-universal-con false in
+  let s30 : Ω = Eqᵖ {0} Bool s29 true in
+  let s31 : Ω = Eqᵖ {0} Scope Scope-universal-con Scope-single-con in
+  let s32 : Ω = Iffᵖ s30 s31 in
+  let s33 : El s32 = of_decide-eq_true s32 (inst_decidable_iff {p = s30} {q = s31} ⦃dp = inst_decidable_eq_bool
+  s29 true⦄ ⦃dq = inst_decidable_eq_scope Scope-universal-con Scope-single-con⦄) (λ _. true) in
+  (≡ᵖ_elim {0} s1 s2 s3 s14 (of_decide-eq_true s15 s17 (s18 s17.decide)), (≡ᵖ_elim {0} s1 s2 s19 s21 (of_decide-eq_true
+  s22 s23 (s18 s23.decide)), Scope-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Scope} scope t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (accepts scope false) true) (◌≡◌ {0} {A = Scope} scope Scope-single-con)} scope
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (accepts (h i) false) true) (◌≡◌ {0} {A = Scope}
+  (h i) Scope-single-con)) (λ x. ≡ᵖ_elim {0} Scope Scope-coded Scope-single-con Scope-single-con (↔ᵖ_mp
+  s25 s26 s28 (≡ᵖ_intro {0} Bool s24 true x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s24 true (↔ᵖ_mpr s25
+  s26 s28 (≡ᵖ_intro {0} Scope Scope-single-con Scope-single-con x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (accepts (h i) false) true) (◌≡◌ {0} {A = Scope} (h i) Scope-single-con)) (λ x. ≡ᵖ_elim {0}
+  Scope Scope-coded Scope-universal-con Scope-single-con (↔ᵖ_mp s30 s31 s33 (≡ᵖ_intro {0} Bool s29 true
+  x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s29 true (↔ᵖ_mpr s30 s31 s33 (≡ᵖ_intro {0} Scope Scope-universal-con
+  Scope-single-con x)))) (λ _. scope)))

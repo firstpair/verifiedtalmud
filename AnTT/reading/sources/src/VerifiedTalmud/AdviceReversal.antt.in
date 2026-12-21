@@ -1,0 +1,242 @@
+from ml.Base.Data use Bool, Bool-coded, Prod, Prod-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left,
+    ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble, Nat-shift_right
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_eq_prod, inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Bool-not, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, Eq-ndrec_symm, List, List-coded, List-cons-con, List-ctor_idx,
+    List-nil-con, Nat-ne_of_beq-eq_false, Option, Option-coded, Option-map, Option-none-con,
+    Option-some-con, PUnit, String, String-coded, Unit-unit, dite', inst_decidable_and,
+    inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string,
+    ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use king_solomon, rabbi_shimon_b_elazar, rehoboam
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Action : Type 0 where
+  Action-build-con : Action
+  Action-demolish-con : Action
+
+abbrev pub Action-vcode : Action → V⁰ {0}
+Action-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Action-build-con ↦ ind_tag {0} 0 (ind_nil {0}) | Action-demolish-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Action-vinj : (x : Action) → (x1 : Action) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Action-vcode
+    x) (Action-vcode x1)) → Id {0} Action x x1
+Action-vinj = λ x. elim x as (λ x1. (x2 : Action) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Action-vcode x1)
+  (Action-vcode x2)) → Id {0} Action x1 x2) [ Action-build-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Action-vcode Action-build-con) (Action-vcode x2)) → Id {0} Action Action-build-con x2) [ Action-build-con ↦ λ _. same_refl {0}
+  Action Action-build-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Action-demolish-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Action-vcode Action-demolish-con) (Action-vcode x2)) → Id {0}
+  Action Action-demolish-con x2) [ Action-demolish-con ↦ λ _. same_refl {0} Action Action-demolish-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Action-coded : Coded {0} Action
+Action-coded = record { code = Action-vcode; inj = Action-vinj }
+
+abbrev pub Action-cases_on {ℓu} : {motive : Action → Type ℓu} (t : Action) (build : motive Action-build-con)
+    (demolish : motive Action-demolish-con) → motive t
+Action-cases_on {motive} t build demolish = elim t as (λ t1. motive t1) [ Action-build-con ↦ build | Action-demolish-con ↦ demolish ]
+
+abbrev pub Action-ctor_idx : (x : Action) → ℕ
+Action-ctor_idx x = elim x as (λ _. ℕ) [ Action-build-con ↦ 0 | Action-demolish-con ↦ 1 ]
+
+abbrev pub Action-of_nat : (x : ℕ) → Action
+Action-of_nat x = elim (Nat-ble x 0) as (λ _. Action) [ false ↦ Action-demolish-con | true ↦ Action-build-con ]
+
+abbrev pub Action-of_nat_ctor_idx : (x : Action) → ◌≡◌ {0} {A = Action} (Action-of_nat (Action-ctor_idx
+    x)) x
+Action-of_nat_ctor_idx = λ x. Action-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Action} (Action-of_nat (Action-ctor_idx
+  x1)) x1} x (λ _. Action-build-con) (λ _. Action-demolish-con)
+
+abbrev pub inst_decidable_eq_action-proof_2 : (x : Action) →
+    let s1 : ℕ = Action-ctor_idx x in
+    (y : Action) → (h : ◌≡◌ {0} {A = ℕ} s1 (Action-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Action}
+    x y → El Falseᵖ
+inst_decidable_eq_action-proof_2 = λ x.
+  let s1 : ℕ = Action-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Action-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_action : DecidableEq {0} Action
+inst_decidable_eq_action = λ x y.
+  let s1 : ℕ = Action-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Action x y in
+  let s3 : ℕ = Action-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Action = Action-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Action x (Action-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Action (Action-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Action (Action-of_nat s1) s5 (λ i. Action-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_action-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Action Action-coded x y h1))))
+
+pub mnemonic-sparse_cases_on_1-aux1 {ℓu_1 ℓu} : (α : Type ℓu) → El (Nat-HasNotBitᵖ 2 (List-ctor_idx {ℓu}
+    {α = α} List-nil-con))
+unfolding Nat-bitwise
+mnemonic-sparse_cases_on_1-aux1 α = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 2 0)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 2 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  2 0)) 1 x))
+
+abbrev pub mnemonic-sparse_cases_on_1 {ℓu_1 ℓu} : {α : Type ℓu} {motive : List {ℓu} α → Type ℓu_1}
+    (t : List {ℓu} α) (cons' : (head : α) → (tail : List {ℓu} α) → motive (List-cons-con head tail))
+    (else : El (Nat-HasNotBitᵖ 2 (List-ctor_idx {ℓu} {α = α} t)) → motive t) → motive t
+mnemonic-sparse_cases_on_1 {α} {motive} t cons' else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 2 (List-ctor_idx {ℓu}
+  {α = α} t1)) → motive t1) → motive t1) [ List-nil-con ↦ λ else1. else1 (mnemonic-sparse_cases_on_1-aux1 {ℓu_1, ℓu}
+  α) | List-cons-con head tail ↦ λ _. cons' head tail ]) else
+
+pub mnemonic-sparse_cases_on_2-aux1 {ℓu_1 ℓu} : (α : Type ℓu) (head : α) (tail : List {ℓu} α) → El
+    (Nat-HasNotBitᵖ 1 (List-ctor_idx {ℓu} {α = α} (List-cons-con head tail)))
+unfolding Nat-bitwise
+mnemonic-sparse_cases_on_2-aux1 α head tail = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 1 1)) 1)
+  (λ x. Nat-ne_of_beq-eq_false (Nat-land 1 (Nat-shift_right 1 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded
+  (Nat-land 1 (Nat-shift_right 1 1)) 1 x))
+
+abbrev pub mnemonic-sparse_cases_on_2 {ℓu_1 ℓu} : {α : Type ℓu} {motive : List {ℓu} α → Type ℓu_1}
+    (t : List {ℓu} α) (nil' : motive List-nil-con) (else : El (Nat-HasNotBitᵖ 1 (List-ctor_idx {ℓu} {α = α}
+    t)) → motive t) → motive t
+mnemonic-sparse_cases_on_2 {α} {motive} t nil' else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 1 (List-ctor_idx {ℓu}
+  {α = α} t1)) → motive t1) → motive t1) [ List-nil-con ↦ λ _. nil' | List-cons-con head tail ↦ λ else1. else1
+  (mnemonic-sparse_cases_on_2-aux1 {ℓu_1, ℓu} α head tail) ]) else
+
+abbrev pub mnemonic-match_1 {ℓu_1} : (motive : List {0} String → Type ℓu_1) (x : List {0} String) (h_1 : PUnit {0} →
+    motive [ "רחבעם", "בן", "שלמה" ]) (h_2 : (x1 : List {0} String) →
+    motive x1) → motive x
+mnemonic-match_1 motive x h_1 h_2 =
+  mnemonic-sparse_cases_on_1 {ℓu_1, 0} {α = String} {motive = motive} x (λ head tail. dite' {ℓu_1} {α = motive
+  (List-cons-con head tail)} (Eqᵖ {0} String head "רחבעם") ⦃h = inst_decidable_eq_string head "רחבעם"⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = "רחבעם"} {motive = λ head1. motive (List-cons-con head1 tail)} (mnemonic-sparse_cases_on_1 {ℓu_1, 0}
+  {α = String} {motive = λ x1. motive (List-cons-con "רחבעם" x1)} tail (λ head1 tail1.
+  let s4 : List {0} String = List-cons-con "רחבעם" (List-cons-con head1 tail1) in
+  dite' {ℓu_1} {α = motive s4} (Eqᵖ {0} String head1 "בן") ⦃h = inst_decidable_eq_string head1 "בן"⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = "בן"} {motive = λ head2. motive (List-cons-con "רחבעם" (List-cons-con head2
+  tail1))} (mnemonic-sparse_cases_on_1 {ℓu_1, 0} {α = String} {motive = λ x1. motive (List-cons-con "רחבעם" (List-cons-con
+  "בן" x1))} tail1 (λ head2 tail2.
+  let s5 : List {0} String = List-cons-con "רחבעם" (List-cons-con "בן" (List-cons-con head2 tail2)) in
+  dite' {ℓu_1} {α = motive s5} (Eqᵖ {0} String head2 "שלמה") ⦃h = inst_decidable_eq_string head2 "שלמה"⦄ (Eq-ndrec_symm {ℓu_1, 0}
+  {α = String} ⦃cα = String-coded⦄ {a = "שלמה"} {motive = λ head3. motive (List-cons-con "רחבעם" (List-cons-con "בן"
+  (List-cons-con head3 tail2)))} (mnemonic-sparse_cases_on_2 {ℓu_1, 0} {α = String} {motive = λ x1. motive (List-cons-con
+  "רחבעם" (List-cons-con "בן" (List-cons-con "שלמה" x1)))} tail2 (h_1 Unit-unit) (λ _. h_2 (List-cons-con "רחבעם" (List-cons-con
+  "בן" (List-cons-con "שלמה" tail2))))) {b = head2}) (λ _. h_2 s5)) (λ _. h_2 (List-cons-con "רחבעם" (List-cons-con "בן" tail1))))
+  {b = head1}) (λ _. h_2 s4)) (λ _. h_2 (List-cons-con "רחבעם" tail))) {b = head}) (λ _. h_2 (List-cons-con head tail)))
+  (λ _. h_2 x)
+
+abbrev pub Talmud-AdviceReversal-consequence : (a : Action) → Action
+Talmud-AdviceReversal-consequence a = elim a as (λ _. Action) [ Action-build-con ↦ Action-demolish-con | Action-demolish-con ↦ Action-build-con ]
+
+abbrev pub advice : (p : Person) (elders : Bool) → Option {0} Action
+advice p elders = ite {0} {α = Option {0} Action} (Eqᵖ {0} Person p rabbi_shimon_b_elazar) ⦃h = inst_decidable_eq_person
+  p rabbi_shimon_b_elazar⦄ (Option-some-con (ite {0} {α = Action} (Eqᵖ {0} Bool elders true) ⦃h = inst_decidable_eq_bool
+  elders true⦄ Action-demolish-con Action-build-con)) Option-none-con
+
+pub Talmud-AdviceReversal-choose : (e : Bool) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Option {0} Action} (Option-map {0, 0}
+    {α = Action} {β = Action} Talmud-AdviceReversal-consequence (advice rabbi_shimon_b_elazar e)) (Option-some-con
+    Action-build-con)) (◌≡◌ {0} {A = Bool} e true)
+Talmud-AdviceReversal-choose e =
+  let s1 = Option {0} Action in
+  let s2 = Option-map {0, 0} {α = Action} {β = Action} in
+  let s3 : s1 = s2 Talmud-AdviceReversal-consequence (advice rabbi_shimon_b_elazar false) in
+  let s4 : Ω = Eqᵖ {0} s1 s3 (Option-some-con Action-build-con) in
+  let s5 : Ω = Eqᵖ {0} Bool false true in
+  let s6 : Ω = Iffᵖ s4 s5 in
+  let s7 = Option-inst_decidable_eq {0} {α = Action} ⦃cα = Action-coded⦄ ⦃i1 = inst_decidable_eq_action⦄ in
+  let s8 : Decidable s4 = s7 s3 (Option-some-con Action-build-con) in
+  let s9 = Eq-refl {0} {α = Bool} in
+  let s10 : El s6 = of_decide-eq_true s6 (inst_decidable_iff {p = s4} {q = s5} ⦃dp = s8⦄ ⦃dq = inst_decidable_eq_bool
+  false true⦄) (s9 (Bool-beq s8.decide (Bool-beq false true))) in
+  let s11 : Coded {0} s1 = Option-coded {0} {α = Action} ⦃cα = Action-coded⦄ in
+  let s12 : s1 = s2 Talmud-AdviceReversal-consequence (advice rabbi_shimon_b_elazar true) in
+  let s13 : Ω = Eqᵖ {0} s1 s12 (Option-some-con Action-build-con) in
+  let s14 : Ω = Eqᵖ {0} Bool true true in
+  let s15 : Ω = Iffᵖ s13 s14 in
+  let s16 : Decidable s13 = s7 s12 (Option-some-con Action-build-con) in
+  let s17 : El s15 = of_decide-eq_true s15 (inst_decidable_iff {p = s13} {q = s14} ⦃dp = s16⦄ ⦃dq = inst_decidable_eq_bool
+  true true⦄) (s9 (Bool-beq s16.decide (Bool-beq true true))) in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} e t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (s2
+  Talmud-AdviceReversal-consequence (advice rabbi_shimon_b_elazar e)) (Option-some-con Action-build-con)) (◌≡◌ {0}
+  {A = Bool} e true)} e (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (s2 Talmud-AdviceReversal-consequence
+  (advice rabbi_shimon_b_elazar (h i))) (Option-some-con Action-build-con)) (◌≡◌ {0} {A = Bool} (h i) true))
+  (λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mp s4 s5 s10 (≡ᵖ_intro {0} s1 s3 (Option-some-con
+  Action-build-con) x)), λ x. ≡ᵖ_elim {0} s1 s11 s3 (Option-some-con Action-build-con) (↔ᵖ_mpr s4 s5 s10
+  (≡ᵖ_intro {0} Bool false true x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (s2 Talmud-AdviceReversal-consequence
+  (advice rabbi_shimon_b_elazar (h i))) (Option-some-con Action-build-con)) (◌≡◌ {0} {A = Bool} (h i) true))
+  (λ x. ≡ᵖ_elim {0} Bool Bool-coded true true (↔ᵖ_mp s13 s14 s17 (≡ᵖ_intro {0} s1 s12 (Option-some-con
+  Action-build-con) x)), λ x. ≡ᵖ_elim {0} s1 s11 s12 (Option-some-con Action-build-con) (↔ᵖ_mpr s13 s14
+  s17 (≡ᵖ_intro {0} Bool true true x)))) (λ _. e)
+
+pub reversal : (e : Bool) → ◌≡◌ {0} {A = Option {0} Action} (Option-map {0, 0} {α = Action} {β = Action}
+    Talmud-AdviceReversal-consequence (advice rabbi_shimon_b_elazar e)) (advice rabbi_shimon_b_elazar (Bool-not
+    e))
+reversal e =
+  let s1 = Option {0} Action in
+  let s2 = Option-map {0, 0} {α = Action} {β = Action} in
+  let s3 : Coded {0} s1 = Option-coded {0} {α = Action} ⦃cα = Action-coded⦄ in
+  let s4 : s1 = s2 Talmud-AdviceReversal-consequence (advice rabbi_shimon_b_elazar false) in
+  let s5 : s1 = advice rabbi_shimon_b_elazar (Bool-not false) in
+  let s6 : Ω = Eqᵖ {0} s1 s4 s5 in
+  let s7 = Option-inst_decidable_eq {0} {α = Action} ⦃cα = Action-coded⦄ ⦃i1 = inst_decidable_eq_action⦄ in
+  let s8 : Decidable s6 = s7 s4 s5 in
+  let s9 = Eq-refl {0} {α = Bool} in
+  let s10 : s1 = s2 Talmud-AdviceReversal-consequence (advice rabbi_shimon_b_elazar true) in
+  let s11 : s1 = advice rabbi_shimon_b_elazar (Bool-not true) in
+  let s12 : Ω = Eqᵖ {0} s1 s10 s11 in
+  let s13 : Decidable s12 = s7 s10 s11 in
+  Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} e t → ◌≡◌ {0} {A = s1} (s2 Talmud-AdviceReversal-consequence
+  (advice rabbi_shimon_b_elazar e)) (advice rabbi_shimon_b_elazar (Bool-not e))} e (λ h. coe 1 0 (i. ◌≡◌ {0}
+  {A = s1} (s2 Talmud-AdviceReversal-consequence (advice rabbi_shimon_b_elazar (h i))) (advice rabbi_shimon_b_elazar
+  (Bool-not (h i)))) (≡ᵖ_elim {0} s1 s3 s4 s5 (of_decide-eq_true s6 s8 (s9 s8.decide)))) (λ h. coe 1 0 (i. ◌≡◌ {0}
+  {A = s1} (s2 Talmud-AdviceReversal-consequence (advice rabbi_shimon_b_elazar (h i))) (advice rabbi_shimon_b_elazar
+  (Bool-not (h i)))) (≡ᵖ_elim {0} s1 s3 s10 s11 (of_decide-eq_true s12 s13 (s9 s13.decide)))) (λ _. e)
+
+abbrev pub mnemonic : (a : List {0} String) → Option {0} (Prod {0, 0} Person Person)
+mnemonic a = mnemonic-match_1 {0} (λ _. Option {0} (Prod {0, 0} Person Person)) a (λ _. Option-some-con (record {
+  0 = rehoboam; 1 = king_solomon })) (λ _. Option-none-con)
+
+abbrev pub passage : List {0} String
+passage =
+  [ "תניא", "רבי", "שמעון", "בן", "אלעזר", "אומר", "אם", "יאמרו", "לך", "זקנים", "סתור", "וילדים",
+       "בנה", "סתור", "ואל", "תבנה", "מפני", "שסתירת", "זקנים", "בנין", "ובנין", "נערים",
+       "סתירה", "וסימן", "לדבר", "(מלכים", "א", "יב,", "כא)", "רחבעם", "בן", "שלמה" ]
+
+pub Talmud-AdviceReversal-link : (◌≡◌ {0} {A = Option {0} (Prod {0, 0} Person Person)} (mnemonic (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 29 passage)) (Option-some-con (record { 0 = rehoboam; 1 = king_solomon }))) ×
+    ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 6 passage) [ "תניא", "רבי", "שמעון", "בן", "אלעזר", "אומר" ]) × ◌≡◌ {0} {A = Option {0} Action} (advice rabbi_shimon_b_elazar
+    true) (Option-some-con Action-demolish-con))
+Talmud-AdviceReversal-link =
+  let s1 = Prod {0, 0} Person Person in
+  let s2 = Option {0} s1 in
+  let s3 : Coded {0} s1 = Prod-coded {0, 0} Person ⦃cα = Person-coded⦄ Person ⦃cβ = Person-coded⦄ in
+  let s4 : s2 = mnemonic (List-drop {0} {α = String} ⦃cα = String-coded⦄ 29 passage) in
+  let s5 : Ω = Eqᵖ {0} s2 s4 (Option-some-con (record { 0 = rehoboam; 1 = king_solomon })) in
+  let s6 = List {0} String in
+  let s7 : s6 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 passage in
+  let s10 : s6 = [ "תניא", "רבי", "שמעון", "בן", "אלעזר", "אומר" ] in
+  let s11 : Ω = Eqᵖ {0} s6 s7 s10 in
+  let s12 = Option {0} Action in
+  let s13 : s12 = advice rabbi_shimon_b_elazar true in
+  let s14 : Ω = Eqᵖ {0} s12 s13 (Option-some-con Action-demolish-con) in
+  let s15 : Ω = Andᵖ s11 s14 in
+  let s16 : Ω = Andᵖ s5 s15 in
+  let s17 : Decidable s5 = Option-inst_decidable_eq {0} {α = s1} ⦃cα = s3⦄ ⦃i1 = inst_decidable_eq_prod {0, 0}
+  {α = Person} ⦃cα = Person-coded⦄ {β = Person} ⦃cβ = Person-coded⦄ ⦃h = inst_decidable_eq_person⦄
+  ⦃h' = inst_decidable_eq_person⦄⦄ s4 (Option-some-con (record { 0 = rehoboam; 1 = king_solomon })) in
+  let s18 : Decidable s11 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s7 s10 in
+  let s19 : Decidable s14 = Option-inst_decidable_eq {0} {α = Action} ⦃cα = Action-coded⦄ ⦃i1 = inst_decidable_eq_action⦄
+  s13 (Option-some-con Action-demolish-con) in
+  let s20 : El s16 = of_decide-eq_true s16 (inst_decidable_and {p = s5} {q = s15} ⦃dp = s17⦄ ⦃dq = inst_decidable_and
+  {p = s11} {q = s14} ⦃dp = s18⦄ ⦃dq = s19⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and s17.decide (Bool-and
+  s18.decide s19.decide))) in
+  let s21 = ∧ᵖ_right s5 s15 s20 in
+  (≡ᵖ_elim {0} s2 (Option-coded {0} {α = s1} ⦃cα = s3⦄) s4 (Option-some-con (record { 0 = rehoboam; 1 = king_solomon }))
+  (∧ᵖ_left s5 s15 s20), (≡ᵖ_elim {0} s6 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s7 s10 (∧ᵖ_left
+  s11 s14 s21), ≡ᵖ_elim {0} s12 (Option-coded {0} {α = Action} ⦃cα = Action-coded⦄) s13 (Option-some-con
+  Action-demolish-con) (∧ᵖ_right s11 s14 s21)))

@@ -4,9 +4,13 @@
 
 Explore both Talmuds through **108,090 results checked in Lean 4 and translated to AnTT**. Both AnTT kernels accepted every registered target. Each registered theorem has a source citation, an English title and a note on what it covers. The bilingual index includes 3,300 names, with separate links for people who occur in theorems and people connected to a result by an editor.
 
-[Download the offline index](https://github.com/firstpair/verifiedtalmud/releases/download/v1.1.0/verified-talmud-1.1.0-index.html) · [Lean and AnTT sources](https://github.com/firstpair/verifiedtalmud/releases/download/v1.1.0/verified-talmud-1.1.0-proofs.tar.gz) · [Release and data files](https://github.com/firstpair/verifiedtalmud/releases/tag/v1.1.0) · [Source editions and counts](index/README.md)
+[Offline reader with Hebrew](https://github.com/firstpair/verifiedtalmud/releases/download/readable-antt-1/verified-talmud-reader-1.html) · [Original 1.1 index](https://github.com/firstpair/verifiedtalmud/releases/download/v1.1.0/verified-talmud-1.1.0-index.html) · [Lean and AnTT sources](https://github.com/firstpair/verifiedtalmud/releases/download/v1.1.0/verified-talmud-1.1.0-proofs.tar.gz) · [Release and data files](https://github.com/firstpair/verifiedtalmud/releases/tag/v1.1.0) · [Source editions and counts](index/README.md)
 
 Open the HTML file in a current browser. Try **JT Terumot 8:3:29** under Passages, **Ahab** under Names or **Talmud.AhabDelay.overlap** under Proofs. Select **Compare** to see the Lean declaration next to its AnTT translation. The index, both declarations, theorem types, notes and source positions work offline. Links to complete files and translations open in a browser.
+
+[In the pot-lid proof](AnTT/reading/sources/src/VerifiedTalmud/WorldAsALidForGehenna.antt.in#L167), a seven-word quotation starts with `"נמצא"`. On [Talmud.name](https://talmud.name/#about), **Reading** shows Hebrew, word lists and familiar operators. **Copy** takes the text on screen. Select **Source** first to copy the exact checked declaration.
+
+[Read and edit quoted AnTT](AnTT/reading/README.md) · [Download stock AnTT projects](https://github.com/firstpair/verifiedtalmud/releases/download/readable-antt-1/verified-talmud-stock-antt-1.tar.zst) · [Checksums](https://github.com/firstpair/verifiedtalmud/releases/download/readable-antt-1/SHA256SUMS)
 
 ## Two ways to check the same result
 

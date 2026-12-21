@@ -1,0 +1,161 @@
+from ml.Base.Data use Bool, false, suc, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ≡ᵖ_elim,
+    ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use congr_arg, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Notation use ◌<◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff, mt
+from ml.Init.Data.Char.Basic use Char-inst_inhabited, Char-to_nat
+from ml.Init.Data.Nat.Basic use Nat-succ-ne_self-simp_1
+from ml.Init.Data.String.Basic use String-of_list_injective
+from ml.Init.GetElem use List-get!internal
+from ml.Init.Prelude use Bool-beq, Char, Char-coded, List, List-coded, Nat-dec_lt,
+    Nat-ne_of_beq-eq_false, String, String-coded, inst_lt_nat, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false,
+    not_false_eq_true, not_true_eq_false
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rav, shmuel__amora_
+from ml.VerifiedTalmud.Person use Person, Person-mk-inj_eq, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Product : Type 0 where
+  Product-meat-con : Product
+  Product-fish-con : Product
+  Product-cheese-con : Product
+
+abbrev pub Product-vcode : Product → V⁰ {0}
+Product-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Product-meat-con ↦ ind_tag {0} 0 (ind_nil {0}) | Product-fish-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Product-cheese-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Product-vinj : (x : Product) → (x1 : Product) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Product-vcode
+    x) (Product-vcode x1)) → Id {0} Product x x1
+Product-vinj = λ x. elim x as (λ x1. (x2 : Product) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Product-vcode x1)
+  (Product-vcode x2)) → Id {0} Product x1 x2) [ Product-meat-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Product-vcode Product-meat-con) (Product-vcode x2)) → Id {0} Product Product-meat-con x2) [
+  Product-meat-con ↦ λ _. same_refl {0} Product Product-meat-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Product-fish-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Product-vcode Product-fish-con) (Product-vcode x2)) → Id {0}
+  Product Product-fish-con x2) [ Product-fish-con ↦ λ _. same_refl {0} Product Product-fish-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Product-cheese-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Product-vcode
+  Product-cheese-con) (Product-vcode x2)) → Id {0} Product Product-cheese-con x2) [ Product-cheese-con ↦ λ _. same_refl {0}
+  Product Product-cheese-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Product-coded : Coded {0} Product
+Product-coded = record { code = Product-vcode; inj = Product-vinj }
+
+abbrev pub Product-cases_on {ℓu} : {motive : Product → Type ℓu} (t : Product) (meat : motive Product-meat-con)
+    (fish : motive Product-fish-con) (cheese : motive Product-cheese-con) → motive t
+Product-cases_on {motive} t meat fish cheese = elim t as (λ t1. motive t1) [ Product-meat-con ↦ meat | Product-fish-con ↦ fish
+  | Product-cheese-con ↦ cheese ]
+
+abbrev pub heading : (v : Person) (a : Product) → ℕ
+heading v a = elim a as (λ _. ℕ) [ Product-meat-con ↦ 1 | Product-fish-con ↦ ite {0} {α = ℕ} (Eqᵖ {0}
+  Person v Talmud-Catalog-rav) ⦃h = inst_decidable_eq_person v Talmud-Catalog-rav⦄ 2 1 | Product-cheese-con ↦ 0 ]
+
+pub equivalent : (p : Product) → ◌↔◌ {0, 0} (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ 0 (heading Talmud-Catalog-rav
+    p)) (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ 0 (heading shmuel__amora_ p))
+equivalent p =
+  let s1 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s2 : ℕ = heading shmuel__amora_ Product-meat-con in
+  let s3 : ℕ → ℕ → Ω = (inst_lt_nat).lt in
+  let s4 : ℕ = heading Talmud-Catalog-rav Product-meat-con in
+  let s5 : Ω = s3 0 s4 in
+  let s6 : Ω = s3 0 s2 in
+  let s7 : Ω = Iffᵖ s5 s6 in
+  let s8 : El s7 = of_decide-eq_true s7 (inst_decidable_iff {p = s5} {q = s6} ⦃dp = Nat-dec_lt 0 s4⦄ ⦃dq = Nat-dec_lt
+  0 s2⦄) (λ _. true) in
+  let s9 : ℕ = heading shmuel__amora_ Product-fish-con in
+  let s10 : ℕ = heading Talmud-Catalog-rav Product-fish-con in
+  let s11 : Ω = s3 0 s10 in
+  let s12 : Ω = s3 0 s9 in
+  let s13 : Ω = Iffᵖ s11 s12 in
+  let s14 : El s13 = of_decide-eq_true s13 (inst_decidable_iff {p = s11} {q = s12} ⦃dp = Nat-dec_lt 0 s10⦄ ⦃dq = Nat-dec_lt
+  0 s9⦄) (Eq-refl {0} {α = Bool} (Bool-beq (Nat-ble (suc 0) s10) (Nat-ble (suc 0) s9))) in
+  let s15 : ℕ = heading shmuel__amora_ Product-cheese-con in
+  let s16 : ℕ = heading Talmud-Catalog-rav Product-cheese-con in
+  let s17 : Ω = s3 0 s16 in
+  let s18 : Ω = s3 0 s15 in
+  let s19 : Ω = Iffᵖ s17 s18 in
+  let s20 : El s19 = of_decide-eq_true s19 (inst_decidable_iff {p = s17} {q = s18} ⦃dp = Nat-dec_lt 0 s16⦄ ⦃dq = Nat-dec_lt
+  0 s15⦄) (λ _. true) in
+  Product-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Product} p t → ◌↔◌ {0, 0} (s1 0 (heading Talmud-Catalog-rav
+  p)) (s1 0 (heading shmuel__amora_ p))} p (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s1 0 (heading Talmud-Catalog-rav
+  (h i))) (s1 0 (heading shmuel__amora_ (h i)))) (λ x. record { out = ↔ᵖ_mp s5 s6 s8 x.out }, λ x. record {
+  out = ↔ᵖ_mpr s5 s6 s8 x.out })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s1 0 (heading Talmud-Catalog-rav (h i)))
+  (s1 0 (heading shmuel__amora_ (h i)))) (λ x. record { out = ↔ᵖ_mp s11 s12 s14 x.out }, λ x. record { out = ↔ᵖ_mpr
+  s11 s12 s14 x.out })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s1 0 (heading Talmud-Catalog-rav (h i))) (s1 0 (heading
+  shmuel__amora_ (h i)))) (λ x. record { out = ↔ᵖ_mp s17 s18 s20 x.out }, λ x. record { out = ↔ᵖ_mpr s17
+  s18 s20 x.out })) (λ _. p)
+
+abbrev pub Product-ctor_idx : (x : Product) → ℕ
+Product-ctor_idx x = elim x as (λ _. ℕ) [ Product-meat-con ↦ 0 | Product-fish-con ↦ 1 | Product-cheese-con ↦ 2 ]
+
+pub distinguishes : (p : Product) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (heading Talmud-Catalog-rav p) (heading
+    shmuel__amora_ p) → ⊥) (◌≡◌ {0} {A = Product} p Product-fish-con)
+distinguishes p =
+  let s1 = ◌≢ᵖ◌ {0} {A = ℕ} in
+  let s2 : ℕ = heading Talmud-Catalog-rav Product-meat-con in
+  let s3 : ℕ = heading shmuel__amora_ Product-meat-con in
+  let s4 : Ω = s1 s2 s3 in
+  let s5 : Ω = Eqᵖ {0} Product Product-meat-con Product-fish-con in
+  let s6 = λ (p1 : Ω). eq_false {p = p1} in
+  let s7 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s8 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} ℕ 1 1)) (not_true_eq_false
+  i1)) (λ i1. Notᵖ (eq_self {0} {α = ℕ} 1 i1))) i) (s6 s5 (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Product}
+  Product-ctor_idx {a = Product-meat-con} {b = Product-fish-con} (≡ᵖ_elim {0} Product Product-coded Product-meat-con
+  Product-fish-con h))) i))) s7 in
+  let s9 : Ω = Eqᵖ {0} ℕ s2 s3 in
+  let s10 : ℕ = heading Talmud-Catalog-rav Product-fish-con in
+  let s11 : ℕ = heading shmuel__amora_ Product-fish-con in
+  let s12 : Ω = s1 s10 s11 in
+  let s13 : Ω = Eqᵖ {0} Product Product-fish-con Product-fish-con in
+  let s14 = List {0} Char in
+  let s16 : s14 = charList "rav" in
+  let s18 : Person = record { slug = "rav" } in
+  let s19 : s14 = charList "shmuel-(amora)" in
+  let s21 : Ω = Eqᵖ {0} String "shmuel-(amora)" "rav" in
+  let s22 : Ω = Eqᵖ {0} s14 s19 s16 in
+  let s23 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s24 : ℕ = Char-to_nat (s23 s19 0) in
+  let s25 : ℕ = Char-to_nat (s23 s16 0) in
+  let s26 = coe 1 0 (i. El (Iffᵖ ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} (s1 (ite-eq_left_of_eq_true {0} ℕ ℕ_coded
+  (Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav) (inst_decidable_eq_person Talmud-Catalog-rav Talmud-Catalog-rav)
+  2 1 (eq_self {0} {α = Person} s18) i1) (ite-eq_right_of_eq_false {0} ℕ ℕ_coded (Eqᵖ {0} Person shmuel__amora_
+  Talmud-Catalog-rav) (inst_decidable_eq_person shmuel__amora_ Talmud-Catalog-rav) 2 1 (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Eqᵖ {0} Person (record { slug = "shmuel-(amora)" }) s18) (s6 s21 (mt s21 s22 (λ a. ≡ᵖ_intro {0} s14 s19 s16
+  (String-of_list_injective s19 s16 (≡ᵖ_elim {0} String String-coded "shmuel-(amora)" "rav" a))) (mt s22 (Eqᵖ {0} ℕ s24
+  s25) (λ a. ≡ᵖ_intro {0} ℕ s24 s25 (congr_arg {0, 0} {α = s14} {β = ℕ} {a₁ = s19} {a₂ = s16} (λ l. Char-to_nat
+  (s23 l 0)) (≡ᵖ_elim {0} s14 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄) s19 s16 a))) (λ x. Nat-ne_of_beq-eq_false
+  s24 s25 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s24 s25 x)))) i2)) (Person-mk-inj_eq "shmuel-(amora)" "rav")) i1)) Trueᵖ)
+  (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} ℕ 2 1)) (not_false_eq_true i1)) (λ i1. Notᵖ (Nat-succ-ne_self-simp_1
+  1 i1)))) i) (eq_self {0} {α = Product} Product-fish-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s27 : Ω = Eqᵖ {0} ℕ s10 s11 in
+  let s28 : ℕ = heading Talmud-Catalog-rav Product-cheese-con in
+  let s29 : ℕ = heading shmuel__amora_ Product-cheese-con in
+  let s30 : Ω = s1 s28 s29 in
+  let s31 : Ω = Eqᵖ {0} Product Product-cheese-con Product-fish-con in
+  let s32 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} ℕ 0 0)) (not_true_eq_false
+  i1)) (λ i1. Notᵖ (eq_self {0} {α = ℕ} 0 i1))) i) (s6 s31 (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Product}
+  Product-ctor_idx {a = Product-cheese-con} {b = Product-fish-con} (≡ᵖ_elim {0} Product Product-coded Product-cheese-con
+  Product-fish-con h))) i))) s7 in
+  let s33 : Ω = Eqᵖ {0} ℕ s28 s29 in
+  Product-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Product} p t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ}
+  (heading Talmud-Catalog-rav p) (heading shmuel__amora_ p) → ⊥) (◌≡◌ {0} {A = Product} p Product-fish-con)}
+  p (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (heading Talmud-Catalog-rav (h i)) (heading shmuel__amora_
+  (h i)) → ⊥) (◌≡◌ {0} {A = Product} (h i) Product-fish-con)) (λ x. ≡ᵖ_elim {0} Product Product-coded
+  Product-meat-con Product-fish-con (↔ᵖ_mp s4 s5 s8 (¬ᵖ_intro s9 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded
+  s2 s3 x1)))), λ x x1. ¬ᵖ_elim s9 (↔ᵖ_mpr s4 s5 s8 (≡ᵖ_intro {0} Product Product-meat-con Product-fish-con
+  x)) (≡ᵖ_intro {0} ℕ s2 s3 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (heading Talmud-Catalog-rav
+  (h i)) (heading shmuel__amora_ (h i)) → ⊥) (◌≡◌ {0} {A = Product} (h i) Product-fish-con)) (λ x. ≡ᵖ_elim {0}
+  Product Product-coded Product-fish-con Product-fish-con (↔ᵖ_mp s12 s13 s26 (¬ᵖ_intro s27 (λ x1. x (≡ᵖ_elim {0}
+  ℕ ℕ_coded s10 s11 x1)))), λ x x1. ¬ᵖ_elim s27 (↔ᵖ_mpr s12 s13 s26 (≡ᵖ_intro {0} Product Product-fish-con
+  Product-fish-con x)) (≡ᵖ_intro {0} ℕ s10 s11 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ}
+  (heading Talmud-Catalog-rav (h i)) (heading shmuel__amora_ (h i)) → ⊥) (◌≡◌ {0} {A = Product} (h i)
+  Product-fish-con)) (λ x. ≡ᵖ_elim {0} Product Product-coded Product-cheese-con Product-fish-con (↔ᵖ_mp
+  s30 s31 s32 (¬ᵖ_intro s33 (λ x1. x (≡ᵖ_elim {0} ℕ ℕ_coded s28 s29 x1)))), λ x x1. ¬ᵖ_elim s33
+  (↔ᵖ_mpr s30 s31 s32 (≡ᵖ_intro {0} Product Product-cheese-con Product-fish-con x)) (≡ᵖ_intro {0} ℕ
+  s28 s29 x1))) (λ _. p)

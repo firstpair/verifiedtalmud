@@ -1,0 +1,179 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, Iffᵖ, Trueᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ≡ᵖ_elim, ≡ᵖ_intro,
+    ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use decide_false, decide_true, inst_decidable_false, inst_decidable_true
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List,
+    List-coded, String, String-coded, dite', inst_decidable_eq_list, inst_decidable_eq_nat,
+    inst_decidable_eq_string, of_decide-eq_true
+from ml.Init.SimpLemmas use Decidable-decide-congr_simp, iff_self
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+abbrev pub Talmud-UnripeFruitTwoSchools-words : List {0} String
+Talmud-UnripeFruitTwoSchools-words =
+  [ "תנן", "התם", "פריצי", "זיתים", "וענבים", "ב\"ש", "מטמאין", "וב\"ה", "מטהרין" ]
+
+pub data School : Type 0 where
+  School-shammai-con : School
+  School-hillel-con : School
+
+abbrev pub School-vcode : School → V⁰ {0}
+School-vcode = λ x. elim x as (λ _. V⁰ {0}) [ School-shammai-con ↦ ind_tag {0} 0 (ind_nil {0}) | School-hillel-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub School-vinj : (x : School) → (x1 : School) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (School-vcode
+    x) (School-vcode x1)) → Id {0} School x x1
+School-vinj = λ x. elim x as (λ x1. (x2 : School) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (School-vcode x1)
+  (School-vcode x2)) → Id {0} School x1 x2) [ School-shammai-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (School-vcode School-shammai-con) (School-vcode x2)) → Id {0} School School-shammai-con x2) [
+  School-shammai-con ↦ λ _. same_refl {0} School School-shammai-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | School-hillel-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (School-vcode School-hillel-con)
+  (School-vcode x2)) → Id {0} School School-hillel-con x2) [ School-hillel-con ↦ λ _. same_refl {0} School
+  School-hillel-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub School-coded : Coded {0} School
+School-coded = record { code = School-vcode; inj = School-vinj }
+
+pub data Fruit : Type 0 where
+  Fruit-olive-con : Fruit
+  Fruit-grape-con : Fruit
+
+abbrev pub School-cases_on {ℓu} : {motive : School → Type ℓu} (t : School) (shammai : motive School-shammai-con)
+    (hillel : motive School-hillel-con) → motive t
+School-cases_on {motive} t shammai hillel = elim t as (λ t1. motive t1) [ School-shammai-con ↦ shammai | School-hillel-con ↦ hillel ]
+
+abbrev pub School-ctor_idx : (x : School) → ℕ
+School-ctor_idx x = elim x as (λ _. ℕ) [ School-shammai-con ↦ 0 | School-hillel-con ↦ 1 ]
+
+abbrev pub School-of_nat : (x : ℕ) → School
+School-of_nat x = elim (Nat-ble x 0) as (λ _. School) [ false ↦ School-hillel-con | true ↦ School-shammai-con ]
+
+abbrev pub School-of_nat_ctor_idx : (x : School) → ◌≡◌ {0} {A = School} (School-of_nat (School-ctor_idx
+    x)) x
+School-of_nat_ctor_idx = λ x. School-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = School} (School-of_nat (School-ctor_idx
+  x1)) x1} x (λ _. School-shammai-con) (λ _. School-hillel-con)
+
+abbrev pub inst_decidable_eq_school-proof_2 : (x : School) →
+    let s1 : ℕ = School-ctor_idx x in
+    (y : School) → (h : ◌≡◌ {0} {A = ℕ} s1 (School-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = School}
+    x y → El Falseᵖ
+inst_decidable_eq_school-proof_2 = λ x.
+  let s1 : ℕ = School-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (School-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_school : DecidableEq {0} School
+inst_decidable_eq_school = λ x y.
+  let s1 : ℕ = School-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} School x y in
+  let s3 : ℕ = School-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : School = School-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} School x (School-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} School (School-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} School (School-of_nat s1) s5 (λ i. School-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_school-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} School School-coded x y h1))))
+
+abbrev pub susceptible : (s : School) (a : Fruit) → Bool
+susceptible s a = (inst_decidable_eq_school s School-shammai-con).decide
+
+pub Talmud-UnripeFruitTwoSchools-textual_case : (f : Fruit) → (◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 2 Talmud-UnripeFruitTwoSchools-words))
+    [ "פריצי", "זיתים", "וענבים", "ב\"ש", "מטמאין" ]) ×
+    ◌≡◌ {0} {A = Bool} (susceptible School-shammai-con f) true
+Talmud-UnripeFruitTwoSchools-textual_case f =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  2 Talmud-UnripeFruitTwoSchools-words) in
+  let s5 : s1 = [ "פריצי", "זיתים", "וענבים", "ב\"ש", "מטמאין" ] in
+  let s6 : Ω = Eqᵖ {0} s1 s2 s5 in
+  let s7 : Decidable s6 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s5 in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s5 (of_decide-eq_true s6 s7 (Eq-refl {0}
+  {α = Bool} s7.decide)), λ _. susceptible School-shammai-con f)
+
+pub Talmud-UnripeFruitTwoSchools-consequence : (s t : School) (f g : Fruit) → (◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    7 Talmud-UnripeFruitTwoSchools-words)) [ "וב\"ה", "מטהרין" ]) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (susceptible s f) (susceptible
+    t g)) (◌≡◌ {0} {A = School} s t)
+Talmud-UnripeFruitTwoSchools-consequence s t f g =
+  let s2 = List {0} String in
+  let s3 : s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  7 Talmud-UnripeFruitTwoSchools-words) in
+  let s4 : s2 = [ "וב\"ה", "מטהרין" ] in
+  let s5 : Ω = Eqᵖ {0} s2 s3 s4 in
+  let s6 : Decidable s5 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s3 s4 in
+  let s7 : Bool = susceptible t g in
+  let s8 : Bool = susceptible School-shammai-con f in
+  let s9 : Bool = susceptible School-shammai-con g in
+  let s10 : Ω = Eqᵖ {0} Bool s8 s9 in
+  let s11 : Ω = Eqᵖ {0} School School-shammai-con School-shammai-con in
+  let s12 : Decidable s11 = inst_decidable_eq_school School-shammai-con School-shammai-con in
+  let s13 : Bool = s12.decide in
+  let s14 : ◌≡◌ {0} {A = Bool} s13 true = coe 0 1 (i. ◌≡◌ {0} {A = Bool} s13 (decide_true inst_decidable_true
+  i)) (Decidable-decide-congr_simp s11 Trueᵖ (eq_self {0} {α = School} School-shammai-con) s12 inst_decidable_true) in
+  let s15 : El (Iffᵖ Trueᵖ Trueᵖ) = coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro in
+  let s16 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s10 (eq_self {0} {α = Bool} true i1))
+  (λ i1.
+  let s17 = s14 i1 in
+  Eqᵖ {0} Bool s17 s17)) i) (eq_self {0} {α = School} School-shammai-con i))) s15 in
+  let s17 : Bool = susceptible School-hillel-con g in
+  let s18 : Ω = Eqᵖ {0} Bool s8 s17 in
+  let s19 : Ω = Eqᵖ {0} School School-shammai-con School-hillel-con in
+  let s20 : Ω = Eqᵖ {0} School School-hillel-con School-shammai-con in
+  let s21 : Decidable s20 = inst_decidable_eq_school School-hillel-con School-shammai-con in
+  let s22 : Bool = s21.decide in
+  let s23 = eq_false {p = s20} in
+  let s24 = no_confusion_of_nat {0} {α = School} School-ctor_idx {a = School-hillel-con} {b = School-shammai-con} in
+  let s25 : ◌≡◌ {0} {A = Bool} s22 false = coe 0 1 (i. ◌≡◌ {0} {A = Bool} s22 (decide_false inst_decidable_false
+  i)) (Decidable-decide-congr_simp s20 Falseᵖ (s23 (λ h. ⊥ᵖ_elim (s24 (≡ᵖ_elim {0} School School-coded
+  School-hillel-con School-shammai-con h)))) s21 inst_decidable_false) in
+  let s26 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s27 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s18 (Bool-true_eq_false i1)) (λ i1. Eqᵖ {0}
+  Bool (s14 i1) (s25 i1))) i) (eq_false {p = s19} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = School} School-ctor_idx
+  {a = School-shammai-con} {b = School-hillel-con} (≡ᵖ_elim {0} School School-coded School-shammai-con School-hillel-con
+  h))) i))) s26 in
+  let s28 : Bool = susceptible School-hillel-con f in
+  let s29 : Ω = Eqᵖ {0} Bool s28 s9 in
+  let s30 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s29 (Bool-false_eq_true i1)) (λ i1. Eqᵖ {0}
+  Bool (s25 i1) (s14 i1))) i) (s23 (λ h. ⊥ᵖ_elim (s24 (≡ᵖ_elim {0} School School-coded School-hillel-con
+  School-shammai-con h))) i))) s26 in
+  let s31 : Ω = Eqᵖ {0} Bool s28 s17 in
+  let s32 : Ω = Eqᵖ {0} School School-hillel-con School-hillel-con in
+  let s33 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s31 (eq_self {0} {α = Bool} false i1))
+  (λ i1.
+  let s34 = s25 i1 in
+  Eqᵖ {0} Bool s34 s34)) i) (eq_self {0} {α = School} School-hillel-con i))) s15 in
+  (≡ᵖ_elim {0} s2 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s3 s4 (of_decide-eq_true s5 s6 (Eq-refl {0}
+  {α = Bool} s6.decide)), School-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = School} s t1 → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (susceptible s f) s7) (◌≡◌ {0} {A = School} s t)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (susceptible (h i) f) s7) (◌≡◌ {0} {A = School} (h i) t)) (School-cases_on {0}
+  {motive = λ t1. ◌≡◌ {0} {A = School} t t1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s8 s7) (◌≡◌ {0}
+  {A = School} School-shammai-con t)} t (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s8 (susceptible
+  (h1 i) g)) (◌≡◌ {0} {A = School} School-shammai-con (h1 i))) (λ x. ≡ᵖ_elim {0} School School-coded
+  School-shammai-con School-shammai-con (↔ᵖ_mp s10 s11 s16 (≡ᵖ_intro {0} Bool s8 s9 x)), λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded s8 s9 (↔ᵖ_mpr s10 s11 s16 (≡ᵖ_intro {0} School School-shammai-con School-shammai-con x))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s8 (susceptible (h1 i) g)) (◌≡◌ {0} {A = School}
+  School-shammai-con (h1 i))) (λ x. ≡ᵖ_elim {0} School School-coded School-shammai-con School-hillel-con (↔ᵖ_mp
+  s18 s19 s27 (≡ᵖ_intro {0} Bool s8 s17 x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s8 s17 (↔ᵖ_mpr s18 s19
+  s27 (≡ᵖ_intro {0} School School-shammai-con School-hillel-con x)))) (λ _. t))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (susceptible (h i) f) s7) (◌≡◌ {0} {A = School} (h i) t)) (School-cases_on {0}
+  {motive = λ t1. ◌≡◌ {0} {A = School} t t1 → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s28 s7) (◌≡◌ {0}
+  {A = School} School-hillel-con t)} t (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} s28 (susceptible
+  (h1 i) g)) (◌≡◌ {0} {A = School} School-hillel-con (h1 i))) (λ x. ≡ᵖ_elim {0} School School-coded School-hillel-con
+  School-shammai-con (↔ᵖ_mp s29 s20 s30 (≡ᵖ_intro {0} Bool s28 s9 x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded
+  s28 s9 (↔ᵖ_mpr s29 s20 s30 (≡ᵖ_intro {0} School School-hillel-con School-shammai-con x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} s28 (susceptible (h1 i) g)) (◌≡◌ {0} {A = School} School-hillel-con (h1 i))) (λ x. ≡ᵖ_elim {0}
+  School School-coded School-hillel-con School-hillel-con (↔ᵖ_mp s31 s32 s33 (≡ᵖ_intro {0} Bool s28 s17
+  x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s28 s17 (↔ᵖ_mpr s31 s32 s33 (≡ᵖ_intro {0} School School-hillel-con
+  School-hillel-con x)))) (λ _. t))) (λ _. s))

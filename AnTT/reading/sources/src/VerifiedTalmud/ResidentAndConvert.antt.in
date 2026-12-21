@@ -1,0 +1,275 @@
+from ml.Base.Cases use or_recᵖ, path-prop
+from ml.Base.Data use Bool, ℕ
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro,
+    ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.GetElem use List-get?internal
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Decidable, List, List-coded, Option,
+    Option-coded, Option-some-con, String, String-coded, inst_decidable_and, inst_decidable_eq_list,
+    inst_decidable_eq_string, inst_decidable_not, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_self, and_true, false_or, iff_self, or_self, or_true,
+    true_or
+from ml.VerifiedTalmud.Catalog use avtalyon, haman, naaman, nebuzaradan, sennacherib,
+    shemaya_the_teacher, sisera
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+abbrev pub second_clause : List {0} String
+second_clause = [ "נבוזראדן", "גר", "צדק", "היה" ]
+
+pub data Activity : Type 0 where
+  Activity-study-con : Activity
+  Activity-teach_children-con : Activity
+  Activity-public_teaching-con : Activity
+
+abbrev pub Activity-vcode : Activity → V⁰ {0}
+Activity-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Activity-study-con ↦ ind_tag {0} 0 (ind_nil {0}) | Activity-teach_children-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Activity-public_teaching-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Activity-vinj : (x : Activity) → (x1 : Activity) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Activity-vcode
+    x) (Activity-vcode x1)) → Id {0} Activity x x1
+Activity-vinj = λ x. elim x as (λ x1. (x2 : Activity) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Activity-vcode
+  x1) (Activity-vcode x2)) → Id {0} Activity x1 x2) [ Activity-study-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Activity-vcode Activity-study-con) (Activity-vcode x2)) → Id {0} Activity Activity-study-con
+  x2) [ Activity-study-con ↦ λ _. same_refl {0} Activity Activity-study-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | Activity-teach_children-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Activity-vcode
+  Activity-teach_children-con) (Activity-vcode x2)) → Id {0} Activity Activity-teach_children-con x2) [ Activity-teach_children-con ↦ λ _. same_refl {0}
+  Activity Activity-teach_children-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Activity-public_teaching-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Activity-vcode Activity-public_teaching-con) (Activity-vcode x2)) →
+  Id {0} Activity Activity-public_teaching-con x2) [ Activity-public_teaching-con ↦ λ _. same_refl {0} Activity
+  Activity-public_teaching-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Activity-coded : Coded {0} Activity
+Activity-coded = record { code = Activity-vcode; inj = Activity-vinj }
+
+abbrev pub Accountᵖ : (a : Person) (v : Activity) → Ω
+Accountᵖ a v = Orᵖ (Andᵖ (Eqᵖ {0} Person a haman) (Eqᵖ {0} Activity v Activity-study-con)) (Orᵖ (Andᵖ
+  (Eqᵖ {0} Person a sisera) (Eqᵖ {0} Activity v Activity-teach_children-con)) (Andᵖ (Eqᵖ {0} Person a sennacherib)
+  (Eqᵖ {0} Activity v Activity-public_teaching-con)))
+
+pub record Account (a : Person) (v : Activity) : Type 0 where
+  pub out : El (Accountᵖ a v)
+
+abbrev pub Identifiedᵖ : (a t : Person) → Ω
+Identifiedᵖ a t = Andᵖ (Accountᵖ a Activity-public_teaching-con) (Orᵖ (Eqᵖ {0} Person t shemaya_the_teacher)
+  (Eqᵖ {0} Person t avtalyon))
+
+pub record Identified (a t : Person) : Type 0 where
+  pub out : El (Identifiedᵖ a t)
+
+abbrev pub Activity-ctor_idx : (x : Activity) → ℕ
+Activity-ctor_idx x = elim x as (λ _. ℕ) [ Activity-study-con ↦ 0 | Activity-teach_children-con ↦ 1 | Activity-public_teaching-con ↦ 2 ]
+
+pub Talmud-ResidentAndConvert-pair : (a : Person) → ◌↔◌ {0, 0} ((Identified a shemaya_the_teacher) × Identified
+    a avtalyon) (◌≡◌ {0} {A = Person} a sennacherib)
+Talmud-ResidentAndConvert-pair a =
+  let s1 : Ω = Identifiedᵖ a shemaya_the_teacher in
+  let s2 : Ω = Identifiedᵖ a avtalyon in
+  let s3 : Ω = Andᵖ s1 s2 in
+  let s4 : Ω = Eqᵖ {0} Person a sennacherib in
+  let s5 : Ω = Accountᵖ a Activity-public_teaching-con in
+  let s6 : Ω = Eqᵖ {0} Person shemaya_the_teacher avtalyon in
+  let s7 : Ω = Orᵖ (Eqᵖ {0} Person shemaya_the_teacher shemaya_the_teacher) s6 in
+  let s8 : Ω = Eqᵖ {0} Person a haman in
+  let s9 : Ω = Eqᵖ {0} Activity Activity-public_teaching-con Activity-study-con in
+  let s10 : Ω = Andᵖ s8 s9 in
+  let s11 : Ω = Eqᵖ {0} Person a sisera in
+  let s12 : Ω = Eqᵖ {0} Activity Activity-public_teaching-con Activity-teach_children-con in
+  let s13 : Ω = Andᵖ s11 s12 in
+  let s14 : Ω = Andᵖ s4 (Eqᵖ {0} Activity Activity-public_teaching-con Activity-public_teaching-con) in
+  let s15 : Ω = Orᵖ s13 s14 in
+  let s16 : Ω = Orᵖ s10 s15 in
+  let s17 : ◌≡◌ {0} {A = Ω} s16 s4 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s16 (false_or s4 i)) (λ i. Orᵖ
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s10 (and_false s8 i1)) (λ i1. Andᵖ s8 (eq_false {p = s9} (λ h. ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = Activity} Activity-ctor_idx {a = Activity-public_teaching-con} {b = Activity-study-con}
+  (≡ᵖ_elim {0} Activity Activity-coded Activity-public_teaching-con Activity-study-con h))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s15 (false_or s4 i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s13 (and_false s11 i2)) (λ i2. Andᵖ
+  s11 (eq_false {p = s12} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Activity} Activity-ctor_idx {a = Activity-public_teaching-con}
+  {b = Activity-teach_children-con} (≡ᵖ_elim {0} Activity Activity-coded Activity-public_teaching-con Activity-teach_children-con
+  h))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s14 (and_true s4 i2)) (λ i2. Andᵖ s4 (eq_self {0} {α = Activity}
+  Activity-public_teaching-con i2))) i1))) i)) in
+  let s18 : Ω = Eqᵖ {0} Person avtalyon shemaya_the_teacher in
+  let s19 : Ω = Orᵖ s18 (Eqᵖ {0} Person avtalyon avtalyon) in
+  let s20 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s3 (and_self s4 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s5 s7) (and_true s4 i2)) (λ i2. Andᵖ (s17 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s7 (true_or
+  s6 i3)) (λ i3. Orᵖ (eq_self {0} {α = Person} shemaya_the_teacher i3) s6)) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s5 s19) (and_true s4 i2)) (λ i2. Andᵖ (s17 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s19 (or_true
+  s18 i3)) (λ i3. Orᵖ s18 (eq_self {0} {α = Person} avtalyon i3))) i2))) i1))) i) s4)) (coe 1 0 (i. El (iff_self
+  s4 i)) ⊤ᵖ_intro) in
+  (λ x. ≡ᵖ_elim {0} Person Person-coded a sennacherib (↔ᵖ_mp s3 s4 s20 (∧ᵖ_intro s1 s2 x.0.out x.1.out)),
+  λ x.
+  let s21 = ↔ᵖ_mpr s3 s4 s20 (≡ᵖ_intro {0} Person a sennacherib x) in
+  (record { out = ∧ᵖ_left s1 s2 s21 }, record { out = ∧ᵖ_right s1 s2 s21 }))
+
+abbrev pub first_clause : List {0} String
+first_clause = [ "נעמן", "גר", "תושב", "היה" ]
+
+abbrev pub Wordingᵖ : (p : Person) (s : List {0} String) → Ω
+Wordingᵖ p s = Orᵖ (Andᵖ (Eqᵖ {0} Person p naaman) (Eqᵖ {0} (List {0} String) s first_clause)) (Andᵖ
+  (Eqᵖ {0} Person p nebuzaradan) (Eqᵖ {0} (List {0} String) s second_clause))
+
+pub record Wording (p : Person) (s : List {0} String) : Type 0 where
+  pub out : El (Wordingᵖ p s)
+
+pub status : (p : Person) (s : List {0} String) (h : Wording p s) → (◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 1 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 1 s)) [ "גר" ]) ×
+    ((◌↔◌ {0, 0} (◌≡◌ {0} {A = Option {0} String} (List-get?internal {0} {α = String} ⦃cα = String-coded⦄
+    s 2) (Option-some-con "תושב")) (◌≡◌ {0} {A = Person} p naaman)) ×
+    ◌↔◌ {0, 0} (◌≡◌ {0} {A = Option {0} String} (List-get?internal {0} {α = String} ⦃cα = String-coded⦄
+    s 2) (Option-some-con "צדק")) (◌≡◌ {0} {A = Person} p nebuzaradan))
+status p s h =
+  let s2 : Ω = Eqᵖ {0} Person p naaman in
+  let s3 = List {0} String in
+  let s4 : Ω = Eqᵖ {0} s3 s first_clause in
+  let s5 : Ω = Eqᵖ {0} Person p nebuzaradan in
+  let s6 : Ω = Eqᵖ {0} s3 s second_clause in
+  let s7 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s8 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s9 : s3 = s7 1 (s8 1 s) in
+  let s10 : s3 = [ "גר" ] in
+  let s11 = ◌≡◌ {0} {A = s3} s9 s10 in
+  let s12 = Option {0} String in
+  let s13 = List-get?internal {0} {α = String} ⦃cα = String-coded⦄ in
+  let s14 : s12 = s13 s 2 in
+  let s15 : s12 = Option-some-con "תושב" in
+  let s16 = ◌≡◌ {0} {A = s12} s14 s15 in
+  let s17 : s12 = Option-some-con "צדק" in
+  let s18 = ◌≡◌ {0} {A = s12} s14 s17 in
+  let s19 : Coded {0} s3 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s20 : Coded {0} s12 = Option-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s21 : s3 = s7 1 (s8 1 first_clause) in
+  let s22 : Ω = Eqᵖ {0} s3 s21 s10 in
+  let s23 : s12 = s13 first_clause 2 in
+  let s24 : Ω = Eqᵖ {0} s12 s23 s15 in
+  let s25 : Ω = Eqᵖ {0} Person naaman naaman in
+  let s26 : Ω = Iffᵖ s24 s25 in
+  let s27 : Ω = Eqᵖ {0} s12 s23 s17 in
+  let s28 : Ω = Eqᵖ {0} Person naaman nebuzaradan in
+  let s29 : Ω = Iffᵖ s27 s28 in
+  let s30 : Ω = Andᵖ s26 s29 in
+  let s31 : Ω = Andᵖ s22 s30 in
+  let s32 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s33 : Decidable s22 = s32 s21 s10 in
+  let s34 = Option-inst_decidable_eq {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s35 : Decidable s24 = s34 s23 s15 in
+  let s36 : Decidable s25 = inst_decidable_eq_person naaman naaman in
+  let s37 : Decidable s27 = s34 s23 s17 in
+  let s38 : Decidable s28 = inst_decidable_eq_person naaman nebuzaradan in
+  let s39 = Eq-refl {0} {α = Bool} in
+  let s40 : El s31 = of_decide-eq_true s31 (inst_decidable_and {p = s22} {q = s30} ⦃dp = s33⦄ ⦃dq = inst_decidable_and
+  {p = s26} {q = s29} ⦃dp = inst_decidable_iff {p = s24} {q = s25} ⦃dp = s35⦄ ⦃dq = s36⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s27} {q = s28} ⦃dp = s37⦄ ⦃dq = s38⦄⦄⦄) (s39 (Bool-and s33.decide (Bool-and (Bool-beq s35.decide
+  s36.decide) (Bool-beq s37.decide s38.decide)))) in
+  let s41 = ∧ᵖ_right s22 s30 s40 in
+  let s42 = ∧ᵖ_left s26 s29 s41 in
+  let s43 = ∧ᵖ_right s26 s29 s41 in
+  let s44 : s3 = s7 1 (s8 1 second_clause) in
+  let s45 : Ω = Eqᵖ {0} s3 s44 s10 in
+  let s46 : s12 = s13 second_clause 2 in
+  let s47 : Ω = Eqᵖ {0} s12 s46 s15 in
+  let s48 : Ω = Eqᵖ {0} Person nebuzaradan naaman in
+  let s49 : Ω = Iffᵖ s47 s48 in
+  let s50 : Ω = Eqᵖ {0} s12 s46 s17 in
+  let s51 : Ω = Eqᵖ {0} Person nebuzaradan nebuzaradan in
+  let s52 : Ω = Iffᵖ s50 s51 in
+  let s53 : Ω = Andᵖ s49 s52 in
+  let s54 : Ω = Andᵖ s45 s53 in
+  let s55 : Decidable s45 = s32 s44 s10 in
+  let s56 : Decidable s47 = s34 s46 s15 in
+  let s57 : Decidable s48 = inst_decidable_eq_person nebuzaradan naaman in
+  let s58 : Decidable s50 = s34 s46 s17 in
+  let s59 : Decidable s51 = inst_decidable_eq_person nebuzaradan nebuzaradan in
+  let s60 : El s54 = of_decide-eq_true s54 (inst_decidable_and {p = s45} {q = s53} ⦃dp = s55⦄ ⦃dq = inst_decidable_and
+  {p = s49} {q = s52} ⦃dp = inst_decidable_iff {p = s47} {q = s48} ⦃dp = s56⦄ ⦃dq = s57⦄⦄ ⦃dq = inst_decidable_iff
+  {p = s50} {q = s51} ⦃dp = s58⦄ ⦃dq = s59⦄⦄⦄) (s39 (Bool-and s55.decide (Bool-and (Bool-beq s56.decide
+  s57.decide) (Bool-beq s58.decide s59.decide)))) in
+  let s61 = ∧ᵖ_right s45 s53 s60 in
+  let s62 = ∧ᵖ_left s49 s52 s61 in
+  let s63 = ∧ᵖ_right s49 s52 s61 in
+  or_recᵖ {0} (Andᵖ s2 s4) (Andᵖ s5 s6) (s11 × ((◌↔◌ {0, 0} s16 (◌≡◌ {0} {A = Person} p naaman)) ×
+  ◌↔◌ {0, 0} s18 (◌≡◌ {0} {A = Person} p nebuzaradan))) (λ u v i. (path-prop {0} s3 s19 s9 s10 u.0
+  v.0 i, ((λ x. path-prop {0} Person Person-coded p naaman (u.1.0.0 x) (v.1.0.0 x) i, λ x. path-prop {0} s12 s20
+  s14 s15 (u.1.0.1 x) (v.1.0.1 x) i), (λ x. path-prop {0} Person Person-coded p nebuzaradan (u.1.1.0 x) (v.1.1.0
+  x) i, λ x. path-prop {0} s12 s20 s14 s17 (u.1.1.1 x) (v.1.1.1 x) i)))) h.out (λ h1. coe 1 0 (i.
+  let s64 = ≡ᵖ_elim {0} Person Person-coded p naaman (∧ᵖ_left s2 s4 h1) i in
+  s11 × ((◌↔◌ {0, 0} s16 (◌≡◌ {0} {A = Person} s64 naaman)) × ◌↔◌ {0, 0} s18 (◌≡◌ {0}
+  {A = Person} s64 nebuzaradan))) (coe 1 0 (i.
+  let s64 = ≡ᵖ_elim {0} s3 s19 s first_clause (∧ᵖ_right s2 s4 h1) i in
+  let s65 = s13 s64 2 in
+  (◌≡◌ {0} {A = s3} (s7 1 (s8 1 s64)) s10) × ((◌↔◌ {0, 0} (◌≡◌ {0} {A = s12} s65 s15) (◌≡◌ {0}
+  {A = Person} naaman naaman)) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = s12} s65 s17) (◌≡◌ {0} {A = Person}
+  naaman nebuzaradan))) (≡ᵖ_elim {0} s3 s19 s21 s10 (∧ᵖ_left s22 s30 s40), ((λ x. ≡ᵖ_elim {0} Person
+  Person-coded naaman naaman (↔ᵖ_mp s24 s25 s42 (≡ᵖ_intro {0} s12 s23 s15 x)), λ x. ≡ᵖ_elim {0} s12
+  s20 s23 s15 (↔ᵖ_mpr s24 s25 s42 (≡ᵖ_intro {0} Person naaman naaman x))), (λ x. ≡ᵖ_elim {0} Person
+  Person-coded naaman nebuzaradan (↔ᵖ_mp s27 s28 s43 (≡ᵖ_intro {0} s12 s23 s17 x)), λ x. ≡ᵖ_elim {0}
+  s12 s20 s23 s17 (↔ᵖ_mpr s27 s28 s43 (≡ᵖ_intro {0} Person naaman nebuzaradan x))))))) (λ h1. coe 1 0 (i.
+  let s64 = ≡ᵖ_elim {0} Person Person-coded p nebuzaradan (∧ᵖ_left s5 s6 h1) i in
+  s11 × ((◌↔◌ {0, 0} s16 (◌≡◌ {0} {A = Person} s64 naaman)) × ◌↔◌ {0, 0} s18 (◌≡◌ {0}
+  {A = Person} s64 nebuzaradan))) (coe 1 0 (i.
+  let s64 = ≡ᵖ_elim {0} s3 s19 s second_clause (∧ᵖ_right s5 s6 h1) i in
+  let s65 = s13 s64 2 in
+  (◌≡◌ {0} {A = s3} (s7 1 (s8 1 s64)) s10) × ((◌↔◌ {0, 0} (◌≡◌ {0} {A = s12} s65 s15) (◌≡◌ {0}
+  {A = Person} nebuzaradan naaman)) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = s12} s65 s17) (◌≡◌ {0} {A = Person}
+  nebuzaradan nebuzaradan))) (≡ᵖ_elim {0} s3 s19 s44 s10 (∧ᵖ_left s45 s53 s60), ((λ x. ≡ᵖ_elim {0}
+  Person Person-coded nebuzaradan naaman (↔ᵖ_mp s47 s48 s62 (≡ᵖ_intro {0} s12 s46 s15 x)), λ x. ≡ᵖ_elim {0}
+  s12 s20 s46 s15 (↔ᵖ_mpr s47 s48 s62 (≡ᵖ_intro {0} Person nebuzaradan naaman x))), (λ x. ≡ᵖ_elim {0}
+  Person Person-coded nebuzaradan nebuzaradan (↔ᵖ_mp s50 s51 s63 (≡ᵖ_intro {0} s12 s46 s17 x)), λ x. ≡ᵖ_elim {0}
+  s12 s20 s46 s17 (↔ᵖ_mpr s50 s51 s63 (≡ᵖ_intro {0} Person nebuzaradan nebuzaradan x)))))))
+
+pub different : (a t : Person) (h : Identified a t) → (◌≡◌ {0} {A = Person} a haman → ⊥) × ((◌≡◌ {0}
+    {A = Person} a sisera → ⊥) × (Account a Activity-teach_children-con → ⊥))
+different a t h =
+  let s1 : Ω = Eqᵖ {0} Person a sennacherib in
+  let s2 : Ω = Eqᵖ {0} Person a haman in
+  let s3 : Ω = Eqᵖ {0} Activity Activity-public_teaching-con Activity-study-con in
+  let s4 = λ (p : Ω). eq_false {p = p} in
+  let s5 = λ (f : Activity → ℕ) (a1 : Activity) (b : Activity). no_confusion_of_nat {0} {α = Activity} f {a = a1}
+  {b = b} in
+  let s6 : Ω = Eqᵖ {0} Person a sisera in
+  let s7 : Ω = Eqᵖ {0} Activity Activity-public_teaching-con Activity-teach_children-con in
+  let s8 : Ω = Andᵖ s6 s7 in
+  let s9 : Ω = Andᵖ s1 (Eqᵖ {0} Activity Activity-public_teaching-con Activity-public_teaching-con) in
+  let s10 : Ω = Eqᵖ {0} Person sennacherib haman in
+  let s11 : Decidable s10 = inst_decidable_eq_person sennacherib haman in
+  let s12 = Eq-refl {0} {α = Bool} in
+  let s13 : Ω = Eqᵖ {0} Person sennacherib sisera in
+  let s14 : Decidable s13 = inst_decidable_eq_person sennacherib sisera in
+  let s15 = of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person} sennacherib sisera) (inst_decidable_not {p = s13} ⦃dp = s14⦄)
+  (s12 (Bool-not s14.decide)) in
+  let s16 : Ω = Eqᵖ {0} Activity Activity-teach_children-con Activity-study-con in
+  let s17 : Ω = Andᵖ s13 (Eqᵖ {0} Activity Activity-teach_children-con Activity-teach_children-con) in
+  let s18 : Ω = Eqᵖ {0} Activity Activity-teach_children-con Activity-public_teaching-con in
+  let s19 : Ω = Andᵖ (Eqᵖ {0} Person sennacherib sennacherib) s18 in
+  coe 1 0 (i.
+  let s20 = ≡ᵖ_elim {0} Person Person-coded a sennacherib (coe 0 1 (i1. El (false_or s1 i1)) (coe 0 1 (i1. El
+  (Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s2 s3) (and_false s2 i2)) (λ i2. Andᵖ s2 (s4 s3 (λ h1. ⊥ᵖ_elim
+  (s5 Activity-ctor_idx Activity-public_teaching-con Activity-study-con (≡ᵖ_elim {0} Activity Activity-coded
+  Activity-public_teaching-con Activity-study-con h1))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s8
+  s9) (false_or s1 i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s8 (and_false s6 i3)) (λ i3. Andᵖ
+  s6 (s4 s7 (λ h1. ⊥ᵖ_elim (s5 Activity-ctor_idx Activity-public_teaching-con Activity-teach_children-con (≡ᵖ_elim {0}
+  Activity Activity-coded Activity-public_teaching-con Activity-teach_children-con h1))) i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s9 (and_true s1 i3)) (λ i3. Andᵖ s1 (eq_self {0} {α = Activity} Activity-public_teaching-con i3)))
+  i2))) i1))) (∧ᵖ_left (Accountᵖ a Activity-public_teaching-con) (Orᵖ (Eqᵖ {0} Person t shemaya_the_teacher)
+  (Eqᵖ {0} Person t avtalyon)) h.out))) i in
+  (◌≡◌ {0} {A = Person} s20 haman → ⊥) × ((◌≡◌ {0} {A = Person} s20 sisera → ⊥) × (Account
+  s20 Activity-teach_children-con → ⊥))) (λ x. ¬ᵖ_elim s10 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Person}
+  sennacherib haman) (inst_decidable_not {p = s10} ⦃dp = s11⦄) (s12 (Bool-not s11.decide))) (≡ᵖ_intro {0}
+  Person sennacherib haman x), (λ x. ¬ᵖ_elim s13 s15 (≡ᵖ_intro {0} Person sennacherib sisera x), λ x. ⊥ᵖ_elim
+  (coe 0 1 (i. El (or_self Falseᵖ i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s10
+  s16) (and_false s10 i1)) (λ i1. Andᵖ s10 (s4 s16 (λ h1. ⊥ᵖ_elim (s5 Activity-ctor_idx Activity-teach_children-con
+  Activity-study-con (≡ᵖ_elim {0} Activity Activity-coded Activity-teach_children-con Activity-study-con h1)))
+  i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s17 s19) (or_self Falseᵖ i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s17 (and_true Falseᵖ i2)) (λ i2. Andᵖ (s4 s13 (¬ᵖ_elim s13 s15) i2) (eq_self {0} {α = Activity}
+  Activity-teach_children-con i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s19 (and_false Trueᵖ i2)) (λ i2. Andᵖ
+  (eq_self {0} {α = Person} sennacherib i2) (s4 s18 (λ h1. ⊥ᵖ_elim (s5 Activity-ctor_idx Activity-teach_children-con
+  Activity-public_teaching-con (≡ᵖ_elim {0} Activity Activity-coded Activity-teach_children-con Activity-public_teaching-con
+  h1))) i2))) i1))) i))) x.out))))

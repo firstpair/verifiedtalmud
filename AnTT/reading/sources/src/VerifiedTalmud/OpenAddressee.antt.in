@@ -1,0 +1,197 @@
+from ml.Base.Cases use ex_rec, void
+from ml.Base.Classes use Membership-mem
+from ml.Base.Codes use U
+from ml.Base.Data use Bool, true, ℕ
+from ml.Base.Explicit use Andᵖ, El-coded', Eqᵖ, Falseᵖ, Orᵖ, ¬ᵖ_elim, Π_coded', ∧ᵖ_left, ∧ᵖ_right,
+    ∨ᵖ_elim, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_field, ind_nil, ind_tag, same_apart, same_field, same_refl,
+    same_untag
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, eq_self, no_confusion_of_nat
+from ml.Base.Notation use Membership
+from ml.Base.Primitives use Eq-ndrec, Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_lawful_b_eq
+from ml.Init.Data.List.Basic use List-drop, List-elem, List-inst_decidable_mem_of_lawful_b_eq,
+    List-inst_membership
+from ml.Init.Data.List.Lemmas use List-mem-cons-simp_1, List-not_mem-nil-simp_1
+from ml.Init.Prelude use BEq, Bool-and, Bool-beq, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-coded, List-cons-con, List-nil-con, Or-resolve_left, String,
+    String-coded, dite', id, inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_list,
+    inst_decidable_eq_string, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use ite-eq_left_of_eq_true, or_false
+from ml.VerifiedTalmud.Catalog use king_shapur, rav_huna
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Candidate : Type 0 where
+  Candidate-exilarch-con : Candidate
+  Candidate-ruler-con : Person → Candidate
+
+abbrev pub Candidate-vcode : Candidate → V⁰ {0}
+Candidate-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Candidate-exilarch-con ↦ ind_tag {0} 0 (ind_nil {0}) | Candidate-ruler-con p ↦ ind_tag {0}
+  1 (ind_field {0, 0} Person Person-coded p) ]
+
+abbrev pub Candidate-vinj : (x : Candidate) → (x1 : Candidate) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Candidate-vcode
+    x) (Candidate-vcode x1)) → Id {0} Candidate x x1
+Candidate-vinj = λ x. elim x as (λ x1. (x2 : Candidate) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Candidate-vcode
+  x1) (Candidate-vcode x2)) → Id {0} Candidate x1 x2) [ Candidate-exilarch-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Candidate-vcode Candidate-exilarch-con) (Candidate-vcode x2)) → Id {0} Candidate
+  Candidate-exilarch-con x2) [ Candidate-exilarch-con ↦ λ _. same_refl {0} Candidate Candidate-exilarch-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Candidate-ruler-con p ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Candidate-vcode
+  (Candidate-ruler-con p)) (Candidate-vcode x2)) → Id {0} Candidate (Candidate-ruler-con p) x2) [ Candidate-ruler-con p1 ↦ λ p2. J {0, 0}
+  Person p (λ w _. Id {0} Candidate (Candidate-ruler-con p) (Candidate-ruler-con w)) (same_refl {0} Candidate (Candidate-ruler-con
+  p)) p1 (same_field {0, 0} Person Person-coded p p1 (same_untag {0} _ _ _ p2)) | _ ↦ λ p1. same_apart _ _ _
+  _ _ p1 tt ] ]
+
+abbrev pub Candidate-coded : Coded {0} Candidate
+Candidate-coded = record { code = Candidate-vcode; inj = Candidate-vinj }
+
+abbrev pub Candidate-rec {ℓu} : {motive : Candidate → Type ℓu} (exilarch : motive Candidate-exilarch-con)
+    (ruler : (p : Person) → motive (Candidate-ruler-con p)) (t : Candidate) → motive t
+Candidate-rec {motive} exilarch ruler t = elim t as (λ t1. motive t1) [ Candidate-exilarch-con ↦ exilarch | Candidate-ruler-con p ↦ ruler
+  p ]
+
+abbrev pub Candidate-cases_on {ℓu} : {motive : Candidate → Type ℓu} (t : Candidate) (exilarch : motive Candidate-exilarch-con)
+    (ruler : (p : Person) → motive (Candidate-ruler-con p)) → motive t
+Candidate-cases_on {motive} t exilarch ruler = elim t as (λ t1. motive t1) [ Candidate-exilarch-con ↦ exilarch
+  | Candidate-ruler-con p ↦ ruler p ]
+
+abbrev pub Candidate-NoConfusionType {ℓu} : (P : Type ℓu) ⦃cP : Coded {ℓu} P⦄ (t t' : Candidate) → Type ℓu
+Candidate-NoConfusionType P ⦃cP⦄ t t' = (Candidate-rec {ℓu + 1} {motive = λ _. U {ℓu}} (Candidate-rec {ℓu + 1}
+  {motive = λ _. U {ℓu}} (record { carrier = P → P; coded = Π_coded' {ℓu, ℓu} P (λ _. P) cP (λ _. cP) })
+  (λ _. record { carrier = P; coded = cP }) t') (λ p. Candidate-rec {ℓu + 1} {motive = λ _. U {ℓu}} (record {
+  carrier = P; coded = cP }) (λ p1.
+  let s1 : Ω = Eqᵖ {0} Person p p1 in
+  let s2 = El s1 in
+  let s3 = s2 → P in
+  record { carrier = s3 → P; coded = Π_coded' {ℓu, ℓu} s3 (λ _. P) (Π_coded' {0, ℓu} s2 (λ _. P) (El-coded'
+  s1) (λ _. cP)) (λ _. cP) }) t') t).carrier
+
+abbrev pub Talmud-OpenAddressee-words : List {0} String
+Talmud-OpenAddressee-words =
+  [ "אמר", "רב", "הונא", "ממך", "אפילו", "מריש", "גלותא", "ואפילו", "משבור", "מלכא" ]
+
+abbrev pub examples : (speaker : Person) → List {0} Candidate
+examples speaker = ite {0} {α = List {0} Candidate} (Eqᵖ {0} Person speaker rav_huna) ⦃h = inst_decidable_eq_person
+  speaker rav_huna⦄ (List-cons-con Candidate-exilarch-con (List-cons-con (Candidate-ruler-con king_shapur) List-nil-con))
+  List-nil-con
+
+abbrev pub Candidate-ctor_idx : (x : Candidate) → ℕ
+Candidate-ctor_idx x = elim x as (λ _. ℕ) [ Candidate-exilarch-con ↦ 0 | Candidate-ruler-con _ ↦ 1 ]
+
+abbrev pub inst_decidable_eq_candidate-dec_eq-proof_1 : (p : Person) → (h : ◌≡◌ {0} {A = Candidate} Candidate-exilarch-con
+    (Candidate-ruler-con p)) → El Falseᵖ
+inst_decidable_eq_candidate-dec_eq-proof_1 = λ p. λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Candidate} Candidate-ctor_idx {a = Candidate-exilarch-con} {b = Candidate-ruler-con p} h))
+
+abbrev pub inst_decidable_eq_candidate-dec_eq-proof_2 : (p : Person) → (h : ◌≡◌ {0} {A = Candidate} (Candidate-ruler-con
+    p) Candidate-exilarch-con) → El Falseᵖ
+inst_decidable_eq_candidate-dec_eq-proof_2 = λ p. λ h. void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Candidate} Candidate-ctor_idx {a = Candidate-ruler-con p} {b = Candidate-exilarch-con} h))
+
+abbrev pub Candidate-no_confusion {ℓu} : {P : Type ℓu} ⦃cP : Coded {ℓu} P⦄ {t t' : Candidate} (eq' : El
+    (Eqᵖ {0} Candidate t t')) → Candidate-NoConfusionType {ℓu} P ⦃cP = cP⦄ t t'
+Candidate-no_confusion {P} ⦃cP⦄ {t} {t'} eq' =
+  let s1 = Candidate-NoConfusionType {ℓu} P ⦃cP = cP⦄ in
+  Eq-ndrec {ℓu, 0} {α = Candidate} ⦃cα = Candidate-coded⦄ {a = t} {motive = λ t'1. s1 t t'1} (Candidate-cases_on {ℓu}
+  {motive = λ t1. s1 t1 t1} t (λ x. x) (λ p k. k (≡ᵖ_intro {0} Person p p (λ _. p)))) {b = t'} eq'
+
+abbrev pub Candidate-ruler-no_confusion {ℓu} : {P : Type ℓu} ⦃cP : Coded {ℓu} P⦄ {p p' : Person} (eq' : El
+    (Eqᵖ {0} Candidate (Candidate-ruler-con p) (Candidate-ruler-con p'))) (k : El (Eqᵖ {0} Person p p') →
+    P) → P
+Candidate-ruler-no_confusion {P} ⦃cP⦄ {p} {p'} eq' k = id {ℓu} {α = P} (Candidate-no_confusion {ℓu} {P = P}
+  ⦃cP = cP⦄ {t = Candidate-ruler-con p} {t' = Candidate-ruler-con p'} eq' k)
+
+abbrev pub inst_decidable_eq_candidate-dec_eq-proof_4 : (a : Person) → (b : Person) → (h : ◌≡◌ {0} {A = Person}
+    a b → ⊥) → ◌≡◌ {0} {A = Candidate} (Candidate-ruler-con a) (Candidate-ruler-con b) → El Falseᵖ
+inst_decidable_eq_candidate-dec_eq-proof_4 = λ a. λ b. λ h. λ n. Candidate-ruler-no_confusion {0} {P = El Falseᵖ}
+  ⦃cP = El-coded' Falseᵖ⦄ {p = a} {p' = b} (≡ᵖ_intro {0} Candidate (Candidate-ruler-con a) (Candidate-ruler-con
+  b) n) (λ p_eq. ⊥ᵖ_intro (h (≡ᵖ_elim {0} Person Person-coded a b p_eq)))
+
+abbrev pub inst_decidable_eq_candidate-dec_eq : (x x' : Candidate) → Decidable (Eqᵖ {0} Candidate x x')
+inst_decidable_eq_candidate-dec_eq x x' = elim x as (λ t. Decidable (Eqᵖ {0} Candidate t x')) [ Candidate-exilarch-con ↦ elim x' as
+  (λ t. Decidable (Eqᵖ {0} Candidate Candidate-exilarch-con t)) [ Candidate-exilarch-con ↦ Decidable-is_true
+  {p = Eqᵖ {0} Candidate Candidate-exilarch-con Candidate-exilarch-con} (≡ᵖ_intro {0} Candidate Candidate-exilarch-con
+  Candidate-exilarch-con (λ _. Candidate-exilarch-con)) | Candidate-ruler-con p ↦ Decidable-is_false {p = Eqᵖ {0}
+  Candidate Candidate-exilarch-con (Candidate-ruler-con p)} (λ h. ⊥ᵖ_elim (inst_decidable_eq_candidate-dec_eq-proof_1
+  p (≡ᵖ_elim {0} Candidate Candidate-coded Candidate-exilarch-con (Candidate-ruler-con p) h))) ] | Candidate-ruler-con p ↦ elim x' as
+  (λ t. Decidable (Eqᵖ {0} Candidate (Candidate-ruler-con p) t)) [ Candidate-exilarch-con ↦ Decidable-is_false
+  {p = Eqᵖ {0} Candidate (Candidate-ruler-con p) Candidate-exilarch-con} (λ h. ⊥ᵖ_elim (inst_decidable_eq_candidate-dec_eq-proof_2
+  p (≡ᵖ_elim {0} Candidate Candidate-coded (Candidate-ruler-con p) Candidate-exilarch-con h))) | Candidate-ruler-con p1 ↦
+  let s1 : Ω = Eqᵖ {0} Candidate (Candidate-ruler-con p) (Candidate-ruler-con p1) in
+  let s2 : Ω = Eqᵖ {0} Person p p1 in
+  dite' {0} {α = Decidable s1} s2 ⦃h = inst_decidable_eq_person p p1⦄ (Eq-ndrec {0, 0} {α = Person} ⦃cα = Person-coded⦄
+  {a = p} {motive = λ b. Decidable (Eqᵖ {0} Candidate (Candidate-ruler-con p) (Candidate-ruler-con b))} (Decidable-is_true
+  {p = Eqᵖ {0} Candidate (Candidate-ruler-con p) (Candidate-ruler-con p)} (≡ᵖ_intro {0} Candidate (Candidate-ruler-con
+  p) (Candidate-ruler-con p) (λ _. Candidate-ruler-con p))) {b = p1}) (λ h. Decidable-is_false {p = s1} (λ n. ⊥ᵖ_elim
+  (inst_decidable_eq_candidate-dec_eq-proof_4 p p1 (λ x1. ¬ᵖ_elim s2 h (≡ᵖ_intro {0} Person p p1 x1)) (≡ᵖ_elim {0}
+  Candidate Candidate-coded (Candidate-ruler-con p) (Candidate-ruler-con p1) n)))) ] ]
+
+abbrev pub inst_decidable_eq_candidate : DecidableEq {0} Candidate
+inst_decidable_eq_candidate = inst_decidable_eq_candidate-dec_eq
+
+pub witness : (◌≡◌ {0} {A = List {0} String} (List-drop {0} {α = String} ⦃cα = String-coded⦄ 5 Talmud-OpenAddressee-words)
+    [ "מריש", "גלותא", "ואפילו", "משבור", "מלכא" ]) × ((Membership-mem {0, 0} {α = Candidate} {γ = List {0} Candidate}
+    ⦃i = List-inst_membership {0} {α = Candidate}⦄ (examples rav_huna) (Candidate-ruler-con king_shapur)) ×
+    Membership-mem {0, 0} {α = Candidate} {γ = List {0} Candidate} ⦃i = List-inst_membership {0} {α = Candidate}⦄
+    (examples rav_huna) Candidate-exilarch-con)
+witness =
+  let s1 = List {0} String in
+  let s2 : s1 = List-drop {0} {α = String} ⦃cα = String-coded⦄ 5 Talmud-OpenAddressee-words in
+  let s7 : s1 = [ "מריש", "גלותא", "ואפילו", "משבור", "מלכא" ] in
+  let s8 : Ω = Eqᵖ {0} s1 s2 s7 in
+  let s9 : Membership {0, 0} Candidate (List {0} Candidate) = List-inst_membership {0} {α = Candidate} in
+  let s10 : List {0} Candidate = examples rav_huna in
+  let s11 : Ω = s9.mem s10 (Candidate-ruler-con king_shapur) in
+  let s12 : Ω = s9.mem s10 Candidate-exilarch-con in
+  let s13 : Ω = Andᵖ s11 s12 in
+  let s14 : Ω = Andᵖ s8 s13 in
+  let s15 : Decidable s8 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s7 in
+  let s16 : BEq {0} Candidate = inst_b_eq_of_decidable_eq {0} {α = Candidate} ⦃i1 = inst_decidable_eq_candidate⦄ in
+  let s17 = List-inst_decidable_mem_of_lawful_b_eq {0} {α = Candidate} ⦃cα = Candidate-coded⦄ ⦃i1 = s16⦄
+  ⦃i2 = inst_lawful_b_eq {0} Candidate Candidate-coded inst_decidable_eq_candidate⦄ in
+  let s18 : El s14 = of_decide-eq_true s14 (inst_decidable_and {p = s8} {q = s13} ⦃dp = s15⦄ ⦃dq = inst_decidable_and
+  {p = s11} {q = s12} ⦃dp = s17 (Candidate-ruler-con king_shapur) s10⦄ ⦃dq = s17 Candidate-exilarch-con s10⦄⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s15.decide (Bool-and (Bool-beq (List-elem {0} {α = Candidate} ⦃i1 = s16⦄
+  (Candidate-ruler-con king_shapur) s10) true) (Bool-beq (List-elem {0} {α = Candidate} ⦃i1 = s16⦄ Candidate-exilarch-con
+  s10) true)))) in
+  let s19 = ∧ᵖ_right s8 s13 s18 in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s7 (∧ᵖ_left s8 s13 s18), (record {
+  out = ∧ᵖ_left s11 s12 s19 }, record { out = ∧ᵖ_right s11 s12 s19 }))
+
+pub exclude_title : (c : Candidate) (h : Membership-mem {0, 0} {α = Candidate} {γ = List {0} Candidate} ⦃i = List-inst_membership {0}
+    {α = Candidate}⦄ (examples rav_huna) c) (k : ◌≡◌ {0} {A = Candidate} c Candidate-exilarch-con → ⊥) →
+    ◌≡◌ {0} {A = Candidate} c (Candidate-ruler-con king_shapur)
+exclude_title c h k =
+  let s1 : Ω = Eqᵖ {0} Candidate c Candidate-exilarch-con in
+  let s2 : Ω = Eqᵖ {0} Candidate c (Candidate-ruler-con king_shapur) in
+  let s3 = El s1 in
+  let s4 = List {0} Candidate in
+  let s5 : s4 → Candidate → Ω = (List-inst_membership {0} {α = Candidate}).mem in
+  let s6 : s4 = List-cons-con (Candidate-ruler-con king_shapur) List-nil-con in
+  let s7 : Ω = s5 s6 c in
+  ≡ᵖ_elim {0} Candidate Candidate-coded c (Candidate-ruler-con king_shapur) (Or-resolve_left s1 s2 (coe 0 1 (i. ◌∨₁◌ {0, 0}
+  s3 (El ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} (List-mem-cons-simp_1 {0} Candidate Candidate-coded (Candidate-ruler-con
+  king_shapur) List-nil-con c i1) s2) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s2 (s5 List-nil-con c)) (or_false
+  s2 i1)) (λ i1. Orᵖ s2 (List-not_mem-nil-simp_1 {0} Candidate Candidate-coded c i1)))) i))) (∨ᵖ_elim {0, 0}
+  s1 s7 s3 (El s7) (λ x. x) (λ x. x) (coe 0 1 (i. El (List-mem-cons-simp_1 {0} Candidate Candidate-coded Candidate-exilarch-con
+  s6 c i)) (coe 0 1 (i. El (s5 (ite-eq_left_of_eq_true {0} s4 (List-coded {0} {α = Candidate} ⦃cα = Candidate-coded⦄)
+  (Eqᵖ {0} Person rav_huna rav_huna) (inst_decidable_eq_person rav_huna rav_huna) (List-cons-con Candidate-exilarch-con
+  s6) List-nil-con (eq_self {0} {α = Person} rav_huna) i) c)) h.out)))) (λ x. k (≡ᵖ_elim {0} Candidate Candidate-coded
+  c Candidate-exilarch-con x)))
+
+pub not_unique : ∥◌∥₁ {0} ((x : Candidate) × ((y : Candidate) → Membership-mem {0, 0} {α = Candidate}
+    {γ = List {0} Candidate} ⦃i = List-inst_membership {0} {α = Candidate}⦄ (examples rav_huna) y → ◌≡◌ {0}
+    {A = Candidate} y x)) → ⊥
+not_unique = λ a. ex_rec {0, 0, 0} Candidate (λ x. (y : Candidate) → Membership-mem {0, 0} {α = Candidate}
+  {γ = List {0} Candidate} ⦃i = List-inst_membership {0} {α = Candidate}⦄ (examples rav_huna) y → ◌≡◌ {0}
+  {A = Candidate} y x) ⊥ (λ x _ _. x) a (λ y h.
+  let a1 : ◌≡◌ {0} {A = Candidate} (Candidate-ruler-con king_shapur) y = h (Candidate-ruler-con king_shapur)
+  (witness).1.0 in
+  let b : ◌≡◌ {0} {A = Candidate} Candidate-exilarch-con y = h Candidate-exilarch-con (witness).1.1 in ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = Candidate} Candidate-ctor_idx {a = Candidate-exilarch-con} {b = Candidate-ruler-con
+  king_shapur} (Eq-symm {0} {α = Candidate} {a = Candidate-ruler-con king_shapur} {b = Candidate-exilarch-con}
+  (coe 1 0 (i. ◌≡◌ {0} {A = Candidate} (Candidate-ruler-con king_shapur) (b i)) a1))))

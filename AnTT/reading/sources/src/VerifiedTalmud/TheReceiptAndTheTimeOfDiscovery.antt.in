@@ -1,0 +1,163 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left,
+    ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-coded, String, String-coded, dite', inst_decidable_and,
+    inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string,
+    inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_eliezer_b_hyrcanus
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Finding : Type 0 where
+  Finding-immediate-con : Finding
+  Finding-delayed-con : Finding
+
+abbrev pub Finding-vcode : Finding → V⁰ {0}
+Finding-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Finding-immediate-con ↦ ind_tag {0} 0 (ind_nil {0}) | Finding-delayed-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Finding-vinj : (x : Finding) → (x1 : Finding) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Finding-vcode
+    x) (Finding-vcode x1)) → Id {0} Finding x x1
+Finding-vinj = λ x. elim x as (λ x1. (x2 : Finding) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Finding-vcode x1)
+  (Finding-vcode x2)) → Id {0} Finding x1 x2) [ Finding-immediate-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Finding-vcode Finding-immediate-con) (Finding-vcode x2)) → Id {0} Finding Finding-immediate-con
+  x2) [ Finding-immediate-con ↦ λ _. same_refl {0} Finding Finding-immediate-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] | Finding-delayed-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Finding-vcode
+  Finding-delayed-con) (Finding-vcode x2)) → Id {0} Finding Finding-delayed-con x2) [ Finding-delayed-con ↦ λ _. same_refl {0}
+  Finding Finding-delayed-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Finding-coded : Coded {0} Finding
+Finding-coded = record { code = Finding-vcode; inj = Finding-vinj }
+
+abbrev pub Talmud-TheReceiptAndTheTimeOfDiscovery-words : List {0} String
+Talmud-TheReceiptAndTheTimeOfDiscovery-words =
+  [ "כתב", "הסופר", "וטעה", "ונתן", "גט", "לאשה", "ושובר", "וכו'", "ר\"א", "אומר", "אם", "לאלתר",
+       "יצא", "וכו':" ]
+
+abbrev pub Finding-cases_on {ℓu} : {motive : Finding → Type ℓu} (t : Finding) (immediate : motive Finding-immediate-con)
+    (delayed : motive Finding-delayed-con) → motive t
+Finding-cases_on {motive} t immediate delayed = elim t as (λ t1. motive t1) [ Finding-immediate-con ↦ immediate
+  | Finding-delayed-con ↦ delayed ]
+
+abbrev pub Finding-ctor_idx : (x : Finding) → ℕ
+Finding-ctor_idx x = elim x as (λ _. ℕ) [ Finding-immediate-con ↦ 0 | Finding-delayed-con ↦ 1 ]
+
+abbrev pub Finding-of_nat : (x : ℕ) → Finding
+Finding-of_nat x = elim (Nat-ble x 0) as (λ _. Finding) [ false ↦ Finding-delayed-con | true ↦ Finding-immediate-con ]
+
+abbrev pub Finding-of_nat_ctor_idx : (x : Finding) → ◌≡◌ {0} {A = Finding} (Finding-of_nat (Finding-ctor_idx
+    x)) x
+Finding-of_nat_ctor_idx = λ x. Finding-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Finding} (Finding-of_nat
+  (Finding-ctor_idx x1)) x1} x (λ _. Finding-immediate-con) (λ _. Finding-delayed-con)
+
+abbrev pub PresumedReturnᵖ : (f : Finding) → Ω
+PresumedReturnᵖ f = Eqᵖ {0} Finding f Finding-delayed-con
+
+pub record PresumedReturn (f : Finding) : Type 0 where
+  pub out : El (PresumedReturnᵖ f)
+
+abbrev pub Talmud-TheReceiptAndTheTimeOfDiscovery-in_passage : (p : Person) → Bool
+Talmud-TheReceiptAndTheTimeOfDiscovery-in_passage p = ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_eliezer_b_hyrcanus)
+  ⦃h = inst_decidable_eq_person p rabbi_eliezer_b_hyrcanus⦄ (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄
+  ⦃i1 = inst_decidable_eq_string⦄ (List-take {0} {α = String} ⦃cα = String-coded⦄ 1 (List-drop {0} {α = String}
+  ⦃cα = String-coded⦄ 8 Talmud-TheReceiptAndTheTimeOfDiscovery-words)) [ "ר\"א" ]).decide
+  false
+
+abbrev pub inst_decidable_eq_finding-proof_2 : (x : Finding) →
+    let s1 : ℕ = Finding-ctor_idx x in
+    (y : Finding) → (h : ◌≡◌ {0} {A = ℕ} s1 (Finding-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Finding}
+    x y → El Falseᵖ
+inst_decidable_eq_finding-proof_2 = λ x.
+  let s1 : ℕ = Finding-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Finding-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_finding : DecidableEq {0} Finding
+inst_decidable_eq_finding = λ x y.
+  let s1 : ℕ = Finding-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Finding x y in
+  let s3 : ℕ = Finding-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Finding = Finding-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Finding x (Finding-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Finding (Finding-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Finding (Finding-of_nat s1) s5 (λ i. Finding-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_finding-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Finding Finding-coded x y h1))))
+
+pub Talmud-TheReceiptAndTheTimeOfDiscovery-consequence : (f : Finding) → ((◌≡◌ {0} {A = Bool} (Talmud-TheReceiptAndTheTimeOfDiscovery-in_passage
+    rabbi_eliezer_b_hyrcanus) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    5 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 8 Talmud-TheReceiptAndTheTimeOfDiscovery-words)) [ "ר\"א", "אומר", "אם", "לאלתר", "יצא" ]) ×
+    ◌↔◌ {0, 0} (PresumedReturn f) (◌≡◌ {0} {A = Finding} f Finding-immediate-con → ⊥)
+Talmud-TheReceiptAndTheTimeOfDiscovery-consequence f =
+  let s1 : Bool = Talmud-TheReceiptAndTheTimeOfDiscovery-in_passage rabbi_eliezer_b_hyrcanus in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  8 Talmud-TheReceiptAndTheTimeOfDiscovery-words) in
+  let s7 : s3 = [ "ר\"א", "אומר", "אם", "לאלתר", "יצא" ] in
+  let s8 : Ω = Eqᵖ {0} s3 s4 s7 in
+  let s9 : Ω = Andᵖ s2 s8 in
+  let s10 : Decidable s8 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s7 in
+  let s11 : El s9 = of_decide-eq_true s9 (inst_decidable_and {p = s2} {q = s8} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = s10⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s10.decide)) in
+  let s12 : Ω = Eqᵖ {0} Finding Finding-immediate-con Finding-immediate-con in
+  let s13 : Ω = PresumedReturnᵖ Finding-immediate-con in
+  let s14 : Ω = ◌≢ᵖ◌ {0} {A = Finding} Finding-immediate-con Finding-immediate-con in
+  let s15 : Ω = Iffᵖ s13 s14 in
+  let s16 : El s15 = of_decide-eq_true s15 (inst_decidable_iff {p = s13} {q = s14} ⦃dp = inst_decidable_eq_finding
+  Finding-immediate-con Finding-delayed-con⦄ ⦃dq = inst_decidable_not {p = s12} ⦃dp = inst_decidable_eq_finding
+  Finding-immediate-con Finding-immediate-con⦄⦄) (λ _. true) in
+  let s17 : Ω = Eqᵖ {0} Finding Finding-delayed-con Finding-immediate-con in
+  let s18 : Ω = PresumedReturnᵖ Finding-delayed-con in
+  let s19 : Ω = ◌≢ᵖ◌ {0} {A = Finding} Finding-delayed-con Finding-immediate-con in
+  let s20 : Ω = Iffᵖ s18 s19 in
+  let s21 : El s20 = of_decide-eq_true s20 (inst_decidable_iff {p = s18} {q = s19} ⦃dp = inst_decidable_eq_finding
+  Finding-delayed-con Finding-delayed-con⦄ ⦃dq = inst_decidable_not {p = s17} ⦃dp = inst_decidable_eq_finding
+  Finding-delayed-con Finding-immediate-con⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s8 s11), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s7 (∧ᵖ_right s2 s8 s11)), Finding-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Finding} f t → ◌↔◌ {0, 0} (PresumedReturn f) (◌≡◌ {0} {A = Finding} f Finding-immediate-con →
+  ⊥)} f (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (PresumedReturn (h i)) (◌≡◌ {0} {A = Finding} (h i) Finding-immediate-con →
+  ⊥)) (λ x x1. ¬ᵖ_elim s12 (↔ᵖ_mp s13 s14 s16 x.out) (≡ᵖ_intro {0} Finding Finding-immediate-con Finding-immediate-con
+  x1), λ x. record { out = ↔ᵖ_mpr s13 s14 s16 (¬ᵖ_intro s12 (λ x1. x (≡ᵖ_elim {0} Finding Finding-coded
+  Finding-immediate-con Finding-immediate-con x1))) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (PresumedReturn (h i))
+  (◌≡◌ {0} {A = Finding} (h i) Finding-immediate-con → ⊥)) (λ x x1. ¬ᵖ_elim s17 (↔ᵖ_mp s18 s19
+  s21 x.out) (≡ᵖ_intro {0} Finding Finding-delayed-con Finding-immediate-con x1), λ x. record { out = ↔ᵖ_mpr
+  s18 s19 s21 (¬ᵖ_intro s17 (λ x1. x (≡ᵖ_elim {0} Finding Finding-coded Finding-delayed-con Finding-immediate-con
+  x1))) })) (λ _. f))
+
+pub Talmud-TheReceiptAndTheTimeOfDiscovery-textual_case : ((◌≡◌ {0} {A = Bool} (Talmud-TheReceiptAndTheTimeOfDiscovery-in_passage
+    rabbi_eliezer_b_hyrcanus) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    8 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 0 Talmud-TheReceiptAndTheTimeOfDiscovery-words)) [ "כתב", "הסופר", "וטעה", "ונתן", "גט", "לאשה", "ושובר", "וכו'" ]) × ∥◌∥₁ {0} ((observed : Finding →
+    Bool) × ((◌≡◌ {0} {A = Bool} (observed Finding-immediate-con) true) × ((◌≡◌ {0} {A = Bool} (observed
+    Finding-delayed-con) true) × (PresumedReturn Finding-immediate-con → ⊥))))
+Talmud-TheReceiptAndTheTimeOfDiscovery-textual_case =
+  let s1 : Bool = Talmud-TheReceiptAndTheTimeOfDiscovery-in_passage rabbi_eliezer_b_hyrcanus in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-TheReceiptAndTheTimeOfDiscovery-words) in
+  let s7 : s3 = [ "כתב", "הסופר", "וטעה", "ונתן", "גט", "לאשה", "ושובר", "וכו'" ] in
+  let s8 : Ω = Eqᵖ {0} s3 s4 s7 in
+  let s9 : Ω = Andᵖ s2 s8 in
+  let s10 : Decidable s8 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s7 in
+  let s11 : El s9 = of_decide-eq_true s9 (inst_decidable_and {p = s2} {q = s8} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = s10⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s10.decide)) in
+  let s12 : Ω = PresumedReturnᵖ Finding-immediate-con in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s8 s11), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s7 (∧ᵖ_right s2 s8 s11)), ∣◌∣₁ (λ _. true, (λ _. true, (λ _. true,
+  λ x. ¬ᵖ_elim s12 (of_decide-eq_true (Notᵖ s12) (inst_decidable_not {p = s12} ⦃dp = inst_decidable_eq_finding
+  Finding-immediate-con Finding-delayed-con⦄) (λ _. true)) x.out))))

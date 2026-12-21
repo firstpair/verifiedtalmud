@@ -1,0 +1,190 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right,
+    ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-cases_on, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-coded, String, String-coded, dite', inst_decidable_and,
+    inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string,
+    ite, of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Store : Type 0 where
+  Store-platform-con : Store
+  Store-chamber-con : Store
+
+abbrev pub Store-vcode : Store → V⁰ {0}
+Store-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Store-platform-con ↦ ind_tag {0} 0 (ind_nil {0}) | Store-chamber-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Store-vinj : (x : Store) → (x1 : Store) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Store-vcode x) (Store-vcode
+    x1)) → Id {0} Store x x1
+Store-vinj = λ x. elim x as (λ x1. (x2 : Store) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Store-vcode x1) (Store-vcode
+  x2)) → Id {0} Store x1 x2) [ Store-platform-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Store-vcode Store-platform-con) (Store-vcode x2)) → Id {0} Store Store-platform-con x2) [ Store-platform-con ↦ λ _. same_refl {0}
+  Store Store-platform-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Store-chamber-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Store-vcode Store-chamber-con) (Store-vcode x2)) → Id {0} Store Store-chamber-con
+  x2) [ Store-chamber-con ↦ λ _. same_refl {0} Store Store-chamber-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Store-coded : Coded {0} Store
+Store-coded = record { code = Store-vcode; inj = Store-vinj }
+
+abbrev pub Store-of_nat : (x : ℕ) → Store
+Store-of_nat x = elim (Nat-ble x 0) as (λ _. Store) [ false ↦ Store-chamber-con | true ↦ Store-platform-con ]
+
+abbrev pub Store-cases_on {ℓu} : {motive : Store → Type ℓu} (t : Store) (platform : motive Store-platform-con)
+    (chamber : motive Store-chamber-con) → motive t
+Store-cases_on {motive} t platform chamber = elim t as (λ t1. motive t1) [ Store-platform-con ↦ platform | Store-chamber-con ↦ chamber ]
+
+abbrev pub Store-ctor_idx : (x : Store) → ℕ
+Store-ctor_idx x = elim x as (λ _. ℕ) [ Store-platform-con ↦ 0 | Store-chamber-con ↦ 1 ]
+
+abbrev pub Store-of_nat_ctor_idx : (x : Store) → ◌≡◌ {0} {A = Store} (Store-of_nat (Store-ctor_idx x)) x
+Store-of_nat_ctor_idx = λ x. Store-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Store} (Store-of_nat (Store-ctor_idx
+  x1)) x1} x (λ _. Store-platform-con) (λ _. Store-chamber-con)
+
+abbrev pub Talmud-LulavStorageAndConditionalGift-words : List {0} String
+Talmud-LulavStorageAndConditionalGift-words =
+  [ "מצות", "לולב", "כיצד", "(בשבת)", "יום", "טוב", "הראשון", "של", "חג", "שחל", "להיות", "בשבת",
+       "מוליכין", "את", "לולביהן", "להר", "הבית", "והחזנין", "מקבלין", "מהן", "וסודרין", "אותן",
+       "על", "גבי", "איצטבא", "והזקנים", "מניחין", "את", "שלהן", "בלשכה", "ומלמדין", "אותם",
+       "לומר", "כל", "מי", "שמגיע", "לולבי", "לידו", "הרי", "הוא", "לו", "במתנה" ]
+
+abbrev pub store : (elder : Bool) → Store
+store elder = ite {0} {α = Store} (Eqᵖ {0} Bool elder true) ⦃h = inst_decidable_eq_bool elder true⦄ Store-chamber-con
+  Store-platform-con
+
+abbrev pub inst_decidable_eq_store-proof_2 : (x : Store) →
+    let s1 : ℕ = Store-ctor_idx x in
+    (y : Store) → (h : ◌≡◌ {0} {A = ℕ} s1 (Store-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Store} x
+    y → El Falseᵖ
+inst_decidable_eq_store-proof_2 = λ x.
+  let s1 : ℕ = Store-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Store-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_store : DecidableEq {0} Store
+inst_decidable_eq_store = λ x y.
+  let s1 : ℕ = Store-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Store x y in
+  let s3 : ℕ = Store-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Store = Store-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Store x (Store-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Store (Store-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Store (Store-of_nat s1) s5 (λ i. Store-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_store-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Store Store-coded x y h1))))
+
+pub Talmud-LulavStorageAndConditionalGift-textual_case : (a b : Bool) → (◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 10 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 20 Talmud-LulavStorageAndConditionalGift-words))
+    [ "וסודרין", "אותן", "על", "גבי", "איצטבא", "והזקנים", "מניחין", "את", "שלהן", "בלשכה" ]) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Store} (store a) (store b))
+    (◌≡◌ {0} {A = Bool} a b)
+Talmud-LulavStorageAndConditionalGift-textual_case a b =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 10 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  20 Talmud-LulavStorageAndConditionalGift-words) in
+  let s11 : s1 = [ "וסודרין", "אותן", "על", "גבי", "איצטבא", "והזקנים", "מניחין", "את", "שלהן", "בלשכה" ] in
+  let s12 : Ω = Eqᵖ {0} s1 s2 s11 in
+  let s13 : Decidable s12 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s11 in
+  let s14 : Store = store false in
+  let s15 : Ω = Eqᵖ {0} Store s14 s14 in
+  let s16 : Ω = Eqᵖ {0} Bool false false in
+  let s17 : Ω = Iffᵖ s15 s16 in
+  let s18 : El s17 = of_decide-eq_true s17 (inst_decidable_iff {p = s15} {q = s16} ⦃dp = inst_decidable_eq_store
+  s14 s14⦄ ⦃dq = inst_decidable_eq_bool false false⦄) (λ _. true) in
+  let s19 : Ω = Eqᵖ {0} Store s14 (store true) in
+  let s20 : Ω = Eqᵖ {0} Bool false true in
+  let s21 : Ω = Iffᵖ s19 s20 in
+  let s22 : El s21 = of_decide-eq_true s21 (inst_decidable_iff {p = s19} {q = s20} ⦃dp = inst_decidable_eq_store
+  s14 (store true)⦄ ⦃dq = inst_decidable_eq_bool false true⦄) (λ _. true) in
+  let s23 : Ω = Eqᵖ {0} Store (store true) s14 in
+  let s24 : Ω = Eqᵖ {0} Bool true false in
+  let s25 : Ω = Iffᵖ s23 s24 in
+  let s26 : El s25 = of_decide-eq_true s25 (inst_decidable_iff {p = s23} {q = s24} ⦃dp = inst_decidable_eq_store
+  (store true) s14⦄ ⦃dq = inst_decidable_eq_bool true false⦄) (λ _. true) in
+  let s27 : Ω = Eqᵖ {0} Store (store true) (store true) in
+  let s28 : Ω = Eqᵖ {0} Bool true true in
+  let s29 : Ω = Iffᵖ s27 s28 in
+  let s30 : El s29 = of_decide-eq_true s29 (inst_decidable_iff {p = s27} {q = s28} ⦃dp = inst_decidable_eq_store
+  (store true) (store true)⦄ ⦃dq = inst_decidable_eq_bool true true⦄) (λ _. true) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s11 (of_decide-eq_true s12 s13
+  (Eq-refl {0} {α = Bool} s13.decide)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} a t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Store} (store a) (store b)) (◌≡◌ {0} {A = Bool} a b)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Store} (store (h i)) (store b)) (◌≡◌ {0} {A = Bool} (h i) b)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} b t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Store} s14 (store b)) (◌≡◌ {0} {A = Bool} false
+  b)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Store} s14 (store (h1 i))) (◌≡◌ {0} {A = Bool}
+  false (h1 i))) (λ x. ≡ᵖ_elim {0} Bool Bool-coded false false (↔ᵖ_mp s15 s16 s18 (≡ᵖ_intro {0} Store
+  s14 s14 x)), λ x. ≡ᵖ_elim {0} Store Store-coded s14 s14 (↔ᵖ_mpr s15 s16 s18 (≡ᵖ_intro {0} Bool false
+  false x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Store} s14 (store (h1 i))) (◌≡◌ {0}
+  {A = Bool} false (h1 i))) (λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mp s19 s20 s22 (≡ᵖ_intro {0}
+  Store s14 (store true) x)), λ x. ≡ᵖ_elim {0} Store Store-coded s14 (store true) (↔ᵖ_mpr s19 s20 s22 (≡ᵖ_intro {0}
+  Bool false true x)))) (λ _. b))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Store} (store (h i))
+  (store b)) (◌≡◌ {0} {A = Bool} (h i) b)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t →
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Store} (store true) (store b)) (◌≡◌ {0} {A = Bool} true b)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Store} (store true) (store (h1 i))) (◌≡◌ {0} {A = Bool} true (h1 i))) (λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded true false (↔ᵖ_mp s23 s24 s26 (≡ᵖ_intro {0} Store (store true) s14 x)), λ x. ≡ᵖ_elim {0}
+  Store Store-coded (store true) s14 (↔ᵖ_mpr s23 s24 s26 (≡ᵖ_intro {0} Bool true false x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Store} (store true) (store (h1 i))) (◌≡◌ {0} {A = Bool} true (h1 i))) (λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded true true (↔ᵖ_mp s27 s28 s30 (≡ᵖ_intro {0} Store (store true) (store true) x)), λ x. ≡ᵖ_elim {0}
+  Store Store-coded (store true) (store true) (↔ᵖ_mpr s27 s28 s30 (≡ᵖ_intro {0} Bool true true x)))) (λ _. b)))
+  (λ _. a))
+
+abbrev pub Talmud-LulavStorageAndConditionalGift-owns : (original' gift : Bool) → Bool
+Talmud-LulavStorageAndConditionalGift-owns original' gift = elim original' as (λ _. Bool) [ false ↦ gift | true ↦ true ]
+
+pub Talmud-LulavStorageAndConditionalGift-consequence : (r : Bool) → (◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 33 Talmud-LulavStorageAndConditionalGift-words))
+    [ "כל", "מי", "שמגיע", "לולבי", "לידו", "הרי", "הוא", "לו", "במתנה" ]) ×
+    ((◌≡◌ {0} {A = Bool} (Talmud-LulavStorageAndConditionalGift-owns r true) true) × ◌↔◌ {0, 0} (◌≡◌ {0}
+    {A = Bool} (Talmud-LulavStorageAndConditionalGift-owns r false) true) (◌≡◌ {0} {A = Bool} r true))
+Talmud-LulavStorageAndConditionalGift-consequence r =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  33 Talmud-LulavStorageAndConditionalGift-words) in
+  let s8 : s1 = [ "כל", "מי", "שמגיע", "לולבי", "לידו", "הרי", "הוא", "לו", "במתנה" ] in
+  let s9 : Ω = Eqᵖ {0} s1 s2 s8 in
+  let s10 : Decidable s9 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s8 in
+  let s11 : Bool = Talmud-LulavStorageAndConditionalGift-owns false true in
+  let s12 : Ω = Eqᵖ {0} Bool s11 true in
+  let s13 : Bool = Talmud-LulavStorageAndConditionalGift-owns false false in
+  let s14 : Ω = Eqᵖ {0} Bool s13 true in
+  let s15 : Ω = Eqᵖ {0} Bool false true in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : Ω = Andᵖ s12 s16 in
+  let s18 : El s17 = of_decide-eq_true s17 (inst_decidable_and {p = s12} {q = s16} ⦃dp = inst_decidable_eq_bool
+  s11 true⦄ ⦃dq = inst_decidable_iff {p = s14} {q = s15} ⦃dp = inst_decidable_eq_bool s13 true⦄ ⦃dq = inst_decidable_eq_bool
+  false true⦄⦄) (λ _. true) in
+  let s19 = ∧ᵖ_right s12 s16 s18 in
+  let s20 : Bool = Talmud-LulavStorageAndConditionalGift-owns true true in
+  let s21 : Ω = Eqᵖ {0} Bool s20 true in
+  let s22 : Bool = Talmud-LulavStorageAndConditionalGift-owns true false in
+  let s23 : Ω = Eqᵖ {0} Bool s22 true in
+  let s24 : Ω = Eqᵖ {0} Bool true true in
+  let s25 : Ω = Iffᵖ s23 s24 in
+  let s26 : Ω = Andᵖ s21 s25 in
+  let s27 : El s26 = of_decide-eq_true s26 (inst_decidable_and {p = s21} {q = s25} ⦃dp = inst_decidable_eq_bool
+  s20 true⦄ ⦃dq = inst_decidable_iff {p = s23} {q = s24} ⦃dp = inst_decidable_eq_bool s22 true⦄ ⦃dq = inst_decidable_eq_bool
+  true true⦄⦄) (λ _. true) in
+  let s28 = ∧ᵖ_right s21 s25 s27 in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s8 (of_decide-eq_true s9 s10 (Eq-refl {0}
+  {α = Bool} s10.decide)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} r t → (◌≡◌ {0} {A = Bool}
+  (Talmud-LulavStorageAndConditionalGift-owns r true) true) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-LulavStorageAndConditionalGift-owns
+  r false) true) (◌≡◌ {0} {A = Bool} r true)} r (λ h. coe 1 0 (i. (◌≡◌ {0} {A = Bool} (Talmud-LulavStorageAndConditionalGift-owns
+  (h i) true) true) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-LulavStorageAndConditionalGift-owns (h
+  i) false) true) (◌≡◌ {0} {A = Bool} (h i) true)) (≡ᵖ_elim {0} Bool Bool-coded s11 true (∧ᵖ_left
+  s12 s16 s18), (λ x. ≡ᵖ_elim {0} Bool Bool-coded false true (↔ᵖ_mp s14 s15 s19 (≡ᵖ_intro {0} Bool
+  s13 true x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s13 true (↔ᵖ_mpr s14 s15 s19 (≡ᵖ_intro {0} Bool false
+  true x))))) (λ h. coe 1 0 (i. (◌≡◌ {0} {A = Bool} (Talmud-LulavStorageAndConditionalGift-owns (h i) true)
+  true) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-LulavStorageAndConditionalGift-owns (h i) false) true)
+  (◌≡◌ {0} {A = Bool} (h i) true)) (≡ᵖ_elim {0} Bool Bool-coded s20 true (∧ᵖ_left s21 s25 s27), (λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded true true (↔ᵖ_mp s23 s24 s28 (≡ᵖ_intro {0} Bool s22 true x)), λ x. ≡ᵖ_elim {0} Bool
+  Bool-coded s22 true (↔ᵖ_mpr s23 s24 s28 (≡ᵖ_intro {0} Bool true true x))))) (λ _. r))

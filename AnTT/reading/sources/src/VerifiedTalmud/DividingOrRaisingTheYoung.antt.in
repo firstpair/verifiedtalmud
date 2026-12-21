@@ -1,0 +1,177 @@
+from ml.Base.Classes use Membership-mem
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right,
+    ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Notation use Membership
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff, inst_lawful_b_eq
+from ml.Init.Data.List.Basic use List-Nodup, List-Nodupᵖ, List-drop,
+    List-inst_decidable_mem_of_lawful_b_eq, List-inst_membership, List-nodup_decidable, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, List, List-coded, List-cons-con, List-nil-con, String,
+    String-coded, dite', inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_bool,
+    inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabban_shimon_b_gamliel__ii_
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Young : Type 0 where
+  Young-calf-con : Young
+  Young-foal-con : Young
+
+abbrev pub Young-vcode : Young → V⁰ {0}
+Young-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Young-calf-con ↦ ind_tag {0} 0 (ind_nil {0}) | Young-foal-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Young-vinj : (x : Young) → (x1 : Young) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Young-vcode x) (Young-vcode
+    x1)) → Id {0} Young x x1
+Young-vinj = λ x. elim x as (λ x1. (x2 : Young) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Young-vcode x1) (Young-vcode
+  x2)) → Id {0} Young x1 x2) [ Young-calf-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Young-vcode Young-calf-con) (Young-vcode x2)) → Id {0} Young Young-calf-con x2) [ Young-calf-con ↦ λ _. same_refl {0}
+  Young Young-calf-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Young-foal-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Young-vcode Young-foal-con) (Young-vcode x2)) → Id {0} Young Young-foal-con x2)
+  [ Young-foal-con ↦ λ _. same_refl {0} Young Young-foal-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Young-coded : Coded {0} Young
+Young-coded = record { code = Young-vcode; inj = Young-vinj }
+
+abbrev pub Young-cases_on {ℓu} : {motive : Young → Type ℓu} (t : Young) (calf : motive Young-calf-con) (foal : motive
+    Young-foal-con) → motive t
+Young-cases_on {motive} t calf foal = elim t as (λ t1. motive t1) [ Young-calf-con ↦ calf | Young-foal-con ↦ foal ]
+
+abbrev pub Young-ctor_idx : (x : Young) → ℕ
+Young-ctor_idx x = elim x as (λ _. ℕ) [ Young-calf-con ↦ 0 | Young-foal-con ↦ 1 ]
+
+abbrev pub Young-of_nat : (x : ℕ) → Young
+Young-of_nat x = elim (Nat-ble x 0) as (λ _. Young) [ false ↦ Young-foal-con | true ↦ Young-calf-con ]
+
+abbrev pub Young-of_nat_ctor_idx : (x : Young) → ◌≡◌ {0} {A = Young} (Young-of_nat (Young-ctor_idx x)) x
+Young-of_nat_ctor_idx x = Young-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Young} (Young-of_nat (Young-ctor_idx
+  x1)) x1} x (λ _. Young-calf-con) (λ _. Young-foal-con)
+
+abbrev pub inst_decidable_eq_young-proof_2 : (x : Young) →
+    let s1 : ℕ = Young-ctor_idx x in
+    (y : Young) → (h : ◌≡◌ {0} {A = ℕ} s1 (Young-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Young} x
+    y → El Falseᵖ
+inst_decidable_eq_young-proof_2 = λ x.
+  let s1 : ℕ = Young-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Young-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_young : DecidableEq {0} Young
+inst_decidable_eq_young = λ x y.
+  let s1 : ℕ = Young-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Young x y in
+  let s3 : ℕ = Young-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Young = Young-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Young x (Young-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Young (Young-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Young (Young-of_nat s1) s5 (λ i. Young-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_young-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Young Young-coded x y h1))))
+
+abbrev pub Talmud-DividingOrRaisingTheYoung-words : List {0} String
+Talmud-DividingOrRaisingTheYoung-words =
+  [ "משנה:", "שָׁמִין", "פָּרָה", "וַחֲמוֹר", "וְכָל", "דָּבָר", "שֶׁדַּרְכּוֹ", "לַעֲשׂוֹת",
+       "וְלֶאֱכוֹל.", "מָקוֹם", "שֶׁנָּהֲגוּ", "לַחֲלוֹק", "אֶת", "הַוְולָדוֹת", "מִיַּד",
+       "חוֹלְקִין", "מָקוֹם", "שֶׁנָּהֲגוּ", "לְגַדֵּל", "יְגַדְּלוּ.", "רַבָּן", "שִׁמְעוֹן",
+       "בֶּן", "גַּמְלִיאֵל", "אוֹמֵר", "שָׁמִין", "עֵגֶל", "עַל", "אִמּוֹ", "וּסְיָיח", "עִם",
+       "אִמּוֹ", "וּמַפְרִין", "עַל", "שָׂדֵהוּ", "וְאֵינוֹ", "חוֹשֵׁשׁ", "מִשּׁוּם",
+       "רִיבִּית." ]
+
+abbrev pub Talmud-DividingOrRaisingTheYoung-in_passage : (p : Person) → Bool
+Talmud-DividingOrRaisingTheYoung-in_passage p =
+  ite {0} {α = Bool} (Eqᵖ {0} Person p rabban_shimon_b_gamliel__ii_) ⦃h = inst_decidable_eq_person p rabban_shimon_b_gamliel__ii_⦄
+  (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ (List-take {0}
+  {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 20 Talmud-DividingOrRaisingTheYoung-words))
+  [ "רַבָּן", "שִׁמְעוֹן", "בֶּן", "גַּמְלִיאֵל" ]).decide false
+
+abbrev pub with_mother : List {0} Young
+with_mother = List-cons-con Young-calf-con (List-cons-con Young-foal-con List-nil-con)
+
+pub Talmud-DividingOrRaisingTheYoung-consequence : ((◌≡◌ {0} {A = Bool} (Talmud-DividingOrRaisingTheYoung-in_passage
+    rabban_shimon_b_gamliel__ii_) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    7 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 25 Talmud-DividingOrRaisingTheYoung-words)) [ "שָׁמִין", "עֵגֶל", "עַל", "אִמּוֹ", "וּסְיָיח", "עִם", "אִמּוֹ" ]) × ((Membership-mem {0, 0} {α = Young} {γ = List {0} Young}
+    ⦃i = List-inst_membership {0} {α = Young}⦄ with_mother Young-calf-con) × ((Membership-mem {0, 0} {α = Young}
+    {γ = List {0} Young} ⦃i = List-inst_membership {0} {α = Young}⦄ with_mother Young-foal-con) × List-Nodup {0}
+    {α = Young} with_mother))
+Talmud-DividingOrRaisingTheYoung-consequence =
+  let s1 : Bool = Talmud-DividingOrRaisingTheYoung-in_passage rabban_shimon_b_gamliel__ii_ in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  25 Talmud-DividingOrRaisingTheYoung-words) in
+  let s9 : s3 = [ "שָׁמִין", "עֵגֶל", "עַל", "אִמּוֹ", "וּסְיָיח", "עִם", "אִמּוֹ" ] in
+  let s10 : Ω = Eqᵖ {0} s3 s4 s9 in
+  let s11 : Ω = Andᵖ s2 s10 in
+  let s12 : Decidable s10 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s9 in
+  let s13 : El s11 = of_decide-eq_true s11 (inst_decidable_and {p = s2} {q = s10} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = s12⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s12.decide)) in
+  let s14 : Membership {0, 0} Young (List {0} Young) = List-inst_membership {0} {α = Young} in
+  let s15 : Ω = s14.mem with_mother Young-calf-con in
+  let s16 : Ω = s14.mem with_mother Young-foal-con in
+  let s17 : Ω = List-Nodupᵖ {0} {α = Young} with_mother in
+  let s18 : Ω = Andᵖ s16 s17 in
+  let s19 : Ω = Andᵖ s15 s18 in
+  let s20 = List-inst_decidable_mem_of_lawful_b_eq {0} {α = Young} ⦃cα = Young-coded⦄ ⦃i1 = inst_b_eq_of_decidable_eq {0}
+  {α = Young} ⦃i1 = inst_decidable_eq_young⦄⦄ ⦃i2 = inst_lawful_b_eq {0} Young Young-coded inst_decidable_eq_young⦄ in
+  let s21 : El s19 = of_decide-eq_true s19 (inst_decidable_and {p = s15} {q = s18} ⦃dp = s20 Young-calf-con with_mother⦄
+  ⦃dq = inst_decidable_and {p = s16} {q = s17} ⦃dp = s20 Young-foal-con with_mother⦄ ⦃dq = List-nodup_decidable {0}
+  {α = Young} ⦃cα = Young-coded⦄ ⦃i1 = inst_decidable_eq_young⦄ with_mother⦄⦄) (λ _. true) in
+  let s22 = ∧ᵖ_right s15 s18 s21 in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s10 s13), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s9 (∧ᵖ_right s2 s10 s13)), (record { out = ∧ᵖ_left s15 s18 s21 }, (record {
+  out = ∧ᵖ_left s16 s17 s22 }, record { out = ∧ᵖ_right s16 s17 s22 })))
+
+abbrev pub divide_now : (raiseLocally : Bool) → Bool
+divide_now raiseLocally = elim raiseLocally as (λ _. Bool) [ false ↦ true | true ↦ false ]
+
+pub Talmud-DividingOrRaisingTheYoung-textual_case : (c : Bool) →
+    ((◌≡◌ {0} {A = Bool} (Talmud-DividingOrRaisingTheYoung-in_passage rabban_shimon_b_gamliel__ii_) true) ×
+    ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 11 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 9 Talmud-DividingOrRaisingTheYoung-words)) [ "מָקוֹם", "שֶׁנָּהֲגוּ", "לַחֲלוֹק", "אֶת", "הַוְולָדוֹת", "מִיַּד", "חוֹלְקִין", "מָקוֹם",
+       "שֶׁנָּהֲגוּ", "לְגַדֵּל", "יְגַדְּלוּ." ]) × ◌↔◌ {0, 0}
+    (◌≡◌ {0} {A = Bool} (divide_now c) true) (◌≡◌ {0} {A = Bool} c false)
+Talmud-DividingOrRaisingTheYoung-textual_case c =
+  let s1 : Bool = Talmud-DividingOrRaisingTheYoung-in_passage rabban_shimon_b_gamliel__ii_ in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 11 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  9 Talmud-DividingOrRaisingTheYoung-words) in
+  let s19 : s3 = [ "מָקוֹם", "שֶׁנָּהֲגוּ", "לַחֲלוֹק", "אֶת", "הַוְולָדוֹת", "מִיַּד", "חוֹלְקִין", "מָקוֹם",
+       "שֶׁנָּהֲגוּ", "לְגַדֵּל", "יְגַדְּלוּ." ] in
+  let s20 : Ω = Eqᵖ {0} s3 s4 s19 in
+  let s21 : Ω = Andᵖ s2 s20 in
+  let s22 : Decidable s20 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s19 in
+  let s23 : El s21 = of_decide-eq_true s21 (inst_decidable_and {p = s2} {q = s20} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = s22⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s22.decide)) in
+  let s24 : Bool = divide_now false in
+  let s25 : Ω = Eqᵖ {0} Bool s24 true in
+  let s26 : Ω = Eqᵖ {0} Bool false false in
+  let s27 : Ω = Iffᵖ s25 s26 in
+  let s28 : El s27 = of_decide-eq_true s27 (inst_decidable_iff {p = s25} {q = s26} ⦃dp = inst_decidable_eq_bool
+  s24 true⦄ ⦃dq = inst_decidable_eq_bool false false⦄) (λ _. true) in
+  let s29 : Bool = divide_now true in
+  let s30 : Ω = Eqᵖ {0} Bool s29 true in
+  let s31 : Ω = Eqᵖ {0} Bool true false in
+  let s32 : Ω = Iffᵖ s30 s31 in
+  let s33 : El s32 = of_decide-eq_true s32 (inst_decidable_iff {p = s30} {q = s31} ⦃dp = inst_decidable_eq_bool
+  s29 true⦄ ⦃dq = inst_decidable_eq_bool true false⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s20 s23), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s19 (∧ᵖ_right s2 s20 s23)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  c t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (divide_now c) true) (◌≡◌ {0} {A = Bool} c false)} c
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (divide_now (h i)) true) (◌≡◌ {0} {A = Bool}
+  (h i) false)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded false false (↔ᵖ_mp s25 s26 s28 (≡ᵖ_intro {0} Bool
+  s24 true x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s24 true (↔ᵖ_mpr s25 s26 s28 (≡ᵖ_intro {0} Bool false
+  false x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (divide_now (h i)) true) (◌≡◌ {0}
+  {A = Bool} (h i) false)) (λ x. ≡ᵖ_elim {0} Bool Bool-coded true false (↔ᵖ_mp s30 s31 s33 (≡ᵖ_intro {0}
+  Bool s29 true x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s29 true (↔ᵖ_mpr s30 s31 s33 (≡ᵖ_intro {0} Bool
+  true false x)))) (λ _. c))

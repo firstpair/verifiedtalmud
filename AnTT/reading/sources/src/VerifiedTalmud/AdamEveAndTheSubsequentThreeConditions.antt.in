@@ -1,0 +1,308 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right,
+    ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, List, List-coded, String, String-coded, dite',
+    inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat,
+    inst_decidable_eq_string, inst_decidable_or, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-adam, Talmud-Catalog-eve
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Origin : Type 0 where
+  Origin-dust-con : Origin
+  Origin-adam-con : Origin
+
+abbrev pub Origin-vcode : Origin → V⁰ {0}
+Origin-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Origin-dust-con ↦ ind_tag {0} 0 (ind_nil {0}) | Origin-adam-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Origin-vinj : (x : Origin) → (x1 : Origin) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Origin-vcode
+    x) (Origin-vcode x1)) → Id {0} Origin x x1
+Origin-vinj = λ x. elim x as (λ x1. (x2 : Origin) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Origin-vcode x1)
+  (Origin-vcode x2)) → Id {0} Origin x1 x2) [ Origin-dust-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Origin-vcode Origin-dust-con) (Origin-vcode x2)) → Id {0} Origin Origin-dust-con x2) [ Origin-dust-con ↦ λ _. same_refl {0}
+  Origin Origin-dust-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Origin-adam-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Origin-vcode Origin-adam-con) (Origin-vcode x2)) → Id {0} Origin Origin-adam-con
+  x2) [ Origin-adam-con ↦ λ _. same_refl {0} Origin Origin-adam-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Origin-coded : Coded {0} Origin
+Origin-coded = record { code = Origin-vcode; inj = Origin-vinj }
+
+abbrev pub Origin-cases_on {ℓu} : {motive : Origin → Type ℓu} (t : Origin) (dust : motive Origin-dust-con)
+    (adam : motive Origin-adam-con) → motive t
+Origin-cases_on {motive} t dust adam = elim t as (λ t1. motive t1) [ Origin-dust-con ↦ dust | Origin-adam-con ↦ adam ]
+
+abbrev pub Origin-ctor_idx : (x : Origin) → ℕ
+Origin-ctor_idx x = elim x as (λ _. ℕ) [ Origin-dust-con ↦ 0 | Origin-adam-con ↦ 1 ]
+
+abbrev pub inst_decidable_eq_origin-proof_2 : (x : Origin) →
+    let s1 : ℕ = Origin-ctor_idx x in
+    (y : Origin) → (h : ◌≡◌ {0} {A = ℕ} s1 (Origin-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Origin}
+    x y → El Falseᵖ
+inst_decidable_eq_origin-proof_2 = λ x.
+  let s1 : ℕ = Origin-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Origin-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Talmud-AdamEveAndTheSubsequentThreeConditions-words : List {0} String
+Talmud-AdamEveAndTheSubsequentThreeConditions-words =
+  [ "חָזְרוּ", "וְשָׁאֲלוּ", "אוֹתוֹ.", "מַה", "אָהֵן", "דִּכְתִיב", "נַעֲשֵׂה", "אָדָם",
+       "בְּצַלְמֵינוּ", "כִּדְמוּתֵינוּ.", "אָמַר", "לָהֶן", "וַיִּבְרְאוּ", "אֱלֹהִים", "אֶת",
+       "הָאָדָם", "בְּצַלְמָם", "אֵין", "כְּתִיב", "כָּאן", "אֶלָּא", "וַיִּבְרָא", "אֱלֹהִים",
+       "אֶת", "הָאָדָם", "בְּצַלְמוֹ.", "אָמְרוּ", "לוֹ", "תַלְמִידָיו", "לְאֶילּוּ",
+       "דָּחִיתָה", "בְּקָנֶה", "לָנוּ", "מַה", "אַתָּה", "מֵשִיב.", "אָמַר", "לָהֶן",
+       "לְשֶׁעָבַר", "אָדָם", "נִבְרָא", "מִן", "הֶעָפָר", "וְחַוָּה", "נִבְרָאת", "מִן",
+       "הָאָדָם.", "מֵאָדָם", "וָאֵילַךְ", "בְּצַלְמֵינוּ", "כִּדְמוּתֵינוּ.", "אִי",
+       "אֶיפְשַׁר", "לָאִישׁ", "בְּלֹא", "אִשָּׁה.", "וְאִי", "אֶפְשַׁר", "לְאִשָּׁה", "בְּלֹא",
+       "אִישׁ.", "אִי", "אֶיפְשַׁר", "לִשְׁנֵיהֶן", "בְּלֹא", "שְׁכִינָה." ]
+
+abbrev pub Talmud-AdamEveAndTheSubsequentThreeConditions-in_passage : (p : Person) → Bool
+Talmud-AdamEveAndTheSubsequentThreeConditions-in_passage p =
+  let s1 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p Talmud-Catalog-adam) ⦃h = inst_decidable_eq_person p Talmud-Catalog-adam⦄
+  (s1 (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  39 Talmud-AdamEveAndTheSubsequentThreeConditions-words)) [ "אָדָם", "נִבְרָא" ]).decide (ite {0} {α = Bool} (Eqᵖ {0}
+  Person p Talmud-Catalog-eve) ⦃h = inst_decidable_eq_person p Talmud-Catalog-eve⦄ (s1 (List-take {0} {α = String}
+  ⦃cα = String-coded⦄ 1 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 43 Talmud-AdamEveAndTheSubsequentThreeConditions-words))
+  [ "וְחַוָּה" ]).decide false)
+
+abbrev pub origin : (eve : Bool) → Origin
+origin eve = ite {0} {α = Origin} (Eqᵖ {0} Bool eve true) ⦃h = inst_decidable_eq_bool eve true⦄ Origin-adam-con
+  Origin-dust-con
+
+abbrev pub Origin-of_nat : (x : ℕ) → Origin
+Origin-of_nat x = elim (Nat-ble x 0) as (λ _. Origin) [ false ↦ Origin-adam-con | true ↦ Origin-dust-con ]
+
+abbrev pub Origin-of_nat_ctor_idx : (x : Origin) → ◌≡◌ {0} {A = Origin} (Origin-of_nat (Origin-ctor_idx
+    x)) x
+Origin-of_nat_ctor_idx = λ x. Origin-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Origin} (Origin-of_nat (Origin-ctor_idx
+  x1)) x1} x (λ _. Origin-dust-con) (λ _. Origin-adam-con)
+
+abbrev pub inst_decidable_eq_origin : DecidableEq {0} Origin
+inst_decidable_eq_origin = λ x y.
+  let s1 : ℕ = Origin-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Origin x y in
+  let s3 : ℕ = Origin-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Origin = Origin-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Origin x (Origin-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Origin (Origin-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Origin (Origin-of_nat s1) s5 (λ i. Origin-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_origin-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Origin Origin-coded x y h1))))
+
+pub Talmud-AdamEveAndTheSubsequentThreeConditions-textual_case : ((◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-in_passage
+    Talmud-Catalog-adam) true) × ((◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-in_passage
+    Talmud-Catalog-eve) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    8 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 39 Talmud-AdamEveAndTheSubsequentThreeConditions-words))
+    [ "אָדָם", "נִבְרָא", "מִן", "הֶעָפָר", "וְחַוָּה", "נִבְרָאת", "מִן", "הָאָדָם." ])) × ((◌≡◌ {0} {A = Origin} (origin false) Origin-dust-con) × ◌≡◌ {0} {A = Origin}
+    (origin true) Origin-adam-con)
+Talmud-AdamEveAndTheSubsequentThreeConditions-textual_case =
+  let s1 : Bool = Talmud-AdamEveAndTheSubsequentThreeConditions-in_passage Talmud-Catalog-adam in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-AdamEveAndTheSubsequentThreeConditions-in_passage Talmud-Catalog-eve in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 = List {0} String in
+  let s6 : s5 = List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  39 Talmud-AdamEveAndTheSubsequentThreeConditions-words) in
+  let s14 : s5 = [ "אָדָם", "נִבְרָא", "מִן", "הֶעָפָר", "וְחַוָּה", "נִבְרָאת", "מִן", "הָאָדָם." ] in
+  let s15 : Ω = Eqᵖ {0} s5 s6 s14 in
+  let s16 : Ω = Andᵖ s4 s15 in
+  let s17 : Ω = Andᵖ s2 s16 in
+  let s18 : Decidable s15 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s6 s14 in
+  let s19 : El s17 = of_decide-eq_true s17 (inst_decidable_and {p = s2} {q = s16} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s15} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = s18⦄⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq s3 true) s18.decide))) in
+  let s20 = ∧ᵖ_right s2 s16 s19 in
+  let s21 : Ω = Eqᵖ {0} Origin (origin false) Origin-dust-con in
+  let s22 : Ω = Eqᵖ {0} Origin (origin true) Origin-adam-con in
+  let s23 : Ω = Andᵖ s21 s22 in
+  let s24 : El s23 = of_decide-eq_true s23 (inst_decidable_and {p = s21} {q = s22} ⦃dp = inst_decidable_eq_origin
+  (origin false) Origin-dust-con⦄ ⦃dq = inst_decidable_eq_origin (origin true) Origin-adam-con⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s16 s19), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s15 s20), ≡ᵖ_elim {0} s5 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s6 s14 (∧ᵖ_right s4
+  s15 s20))), (≡ᵖ_elim {0} Origin Origin-coded (origin false) Origin-dust-con (∧ᵖ_left s21 s22 s24), ≡ᵖ_elim {0}
+  Origin Origin-coded (origin true) Origin-adam-con (∧ᵖ_right s21 s22 s24)))
+
+abbrev pub Talmud-AdamEveAndTheSubsequentThreeConditions-possible : (man woman presence : Bool) → Bool
+Talmud-AdamEveAndTheSubsequentThreeConditions-possible man woman presence = elim (elim man as (λ _. Bool) [ false ↦ false
+  | true ↦ woman ]) as (λ _. Bool) [ false ↦ false | true ↦ presence ]
+
+pub Talmud-AdamEveAndTheSubsequentThreeConditions-consequence : (m w p : Bool) →
+    ((◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-in_passage Talmud-Catalog-adam) true) ×
+    ((◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-in_passage Talmud-Catalog-eve) true) ×
+    ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 15 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 51 Talmud-AdamEveAndTheSubsequentThreeConditions-words)) [ "אִי", "אֶיפְשַׁר", "לָאִישׁ", "בְּלֹא", "אִשָּׁה.", "וְאִי", "אֶפְשַׁר", "לְאִשָּׁה",
+       "בְּלֹא", "אִישׁ.", "אִי", "אֶיפְשַׁר", "לִשְׁנֵיהֶן", "בְּלֹא", "שְׁכִינָה." ])) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+    (Talmud-AdamEveAndTheSubsequentThreeConditions-possible m w p) false) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool}
+    m false) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} w false) (◌≡◌ {0} {A = Bool} p false)))
+Talmud-AdamEveAndTheSubsequentThreeConditions-consequence m w p =
+  let s1 : Bool = Talmud-AdamEveAndTheSubsequentThreeConditions-in_passage Talmud-Catalog-adam in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-AdamEveAndTheSubsequentThreeConditions-in_passage Talmud-Catalog-eve in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 = List {0} String in
+  let s6 : s5 = List-take {0} {α = String} ⦃cα = String-coded⦄ 15 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  51 Talmud-AdamEveAndTheSubsequentThreeConditions-words) in
+  let s24 : s5 = [ "אִי", "אֶיפְשַׁר", "לָאִישׁ", "בְּלֹא", "אִשָּׁה.", "וְאִי", "אֶפְשַׁר", "לְאִשָּׁה",
+       "בְּלֹא", "אִישׁ.", "אִי", "אֶיפְשַׁר", "לִשְׁנֵיהֶן", "בְּלֹא", "שְׁכִינָה." ] in
+  let s25 : Ω = Eqᵖ {0} s5 s6 s24 in
+  let s26 : Ω = Andᵖ s4 s25 in
+  let s27 : Ω = Andᵖ s2 s26 in
+  let s28 : Decidable s25 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s6 s24 in
+  let s29 : El s27 = of_decide-eq_true s27 (inst_decidable_and {p = s2} {q = s26} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s25} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = s28⦄⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq s3 true) s28.decide))) in
+  let s30 = ∧ᵖ_right s2 s26 s29 in
+  let s31 = ◌≡◌ {0} {A = Bool} p false in
+  let s32 = ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} w false) s31 in
+  let s33 = ◌≡◌ {0} {A = Bool} false false in
+  let s34 = ◌∨₁◌ {0, 0} s33 s31 in
+  let s35 : Ω = Eqᵖ {0} Bool false false in
+  let s36 : Ω = Orᵖ s35 s35 in
+  let s37 = ◌∨₁◌ {0, 0} s33 s33 in
+  let s38 = ≡ᵖ_elim {0} Bool Bool-coded false false in
+  let s39 = ∨ᵖ_elim {0, 0} s35 s35 s33 s33 s38 s38 in
+  let s40 : Bool = Talmud-AdamEveAndTheSubsequentThreeConditions-possible false false false in
+  let s41 : Ω = Eqᵖ {0} Bool s40 false in
+  let s42 : Ω = Orᵖ s35 s36 in
+  let s43 : Ω = Iffᵖ s41 s42 in
+  let s44 : Decidable s35 = inst_decidable_eq_bool false false in
+  let s45 : Decidable s36 = inst_decidable_or {p = s35} {q = s35} ⦃dp = s44⦄ ⦃dq = s44⦄ in
+  let s46 : El s43 = of_decide-eq_true s43 (inst_decidable_iff {p = s41} {q = s42} ⦃dp = inst_decidable_eq_bool
+  s40 false⦄ ⦃dq = inst_decidable_or {p = s35} {q = s36} ⦃dp = s44⦄ ⦃dq = s45⦄⦄) (λ _. true) in
+  let s47 = ≡ᵖ_intro {0} Bool false false in
+  let s48 = ∨ᵖ_intro {0, 0} s35 s35 s33 s33 s47 s47 in
+  let s49 : Ω = Eqᵖ {0} Bool true false in
+  let s50 : Ω = Orᵖ s35 s49 in
+  let s51 = ◌≡◌ {0} {A = Bool} true false in
+  let s52 = ◌∨₁◌ {0, 0} s33 s51 in
+  let s53 = ≡ᵖ_elim {0} Bool Bool-coded true false in
+  let s54 = ∨ᵖ_elim {0, 0} s35 s49 s33 s51 s38 s53 in
+  let s55 : Bool = Talmud-AdamEveAndTheSubsequentThreeConditions-possible false false true in
+  let s56 : Ω = Eqᵖ {0} Bool s55 false in
+  let s57 : Ω = Orᵖ s35 s50 in
+  let s58 : Ω = Iffᵖ s56 s57 in
+  let s59 : Decidable s49 = inst_decidable_eq_bool true false in
+  let s60 : Decidable s50 = inst_decidable_or {p = s35} {q = s49} ⦃dp = s44⦄ ⦃dq = s59⦄ in
+  let s61 : El s58 = of_decide-eq_true s58 (inst_decidable_iff {p = s56} {q = s57} ⦃dp = inst_decidable_eq_bool
+  s55 false⦄ ⦃dq = inst_decidable_or {p = s35} {q = s50} ⦃dp = s44⦄ ⦃dq = s60⦄⦄) (λ _. true) in
+  let s62 = ≡ᵖ_intro {0} Bool true false in
+  let s63 = ∨ᵖ_intro {0, 0} s35 s49 s33 s51 s47 s62 in
+  let s64 = ◌∨₁◌ {0, 0} s51 s31 in
+  let s65 : Ω = Orᵖ s49 s35 in
+  let s66 = ◌∨₁◌ {0, 0} s51 s33 in
+  let s67 = ∨ᵖ_elim {0, 0} s49 s35 s51 s33 s53 s38 in
+  let s68 : Bool = Talmud-AdamEveAndTheSubsequentThreeConditions-possible false true false in
+  let s69 : Ω = Eqᵖ {0} Bool s68 false in
+  let s70 : Ω = Orᵖ s35 s65 in
+  let s71 : Ω = Iffᵖ s69 s70 in
+  let s72 : Decidable s65 = inst_decidable_or {p = s49} {q = s35} ⦃dp = s59⦄ ⦃dq = s44⦄ in
+  let s73 : El s71 = of_decide-eq_true s71 (inst_decidable_iff {p = s69} {q = s70} ⦃dp = inst_decidable_eq_bool
+  s68 false⦄ ⦃dq = inst_decidable_or {p = s35} {q = s65} ⦃dp = s44⦄ ⦃dq = s72⦄⦄) (λ _. true) in
+  let s74 = ∨ᵖ_intro {0, 0} s49 s35 s51 s33 s62 s47 in
+  let s75 : Ω = Orᵖ s49 s49 in
+  let s76 = ◌∨₁◌ {0, 0} s51 s51 in
+  let s77 = ∨ᵖ_elim {0, 0} s49 s49 s51 s51 s53 s53 in
+  let s78 : Bool = Talmud-AdamEveAndTheSubsequentThreeConditions-possible false true true in
+  let s79 : Ω = Eqᵖ {0} Bool s78 false in
+  let s80 : Ω = Orᵖ s35 s75 in
+  let s81 : Ω = Iffᵖ s79 s80 in
+  let s82 : Decidable s75 = inst_decidable_or {p = s49} {q = s49} ⦃dp = s59⦄ ⦃dq = s59⦄ in
+  let s83 : El s81 = of_decide-eq_true s81 (inst_decidable_iff {p = s79} {q = s80} ⦃dp = inst_decidable_eq_bool
+  s78 false⦄ ⦃dq = inst_decidable_or {p = s35} {q = s75} ⦃dp = s44⦄ ⦃dq = s82⦄⦄) (λ _. true) in
+  let s84 = ∨ᵖ_intro {0, 0} s49 s49 s51 s51 s62 s62 in
+  let s85 : Bool = Talmud-AdamEveAndTheSubsequentThreeConditions-possible true false false in
+  let s86 : Ω = Eqᵖ {0} Bool s85 false in
+  let s87 : Ω = Orᵖ s49 s36 in
+  let s88 : Ω = Iffᵖ s86 s87 in
+  let s89 : El s88 = of_decide-eq_true s88 (inst_decidable_iff {p = s86} {q = s87} ⦃dp = inst_decidable_eq_bool
+  s85 false⦄ ⦃dq = inst_decidable_or {p = s49} {q = s36} ⦃dp = s59⦄ ⦃dq = s45⦄⦄) (λ _. true) in
+  let s90 : Bool = Talmud-AdamEveAndTheSubsequentThreeConditions-possible true false true in
+  let s91 : Ω = Eqᵖ {0} Bool s90 false in
+  let s92 : Ω = Orᵖ s49 s50 in
+  let s93 : Ω = Iffᵖ s91 s92 in
+  let s94 : El s93 = of_decide-eq_true s93 (inst_decidable_iff {p = s91} {q = s92} ⦃dp = inst_decidable_eq_bool
+  s90 false⦄ ⦃dq = inst_decidable_or {p = s49} {q = s50} ⦃dp = s59⦄ ⦃dq = s60⦄⦄) (λ _. true) in
+  let s95 : Bool = Talmud-AdamEveAndTheSubsequentThreeConditions-possible true true false in
+  let s96 : Ω = Eqᵖ {0} Bool s95 false in
+  let s97 : Ω = Orᵖ s49 s65 in
+  let s98 : Ω = Iffᵖ s96 s97 in
+  let s99 : El s98 = of_decide-eq_true s98 (inst_decidable_iff {p = s96} {q = s97} ⦃dp = inst_decidable_eq_bool
+  s95 false⦄ ⦃dq = inst_decidable_or {p = s49} {q = s65} ⦃dp = s59⦄ ⦃dq = s72⦄⦄) (λ _. true) in
+  let s100 : Bool = Talmud-AdamEveAndTheSubsequentThreeConditions-possible true true true in
+  let s101 : Ω = Eqᵖ {0} Bool s100 false in
+  let s102 : Ω = Orᵖ s49 s75 in
+  let s103 : Ω = Iffᵖ s101 s102 in
+  let s104 : El s103 = of_decide-eq_true s103 (inst_decidable_iff {p = s101} {q = s102} ⦃dp = inst_decidable_eq_bool
+  s100 false⦄ ⦃dq = inst_decidable_or {p = s49} {q = s75} ⦃dp = s59⦄ ⦃dq = s82⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s26 s29), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s25 s30), ≡ᵖ_elim {0} s5 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s6 s24 (∧ᵖ_right s4
+  s25 s30))), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} m t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible m w p) false) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} m false) s32)} m (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible
+  (h i) w p) false) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} (h i) false) s32)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} w t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible
+  false w p) false) (◌∨₁◌ {0, 0} s33 s32)} w (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (Talmud-AdamEveAndTheSubsequentThreeConditions-possible false (h1 i) p) false) (◌∨₁◌ {0, 0} s33 (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (h1 i) false) s31))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} p t →
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible false false
+  p) false) (◌∨₁◌ {0, 0} s33 s34)} p (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible
+  false false (h2 i)) false) (◌∨₁◌ {0, 0} s33 (◌∨₁◌ {0, 0} s33 (◌≡◌ {0} {A = Bool} (h2 i)
+  false)))) (λ x. ∨ᵖ_elim {0, 0} s35 s36 s33 s37 s38 s39 (↔ᵖ_mp s41 s42 s46 (≡ᵖ_intro {0} Bool s40
+  false x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s40 false (↔ᵖ_mpr s41 s42 s46 (∨ᵖ_intro {0, 0} s35 s36
+  s33 s37 s47 s48 x)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible
+  false false (h2 i)) false) (◌∨₁◌ {0, 0} s33 (◌∨₁◌ {0, 0} s33 (◌≡◌ {0} {A = Bool} (h2 i)
+  false)))) (λ x. ∨ᵖ_elim {0, 0} s35 s50 s33 s52 s38 s54 (↔ᵖ_mp s56 s57 s61 (≡ᵖ_intro {0} Bool s55
+  false x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s55 false (↔ᵖ_mpr s56 s57 s61 (∨ᵖ_intro {0, 0} s35 s50
+  s33 s52 s47 s63 x)))) (λ _. p))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible
+  false (h1 i) p) false) (◌∨₁◌ {0, 0} s33 (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} (h1 i) false) s31)))
+  (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} p t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (Talmud-AdamEveAndTheSubsequentThreeConditions-possible false true p) false) (◌∨₁◌ {0, 0} s33 s64)} p
+  (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible
+  false true (h2 i)) false) (◌∨₁◌ {0, 0} s33 (◌∨₁◌ {0, 0} s51 (◌≡◌ {0} {A = Bool} (h2 i) false))))
+  (λ x. ∨ᵖ_elim {0, 0} s35 s65 s33 s66 s38 s67 (↔ᵖ_mp s69 s70 s73 (≡ᵖ_intro {0} Bool s68 false x)),
+  λ x. ≡ᵖ_elim {0} Bool Bool-coded s68 false (↔ᵖ_mpr s69 s70 s73 (∨ᵖ_intro {0, 0} s35 s65 s33 s66 s47
+  s74 x)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible
+  false true (h2 i)) false) (◌∨₁◌ {0, 0} s33 (◌∨₁◌ {0, 0} s51 (◌≡◌ {0} {A = Bool} (h2 i) false))))
+  (λ x. ∨ᵖ_elim {0, 0} s35 s75 s33 s76 s38 s77 (↔ᵖ_mp s79 s80 s83 (≡ᵖ_intro {0} Bool s78 false x)),
+  λ x. ≡ᵖ_elim {0} Bool Bool-coded s78 false (↔ᵖ_mpr s79 s80 s83 (∨ᵖ_intro {0, 0} s35 s75 s33 s76 s47
+  s84 x)))) (λ _. p))) (λ _. w))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible
+  (h i) w p) false) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} (h i) false) s32)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} w t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible
+  true w p) false) (◌∨₁◌ {0, 0} s51 s32)} w (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (Talmud-AdamEveAndTheSubsequentThreeConditions-possible true (h1 i) p) false) (◌∨₁◌ {0, 0} s51 (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (h1 i) false) s31))) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} p t →
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible true false
+  p) false) (◌∨₁◌ {0, 0} s51 s34)} p (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible
+  true false (h2 i)) false) (◌∨₁◌ {0, 0} s51 (◌∨₁◌ {0, 0} s33 (◌≡◌ {0} {A = Bool} (h2 i) false))))
+  (λ x. ∨ᵖ_elim {0, 0} s49 s36 s51 s37 s53 s39 (↔ᵖ_mp s86 s87 s89 (≡ᵖ_intro {0} Bool s85 false x)),
+  λ x. ≡ᵖ_elim {0} Bool Bool-coded s85 false (↔ᵖ_mpr s86 s87 s89 (∨ᵖ_intro {0, 0} s49 s36 s51 s37 s62
+  s48 x)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible
+  true false (h2 i)) false) (◌∨₁◌ {0, 0} s51 (◌∨₁◌ {0, 0} s33 (◌≡◌ {0} {A = Bool} (h2 i) false))))
+  (λ x. ∨ᵖ_elim {0, 0} s49 s50 s51 s52 s53 s54 (↔ᵖ_mp s91 s92 s94 (≡ᵖ_intro {0} Bool s90 false x)),
+  λ x. ≡ᵖ_elim {0} Bool Bool-coded s90 false (↔ᵖ_mpr s91 s92 s94 (∨ᵖ_intro {0, 0} s49 s50 s51 s52 s62
+  s63 x)))) (λ _. p))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible
+  true (h1 i) p) false) (◌∨₁◌ {0, 0} s51 (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} (h1 i) false) s31)))
+  (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} p t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (Talmud-AdamEveAndTheSubsequentThreeConditions-possible true true p) false) (◌∨₁◌ {0, 0} s51 s64)} p (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible true true (h2 i)) false) (◌∨₁◌ {0, 0}
+  s51 (◌∨₁◌ {0, 0} s51 (◌≡◌ {0} {A = Bool} (h2 i) false)))) (λ x. ∨ᵖ_elim {0, 0} s49 s65 s51
+  s66 s53 s67 (↔ᵖ_mp s96 s97 s99 (≡ᵖ_intro {0} Bool s95 false x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded
+  s95 false (↔ᵖ_mpr s96 s97 s99 (∨ᵖ_intro {0, 0} s49 s65 s51 s66 s62 s74 x)))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (Talmud-AdamEveAndTheSubsequentThreeConditions-possible true true (h2 i)) false) (◌∨₁◌ {0, 0}
+  s51 (◌∨₁◌ {0, 0} s51 (◌≡◌ {0} {A = Bool} (h2 i) false)))) (λ x. ∨ᵖ_elim {0, 0} s49 s75 s51
+  s76 s53 s77 (↔ᵖ_mp s101 s102 s104 (≡ᵖ_intro {0} Bool s100 false x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded
+  s100 false (↔ᵖ_mpr s101 s102 s104 (∨ᵖ_intro {0, 0} s49 s75 s51 s76 s62 s84 x)))) (λ _. p))) (λ _. w)))
+  (λ _. m))

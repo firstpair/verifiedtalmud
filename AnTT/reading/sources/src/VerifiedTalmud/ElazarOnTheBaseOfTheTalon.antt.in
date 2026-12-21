@@ -1,0 +1,144 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, ¬ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim,
+    ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.List.Basic use List-drop, List-filter, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-coded, List-cons-con, List-nil-con, String, String-coded, dite',
+    inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat,
+    inst_decidable_eq_string, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_elazar_b_pedat
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Path use ◌≡◌
+
+pub data Portion : Type 0 where
+  Portion-embedded-con : Portion
+  Portion-exposed-con : Portion
+
+abbrev pub Portion-vcode : Portion → V⁰ {0}
+Portion-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Portion-embedded-con ↦ ind_tag {0} 0 (ind_nil {0}) | Portion-exposed-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Portion-vinj : (x : Portion) → (x1 : Portion) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Portion-vcode
+    x) (Portion-vcode x1)) → Id {0} Portion x x1
+Portion-vinj = λ x. elim x as (λ x1. (x2 : Portion) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Portion-vcode x1)
+  (Portion-vcode x2)) → Id {0} Portion x1 x2) [ Portion-embedded-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Portion-vcode Portion-embedded-con) (Portion-vcode x2)) → Id {0} Portion Portion-embedded-con
+  x2) [ Portion-embedded-con ↦ λ _. same_refl {0} Portion Portion-embedded-con | _ ↦ λ p. same_apart _ _ _
+  _ _ p tt ] | Portion-exposed-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Portion-vcode
+  Portion-exposed-con) (Portion-vcode x2)) → Id {0} Portion Portion-exposed-con x2) [ Portion-exposed-con ↦ λ _. same_refl {0}
+  Portion Portion-exposed-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Portion-coded : Coded {0} Portion
+Portion-coded = record { code = Portion-vcode; inj = Portion-vinj }
+
+abbrev pub Portion-cases_on {ℓu} : {motive : Portion → Type ℓu} (t : Portion) (embedded : motive Portion-embedded-con)
+    (exposed : motive Portion-exposed-con) → motive t
+Portion-cases_on {motive} t embedded exposed = elim t as (λ t1. motive t1) [ Portion-embedded-con ↦ embedded
+  | Portion-exposed-con ↦ exposed ]
+
+abbrev pub Portion-ctor_idx : (x : Portion) → ℕ
+Portion-ctor_idx x = elim x as (λ _. ℕ) [ Portion-embedded-con ↦ 0 | Portion-exposed-con ↦ 1 ]
+
+abbrev pub Portion-of_nat : (x : ℕ) → Portion
+Portion-of_nat x = elim (Nat-ble x 0) as (λ _. Portion) [ false ↦ Portion-exposed-con | true ↦ Portion-embedded-con ]
+
+abbrev pub Portion-of_nat_ctor_idx : (x : Portion) → ◌≡◌ {0} {A = Portion} (Portion-of_nat (Portion-ctor_idx
+    x)) x
+Portion-of_nat_ctor_idx = λ x. Portion-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Portion} (Portion-of_nat
+  (Portion-ctor_idx x1)) x1} x (λ _. Portion-embedded-con) (λ _. Portion-exposed-con)
+
+abbrev pub inst_decidable_eq_portion-proof_2 : (x : Portion) →
+    let s1 : ℕ = Portion-ctor_idx x in
+    (y : Portion) → (h : ◌≡◌ {0} {A = ℕ} s1 (Portion-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Portion}
+    x y → El Falseᵖ
+inst_decidable_eq_portion-proof_2 = λ x.
+  let s1 : ℕ = Portion-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Portion-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_portion : DecidableEq {0} Portion
+inst_decidable_eq_portion = λ x y.
+  let s1 : ℕ = Portion-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Portion x y in
+  let s3 : ℕ = Portion-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Portion = Portion-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Portion x (Portion-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Portion (Portion-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Portion (Portion-of_nat s1) s5 (λ i. Portion-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_portion-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Portion Portion-coded x y h1))))
+
+abbrev pub included : (p : Portion) → Bool
+included p = (inst_decidable_eq_portion p Portion-embedded-con).decide
+
+abbrev pub Talmud-ElazarOnTheBaseOfTheTalon-words : List {0} String
+Talmud-ElazarOnTheBaseOfTheTalon-words =
+  [ "צפרנים", "אמר", "רבי", "אלעזר", "מקום", "המובלעים", "בבשר" ]
+
+abbrev pub Talmud-ElazarOnTheBaseOfTheTalon-in_passage : (p : Person) → Bool
+Talmud-ElazarOnTheBaseOfTheTalon-in_passage p = ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_elazar_b_pedat) ⦃h = inst_decidable_eq_person
+  p rabbi_elazar_b_pedat⦄ (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  2 Talmud-ElazarOnTheBaseOfTheTalon-words)) [ "רבי", "אלעזר" ]).decide false
+
+pub Talmud-ElazarOnTheBaseOfTheTalon-textual_case : ((◌≡◌ {0} {A = Bool} (Talmud-ElazarOnTheBaseOfTheTalon-in_passage
+    rabbi_elazar_b_pedat) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    7 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 0 Talmud-ElazarOnTheBaseOfTheTalon-words)) [ "צפרנים", "אמר", "רבי", "אלעזר", "מקום", "המובלעים", "בבשר" ]) × ◌≡◌ {0}
+    {A = Bool} (included Portion-embedded-con) true
+Talmud-ElazarOnTheBaseOfTheTalon-textual_case =
+  let s1 : Bool = Talmud-ElazarOnTheBaseOfTheTalon-in_passage rabbi_elazar_b_pedat in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-ElazarOnTheBaseOfTheTalon-words) in
+  let s9 : s3 = [ "צפרנים", "אמר", "רבי", "אלעזר", "מקום", "המובלעים", "בבשר" ] in
+  let s10 : Ω = Eqᵖ {0} s3 s4 s9 in
+  let s11 : Ω = Andᵖ s2 s10 in
+  let s12 : Decidable s10 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s9 in
+  let s13 : El s11 = of_decide-eq_true s11 (inst_decidable_and {p = s2} {q = s10} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = s12⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s12.decide)) in
+  let s14 : Bool = included Portion-embedded-con in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s10 s13), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s9 (∧ᵖ_right s2 s10 s13)), ≡ᵖ_elim {0} Bool Bool-coded s14 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s14 true) (inst_decidable_eq_bool s14 true) (λ _. true)))
+
+pub Talmud-ElazarOnTheBaseOfTheTalon-consequence : ((◌≡◌ {0} {A = Bool} (Talmud-ElazarOnTheBaseOfTheTalon-in_passage
+    rabbi_elazar_b_pedat) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    3 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 4 Talmud-ElazarOnTheBaseOfTheTalon-words)) [ "מקום", "המובלעים", "בבשר" ]) ×
+    ((◌≡◌ {0} {A = List {0} Portion} (List-filter {0} {α = Portion} ⦃cα = Portion-coded⦄ included (List-cons-con
+    Portion-embedded-con (List-cons-con Portion-exposed-con List-nil-con))) (List-cons-con Portion-embedded-con
+    List-nil-con)) × ◌≡◌ {0} {A = Bool} (included Portion-exposed-con) false)
+Talmud-ElazarOnTheBaseOfTheTalon-consequence =
+  let s1 : Bool = Talmud-ElazarOnTheBaseOfTheTalon-in_passage rabbi_elazar_b_pedat in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  4 Talmud-ElazarOnTheBaseOfTheTalon-words) in
+  let s6 : s3 = [ "מקום", "המובלעים", "בבשר" ] in
+  let s7 : Ω = Eqᵖ {0} s3 s4 s6 in
+  let s8 : Ω = Andᵖ s2 s7 in
+  let s9 : Decidable s7 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s6 in
+  let s10 : El s8 = of_decide-eq_true s8 (inst_decidable_and {p = s2} {q = s7} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = s9⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s9.decide)) in
+  let s11 = List {0} Portion in
+  let s12 : s11 = List-filter {0} {α = Portion} ⦃cα = Portion-coded⦄ included (List-cons-con Portion-embedded-con
+  (List-cons-con Portion-exposed-con List-nil-con)) in
+  let s13 : Ω = Eqᵖ {0} s11 s12 (List-cons-con Portion-embedded-con List-nil-con) in
+  let s14 : Bool = included Portion-exposed-con in
+  let s15 : Ω = Eqᵖ {0} Bool s14 false in
+  let s16 : Ω = Andᵖ s13 s15 in
+  let s17 : El s16 = of_decide-eq_true s16 (inst_decidable_and {p = s13} {q = s15} ⦃dp = inst_decidable_eq_list {0}
+  {α = Portion} ⦃cα = Portion-coded⦄ ⦃i1 = inst_decidable_eq_portion⦄ s12 (List-cons-con Portion-embedded-con
+  List-nil-con)⦄ ⦃dq = inst_decidable_eq_bool s14 false⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s7 s10), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s6 (∧ᵖ_right s2 s7 s10)), (≡ᵖ_elim {0} s11 (List-coded {0} {α = Portion}
+  ⦃cα = Portion-coded⦄) s12 (List-cons-con Portion-embedded-con List-nil-con) (∧ᵖ_left s13 s15 s17), ≡ᵖ_elim {0}
+  Bool Bool-coded s14 false (∧ᵖ_right s13 s15 s17)))

@@ -1,0 +1,375 @@
+from ml.Base.Cases use by_contra, ex_rec, or_rec, void
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro,
+    ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro,
+    ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, congr_arg, eq_false, eq_self, eq_true, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ
+from ml.Base.Nat use Nat-shift_right
+from ml.Base.Primitives use And-intro
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use imp_false-simp_1, mt
+from ml.Init.Data.Bool use Bool-forall_bool-simp_1
+from ml.Init.Data.Char.Basic use Char-inst_inhabited, Char-to_nat
+from ml.Init.Data.Nat.Bitwise.Basic use Nat-HasNotBitᵖ, Nat-bitwise, Nat-land
+from ml.Init.Data.String.Basic use String-of_list_injective
+from ml.Init.GetElem use List-get!internal
+from ml.Init.Grind.Lemmas use and_eq_of_eq_true_left, and_eq_of_eq_true_right,
+    eq_false_of_not_eq_true, eq_true_of_and_eq_true_right, false_of_not_eq_self, not_eq_of_eq_true,
+    of_eq-eq_true, or_eq_of_eq_false_left, or_eq_of_eq_false_right
+from ml.Init.Grind.Norm use Lean-Grind-not_and, Lean-Grind-not_not, Lean-Grind-not_or,
+    Lean-Grind-simp_1, iff_eq, not_eq_prop
+from ml.Init.Prelude use Char, Char-coded, List, List-coded, Nat-ne_of_beq-eq_false, String,
+    String-coded, inst_inhabited_bool, inst_nonempty_of_inhabited
+from ml.Init.PropLemmas use forall_const-simp_1, not_or-simp_1
+from ml.Init.SimpLemmas use and_false, and_self, false_and, false_or, iff_self, iff_true,
+    implies_true, not_false_eq_true, not_true_eq_false, or_false, or_self, true_and, true_or
+from ml.VerifiedTalmud.Catalog use rav_dimi_brother_of_rav_safra, rav_zevid
+from ml.VerifiedTalmud.Person use Person, Person-mk-inj_eq
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data School : Type 0 where
+  School-shammai-con : School
+  School-hillel-con : School
+
+abbrev pub School-vcode : School → V⁰ {0}
+School-vcode = λ x. elim x as (λ _. V⁰ {0}) [ School-shammai-con ↦ ind_tag {0} 0 (ind_nil {0}) | School-hillel-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub School-vinj : (x : School) → (x1 : School) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (School-vcode
+    x) (School-vcode x1)) → Id {0} School x x1
+School-vinj = λ x. elim x as (λ x1. (x2 : School) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (School-vcode x1)
+  (School-vcode x2)) → Id {0} School x1 x2) [ School-shammai-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (School-vcode School-shammai-con) (School-vcode x2)) → Id {0} School School-shammai-con x2) [
+  School-shammai-con ↦ λ _. same_refl {0} School School-shammai-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | School-hillel-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (School-vcode School-hillel-con)
+  (School-vcode x2)) → Id {0} School School-hillel-con x2) [ School-hillel-con ↦ λ _. same_refl {0} School
+  School-hillel-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub School-coded : Coded {0} School
+School-coded = record { code = School-vcode; inj = School-vinj }
+
+abbrev pub Sufficientᵖ : (s : School) (sabbath spoken : Ω) → Ω
+Sufficientᵖ s sabbath spoken = Orᵖ (Eqᵖ {0} School s School-hillel-con) (Orᵖ sabbath spoken)
+
+pub record Sufficient (s : School) (sabbath spoken : Ω) : Type 0 where
+  pub out : El (Sufficientᵖ s sabbath spoken)
+
+pub data Words : Type 0 where
+  Words-nullify-con : Words
+  Words-dissolve-con : Words
+
+abbrev pub School-ctor_idx : (x : School) → ℕ
+School-ctor_idx x = elim x as (λ _. ℕ) [ School-shammai-con ↦ 0 | School-hillel-con ↦ 1 ]
+
+abbrev pub Teachingᵖ : (p : Person) (vowed : Ω) (fault : Bool → Ω) → Ω
+Teachingᵖ p vowed fault = Orᵖ (Andᵖ (Eqᵖ {0} Person p rav_dimi_brother_of_rav_safra) (Andᵖ (Allᵖ {0}
+  (El vowed) (λ _. fault false)) (Allᵖ {0} (El vowed) (λ _. fault true)))) (Andᵖ (Eqᵖ {0} Person p rav_zevid)
+  (Allᵖ {0} Bool (λ kept. Andᵖ (Allᵖ {0} (El (Notᵖ vowed)) (λ _. Notᵖ (fault kept))) (Allᵖ {0} (El
+  vowed) (λ _. fault kept)))))
+
+pub record Teaching (p : Person) (vowed : Ω) (fault : Bool → Ω) : Type 0 where
+  pub out : El (Teachingᵖ p vowed fault)
+
+pub verse_alone : ∥◌∥₁ {0} ((v : Ω) × ∥◌∥₁ {0} ((f : Bool → Ω) × (((kept : Bool) → (El v →
+    ⊥) → El (f kept) → ⊥) × ((El v) × (Teaching rav_dimi_brother_of_rav_safra v f → ⊥)))))
+verse_alone =
+  let s1 : Ω = Allᵖ {0} (El Trueᵖ) (λ _. Falseᵖ) in
+  let s2 : Ω = Andᵖ s1 s1 in
+  let s3 = List {0} Char in
+  let s9 : s3 = charList "rav-dimi-brother-of-rav-safra" in
+  let s11 : Person = record { slug = "rav-dimi-brother-of-rav-safra" } in
+  let s12 : ◌≡◌ {0} {A = Ω} s1 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s1 (not_true_eq_false i)) (imp_false-simp_1
+  Trueᵖ) in
+  let s13 = El (Notᵖ Trueᵖ) in
+  let s14 : Ω = Notᵖ Falseᵖ in
+  let s15 : Ω = Allᵖ {0} Bool (λ _. Andᵖ (Allᵖ {0} s13 (λ _. s14)) (Allᵖ {0} (El Trueᵖ) (λ _. Falseᵖ))) in
+  let s16 : s3 = charList "rav-zevid" in
+  let s18 : Ω = Eqᵖ {0} String "rav-dimi-brother-of-rav-safra" "rav-zevid" in
+  let s19 : Ω = Eqᵖ {0} s3 s9 s16 in
+  let s20 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s21 : ℕ = Char-to_nat (s20 s9 4) in
+  let s22 : ℕ = Char-to_nat (s20 s16 4) in
+  ∣◌∣₁ (Trueᵖ, ∣◌∣₁ (λ _. Falseᵖ, (λ _ x. ¬ᵖ_elim Falseᵖ (coe 1 0 (i. El (not_false_eq_true
+  i)) (∀ᵖ_elim {0} (El Falseᵖ) (λ _. Trueᵖ) (coe 1 0 (i. El (implies_true {0} (El Falseᵖ) i)) ⊤ᵖ_intro)
+  (coe 0 1 (i. El (not_true_eq_false i)) (¬ᵖ_intro Trueᵖ x)))), (⊤ᵖ_intro, λ x. ⊥ᵖ_elim (coe 0 1 (i. El
+  (or_self Falseᵖ i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} Person rav_dimi_brother_of_rav_safra
+  rav_dimi_brother_of_rav_safra) s2) (and_false Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} s11 i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s2 (and_self Falseᵖ i2)) (λ i2.
+  let s23 = s12 i2 in
+  Andᵖ s23 s23)) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} Person rav_dimi_brother_of_rav_safra
+  rav_zevid) s15) (and_self Falseᵖ i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Person
+  s11 (record { slug = "rav-zevid" })) (eq_false {p = s18} (mt s18 s19 (λ a. ≡ᵖ_intro {0} s3 s9 s16 (String-of_list_injective
+  s9 s16 (≡ᵖ_elim {0} String String-coded "rav-dimi-brother-of-rav-safra" "rav-zevid" a))) (mt s19 (Eqᵖ {0} ℕ s21 s22) (λ a. ≡ᵖ_intro {0}
+  ℕ s21 s22 (congr_arg {0, 0} {α = s3} {β = ℕ} {a₁ = s9} {a₂ = s16} (λ l. Char-to_nat (s20 l 4)) (≡ᵖ_elim {0}
+  s3 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄) s9 s16 a))) (λ x1. Nat-ne_of_beq-eq_false s21 s22 (λ _. false)
+  (≡ᵖ_elim {0} ℕ ℕ_coded s21 s22 x1)))) i2)) (Person-mk-inj_eq "rav-dimi-brother-of-rav-safra" "rav-zevid")) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s15 (forall_const-simp_1 {0} Falseᵖ Bool (inst_nonempty_of_inhabited {0} Bool inst_inhabited_bool)
+  i2)) (λ i2. Allᵖ {0} Bool (λ _. (coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Andᵖ (Allᵖ {0} s13 (λ _. s14))
+  (Allᵖ {0} (El Trueᵖ) (λ _. Falseᵖ))) (and_false Trueᵖ i3)) (λ i3. Andᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} (Allᵖ {0} s13 (λ _. s14)) (implies_true {0} (El Falseᵖ) i4)) (λ i4. Allᵖ {0} (El (not_true_eq_false
+  i4)) (λ _. not_false_eq_true i4))) i3) (s12 i3))) i2))) i1))) i))) x.out))))))
+
+pub speech_matters : (day said : Ω) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Sufficient School-shammai-con day said)
+    (Sufficient School-hillel-con day said) → ⊥) ((El day → ⊥) × (El said → ⊥))
+speech_matters day said =
+  let s1 : Ω = Sufficientᵖ School-shammai-con day said in
+  let s2 : Ω = Sufficientᵖ School-hillel-con day said in
+  let s3 : Ω = Iffᵖ s1 s2 in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ (Notᵖ day) (Notᵖ said) in
+  let s6 : Ω = Orᵖ day said in
+  let s7 : Ω = Eqᵖ {0} School School-shammai-con School-hillel-con in
+  let s8 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (not_or-simp_1 day said i1)) (λ i1. Notᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s3 (iff_true s6 i2)) (λ i2. Iffᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  (Orᵖ s7 s6) (false_or s6 i3)) (λ i3. Orᵖ (eq_false {p = s7} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = School}
+  School-ctor_idx {a = School-shammai-con} {b = School-hillel-con} (≡ᵖ_elim {0} School School-coded School-shammai-con
+  School-hillel-con h))) i3) s6)) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ (Eqᵖ {0} School School-hillel-con
+  School-hillel-con) s6) (true_or s6 i3)) (λ i3. Orᵖ (eq_self {0} {α = School} School-hillel-con i3) s6)) i2)))
+  i1))) i) s5)) (coe 1 0 (i. El (iff_self s5 i)) ⊤ᵖ_intro) in
+  (λ x.
+  let s9 = ↔ᵖ_mp s4 s5 s8 (¬ᵖ_intro s3 (λ x1. x (λ x2. record { out = ↔ᵖ_mp s1 s2 x1 x2.out }, λ x2. record {
+  out = ↔ᵖ_mpr s1 s2 x1 x2.out }))) in
+  (¬ᵖ_elim day (∧ᵖ_left (Notᵖ day) (Notᵖ said) s9), ¬ᵖ_elim said (∧ᵖ_right (Notᵖ day) (Notᵖ
+  said) s9)), λ x x1. ¬ᵖ_elim s3 (↔ᵖ_mpr s4 s5 s8 (∧ᵖ_intro (Notᵖ day) (Notᵖ said) (¬ᵖ_intro
+  day x.0) (¬ᵖ_intro said x.1))) (↔ᵖ_intro s1 s2 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1
+  (record { out = x2 })).out)))
+
+pub data Capacity : Type 0 where
+  Capacity-husband-con : Capacity
+  Capacity-sage-con : Capacity
+
+abbrev pub Capacity-cases_on {ℓu} : {motive : Capacity → Type ℓu} (t : Capacity) (husband : motive Capacity-husband-con)
+    (sage : motive Capacity-sage-con) → motive t
+Capacity-cases_on {motive} t husband sage = elim t as (λ t1. motive t1) [ Capacity-husband-con ↦ husband | Capacity-sage-con ↦ sage ]
+
+abbrev pub Words-cases_on {ℓu} : {motive : Words → Type ℓu} (t : Words) (nullify : motive Words-nullify-con)
+    (dissolve : motive Words-dissolve-con) → motive t
+Words-cases_on {motive} t nullify dissolve = elim t as (λ t1. motive t1) [ Words-nullify-con ↦ nullify | Words-dissolve-con ↦ dissolve ]
+
+abbrev pub Words-ctor_idx : (x : Words) → ℕ
+Words-ctor_idx x = elim x as (λ _. ℕ) [ Words-nullify-con ↦ 0 | Words-dissolve-con ↦ 1 ]
+
+pub invitation_not_proof : ∥◌∥₁ {0} ((test : Ω → Ω) × ((invited : Ω) → (inward : Ω) → ◌↔◌ {0, 0}
+    (El (test invited)) ((El invited) × El inward))) → ⊥
+invitation_not_proof = λ a. ex_rec {0, 0, 0} (Ω → Ω) (λ test. (invited : Ω) → (inward : Ω) → ◌↔◌ {0, 0}
+  (El (test invited)) ((El invited) × El inward)) ⊥ (λ x _ _. x) a (λ _ h. ⊥ᵖ_elim ((h Trueᵖ Falseᵖ).0
+  ((h Trueᵖ Trueᵖ).1 (⊤ᵖ_intro, ⊤ᵖ_intro))).1)
+
+pub Authorized-sparse_cases_on_1-aux1 {ℓu} : El (Nat-HasNotBitᵖ 1 (Words-ctor_idx Words-dissolve-con))
+unfolding Nat-bitwise
+Authorized-sparse_cases_on_1-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 1 1)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 1 1)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  1 1)) 1 x))
+
+abbrev pub Authorized-sparse_cases_on_1 {ℓu} : {motive : Words → Type ℓu} (t : Words) (nullify : motive Words-nullify-con)
+    (else : El (Nat-HasNotBitᵖ 1 (Words-ctor_idx t)) → motive t) → motive t
+Authorized-sparse_cases_on_1 {motive} t nullify else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 1 (Words-ctor_idx
+  t1)) → motive t1) → motive t1) [ Words-nullify-con ↦ λ _. nullify | Words-dissolve-con ↦ λ else1. else1
+  (Authorized-sparse_cases_on_1-aux1 {ℓu}) ]) else
+
+pub Authorized-sparse_cases_on_2-aux1 {ℓu} : El (Nat-HasNotBitᵖ 2 (Words-ctor_idx Words-nullify-con))
+unfolding Nat-bitwise
+Authorized-sparse_cases_on_2-aux1 = ¬ᵖ_intro (Eqᵖ {0} ℕ (Nat-land 1 (Nat-shift_right 2 0)) 1) (λ x. Nat-ne_of_beq-eq_false
+  (Nat-land 1 (Nat-shift_right 2 0)) 1 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-land 1 (Nat-shift_right
+  2 0)) 1 x))
+
+abbrev pub Authorized-sparse_cases_on_2 {ℓu} : {motive : Words → Type ℓu} (t : Words) (dissolve : motive Words-dissolve-con)
+    (else : El (Nat-HasNotBitᵖ 2 (Words-ctor_idx t)) → motive t) → motive t
+Authorized-sparse_cases_on_2 {motive} t dissolve else = (elim t as (λ t1. (El (Nat-HasNotBitᵖ 2 (Words-ctor_idx
+  t1)) → motive t1) → motive t1) [ Words-nullify-con ↦ λ else1. else1 (Authorized-sparse_cases_on_2-aux1 {ℓu})
+  | Words-dissolve-con ↦ λ _. dissolve ]) else
+
+abbrev pub Authorizedᵖ : (a : Capacity) (a' : Words) → Ω
+Authorizedᵖ a a' = elim a as (λ _. Ω) [ Capacity-husband-con ↦ Authorized-sparse_cases_on_1 {0} {motive = λ _. Ω}
+  a' Trueᵖ (λ _. Falseᵖ) | Capacity-sage-con ↦ Authorized-sparse_cases_on_2 {0} {motive = λ _. Ω} a' Trueᵖ
+  (λ _. Falseᵖ) ]
+
+pub record Authorized (a : Capacity) (a' : Words) : Type 0 where
+  pub out : El (Authorizedᵖ a a')
+
+pub cannot_rank_powers : (((w : Words) → Authorized Capacity-husband-con w → Authorized Capacity-sage-con w) →
+    ⊥) × (((w : Words) → Authorized Capacity-sage-con w → Authorized Capacity-husband-con w) → ⊥)
+cannot_rank_powers = (λ h. ⊥ᵖ_elim (h Words-nullify-con (record { out = ⊤ᵖ_intro })).out, λ h. ⊥ᵖ_elim
+  (h Words-dissolve-con (record { out = ⊤ᵖ_intro })).out)
+
+pub matching_unique : (c d : Capacity) (w : Words) (a : Authorized c w) (b : Authorized d w) → ◌≡◌ {0} {A = Capacity}
+    c d
+matching_unique c d w a b =
+  let s1 = ◌≡◌ {0} {A = Capacity} Capacity-husband-con Capacity-husband-con in
+  let s2 = ◌≡◌ {0} {A = Capacity} Capacity-husband-con Capacity-sage-con in
+  let s3 = ◌≡◌ {0} {A = Capacity} Capacity-sage-con Capacity-husband-con in
+  let s4 = ◌≡◌ {0} {A = Capacity} Capacity-sage-con Capacity-sage-con in
+  Capacity-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Capacity} c t → ◌≡◌ {0} {A = Capacity} c d} c
+  (λ h. (coe 1 0 (i. Authorized (h i) w → ◌≡◌ {0} {A = Capacity} (h i) d) (λ a1. Capacity-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Capacity} d t → ◌≡◌ {0} {A = Capacity} Capacity-husband-con d} d (λ h1. (coe 1 0 (i. Authorized
+  (h1 i) w → ◌≡◌ {0} {A = Capacity} Capacity-husband-con (h1 i)) (λ _. Words-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Words} w t → s1} w (λ _. coe 1 0 (_. s1) (λ _. Capacity-husband-con)) (λ h2. (coe 1 0 (i. Authorized
+  Capacity-husband-con (h2 i) → s1) (λ x. void {0} s1 (⊥ᵖ_elim x.out))) a1) (λ _. w))) b) (λ h1. (coe 1 0 (i. Authorized
+  (h1 i) w → ◌≡◌ {0} {A = Capacity} Capacity-husband-con (h1 i)) (λ b1. Words-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Words} w t → s2} w (λ h2. (coe 1 0 (i. Authorized Capacity-sage-con (h2 i) → s2) (λ b2. void {0} s2
+  (⊥ᵖ_elim b2.out))) b1) (λ h2. (coe 1 0 (i. Authorized Capacity-husband-con (h2 i) → s2) (λ x. void {0}
+  s2 (⊥ᵖ_elim x.out))) a1) (λ _. w))) b) (λ _. d))) a) (λ h. (coe 1 0 (i. Authorized (h i) w → ◌≡◌ {0}
+  {A = Capacity} (h i) d) (λ a1. Capacity-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Capacity} d t → ◌≡◌ {0}
+  {A = Capacity} Capacity-sage-con d} d (λ h1. (coe 1 0 (i. Authorized (h1 i) w → ◌≡◌ {0} {A = Capacity}
+  Capacity-sage-con (h1 i)) (λ b1. Words-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Words} w t → s3} w (λ h2. (coe 1 0 (i. Authorized
+  Capacity-sage-con (h2 i) → s3) (λ b2. void {0} s3 (⊥ᵖ_elim b2.out))) a1) (λ h2. (coe 1 0 (i. Authorized
+  Capacity-husband-con (h2 i) → s3) (λ x. void {0} s3 (⊥ᵖ_elim x.out))) b1) (λ _. w))) b) (λ h1. (coe 1 0 (i. Authorized
+  (h1 i) w → ◌≡◌ {0} {A = Capacity} Capacity-sage-con (h1 i)) (λ _. Words-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Words} w t → s4} w (λ h2. (coe 1 0 (i. Authorized Capacity-sage-con (h2 i) → s4) (λ b1. void {0} s4
+  (⊥ᵖ_elim b1.out))) a1) (λ _. coe 1 0 (_. s4) (λ _. Capacity-sage-con)) (λ _. w))) b) (λ _. d))) a) (λ _. c)
+
+pub reading_equivalence : (v : Ω) (f : Bool → Ω) (verse : (kept : Bool) → (El v → ⊥) → El (f kept) →
+    ⊥) → ◌↔◌ {0, 0} (Teaching rav_zevid v f) (Teaching rav_dimi_brother_of_rav_safra v f)
+reading_equivalence v f verse =
+  let s1 : Ω = Teachingᵖ rav_zevid v f in
+  let s2 : Ω = Teachingᵖ rav_dimi_brother_of_rav_safra v f in
+  let s3 : Ω = Allᵖ {0} (El v) (λ _. f false) in
+  let s4 : Ω = Allᵖ {0} (El v) (λ _. f true) in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 : Ω = Andᵖ (Eqᵖ {0} Person rav_zevid rav_dimi_brother_of_rav_safra) s5 in
+  let s7 = El (Notᵖ v) in
+  let s8 : Bool → Ω = λ kept. Andᵖ (Allᵖ {0} s7 (λ _. Notᵖ (f kept))) (Allᵖ {0} (El v) (λ _. f kept)) in
+  let s9 : Ω = Allᵖ {0} Bool s8 in
+  let s10 : Ω = Andᵖ (Eqᵖ {0} Person rav_zevid rav_zevid) s9 in
+  let s11 = Notᵖ (f false) in
+  let s12 = Notᵖ (f true) in
+  let s13 : Ω = Andᵖ (Andᵖ (Allᵖ {0} s7 (λ _. s11)) s3) (Andᵖ (Allᵖ {0} s7 (λ _. s12)) s4) in
+  let s14 = List {0} Char in
+  let s20 : s14 = charList "rav-zevid" in
+  let s22 : Person = record { slug = "rav-zevid" } in
+  let s23 : s14 = charList "rav-dimi-brother-of-rav-safra" in
+  let s25 : Person = record { slug = "rav-dimi-brother-of-rav-safra" } in
+  let s26 : Ω = Eqᵖ {0} String "rav-zevid" "rav-dimi-brother-of-rav-safra" in
+  let s27 = λ (v1 : Ω) (b : Ω). mt v1 b in
+  let s28 : Ω = Eqᵖ {0} s14 s20 s23 in
+  let s29 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s30 : ℕ = Char-to_nat (s29 s20 4) in
+  let s31 : ℕ = Char-to_nat (s29 s23 4) in
+  let s32 : s14 → ℕ = λ l. Char-to_nat (s29 l 4) in
+  let s33 : Coded {0} s14 = List-coded {0} {α = Char} ⦃cα = Char-coded⦄ in
+  let s34 : Ω = Andᵖ (Eqᵖ {0} Person rav_dimi_brother_of_rav_safra rav_dimi_brother_of_rav_safra) s5 in
+  let s35 : Ω = Andᵖ (Eqᵖ {0} Person rav_dimi_brother_of_rav_safra rav_zevid) s9 in
+  let s36 : Ω = Eqᵖ {0} String "rav-dimi-brother-of-rav-safra" "rav-zevid" in
+  let s37 : Ω = Eqᵖ {0} s14 s23 s20 in
+  let s38 : Ω = Allᵖ {0} s7 (λ _. s11) in
+  let s39 : Ω = Allᵖ {0} (El v) (λ _. f false) in
+  let s40 : Ω = Andᵖ s38 s39 in
+  let s41 : Ω = Allᵖ {0} s7 (λ _. s12) in
+  let s42 : Ω = Allᵖ {0} (El v) (λ _. f true) in
+  let s43 : Ω = Andᵖ s41 s42 in
+  let s44 : Ω = Andᵖ s40 s43 in
+  let s45 : Ω = Andᵖ s39 s42 in
+  let s46 = El v → El (f false) in
+  let s47 = El v → El (f true) in
+  let s48 = ◌↔◌ {0, 0} ((((El v → ⊥) → El (f false) → ⊥) × s46) × (((El v → ⊥) → El (f true) →
+  ⊥) × s47)) (s46 × s47) in
+  let s49 : Ω = Andᵖ s39 s43 in
+  let s50 : Ω = Andᵖ s38 s49 in
+  let s51 : Ω = Notᵖ s39 in
+  let s52 : Ω = Notᵖ s42 in
+  let s53 : Ω = Orᵖ s51 s52 in
+  let s54 = λ (v1 : Ω) (b : Ω) (c : Ω). Lean-Grind-simp_1 v1 b c in
+  let s55 = El s50 in
+  let s56 = El s53 in
+  let s57 = λ (v1 : Ω). eq_true {p = v1} in
+  let s58 = λ (v1 : Ω) (b : Ω). and_eq_of_eq_true_left v1 b in
+  let s59 = ∀ᵖ_intro {0} s7 (λ _. s12) (λ a. ¬ᵖ_intro (f true) (verse true (¬ᵖ_elim v a))) in
+  let s60 : ◌≡◌ {0} {A = Ω} s41 Trueᵖ = s57 s41 s59 in
+  let s61 : Ω = Andᵖ s41 (Andᵖ s42 s53) in
+  let s62 : Ω = Andᵖ s49 s53 in
+  let s63 : Ω = Andᵖ s43 s53 in
+  let s64 : ◌≡◌ {0} {A = Ω} s38 Trueᵖ = s57 s38 (∀ᵖ_intro {0} s7 (λ _. s11) (λ a. ¬ᵖ_intro (f
+  false) (verse false (¬ᵖ_elim v a)))) in
+  let s65 = λ (v1 : Ω) (b : Ω). Eq-symm {0} {α = Ω} {a = v1} {b = b} in
+  let s66 = λ (v1 : Ω) (b : Ω). or_eq_of_eq_false_left v1 b in
+  let s67 = λ (v1 : Ω). not_eq_of_eq_true v1 in
+  let s68 : Ω = Notᵖ s38 in
+  let s69 : Ω = Notᵖ s41 in
+  let s70 : Ω = Orᵖ s51 (Orᵖ s69 s52) in
+  let s71 : Ω = Orᵖ s68 s70 in
+  let s72 : Ω = Notᵖ s51 in
+  let s73 : Ω = Notᵖ s52 in
+  let s74 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s68 (s67 s41 s60 i)) (λ i. Notᵖ ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω}
+  s38 (s57 s41 s59 i1)) s64) i)) in
+  let s75 : ◌≡◌ {0} {A = Ω} s69 Falseᵖ = s67 s41 s60 in
+  let s76 = eq_true_of_and_eq_true_right s39 s43 in
+  let s77 : s48 = by_contra {0} s48 (λ x _ _. x) (λ x.
+  let h : ◌≡◌ {0} {A = Ω} s50 s53 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s50 (Lean-Grind-not_and s39 s42 i))
+  (≡ᵖ_elim {0} Ω Ω-coded s50 (Notᵖ s45) (coe 0 1 (i. El (not_eq_prop s50 s45 i)) (∀ᵖ_intro {0} (El (Eqᵖ {0}
+  Ω s50 s45)) (λ _. Falseᵖ) (λ x1.
+  let s78 = coe 1 0 (i. El (Iffᵖ (s54 s38 s39 s43 i) s45)) (coe 1 0 (i. El (iff_eq s50 s45 i)) x1) in
+  ⊥ᵖ_intro (x (λ x2.
+  let s79 = ↔ᵖ_mp s44 s45 s78 (∧ᵖ_intro s40 s43 (∧ᵖ_intro s38 s39 (∀ᵖ_intro {0} s7 (λ _. s11) (λ a. ¬ᵖ_intro
+  (f false) (x2.0.0 (¬ᵖ_elim v a)))) (∀ᵖ_intro {0} (El v) (λ _. f false) x2.0.1)) (∧ᵖ_intro s41 s42
+  (∀ᵖ_intro {0} s7 (λ _. s12) (λ a. ¬ᵖ_intro (f true) (x2.1.0 (¬ᵖ_elim v a)))) (∀ᵖ_intro {0} (El
+  v) (λ _. f true) x2.1.1))) in
+  (∀ᵖ_elim {0} (El v) (λ _. f false) (∧ᵖ_left s39 s42 s79), ∀ᵖ_elim {0} (El v) (λ _. f true) (∧ᵖ_right
+  s39 s42 s79)), λ x2.
+  let s79 = ↔ᵖ_mpr s44 s45 s78 (∧ᵖ_intro s39 s42 (∀ᵖ_intro {0} (El v) (λ _. f false) x2.0) (∀ᵖ_intro {0}
+  (El v) (λ _. f true) x2.1)) in
+  let s80 = ∧ᵖ_left s40 s43 s79 in
+  let s81 = ∧ᵖ_right s40 s43 s79 in
+  ((λ a. ¬ᵖ_elim (f false) (∀ᵖ_elim {0} s7 (λ _. s11) (∧ᵖ_left s38 s39 s80) (¬ᵖ_intro v a)), ∀ᵖ_elim {0}
+  (El v) (λ _. f false) (∧ᵖ_right s38 s39 s80)), (λ a. ¬ᵖ_elim (f true) (∀ᵖ_elim {0} s7 (λ _. s12)
+  (∧ᵖ_left s41 s42 s81) (¬ᵖ_intro v a)), ∀ᵖ_elim {0} (El v) (λ _. f true) (∧ᵖ_right s41 s42 s81))))))))) in
+  or_rec {0, 0, 0} (s55 × s56) ((s55 → ⊥) × (s56 → ⊥)) ⊥ (λ x1 _ _. x1) (of_eq-eq_true s50 s53 (s57
+  (Eqᵖ {0} Ω s50 s53) (≡ᵖ_intro {0} Ω s50 s53 h))) (λ x1.
+  let s78 : El (Andᵖ s38 s62) = coe 0 1 (i. El (s54 s38 s49 s53 i)) (∧ᵖ_intro s50 s53 x1.0 x1.1) in
+  let s79 : El (Andᵖ s39 s63) = coe 0 1 (i. El (s54 s39 s43 s53 i)) (∧ᵖ_right s38 s62 s78) in
+  let s80 : ◌≡◌ {0} {A = Ω} s39 Trueᵖ = s57 s39 (∧ᵖ_left s39 s61 (And-intro {a = s38} {b = Andᵖ s39
+  s61} (∧ᵖ_left s38 s62 s78) (∧ᵖ_intro s39 s61 (∧ᵖ_left s39 s63 s79) (coe 0 1 (i. El (s54 s41 s42 s53
+  i)) (∧ᵖ_right s39 s63 s79)))).1) in
+  false_of_not_eq_self s42 (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s52 (s58 s41 s42 s60 i)) (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} s52 (s58 s39 s43 s80 i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s52 (s58 s38 s49 s64 i)) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Ω} s52 (h i)) (s65 s53 s52 (s66 s51 s52 (s67 s39 s80)))))))) (λ x1.
+  let s78 : El (Andᵖ s72 s73) = coe 0 1 (i. El (Lean-Grind-not_or s51 s52 i)) (¬ᵖ_intro s53 x1.1) in
+  let s79 : El s71 = (And-intro {a = s71} {b = s45} (coe 0 1 (i. El (Orᵖ s68 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Notᵖ s49) (Orᵖ s51 (Lean-Grind-not_and s41 s42 i1))) (Lean-Grind-not_and s39 s43)) i))) (coe 0 1 (i. El (Lean-Grind-not_and
+  s38 s49 i)) (¬ᵖ_intro s50 x1.0))) (∧ᵖ_intro s39 s42 (coe 0 1 (i. El (Lean-Grind-not_not s39 i)) (∧ᵖ_left
+  s72 s73 s78)) (coe 0 1 (i. El (Lean-Grind-not_not s42 i)) (∧ᵖ_right s72 s73 s78)))).0 in
+  let s80 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s49 (s57 s71 s79 i)) (coe 1 0 (i. ◌≡◌ {0} {A = Ω} s49 (s66
+  s68 s70 s74 i)) (coe 1 0 (i. ◌≡◌ {0} {A = Ω} s49 (Orᵖ s51 (s66 s69 s52 s75 i))) (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} s49 (h i)) (s65 s50 s49 (s58 s38 s49 s64))))) in
+  ⊥ᵖ_elim (coe 0 1 (i. El (eq_false_of_not_eq_true s39 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s51 (s57 s71 s79
+  i1)) (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} s51 (s66 s68 s70 s74 i1)) (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} s51 (Orᵖ
+  s51 (s66 s69 s52 s75 i1))) (s65 s53 s51 (or_eq_of_eq_false_right s51 s52 (s67 s42 (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s42 (s76 s80 i1)) (s65 s43 s42 (s58 s41 s42 s60))))))))) i)) (coe 0 1 (i. El (and_eq_of_eq_true_right
+  s39 s43 (s76 s80) i)) (coe 0 1 (i. El (s58 s38 s49 s64 i)) (coe 1 0 (i. El (h i)) (coe 0 1 (i. El (Orᵖ s51 (s66
+  s69 s52 s75 i))) (coe 0 1 (i. El (s66 s68 s70 s74 i)) s79)))))))) in
+  let s78 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s6 s10) (false_or s13 i1)) (λ i1. Orᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s6 (false_and s5 i2)) (λ i2. Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  (Eqᵖ {0} Person s22 s25) (eq_false {p = s26} (s27 s26 s28 (λ a. ≡ᵖ_intro {0} s14 s20 s23 (String-of_list_injective
+  s20 s23 (≡ᵖ_elim {0} String String-coded "rav-zevid" "rav-dimi-brother-of-rav-safra" a))) (s27 s28 (Eqᵖ {0} ℕ s30 s31) (λ a. ≡ᵖ_intro {0}
+  ℕ s30 s31 (congr_arg {0, 0} {α = s14} {β = ℕ} {a₁ = s20} {a₂ = s23} s32 (≡ᵖ_elim {0} s14 s33 s20
+  s23 a))) (λ x. Nat-ne_of_beq-eq_false s30 s31 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s30 s31 x)))) i3))
+  (Person-mk-inj_eq "rav-zevid" "rav-dimi-brother-of-rav-safra")) i2) s5)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10 (true_and s13 i2)) (λ i2. Andᵖ
+  (eq_self {0} {α = Person} s22 i2) (Bool-forall_bool-simp_1 s8 i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Orᵖ s34 s35) (or_false s5 i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s34 (true_and s5 i2)) (λ i2. Andᵖ
+  (eq_self {0} {α = Person} s25 i2) s5)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s35 (false_and s13 i2)) (λ i2. Andᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Person s25 s22) (eq_false {p = s36} (s27 s36 s37 (λ a. ≡ᵖ_intro {0}
+  s14 s23 s20 (String-of_list_injective s23 s20 (≡ᵖ_elim {0} String String-coded "rav-dimi-brother-of-rav-safra" "rav-zevid" a))) (s27 s37 (Eqᵖ {0}
+  ℕ s31 s30) (λ a. ≡ᵖ_intro {0} ℕ s31 s30 (congr_arg {0, 0} {α = s14} {β = ℕ} {a₁ = s23} {a₂ = s20}
+  s32 (≡ᵖ_elim {0} s14 s33 s23 s20 a))) (λ x. Nat-ne_of_beq-eq_false s31 s30 (λ _. false) (≡ᵖ_elim {0}
+  ℕ ℕ_coded s31 s30 x)))) i3)) (Person-mk-inj_eq "rav-dimi-brother-of-rav-safra" "rav-zevid")) i2) (Bool-forall_bool-simp_1 s8 i2))) i1))) i)))
+  (↔ᵖ_intro s44 s45 (λ x.
+  let s79 = ∧ᵖ_left s40 s43 x in
+  let s80 = ∧ᵖ_right s40 s43 x in
+  let s81 = s77.0 ((λ a. ¬ᵖ_elim (f false) (∀ᵖ_elim {0} s7 (λ _. s11) (∧ᵖ_left s38 s39 s79) (¬ᵖ_intro
+  v a)), ∀ᵖ_elim {0} (El v) (λ _. f false) (∧ᵖ_right s38 s39 s79)), (λ a. ¬ᵖ_elim (f true) (∀ᵖ_elim {0}
+  s7 (λ _. s12) (∧ᵖ_left s41 s42 s80) (¬ᵖ_intro v a)), ∀ᵖ_elim {0} (El v) (λ _. f true) (∧ᵖ_right
+  s41 s42 s80))) in
+  ∧ᵖ_intro s39 s42 (∀ᵖ_intro {0} (El v) (λ _. f false) s81.0) (∀ᵖ_intro {0} (El v) (λ _. f true) s81.1))
+  (λ x.
+  let s79 = s77.1 (∀ᵖ_elim {0} (El v) (λ _. f false) (∧ᵖ_left s39 s42 x), ∀ᵖ_elim {0} (El v) (λ _. f
+  true) (∧ᵖ_right s39 s42 x)) in
+  let s80 = s79.0 in
+  let s81 = s79.1 in
+  ∧ᵖ_intro s40 s43 (∧ᵖ_intro s38 s39 (∀ᵖ_intro {0} s7 (λ _. s11) (λ a. ¬ᵖ_intro (f false) (s80.0
+  (¬ᵖ_elim v a)))) (∀ᵖ_intro {0} (El v) (λ _. f false) s80.1)) (∧ᵖ_intro s41 s42 (∀ᵖ_intro {0} s7
+  (λ _. s12) (λ a. ¬ᵖ_intro (f true) (s81.0 (¬ᵖ_elim v a)))) (∀ᵖ_intro {0} (El v) (λ _. f true) s81.1)))) in
+  (λ x. record { out = ↔ᵖ_mp s1 s2 s78 x.out }, λ x. record { out = ↔ᵖ_mpr s1 s2 s78 x.out })

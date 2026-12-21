@@ -1,0 +1,486 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left,
+    ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use bne, inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-not, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-append, List-coded, String, String-coded, dite',
+    inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list,
+    inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_or, of_decide-eq_true
+from ml.Init.SimpLemmas use iff_self
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Target : Type 0 where
+  Target-whole-con : Target
+  Target-vital-con : Target
+  Target-other_part-con : Target
+
+abbrev pub Target-vcode : Target → V⁰ {0}
+Target-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Target-whole-con ↦ ind_tag {0} 0 (ind_nil {0}) | Target-vital-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Target-other_part-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Target-vinj : (x : Target) → (x1 : Target) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Target-vcode
+    x) (Target-vcode x1)) → Id {0} Target x x1
+Target-vinj = λ x. elim x as (λ x1. (x2 : Target) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Target-vcode x1)
+  (Target-vcode x2)) → Id {0} Target x1 x2) [ Target-whole-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Target-vcode Target-whole-con) (Target-vcode x2)) → Id {0} Target Target-whole-con x2) [ Target-whole-con ↦ λ _. same_refl {0}
+  Target Target-whole-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Target-vital-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Target-vcode Target-vital-con) (Target-vcode x2)) → Id {0} Target Target-vital-con
+  x2) [ Target-vital-con ↦ λ _. same_refl {0} Target Target-vital-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Target-other_part-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Target-vcode Target-other_part-con)
+  (Target-vcode x2)) → Id {0} Target Target-other_part-con x2) [ Target-other_part-con ↦ λ _. same_refl {0}
+  Target Target-other_part-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Target-coded : Coded {0} Target
+Target-coded = record { code = Target-vcode; inj = Target-vinj }
+
+abbrev pub Target-cases_on {ℓu} : {motive : Target → Type ℓu} (t : Target) (whole : motive Target-whole-con)
+    (vital : motive Target-vital-con) (otherPart : motive Target-other_part-con) → motive t
+Target-cases_on {motive} t whole vital otherPart = elim t as (λ t1. motive t1) [ Target-whole-con ↦ whole | Target-vital-con ↦ vital
+  | Target-other_part-con ↦ otherPart ]
+
+abbrev pub Target-of_nat : (x : ℕ) → Target
+Target-of_nat x = elim (Nat-ble x 0) as (λ _. Target) [ false ↦ elim (Nat-ble x 1) as (λ _. Target) [ false ↦ Target-other_part-con
+  | true ↦ Target-vital-con ] | true ↦ Target-whole-con ]
+
+abbrev pub Target-ctor_idx : (x : Target) → ℕ
+Target-ctor_idx x = elim x as (λ _. ℕ) [ Target-whole-con ↦ 0 | Target-vital-con ↦ 1 | Target-other_part-con ↦ 2 ]
+
+abbrev pub Target-of_nat_ctor_idx : (x : Target) → ◌≡◌ {0} {A = Target} (Target-of_nat (Target-ctor_idx
+    x)) x
+Target-of_nat_ctor_idx = λ x. Target-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Target} (Target-of_nat (Target-ctor_idx
+  x1)) x1} x (λ _. Target-whole-con) (λ _. Target-vital-con) (λ _. Target-other_part-con)
+
+abbrev pub inst_decidable_eq_target-proof_2 : (x : Target) →
+    let s1 : ℕ = Target-ctor_idx x in
+    (y : Target) → (h : ◌≡◌ {0} {A = ℕ} s1 (Target-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Target}
+    x y → El Falseᵖ
+inst_decidable_eq_target-proof_2 = λ x.
+  let s1 : ℕ = Target-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Target-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_target : DecidableEq {0} Target
+inst_decidable_eq_target = λ x y.
+  let s1 : ℕ = Target-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Target x y in
+  let s3 : ℕ = Target-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Target = Target-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Target x (Target-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Target (Target-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Target (Target-of_nat s1) s5 (λ i. Target-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_target-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Target Target-coded x y h1))))
+
+abbrev pub Talmud-OneExpressionAndSeveralValuations-paragraph12 : List {0} String
+Talmud-OneExpressionAndSeveralValuations-paragraph12 =
+  [ "ד\"א", "בערכך", "ערך", "כולו", "הוא", "נותן", "ואינו", "נותן", "ערך", "דמי", "אברים", "והא",
+       "אפיקתיה", "לערך", "סתם", "קרי", "ביה", "ערך", "בערכך" ]
+
+abbrev pub paragraph17 : List {0} String
+paragraph17 =
+  [ "ד\"א", "נפשות", "אין", "לי", "אלא", "אחד", "שהעריך", "אחד", "אחד", "שהעריך", "מאה", "מנין",
+       "ת\"ל", "נפשות" ]
+
+abbrev pub paragraph19 : List {0} String
+paragraph19 =
+  [ "דבר", "אחר", "נפשות", "להביא", "מנוול", "ומוכה", "שחין", "והא", "אפיקתיה", "להנך" ]
+
+pub data State : Type 0 where
+  State-living-con : State
+  State-dying-con : State
+  State-dead-con : State
+
+abbrev pub State-vcode : State → V⁰ {0}
+State-vcode = λ x. elim x as (λ _. V⁰ {0}) [ State-living-con ↦ ind_tag {0} 0 (ind_nil {0}) | State-dying-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | State-dead-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub State-vinj : (x : State) → (x1 : State) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode x) (State-vcode
+    x1)) → Id {0} State x x1
+State-vinj = λ x. elim x as (λ x1. (x2 : State) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode x1) (State-vcode
+  x2)) → Id {0} State x1 x2) [ State-living-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (State-vcode State-living-con) (State-vcode x2)) → Id {0} State State-living-con x2) [ State-living-con ↦ λ _. same_refl {0}
+  State State-living-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | State-dying-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (State-vcode State-dying-con) (State-vcode x2)) → Id {0} State State-dying-con
+  x2) [ State-dying-con ↦ λ _. same_refl {0} State State-dying-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | State-dead-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode State-dead-con)
+  (State-vcode x2)) → Id {0} State State-dead-con x2) [ State-dead-con ↦ λ _. same_refl {0} State State-dead-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub State-coded : Coded {0} State
+State-coded = record { code = State-vcode; inj = State-vinj }
+
+abbrev pub State-cases_on {ℓu} : {motive : State → Type ℓu} (t : State) (living : motive State-living-con)
+    (dying : motive State-dying-con) (dead : motive State-dead-con) → motive t
+State-cases_on {motive} t living dying dead = elim t as (λ t1. motive t1) [ State-living-con ↦ living | State-dying-con ↦ dying
+  | State-dead-con ↦ dead ]
+
+abbrev pub State-ctor_idx : (x : State) → ℕ
+State-ctor_idx x = elim x as (λ _. ℕ) [ State-living-con ↦ 0 | State-dying-con ↦ 1 | State-dead-con ↦ 2 ]
+
+abbrev pub State-of_nat : (x : ℕ) → State
+State-of_nat x = elim (Nat-ble x 0) as (λ _. State) [ false ↦ elim (Nat-ble x 1) as (λ _. State) [ false ↦ State-dead-con
+  | true ↦ State-dying-con ] | true ↦ State-living-con ]
+
+abbrev pub State-of_nat_ctor_idx : (x : State) → ◌≡◌ {0} {A = State} (State-of_nat (State-ctor_idx x)) x
+State-of_nat_ctor_idx = λ x. State-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = State} (State-of_nat (State-ctor_idx
+  x1)) x1} x (λ _. State-living-con) (λ _. State-dying-con) (λ _. State-dead-con)
+
+abbrev pub paragraph18 : List {0} String
+paragraph18 =
+  [ "ד\"א", "נפשות", "אין", "לי", "אלא", "איש", "שהעריך", "בין", "איש", "בין", "אשה", "אשה",
+       "שהעריכה", "איש", "ואשה", "שהעריכה", "אשה", "מנין", "ת\"ל", "נפשות" ]
+
+abbrev pub Talmud-OneExpressionAndSeveralValuations-paragraph13 : List {0} String
+Talmud-OneExpressionAndSeveralValuations-paragraph13 =
+  [ "יכול", "שאני", "מוציא", "דבר", "שהנשמה", "תלויה", "בו", "תלמוד", "לומר", "נפשות", "נפשות",
+       "ולא", "את", "המת" ]
+
+abbrev pub Talmud-OneExpressionAndSeveralValuations-paragraph14 : List {0} String
+Talmud-OneExpressionAndSeveralValuations-paragraph14 =
+  [ "והא", "אפיקתיה", "קרי", "ביה", "נפש", "נפשות" ]
+
+abbrev pub Talmud-OneExpressionAndSeveralValuations-paragraph15 : List {0} String
+Talmud-OneExpressionAndSeveralValuations-paragraph15 =
+  [ "אוציא", "את", "המת", "ולא", "אוציא", "את", "הגוסס", "תלמוד", "לומר", "(ויקרא", "כז,", "ח)",
+       "והעמיד", "והעריך" ]
+
+abbrev pub paragraph16 : List {0} String
+paragraph16 =
+  [ "אי", "הכי", "מת", "נמי", "תיפוק", "לי", "מוהעמיד", "והעריך", "הכי", "נמי", "ואלא", "נפש",
+       "נפשות", "למה", "לי", "כדבעינן", "למימר", "קמן" ]
+
+abbrev pub paragraph20 : List {0} String
+paragraph20 =
+  [ "הנך", "לא", "צריכי", "קרא", "מ\"ט", "כי", "שקול", "הוא", "ויבואו", "כולם", "כי", "איצטריך",
+       "קרא", "למנוול", "ומוכה", "שחין", "הוא", "דאצטריך" ]
+
+abbrev pub Talmud-OneExpressionAndSeveralValuations-words : List {0} String
+Talmud-OneExpressionAndSeveralValuations-words =
+  let s1 = List-append {0} {α = String} ⦃cα = String-coded⦄ in
+  s1 (s1 (s1 (s1 (s1 (s1 (s1 (s1 Talmud-OneExpressionAndSeveralValuations-paragraph12 Talmud-OneExpressionAndSeveralValuations-paragraph13)
+  Talmud-OneExpressionAndSeveralValuations-paragraph14) Talmud-OneExpressionAndSeveralValuations-paragraph15) paragraph16)
+  paragraph17) paragraph18) paragraph19) paragraph20
+
+abbrev pub inst_decidable_eq_state-proof_2 : (x : State) →
+    let s1 : ℕ = State-ctor_idx x in
+    (y : State) → (h : ◌≡◌ {0} {A = ℕ} s1 (State-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = State} x
+    y → El Falseᵖ
+inst_decidable_eq_state-proof_2 = λ x.
+  let s1 : ℕ = State-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (State-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_state : DecidableEq {0} State
+inst_decidable_eq_state = λ x y.
+  let s1 : ℕ = State-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} State x y in
+  let s3 : ℕ = State-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : State = State-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} State x (State-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} State (State-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} State (State-of_nat s1) s5 (λ i. State-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_state-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} State State-coded x y h1))))
+
+abbrev pub counts : (t : Target) (s : State) → Bool
+counts t s = elim (bne {0} {α = Target} ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = Target} ⦃i1 = inst_decidable_eq_target⦄⦄
+  t Target-other_part-con) as (λ _. Bool) [ false ↦ false | true ↦ (inst_decidable_eq_state s State-living-con).decide ]
+
+pub Talmud-OneExpressionAndSeveralValuations-textual_case : (t : Target) (s : State) →
+    let s2 = List {0} String in
+    let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    ((◌≡◌ {0} {A = s2} (s3 9 (s4 2 Talmud-OneExpressionAndSeveralValuations-words)) [ "ערך", "כולו", "הוא", "נותן", "ואינו", "נותן", "ערך", "דמי", "אברים" ]) × ((◌≡◌ {0} {A = s2}
+    (s3 4 (s4 22 Talmud-OneExpressionAndSeveralValuations-words)) [ "דבר", "שהנשמה", "תלויה", "בו" ]) ×
+    ((◌≡◌ {0} {A = s2} (s3 2 (s4 37 Talmud-OneExpressionAndSeveralValuations-words)) [ "נפש", "נפשות" ]) ×
+    ((◌≡◌ {0} {A = s2} (s3 7 (s4 39 Talmud-OneExpressionAndSeveralValuations-words)) [ "אוציא", "את", "המת", "ולא", "אוציא", "את", "הגוסס" ]) × ((◌≡◌ {0} {A = s2} (s3 2 (s4 51 Talmud-OneExpressionAndSeveralValuations-words))
+    [ "והעמיד", "והעריך" ]) × ◌≡◌ {0} {A = s2} (s3 4 (s4 55 Talmud-OneExpressionAndSeveralValuations-words)) [ "מת", "נמי", "תיפוק", "לי" ]))))) ×
+    ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (counts t s) true) ((◌≡◌ {0} {A = State} s State-living-con) ×
+    ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Target} t Target-whole-con) (◌≡◌ {0} {A = Target} t Target-vital-con))
+Talmud-OneExpressionAndSeveralValuations-textual_case t s =
+  let s2 = List {0} String in
+  let s3 : Coded {0} s2 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s6 : s2 = s4 9 (s5 2 Talmud-OneExpressionAndSeveralValuations-words) in
+  let s22 : s2 = [ "ערך", "כולו", "הוא", "נותן", "ואינו", "נותן", "ערך", "דמי", "אברים" ] in
+  let s23 : Ω = Eqᵖ {0} s2 s6 s22 in
+  let s24 : s2 = s4 4 (s5 22 Talmud-OneExpressionAndSeveralValuations-words) in
+  let s26 : s2 = [ "דבר", "שהנשמה", "תלויה", "בו" ] in
+  let s27 : Ω = Eqᵖ {0} s2 s24 s26 in
+  let s28 : s2 = s4 2 (s5 37 Talmud-OneExpressionAndSeveralValuations-words) in
+  let s30 : s2 = [ "נפש", "נפשות" ] in
+  let s31 : Ω = Eqᵖ {0} s2 s28 s30 in
+  let s32 : s2 = s4 7 (s5 39 Talmud-OneExpressionAndSeveralValuations-words) in
+  let s36 : s2 = [ "אוציא", "את", "המת", "ולא", "אוציא", "את", "הגוסס" ] in
+  let s37 : Ω = Eqᵖ {0} s2 s32 s36 in
+  let s38 : s2 = s4 2 (s5 51 Talmud-OneExpressionAndSeveralValuations-words) in
+  let s39 : s2 = [ "והעמיד", "והעריך" ] in
+  let s40 : Ω = Eqᵖ {0} s2 s38 s39 in
+  let s41 : s2 = s4 4 (s5 55 Talmud-OneExpressionAndSeveralValuations-words) in
+  let s42 : s2 = [ "מת", "נמי", "תיפוק", "לי" ] in
+  let s43 : Ω = Eqᵖ {0} s2 s41 s42 in
+  let s44 : Ω = Andᵖ s40 s43 in
+  let s45 : Ω = Andᵖ s37 s44 in
+  let s46 : Ω = Andᵖ s31 s45 in
+  let s47 : Ω = Andᵖ s27 s46 in
+  let s48 : Ω = Andᵖ s23 s47 in
+  let s49 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s50 : Decidable s23 = s49 s6 s22 in
+  let s51 : Decidable s27 = s49 s24 s26 in
+  let s52 : Decidable s31 = s49 s28 s30 in
+  let s53 : Decidable s37 = s49 s32 s36 in
+  let s54 : Decidable s40 = s49 s38 s39 in
+  let s55 : Decidable s43 = s49 s41 s42 in
+  let s56 : El s48 = of_decide-eq_true s48 (inst_decidable_and {p = s23} {q = s47} ⦃dp = s50⦄ ⦃dq = inst_decidable_and
+  {p = s27} {q = s46} ⦃dp = s51⦄ ⦃dq = inst_decidable_and {p = s31} {q = s45} ⦃dp = s52⦄ ⦃dq = inst_decidable_and
+  {p = s37} {q = s44} ⦃dp = s53⦄ ⦃dq = inst_decidable_and {p = s40} {q = s43} ⦃dp = s54⦄ ⦃dq = s55⦄⦄⦄⦄⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s50.decide (Bool-and s51.decide (Bool-and s52.decide (Bool-and s53.decide (Bool-and
+  s54.decide s55.decide)))))) in
+  let s57 = ∧ᵖ_right s23 s47 s56 in
+  let s58 = ∧ᵖ_right s27 s46 s57 in
+  let s59 = ∧ᵖ_right s31 s45 s58 in
+  let s60 = ∧ᵖ_right s37 s44 s59 in
+  let s61 = ◌≡◌ {0} {A = State} s State-living-con in
+  let s62 = ◌≡◌ {0} {A = Target} Target-whole-con Target-whole-con in
+  let s63 = ◌≡◌ {0} {A = Target} Target-whole-con Target-vital-con in
+  let s64 = ◌∨₁◌ {0, 0} s62 s63 in
+  let s65 : Ω = Eqᵖ {0} State State-living-con State-living-con in
+  let s66 : Ω = Eqᵖ {0} Target Target-whole-con Target-whole-con in
+  let s67 : Ω = Eqᵖ {0} Target Target-whole-con Target-vital-con in
+  let s68 : Ω = Orᵖ s66 s67 in
+  let s69 : Bool = counts Target-whole-con State-living-con in
+  let s70 : Ω = Eqᵖ {0} Bool s69 true in
+  let s71 : Ω = Andᵖ s65 s68 in
+  let s72 : Ω = Iffᵖ s70 s71 in
+  let s73 : Decidable s65 = inst_decidable_eq_state State-living-con State-living-con in
+  let s74 : Decidable s68 = inst_decidable_or {p = s66} {q = s67} ⦃dp = inst_decidable_eq_target Target-whole-con
+  Target-whole-con⦄ ⦃dq = inst_decidable_eq_target Target-whole-con Target-vital-con⦄ in
+  let s75 : El s72 = of_decide-eq_true s72 (inst_decidable_iff {p = s70} {q = s71} ⦃dp = inst_decidable_eq_bool
+  s69 true⦄ ⦃dq = inst_decidable_and {p = s65} {q = s68} ⦃dp = s73⦄ ⦃dq = s74⦄⦄) (λ _. true) in
+  let s76 = ≡ᵖ_elim {0} Target Target-coded Target-whole-con Target-whole-con in
+  let s77 = ≡ᵖ_elim {0} Target Target-coded Target-whole-con Target-vital-con in
+  let s78 = ≡ᵖ_intro {0} Target Target-whole-con Target-whole-con in
+  let s79 = ≡ᵖ_intro {0} Target Target-whole-con Target-vital-con in
+  let s80 : Ω = Eqᵖ {0} State State-dying-con State-living-con in
+  let s81 : Bool = counts Target-whole-con State-dying-con in
+  let s82 : Ω = Eqᵖ {0} Bool s81 true in
+  let s83 : Ω = Andᵖ s80 s68 in
+  let s84 : Ω = Iffᵖ s82 s83 in
+  let s85 : Decidable s80 = inst_decidable_eq_state State-dying-con State-living-con in
+  let s86 : El s84 = of_decide-eq_true s84 (inst_decidable_iff {p = s82} {q = s83} ⦃dp = inst_decidable_eq_bool
+  s81 true⦄ ⦃dq = inst_decidable_and {p = s80} {q = s68} ⦃dp = s85⦄ ⦃dq = s74⦄⦄) (λ _. true) in
+  let s87 : Ω = Eqᵖ {0} State State-dead-con State-living-con in
+  let s88 : Bool = counts Target-whole-con State-dead-con in
+  let s89 : Ω = Eqᵖ {0} Bool s88 true in
+  let s90 : Ω = Andᵖ s87 s68 in
+  let s91 : Ω = Iffᵖ s89 s90 in
+  let s92 : Decidable s87 = inst_decidable_eq_state State-dead-con State-living-con in
+  let s93 : El s91 = of_decide-eq_true s91 (inst_decidable_iff {p = s89} {q = s90} ⦃dp = inst_decidable_eq_bool
+  s88 true⦄ ⦃dq = inst_decidable_and {p = s87} {q = s68} ⦃dp = s92⦄ ⦃dq = s74⦄⦄) (λ _. true) in
+  let s94 = ◌≡◌ {0} {A = Target} Target-vital-con Target-whole-con in
+  let s95 = ◌≡◌ {0} {A = Target} Target-vital-con Target-vital-con in
+  let s96 = ◌∨₁◌ {0, 0} s94 s95 in
+  let s97 : Ω = Eqᵖ {0} Target Target-vital-con Target-whole-con in
+  let s98 : Ω = Eqᵖ {0} Target Target-vital-con Target-vital-con in
+  let s99 : Ω = Orᵖ s97 s98 in
+  let s100 : Bool = counts Target-vital-con State-living-con in
+  let s101 : Ω = Eqᵖ {0} Bool s100 true in
+  let s102 : Ω = Andᵖ s65 s99 in
+  let s103 : Ω = Iffᵖ s101 s102 in
+  let s104 : Decidable s99 = inst_decidable_or {p = s97} {q = s98} ⦃dp = inst_decidable_eq_target Target-vital-con
+  Target-whole-con⦄ ⦃dq = inst_decidable_eq_target Target-vital-con Target-vital-con⦄ in
+  let s105 : El s103 = of_decide-eq_true s103 (inst_decidable_iff {p = s101} {q = s102} ⦃dp = inst_decidable_eq_bool
+  s100 true⦄ ⦃dq = inst_decidable_and {p = s65} {q = s99} ⦃dp = s73⦄ ⦃dq = s104⦄⦄) (λ _. true) in
+  let s106 = ≡ᵖ_elim {0} Target Target-coded Target-vital-con Target-whole-con in
+  let s107 = ≡ᵖ_elim {0} Target Target-coded Target-vital-con Target-vital-con in
+  let s108 = ≡ᵖ_intro {0} Target Target-vital-con Target-whole-con in
+  let s109 = ≡ᵖ_intro {0} Target Target-vital-con Target-vital-con in
+  let s110 : Bool = counts Target-vital-con State-dying-con in
+  let s111 : Ω = Eqᵖ {0} Bool s110 true in
+  let s112 : Ω = Andᵖ s80 s99 in
+  let s113 : Ω = Iffᵖ s111 s112 in
+  let s114 : El s113 = of_decide-eq_true s113 (inst_decidable_iff {p = s111} {q = s112} ⦃dp = inst_decidable_eq_bool
+  s110 true⦄ ⦃dq = inst_decidable_and {p = s80} {q = s99} ⦃dp = s85⦄ ⦃dq = s104⦄⦄) (λ _. true) in
+  let s115 : Bool = counts Target-vital-con State-dead-con in
+  let s116 : Ω = Eqᵖ {0} Bool s115 true in
+  let s117 : Ω = Andᵖ s87 s99 in
+  let s118 : Ω = Iffᵖ s116 s117 in
+  let s119 : El s118 = of_decide-eq_true s118 (inst_decidable_iff {p = s116} {q = s117} ⦃dp = inst_decidable_eq_bool
+  s115 true⦄ ⦃dq = inst_decidable_and {p = s87} {q = s99} ⦃dp = s92⦄ ⦃dq = s104⦄⦄) (λ _. true) in
+  let s120 = ◌≡◌ {0} {A = Target} Target-other_part-con Target-whole-con in
+  let s121 = ◌≡◌ {0} {A = Target} Target-other_part-con Target-vital-con in
+  let s122 = ◌∨₁◌ {0, 0} s120 s121 in
+  let s123 : Ω = Eqᵖ {0} Target Target-other_part-con Target-whole-con in
+  let s124 : Ω = Eqᵖ {0} Target Target-other_part-con Target-vital-con in
+  let s125 : Ω = Orᵖ s123 s124 in
+  let s126 : Bool = counts Target-other_part-con State-living-con in
+  let s127 : Ω = Eqᵖ {0} Bool s126 true in
+  let s128 : Ω = Andᵖ s65 s125 in
+  let s129 : Ω = Iffᵖ s127 s128 in
+  let s130 : Decidable s125 = inst_decidable_or {p = s123} {q = s124} ⦃dp = inst_decidable_eq_target Target-other_part-con
+  Target-whole-con⦄ ⦃dq = inst_decidable_eq_target Target-other_part-con Target-vital-con⦄ in
+  let s131 : El s129 = of_decide-eq_true s129 (inst_decidable_iff {p = s127} {q = s128} ⦃dp = inst_decidable_eq_bool
+  s126 true⦄ ⦃dq = inst_decidable_and {p = s65} {q = s125} ⦃dp = s73⦄ ⦃dq = s130⦄⦄) (λ _. true) in
+  let s132 = ≡ᵖ_elim {0} Target Target-coded Target-other_part-con Target-whole-con in
+  let s133 = ≡ᵖ_elim {0} Target Target-coded Target-other_part-con Target-vital-con in
+  let s134 = ≡ᵖ_intro {0} Target Target-other_part-con Target-whole-con in
+  let s135 = ≡ᵖ_intro {0} Target Target-other_part-con Target-vital-con in
+  let s136 : Bool = counts Target-other_part-con State-dying-con in
+  let s137 : Ω = Eqᵖ {0} Bool s136 true in
+  let s138 : Ω = Andᵖ s80 s125 in
+  let s139 : Ω = Iffᵖ s137 s138 in
+  let s140 : El s139 = of_decide-eq_true s139 (inst_decidable_iff {p = s137} {q = s138} ⦃dp = inst_decidable_eq_bool
+  s136 true⦄ ⦃dq = inst_decidable_and {p = s80} {q = s125} ⦃dp = s85⦄ ⦃dq = s130⦄⦄) (λ _. true) in
+  let s141 : Bool = counts Target-other_part-con State-dead-con in
+  let s142 : Ω = Eqᵖ {0} Bool s141 true in
+  let s143 : Ω = Andᵖ s87 s125 in
+  let s144 : Ω = Iffᵖ s142 s143 in
+  let s145 : El s144 = of_decide-eq_true s144 (inst_decidable_iff {p = s142} {q = s143} ⦃dp = inst_decidable_eq_bool
+  s141 true⦄ ⦃dq = inst_decidable_and {p = s87} {q = s125} ⦃dp = s92⦄ ⦃dq = s130⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s2 s3 s6 s22 (∧ᵖ_left s23 s47 s56), (≡ᵖ_elim {0} s2 s3 s24 s26 (∧ᵖ_left s27 s46
+  s57), (≡ᵖ_elim {0} s2 s3 s28 s30 (∧ᵖ_left s31 s45 s58), (≡ᵖ_elim {0} s2 s3 s32 s36 (∧ᵖ_left s37
+  s44 s59), (≡ᵖ_elim {0} s2 s3 s38 s39 (∧ᵖ_left s40 s43 s60), ≡ᵖ_elim {0} s2 s3 s41 s42 (∧ᵖ_right
+  s40 s43 s60)))))), Target-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Target} t t1 → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (counts t s) true) (s61 × ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Target} t Target-whole-con) (◌≡◌ {0}
+  {A = Target} t Target-vital-con))} t (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (counts (h
+  i) s) true) (s61 × ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Target} (h i) Target-whole-con) (◌≡◌ {0} {A = Target}
+  (h i) Target-vital-con))) (State-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = State} s t1 → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (counts Target-whole-con s) true) (s61 × s64)} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (counts Target-whole-con (h1 i)) true) ((◌≡◌ {0} {A = State} (h1 i) State-living-con) ×
+  s64)) (λ x.
+  let s146 = ↔ᵖ_mp s70 s71 s75 (≡ᵖ_intro {0} Bool s69 true x) in
+  (≡ᵖ_elim {0} State State-coded State-living-con State-living-con (∧ᵖ_left s65 s68 s146), ∨ᵖ_elim {0, 0}
+  s66 s67 s62 s63 s76 s77 (∧ᵖ_right s65 s68 s146)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s69 true (↔ᵖ_mpr
+  s70 s71 s75 (∧ᵖ_intro s65 s68 (≡ᵖ_intro {0} State State-living-con State-living-con x.0) (∨ᵖ_intro {0, 0}
+  s66 s67 s62 s63 s78 s79 x.1))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (counts Target-whole-con
+  (h1 i)) true) ((◌≡◌ {0} {A = State} (h1 i) State-living-con) × s64)) (λ x.
+  let s146 = ↔ᵖ_mp s82 s83 s86 (≡ᵖ_intro {0} Bool s81 true x) in
+  (≡ᵖ_elim {0} State State-coded State-dying-con State-living-con (∧ᵖ_left s80 s68 s146), ∨ᵖ_elim {0, 0}
+  s66 s67 s62 s63 s76 s77 (∧ᵖ_right s80 s68 s146)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s81 true (↔ᵖ_mpr
+  s82 s83 s86 (∧ᵖ_intro s80 s68 (≡ᵖ_intro {0} State State-dying-con State-living-con x.0) (∨ᵖ_intro {0, 0}
+  s66 s67 s62 s63 s78 s79 x.1))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (counts Target-whole-con
+  (h1 i)) true) ((◌≡◌ {0} {A = State} (h1 i) State-living-con) × s64)) (λ x.
+  let s146 = ↔ᵖ_mp s89 s90 s93 (≡ᵖ_intro {0} Bool s88 true x) in
+  (≡ᵖ_elim {0} State State-coded State-dead-con State-living-con (∧ᵖ_left s87 s68 s146), ∨ᵖ_elim {0, 0}
+  s66 s67 s62 s63 s76 s77 (∧ᵖ_right s87 s68 s146)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s88 true (↔ᵖ_mpr
+  s89 s90 s93 (∧ᵖ_intro s87 s68 (≡ᵖ_intro {0} State State-dead-con State-living-con x.0) (∨ᵖ_intro {0, 0}
+  s66 s67 s62 s63 s78 s79 x.1))))) (λ _. s))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (counts
+  (h i) s) true) (s61 × ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Target} (h i) Target-whole-con) (◌≡◌ {0}
+  {A = Target} (h i) Target-vital-con))) (State-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = State} s t1 →
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (counts Target-vital-con s) true) (s61 × s96)} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (counts Target-vital-con (h1 i)) true) ((◌≡◌ {0} {A = State} (h1 i) State-living-con) ×
+  s96)) (λ x.
+  let s146 = ↔ᵖ_mp s101 s102 s105 (≡ᵖ_intro {0} Bool s100 true x) in
+  (≡ᵖ_elim {0} State State-coded State-living-con State-living-con (∧ᵖ_left s65 s99 s146), ∨ᵖ_elim {0, 0}
+  s97 s98 s94 s95 s106 s107 (∧ᵖ_right s65 s99 s146)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s100 true (↔ᵖ_mpr
+  s101 s102 s105 (∧ᵖ_intro s65 s99 (≡ᵖ_intro {0} State State-living-con State-living-con x.0) (∨ᵖ_intro {0, 0}
+  s97 s98 s94 s95 s108 s109 x.1))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (counts Target-vital-con
+  (h1 i)) true) ((◌≡◌ {0} {A = State} (h1 i) State-living-con) × s96)) (λ x.
+  let s146 = ↔ᵖ_mp s111 s112 s114 (≡ᵖ_intro {0} Bool s110 true x) in
+  (≡ᵖ_elim {0} State State-coded State-dying-con State-living-con (∧ᵖ_left s80 s99 s146), ∨ᵖ_elim {0, 0}
+  s97 s98 s94 s95 s106 s107 (∧ᵖ_right s80 s99 s146)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s110 true (↔ᵖ_mpr
+  s111 s112 s114 (∧ᵖ_intro s80 s99 (≡ᵖ_intro {0} State State-dying-con State-living-con x.0) (∨ᵖ_intro {0, 0}
+  s97 s98 s94 s95 s108 s109 x.1))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (counts Target-vital-con
+  (h1 i)) true) ((◌≡◌ {0} {A = State} (h1 i) State-living-con) × s96)) (λ x.
+  let s146 = ↔ᵖ_mp s116 s117 s119 (≡ᵖ_intro {0} Bool s115 true x) in
+  (≡ᵖ_elim {0} State State-coded State-dead-con State-living-con (∧ᵖ_left s87 s99 s146), ∨ᵖ_elim {0, 0}
+  s97 s98 s94 s95 s106 s107 (∧ᵖ_right s87 s99 s146)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s115 true (↔ᵖ_mpr
+  s116 s117 s119 (∧ᵖ_intro s87 s99 (≡ᵖ_intro {0} State State-dead-con State-living-con x.0) (∨ᵖ_intro {0, 0}
+  s97 s98 s94 s95 s108 s109 x.1))))) (λ _. s))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (counts
+  (h i) s) true) (s61 × ◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Target} (h i) Target-whole-con) (◌≡◌ {0}
+  {A = Target} (h i) Target-vital-con))) (State-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = State} s t1 →
+  ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (counts Target-other_part-con s) true) (s61 × s122)} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (counts Target-other_part-con (h1 i)) true) ((◌≡◌ {0} {A = State} (h1 i) State-living-con) ×
+  s122)) (λ x.
+  let s146 = ↔ᵖ_mp s127 s128 s131 (≡ᵖ_intro {0} Bool s126 true x) in
+  (≡ᵖ_elim {0} State State-coded State-living-con State-living-con (∧ᵖ_left s65 s125 s146), ∨ᵖ_elim {0, 0}
+  s123 s124 s120 s121 s132 s133 (∧ᵖ_right s65 s125 s146)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s126 true (↔ᵖ_mpr
+  s127 s128 s131 (∧ᵖ_intro s65 s125 (≡ᵖ_intro {0} State State-living-con State-living-con x.0) (∨ᵖ_intro {0, 0}
+  s123 s124 s120 s121 s134 s135 x.1))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (counts
+  Target-other_part-con (h1 i)) true) ((◌≡◌ {0} {A = State} (h1 i) State-living-con) × s122)) (λ x.
+  let s146 = ↔ᵖ_mp s137 s138 s140 (≡ᵖ_intro {0} Bool s136 true x) in
+  (≡ᵖ_elim {0} State State-coded State-dying-con State-living-con (∧ᵖ_left s80 s125 s146), ∨ᵖ_elim {0, 0}
+  s123 s124 s120 s121 s132 s133 (∧ᵖ_right s80 s125 s146)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s136 true (↔ᵖ_mpr
+  s137 s138 s140 (∧ᵖ_intro s80 s125 (≡ᵖ_intro {0} State State-dying-con State-living-con x.0) (∨ᵖ_intro {0, 0}
+  s123 s124 s120 s121 s134 s135 x.1))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (counts
+  Target-other_part-con (h1 i)) true) ((◌≡◌ {0} {A = State} (h1 i) State-living-con) × s122)) (λ x.
+  let s146 = ↔ᵖ_mp s142 s143 s145 (≡ᵖ_intro {0} Bool s141 true x) in
+  (≡ᵖ_elim {0} State State-coded State-dead-con State-living-con (∧ᵖ_left s87 s125 s146), ∨ᵖ_elim {0, 0}
+  s123 s124 s120 s121 s132 s133 (∧ᵖ_right s87 s125 s146)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s141 true (↔ᵖ_mpr
+  s142 s143 s145 (∧ᵖ_intro s87 s125 (≡ᵖ_intro {0} State State-dead-con State-living-con x.0) (∨ᵖ_intro {0, 0}
+  s123 s124 s120 s121 s134 s135 x.1))))) (λ _. s))) (λ _. t))
+
+abbrev pub scope : (persons : ℕ) (a a' : Bool) → ℕ
+scope persons a a' = persons
+
+pub Talmud-OneExpressionAndSeveralValuations-consequence : (n : ℕ) (female hasPrice : Bool) →
+    let s1 = List {0} String in
+    let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    let s22 : s1 = [ "ומוכה", "שחין" ] in
+    ((◌≡◌ {0} {A = s1} (s2 4 (s3 79 Talmud-OneExpressionAndSeveralValuations-words)) [ "אחד", "שהעריך", "מאה", "מנין" ]) × ((◌≡◌ {0} {A = s1} (s2
+    6 (s3 96 Talmud-OneExpressionAndSeveralValuations-words)) [ "אשה", "שהעריכה", "איש", "ואשה", "שהעריכה", "אשה" ]) × ((◌≡◌ {0} {A = s1}
+    (s2 4 (s3 108 Talmud-OneExpressionAndSeveralValuations-words)) ("להביא" ∷ "מנוול" ∷ s22)) × ((◌≡◌ {0} {A = s1} (s2 5 (s3 120 Talmud-OneExpressionAndSeveralValuations-words))
+    [ "כי", "שקול", "הוא", "ויבואו", "כולם" ]) × ◌≡◌ {0} {A = s1}
+    (s2 6 (s3 125 Talmud-OneExpressionAndSeveralValuations-words)) ("כי" ∷ "איצטריך" ∷ "קרא" ∷ "למנוול" ∷ s22))))) × ((◌≡◌ {0} {A = ℕ} (scope 100
+    female false) 100) × ((◌≡◌ {0} {A = ℕ} (scope n female hasPrice) (scope n (Bool-not female) false)) ×
+    ◌↔◌ {0, 0} (◌≡◌ {0} {A = ℕ} (scope n female false) (scope 1 true true)) (◌≡◌ {0} {A = ℕ}
+    n 1)))
+Talmud-OneExpressionAndSeveralValuations-consequence n female hasPrice =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 : s1 = s3 4 (s4 79 Talmud-OneExpressionAndSeveralValuations-words) in
+  let s15 : s1 = [ "אחד", "שהעריך", "מאה", "מנין" ] in
+  let s16 : Ω = Eqᵖ {0} s1 s5 s15 in
+  let s17 : s1 = s3 6 (s4 96 Talmud-OneExpressionAndSeveralValuations-words) in
+  let s24 : s1 = [ "אשה", "שהעריכה", "איש", "ואשה", "שהעריכה", "אשה" ] in
+  let s25 : Ω = Eqᵖ {0} s1 s17 s24 in
+  let s26 : s1 = s3 4 (s4 108 Talmud-OneExpressionAndSeveralValuations-words) in
+  let s30 : s1 = [ "ומוכה", "שחין" ] in
+  let s31 : s1 = ("להביא" ∷ "מנוול" ∷ s30) in
+  let s32 : Ω = Eqᵖ {0} s1 s26 s31 in
+  let s33 : s1 = s3 5 (s4 120 Talmud-OneExpressionAndSeveralValuations-words) in
+  let s35 : s1 = [ "כי", "שקול", "הוא", "ויבואו", "כולם" ] in
+  let s36 : Ω = Eqᵖ {0} s1 s33 s35 in
+  let s37 : s1 = s3 6 (s4 125 Talmud-OneExpressionAndSeveralValuations-words) in
+  let s38 : s1 = ("כי" ∷ "איצטריך" ∷ "קרא" ∷ "למנוול" ∷ s30) in
+  let s39 : Ω = Eqᵖ {0} s1 s37 s38 in
+  let s40 : Ω = Andᵖ s36 s39 in
+  let s41 : Ω = Andᵖ s32 s40 in
+  let s42 : Ω = Andᵖ s25 s41 in
+  let s43 : Ω = Andᵖ s16 s42 in
+  let s44 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s45 : Decidable s16 = s44 s5 s15 in
+  let s46 : Decidable s25 = s44 s17 s24 in
+  let s47 : Decidable s32 = s44 s26 s31 in
+  let s48 : Decidable s36 = s44 s33 s35 in
+  let s49 : Decidable s39 = s44 s37 s38 in
+  let s50 : El s43 = of_decide-eq_true s43 (inst_decidable_and {p = s16} {q = s42} ⦃dp = s45⦄ ⦃dq = inst_decidable_and
+  {p = s25} {q = s41} ⦃dp = s46⦄ ⦃dq = inst_decidable_and {p = s32} {q = s40} ⦃dp = s47⦄ ⦃dq = inst_decidable_and
+  {p = s36} {q = s39} ⦃dp = s48⦄ ⦃dq = s49⦄⦄⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and s45.decide (Bool-and
+  s46.decide (Bool-and s47.decide (Bool-and s48.decide s49.decide))))) in
+  let s51 = ∧ᵖ_right s16 s42 s50 in
+  let s52 = ∧ᵖ_right s25 s41 s51 in
+  let s53 = ∧ᵖ_right s32 s40 s52 in
+  let s54 : ℕ = scope n female false in
+  let s55 : ℕ = scope 1 true true in
+  let s56 : Ω = Eqᵖ {0} ℕ s54 s55 in
+  let s57 : Ω = Eqᵖ {0} ℕ n 1 in
+  let s58 = coe 1 0 (i. El (iff_self s57 i)) ⊤ᵖ_intro in
+  ((≡ᵖ_elim {0} s1 s2 s5 s15 (∧ᵖ_left s16 s42 s50), (≡ᵖ_elim {0} s1 s2 s17 s24 (∧ᵖ_left s25 s41
+  s51), (≡ᵖ_elim {0} s1 s2 s26 s31 (∧ᵖ_left s32 s40 s52), (≡ᵖ_elim {0} s1 s2 s33 s35 (∧ᵖ_left s36
+  s39 s53), ≡ᵖ_elim {0} s1 s2 s37 s38 (∧ᵖ_right s36 s39 s53))))), (λ _. 100, (λ _. n, (λ x. ≡ᵖ_elim {0}
+  ℕ ℕ_coded n 1 (↔ᵖ_mp s56 s57 s58 (≡ᵖ_intro {0} ℕ s54 s55 x)), λ x. ≡ᵖ_elim {0} ℕ ℕ_coded
+  s54 s55 (↔ᵖ_mpr s56 s57 s58 (≡ᵖ_intro {0} ℕ n 1 x))))))

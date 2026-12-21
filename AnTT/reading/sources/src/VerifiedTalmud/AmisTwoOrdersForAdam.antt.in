@@ -1,0 +1,199 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left,
+    ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, List, List-coded, String, String-coded, dite',
+    inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat,
+    inst_decidable_eq_string, inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_ammi
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Position : Type 0 where
+  Position-first-con : Position
+  Position-last-con : Position
+
+abbrev pub Position-vcode : Position → V⁰ {0}
+Position-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Position-first-con ↦ ind_tag {0} 0 (ind_nil {0}) | Position-last-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Position-vinj : (x : Position) → (x1 : Position) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Position-vcode
+    x) (Position-vcode x1)) → Id {0} Position x x1
+Position-vinj = λ x. elim x as (λ x1. (x2 : Position) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Position-vcode
+  x1) (Position-vcode x2)) → Id {0} Position x1 x2) [ Position-first-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Position-vcode Position-first-con) (Position-vcode x2)) → Id {0} Position Position-first-con
+  x2) [ Position-first-con ↦ λ _. same_refl {0} Position Position-first-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | Position-last-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Position-vcode
+  Position-last-con) (Position-vcode x2)) → Id {0} Position Position-last-con x2) [ Position-last-con ↦ λ _. same_refl {0}
+  Position Position-last-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Position-coded : Coded {0} Position
+Position-coded = record { code = Position-vcode; inj = Position-vinj }
+
+abbrev pub Position-cases_on {ℓu} : {motive : Position → Type ℓu} (t : Position) (first : motive Position-first-con)
+    (last : motive Position-last-con) → motive t
+Position-cases_on {motive} t first last = elim t as (λ t1. motive t1) [ Position-first-con ↦ first | Position-last-con ↦ last ]
+
+abbrev pub Position-ctor_idx : (x : Position) → ℕ
+Position-ctor_idx x = elim x as (λ _. ℕ) [ Position-first-con ↦ 0 | Position-last-con ↦ 1 ]
+
+abbrev pub inst_decidable_eq_position-proof_2 : (x : Position) →
+    let s1 : ℕ = Position-ctor_idx x in
+    (y : Position) → (h : ◌≡◌ {0} {A = ℕ} s1 (Position-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Position}
+    x y → El Falseᵖ
+inst_decidable_eq_position-proof_2 = λ x.
+  let s1 : ℕ = Position-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Position-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Talmud-AmisTwoOrdersForAdam-words : List {0} String
+Talmud-AmisTwoOrdersForAdam-words =
+  [ "כדר'", "אמי", "דא\"ר", "אמי", "אחור", "למעשה", "בראשית", "וקדם", "לפורענות" ]
+
+abbrev pub Talmud-AmisTwoOrdersForAdam-in_passage : (p : Person) → Bool
+Talmud-AmisTwoOrdersForAdam-in_passage p = ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_ammi) ⦃h = inst_decidable_eq_person
+  p rabbi_ammi⦄ (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  (List-take {0} {α = String} ⦃cα = String-coded⦄ 1 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  1 Talmud-AmisTwoOrdersForAdam-words)) [ "אמי" ]).decide false
+
+abbrev pub rank_in : (punishment : Bool) → Position
+rank_in punishment = ite {0} {α = Position} (Eqᵖ {0} Bool punishment true) ⦃h = inst_decidable_eq_bool punishment
+  true⦄ Position-first-con Position-last-con
+
+abbrev pub Position-of_nat : (x : ℕ) → Position
+Position-of_nat x = elim (Nat-ble x 0) as (λ _. Position) [ false ↦ Position-last-con | true ↦ Position-first-con ]
+
+abbrev pub Position-of_nat_ctor_idx : (x : Position) → ◌≡◌ {0} {A = Position} (Position-of_nat (Position-ctor_idx
+    x)) x
+Position-of_nat_ctor_idx = λ x. Position-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Position} (Position-of_nat
+  (Position-ctor_idx x1)) x1} x (λ _. Position-first-con) (λ _. Position-last-con)
+
+abbrev pub inst_decidable_eq_position : DecidableEq {0} Position
+inst_decidable_eq_position = λ x y.
+  let s1 : ℕ = Position-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Position x y in
+  let s3 : ℕ = Position-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Position = Position-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Position x (Position-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Position (Position-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Position (Position-of_nat s1) s5 (λ i. Position-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_position-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Position Position-coded x y h1))))
+
+pub Talmud-AmisTwoOrdersForAdam-consequence : (a b : Bool) → ((◌≡◌ {0} {A = Bool} (Talmud-AmisTwoOrdersForAdam-in_passage
+    rabbi_ammi) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    5 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 4 Talmud-AmisTwoOrdersForAdam-words)) [ "אחור", "למעשה", "בראשית", "וקדם", "לפורענות" ]) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Position} (rank_in a) (rank_in
+    b) → ⊥) (◌≡◌ {0} {A = Bool} a b → ⊥)
+Talmud-AmisTwoOrdersForAdam-consequence a b =
+  let s1 : Bool = Talmud-AmisTwoOrdersForAdam-in_passage rabbi_ammi in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  4 Talmud-AmisTwoOrdersForAdam-words) in
+  let s7 : s3 = [ "אחור", "למעשה", "בראשית", "וקדם", "לפורענות" ] in
+  let s8 : Ω = Eqᵖ {0} s3 s4 s7 in
+  let s9 : Ω = Andᵖ s2 s8 in
+  let s10 : Decidable s8 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s7 in
+  let s11 : El s9 = of_decide-eq_true s9 (inst_decidable_and {p = s2} {q = s8} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = s10⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s10.decide)) in
+  let s12 : Position = rank_in false in
+  let s13 : Ω = Eqᵖ {0} Bool false false in
+  let s14 = ◌≢ᵖ◌ {0} {A = Position} in
+  let s15 : Ω = s14 s12 s12 in
+  let s16 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s17 : Ω = s16 false false in
+  let s18 : Ω = Iffᵖ s15 s17 in
+  let s19 : Ω = Eqᵖ {0} Position s12 s12 in
+  let s20 : El s18 = of_decide-eq_true s18 (inst_decidable_iff {p = s15} {q = s17} ⦃dp = inst_decidable_not {p = s19}
+  ⦃dp = inst_decidable_eq_position s12 s12⦄⦄ ⦃dq = inst_decidable_not {p = s13} ⦃dp = inst_decidable_eq_bool
+  false false⦄⦄) (λ _. true) in
+  let s21 : Ω = Eqᵖ {0} Bool false true in
+  let s22 : Position = rank_in true in
+  let s23 : Ω = s14 s12 s22 in
+  let s24 : Ω = s16 false true in
+  let s25 : Ω = Iffᵖ s23 s24 in
+  let s26 : Ω = Eqᵖ {0} Position s12 s22 in
+  let s27 : El s25 = of_decide-eq_true s25 (inst_decidable_iff {p = s23} {q = s24} ⦃dp = inst_decidable_not {p = s26}
+  ⦃dp = inst_decidable_eq_position s12 s22⦄⦄ ⦃dq = inst_decidable_not {p = s21} ⦃dp = inst_decidable_eq_bool
+  false true⦄⦄) (λ _. true) in
+  let s28 : Ω = Eqᵖ {0} Bool true false in
+  let s29 : Ω = s14 s22 s12 in
+  let s30 : Ω = s16 true false in
+  let s31 : Ω = Iffᵖ s29 s30 in
+  let s32 : Ω = Eqᵖ {0} Position s22 s12 in
+  let s33 : El s31 = of_decide-eq_true s31 (inst_decidable_iff {p = s29} {q = s30} ⦃dp = inst_decidable_not {p = s32}
+  ⦃dp = inst_decidable_eq_position s22 s12⦄⦄ ⦃dq = inst_decidable_not {p = s28} ⦃dp = inst_decidable_eq_bool
+  true false⦄⦄) (λ _. true) in
+  let s34 : Ω = Eqᵖ {0} Bool true true in
+  let s35 : Ω = s14 s22 s22 in
+  let s36 : Ω = s16 true true in
+  let s37 : Ω = Iffᵖ s35 s36 in
+  let s38 : Ω = Eqᵖ {0} Position s22 s22 in
+  let s39 : El s37 = of_decide-eq_true s37 (inst_decidable_iff {p = s35} {q = s36} ⦃dp = inst_decidable_not {p = s38}
+  ⦃dp = inst_decidable_eq_position s22 s22⦄⦄ ⦃dq = inst_decidable_not {p = s34} ⦃dp = inst_decidable_eq_bool
+  true true⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s8 s11), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s7 (∧ᵖ_right s2 s8 s11)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  a t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Position} (rank_in a) (rank_in b) → ⊥) (◌≡◌ {0} {A = Bool}
+  a b → ⊥)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Position} (rank_in (h i)) (rank_in b) →
+  ⊥) (◌≡◌ {0} {A = Bool} (h i) b → ⊥)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b
+  t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Position} s12 (rank_in b) → ⊥) (◌≡◌ {0} {A = Bool} false
+  b → ⊥)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Position} s12 (rank_in (h1 i)) → ⊥)
+  (◌≡◌ {0} {A = Bool} false (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s13 (↔ᵖ_mp s15 s17 s20 (¬ᵖ_intro
+  s19 (λ x2. x (≡ᵖ_elim {0} Position Position-coded s12 s12 x2)))) (≡ᵖ_intro {0} Bool false false x1),
+  λ x x1. ¬ᵖ_elim s19 (↔ᵖ_mpr s15 s17 s20 (¬ᵖ_intro s13 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded false
+  false x2)))) (≡ᵖ_intro {0} Position s12 s12 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Position}
+  s12 (rank_in (h1 i)) → ⊥) (◌≡◌ {0} {A = Bool} false (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s21 (↔ᵖ_mp
+  s23 s24 s27 (¬ᵖ_intro s26 (λ x2. x (≡ᵖ_elim {0} Position Position-coded s12 s22 x2)))) (≡ᵖ_intro {0}
+  Bool false true x1), λ x x1. ¬ᵖ_elim s26 (↔ᵖ_mpr s23 s24 s27 (¬ᵖ_intro s21 (λ x2. x (≡ᵖ_elim {0}
+  Bool Bool-coded false true x2)))) (≡ᵖ_intro {0} Position s12 s22 x1))) (λ _. b))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Position} (rank_in (h i)) (rank_in b) → ⊥) (◌≡◌ {0} {A = Bool} (h i) b → ⊥))
+  (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Position}
+  s22 (rank_in b) → ⊥) (◌≡◌ {0} {A = Bool} true b → ⊥)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Position} s22 (rank_in (h1 i)) → ⊥) (◌≡◌ {0} {A = Bool} true (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim
+  s28 (↔ᵖ_mp s29 s30 s33 (¬ᵖ_intro s32 (λ x2. x (≡ᵖ_elim {0} Position Position-coded s22 s12 x2))))
+  (≡ᵖ_intro {0} Bool true false x1), λ x x1. ¬ᵖ_elim s32 (↔ᵖ_mpr s29 s30 s33 (¬ᵖ_intro s28 (λ x2. x
+  (≡ᵖ_elim {0} Bool Bool-coded true false x2)))) (≡ᵖ_intro {0} Position s22 s12 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Position} s22 (rank_in (h1 i)) → ⊥) (◌≡◌ {0} {A = Bool} true (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim
+  s34 (↔ᵖ_mp s35 s36 s39 (¬ᵖ_intro s38 (λ x2. x (≡ᵖ_elim {0} Position Position-coded s22 s22 x2))))
+  (≡ᵖ_intro {0} Bool true true x1), λ x x1. ¬ᵖ_elim s38 (↔ᵖ_mpr s35 s36 s39 (¬ᵖ_intro s34 (λ x2. x
+  (≡ᵖ_elim {0} Bool Bool-coded true true x2)))) (≡ᵖ_intro {0} Position s22 s22 x1))) (λ _. b))) (λ _. a))
+
+pub Talmud-AmisTwoOrdersForAdam-textual_case : ((◌≡◌ {0} {A = Bool} (Talmud-AmisTwoOrdersForAdam-in_passage
+    rabbi_ammi) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    5 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 4 Talmud-AmisTwoOrdersForAdam-words)) [ "אחור", "למעשה", "בראשית", "וקדם", "לפורענות" ]) × ((◌≡◌ {0} {A = Position} (rank_in false) Position-last-con) ×
+    ◌≡◌ {0} {A = Position} (rank_in true) Position-first-con)
+Talmud-AmisTwoOrdersForAdam-textual_case =
+  let s1 : Bool = Talmud-AmisTwoOrdersForAdam-in_passage rabbi_ammi in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  4 Talmud-AmisTwoOrdersForAdam-words) in
+  let s7 : s3 = [ "אחור", "למעשה", "בראשית", "וקדם", "לפורענות" ] in
+  let s8 : Ω = Eqᵖ {0} s3 s4 s7 in
+  let s9 : Ω = Andᵖ s2 s8 in
+  let s10 : Decidable s8 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s7 in
+  let s11 : El s9 = of_decide-eq_true s9 (inst_decidable_and {p = s2} {q = s8} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = s10⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s10.decide)) in
+  let s12 : Position = rank_in false in
+  let s13 : Ω = Eqᵖ {0} Position s12 Position-last-con in
+  let s14 : Ω = Eqᵖ {0} Position (rank_in true) Position-first-con in
+  let s15 : Ω = Andᵖ s13 s14 in
+  let s16 : El s15 = of_decide-eq_true s15 (inst_decidable_and {p = s13} {q = s14} ⦃dp = inst_decidable_eq_position
+  s12 Position-last-con⦄ ⦃dq = inst_decidable_eq_position (rank_in true) Position-first-con⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s8 s11), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s7 (∧ᵖ_right s2 s8 s11)), (≡ᵖ_elim {0} Position Position-coded s12 Position-last-con
+  (∧ᵖ_left s13 s14 s16), ≡ᵖ_elim {0} Position Position-coded (rank_in true) Position-first-con (∧ᵖ_right
+  s13 s14 s16)))

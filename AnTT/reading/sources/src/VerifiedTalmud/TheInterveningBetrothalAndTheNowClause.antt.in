@@ -1,0 +1,206 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro,
+    ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-cases_on, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-coded, String, String-coded, dite', inst_decidable_and,
+    inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string,
+    inst_decidable_not, ite, of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data ResultKind : Type 0 where
+  ResultKind-second-con : ResultKind
+  ResultKind-doubtful-con : ResultKind
+
+abbrev pub ResultKind-vcode : ResultKind → V⁰ {0}
+ResultKind-vcode = λ x. elim x as (λ _. V⁰ {0}) [ ResultKind-second-con ↦ ind_tag {0} 0 (ind_nil {0}) | ResultKind-doubtful-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub ResultKind-vinj : (x : ResultKind) → (x1 : ResultKind) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (ResultKind-vcode
+    x) (ResultKind-vcode x1)) → Id {0} ResultKind x x1
+ResultKind-vinj = λ x. elim x as (λ x1. (x2 : ResultKind) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (ResultKind-vcode
+  x1) (ResultKind-vcode x2)) → Id {0} ResultKind x1 x2) [ ResultKind-second-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (ResultKind-vcode ResultKind-second-con) (ResultKind-vcode x2)) → Id {0} ResultKind
+  ResultKind-second-con x2) [ ResultKind-second-con ↦ λ _. same_refl {0} ResultKind ResultKind-second-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | ResultKind-doubtful-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (ResultKind-vcode ResultKind-doubtful-con) (ResultKind-vcode x2)) → Id {0} ResultKind ResultKind-doubtful-con
+  x2) [ ResultKind-doubtful-con ↦ λ _. same_refl {0} ResultKind ResultKind-doubtful-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub ResultKind-coded : Coded {0} ResultKind
+ResultKind-coded = record { code = ResultKind-vcode; inj = ResultKind-vinj }
+
+abbrev pub ResultKind-cases_on {ℓu} : {motive : ResultKind → Type ℓu} (t : ResultKind) (second : motive ResultKind-second-con)
+    (doubtful : motive ResultKind-doubtful-con) → motive t
+ResultKind-cases_on {motive} t second doubtful = elim t as (λ t1. motive t1) [ ResultKind-second-con ↦ second
+  | ResultKind-doubtful-con ↦ doubtful ]
+
+abbrev pub ResultKind-ctor_idx : (x : ResultKind) → ℕ
+ResultKind-ctor_idx x = elim x as (λ _. ℕ) [ ResultKind-second-con ↦ 0 | ResultKind-doubtful-con ↦ 1 ]
+
+abbrev pub ResultKind-of_nat : (x : ℕ) → ResultKind
+ResultKind-of_nat x = elim (Nat-ble x 0) as (λ _. ResultKind) [ false ↦ ResultKind-doubtful-con | true ↦ ResultKind-second-con ]
+
+abbrev pub outcome : (nowClause : Bool) → ResultKind
+outcome nowClause = ite {0} {α = ResultKind} (Eqᵖ {0} Bool nowClause true) ⦃h = inst_decidable_eq_bool nowClause
+  true⦄ ResultKind-doubtful-con ResultKind-second-con
+
+abbrev pub Talmud-TheInterveningBetrothalAndTheNowClause-words : List {0} String
+Talmud-TheInterveningBetrothalAndTheNowClause-words =
+  [ "משנה:", "הָאוֹמֵר", "לַחֲבֵירוֹ", "צֵא", "וְקַדֵּשׁ", "לִי", "אִשָּׁה", "פְלוֹנִית",
+       "וְהָלַךְ", "וְקִידְּשָׁהּ", "לְעַצְמוֹ", "מְקוּדֶּשֶׁת.", "וְכֵן", "הָאוֹמֵר",
+       "לָאִשָּׁה", "הֲרֵי", "אַתְּ", "מְקוּדֶּשֶׁת", "לִי", "לְאַחַר", "שְׁלֹשִׁים", "יוֹם",
+       "וּבָא", "אַחֵר", "וְקִידְּשָׁהּ", "בְּתוֹךְ", "שְׁלֹשִׁים", "מְקוּדֶּשֶׁת",
+       "לַשֵּׁינִי.", "בַּת", "יִשְׂרָאֵל", "לַכֹּהֶן", "תֹּאכַל", "בַּתְּרוּמָה.",
+       "מֵעַכְשָׁיו", "וּלְאַחַר", "שְׁלֹשִׁים", "יוֹם", "וּבָא", "אַחֵר", "וְקִידְּשָׁהּ",
+       "בְּתוֹךְ", "שְׁלֹשִׁים", "מְקוּדֶּשֶׁת", "וְאֵינָהּ", "מְקוּדֶּשֶׁת.", "בַּת",
+       "יִשְׂרָאֵל", "לַכֹּהֶן", "אוֹ", "בַת", "כֹּהֵן", "לְיִשְׂרָאֵל", "לֹא", "תֹאכַל",
+       "בַּתְּרוּמָה." ]
+
+abbrev pub MayEatᵖ : (nowClause : Bool) → Ω
+MayEatᵖ nowClause = Eqᵖ {0} ResultKind (outcome nowClause) ResultKind-second-con
+
+pub record MayEat (nowClause : Bool) : Type 0 where
+  pub out : El (MayEatᵖ nowClause)
+
+abbrev pub ResultKind-of_nat_ctor_idx : (x : ResultKind) → ◌≡◌ {0} {A = ResultKind} (ResultKind-of_nat (ResultKind-ctor_idx
+    x)) x
+ResultKind-of_nat_ctor_idx = λ x. ResultKind-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = ResultKind} (ResultKind-of_nat
+  (ResultKind-ctor_idx x1)) x1} x (λ _. ResultKind-second-con) (λ _. ResultKind-doubtful-con)
+
+abbrev pub inst_decidable_eq_result_kind-proof_2 : (x : ResultKind) →
+    let s1 : ℕ = ResultKind-ctor_idx x in
+    (y : ResultKind) → (h : ◌≡◌ {0} {A = ℕ} s1 (ResultKind-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = ResultKind}
+    x y → El Falseᵖ
+inst_decidable_eq_result_kind-proof_2 = λ x.
+  let s1 : ℕ = ResultKind-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (ResultKind-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_result_kind : DecidableEq {0} ResultKind
+inst_decidable_eq_result_kind = λ x y.
+  let s1 : ℕ = ResultKind-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} ResultKind x y in
+  let s3 : ℕ = ResultKind-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : ResultKind = ResultKind-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} ResultKind x (ResultKind-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} ResultKind (ResultKind-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} ResultKind (ResultKind-of_nat s1) s5 (λ i. ResultKind-of_nat (≡ᵖ_elim {0} ℕ
+  ℕ_coded s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_result_kind-proof_2
+  x y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} ResultKind ResultKind-coded x y
+  h1))))
+
+pub Talmud-TheInterveningBetrothalAndTheNowClause-textual_case :
+    ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 10 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 19 Talmud-TheInterveningBetrothalAndTheNowClause-words)) [ "לְאַחַר", "שְׁלֹשִׁים", "יוֹם", "וּבָא", "אַחֵר", "וְקִידְּשָׁהּ", "בְּתוֹךְ", "שְׁלֹשִׁים",
+       "מְקוּדֶּשֶׁת", "לַשֵּׁינִי." ]) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    5 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 29 Talmud-TheInterveningBetrothalAndTheNowClause-words))
+    [ "בַּת", "יִשְׂרָאֵל", "לַכֹּהֶן", "תֹּאכַל", "בַּתְּרוּמָה." ]) ×
+    ((◌≡◌ {0} {A = ResultKind} (outcome false) ResultKind-second-con) × MayEat false)
+Talmud-TheInterveningBetrothalAndTheNowClause-textual_case =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 10 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  19 Talmud-TheInterveningBetrothalAndTheNowClause-words) in
+  let s23 : s1 = [ "לְאַחַר", "שְׁלֹשִׁים", "יוֹם", "וּבָא", "אַחֵר", "וְקִידְּשָׁהּ", "בְּתוֹךְ", "שְׁלֹשִׁים",
+       "מְקוּדֶּשֶׁת", "לַשֵּׁינִי." ] in
+  let s24 : Ω = Eqᵖ {0} s1 s3 s23 in
+  let s25 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  29 Talmud-TheInterveningBetrothalAndTheNowClause-words) in
+  let s26 : s1 = [ "בַּת", "יִשְׂרָאֵל", "לַכֹּהֶן", "תֹּאכַל", "בַּתְּרוּמָה." ] in
+  let s27 : Ω = Eqᵖ {0} s1 s25 s26 in
+  let s28 : Ω = Andᵖ s24 s27 in
+  let s29 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s30 : Decidable s24 = s29 s3 s23 in
+  let s31 : Decidable s27 = s29 s25 s26 in
+  let s32 : El s28 = of_decide-eq_true s28 (inst_decidable_and {p = s24} {q = s27} ⦃dp = s30⦄ ⦃dq = s31⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s30.decide s31.decide)) in
+  let s33 : ResultKind = outcome false in
+  let s34 : Ω = Eqᵖ {0} ResultKind s33 ResultKind-second-con in
+  let s35 : Ω = MayEatᵖ false in
+  let s36 : Ω = Andᵖ s34 s35 in
+  let s37 : Decidable s34 = inst_decidable_eq_result_kind s33 ResultKind-second-con in
+  let s38 : El s36 = of_decide-eq_true s36 (inst_decidable_and {p = s34} {q = s35} ⦃dp = s37⦄ ⦃dq = s37⦄)
+  (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s3 s23 (∧ᵖ_left s24 s27 s32), ≡ᵖ_elim {0} s1 s2 s25 s26 (∧ᵖ_right s24 s27
+  s32)), (≡ᵖ_elim {0} ResultKind ResultKind-coded s33 ResultKind-second-con (∧ᵖ_left s34 s35 s38), record {
+  out = ∧ᵖ_right s34 s35 s38 }))
+
+pub Talmud-TheInterveningBetrothalAndTheNowClause-consequence : (n : Bool) →
+    let s1 = List {0} String in
+    let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    ((◌≡◌ {0} {A = s1} (s2 4 (s3 34 Talmud-TheInterveningBetrothalAndTheNowClause-words)) [ "מֵעַכְשָׁיו", "וּלְאַחַר", "שְׁלֹשִׁים", "יוֹם" ]) × ((◌≡◌ {0} {A = s1} (s2 3 (s3 43 Talmud-TheInterveningBetrothalAndTheNowClause-words))
+    [ "מְקוּדֶּשֶׁת", "וְאֵינָהּ", "מְקוּדֶּשֶׁת." ]) × ◌≡◌ {0} {A = s1} (s2 3 (s3 53 Talmud-TheInterveningBetrothalAndTheNowClause-words))
+    [ "לֹא", "תֹאכַל", "בַּתְּרוּמָה." ])) × ◌↔◌ {0, 0} ((◌≡◌ {0}
+    {A = ResultKind} (outcome n) ResultKind-doubtful-con) × (MayEat n → ⊥)) (◌≡◌ {0} {A = Bool} n true)
+Talmud-TheInterveningBetrothalAndTheNowClause-consequence n =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 : s1 = s3 4 (s4 34 Talmud-TheInterveningBetrothalAndTheNowClause-words) in
+  let s18 : s1 = [ "מֵעַכְשָׁיו", "וּלְאַחַר", "שְׁלֹשִׁים", "יוֹם" ] in
+  let s19 : Ω = Eqᵖ {0} s1 s5 s18 in
+  let s20 : s1 = s3 3 (s4 43 Talmud-TheInterveningBetrothalAndTheNowClause-words) in
+  let s23 : s1 = [ "מְקוּדֶּשֶׁת", "וְאֵינָהּ", "מְקוּדֶּשֶׁת." ] in
+  let s24 : Ω = Eqᵖ {0} s1 s20 s23 in
+  let s25 : s1 = s3 3 (s4 53 Talmud-TheInterveningBetrothalAndTheNowClause-words) in
+  let s26 : s1 = [ "לֹא", "תֹאכַל", "בַּתְּרוּמָה." ] in
+  let s27 : Ω = Eqᵖ {0} s1 s25 s26 in
+  let s28 : Ω = Andᵖ s24 s27 in
+  let s29 : Ω = Andᵖ s19 s28 in
+  let s30 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s31 : Decidable s19 = s30 s5 s18 in
+  let s32 : Decidable s24 = s30 s20 s23 in
+  let s33 : Decidable s27 = s30 s25 s26 in
+  let s34 : El s29 = of_decide-eq_true s29 (inst_decidable_and {p = s19} {q = s28} ⦃dp = s31⦄ ⦃dq = inst_decidable_and
+  {p = s24} {q = s27} ⦃dp = s32⦄ ⦃dq = s33⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and s31.decide (Bool-and
+  s32.decide s33.decide))) in
+  let s35 = ∧ᵖ_right s19 s28 s34 in
+  let s36 : ResultKind = outcome false in
+  let s37 : Ω = Eqᵖ {0} ResultKind s36 ResultKind-doubtful-con in
+  let s38 : Ω = MayEatᵖ false in
+  let s39 : Ω = Notᵖ s38 in
+  let s40 : Ω = Andᵖ s37 s39 in
+  let s41 : Ω = Eqᵖ {0} Bool false true in
+  let s42 : Ω = Iffᵖ s40 s41 in
+  let s43 : El s42 = of_decide-eq_true s42 (inst_decidable_iff {p = s40} {q = s41} ⦃dp = inst_decidable_and {p = s37}
+  {q = s39} ⦃dp = inst_decidable_eq_result_kind s36 ResultKind-doubtful-con⦄ ⦃dq = inst_decidable_not {p = s38}
+  ⦃dp = inst_decidable_eq_result_kind s36 ResultKind-second-con⦄⦄⦄ ⦃dq = inst_decidable_eq_bool false
+  true⦄) (λ _. true) in
+  let s44 : ResultKind = outcome true in
+  let s45 : Ω = Eqᵖ {0} ResultKind s44 ResultKind-doubtful-con in
+  let s46 : Ω = MayEatᵖ true in
+  let s47 : Ω = Notᵖ s46 in
+  let s48 : Ω = Andᵖ s45 s47 in
+  let s49 : Ω = Eqᵖ {0} Bool true true in
+  let s50 : Ω = Iffᵖ s48 s49 in
+  let s51 : El s50 = of_decide-eq_true s50 (inst_decidable_iff {p = s48} {q = s49} ⦃dp = inst_decidable_and {p = s45}
+  {q = s47} ⦃dp = inst_decidable_eq_result_kind s44 ResultKind-doubtful-con⦄ ⦃dq = inst_decidable_not {p = s46}
+  ⦃dp = inst_decidable_eq_result_kind s44 ResultKind-second-con⦄⦄⦄ ⦃dq = inst_decidable_eq_bool true true⦄)
+  (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s5 s18 (∧ᵖ_left s19 s28 s34), (≡ᵖ_elim {0} s1 s2 s20 s23 (∧ᵖ_left s24 s27
+  s35), ≡ᵖ_elim {0} s1 s2 s25 s26 (∧ᵖ_right s24 s27 s35))), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} n t → ◌↔◌ {0, 0} ((◌≡◌ {0} {A = ResultKind} (outcome n) ResultKind-doubtful-con) × (MayEat
+  n → ⊥)) (◌≡◌ {0} {A = Bool} n true)} n (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = ResultKind}
+  (outcome (h i)) ResultKind-doubtful-con) × (MayEat (h i) → ⊥)) (◌≡◌ {0} {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded false true (↔ᵖ_mp s40 s41 s43 (∧ᵖ_intro s37 s39 (≡ᵖ_intro {0} ResultKind s36 ResultKind-doubtful-con
+  x.0) (¬ᵖ_intro s38 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s52 = ↔ᵖ_mpr s40 s41 s43 (≡ᵖ_intro {0} Bool false true x) in
+  (≡ᵖ_elim {0} ResultKind ResultKind-coded s36 ResultKind-doubtful-con (∧ᵖ_left s37 s39 s52), λ x1. ¬ᵖ_elim
+  s38 (∧ᵖ_right s37 s39 s52) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = ResultKind}
+  (outcome (h i)) ResultKind-doubtful-con) × (MayEat (h i) → ⊥)) (◌≡◌ {0} {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded true true (↔ᵖ_mp s48 s49 s51 (∧ᵖ_intro s45 s47 (≡ᵖ_intro {0} ResultKind s44 ResultKind-doubtful-con
+  x.0) (¬ᵖ_intro s46 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s52 = ↔ᵖ_mpr s48 s49 s51 (≡ᵖ_intro {0} Bool true true x) in
+  (≡ᵖ_elim {0} ResultKind ResultKind-coded s44 ResultKind-doubtful-con (∧ᵖ_left s45 s47 s52), λ x1. ¬ᵖ_elim
+  s46 (∧ᵖ_right s45 s47 s52) x1.out))) (λ _. n))

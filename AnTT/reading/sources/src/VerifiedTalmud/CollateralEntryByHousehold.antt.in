@@ -1,0 +1,107 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, Iffᵖ, Trueᵖ, ↔ᵖ_mp, ↔ᵖ_mpr, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro,
+    ⊥ᵖ_elim
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.Bool use Bool-false_eq_true
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Decidable, List, List-coded, String, String-coded, inst_decidable_eq_bool,
+    inst_decidable_eq_list, inst_decidable_eq_string, of_decide-eq_true
+from ml.Init.SimpLemmas use iff_self
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+abbrev pub Talmud-CollateralEntryByHousehold-words : List {0} String
+Talmud-CollateralEntryByHousehold-words =
+  [ "ת\"ר", "(דברים", "כד,", "י)", "לא", "תבא", "אל", "ביתו", "לעבוט", "עבוטו", "לביתו", "אי",
+       "אתה", "נכנס", "אבל", "אתה", "נכנס", "לביתו", "של", "ערב", "וכן", "הוא", "אומר", "(משלי",
+       "כ,", "טז)", "לקח", "בגדו", "כי", "ערב", "זר", "וגו'" ]
+
+pub data Household : Type 0 where
+  Household-borrower-con : Household
+  Household-guarantor-con : Household
+
+abbrev pub Household-vcode : Household → V⁰ {0}
+Household-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Household-borrower-con ↦ ind_tag {0} 0 (ind_nil {0}) | Household-guarantor-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Household-vinj : (x : Household) → (x1 : Household) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Household-vcode
+    x) (Household-vcode x1)) → Id {0} Household x x1
+Household-vinj = λ x. elim x as (λ x1. (x2 : Household) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Household-vcode
+  x1) (Household-vcode x2)) → Id {0} Household x1 x2) [ Household-borrower-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Household-vcode Household-borrower-con) (Household-vcode x2)) → Id {0} Household
+  Household-borrower-con x2) [ Household-borrower-con ↦ λ _. same_refl {0} Household Household-borrower-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Household-guarantor-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Household-vcode Household-guarantor-con) (Household-vcode x2)) → Id {0} Household Household-guarantor-con x2)
+  [ Household-guarantor-con ↦ λ _. same_refl {0} Household Household-guarantor-con | _ ↦ λ p. same_apart _
+  _ _ _ _ p tt ] ]
+
+abbrev pub Household-coded : Coded {0} Household
+Household-coded = record { code = Household-vcode; inj = Household-vinj }
+
+abbrev pub Household-cases_on {ℓu} : {motive : Household → Type ℓu} (t : Household) (borrower : motive Household-borrower-con)
+    (guarantor : motive Household-guarantor-con) → motive t
+Household-cases_on {motive} t borrower guarantor = elim t as (λ t1. motive t1) [ Household-borrower-con ↦ borrower
+  | Household-guarantor-con ↦ guarantor ]
+
+abbrev pub may_enter : (a : Household) → Bool
+may_enter a = elim a as (λ _. Bool) [ Household-borrower-con ↦ false | Household-guarantor-con ↦ true ]
+
+abbrev pub Household-ctor_idx : (x : Household) → ℕ
+Household-ctor_idx x = elim x as (λ _. ℕ) [ Household-borrower-con ↦ 0 | Household-guarantor-con ↦ 1 ]
+
+pub Talmud-CollateralEntryByHousehold-consequence : (h : Household) → (◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 14 Talmud-CollateralEntryByHousehold-words))
+    [ "אבל", "אתה", "נכנס", "לביתו", "של", "ערב" ]) × ◌↔◌ {0, 0} (◌≡◌ {0}
+    {A = Bool} (may_enter h) true) (◌≡◌ {0} {A = Household} h Household-guarantor-con)
+Talmud-CollateralEntryByHousehold-consequence h =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  14 Talmud-CollateralEntryByHousehold-words) in
+  let s5 : s1 = [ "אבל", "אתה", "נכנס", "לביתו", "של", "ערב" ] in
+  let s6 : Ω = Eqᵖ {0} s1 s2 s5 in
+  let s7 : Decidable s6 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s5 in
+  let s8 : Bool = may_enter Household-borrower-con in
+  let s9 : Ω = Eqᵖ {0} Bool s8 true in
+  let s10 : Ω = Eqᵖ {0} Household Household-borrower-con Household-guarantor-con in
+  let s11 = coe 1 0 (i. El (Iffᵖ (Bool-false_eq_true i) (eq_false {p = s10} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Household} Household-ctor_idx {a = Household-borrower-con} {b = Household-guarantor-con} (≡ᵖ_elim {0}
+  Household Household-coded Household-borrower-con Household-guarantor-con h1))) i))) (coe 1 0 (i. El (iff_self
+  Falseᵖ i)) ⊤ᵖ_intro) in
+  let s12 : Bool = may_enter Household-guarantor-con in
+  let s13 : Ω = Eqᵖ {0} Bool s12 true in
+  let s14 : Ω = Eqᵖ {0} Household Household-guarantor-con Household-guarantor-con in
+  let s15 = coe 1 0 (i. El (Iffᵖ (eq_self {0} {α = Bool} true i) (eq_self {0} {α = Household} Household-guarantor-con
+  i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s5 (of_decide-eq_true s6 s7 (Eq-refl {0}
+  {α = Bool} s7.decide)), Household-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Household} h t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (may_enter h) true) (◌≡◌ {0} {A = Household} h Household-guarantor-con)} h (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (may_enter (h1 i)) true) (◌≡◌ {0} {A = Household} (h1 i) Household-guarantor-con))
+  (λ x. ≡ᵖ_elim {0} Household Household-coded Household-borrower-con Household-guarantor-con (↔ᵖ_mp s9
+  s10 s11 (≡ᵖ_intro {0} Bool s8 true x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s8 true (↔ᵖ_mpr s9 s10 s11
+  (≡ᵖ_intro {0} Household Household-borrower-con Household-guarantor-con x)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (may_enter (h1 i)) true) (◌≡◌ {0} {A = Household} (h1 i) Household-guarantor-con))
+  (λ x. ≡ᵖ_elim {0} Household Household-coded Household-guarantor-con Household-guarantor-con (↔ᵖ_mp s13
+  s14 s15 (≡ᵖ_intro {0} Bool s12 true x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s12 true (↔ᵖ_mpr s13 s14
+  s15 (≡ᵖ_intro {0} Household Household-guarantor-con Household-guarantor-con x)))) (λ _. h))
+
+pub Talmud-CollateralEntryByHousehold-textual_case : (◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 10 Talmud-CollateralEntryByHousehold-words))
+    [ "לביתו", "אי", "אתה", "נכנס" ]) ×
+    ◌≡◌ {0} {A = Bool} (may_enter Household-borrower-con) false
+Talmud-CollateralEntryByHousehold-textual_case =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  10 Talmud-CollateralEntryByHousehold-words) in
+  let s3 : s1 = [ "לביתו", "אי", "אתה", "נכנס" ] in
+  let s4 : Ω = Eqᵖ {0} s1 s2 s3 in
+  let s5 : Decidable s4 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s3 in
+  let s6 : Bool = may_enter Household-borrower-con in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s3 (of_decide-eq_true s4 s5 (Eq-refl {0}
+  {α = Bool} s5.decide)), ≡ᵖ_elim {0} Bool Bool-coded s6 false (of_decide-eq_true (Eqᵖ {0} Bool s6 false)
+  (inst_decidable_eq_bool s6 false) (λ _. true)))

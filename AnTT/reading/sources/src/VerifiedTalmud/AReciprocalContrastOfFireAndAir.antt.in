@@ -1,0 +1,151 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Orᵖ, ¬ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ≡ᵖ_elim,
+    ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq,
+    List, List-coded, String, String-coded, dite', inst_decidable_and, inst_decidable_eq_list,
+    inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, inst_decidable_or,
+    of_decide-eq_true
+from std.Logic use ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Habitat : Type 0 where
+  Habitat-fire-con : Habitat
+  Habitat-air-con : Habitat
+
+abbrev pub Habitat-vcode : Habitat → V⁰ {0}
+Habitat-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Habitat-fire-con ↦ ind_tag {0} 0 (ind_nil {0}) | Habitat-air-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Habitat-vinj : (x : Habitat) → (x1 : Habitat) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Habitat-vcode
+    x) (Habitat-vcode x1)) → Id {0} Habitat x x1
+Habitat-vinj = λ x. elim x as (λ x1. (x2 : Habitat) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Habitat-vcode x1)
+  (Habitat-vcode x2)) → Id {0} Habitat x1 x2) [ Habitat-fire-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Habitat-vcode Habitat-fire-con) (Habitat-vcode x2)) → Id {0} Habitat Habitat-fire-con x2) [
+  Habitat-fire-con ↦ λ _. same_refl {0} Habitat Habitat-fire-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Habitat-air-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Habitat-vcode Habitat-air-con) (Habitat-vcode x2)) → Id {0} Habitat
+  Habitat-air-con x2) [ Habitat-air-con ↦ λ _. same_refl {0} Habitat Habitat-air-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Habitat-coded : Coded {0} Habitat
+Habitat-coded = record { code = Habitat-vcode; inj = Habitat-vinj }
+
+abbrev pub Habitat-of_nat : (x : ℕ) → Habitat
+Habitat-of_nat x = elim (Nat-ble x 0) as (λ _. Habitat) [ false ↦ Habitat-air-con | true ↦ Habitat-fire-con ]
+
+abbrev pub Habitat-cases_on {ℓu} : {motive : Habitat → Type ℓu} (t : Habitat) (fire : motive Habitat-fire-con)
+    (air : motive Habitat-air-con) → motive t
+Habitat-cases_on {motive} t fire air = elim t as (λ t1. motive t1) [ Habitat-fire-con ↦ fire | Habitat-air-con ↦ air ]
+
+abbrev pub Habitat-ctor_idx : (x : Habitat) → ℕ
+Habitat-ctor_idx x = elim x as (λ _. ℕ) [ Habitat-fire-con ↦ 0 | Habitat-air-con ↦ 1 ]
+
+abbrev pub Habitat-of_nat_ctor_idx : (x : Habitat) → ◌≡◌ {0} {A = Habitat} (Habitat-of_nat (Habitat-ctor_idx
+    x)) x
+Habitat-of_nat_ctor_idx = λ x. Habitat-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Habitat} (Habitat-of_nat
+  (Habitat-ctor_idx x1)) x1} x (λ _. Habitat-fire-con) (λ _. Habitat-air-con)
+
+abbrev pub Talmud-AReciprocalContrastOfFireAndAir-words : List {0} String
+Talmud-AReciprocalContrastOfFireAndAir-words =
+  [ "יש", "לך", "בריות", "גדלות", "באור", "ויש", "לך", "בריות", "גדלות", "באויר", "שבאור",
+       "אילמלי", "עולות", "לאויר", "מיד", "מתות", "שבאויר", "אילמלי", "יורדות", "לאור", "מיד",
+       "מתות", "מה", "רבו", "מעשיך", "ה'" ]
+
+abbrev pub FatalTransferᵖ : (origin' destination : Habitat) → Ω
+FatalTransferᵖ origin' destination = ◌≢ᵖ◌ {0} {A = Habitat} origin' destination
+
+pub record FatalTransfer (origin' destination : Habitat) : Type 0 where
+  pub out : El (FatalTransferᵖ origin' destination)
+
+abbrev pub inst_decidable_eq_habitat-proof_2 : (x : Habitat) →
+    let s1 : ℕ = Habitat-ctor_idx x in
+    (y : Habitat) → (h : ◌≡◌ {0} {A = ℕ} s1 (Habitat-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Habitat}
+    x y → El Falseᵖ
+inst_decidable_eq_habitat-proof_2 = λ x.
+  let s1 : ℕ = Habitat-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Habitat-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_habitat : DecidableEq {0} Habitat
+inst_decidable_eq_habitat = λ x y.
+  let s1 : ℕ = Habitat-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Habitat x y in
+  let s3 : ℕ = Habitat-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Habitat = Habitat-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Habitat x (Habitat-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Habitat (Habitat-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Habitat (Habitat-of_nat s1) s5 (λ i. Habitat-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_habitat-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Habitat Habitat-coded x y h1))))
+
+pub Talmud-AReciprocalContrastOfFireAndAir-consequence : (h : Habitat) → (◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 10 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    0 Talmud-AReciprocalContrastOfFireAndAir-words)) [ "יש", "לך", "בריות", "גדלות", "באור", "ויש", "לך", "בריות", "גדלות", "באויר" ]) × ◌∨₁◌ {0, 0} (FatalTransfer
+    Habitat-fire-con h) (FatalTransfer Habitat-air-con h)
+Talmud-AReciprocalContrastOfFireAndAir-consequence h =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 10 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-AReciprocalContrastOfFireAndAir-words) in
+  let s12 : s1 = [ "יש", "לך", "בריות", "גדלות", "באור", "ויש", "לך", "בריות", "גדלות", "באויר" ] in
+  let s13 : Ω = Eqᵖ {0} s1 s2 s12 in
+  let s14 : Decidable s13 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s12 in
+  let s15 : Ω = FatalTransferᵖ Habitat-fire-con Habitat-fire-con in
+  let s16 : Ω = FatalTransferᵖ Habitat-air-con Habitat-fire-con in
+  let s17 : Ω = FatalTransferᵖ Habitat-fire-con Habitat-air-con in
+  let s18 : Ω = FatalTransferᵖ Habitat-air-con Habitat-air-con in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s12 (of_decide-eq_true s13 s14
+  (Eq-refl {0} {α = Bool} s14.decide)), Habitat-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Habitat} h t →
+  ◌∨₁◌ {0, 0} (FatalTransfer Habitat-fire-con h) (FatalTransfer Habitat-air-con h)} h (λ h1. coe 1 0 (i. ◌∨₁◌ {0, 0}
+  (FatalTransfer Habitat-fire-con (h1 i)) (FatalTransfer Habitat-air-con (h1 i))) (∨ᵖ_elim {0, 0} s15 s16 (FatalTransfer
+  Habitat-fire-con Habitat-fire-con) (FatalTransfer Habitat-air-con Habitat-fire-con) (λ x. record { out = x })
+  (λ x. record { out = x }) (of_decide-eq_true (Orᵖ s15 s16) (inst_decidable_or {p = s15} {q = s16} ⦃dp = inst_decidable_not
+  {p = Eqᵖ {0} Habitat Habitat-fire-con Habitat-fire-con} ⦃dp = inst_decidable_eq_habitat Habitat-fire-con Habitat-fire-con⦄⦄
+  ⦃dq = inst_decidable_not {p = Eqᵖ {0} Habitat Habitat-air-con Habitat-fire-con} ⦃dp = inst_decidable_eq_habitat
+  Habitat-air-con Habitat-fire-con⦄⦄) (λ _. true)))) (λ h1. coe 1 0 (i. ◌∨₁◌ {0, 0} (FatalTransfer
+  Habitat-fire-con (h1 i)) (FatalTransfer Habitat-air-con (h1 i))) (∨ᵖ_elim {0, 0} s17 s18 (FatalTransfer Habitat-fire-con
+  Habitat-air-con) (FatalTransfer Habitat-air-con Habitat-air-con) (λ x. record { out = x }) (λ x. record { out = x })
+  (of_decide-eq_true (Orᵖ s17 s18) (inst_decidable_or {p = s17} {q = s18} ⦃dp = inst_decidable_not {p = Eqᵖ {0}
+  Habitat Habitat-fire-con Habitat-air-con} ⦃dp = inst_decidable_eq_habitat Habitat-fire-con Habitat-air-con⦄⦄
+  ⦃dq = inst_decidable_not {p = Eqᵖ {0} Habitat Habitat-air-con Habitat-air-con} ⦃dp = inst_decidable_eq_habitat
+  Habitat-air-con Habitat-air-con⦄⦄) (λ _. true)))) (λ _. h))
+
+pub Talmud-AReciprocalContrastOfFireAndAir-textual_case : ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 10 Talmud-AReciprocalContrastOfFireAndAir-words))
+    [ "שבאור", "אילמלי", "עולות", "לאויר", "מיד", "מתות" ]) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    6 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 16 Talmud-AReciprocalContrastOfFireAndAir-words)) [ "שבאויר", "אילמלי", "יורדות", "לאור", "מיד", "מתות" ]) × ((FatalTransfer Habitat-fire-con Habitat-air-con) × FatalTransfer
+    Habitat-air-con Habitat-fire-con)
+Talmud-AReciprocalContrastOfFireAndAir-textual_case =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  10 Talmud-AReciprocalContrastOfFireAndAir-words) in
+  let s15 : s1 = [ "מיד", "מתות" ] in
+  let s16 : s1 = ("שבאור" ∷ "אילמלי" ∷ "עולות" ∷ "לאויר" ∷ s15) in
+  let s17 : Ω = Eqᵖ {0} s1 s3 s16 in
+  let s18 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  16 Talmud-AReciprocalContrastOfFireAndAir-words) in
+  let s19 : s1 = ("שבאויר" ∷ "אילמלי" ∷ "יורדות" ∷ "לאור" ∷ s15) in
+  let s20 : Ω = Eqᵖ {0} s1 s18 s19 in
+  let s21 : Ω = Andᵖ s17 s20 in
+  let s22 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s23 : Decidable s17 = s22 s3 s16 in
+  let s24 : Decidable s20 = s22 s18 s19 in
+  let s25 : El s21 = of_decide-eq_true s21 (inst_decidable_and {p = s17} {q = s20} ⦃dp = s23⦄ ⦃dq = s24⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s23.decide s24.decide)) in
+  let s26 : Ω = FatalTransferᵖ Habitat-fire-con Habitat-air-con in
+  let s27 : Ω = FatalTransferᵖ Habitat-air-con Habitat-fire-con in
+  let s28 : Ω = Andᵖ s26 s27 in
+  let s29 : El s28 = of_decide-eq_true s28 (inst_decidable_and {p = s26} {q = s27} ⦃dp = inst_decidable_not {p = Eqᵖ {0}
+  Habitat Habitat-fire-con Habitat-air-con} ⦃dp = inst_decidable_eq_habitat Habitat-fire-con Habitat-air-con⦄⦄
+  ⦃dq = inst_decidable_not {p = Eqᵖ {0} Habitat Habitat-air-con Habitat-fire-con} ⦃dp = inst_decidable_eq_habitat
+  Habitat-air-con Habitat-fire-con⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s3 s16 (∧ᵖ_left s17 s20 s25), ≡ᵖ_elim {0} s1 s2 s18 s19 (∧ᵖ_right s17 s20
+  s25)), (record { out = ∧ᵖ_left s26 s27 s29 }, record { out = ∧ᵖ_right s26 s27 s29 }))

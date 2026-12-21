@@ -1,0 +1,177 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr,
+    ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List,
+    List-append, List-coded, String, String-coded, dite', inst_decidable_and, inst_decidable_eq_list,
+    inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, inst_decidable_or,
+    of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Setting : Type 0 where
+  Setting-most_sacred-con : Setting
+  Setting-inner_sin-con : Setting
+  Setting-peace-con : Setting
+
+abbrev pub Setting-vcode : Setting → V⁰ {0}
+Setting-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Setting-most_sacred-con ↦ ind_tag {0} 0 (ind_nil {0}) | Setting-inner_sin-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Setting-peace-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Setting-vinj : (x : Setting) → (x1 : Setting) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Setting-vcode
+    x) (Setting-vcode x1)) → Id {0} Setting x x1
+Setting-vinj = λ x. elim x as (λ x1. (x2 : Setting) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Setting-vcode x1)
+  (Setting-vcode x2)) → Id {0} Setting x1 x2) [ Setting-most_sacred-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Setting-vcode Setting-most_sacred-con) (Setting-vcode x2)) → Id {0} Setting Setting-most_sacred-con
+  x2) [ Setting-most_sacred-con ↦ λ _. same_refl {0} Setting Setting-most_sacred-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Setting-inner_sin-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Setting-vcode
+  Setting-inner_sin-con) (Setting-vcode x2)) → Id {0} Setting Setting-inner_sin-con x2) [ Setting-inner_sin-con ↦ λ _. same_refl {0}
+  Setting Setting-inner_sin-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Setting-peace-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Setting-vcode Setting-peace-con) (Setting-vcode x2)) → Id {0}
+  Setting Setting-peace-con x2) [ Setting-peace-con ↦ λ _. same_refl {0} Setting Setting-peace-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Setting-coded : Coded {0} Setting
+Setting-coded = record { code = Setting-vcode; inj = Setting-vinj }
+
+abbrev pub Setting-cases_on {ℓu} : {motive : Setting → Type ℓu} (t : Setting) (mostSacred : motive Setting-most_sacred-con)
+    (innerSin : motive Setting-inner_sin-con) (peace : motive Setting-peace-con) → motive t
+Setting-cases_on {motive} t mostSacred innerSin peace = elim t as (λ t1. motive t1) [ Setting-most_sacred-con ↦ mostSacred
+  | Setting-inner_sin-con ↦ innerSin | Setting-peace-con ↦ peace ]
+
+abbrev pub Setting-ctor_idx : (x : Setting) → ℕ
+Setting-ctor_idx x = elim x as (λ _. ℕ) [ Setting-most_sacred-con ↦ 0 | Setting-inner_sin-con ↦ 1 | Setting-peace-con ↦ 2 ]
+
+abbrev pub Setting-of_nat : (x : ℕ) → Setting
+Setting-of_nat x = elim (Nat-ble x 0) as (λ _. Setting) [ false ↦ elim (Nat-ble x 1) as (λ _. Setting) [ false ↦ Setting-peace-con
+  | true ↦ Setting-inner_sin-con ] | true ↦ Setting-most_sacred-con ]
+
+abbrev pub Setting-of_nat_ctor_idx : (x : Setting) → ◌≡◌ {0} {A = Setting} (Setting-of_nat (Setting-ctor_idx
+    x)) x
+Setting-of_nat_ctor_idx = λ x. Setting-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Setting} (Setting-of_nat
+  (Setting-ctor_idx x1)) x1} x (λ _. Setting-most_sacred-con) (λ _. Setting-inner_sin-con) (λ _. Setting-peace-con)
+
+abbrev pub inst_decidable_eq_setting-proof_2 : (x : Setting) →
+    let s1 : ℕ = Setting-ctor_idx x in
+    (y : Setting) → (h : ◌≡◌ {0} {A = ℕ} s1 (Setting-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Setting}
+    x y → El Falseᵖ
+inst_decidable_eq_setting-proof_2 = λ x.
+  let s1 : ℕ = Setting-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Setting-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_setting : DecidableEq {0} Setting
+inst_decidable_eq_setting = λ x y.
+  let s1 : ℕ = Setting-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Setting x y in
+  let s3 : ℕ = Setting-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Setting = Setting-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Setting x (Setting-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Setting (Setting-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Setting (Setting-of_nat s1) s5 (λ i. Setting-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_setting-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Setting Setting-coded x y h1))))
+
+abbrev pub Talmud-TheScopeOfTheNorthernRequirement-paragraph14 : List {0} String
+Talmud-TheScopeOfTheNorthernRequirement-paragraph14 =
+  [ "ואידך", "פריך", "הכי", "מה", "להנך", "שכן", "טעונות", "צפון", "וישנן", "בחטאות", "הפנימיות" ]
+
+abbrev pub paragraph15 : List {0} String
+paragraph15 =
+  [ "ואידך", "השתא", "מיהא", "בשלמים", "קיימין" ]
+
+abbrev pub Talmud-TheScopeOfTheNorthernRequirement-words : List {0} String
+Talmud-TheScopeOfTheNorthernRequirement-words = List-append {0} {α = String} ⦃cα = String-coded⦄ Talmud-TheScopeOfTheNorthernRequirement-paragraph14
+  paragraph15
+
+abbrev pub Distinctionᵖ : (s : Setting) → Ω
+Distinctionᵖ s = Orᵖ (Eqᵖ {0} Setting s Setting-most_sacred-con) (Eqᵖ {0} Setting s Setting-inner_sin-con)
+
+pub record Distinction (s : Setting) : Type 0 where
+  pub out : El (Distinctionᵖ s)
+
+pub Talmud-TheScopeOfTheNorthernRequirement-consequence : (s : Setting) → (◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    12 Talmud-TheScopeOfTheNorthernRequirement-words)) [ "השתא", "מיהא", "בשלמים", "קיימין" ]) × ◌↔◌ {0, 0} (Distinction s → ⊥) (◌≡◌ {0} {A = Setting}
+    s Setting-peace-con)
+Talmud-TheScopeOfTheNorthernRequirement-consequence s =
+  let s2 = List {0} String in
+  let s3 : s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  12 Talmud-TheScopeOfTheNorthernRequirement-words) in
+  let s6 : s2 = [ "השתא", "מיהא", "בשלמים", "קיימין" ] in
+  let s7 : Ω = Eqᵖ {0} s2 s3 s6 in
+  let s8 : Decidable s7 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s3 s6 in
+  let s9 : Ω = Distinctionᵖ Setting-most_sacred-con in
+  let s10 : Ω = Notᵖ s9 in
+  let s11 : Ω = Eqᵖ {0} Setting Setting-most_sacred-con Setting-peace-con in
+  let s12 : Ω = Iffᵖ s10 s11 in
+  let s13 : El s12 = of_decide-eq_true s12 (inst_decidable_iff {p = s10} {q = s11} ⦃dp = inst_decidable_not {p = s9}
+  ⦃dp = inst_decidable_or {p = Eqᵖ {0} Setting Setting-most_sacred-con Setting-most_sacred-con} {q = Eqᵖ {0}
+  Setting Setting-most_sacred-con Setting-inner_sin-con} ⦃dp = inst_decidable_eq_setting Setting-most_sacred-con
+  Setting-most_sacred-con⦄ ⦃dq = inst_decidable_eq_setting Setting-most_sacred-con Setting-inner_sin-con⦄⦄⦄
+  ⦃dq = inst_decidable_eq_setting Setting-most_sacred-con Setting-peace-con⦄) (λ _. true) in
+  let s14 : Ω = Distinctionᵖ Setting-inner_sin-con in
+  let s15 : Ω = Notᵖ s14 in
+  let s16 : Ω = Eqᵖ {0} Setting Setting-inner_sin-con Setting-peace-con in
+  let s17 : Ω = Iffᵖ s15 s16 in
+  let s18 : El s17 = of_decide-eq_true s17 (inst_decidable_iff {p = s15} {q = s16} ⦃dp = inst_decidable_not {p = s14}
+  ⦃dp = inst_decidable_or {p = Eqᵖ {0} Setting Setting-inner_sin-con Setting-most_sacred-con} {q = Eqᵖ {0}
+  Setting Setting-inner_sin-con Setting-inner_sin-con} ⦃dp = inst_decidable_eq_setting Setting-inner_sin-con Setting-most_sacred-con⦄
+  ⦃dq = inst_decidable_eq_setting Setting-inner_sin-con Setting-inner_sin-con⦄⦄⦄ ⦃dq = inst_decidable_eq_setting
+  Setting-inner_sin-con Setting-peace-con⦄) (λ _. true) in
+  let s19 : Ω = Distinctionᵖ Setting-peace-con in
+  let s20 : Ω = Notᵖ s19 in
+  let s21 : Ω = Eqᵖ {0} Setting Setting-peace-con Setting-peace-con in
+  let s22 : Ω = Iffᵖ s20 s21 in
+  let s23 : El s22 = of_decide-eq_true s22 (inst_decidable_iff {p = s20} {q = s21} ⦃dp = inst_decidable_not {p = s19}
+  ⦃dp = inst_decidable_or {p = Eqᵖ {0} Setting Setting-peace-con Setting-most_sacred-con} {q = Eqᵖ {0} Setting
+  Setting-peace-con Setting-inner_sin-con} ⦃dp = inst_decidable_eq_setting Setting-peace-con Setting-most_sacred-con⦄
+  ⦃dq = inst_decidable_eq_setting Setting-peace-con Setting-inner_sin-con⦄⦄⦄ ⦃dq = inst_decidable_eq_setting
+  Setting-peace-con Setting-peace-con⦄) (λ _. true) in
+  (≡ᵖ_elim {0} s2 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s3 s6 (of_decide-eq_true s7 s8 (Eq-refl {0}
+  {α = Bool} s8.decide)), Setting-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Setting} s t → ◌↔◌ {0, 0}
+  (Distinction s → ⊥) (◌≡◌ {0} {A = Setting} s Setting-peace-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Distinction (h i) → ⊥) (◌≡◌ {0} {A = Setting} (h i) Setting-peace-con)) (λ x. ≡ᵖ_elim {0} Setting
+  Setting-coded Setting-most_sacred-con Setting-peace-con (↔ᵖ_mp s10 s11 s13 (¬ᵖ_intro s9 (λ x1. x (record {
+  out = x1 })))), λ x x1. ¬ᵖ_elim s9 (↔ᵖ_mpr s10 s11 s13 (≡ᵖ_intro {0} Setting Setting-most_sacred-con
+  Setting-peace-con x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Distinction (h i) → ⊥) (◌≡◌ {0}
+  {A = Setting} (h i) Setting-peace-con)) (λ x. ≡ᵖ_elim {0} Setting Setting-coded Setting-inner_sin-con Setting-peace-con
+  (↔ᵖ_mp s15 s16 s18 (¬ᵖ_intro s14 (λ x1. x (record { out = x1 })))), λ x x1. ¬ᵖ_elim s14 (↔ᵖ_mpr
+  s15 s16 s18 (≡ᵖ_intro {0} Setting Setting-inner_sin-con Setting-peace-con x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Distinction (h i) → ⊥) (◌≡◌ {0} {A = Setting} (h i) Setting-peace-con)) (λ x. ≡ᵖ_elim {0} Setting
+  Setting-coded Setting-peace-con Setting-peace-con (↔ᵖ_mp s20 s21 s23 (¬ᵖ_intro s19 (λ x1. x (record {
+  out = x1 })))), λ x x1. ¬ᵖ_elim s19 (↔ᵖ_mpr s20 s21 s23 (≡ᵖ_intro {0} Setting Setting-peace-con Setting-peace-con
+  x)) x1.out)) (λ _. s))
+
+pub Talmud-TheScopeOfTheNorthernRequirement-textual_case : (◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 5 Talmud-TheScopeOfTheNorthernRequirement-words))
+    [ "שכן", "טעונות", "צפון", "וישנן", "בחטאות", "הפנימיות" ]) × ((Distinction Setting-most_sacred-con) × Distinction
+    Setting-inner_sin-con)
+Talmud-TheScopeOfTheNorthernRequirement-textual_case =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  5 Talmud-TheScopeOfTheNorthernRequirement-words) in
+  let s8 : s1 = [ "שכן", "טעונות", "צפון", "וישנן", "בחטאות", "הפנימיות" ] in
+  let s9 : Ω = Eqᵖ {0} s1 s2 s8 in
+  let s10 : Decidable s9 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s8 in
+  let s11 : Ω = Distinctionᵖ Setting-most_sacred-con in
+  let s12 : Ω = Distinctionᵖ Setting-inner_sin-con in
+  let s13 : Ω = Andᵖ s11 s12 in
+  let s14 : El s13 = of_decide-eq_true s13 (inst_decidable_and {p = s11} {q = s12} ⦃dp = inst_decidable_or {p = Eqᵖ {0}
+  Setting Setting-most_sacred-con Setting-most_sacred-con} {q = Eqᵖ {0} Setting Setting-most_sacred-con Setting-inner_sin-con}
+  ⦃dp = inst_decidable_eq_setting Setting-most_sacred-con Setting-most_sacred-con⦄ ⦃dq = inst_decidable_eq_setting
+  Setting-most_sacred-con Setting-inner_sin-con⦄⦄ ⦃dq = inst_decidable_or {p = Eqᵖ {0} Setting Setting-inner_sin-con
+  Setting-most_sacred-con} {q = Eqᵖ {0} Setting Setting-inner_sin-con Setting-inner_sin-con} ⦃dp = inst_decidable_eq_setting
+  Setting-inner_sin-con Setting-most_sacred-con⦄ ⦃dq = inst_decidable_eq_setting Setting-inner_sin-con Setting-inner_sin-con⦄⦄)
+  (λ _. true) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s8 (of_decide-eq_true s9 s10 (Eq-refl {0}
+  {α = Bool} s10.decide)), (record { out = ∧ᵖ_left s11 s12 s14 }, record { out = ∧ᵖ_right s11 s12 s14 }))

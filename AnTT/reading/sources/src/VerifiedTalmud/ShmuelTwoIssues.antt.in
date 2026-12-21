@@ -1,0 +1,197 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right,
+    ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use no_confusion_of_nat
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.Option.Basic use Option-inst_decidable_eq
+from ml.Init.GetElem use List-get?internal
+from ml.Init.Prelude use Bool-and, Bool-beq, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, Option, Option-coded, Option-none-con, Option-some-con, String, String-coded,
+    dite', inst_decidable_and, inst_decidable_eq_nat, inst_decidable_eq_string, ite,
+    of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_yehudah_b_ilai, shimon_bar_yochai, shmuel__amora_
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Issue : Type 0 where
+  Issue-unintended-con : Issue
+  Issue-purpose-con : Issue
+
+abbrev pub Issue-vcode : Issue → V⁰ {0}
+Issue-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Issue-unintended-con ↦ ind_tag {0} 0 (ind_nil {0}) | Issue-purpose-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Issue-vinj : (x : Issue) → (x1 : Issue) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Issue-vcode x) (Issue-vcode
+    x1)) → Id {0} Issue x x1
+Issue-vinj = λ x. elim x as (λ x1. (x2 : Issue) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Issue-vcode x1) (Issue-vcode
+  x2)) → Id {0} Issue x1 x2) [ Issue-unintended-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Issue-vcode Issue-unintended-con) (Issue-vcode x2)) → Id {0} Issue Issue-unintended-con x2) [ Issue-unintended-con ↦ λ _. same_refl {0}
+  Issue Issue-unintended-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Issue-purpose-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Issue-vcode Issue-purpose-con) (Issue-vcode x2)) → Id {0} Issue
+  Issue-purpose-con x2) [ Issue-purpose-con ↦ λ _. same_refl {0} Issue Issue-purpose-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Issue-coded : Coded {0} Issue
+Issue-coded = record { code = Issue-vcode; inj = Issue-vinj }
+
+abbrev pub Issue-cases_on {ℓu} : {motive : Issue → Type ℓu} (t : Issue) (unintended : motive Issue-unintended-con)
+    (purpose : motive Issue-purpose-con) → motive t
+Issue-cases_on {motive} t unintended purpose = elim t as (λ t1. motive t1) [ Issue-unintended-con ↦ unintended
+  | Issue-purpose-con ↦ purpose ]
+
+abbrev pub Issue-ctor_idx : (x : Issue) → ℕ
+Issue-ctor_idx x = elim x as (λ _. ℕ) [ Issue-unintended-con ↦ 0 | Issue-purpose-con ↦ 1 ]
+
+abbrev pub Issue-of_nat : (x : ℕ) → Issue
+Issue-of_nat x = elim (Nat-ble x 0) as (λ _. Issue) [ false ↦ Issue-purpose-con | true ↦ Issue-unintended-con ]
+
+abbrev pub Issue-of_nat_ctor_idx : (x : Issue) → ◌≡◌ {0} {A = Issue} (Issue-of_nat (Issue-ctor_idx x)) x
+Issue-of_nat_ctor_idx = λ x. Issue-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Issue} (Issue-of_nat (Issue-ctor_idx
+  x1)) x1} x (λ _. Issue-unintended-con) (λ _. Issue-purpose-con)
+
+abbrev pub inst_decidable_eq_issue-proof_2 : (x : Issue) →
+    let s1 : ℕ = Issue-ctor_idx x in
+    (y : Issue) → (h : ◌≡◌ {0} {A = ℕ} s1 (Issue-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Issue} x
+    y → El Falseᵖ
+inst_decidable_eq_issue-proof_2 = λ x.
+  let s1 : ℕ = Issue-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Issue-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_issue : DecidableEq {0} Issue
+inst_decidable_eq_issue = λ x y.
+  let s1 : ℕ = Issue-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Issue x y in
+  let s3 : ℕ = Issue-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Issue = Issue-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Issue x (Issue-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Issue (Issue-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Issue (Issue-of_nat s1) s5 (λ i. Issue-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_issue-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Issue Issue-coded x y h1))))
+
+abbrev pub Talmud-ShmuelTwoIssues-follows : (p : Person) (i : Issue) → Option {0} Person
+Talmud-ShmuelTwoIssues-follows p i = ite {0} {α = Option {0} Person} (Eqᵖ {0} Person p shmuel__amora_) ⦃h = inst_decidable_eq_person
+  p shmuel__amora_⦄ (Option-some-con (ite {0} {α = Person} (Eqᵖ {0} Issue i Issue-unintended-con) ⦃h = inst_decidable_eq_issue
+  i Issue-unintended-con⦄ shimon_bar_yochai rabbi_yehudah_b_ilai)) Option-none-con
+
+pub separate : (i j : Issue) → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Option {0} Person} (Talmud-ShmuelTwoIssues-follows
+    shmuel__amora_ i) (Talmud-ShmuelTwoIssues-follows shmuel__amora_ j)) (◌≡◌ {0} {A = Issue} i j)
+separate i j =
+  let s1 = Option {0} Person in
+  let s2 : s1 = Talmud-ShmuelTwoIssues-follows shmuel__amora_ j in
+  let s3 : s1 = Talmud-ShmuelTwoIssues-follows shmuel__amora_ Issue-unintended-con in
+  let s4 : Ω = Eqᵖ {0} s1 s3 s3 in
+  let s5 : Ω = Eqᵖ {0} Issue Issue-unintended-con Issue-unintended-con in
+  let s6 : Ω = Iffᵖ s4 s5 in
+  let s7 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ in
+  let s8 : Decidable s4 = s7 s3 s3 in
+  let s9 : Decidable s5 = inst_decidable_eq_issue Issue-unintended-con Issue-unintended-con in
+  let s10 = Eq-refl {0} {α = Bool} in
+  let s11 : El s6 = of_decide-eq_true s6 (inst_decidable_iff {p = s4} {q = s5} ⦃dp = s8⦄ ⦃dq = s9⦄) (s10
+  (Bool-beq s8.decide s9.decide)) in
+  let s12 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s13 : s1 = Talmud-ShmuelTwoIssues-follows shmuel__amora_ Issue-purpose-con in
+  let s14 : Ω = Eqᵖ {0} s1 s3 s13 in
+  let s15 : Ω = Eqᵖ {0} Issue Issue-unintended-con Issue-purpose-con in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : Decidable s14 = s7 s3 s13 in
+  let s18 : Decidable s15 = inst_decidable_eq_issue Issue-unintended-con Issue-purpose-con in
+  let s19 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s14} {q = s15} ⦃dp = s17⦄ ⦃dq = s18⦄)
+  (s10 (Bool-beq s17.decide s18.decide)) in
+  let s20 : Ω = Eqᵖ {0} s1 s13 s3 in
+  let s21 : Ω = Eqᵖ {0} Issue Issue-purpose-con Issue-unintended-con in
+  let s22 : Ω = Iffᵖ s20 s21 in
+  let s23 : Decidable s20 = s7 s13 s3 in
+  let s24 : Decidable s21 = inst_decidable_eq_issue Issue-purpose-con Issue-unintended-con in
+  let s25 : El s22 = of_decide-eq_true s22 (inst_decidable_iff {p = s20} {q = s21} ⦃dp = s23⦄ ⦃dq = s24⦄)
+  (s10 (Bool-beq s23.decide s24.decide)) in
+  let s26 : Ω = Eqᵖ {0} s1 s13 s13 in
+  let s27 : Ω = Eqᵖ {0} Issue Issue-purpose-con Issue-purpose-con in
+  let s28 : Ω = Iffᵖ s26 s27 in
+  let s29 : Decidable s26 = s7 s13 s13 in
+  let s30 : Decidable s27 = inst_decidable_eq_issue Issue-purpose-con Issue-purpose-con in
+  let s31 : El s28 = of_decide-eq_true s28 (inst_decidable_iff {p = s26} {q = s27} ⦃dp = s29⦄ ⦃dq = s30⦄)
+  (s10 (Bool-beq s29.decide s30.decide)) in
+  Issue-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Issue} i t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1}
+  (Talmud-ShmuelTwoIssues-follows shmuel__amora_ i) s2) (◌≡◌ {0} {A = Issue} i j)} i (λ h. coe 1 0 (i1. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = s1} (Talmud-ShmuelTwoIssues-follows shmuel__amora_ (h i1)) s2) (◌≡◌ {0} {A = Issue}
+  (h i1) j)) (Issue-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Issue} j t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = s1} s3 s2) (◌≡◌ {0} {A = Issue} Issue-unintended-con j)} j (λ h1. coe 1 0 (i1. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = s1} s3 (Talmud-ShmuelTwoIssues-follows shmuel__amora_ (h1 i1))) (◌≡◌ {0} {A = Issue} Issue-unintended-con
+  (h1 i1))) (λ x. ≡ᵖ_elim {0} Issue Issue-coded Issue-unintended-con Issue-unintended-con (↔ᵖ_mp s4 s5
+  s11 (≡ᵖ_intro {0} s1 s3 s3 x)), λ x. ≡ᵖ_elim {0} s1 s12 s3 s3 (↔ᵖ_mpr s4 s5 s11 (≡ᵖ_intro {0}
+  Issue Issue-unintended-con Issue-unintended-con x)))) (λ h1. coe 1 0 (i1. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1}
+  s3 (Talmud-ShmuelTwoIssues-follows shmuel__amora_ (h1 i1))) (◌≡◌ {0} {A = Issue} Issue-unintended-con (h1
+  i1))) (λ x. ≡ᵖ_elim {0} Issue Issue-coded Issue-unintended-con Issue-purpose-con (↔ᵖ_mp s14 s15 s19 (≡ᵖ_intro {0}
+  s1 s3 s13 x)), λ x. ≡ᵖ_elim {0} s1 s12 s3 s13 (↔ᵖ_mpr s14 s15 s19 (≡ᵖ_intro {0} Issue Issue-unintended-con
+  Issue-purpose-con x)))) (λ _. j))) (λ h. coe 1 0 (i1. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} (Talmud-ShmuelTwoIssues-follows
+  shmuel__amora_ (h i1)) s2) (◌≡◌ {0} {A = Issue} (h i1) j)) (Issue-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Issue} j t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} s13 s2) (◌≡◌ {0} {A = Issue} Issue-purpose-con
+  j)} j (λ h1. coe 1 0 (i1. ◌↔◌ {0, 0} (◌≡◌ {0} {A = s1} s13 (Talmud-ShmuelTwoIssues-follows shmuel__amora_
+  (h1 i1))) (◌≡◌ {0} {A = Issue} Issue-purpose-con (h1 i1))) (λ x. ≡ᵖ_elim {0} Issue Issue-coded Issue-purpose-con
+  Issue-unintended-con (↔ᵖ_mp s20 s21 s25 (≡ᵖ_intro {0} s1 s13 s3 x)), λ x. ≡ᵖ_elim {0} s1 s12 s13
+  s3 (↔ᵖ_mpr s20 s21 s25 (≡ᵖ_intro {0} Issue Issue-purpose-con Issue-unintended-con x)))) (λ h1. coe 1 0 (i1. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = s1} s13 (Talmud-ShmuelTwoIssues-follows shmuel__amora_ (h1 i1))) (◌≡◌ {0} {A = Issue}
+  Issue-purpose-con (h1 i1))) (λ x. ≡ᵖ_elim {0} Issue Issue-coded Issue-purpose-con Issue-purpose-con (↔ᵖ_mp
+  s26 s27 s31 (≡ᵖ_intro {0} s1 s13 s13 x)), λ x. ≡ᵖ_elim {0} s1 s12 s13 s13 (↔ᵖ_mpr s26 s27 s31 (≡ᵖ_intro {0}
+  Issue Issue-purpose-con Issue-purpose-con x)))) (λ _. j))) (λ _. i)
+
+abbrev pub Talmud-ShmuelTwoIssues-words : List {0} String
+Talmud-ShmuelTwoIssues-words =
+  [ "בדבר", "שאין", "מתכוין", "סבר", "לה", "כרבי", "שמעון", "במלאכה", "שאינה", "צריכה", "לגופה",
+       "סבר", "לה", "כרבי", "יהודה" ]
+
+pub alignment : (◌≡◌ {0} {A = Option {0} Person} (Talmud-ShmuelTwoIssues-follows shmuel__amora_ Issue-unintended-con)
+    (Option-some-con shimon_bar_yochai)) × ((◌≡◌ {0} {A = Option {0} Person} (Talmud-ShmuelTwoIssues-follows
+    shmuel__amora_ Issue-purpose-con) (Option-some-con rabbi_yehudah_b_ilai)) × ((◌≡◌ {0} {A = Option {0}
+    String} (List-get?internal {0} {α = String} ⦃cα = String-coded⦄ Talmud-ShmuelTwoIssues-words 6) (Option-some-con
+    "שמעון")) × ◌≡◌ {0}
+    {A = Option {0} String} (List-get?internal {0} {α = String} ⦃cα = String-coded⦄ Talmud-ShmuelTwoIssues-words
+    14) (Option-some-con "יהודה")))
+alignment =
+  let s1 = Option {0} Person in
+  let s2 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s3 : s1 = Talmud-ShmuelTwoIssues-follows shmuel__amora_ Issue-unintended-con in
+  let s4 : Ω = Eqᵖ {0} s1 s3 (Option-some-con shimon_bar_yochai) in
+  let s5 : s1 = Talmud-ShmuelTwoIssues-follows shmuel__amora_ Issue-purpose-con in
+  let s6 : Ω = Eqᵖ {0} s1 s5 (Option-some-con rabbi_yehudah_b_ilai) in
+  let s7 = Option {0} String in
+  let s8 : s7 = List-get?internal {0} {α = String} ⦃cα = String-coded⦄ Talmud-ShmuelTwoIssues-words 6 in
+  let s9 : s7 = Option-some-con "שמעון" in
+  let s10 : Ω = Eqᵖ {0} s7 s8 s9 in
+  let s11 : s7 = List-get?internal {0} {α = String} ⦃cα = String-coded⦄ Talmud-ShmuelTwoIssues-words 14 in
+  let s12 : s7 = Option-some-con "יהודה" in
+  let s13 : Ω = Eqᵖ {0} s7 s11 s12 in
+  let s14 : Ω = Andᵖ s10 s13 in
+  let s15 : Ω = Andᵖ s6 s14 in
+  let s16 : Ω = Andᵖ s4 s15 in
+  let s17 = Option-inst_decidable_eq {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄ in
+  let s18 : Decidable s4 = s17 s3 (Option-some-con shimon_bar_yochai) in
+  let s19 : Decidable s6 = s17 s5 (Option-some-con rabbi_yehudah_b_ilai) in
+  let s20 = Option-inst_decidable_eq {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s21 : Decidable s10 = s20 s8 s9 in
+  let s22 : Decidable s13 = s20 s11 s12 in
+  let s23 : El s16 = of_decide-eq_true s16 (inst_decidable_and {p = s4} {q = s15} ⦃dp = s18⦄ ⦃dq = inst_decidable_and
+  {p = s6} {q = s14} ⦃dp = s19⦄ ⦃dq = inst_decidable_and {p = s10} {q = s13} ⦃dp = s21⦄ ⦃dq = s22⦄⦄⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s18.decide (Bool-and s19.decide (Bool-and s21.decide s22.decide)))) in
+  let s24 = ∧ᵖ_right s4 s15 s23 in
+  let s25 : Coded {0} s7 = Option-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s26 = ∧ᵖ_right s6 s14 s24 in
+  (≡ᵖ_elim {0} s1 s2 s3 (Option-some-con shimon_bar_yochai) (∧ᵖ_left s4 s15 s23), (≡ᵖ_elim {0} s1 s2
+  s5 (Option-some-con rabbi_yehudah_b_ilai) (∧ᵖ_left s6 s14 s24), (≡ᵖ_elim {0} s7 s25 s8 s9 (∧ᵖ_left
+  s10 s13 s26), ≡ᵖ_elim {0} s7 s25 s11 s12 (∧ᵖ_right s10 s13 s26))))
+
+pub cannot_combine : (p : Person) → ((◌≡◌ {0} {A = Option {0} Person} (Talmud-ShmuelTwoIssues-follows shmuel__amora_
+    Issue-purpose-con) (Option-some-con p)) × ◌≡◌ {0} {A = Option {0} Person} (Talmud-ShmuelTwoIssues-follows
+    shmuel__amora_ Issue-unintended-con) (Option-some-con p)) → ⊥
+cannot_combine p = λ a. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Issue} Issue-ctor_idx {a = Issue-purpose-con}
+  {b = Issue-unintended-con} ((separate Issue-purpose-con Issue-unintended-con).0 (coe 1 0 (i. ◌≡◌ {0} {A = Option {0}
+  Person} (Talmud-ShmuelTwoIssues-follows shmuel__amora_ Issue-purpose-con) (a.1 i)) a.0)))

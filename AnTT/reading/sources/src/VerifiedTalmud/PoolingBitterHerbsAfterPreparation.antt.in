@@ -1,0 +1,480 @@
+from ml.Base.Cases use by_contra, or_rec
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∨ᵖ_elim,
+    ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Int use ℤ
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, le_of_le_of_eq
+from ml.Base.Nat use Nat-add, Nat-ble, Nat-sub
+from ml.Base.Notation use ◌<◌, ◌≤◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Classical use prop_decidable
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.Cast use Nat-cast
+from ml.Init.Data.Int.Basic use Int-add, Int-inst_le_int, Int-neg, Int-sub, inst_nat_cast_int
+from ml.Init.Data.Int.Lemmas use Int-nat_cast-add, Int-sub-eq-zero_of_eq
+from ml.Init.Data.Int.Order use Int-add-one-le_of_lt, Int-nat_cast_nonneg, Int-sub_nonneg_of_le
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Data.Nat.Gcd use Nat-gcd
+from ml.Init.Omega.Coeffs use Coeffs-of_list
+from ml.Init.Omega.Constraint use Constraint, Constraint-add_equality_sat,
+    Constraint-add_inequality_sat, Constraint-combine-sat', Constraint-is_impossible,
+    Constraint-not_sat'_of_is_impossible, Constraint-sat', combo-sat', tidy-sat
+from ml.Init.Omega.Int use Int-of_nat-le_of_le, Int-of_nat-lt_of_lt, Int-of_nat-sub_dichotomy
+from ml.Init.Omega.LinearCombo use LinearCombo, LinearCombo-add, LinearCombo-add-eval,
+    LinearCombo-coordinate, LinearCombo-coordinate-eval_0, LinearCombo-coordinate-eval_1,
+    LinearCombo-coordinate-eval_2, LinearCombo-coordinate-eval_3, LinearCombo-eval, LinearCombo-sub,
+    LinearCombo-sub-eval
+from ml.Init.Omega.Logic use Decidable-and_not_or_not_and_of_not_iff
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List,
+    List-append, List-coded, List-cons-con, List-nil-con, Nat-lt_of_not_le, Option-none-con,
+    Option-some-con, String, String-coded, dite', inst_decidable_eq_bool, inst_decidable_eq_list,
+    inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, inst_decidable_or,
+    inst_le_nat, inst_lt_nat, of_decide-eq_true
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data State : Type 0 where
+  State-fresh-con : State
+  State-dry-con : State
+  State-pickled-con : State
+  State-overboiled-con : State
+  State-boiled-con : State
+
+abbrev pub State-vcode : State → V⁰ {0}
+State-vcode = λ x. elim x as (λ _. V⁰ {0}) [ State-fresh-con ↦ ind_tag {0} 0 (ind_nil {0}) | State-dry-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | State-pickled-con ↦ ind_tag {0} 2 (ind_nil {0}) | State-overboiled-con ↦ ind_tag {0} 3 (ind_nil {0})
+  | State-boiled-con ↦ ind_tag {0} 4 (ind_nil {0}) ]
+
+abbrev pub State-vinj : (x : State) → (x1 : State) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode x) (State-vcode
+    x1)) → Id {0} State x x1
+State-vinj = λ x. elim x as (λ x1. (x2 : State) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode x1) (State-vcode
+  x2)) → Id {0} State x1 x2) [ State-fresh-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (State-vcode State-fresh-con) (State-vcode x2)) → Id {0} State State-fresh-con x2) [ State-fresh-con ↦ λ _. same_refl {0}
+  State State-fresh-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | State-dry-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (State-vcode State-dry-con) (State-vcode x2)) → Id {0} State State-dry-con x2)
+  [ State-dry-con ↦ λ _. same_refl {0} State State-dry-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | State-pickled-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode State-pickled-con) (State-vcode x2)) → Id {0} State
+  State-pickled-con x2) [ State-pickled-con ↦ λ _. same_refl {0} State State-pickled-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | State-overboiled-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode
+  State-overboiled-con) (State-vcode x2)) → Id {0} State State-overboiled-con x2) [ State-overboiled-con ↦ λ _. same_refl {0}
+  State State-overboiled-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | State-boiled-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode State-boiled-con) (State-vcode x2)) → Id {0} State
+  State-boiled-con x2) [ State-boiled-con ↦ λ _. same_refl {0} State State-boiled-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub State-coded : Coded {0} State
+State-coded = record { code = State-vcode; inj = State-vinj }
+
+abbrev pub State-cases_on {ℓu} : {motive : State → Type ℓu} (t : State) (fresh : motive State-fresh-con) (dry : motive
+    State-dry-con) (pickled : motive State-pickled-con) (overboiled : motive State-overboiled-con) (boiled : motive
+    State-boiled-con) → motive t
+State-cases_on {motive} t fresh dry pickled overboiled boiled = elim t as (λ t1. motive t1) [ State-fresh-con ↦ fresh
+  | State-dry-con ↦ dry | State-pickled-con ↦ pickled | State-overboiled-con ↦ overboiled | State-boiled-con ↦ boiled ]
+
+abbrev pub State-ctor_idx : (x : State) → ℕ
+State-ctor_idx x = elim x as (λ _. ℕ) [ State-fresh-con ↦ 0 | State-dry-con ↦ 1 | State-pickled-con ↦ 2
+  | State-overboiled-con ↦ 3 | State-boiled-con ↦ 4 ]
+
+abbrev pub State-of_nat : (x : ℕ) → State
+State-of_nat x = elim (Nat-ble x 1) as (λ _. State) [ false ↦ elim (Nat-ble x 2) as (λ _. State) [ false ↦ elim (Nat-ble
+  x 3) as (λ _. State) [ false ↦ State-boiled-con | true ↦ State-overboiled-con ] | true ↦ State-pickled-con ]
+  | true ↦ elim (Nat-ble x 0) as (λ _. State) [ false ↦ State-dry-con | true ↦ State-fresh-con ] ]
+
+abbrev pub State-of_nat_ctor_idx : (x : State) → ◌≡◌ {0} {A = State} (State-of_nat (State-ctor_idx x)) x
+State-of_nat_ctor_idx = λ x. State-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = State} (State-of_nat (State-ctor_idx
+  x1)) x1} x (λ _. State-fresh-con) (λ _. State-dry-con) (λ _. State-pickled-con) (λ _. State-overboiled-con)
+  (λ _. State-boiled-con)
+
+abbrev pub inst_decidable_eq_state-proof_2 : (x : State) →
+    let s1 : ℕ = State-ctor_idx x in
+    (y : State) → (h : ◌≡◌ {0} {A = ℕ} s1 (State-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = State} x
+    y → El Falseᵖ
+inst_decidable_eq_state-proof_2 = λ x.
+  let s1 : ℕ = State-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (State-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_state : DecidableEq {0} State
+inst_decidable_eq_state = λ x y.
+  let s1 : ℕ = State-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} State x y in
+  let s3 : ℕ = State-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : State = State-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} State x (State-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} State (State-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} State (State-of_nat s1) s5 (λ i. State-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_state-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} State State-coded x y h1))))
+
+abbrev pub Countsᵖ : (s : State) → Ω
+Countsᵖ s = Orᵖ (Eqᵖ {0} State s State-fresh-con) (Eqᵖ {0} State s State-dry-con)
+
+pub record Counts (s : State) : Type 0 where
+  pub out : El (Countsᵖ s)
+
+abbrev pub Talmud-PoolingBitterHerbsAfterPreparation-paragraph1 : List {0} String
+Talmud-PoolingBitterHerbsAfterPreparation-paragraph1 =
+  [ "מתני׳", "ואלו", "ירקות", "שאדם", "יוצא", "בהן", "ידי", "חובתו", "בפסח", "בחזרת", "בתמכא",
+       "ובחרחבינא", "ובעולשין", "ובמרור", "יוצאין", "בהן", "בין", "לחין", "בין", "יבשין", "אבל",
+       "לא", "כבושין", "ולא", "שלוקין", "ולא", "מבושלין" ]
+
+abbrev pub Talmud-PoolingBitterHerbsAfterPreparation-paragraph2 : List {0} String
+Talmud-PoolingBitterHerbsAfterPreparation-paragraph2 =
+  [ "ומצטרפין", "לכזית", "ויוצאין", "בקלח", "שלהן", "ובדמאי", "ובמעשר", "ראשון", "שנטלה",
+       "תרומתו", "ומעשר", "שני", "והקדש", "שנפדו:" ]
+
+abbrev pub Talmud-PoolingBitterHerbsAfterPreparation-words : List {0} String
+Talmud-PoolingBitterHerbsAfterPreparation-words = List-append {0} {α = String} ⦃cα = String-coded⦄ Talmud-PoolingBitterHerbsAfterPreparation-paragraph1
+  Talmud-PoolingBitterHerbsAfterPreparation-paragraph2
+
+abbrev pub Enoughᵖ : (a b unitSize : ℕ) → Ω
+Enoughᵖ a b unitSize = (inst_le_nat).le unitSize (Nat-add a b)
+
+pub record Enough (a b unitSize : ℕ) : Type 0 where
+  pub out : El (Enoughᵖ a b unitSize)
+
+pub Talmud-PoolingBitterHerbsAfterPreparation-consequence-proof_1_1 : (a b k : ℕ) → (◌↔◌ {0, 0} (◌≤◌ {0}
+    {α = ℕ} ⦃i = inst_le_nat⦄ k (Nat-add a b)) (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ (Nat-sub k
+    a) b) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+Talmud-PoolingBitterHerbsAfterPreparation-consequence-proof_1_1 a b k =
+  let s1 : ℕ = Nat-add a b in
+  let s2 : Ω = (inst_le_nat).le k s1 in
+  let s3 = El s2 in
+  let s4 : ℕ = Nat-sub k a in
+  let s5 : Ω = (inst_le_nat).le s4 b in
+  let s6 = El s5 in
+  let s7 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s8 : ℤ = s7 s4 in
+  let s9 : ℤ = s7 k in
+  let s10 : ℤ = s7 a in
+  let s11 : ℤ = Int-sub s9 s10 in
+  let s12 = (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ a k) × ◌≡◌ {0} {A = ℤ} s8 s11 in
+  let s13 = ℤ.of_nat 0 in
+  let s14 = (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ k a) × ◌≡◌ {0} {A = ℤ} s8 s13 in
+  let s15 = List {0} ℤ in
+  let s16 = λ (s : Constraint) (h : ◌≡◌ {0} {A = Bool} (Constraint-is_impossible s) true) (y : s15) (y1 : s15). Constraint-not_sat'_of_is_impossible
+  s h y y1 in
+  let s17 = ℤ.of_nat 1 in
+  let s18 : ℤ = Int-neg s17 in
+  let s19 : Constraint = record { lower_bound = Option-some-con s13; upper_bound = Option-some-con s18 } in
+  let s20 : Bool = Constraint-is_impossible s19 in
+  let s21 : ◌≡◌ {0} {A = Bool} s20 true = ≡ᵖ_elim {0} Bool Bool-coded s20 true (of_decide-eq_true (Eqᵖ {0}
+  Bool s20 true) (inst_decidable_eq_bool s20 true) (λ _. true)) in
+  let s22 : s15 = List-cons-con s13 (List-cons-con s18 List-nil-con) in
+  let s23 : s15 = List-cons-con s13 (List-cons-con s17 s22) in
+  let s24 : ℤ = s7 b in
+  let s25 : s15 = List-cons-con s8 List-nil-con in
+  let s26 : s15 = List-cons-con s9 s25 in
+  let s27 : s15 = List-cons-con s24 s26 in
+  let s28 : s15 = Coeffs-of_list (List-cons-con s10 s27) in
+  let s29 = λ (s : Constraint) (t : Constraint) (y : s15) (y1 : s15). Constraint-combine-sat' s t y y1 in
+  let s30 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s18 } in
+  let s31 : Constraint = record { lower_bound = Option-some-con s13; upper_bound = Option-none-con } in
+  let s32 = λ (s : Constraint) (x : s15) (y : s15). tidy-sat s x y in
+  let s33 : Constraint = record { lower_bound = Option-some-con s17; upper_bound = Option-none-con } in
+  let s34 : s15 = List-cons-con s13 (List-cons-con s17 List-nil-con) in
+  let s35 : s15 = List-cons-con s18 s34 in
+  let s36 : s15 = List-cons-con s13 s35 in
+  let s37 = λ (a1 : ℤ) (x : s15) (y : s15). Constraint-add_inequality_sat a1 x y in
+  let s38 : ℤ = Int-add s24 s17 in
+  let s39 : ℤ = Int-sub s8 s38 in
+  let s40 : s15 = List-cons-con s13 s34 in
+  let s41 : s15 = List-cons-con s13 s40 in
+  let s42 : LinearCombo = record { const = s13; coeffs = s41 } in
+  let s43 : LinearCombo = record { const = s17; coeffs = s34 } in
+  let s44 = λ (a1 : ℤ) (b1 : ℤ). Int-sub_nonneg_of_le a1 b1 in
+  let s45 = λ (a1 : ℤ) (b1 : ℤ). Int-add-one-le_of_lt a1 b1 in
+  let s46 = λ (a1 : ℕ) (b1 : ℕ). Int-of_nat-lt_of_lt a1 b1 in
+  let s47 = λ (a1 : ℤ) (b1 : ℤ). Eq-symm {0} {α = ℤ} {a = a1} {b = b1} in
+  let s48 : LinearCombo = LinearCombo-coordinate 3 in
+  let s49 : ℤ = LinearCombo-eval s48 s28 in
+  let s50 = LinearCombo-coordinate-eval_3 s10 s24 s9 s8 List-nil-con in
+  let s51 : LinearCombo = record { const = s13; coeffs = s34 } in
+  let s52 : LinearCombo = LinearCombo-coordinate 1 in
+  let s53 : ℤ = LinearCombo-eval s52 s28 in
+  let s54 = LinearCombo-coordinate-eval_1 s10 s24 s26 in
+  let s55 : Constraint = record { lower_bound = Option-some-con s13; upper_bound = Option-some-con s13 } in
+  let s56 : s15 = List-cons-con s18 (List-cons-con s17 List-nil-con) in
+  let s57 : s15 = List-cons-con s13 s56 in
+  let s58 : s15 = List-cons-con s17 s57 in
+  let s59 : s15 = List-cons-con s17 (List-cons-con s18 List-nil-con) in
+  let s60 : s15 = List-cons-con s17 s59 in
+  let s61 = λ (a1 : ℤ) (x : s15) (y : s15). Constraint-add_equality_sat a1 x y in
+  let s62 : LinearCombo = record { const = s13; coeffs = s35 } in
+  let s63 : ℤ = LinearCombo-eval (LinearCombo-sub s42 s62) s28 in
+  let s64 : ℤ = Int-sub s8 s11 in
+  let s65 : LinearCombo = record { const = s13; coeffs = s40 } in
+  let s66 : LinearCombo = record { const = s13; coeffs = List-cons-con s17 List-nil-con } in
+  let s67 : LinearCombo = LinearCombo-coordinate 2 in
+  let s68 : ℤ = LinearCombo-eval s67 s28 in
+  let s69 = LinearCombo-coordinate-eval_2 s10 s24 s9 s25 in
+  let s70 : LinearCombo = LinearCombo-coordinate 0 in
+  let s71 : ℤ = LinearCombo-eval s70 s28 in
+  let s72 = LinearCombo-coordinate-eval_0 s10 s27 in
+  let s73 : ℤ = s7 s1 in
+  let s74 : ℤ = Int-sub s73 s9 in
+  let s75 : s15 = List-cons-con s17 (List-cons-con s17 List-nil-con) in
+  let s76 : LinearCombo = record { const = s13; coeffs = s75 } in
+  let s77 : ℤ = Int-add s10 s24 in
+  let s78 : Constraint = record { lower_bound = Option-some-con s17; upper_bound = Option-some-con s13 } in
+  let s79 : Bool = Constraint-is_impossible s78 in
+  let s80 : s15 = List-cons-con s13 (List-cons-con s13 List-nil-con) in
+  let s81 : s15 = List-cons-con s13 (List-cons-con s13 s80) in
+  let s82 : s15 = List-cons-con s13 (List-cons-con s13 s59) in
+  let s83 : s15 = List-cons-con s24 s25 in
+  let s84 : s15 = List-cons-con s10 s83 in
+  let s85 : s15 = Coeffs-of_list (List-cons-con s9 s84) in
+  let s86 : s15 = List-cons-con s17 (List-cons-con s18 (List-cons-con s18 List-nil-con)) in
+  let s87 : s15 = List-cons-con s18 (List-cons-con s17 s34) in
+  let s88 : LinearCombo = record { const = s13; coeffs = s59 } in
+  let s89 : ℤ = LinearCombo-eval (LinearCombo-sub s42 s88) s85 in
+  let s90 : ℤ = LinearCombo-eval s48 s85 in
+  let s91 = LinearCombo-coordinate-eval_3 s9 s10 s24 s8 List-nil-con in
+  let s92 : ℤ = LinearCombo-eval s70 s85 in
+  let s93 = LinearCombo-coordinate-eval_0 s9 s84 in
+  let s94 : ℤ = LinearCombo-eval s52 s85 in
+  let s95 = LinearCombo-coordinate-eval_1 s9 s10 s83 in
+  let s96 : ℤ = Int-add s73 s17 in
+  let s97 : ℤ = Int-sub s9 s96 in
+  let s98 : s15 = List-cons-con s13 s75 in
+  let s99 : LinearCombo = record { const = s17; coeffs = s98 } in
+  let s100 : ℤ = LinearCombo-eval s67 s85 in
+  let s101 = LinearCombo-coordinate-eval_2 s9 s10 s24 s25 in
+  let s102 : ℤ = Int-sub s24 s8 in
+  let s103 : ℤ = Int-neg (ℤ.of_nat 2) in
+  let s104 : Constraint = record { lower_bound = Option-some-con s13; upper_bound = Option-some-con s103 } in
+  let s105 : Bool = Constraint-is_impossible s104 in
+  let s106 : ℤ = Int-add s9 s17 in
+  let s107 : ℤ = Int-sub s10 s106 in
+  let s108 : LinearCombo = record { const = s17; coeffs = List-cons-con s17 List-nil-con } in
+  λ a1. or_rec {0, 0, 0} (s3 × (s6 → ⊥)) ((s3 → ⊥) × s6) (El Falseᵖ) (λ x _ _. x) (Decidable-and_not_or_not_and_of_not_iff
+  s2 s5 (prop_decidable s2) (prop_decidable s5) (λ x. a1 (λ x1. record { out = x.0 x1.out }, λ x1. record { out = x.1
+  x1.out }))) (λ h₁.
+  let s109 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s30 s23 s28) true = s32 s33 s36 s28 (s37 s18 s36 s28 (record {
+  out = (le_of_le_of_eq {0} {α = ℤ} {a = s13} {b = s39} {c = LinearCombo-eval (LinearCombo-sub s42 s43) s28}
+  ⦃i = Int-inst_le_int⦄ (s44 s8 s38 (s45 s24 s8 (s46 b s4 (Nat-lt_of_not_le s4 b (λ x. h₁.1 x.out))))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s39 (LinearCombo-sub-eval s42 s43 s28 i)) (λ i. Int-sub (s47 s49 s8 s50 i) ((coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℤ} s38 (LinearCombo-add-eval s51 (record { const = s17; coeffs = List-nil-con }) s28 i1)) (λ i1. Int-add
+  (s47 s53 s24 s54 i1) s17)) i)))).out })) in
+  or_rec {0, 0, 0} s12 s14 (El Falseᵖ) (λ x _ _. x) (Int-of_nat-sub_dichotomy k a) (λ h₁1. ⊥ᵖ_intro (s16
+  s19 s21 s23 s28 (s29 s30 s31 s23 s28 s109 (combo-sat' s55 s31 s18 s58 s17 s60 s28 (s61 s13 s58 s28 (coe 0 1 (i. ◌≡◌ {0}
+  {A = ℤ} s63 (Int-sub-eq-zero_of_eq s8 s11 h₁1.1 i)) (s47 s64 s63 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s64
+  (LinearCombo-sub-eval s42 s62 s28 i)) (λ i. Int-sub (s47 s49 s8 s50 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ}
+  s11 (LinearCombo-sub-eval s65 s66 s28 i1)) (λ i1. Int-sub (s47 s68 s9 s69 i1) (s47 s71 s10 s72 i1))) i))))))
+  (s37 s13 s60 s28 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s13} {b = s74} {c = LinearCombo-eval (LinearCombo-sub
+  s76 s65) s28} ⦃i = Int-inst_le_int⦄ (s44 s73 s9 (Int-of_nat-le_of_le k s1 (record { out = h₁.0 }))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s74 (LinearCombo-sub-eval s76 s65 s28 i)) (λ i. Int-sub ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add
+  a b i1) (LinearCombo-eval (LinearCombo-add s66 s51) s28)) (coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s77 (LinearCombo-add-eval
+  s66 s51 s28 i1)) (λ i1. Int-add (s47 s71 s10 s72 i1) (s47 s53 s24 s54 i1)))) i) (s47 s68 s9 s69 i)))).out }))))))
+  (λ h₂. ⊥ᵖ_intro (s16 s78 (≡ᵖ_elim {0} Bool Bool-coded s79 true (of_decide-eq_true (Eqᵖ {0} Bool s79
+  true) (inst_decidable_eq_bool s79 true) (λ _. true))) s81 s28 (s32 s33 s81 s28 (combo-sat' s31 s30 s17 s34 s18
+  (List-cons-con s13 (List-cons-con s17 s80)) s28 (s37 s13 s34 s28 (record { out = (le_of_le_of_eq {0} {α = ℤ}
+  {a = s13} {b = s24} {c = s53} ⦃i = Int-inst_le_int⦄ (Int-nat_cast_nonneg b) (s47 s53 s24 s54)).out })) (combo-sat'
+  s55 s30 s17 s41 s17 s23 s28 (s61 s13 s41 s28 (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s49 (h₂.1 i)) (s47 s8 s49
+  (s47 s49 s8 s50)))) s109)))))) (λ h₂.
+  let s109 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s33 s86 s85) true = s37 s18 s86 s85 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s13} {b = s97} {c = LinearCombo-eval (LinearCombo-sub s66 s99) s85} ⦃i = Int-inst_le_int⦄
+  (s44 s9 s96 (s45 s73 s9 (s46 s1 k (Nat-lt_of_not_le k s1 (λ x. h₂.0 x.out))))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ}
+  s97 (LinearCombo-sub-eval s66 s99 s85 i)) (λ i. Int-sub (s47 s92 s9 s93 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ}
+  s96 (LinearCombo-add-eval (record { const = s13; coeffs = s98 }) (record { const = s17; coeffs = List-nil-con })
+  s85 i1)) (λ i1. Int-add ((coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add a b i2) (LinearCombo-eval (LinearCombo-add
+  s51 s65) s85)) (coe 1 0 (i2. ◌≡◌ {0} {A = ℤ} s77 (LinearCombo-add-eval s51 s65 s85 i2)) (λ i2. Int-add
+  (s47 s94 s10 s95 i2) (s47 s100 s24 s101 i2)))) i1) s17)) i)))).out }) in
+  or_rec {0, 0, 0} s12 s14 (El Falseᵖ) (λ x _ _. x) (Int-of_nat-sub_dichotomy k a) (λ h₁. ⊥ᵖ_intro (s16
+  s19 s21 s82 s85 (s29 s30 s31 s82 s85 (s32 s33 (List-cons-con s13 s57) s85 (combo-sat' s55 s33 s18 (List-cons-con
+  s17 (List-cons-con s18 s22)) s17 s86 s85 (s32 s55 s87 s85 (s61 s13 s87 s85 (coe 0 1 (i. ◌≡◌ {0} {A = ℤ}
+  s89 (Int-sub-eq-zero_of_eq s8 s11 h₁.1 i)) (s47 s64 s89 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s64 (LinearCombo-sub-eval
+  s42 s88 s85 i)) (λ i. Int-sub (s47 s90 s8 s91 i) ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} s11 (LinearCombo-sub-eval
+  s66 s51 s85 i1)) (λ i1. Int-sub (s47 s92 s9 s93 i1) (s47 s94 s10 s95 i1))) i))))))) s109)) (s37 s13 s82 s85 (record {
+  out = (le_of_le_of_eq {0} {α = ℤ} {a = s13} {b = s102} {c = LinearCombo-eval (LinearCombo-sub s65 s42) s85}
+  ⦃i = Int-inst_le_int⦄ (s44 s24 s8 (Int-of_nat-le_of_le s4 b (record { out = h₂.1 }))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s102 (LinearCombo-sub-eval s65 s42 s85 i)) (λ i. Int-sub (s47 s100 s24 s101 i) (s47 s90 s8 s91 i)))).out })))))
+  (λ h₂1. ⊥ᵖ_intro (s16 s104 (≡ᵖ_elim {0} Bool Bool-coded s105 true (of_decide-eq_true (Eqᵖ {0} Bool
+  s105 true) (inst_decidable_eq_bool s105 true) (λ _. true))) s40 s85 (s29 (record { lower_bound = Option-none-con;
+  upper_bound = Option-some-con s103 }) s31 s40 s85 (s32 (record { lower_bound = Option-some-con (ℤ.of_nat 2);
+  upper_bound = Option-none-con }) (List-cons-con s13 s22) s85 (combo-sat' s33 s30 s17 s86 s18 s59 s85 s109 (s32
+  s33 s56 s85 (s37 s18 s56 s85 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s13} {b = s107} {c = LinearCombo-eval
+  (LinearCombo-sub s51 s108) s85} ⦃i = Int-inst_le_int⦄ (s44 s10 s106 (s45 s9 s10 (s46 k a h₂1.0))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s107 (LinearCombo-sub-eval s51 s108 s85 i)) (λ i. Int-sub (s47 s94 s10 s95 i) ((coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℤ} s106 (LinearCombo-add-eval s66 (record { const = s17; coeffs = List-nil-con }) s85 i1)) (λ i1. Int-add
+  (s47 s92 s9 s93 i1) s17)) i)))).out }))))) (s37 s13 s40 s85 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s13}
+  {b = s24} {c = s100} ⦃i = Int-inst_le_int⦄ (Int-nat_cast_nonneg b) (s47 s100 s24 s101)).out }))))))
+
+pub Talmud-PoolingBitterHerbsAfterPreparation-consequence : (a b k : ℕ) → (◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    27 Talmud-PoolingBitterHerbsAfterPreparation-words)) [ "ומצטרפין", "לכזית" ]) × ◌↔◌ {0, 0} (Enough a b k) (◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄
+    (Nat-sub k a) b)
+Talmud-PoolingBitterHerbsAfterPreparation-consequence a b k =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  27 Talmud-PoolingBitterHerbsAfterPreparation-words) in
+  let s3 : s1 = [ "ומצטרפין", "לכזית" ] in
+  let s4 : Ω = Eqᵖ {0} s1 s2 s3 in
+  let s5 : Decidable s4 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s3 in
+  let s6 = ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ in
+  let s7 = ◌↔◌ {0, 0} (s6 k (Nat-add a b)) (s6 (Nat-sub k a) b) in
+  let s8 : s7 = by_contra {0} s7 (λ x _ _. x) (λ a1. ⊥ᵖ_elim (Talmud-PoolingBitterHerbsAfterPreparation-consequence-proof_1_1
+  a b k a1)) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s3 (of_decide-eq_true s4 s5 (Eq-refl {0}
+  {α = Bool} s5.decide)), (λ x. s8.0 (record { out = x.out }), λ x. record { out = (s8.1 x).out }))
+
+pub Talmud-PoolingBitterHerbsAfterPreparation-textual_case : (s : State) → (◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 13 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    14 Talmud-PoolingBitterHerbsAfterPreparation-words)) [ "יוצאין", "בהן", "בין", "לחין", "בין", "יבשין", "אבל", "לא", "כבושין", "ולא", "שלוקין", "ולא",
+       "מבושלין" ]) × ◌↔◌ {0, 0} (Counts s → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = State}
+    s State-pickled-con) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = State} s State-overboiled-con) (◌≡◌ {0}
+    {A = State} s State-boiled-con)))
+Talmud-PoolingBitterHerbsAfterPreparation-textual_case s =
+  let s2 = List {0} String in
+  let s3 : s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ 13 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  14 Talmud-PoolingBitterHerbsAfterPreparation-words) in
+  let s16 : s2 = [ "יוצאין", "בהן", "בין", "לחין", "בין", "יבשין", "אבל", "לא", "כבושין", "ולא", "שלוקין", "ולא",
+       "מבושלין" ] in
+  let s17 : Ω = Eqᵖ {0} s2 s3 s16 in
+  let s18 : Decidable s17 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s3 s16 in
+  let s19 : Ω = Eqᵖ {0} State State-fresh-con State-pickled-con in
+  let s20 : Ω = Eqᵖ {0} State State-fresh-con State-overboiled-con in
+  let s21 : Ω = Eqᵖ {0} State State-fresh-con State-boiled-con in
+  let s22 : Ω = Orᵖ s20 s21 in
+  let s23 = ◌≡◌ {0} {A = State} State-fresh-con State-pickled-con in
+  let s24 = ◌≡◌ {0} {A = State} State-fresh-con State-overboiled-con in
+  let s25 = ◌≡◌ {0} {A = State} State-fresh-con State-boiled-con in
+  let s26 = ◌∨₁◌ {0, 0} s24 s25 in
+  let s27 : Ω = Countsᵖ State-fresh-con in
+  let s28 : Ω = Notᵖ s27 in
+  let s29 : Ω = Orᵖ s19 s22 in
+  let s30 : Ω = Iffᵖ s28 s29 in
+  let s31 : El s30 = of_decide-eq_true s30 (inst_decidable_iff {p = s28} {q = s29} ⦃dp = inst_decidable_not {p = s27}
+  ⦃dp = inst_decidable_or {p = Eqᵖ {0} State State-fresh-con State-fresh-con} {q = Eqᵖ {0} State State-fresh-con
+  State-dry-con} ⦃dp = inst_decidable_eq_state State-fresh-con State-fresh-con⦄ ⦃dq = inst_decidable_eq_state
+  State-fresh-con State-dry-con⦄⦄⦄ ⦃dq = inst_decidable_or {p = s19} {q = s22} ⦃dp = inst_decidable_eq_state
+  State-fresh-con State-pickled-con⦄ ⦃dq = inst_decidable_or {p = s20} {q = s21} ⦃dp = inst_decidable_eq_state
+  State-fresh-con State-overboiled-con⦄ ⦃dq = inst_decidable_eq_state State-fresh-con State-boiled-con⦄⦄⦄)
+  (λ _. true) in
+  let s32 : Ω = Eqᵖ {0} State State-dry-con State-pickled-con in
+  let s33 : Ω = Eqᵖ {0} State State-dry-con State-overboiled-con in
+  let s34 : Ω = Eqᵖ {0} State State-dry-con State-boiled-con in
+  let s35 : Ω = Orᵖ s33 s34 in
+  let s36 = ◌≡◌ {0} {A = State} State-dry-con State-pickled-con in
+  let s37 = ◌≡◌ {0} {A = State} State-dry-con State-overboiled-con in
+  let s38 = ◌≡◌ {0} {A = State} State-dry-con State-boiled-con in
+  let s39 = ◌∨₁◌ {0, 0} s37 s38 in
+  let s40 : Ω = Countsᵖ State-dry-con in
+  let s41 : Ω = Notᵖ s40 in
+  let s42 : Ω = Orᵖ s32 s35 in
+  let s43 : Ω = Iffᵖ s41 s42 in
+  let s44 : El s43 = of_decide-eq_true s43 (inst_decidable_iff {p = s41} {q = s42} ⦃dp = inst_decidable_not {p = s40}
+  ⦃dp = inst_decidable_or {p = Eqᵖ {0} State State-dry-con State-fresh-con} {q = Eqᵖ {0} State State-dry-con
+  State-dry-con} ⦃dp = inst_decidable_eq_state State-dry-con State-fresh-con⦄ ⦃dq = inst_decidable_eq_state
+  State-dry-con State-dry-con⦄⦄⦄ ⦃dq = inst_decidable_or {p = s32} {q = s35} ⦃dp = inst_decidable_eq_state
+  State-dry-con State-pickled-con⦄ ⦃dq = inst_decidable_or {p = s33} {q = s34} ⦃dp = inst_decidable_eq_state
+  State-dry-con State-overboiled-con⦄ ⦃dq = inst_decidable_eq_state State-dry-con State-boiled-con⦄⦄⦄)
+  (λ _. true) in
+  let s45 : Ω = Eqᵖ {0} State State-pickled-con State-pickled-con in
+  let s46 : Ω = Eqᵖ {0} State State-pickled-con State-overboiled-con in
+  let s47 : Ω = Eqᵖ {0} State State-pickled-con State-boiled-con in
+  let s48 : Ω = Orᵖ s46 s47 in
+  let s49 = ◌≡◌ {0} {A = State} State-pickled-con State-pickled-con in
+  let s50 = ◌≡◌ {0} {A = State} State-pickled-con State-overboiled-con in
+  let s51 = ◌≡◌ {0} {A = State} State-pickled-con State-boiled-con in
+  let s52 = ◌∨₁◌ {0, 0} s50 s51 in
+  let s53 : Ω = Countsᵖ State-pickled-con in
+  let s54 : Ω = Notᵖ s53 in
+  let s55 : Ω = Orᵖ s45 s48 in
+  let s56 : Ω = Iffᵖ s54 s55 in
+  let s57 : El s56 = of_decide-eq_true s56 (inst_decidable_iff {p = s54} {q = s55} ⦃dp = inst_decidable_not {p = s53}
+  ⦃dp = inst_decidable_or {p = Eqᵖ {0} State State-pickled-con State-fresh-con} {q = Eqᵖ {0} State State-pickled-con
+  State-dry-con} ⦃dp = inst_decidable_eq_state State-pickled-con State-fresh-con⦄ ⦃dq = inst_decidable_eq_state
+  State-pickled-con State-dry-con⦄⦄⦄ ⦃dq = inst_decidable_or {p = s45} {q = s48} ⦃dp = inst_decidable_eq_state
+  State-pickled-con State-pickled-con⦄ ⦃dq = inst_decidable_or {p = s46} {q = s47} ⦃dp = inst_decidable_eq_state
+  State-pickled-con State-overboiled-con⦄ ⦃dq = inst_decidable_eq_state State-pickled-con State-boiled-con⦄⦄⦄)
+  (λ _. true) in
+  let s58 : Ω = Eqᵖ {0} State State-overboiled-con State-pickled-con in
+  let s59 : Ω = Eqᵖ {0} State State-overboiled-con State-overboiled-con in
+  let s60 : Ω = Eqᵖ {0} State State-overboiled-con State-boiled-con in
+  let s61 : Ω = Orᵖ s59 s60 in
+  let s62 = ◌≡◌ {0} {A = State} State-overboiled-con State-pickled-con in
+  let s63 = ◌≡◌ {0} {A = State} State-overboiled-con State-overboiled-con in
+  let s64 = ◌≡◌ {0} {A = State} State-overboiled-con State-boiled-con in
+  let s65 = ◌∨₁◌ {0, 0} s63 s64 in
+  let s66 : Ω = Countsᵖ State-overboiled-con in
+  let s67 : Ω = Notᵖ s66 in
+  let s68 : Ω = Orᵖ s58 s61 in
+  let s69 : Ω = Iffᵖ s67 s68 in
+  let s70 : El s69 = of_decide-eq_true s69 (inst_decidable_iff {p = s67} {q = s68} ⦃dp = inst_decidable_not {p = s66}
+  ⦃dp = inst_decidable_or {p = Eqᵖ {0} State State-overboiled-con State-fresh-con} {q = Eqᵖ {0} State State-overboiled-con
+  State-dry-con} ⦃dp = inst_decidable_eq_state State-overboiled-con State-fresh-con⦄ ⦃dq = inst_decidable_eq_state
+  State-overboiled-con State-dry-con⦄⦄⦄ ⦃dq = inst_decidable_or {p = s58} {q = s61} ⦃dp = inst_decidable_eq_state
+  State-overboiled-con State-pickled-con⦄ ⦃dq = inst_decidable_or {p = s59} {q = s60} ⦃dp = inst_decidable_eq_state
+  State-overboiled-con State-overboiled-con⦄ ⦃dq = inst_decidable_eq_state State-overboiled-con State-boiled-con⦄⦄⦄)
+  (λ _. true) in
+  let s71 : Ω = Eqᵖ {0} State State-boiled-con State-pickled-con in
+  let s72 : Ω = Eqᵖ {0} State State-boiled-con State-overboiled-con in
+  let s73 : Ω = Eqᵖ {0} State State-boiled-con State-boiled-con in
+  let s74 : Ω = Orᵖ s72 s73 in
+  let s75 = ◌≡◌ {0} {A = State} State-boiled-con State-pickled-con in
+  let s76 = ◌≡◌ {0} {A = State} State-boiled-con State-overboiled-con in
+  let s77 = ◌≡◌ {0} {A = State} State-boiled-con State-boiled-con in
+  let s78 = ◌∨₁◌ {0, 0} s76 s77 in
+  let s79 : Ω = Countsᵖ State-boiled-con in
+  let s80 : Ω = Notᵖ s79 in
+  let s81 : Ω = Orᵖ s71 s74 in
+  let s82 : Ω = Iffᵖ s80 s81 in
+  let s83 : El s82 = of_decide-eq_true s82 (inst_decidable_iff {p = s80} {q = s81} ⦃dp = inst_decidable_not {p = s79}
+  ⦃dp = inst_decidable_or {p = Eqᵖ {0} State State-boiled-con State-fresh-con} {q = Eqᵖ {0} State State-boiled-con
+  State-dry-con} ⦃dp = inst_decidable_eq_state State-boiled-con State-fresh-con⦄ ⦃dq = inst_decidable_eq_state
+  State-boiled-con State-dry-con⦄⦄⦄ ⦃dq = inst_decidable_or {p = s71} {q = s74} ⦃dp = inst_decidable_eq_state
+  State-boiled-con State-pickled-con⦄ ⦃dq = inst_decidable_or {p = s72} {q = s73} ⦃dp = inst_decidable_eq_state
+  State-boiled-con State-overboiled-con⦄ ⦃dq = inst_decidable_eq_state State-boiled-con State-boiled-con⦄⦄⦄)
+  (λ _. true) in
+  (≡ᵖ_elim {0} s2 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s3 s16 (of_decide-eq_true s17 s18
+  (Eq-refl {0} {α = Bool} s18.decide)), State-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = State} s t → ◌↔◌ {0, 0}
+  (Counts s → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = State} s State-pickled-con) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = State} s State-overboiled-con) (◌≡◌ {0} {A = State} s State-boiled-con)))} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Counts (h i) → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = State} (h i) State-pickled-con) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = State} (h i) State-overboiled-con) (◌≡◌ {0} {A = State} (h i) State-boiled-con)))) (λ x. ∨ᵖ_elim {0, 0}
+  s19 s22 s23 s26 (≡ᵖ_elim {0} State State-coded State-fresh-con State-pickled-con) (∨ᵖ_elim {0, 0} s20
+  s21 s24 s25 (≡ᵖ_elim {0} State State-coded State-fresh-con State-overboiled-con) (≡ᵖ_elim {0} State State-coded
+  State-fresh-con State-boiled-con)) (↔ᵖ_mp s28 s29 s31 (¬ᵖ_intro s27 (λ x1. x (record { out = x1 })))),
+  λ x x1. ¬ᵖ_elim s27 (↔ᵖ_mpr s28 s29 s31 (∨ᵖ_intro {0, 0} s19 s22 s23 s26 (≡ᵖ_intro {0} State State-fresh-con
+  State-pickled-con) (∨ᵖ_intro {0, 0} s20 s21 s24 s25 (≡ᵖ_intro {0} State State-fresh-con State-overboiled-con)
+  (≡ᵖ_intro {0} State State-fresh-con State-boiled-con)) x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Counts
+  (h i) → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = State} (h i) State-pickled-con) (◌∨₁◌ {0, 0} (◌≡◌ {0}
+  {A = State} (h i) State-overboiled-con) (◌≡◌ {0} {A = State} (h i) State-boiled-con)))) (λ x. ∨ᵖ_elim {0, 0}
+  s32 s35 s36 s39 (≡ᵖ_elim {0} State State-coded State-dry-con State-pickled-con) (∨ᵖ_elim {0, 0} s33 s34
+  s37 s38 (≡ᵖ_elim {0} State State-coded State-dry-con State-overboiled-con) (≡ᵖ_elim {0} State State-coded
+  State-dry-con State-boiled-con)) (↔ᵖ_mp s41 s42 s44 (¬ᵖ_intro s40 (λ x1. x (record { out = x1 })))), λ x x1. ¬ᵖ_elim
+  s40 (↔ᵖ_mpr s41 s42 s44 (∨ᵖ_intro {0, 0} s32 s35 s36 s39 (≡ᵖ_intro {0} State State-dry-con State-pickled-con)
+  (∨ᵖ_intro {0, 0} s33 s34 s37 s38 (≡ᵖ_intro {0} State State-dry-con State-overboiled-con) (≡ᵖ_intro {0}
+  State State-dry-con State-boiled-con)) x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (Counts (h i) → ⊥)
+  (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = State} (h i) State-pickled-con) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = State}
+  (h i) State-overboiled-con) (◌≡◌ {0} {A = State} (h i) State-boiled-con)))) (λ x. ∨ᵖ_elim {0, 0} s45
+  s48 s49 s52 (≡ᵖ_elim {0} State State-coded State-pickled-con State-pickled-con) (∨ᵖ_elim {0, 0} s46 s47
+  s50 s51 (≡ᵖ_elim {0} State State-coded State-pickled-con State-overboiled-con) (≡ᵖ_elim {0} State State-coded
+  State-pickled-con State-boiled-con)) (↔ᵖ_mp s54 s55 s57 (¬ᵖ_intro s53 (λ x1. x (record { out = x1 })))),
+  λ x x1. ¬ᵖ_elim s53 (↔ᵖ_mpr s54 s55 s57 (∨ᵖ_intro {0, 0} s45 s48 s49 s52 (≡ᵖ_intro {0} State State-pickled-con
+  State-pickled-con) (∨ᵖ_intro {0, 0} s46 s47 s50 s51 (≡ᵖ_intro {0} State State-pickled-con State-overboiled-con)
+  (≡ᵖ_intro {0} State State-pickled-con State-boiled-con)) x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Counts (h i) → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = State} (h i) State-pickled-con) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = State} (h i) State-overboiled-con) (◌≡◌ {0} {A = State} (h i) State-boiled-con)))) (λ x. ∨ᵖ_elim {0, 0}
+  s58 s61 s62 s65 (≡ᵖ_elim {0} State State-coded State-overboiled-con State-pickled-con) (∨ᵖ_elim {0, 0}
+  s59 s60 s63 s64 (≡ᵖ_elim {0} State State-coded State-overboiled-con State-overboiled-con) (≡ᵖ_elim {0}
+  State State-coded State-overboiled-con State-boiled-con)) (↔ᵖ_mp s67 s68 s70 (¬ᵖ_intro s66 (λ x1. x (record {
+  out = x1 })))), λ x x1. ¬ᵖ_elim s66 (↔ᵖ_mpr s67 s68 s70 (∨ᵖ_intro {0, 0} s58 s61 s62 s65 (≡ᵖ_intro {0}
+  State State-overboiled-con State-pickled-con) (∨ᵖ_intro {0, 0} s59 s60 s63 s64 (≡ᵖ_intro {0} State State-overboiled-con
+  State-overboiled-con) (≡ᵖ_intro {0} State State-overboiled-con State-boiled-con)) x)) x1.out)) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (Counts (h i) → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = State} (h i) State-pickled-con) (◌∨₁◌ {0, 0}
+  (◌≡◌ {0} {A = State} (h i) State-overboiled-con) (◌≡◌ {0} {A = State} (h i) State-boiled-con)))) (λ x. ∨ᵖ_elim {0, 0}
+  s71 s74 s75 s78 (≡ᵖ_elim {0} State State-coded State-boiled-con State-pickled-con) (∨ᵖ_elim {0, 0} s72
+  s73 s76 s77 (≡ᵖ_elim {0} State State-coded State-boiled-con State-overboiled-con) (≡ᵖ_elim {0} State State-coded
+  State-boiled-con State-boiled-con)) (↔ᵖ_mp s80 s81 s83 (¬ᵖ_intro s79 (λ x1. x (record { out = x1 })))),
+  λ x x1. ¬ᵖ_elim s79 (↔ᵖ_mpr s80 s81 s83 (∨ᵖ_intro {0, 0} s71 s74 s75 s78 (≡ᵖ_intro {0} State State-boiled-con
+  State-pickled-con) (∨ᵖ_intro {0, 0} s72 s73 s76 s77 (≡ᵖ_intro {0} State State-boiled-con State-overboiled-con)
+  (≡ᵖ_intro {0} State State-boiled-con State-boiled-con)) x)) x1.out)) (λ _. s))

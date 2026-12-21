@@ -1,0 +1,225 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left,
+    ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq,
+    List, List-append, List-coded, String, String-coded, dite', inst_decidable_and,
+    inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not,
+    of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Species : Type 0 where
+  Species-domestic_kosher-con : Species
+  Species-wild_kosher-con : Species
+  Species-nonkosher-con : Species
+
+abbrev pub Species-vcode : Species → V⁰ {0}
+Species-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Species-domestic_kosher-con ↦ ind_tag {0} 0 (ind_nil {0}) | Species-wild_kosher-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Species-nonkosher-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Species-vinj : (x : Species) → (x1 : Species) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Species-vcode
+    x) (Species-vcode x1)) → Id {0} Species x x1
+Species-vinj = λ x. elim x as (λ x1. (x2 : Species) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Species-vcode x1)
+  (Species-vcode x2)) → Id {0} Species x1 x2) [ Species-domestic_kosher-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Species-vcode Species-domestic_kosher-con) (Species-vcode x2)) → Id {0} Species
+  Species-domestic_kosher-con x2) [ Species-domestic_kosher-con ↦ λ _. same_refl {0} Species Species-domestic_kosher-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Species-wild_kosher-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Species-vcode Species-wild_kosher-con) (Species-vcode x2)) → Id {0} Species Species-wild_kosher-con
+  x2) [ Species-wild_kosher-con ↦ λ _. same_refl {0} Species Species-wild_kosher-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Species-nonkosher-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Species-vcode
+  Species-nonkosher-con) (Species-vcode x2)) → Id {0} Species Species-nonkosher-con x2) [ Species-nonkosher-con ↦ λ _. same_refl {0}
+  Species Species-nonkosher-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Species-coded : Coded {0} Species
+Species-coded = record { code = Species-vcode; inj = Species-vinj }
+
+abbrev pub ProhibitedFatᵖ : (s : Species) → Ω
+ProhibitedFatᵖ s = ◌≢ᵖ◌ {0} {A = Species} s Species-wild_kosher-con
+
+pub record ProhibitedFat (s : Species) : Type 0 where
+  pub out : El (ProhibitedFatᵖ s)
+
+abbrev pub Talmud-TwoFiltersForTheFatExemption-paragraph1 : List {0} String
+Talmud-TwoFiltersForTheFatExemption-paragraph1 =
+  [ "כשבא", "בדרך", "זו", "היא", "בטהורה", "כשבא", "בדרך", "זו", "היא", "בטמאה", "ת\"ל", "טריפה",
+       "מי", "שיש", "במינה", "טריפה" ]
+
+abbrev pub Talmud-TwoFiltersForTheFatExemption-paragraph2 : List {0} String
+Talmud-TwoFiltersForTheFatExemption-paragraph2 =
+  [ "אוציא", "את", "הטמאה", "שאין", "במינה", "טריפה", "ולא", "אוציא", "את", "החיה", "שיש",
+       "במינה", "טריפה", "ת\"ל", "(ויקרא", "ז,", "כד)", "ואכל", "לא", "תאכלוהו", "מי", "שחלבה",
+       "אסור", "ובשרה", "מותר", "יצא", "חיה", "שחלבה", "ובשרה", "מותר" ]
+
+abbrev pub Talmud-TwoFiltersForTheFatExemption-words : List {0} String
+Talmud-TwoFiltersForTheFatExemption-words = List-append {0} {α = String} ⦃cα = String-coded⦄ Talmud-TwoFiltersForTheFatExemption-paragraph1
+  Talmud-TwoFiltersForTheFatExemption-paragraph2
+
+abbrev pub TereifaAppliesᵖ : (s : Species) → Ω
+TereifaAppliesᵖ s = ◌≢ᵖ◌ {0} {A = Species} s Species-nonkosher-con
+
+pub record TereifaApplies (s : Species) : Type 0 where
+  pub out : El (TereifaAppliesᵖ s)
+
+abbrev pub Species-cases_on {ℓu} : {motive : Species → Type ℓu} (t : Species) (domesticKosher : motive Species-domestic_kosher-con)
+    (wildKosher : motive Species-wild_kosher-con) (nonkosher : motive Species-nonkosher-con) → motive t
+Species-cases_on {motive} t domesticKosher wildKosher nonkosher = elim t as (λ t1. motive t1) [ Species-domestic_kosher-con ↦ domesticKosher
+  | Species-wild_kosher-con ↦ wildKosher | Species-nonkosher-con ↦ nonkosher ]
+
+abbrev pub Species-ctor_idx : (x : Species) → ℕ
+Species-ctor_idx x = elim x as (λ _. ℕ) [ Species-domestic_kosher-con ↦ 0 | Species-wild_kosher-con ↦ 1 | Species-nonkosher-con ↦ 2 ]
+
+abbrev pub Species-of_nat : (x : ℕ) → Species
+Species-of_nat x = elim (Nat-ble x 0) as (λ _. Species) [ false ↦ elim (Nat-ble x 1) as (λ _. Species) [ false ↦ Species-nonkosher-con
+  | true ↦ Species-wild_kosher-con ] | true ↦ Species-domestic_kosher-con ]
+
+abbrev pub Species-of_nat_ctor_idx : (x : Species) → ◌≡◌ {0} {A = Species} (Species-of_nat (Species-ctor_idx
+    x)) x
+Species-of_nat_ctor_idx = λ x. Species-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Species} (Species-of_nat
+  (Species-ctor_idx x1)) x1} x (λ _. Species-domestic_kosher-con) (λ _. Species-wild_kosher-con) (λ _. Species-nonkosher-con)
+
+abbrev pub inst_decidable_eq_species-proof_2 : (x : Species) →
+    let s1 : ℕ = Species-ctor_idx x in
+    (y : Species) → (h : ◌≡◌ {0} {A = ℕ} s1 (Species-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Species}
+    x y → El Falseᵖ
+inst_decidable_eq_species-proof_2 = λ x.
+  let s1 : ℕ = Species-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Species-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_species : DecidableEq {0} Species
+inst_decidable_eq_species = λ x y.
+  let s1 : ℕ = Species-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Species x y in
+  let s3 : ℕ = Species-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Species = Species-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Species x (Species-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Species (Species-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Species (Species-of_nat s1) s5 (λ i. Species-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_species-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Species Species-coded x y h1))))
+
+pub Talmud-TwoFiltersForTheFatExemption-consequence : (s : Species) → ((◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 36 Talmud-TwoFiltersForTheFatExemption-words))
+    [ "מי", "שחלבה", "אסור", "ובשרה", "מותר" ]) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    5 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 41 Talmud-TwoFiltersForTheFatExemption-words)) [ "יצא", "חיה", "שחלבה", "ובשרה", "מותר" ]) × ◌↔◌ {0, 0} ((TereifaApplies s) × ProhibitedFat s) (◌≡◌ {0}
+    {A = Species} s Species-domestic_kosher-con)
+Talmud-TwoFiltersForTheFatExemption-consequence s =
+  let s2 = List {0} String in
+  let s3 : Coded {0} s2 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 : s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  36 Talmud-TwoFiltersForTheFatExemption-words) in
+  let s10 : s2 = [ "ובשרה", "מותר" ] in
+  let s11 : s2 = ("מי" ∷ "שחלבה" ∷ "אסור" ∷ s10) in
+  let s12 : Ω = Eqᵖ {0} s2 s4 s11 in
+  let s13 : s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  41 Talmud-TwoFiltersForTheFatExemption-words) in
+  let s14 : s2 = ("יצא" ∷ "חיה" ∷ "שחלבה" ∷ s10) in
+  let s15 : Ω = Eqᵖ {0} s2 s13 s14 in
+  let s16 : Ω = Andᵖ s12 s15 in
+  let s17 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s18 : Decidable s12 = s17 s4 s11 in
+  let s19 : Decidable s15 = s17 s13 s14 in
+  let s20 : El s16 = of_decide-eq_true s16 (inst_decidable_and {p = s12} {q = s15} ⦃dp = s18⦄ ⦃dq = s19⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s18.decide s19.decide)) in
+  let s21 : Ω = TereifaAppliesᵖ Species-domestic_kosher-con in
+  let s22 : Ω = ProhibitedFatᵖ Species-domestic_kosher-con in
+  let s23 : Ω = Andᵖ s21 s22 in
+  let s24 : Ω = Eqᵖ {0} Species Species-domestic_kosher-con Species-domestic_kosher-con in
+  let s25 : Ω = Iffᵖ s23 s24 in
+  let s26 : El s25 = of_decide-eq_true s25 (inst_decidable_iff {p = s23} {q = s24} ⦃dp = inst_decidable_and {p = s21}
+  {q = s22} ⦃dp = inst_decidable_not {p = Eqᵖ {0} Species Species-domestic_kosher-con Species-nonkosher-con}
+  ⦃dp = inst_decidable_eq_species Species-domestic_kosher-con Species-nonkosher-con⦄⦄ ⦃dq = inst_decidable_not
+  {p = Eqᵖ {0} Species Species-domestic_kosher-con Species-wild_kosher-con} ⦃dp = inst_decidable_eq_species
+  Species-domestic_kosher-con Species-wild_kosher-con⦄⦄⦄ ⦃dq = inst_decidable_eq_species Species-domestic_kosher-con
+  Species-domestic_kosher-con⦄) (λ _. true) in
+  let s27 : Ω = TereifaAppliesᵖ Species-wild_kosher-con in
+  let s28 : Ω = ProhibitedFatᵖ Species-wild_kosher-con in
+  let s29 : Ω = Andᵖ s27 s28 in
+  let s30 : Ω = Eqᵖ {0} Species Species-wild_kosher-con Species-domestic_kosher-con in
+  let s31 : Ω = Iffᵖ s29 s30 in
+  let s32 : El s31 = of_decide-eq_true s31 (inst_decidable_iff {p = s29} {q = s30} ⦃dp = inst_decidable_and {p = s27}
+  {q = s28} ⦃dp = inst_decidable_not {p = Eqᵖ {0} Species Species-wild_kosher-con Species-nonkosher-con} ⦃dp = inst_decidable_eq_species
+  Species-wild_kosher-con Species-nonkosher-con⦄⦄ ⦃dq = inst_decidable_not {p = Eqᵖ {0} Species Species-wild_kosher-con
+  Species-wild_kosher-con} ⦃dp = inst_decidable_eq_species Species-wild_kosher-con Species-wild_kosher-con⦄⦄⦄
+  ⦃dq = inst_decidable_eq_species Species-wild_kosher-con Species-domestic_kosher-con⦄) (λ _. true) in
+  let s33 : Ω = TereifaAppliesᵖ Species-nonkosher-con in
+  let s34 : Ω = ProhibitedFatᵖ Species-nonkosher-con in
+  let s35 : Ω = Andᵖ s33 s34 in
+  let s36 : Ω = Eqᵖ {0} Species Species-nonkosher-con Species-domestic_kosher-con in
+  let s37 : Ω = Iffᵖ s35 s36 in
+  let s38 : El s37 = of_decide-eq_true s37 (inst_decidable_iff {p = s35} {q = s36} ⦃dp = inst_decidable_and {p = s33}
+  {q = s34} ⦃dp = inst_decidable_not {p = Eqᵖ {0} Species Species-nonkosher-con Species-nonkosher-con} ⦃dp = inst_decidable_eq_species
+  Species-nonkosher-con Species-nonkosher-con⦄⦄ ⦃dq = inst_decidable_not {p = Eqᵖ {0} Species Species-nonkosher-con
+  Species-wild_kosher-con} ⦃dp = inst_decidable_eq_species Species-nonkosher-con Species-wild_kosher-con⦄⦄⦄
+  ⦃dq = inst_decidable_eq_species Species-nonkosher-con Species-domestic_kosher-con⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s2 s3 s4 s11 (∧ᵖ_left s12 s15 s20), ≡ᵖ_elim {0} s2 s3 s13 s14 (∧ᵖ_right s12 s15
+  s20)), Species-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Species} s t → ◌↔◌ {0, 0} ((TereifaApplies
+  s) × ProhibitedFat s) (◌≡◌ {0} {A = Species} s Species-domestic_kosher-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((TereifaApplies (h i)) × ProhibitedFat (h i)) (◌≡◌ {0} {A = Species} (h i) Species-domestic_kosher-con))
+  (λ x. ≡ᵖ_elim {0} Species Species-coded Species-domestic_kosher-con Species-domestic_kosher-con (↔ᵖ_mp
+  s23 s24 s26 (∧ᵖ_intro s21 s22 x.0.out x.1.out)), λ x.
+  let s39 = ↔ᵖ_mpr s23 s24 s26 (≡ᵖ_intro {0} Species Species-domestic_kosher-con Species-domestic_kosher-con
+  x) in
+  (record { out = ∧ᵖ_left s21 s22 s39 }, record { out = ∧ᵖ_right s21 s22 s39 }))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((TereifaApplies (h i)) × ProhibitedFat (h i)) (◌≡◌ {0} {A = Species} (h i) Species-domestic_kosher-con))
+  (λ x. ≡ᵖ_elim {0} Species Species-coded Species-wild_kosher-con Species-domestic_kosher-con (↔ᵖ_mp s29
+  s30 s32 (∧ᵖ_intro s27 s28 x.0.out x.1.out)), λ x.
+  let s39 = ↔ᵖ_mpr s29 s30 s32 (≡ᵖ_intro {0} Species Species-wild_kosher-con Species-domestic_kosher-con
+  x) in
+  (record { out = ∧ᵖ_left s27 s28 s39 }, record { out = ∧ᵖ_right s27 s28 s39 }))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((TereifaApplies (h i)) × ProhibitedFat (h i)) (◌≡◌ {0} {A = Species} (h i) Species-domestic_kosher-con))
+  (λ x. ≡ᵖ_elim {0} Species Species-coded Species-nonkosher-con Species-domestic_kosher-con (↔ᵖ_mp s35
+  s36 s38 (∧ᵖ_intro s33 s34 x.0.out x.1.out)), λ x.
+  let s39 = ↔ᵖ_mpr s35 s36 s38 (≡ᵖ_intro {0} Species Species-nonkosher-con Species-domestic_kosher-con x) in
+  (record { out = ∧ᵖ_left s33 s34 s39 }, record { out = ∧ᵖ_right s33 s34 s39 }))) (λ _. s))
+
+pub Talmud-TwoFiltersForTheFatExemption-textual_case : ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 10 Talmud-TwoFiltersForTheFatExemption-words))
+    [ "ת\"ל", "טריפה", "מי", "שיש", "במינה", "טריפה" ]) × ◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    22 Talmud-TwoFiltersForTheFatExemption-words)) [ "ולא", "אוציא", "את", "החיה", "שיש", "במינה", "טריפה" ]) × ((TereifaApplies Species-wild_kosher-con) ×
+    ((TereifaApplies Species-domestic_kosher-con) × (TereifaApplies Species-nonkosher-con → ⊥)))
+Talmud-TwoFiltersForTheFatExemption-textual_case =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  10 Talmud-TwoFiltersForTheFatExemption-words) in
+  let s7 : s1 = [ "שיש", "במינה", "טריפה" ] in
+  let s8 : s1 = ("ת\"ל" ∷ "טריפה" ∷ "מי" ∷ s7) in
+  let s9 : Ω = Eqᵖ {0} s1 s3 s8 in
+  let s10 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  22 Talmud-TwoFiltersForTheFatExemption-words) in
+  let s12 : s1 = ("ולא" ∷ "אוציא" ∷ "את" ∷ "החיה" ∷ s7) in
+  let s13 : Ω = Eqᵖ {0} s1 s10 s12 in
+  let s14 : Ω = Andᵖ s9 s13 in
+  let s15 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s16 : Decidable s9 = s15 s3 s8 in
+  let s17 : Decidable s13 = s15 s10 s12 in
+  let s18 : El s14 = of_decide-eq_true s14 (inst_decidable_and {p = s9} {q = s13} ⦃dp = s16⦄ ⦃dq = s17⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s16.decide s17.decide)) in
+  let s19 : Ω = TereifaAppliesᵖ Species-wild_kosher-con in
+  let s20 : Ω = TereifaAppliesᵖ Species-domestic_kosher-con in
+  let s21 : Ω = TereifaAppliesᵖ Species-nonkosher-con in
+  let s22 : Ω = Notᵖ s21 in
+  let s23 : Ω = Andᵖ s20 s22 in
+  let s24 : Ω = Andᵖ s19 s23 in
+  let s25 : El s24 = of_decide-eq_true s24 (inst_decidable_and {p = s19} {q = s23} ⦃dp = inst_decidable_not {p = Eqᵖ {0}
+  Species Species-wild_kosher-con Species-nonkosher-con} ⦃dp = inst_decidable_eq_species Species-wild_kosher-con
+  Species-nonkosher-con⦄⦄ ⦃dq = inst_decidable_and {p = s20} {q = s22} ⦃dp = inst_decidable_not {p = Eqᵖ {0}
+  Species Species-domestic_kosher-con Species-nonkosher-con} ⦃dp = inst_decidable_eq_species Species-domestic_kosher-con
+  Species-nonkosher-con⦄⦄ ⦃dq = inst_decidable_not {p = s21} ⦃dp = inst_decidable_not {p = Eqᵖ {0} Species
+  Species-nonkosher-con Species-nonkosher-con} ⦃dp = inst_decidable_eq_species Species-nonkosher-con Species-nonkosher-con⦄⦄⦄⦄)
+  (λ _. true) in
+  let s26 = ∧ᵖ_right s19 s23 s25 in
+  ((≡ᵖ_elim {0} s1 s2 s3 s8 (∧ᵖ_left s9 s13 s18), ≡ᵖ_elim {0} s1 s2 s10 s12 (∧ᵖ_right s9 s13 s18)),
+  (record { out = ∧ᵖ_left s19 s23 s25 }, (record { out = ∧ᵖ_left s20 s22 s26 }, λ x. ¬ᵖ_elim s21 (∧ᵖ_right
+  s20 s22 s26) x.out)))

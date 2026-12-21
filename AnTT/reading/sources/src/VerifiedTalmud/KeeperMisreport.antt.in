@@ -1,0 +1,204 @@
+from ml.Base.Cases use ex_rec
+from ml.Base.Data use false, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Existsᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro,
+    ↔ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∃ᵖ_elim, ∃ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro,
+    ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use congr_arg, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Primitives use propext
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use mt
+from ml.Init.Data.Char.Basic use Char-inst_inhabited, Char-to_nat
+from ml.Init.Data.String.Basic use String-of_list_injective
+from ml.Init.GetElem use List-get!internal
+from ml.Init.Prelude use Char, Char-coded, List, List-coded, Nat-ne_of_beq-eq_false, String,
+    String-coded
+from ml.Init.PropLemmas use exists_eq_left-simp_1
+from ml.Init.SimpLemmas use and_false, and_self, false_and, false_iff, false_or, iff_self, or_false,
+    or_self, or_true, true_and, true_iff
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rav, rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person, Person-mk-inj_eq
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Event : Type 0 where
+  Event-died-con : Event
+  Event-injured-con : Event
+  Event-captured-con : Event
+  Event-stolen-con : Event
+  Event-lost-con : Event
+
+abbrev pub Event-vcode : Event → V⁰ {0}
+Event-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Event-died-con ↦ ind_tag {0} 0 (ind_nil {0}) | Event-injured-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Event-captured-con ↦ ind_tag {0} 2 (ind_nil {0}) | Event-stolen-con ↦ ind_tag {0} 3 (ind_nil {0})
+  | Event-lost-con ↦ ind_tag {0} 4 (ind_nil {0}) ]
+
+abbrev pub Event-vinj : (x : Event) → (x1 : Event) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode x) (Event-vcode
+    x1)) → Id {0} Event x x1
+Event-vinj = λ x. elim x as (λ x1. (x2 : Event) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode x1) (Event-vcode
+  x2)) → Id {0} Event x1 x2) [ Event-died-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Event-vcode Event-died-con) (Event-vcode x2)) → Id {0} Event Event-died-con x2) [ Event-died-con ↦ λ _. same_refl {0}
+  Event Event-died-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Event-injured-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode Event-injured-con) (Event-vcode x2)) → Id {0} Event Event-injured-con
+  x2) [ Event-injured-con ↦ λ _. same_refl {0} Event Event-injured-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Event-captured-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode Event-captured-con)
+  (Event-vcode x2)) → Id {0} Event Event-captured-con x2) [ Event-captured-con ↦ λ _. same_refl {0} Event Event-captured-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Event-stolen-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Event-vcode Event-stolen-con) (Event-vcode x2)) → Id {0} Event Event-stolen-con x2) [ Event-stolen-con ↦ λ _. same_refl {0}
+  Event Event-stolen-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Event-lost-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode Event-lost-con) (Event-vcode x2)) → Id {0} Event Event-lost-con x2)
+  [ Event-lost-con ↦ λ _. same_refl {0} Event Event-lost-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Event-coded : Coded {0} Event
+Event-coded = record { code = Event-vcode; inj = Event-vinj }
+
+abbrev pub distinct_grounds-proof_1_4 : (payment : Event → Ω) (f : Ω → Ω) (a : El (f (payment Event-lost-con)))
+    (b : El (f (payment Event-lost-con)) → ⊥) → El Falseᵖ
+distinct_grounds-proof_1_4 payment f a b = ⊥ᵖ_intro (b a)
+
+abbrev pub Event-ctor_idx : (x : Event) → ℕ
+Event-ctor_idx x = elim x as (λ _. ℕ) [ Event-died-con ↦ 0 | Event-injured-con ↦ 1 | Event-captured-con ↦ 2
+  | Event-stolen-con ↦ 3 | Event-lost-con ↦ 4 ]
+
+abbrev pub Exemptᵖ : (v : Person) (reported actual : Event) → Ω
+Exemptᵖ v reported actual = Orᵖ (Eqᵖ {0} Person v rabbi_yochanan_b_napacha) (Andᵖ (Eqᵖ {0} Person v Talmud-Catalog-rav)
+  (Eqᵖ {0} Event reported actual))
+
+pub record Exempt (v : Person) (reported actual : Event) : Type 0 where
+  pub out : El (Exemptᵖ v reported actual)
+
+pub diagnostic : (x y : Event) → ◌↔◌ {0, 0} ((Exempt rabbi_yochanan_b_napacha x y) × (Exempt Talmud-Catalog-rav
+    x y → ⊥)) (◌≡◌ {0} {A = Event} x y → ⊥)
+diagnostic x y =
+  let s1 : Ω = Eqᵖ {0} Event x y in
+  let s2 : Ω = Exemptᵖ rabbi_yochanan_b_napacha x y in
+  let s3 : Ω = Exemptᵖ Talmud-Catalog-rav x y in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = ◌≢ᵖ◌ {0} {A = Event} x y in
+  let s7 : Ω = Notᵖ s1 in
+  let s8 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_yochanan_b_napacha Talmud-Catalog-rav) s1 in
+  let s9 = List {0} Char in
+  let s14 : s9 = charList "rabbi-yochanan-b-napacha" in
+  let s16 : Person = record { slug = "rabbi-yochanan-b-napacha" } in
+  let s17 : s9 = charList "rav" in
+  let s19 : Person = record { slug = "rav" } in
+  let s20 : Ω = Eqᵖ {0} String "rabbi-yochanan-b-napacha" "rav" in
+  let s21 = λ (a : Ω) (b : Ω). mt a b in
+  let s22 : Ω = Eqᵖ {0} s9 s14 s17 in
+  let s23 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s24 : ℕ = Char-to_nat (s23 s14 2) in
+  let s25 : ℕ = Char-to_nat (s23 s17 2) in
+  let s26 : s9 → ℕ = λ l. Char-to_nat (s23 l 2) in
+  let s27 : Coded {0} s9 = List-coded {0} {α = Char} ⦃cα = Char-coded⦄ in
+  let s28 : Ω = Andᵖ (Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav) s1 in
+  let s29 : Ω = Eqᵖ {0} String "rav" "rabbi-yochanan-b-napacha" in
+  let s30 : Ω = Eqᵖ {0} s9 s17 s14 in
+  let s31 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (true_and s7 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ (Eqᵖ {0} Person rabbi_yochanan_b_napacha rabbi_yochanan_b_napacha) s8) (or_false Trueᵖ i2))
+  (λ i2. Orᵖ (eq_self {0} {α = Person} s16 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s8 (false_and s1 i3)) (λ i3. Andᵖ
+  ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Person s16 s19) (eq_false {p = s20} (s21 s20 s22 (λ a. ≡ᵖ_intro {0}
+  s9 s14 s17 (String-of_list_injective s14 s17 (≡ᵖ_elim {0} String String-coded "rabbi-yochanan-b-napacha" "rav" a))) (s21 s22 (Eqᵖ {0}
+  ℕ s24 s25) (λ a. ≡ᵖ_intro {0} ℕ s24 s25 (congr_arg {0, 0} {α = s9} {β = ℕ} {a₁ = s14} {a₂ = s17}
+  s26 (≡ᵖ_elim {0} s9 s27 s14 s17 a))) (λ x1. Nat-ne_of_beq-eq_false s24 s25 (λ _. false) (≡ᵖ_elim {0}
+  ℕ ℕ_coded s24 s25 x1)))) i4)) (Person-mk-inj_eq "rabbi-yochanan-b-napacha" "rav")) i3) s1)) i2))) i1) (Notᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ (Eqᵖ {0} Person Talmud-Catalog-rav rabbi_yochanan_b_napacha) s28) (false_or s1 i2)) (λ i2. Orᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Person s19 s16) (eq_false {p = s29} (s21 s29 s30 (λ a. ≡ᵖ_intro {0}
+  s9 s17 s14 (String-of_list_injective s17 s14 (≡ᵖ_elim {0} String String-coded "rav" "rabbi-yochanan-b-napacha" a))) (s21 s30 (Eqᵖ {0}
+  ℕ s25 s24) (λ a. ≡ᵖ_intro {0} ℕ s25 s24 (congr_arg {0, 0} {α = s9} {β = ℕ} {a₁ = s17} {a₂ = s14}
+  s26 (≡ᵖ_elim {0} s9 s27 s17 s14 a))) (λ x1. Nat-ne_of_beq-eq_false s25 s24 (λ _. false) (≡ᵖ_elim {0}
+  ℕ ℕ_coded s25 s24 x1)))) i3)) (Person-mk-inj_eq "rav" "rabbi-yochanan-b-napacha")) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s28 (true_and
+  s1 i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} s19 i3) s1)) i2))) i1)))) i) s7)) (coe 1 0 (i. El (iff_self
+  s7 i)) ⊤ᵖ_intro) in
+  (λ x1 x2. ¬ᵖ_elim s1 (↔ᵖ_mp s5 s6 s31 (∧ᵖ_intro s2 s4 x1.0.out (¬ᵖ_intro s3 (λ x3. x1.1 (record {
+  out = x3 }))))) (≡ᵖ_intro {0} Event x y x2), λ x1.
+  let s32 = ↔ᵖ_mpr s5 s6 s31 (¬ᵖ_intro s1 (λ x2. x1 (≡ᵖ_elim {0} Event Event-coded x y x2))) in
+  (record { out = ∧ᵖ_left s2 s4 s32 }, λ x2. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s32) x2.out))
+
+pub joint_test : (x y : Event) → ◌↔◌ {0, 0} (∥◌∥₁ {0} ((z : Event) × ((Exempt Talmud-Catalog-rav
+    z x) × Exempt Talmud-Catalog-rav z y))) (◌≡◌ {0} {A = Event} x y)
+joint_test x y =
+  let s1 : Event → Ω = λ z. Andᵖ (Exemptᵖ Talmud-Catalog-rav z x) (Exemptᵖ Talmud-Catalog-rav z y) in
+  let s2 : Ω = Existsᵖ {0} Event s1 in
+  let s3 : Ω = Eqᵖ {0} Event x y in
+  let s4 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav rabbi_yochanan_b_napacha in
+  let s5 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav in
+  let s6 = List {0} Char in
+  let s8 : s6 = charList "rav" in
+  let s10 : Person = record { slug = "rav" } in
+  let s14 : s6 = charList "rabbi-yochanan-b-napacha" in
+  let s16 : Ω = Eqᵖ {0} Person s10 (record { slug = "rabbi-yochanan-b-napacha" }) in
+  let s17 : Ω = Eqᵖ {0} String "rav" "rabbi-yochanan-b-napacha" in
+  let s18 : Ω = Eqᵖ {0} s6 s8 s14 in
+  let s19 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s20 : ℕ = Char-to_nat (s19 s8 2) in
+  let s21 : ℕ = Char-to_nat (s19 s14 2) in
+  let s22 : ◌≡◌ {0} {A = Ω} s16 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s16 (eq_false {p = s17} (mt
+  s17 s18 (λ a. ≡ᵖ_intro {0} s6 s8 s14 (String-of_list_injective s8 s14 (≡ᵖ_elim {0} String String-coded
+  "rav" "rabbi-yochanan-b-napacha" a))) (mt s18 (Eqᵖ {0} ℕ s20 s21) (λ a. ≡ᵖ_intro {0} ℕ s20 s21 (congr_arg {0, 0} {α = s6} {β = ℕ}
+  {a₁ = s8} {a₂ = s14} (λ l. Char-to_nat (s19 l 2)) (≡ᵖ_elim {0} s6 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄)
+  s8 s14 a))) (λ x1. Nat-ne_of_beq-eq_false s20 s21 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s20 s21 x1))))
+  i)) (Person-mk-inj_eq "rav" "rabbi-yochanan-b-napacha") in
+  let s23 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s2 (exists_eq_left-simp_1 {0} Event Event-coded
+  (λ z. Eqᵖ {0} Event z y) x i1)) (λ i1. Existsᵖ {0} Event (λ z.
+  let s24 : Ω = Eqᵖ {0} Event z x in
+  let s25 : Ω = Andᵖ s5 s24 in
+  let s26 : Ω = Eqᵖ {0} Event z y in
+  let s27 : Ω = Andᵖ s5 s26 in
+  Andᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s4 s25) (false_or s24 i2)) (λ i2. Orᵖ (s22 i2) ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s25 (true_and s24 i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} s10 i3) s24)) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s4 s27) (false_or s26 i2)) (λ i2. Orᵖ (s22 i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s27 (true_and
+  s26 i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} s10 i3) s26)) i2))) i1)))) i) s3)) (coe 1 0 (i. El (iff_self
+  s3 i)) ⊤ᵖ_intro) in
+  (λ x1. ≡ᵖ_elim {0} Event Event-coded x y (↔ᵖ_mp s2 s3 s23 (∃ᵖ_intro {0, 0} Event s1 (λ z. (Exempt
+  Talmud-Catalog-rav z x) × Exempt Talmud-Catalog-rav z y) (λ z x2. ∧ᵖ_intro (Exemptᵖ Talmud-Catalog-rav
+  z x) (Exemptᵖ Talmud-Catalog-rav z y) x2.0.out x2.1.out) x1)), λ x1. ∃ᵖ_elim {0, 0} Event s1 (λ z. (Exempt
+  Talmud-Catalog-rav z x) × Exempt Talmud-Catalog-rav z y) (λ z x2.
+  let s24 : Ω = Exemptᵖ Talmud-Catalog-rav z x in
+  let s25 : Ω = Exemptᵖ Talmud-Catalog-rav z y in
+  (record { out = ∧ᵖ_left s24 s25 x2 }, record { out = ∧ᵖ_right s24 s25 x2 })) (↔ᵖ_mpr s2 s3 s23 (≡ᵖ_intro {0}
+  Event x y x1)))
+
+pub distinct_grounds : (payment : Event → Ω) (same : (a : Event) → (b : Event) → ◌↔◌ {0, 0} (El (payment
+    a)) (El (payment b))) → ∥◌∥₁ {0} ((f : Ω → Ω) × ((b : Event) → ◌↔◌ {0, 0} (Exempt Talmud-Catalog-rav
+    Event-lost-con b) (El (f (payment b))))) → ⊥
+distinct_grounds payment same =
+  let s1 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav rabbi_yochanan_b_napacha in
+  let s2 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav in
+  let s3 : Ω = Andᵖ s2 (Eqᵖ {0} Event Event-lost-con Event-lost-con) in
+  let s4 = List {0} Char in
+  let s6 : s4 = charList "rav" in
+  let s8 : Person = record { slug = "rav" } in
+  let s12 : s4 = charList "rabbi-yochanan-b-napacha" in
+  let s14 : Ω = Eqᵖ {0} Person s8 (record { slug = "rabbi-yochanan-b-napacha" }) in
+  let s15 : Ω = Eqᵖ {0} String "rav" "rabbi-yochanan-b-napacha" in
+  let s16 : Ω = Eqᵖ {0} s4 s6 s12 in
+  let s17 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s18 : ℕ = Char-to_nat (s17 s6 2) in
+  let s19 : ℕ = Char-to_nat (s17 s12 2) in
+  let s20 : ◌≡◌ {0} {A = Ω} s14 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s14 (eq_false {p = s15} (mt
+  s15 s16 (λ a. ≡ᵖ_intro {0} s4 s6 s12 (String-of_list_injective s6 s12 (≡ᵖ_elim {0} String String-coded
+  "rav" "rabbi-yochanan-b-napacha" a))) (mt s16 (Eqᵖ {0} ℕ s18 s19) (λ a. ≡ᵖ_intro {0} ℕ s18 s19 (congr_arg {0, 0} {α = s4} {β = ℕ}
+  {a₁ = s6} {a₂ = s12} (λ l. Char-to_nat (s17 l 2)) (≡ᵖ_elim {0} s4 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄)
+  s6 s12 a))) (λ x. Nat-ne_of_beq-eq_false s18 s19 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s18 s19 x)))) i))
+  (Person-mk-inj_eq "rav" "rabbi-yochanan-b-napacha") in
+  let s21 : Ω = Eqᵖ {0} Event Event-lost-con Event-stolen-con in
+  let s22 : Ω = Andᵖ s2 s21 in
+  let s23 : Ω = Exemptᵖ Talmud-Catalog-rav Event-lost-con Event-stolen-con in
+  λ a. ex_rec {0, 0, 0} (Ω → Ω) (λ f. (b : Event) → ◌↔◌ {0, 0} (Exempt Talmud-Catalog-rav Event-lost-con
+  b) (El (f (payment b)))) ⊥ (λ x _ _. x) a (λ f h.
+  let s24 : Ω = f (payment Event-lost-con) in
+  ⊥ᵖ_elim (distinct_grounds-proof_1_4 payment f (coe 0 1 (i. El (true_iff s24 i)) (coe 0 1 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s1 s3) (or_true Falseᵖ i1)) (λ i1. Orᵖ (s20 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s3
+  (and_self Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} s8 i2) (eq_self {0} {α = Event} Event-lost-con
+  i2))) i1))) i) s24)) (↔ᵖ_intro (Exemptᵖ Talmud-Catalog-rav Event-lost-con Event-lost-con) s24 (λ x. (h
+  Event-lost-con).0 (record { out = x })) (λ x. ((h Event-lost-con).1 x).out)))) (¬ᵖ_elim s24 (coe 0 1 (i. El
+  (false_iff s24 i)) (coe 0 1 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s1 s22) (or_self Falseᵖ
+  i1)) (λ i1. Orᵖ (s20 i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s22 (and_false Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0}
+  {α = Person} s8 i2) (eq_false {p = s21} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Event} Event-ctor_idx
+  {a = Event-lost-con} {b = Event-stolen-con} (≡ᵖ_elim {0} Event Event-coded Event-lost-con Event-stolen-con
+  h1))) i2))) i1))) i) s24)) (coe 0 1 (i. El (Iffᵖ s23 (f (propext {a = payment Event-stolen-con} {b = payment
+  Event-lost-con} (same Event-stolen-con Event-lost-con) i)))) (↔ᵖ_intro s23 (f (payment Event-stolen-con))
+  (λ x. (h Event-stolen-con).0 (record { out = x })) (λ x. ((h Event-stolen-con).1 x).out))))))))

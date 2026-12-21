@@ -1,0 +1,144 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim,
+    ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-cases_on, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-coded, String, String-coded, dite', inst_decidable_eq_bool,
+    inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, ite,
+    of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Voice : Type 0 where
+  Voice-rabbis-con : Voice
+  Voice-yosei-con : Voice
+
+abbrev pub Voice-vcode : Voice → V⁰ {0}
+Voice-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Voice-rabbis-con ↦ ind_tag {0} 0 (ind_nil {0}) | Voice-yosei-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Voice-vinj : (x : Voice) → (x1 : Voice) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Voice-vcode x) (Voice-vcode
+    x1)) → Id {0} Voice x x1
+Voice-vinj = λ x. elim x as (λ x1. (x2 : Voice) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Voice-vcode x1) (Voice-vcode
+  x2)) → Id {0} Voice x1 x2) [ Voice-rabbis-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Voice-vcode Voice-rabbis-con) (Voice-vcode x2)) → Id {0} Voice Voice-rabbis-con x2) [ Voice-rabbis-con ↦ λ _. same_refl {0}
+  Voice Voice-rabbis-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Voice-yosei-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Voice-vcode Voice-yosei-con) (Voice-vcode x2)) → Id {0} Voice Voice-yosei-con
+  x2) [ Voice-yosei-con ↦ λ _. same_refl {0} Voice Voice-yosei-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Voice-coded : Coded {0} Voice
+Voice-coded = record { code = Voice-vcode; inj = Voice-vinj }
+
+abbrev pub Talmud-SwappingTheRainySeasonAttributions-words : List {0} String
+Talmud-SwappingTheRainySeasonAttributions-words =
+  [ "אלא", "דרבנן", "אדרבנן", "קשיא", "איפוך" ]
+
+abbrev pub Voice-cases_on {ℓu} : {motive : Voice → Type ℓu} (t : Voice) (rabbis : motive Voice-rabbis-con)
+    (yosei : motive Voice-yosei-con) → motive t
+Voice-cases_on {motive} t rabbis yosei = elim t as (λ t1. motive t1) [ Voice-rabbis-con ↦ rabbis | Voice-yosei-con ↦ yosei ]
+
+abbrev pub Voice-ctor_idx : (x : Voice) → ℕ
+Voice-ctor_idx x = elim x as (λ _. ℕ) [ Voice-rabbis-con ↦ 0 | Voice-yosei-con ↦ 1 ]
+
+abbrev pub Voice-of_nat : (x : ℕ) → Voice
+Voice-of_nat x = elim (Nat-ble x 0) as (λ _. Voice) [ false ↦ Voice-yosei-con | true ↦ Voice-rabbis-con ]
+
+abbrev pub Voice-of_nat_ctor_idx : (x : Voice) → ◌≡◌ {0} {A = Voice} (Voice-of_nat (Voice-ctor_idx x)) x
+Voice-of_nat_ctor_idx x = Voice-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Voice} (Voice-of_nat (Voice-ctor_idx
+  x1)) x1} x (λ _. Voice-rabbis-con) (λ _. Voice-yosei-con)
+
+abbrev pub inst_decidable_eq_voice-proof_2 : (x : Voice) →
+    let s1 : ℕ = Voice-ctor_idx x in
+    (y : Voice) → (h : ◌≡◌ {0} {A = ℕ} s1 (Voice-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Voice} x
+    y → El Falseᵖ
+inst_decidable_eq_voice-proof_2 = λ x.
+  let s1 : ℕ = Voice-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Voice-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_voice : DecidableEq {0} Voice
+inst_decidable_eq_voice = λ x y.
+  let s1 : ℕ = Voice-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Voice x y in
+  let s3 : ℕ = Voice-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Voice = Voice-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Voice x (Voice-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Voice (Voice-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Voice (Voice-of_nat s1) s5 (λ i. Voice-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_voice-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Voice Voice-coded x y h1))))
+
+abbrev pub permits : (swapped : Bool) (v : Voice) → Bool
+permits swapped v = ite {0} {α = Bool} (Eqᵖ {0} Bool swapped true) ⦃h = inst_decidable_eq_bool swapped true⦄
+  (inst_decidable_eq_voice v Voice-yosei-con).decide (inst_decidable_eq_voice v Voice-rabbis-con).decide
+
+pub Talmud-SwappingTheRainySeasonAttributions-consequence : (s : Bool) → (◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    1 Talmud-SwappingTheRainySeasonAttributions-words)) [ "דרבנן", "אדרבנן", "קשיא", "איפוך" ]) × (◌≡◌ {0} {A = Bool} (permits s Voice-rabbis-con) (permits
+    s Voice-yosei-con) → ⊥)
+Talmud-SwappingTheRainySeasonAttributions-consequence s =
+  let s2 = List {0} String in
+  let s3 : s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  1 Talmud-SwappingTheRainySeasonAttributions-words) in
+  let s6 : s2 = [ "דרבנן", "אדרבנן", "קשיא", "איפוך" ] in
+  let s7 : Ω = Eqᵖ {0} s2 s3 s6 in
+  let s8 : Decidable s7 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s3 s6 in
+  let s9 : Bool = permits false Voice-rabbis-con in
+  let s10 : Bool = permits false Voice-yosei-con in
+  let s11 : Ω = Eqᵖ {0} Bool s9 s10 in
+  let s12 : Bool = permits true Voice-rabbis-con in
+  let s13 : Bool = permits true Voice-yosei-con in
+  let s14 : Ω = Eqᵖ {0} Bool s12 s13 in
+  (≡ᵖ_elim {0} s2 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s3 s6 (of_decide-eq_true s7 s8 (Eq-refl {0}
+  {α = Bool} s8.decide)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} s t → ◌≡◌ {0} {A = Bool}
+  (permits s Voice-rabbis-con) (permits s Voice-yosei-con) → ⊥} s (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool}
+  (permits (h i) Voice-rabbis-con) (permits (h i) Voice-yosei-con) → ⊥) (λ x. ¬ᵖ_elim s11 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Bool} s9 s10) (inst_decidable_not {p = s11} ⦃dp = inst_decidable_eq_bool s9 s10⦄) (λ _. true))
+  (≡ᵖ_intro {0} Bool s9 s10 x))) (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool} (permits (h i) Voice-rabbis-con)
+  (permits (h i) Voice-yosei-con) → ⊥) (λ x. ¬ᵖ_elim s14 (of_decide-eq_true (◌≢ᵖ◌ {0} {A = Bool}
+  s12 s13) (inst_decidable_not {p = s14} ⦃dp = inst_decidable_eq_bool s12 s13⦄) (λ _. true)) (≡ᵖ_intro {0}
+  Bool s12 s13 x))) (λ _. s))
+
+pub Talmud-SwappingTheRainySeasonAttributions-textual_case : (v : Voice) → (◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    0 Talmud-SwappingTheRainySeasonAttributions-words)) [ "אלא", "דרבנן", "אדרבנן", "קשיא", "איפוך" ]) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+    (permits true v) true) (◌≡◌ {0} {A = Voice} v Voice-yosei-con)
+Talmud-SwappingTheRainySeasonAttributions-textual_case v =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-SwappingTheRainySeasonAttributions-words) in
+  let s5 : s1 = [ "אלא", "דרבנן", "אדרבנן", "קשיא", "איפוך" ] in
+  let s6 : Ω = Eqᵖ {0} s1 s2 s5 in
+  let s7 : Decidable s6 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s5 in
+  let s8 : Bool = permits true Voice-rabbis-con in
+  let s9 : Ω = Eqᵖ {0} Bool s8 true in
+  let s10 : Ω = Eqᵖ {0} Voice Voice-rabbis-con Voice-yosei-con in
+  let s11 : Ω = Iffᵖ s9 s10 in
+  let s12 : El s11 = of_decide-eq_true s11 (inst_decidable_iff {p = s9} {q = s10} ⦃dp = inst_decidable_eq_bool
+  s8 true⦄ ⦃dq = inst_decidable_eq_voice Voice-rabbis-con Voice-yosei-con⦄) (λ _. true) in
+  let s13 : Bool = permits true Voice-yosei-con in
+  let s14 : Ω = Eqᵖ {0} Bool s13 true in
+  let s15 : Ω = Eqᵖ {0} Voice Voice-yosei-con Voice-yosei-con in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s14} {q = s15} ⦃dp = inst_decidable_eq_bool
+  s13 true⦄ ⦃dq = inst_decidable_eq_voice Voice-yosei-con Voice-yosei-con⦄) (λ _. true) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s5 (of_decide-eq_true s6 s7 (Eq-refl {0}
+  {α = Bool} s7.decide)), Voice-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Voice} v t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (permits true v) true) (◌≡◌ {0} {A = Voice} v Voice-yosei-con)} v (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (permits true (h i)) true) (◌≡◌ {0} {A = Voice} (h i) Voice-yosei-con)) (λ x. ≡ᵖ_elim {0}
+  Voice Voice-coded Voice-rabbis-con Voice-yosei-con (↔ᵖ_mp s9 s10 s12 (≡ᵖ_intro {0} Bool s8 true x)), λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded s8 true (↔ᵖ_mpr s9 s10 s12 (≡ᵖ_intro {0} Voice Voice-rabbis-con Voice-yosei-con x))))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (permits true (h i)) true) (◌≡◌ {0} {A = Voice}
+  (h i) Voice-yosei-con)) (λ x. ≡ᵖ_elim {0} Voice Voice-coded Voice-yosei-con Voice-yosei-con (↔ᵖ_mp s14
+  s15 s17 (≡ᵖ_intro {0} Bool s13 true x)), λ x. ≡ᵖ_elim {0} Bool Bool-coded s13 true (↔ᵖ_mpr s14 s15
+  s17 (≡ᵖ_intro {0} Voice Voice-yosei-con Voice-yosei-con x)))) (λ _. v))

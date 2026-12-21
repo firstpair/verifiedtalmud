@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 from tempfile import TemporaryDirectory
 
 if __package__:
@@ -85,21 +86,25 @@ def shared_cache(cache):
 
 def check_kernels(run, cache, common, items, parallel):
     def verify(kernel):
+        start = time.monotonic_ns()
         report = run(["antt-core", "--kernel", kernel, *common, "--arena-nodes", "1073741823",
                       "--allow-native-ext", "nat", "--allow-axioms",
                       "Prim.Axiom.ac,Prim.Axiom.lem,ml.Base.Choice.eps", str(cache)])
+        end = time.monotonic_ns()
         accepted(report, items, ("new", "proved") if kernel == "both" else (kernel,))
+        return start, end
 
     if parallel:
         with shared_cache(cache), ThreadPoolExecutor(max_workers=2) as pair:
             checks = [pair.submit(verify, kernel) for kernel in ("new", "proved")]
-            for result in checks:
-                result.result()
+            a, b = (f.result() for f in checks)
+            if max(a[0], b[0]) >= min(a[1], b[1]):
+                raise ValueError("The kernel calls did not overlap")
     else:
         verify("both")
 
 
-def check(path, antt_root, memory, parallel=False):
+def check(path, antt_root, memory, parallel=True):
     receipt = expected(path, memory)
     label, limit = receipt["batch"], receipt["limit"]
     common = ["-j", "1", "--memory-limit", limit, "--step-limit", "500000000"]
@@ -138,14 +143,22 @@ def main():
                         help="compare a full JSON Lines report with the manifests, without running kernels")
     parser.add_argument("--antt-root", type=Path, help="AnTT directory containing lib (default /opt/antt)")
     parser.add_argument("--jobs", type=int, default=1, help="number of concurrent batches")
-    parser.add_argument("--parallel-kernels", action="store_true",
-                        help="run new and proved concurrently on the same cache in each batch")
+    schedule = parser.add_mutually_exclusive_group()
+    schedule.add_argument("--parallel-kernels", action="store_true",
+                          help="check with new and proved concurrently on the same cache (default)")
+    schedule.add_argument("--serial-kernels", metavar="REASON",
+                          help="run the two kernels in sequence if the pair does not fit")
     parser.add_argument("--memory-limit", help="override the default per-process limit, e.g. 8GiB")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
-    if args.compare and args.parallel_kernels:
+    if args.compare and (args.parallel_kernels or args.serial_kernels is not None):
         parser.error("--compare reads receipts without running kernels")
+    if args.serial_kernels is not None:
+        if not args.serial_kernels.strip():
+            parser.error("Give a reason for a serial replay")
+        print(f"Serial kernel replay requested. {args.serial_kernels}", file=sys.stderr)
+    parallel = args.serial_kernels is None
     base = replay.root / "batches"
     context = replay.root / "context/manifest.json"
     replay.variants = replay.read("packs.json")
@@ -168,7 +181,7 @@ def main():
         return 0
     failed = False
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        jobs = {pool.submit(check, f, args.antt_root, args.memory_limit, args.parallel_kernels): f
+        jobs = {pool.submit(check, f, args.antt_root, args.memory_limit, parallel): f
                 for f in files}
         for future in as_completed(jobs):
             try:

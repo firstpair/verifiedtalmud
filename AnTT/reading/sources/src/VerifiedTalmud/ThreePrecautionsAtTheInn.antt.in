@@ -1,0 +1,436 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left,
+    ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-cases_on, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-coded, String, String-coded, dite', inst_decidable_and,
+    inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string,
+    inst_decidable_not, of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Setting : Type 0 where
+  Setting-animal-con : Setting
+  Setting-woman-con : Setting
+  Setting-man-con : Setting
+
+abbrev pub Setting-vcode : Setting → V⁰ {0}
+Setting-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Setting-animal-con ↦ ind_tag {0} 0 (ind_nil {0}) | Setting-woman-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Setting-man-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Setting-vinj : (x : Setting) → (x1 : Setting) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Setting-vcode
+    x) (Setting-vcode x1)) → Id {0} Setting x x1
+Setting-vinj = λ x. elim x as (λ x1. (x2 : Setting) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Setting-vcode x1)
+  (Setting-vcode x2)) → Id {0} Setting x1 x2) [ Setting-animal-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Setting-vcode Setting-animal-con) (Setting-vcode x2)) → Id {0} Setting Setting-animal-con x2)
+  [ Setting-animal-con ↦ λ _. same_refl {0} Setting Setting-animal-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Setting-woman-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Setting-vcode Setting-woman-con)
+  (Setting-vcode x2)) → Id {0} Setting Setting-woman-con x2) [ Setting-woman-con ↦ λ _. same_refl {0} Setting
+  Setting-woman-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Setting-man-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Setting-vcode Setting-man-con) (Setting-vcode x2)) → Id {0} Setting Setting-man-con
+  x2) [ Setting-man-con ↦ λ _. same_refl {0} Setting Setting-man-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Setting-coded : Coded {0} Setting
+Setting-coded = record { code = Setting-vcode; inj = Setting-vinj }
+
+abbrev pub Setting-cases_on {ℓu} : {motive : Setting → Type ℓu} (t : Setting) (animal : motive Setting-animal-con)
+    (woman : motive Setting-woman-con) (man : motive Setting-man-con) → motive t
+Setting-cases_on {motive} t animal woman man = elim t as (λ t1. motive t1) [ Setting-animal-con ↦ animal | Setting-woman-con ↦ woman
+  | Setting-man-con ↦ man ]
+
+abbrev pub Setting-of_nat : (x : ℕ) → Setting
+Setting-of_nat x = elim (Nat-ble x 0) as (λ _. Setting) [ false ↦ elim (Nat-ble x 1) as (λ _. Setting) [ false ↦ Setting-man-con
+  | true ↦ Setting-woman-con ] | true ↦ Setting-animal-con ]
+
+abbrev pub Setting-ctor_idx : (x : Setting) → ℕ
+Setting-ctor_idx x = elim x as (λ _. ℕ) [ Setting-animal-con ↦ 0 | Setting-woman-con ↦ 1 | Setting-man-con ↦ 2 ]
+
+abbrev pub Setting-of_nat_ctor_idx : (x : Setting) → ◌≡◌ {0} {A = Setting} (Setting-of_nat (Setting-ctor_idx
+    x)) x
+Setting-of_nat_ctor_idx = λ x. Setting-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Setting} (Setting-of_nat
+  (Setting-ctor_idx x1)) x1} x (λ _. Setting-animal-con) (λ _. Setting-woman-con) (λ _. Setting-man-con)
+
+abbrev pub Talmud-ThreePrecautionsAtTheInn-words : List {0} String
+Talmud-ThreePrecautionsAtTheInn-words =
+  [ "מתני׳", "אין", "מעמידין", "בהמה", "בפונדקאות", "של", "עובדי", "כוכבים", "מפני", "שחשודין",
+       "על", "הרביעה", "ולא", "תתייחד", "אשה", "עמהן", "מפני", "שחשודין", "על", "העריות", "ולא",
+       "יתייחד", "אדם", "עמהן", "מפני", "שחשודין", "על", "שפיכות", "דמים:", "גמ׳" ]
+
+abbrev pub restricted : (animalRisk sexualRisk lethalRisk : Bool) (a : Setting) → Bool
+restricted animalRisk sexualRisk lethalRisk a = elim a as (λ _. Bool) [ Setting-animal-con ↦ animalRisk | Setting-woman-con ↦ sexualRisk
+  | Setting-man-con ↦ lethalRisk ]
+
+pub Talmud-ThreePrecautionsAtTheInn-textual_case : (a s l : Bool) →
+    let s2 = List {0} String in
+    let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    ((◌≡◌ {0} {A = s2} (s3 7 (s4 1 Talmud-ThreePrecautionsAtTheInn-words)) [ "אין", "מעמידין", "בהמה", "בפונדקאות", "של", "עובדי", "כוכבים" ]) × ((◌≡◌ {0} {A = s2} (s3 4 (s4 8 Talmud-ThreePrecautionsAtTheInn-words)) [ "מפני", "שחשודין", "על", "הרביעה" ]) ×
+    ◌≡◌ {0} {A = s2} (s3 8 (s4 12 Talmud-ThreePrecautionsAtTheInn-words)) [ "ולא", "תתייחד", "אשה", "עמהן", "מפני", "שחשודין", "על", "העריות" ])) ×
+    ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted a s l Setting-animal-con) (restricted a s l Setting-woman-con) →
+    ⊥) (◌≡◌ {0} {A = Bool} a s → ⊥)
+Talmud-ThreePrecautionsAtTheInn-textual_case a s l =
+  let s2 = List {0} String in
+  let s3 : Coded {0} s2 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s6 : s2 = s4 7 (s5 1 Talmud-ThreePrecautionsAtTheInn-words) in
+  let s22 : s2 = [ "אין", "מעמידין", "בהמה", "בפונדקאות", "של", "עובדי", "כוכבים" ] in
+  let s23 : Ω = Eqᵖ {0} s2 s6 s22 in
+  let s24 : s2 = s4 4 (s5 8 Talmud-ThreePrecautionsAtTheInn-words) in
+  let s28 : s2 = [ "מפני", "שחשודין", "על", "הרביעה" ] in
+  let s29 : Ω = Eqᵖ {0} s2 s24 s28 in
+  let s30 : s2 = s4 8 (s5 12 Talmud-ThreePrecautionsAtTheInn-words) in
+  let s31 : s2 = [ "ולא", "תתייחד", "אשה", "עמהן", "מפני", "שחשודין", "על", "העריות" ] in
+  let s32 : Ω = Eqᵖ {0} s2 s30 s31 in
+  let s33 : Ω = Andᵖ s29 s32 in
+  let s34 : Ω = Andᵖ s23 s33 in
+  let s35 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s36 : Decidable s23 = s35 s6 s22 in
+  let s37 : Decidable s29 = s35 s24 s28 in
+  let s38 : Decidable s32 = s35 s30 s31 in
+  let s39 : El s34 = of_decide-eq_true s34 (inst_decidable_and {p = s23} {q = s33} ⦃dp = s36⦄ ⦃dq = inst_decidable_and
+  {p = s29} {q = s32} ⦃dp = s37⦄ ⦃dq = s38⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and s36.decide (Bool-and
+  s37.decide s38.decide))) in
+  let s40 = ∧ᵖ_right s23 s33 s39 in
+  let s41 = ◌≡◌ {0} {A = Bool} false false → ⊥ in
+  let s42 : Ω = Eqᵖ {0} Bool false false in
+  let s43 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s44 : Bool = restricted false false false Setting-animal-con in
+  let s45 : Bool = restricted false false false Setting-woman-con in
+  let s46 : Ω = s43 s44 s45 in
+  let s47 : Ω = s43 false false in
+  let s48 : Ω = Iffᵖ s46 s47 in
+  let s49 : Ω = Eqᵖ {0} Bool s44 s45 in
+  let s50 : Decidable s47 = inst_decidable_not {p = s42} ⦃dp = inst_decidable_eq_bool false false⦄ in
+  let s51 : El s48 = of_decide-eq_true s48 (inst_decidable_iff {p = s46} {q = s47} ⦃dp = inst_decidable_not {p = s49}
+  ⦃dp = inst_decidable_eq_bool s44 s45⦄⦄ ⦃dq = s50⦄) (λ _. true) in
+  let s52 : Bool = restricted false false true Setting-animal-con in
+  let s53 : Bool = restricted false false true Setting-woman-con in
+  let s54 : Ω = s43 s52 s53 in
+  let s55 : Ω = Iffᵖ s54 s47 in
+  let s56 : Ω = Eqᵖ {0} Bool s52 s53 in
+  let s57 : El s55 = of_decide-eq_true s55 (inst_decidable_iff {p = s54} {q = s47} ⦃dp = inst_decidable_not {p = s56}
+  ⦃dp = inst_decidable_eq_bool s52 s53⦄⦄ ⦃dq = s50⦄) (λ _. true) in
+  let s58 = ◌≡◌ {0} {A = Bool} false true → ⊥ in
+  let s59 : Ω = Eqᵖ {0} Bool false true in
+  let s60 : Bool = restricted false true false Setting-animal-con in
+  let s61 : Bool = restricted false true false Setting-woman-con in
+  let s62 : Ω = s43 s60 s61 in
+  let s63 : Ω = s43 false true in
+  let s64 : Ω = Iffᵖ s62 s63 in
+  let s65 : Ω = Eqᵖ {0} Bool s60 s61 in
+  let s66 : Decidable s63 = inst_decidable_not {p = s59} ⦃dp = inst_decidable_eq_bool false true⦄ in
+  let s67 : El s64 = of_decide-eq_true s64 (inst_decidable_iff {p = s62} {q = s63} ⦃dp = inst_decidable_not {p = s65}
+  ⦃dp = inst_decidable_eq_bool s60 s61⦄⦄ ⦃dq = s66⦄) (λ _. true) in
+  let s68 : Bool = restricted false true true Setting-animal-con in
+  let s69 : Bool = restricted false true true Setting-woman-con in
+  let s70 : Ω = s43 s68 s69 in
+  let s71 : Ω = Iffᵖ s70 s63 in
+  let s72 : Ω = Eqᵖ {0} Bool s68 s69 in
+  let s73 : El s71 = of_decide-eq_true s71 (inst_decidable_iff {p = s70} {q = s63} ⦃dp = inst_decidable_not {p = s72}
+  ⦃dp = inst_decidable_eq_bool s68 s69⦄⦄ ⦃dq = s66⦄) (λ _. true) in
+  let s74 = ◌≡◌ {0} {A = Bool} true false → ⊥ in
+  let s75 : Ω = Eqᵖ {0} Bool true false in
+  let s76 : Bool = restricted true false false Setting-animal-con in
+  let s77 : Bool = restricted true false false Setting-woman-con in
+  let s78 : Ω = s43 s76 s77 in
+  let s79 : Ω = s43 true false in
+  let s80 : Ω = Iffᵖ s78 s79 in
+  let s81 : Ω = Eqᵖ {0} Bool s76 s77 in
+  let s82 : Decidable s79 = inst_decidable_not {p = s75} ⦃dp = inst_decidable_eq_bool true false⦄ in
+  let s83 : El s80 = of_decide-eq_true s80 (inst_decidable_iff {p = s78} {q = s79} ⦃dp = inst_decidable_not {p = s81}
+  ⦃dp = inst_decidable_eq_bool s76 s77⦄⦄ ⦃dq = s82⦄) (λ _. true) in
+  let s84 : Bool = restricted true false true Setting-animal-con in
+  let s85 : Bool = restricted true false true Setting-woman-con in
+  let s86 : Ω = s43 s84 s85 in
+  let s87 : Ω = Iffᵖ s86 s79 in
+  let s88 : Ω = Eqᵖ {0} Bool s84 s85 in
+  let s89 : El s87 = of_decide-eq_true s87 (inst_decidable_iff {p = s86} {q = s79} ⦃dp = inst_decidable_not {p = s88}
+  ⦃dp = inst_decidable_eq_bool s84 s85⦄⦄ ⦃dq = s82⦄) (λ _. true) in
+  let s90 = ◌≡◌ {0} {A = Bool} true true → ⊥ in
+  let s91 : Ω = Eqᵖ {0} Bool true true in
+  let s92 : Bool = restricted true true false Setting-animal-con in
+  let s93 : Bool = restricted true true false Setting-woman-con in
+  let s94 : Ω = s43 s92 s93 in
+  let s95 : Ω = s43 true true in
+  let s96 : Ω = Iffᵖ s94 s95 in
+  let s97 : Ω = Eqᵖ {0} Bool s92 s93 in
+  let s98 : Decidable s95 = inst_decidable_not {p = s91} ⦃dp = inst_decidable_eq_bool true true⦄ in
+  let s99 : El s96 = of_decide-eq_true s96 (inst_decidable_iff {p = s94} {q = s95} ⦃dp = inst_decidable_not {p = s97}
+  ⦃dp = inst_decidable_eq_bool s92 s93⦄⦄ ⦃dq = s98⦄) (λ _. true) in
+  let s100 : Bool = restricted true true true Setting-animal-con in
+  let s101 : Bool = restricted true true true Setting-woman-con in
+  let s102 : Ω = s43 s100 s101 in
+  let s103 : Ω = Iffᵖ s102 s95 in
+  let s104 : Ω = Eqᵖ {0} Bool s100 s101 in
+  let s105 : El s103 = of_decide-eq_true s103 (inst_decidable_iff {p = s102} {q = s95} ⦃dp = inst_decidable_not
+  {p = s104} ⦃dp = inst_decidable_eq_bool s100 s101⦄⦄ ⦃dq = s98⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s2 s3 s6 s22 (∧ᵖ_left s23 s33 s39), (≡ᵖ_elim {0} s2 s3 s24 s28 (∧ᵖ_left s29 s32
+  s40), ≡ᵖ_elim {0} s2 s3 s30 s31 (∧ᵖ_right s29 s32 s40))), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} a t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted a s l Setting-animal-con) (restricted
+  a s l Setting-woman-con) → ⊥) (◌≡◌ {0} {A = Bool} a s → ⊥)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted (h i) s l Setting-animal-con) (restricted (h i) s l Setting-woman-con) →
+  ⊥) (◌≡◌ {0} {A = Bool} (h i) s → ⊥)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} s
+  t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted false s l Setting-animal-con) (restricted false s
+  l Setting-woman-con) → ⊥) (◌≡◌ {0} {A = Bool} false s → ⊥)} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted false (h1 i) l Setting-animal-con) (restricted false (h1 i) l Setting-woman-con) →
+  ⊥) (◌≡◌ {0} {A = Bool} false (h1 i) → ⊥)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  l t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted false false l Setting-animal-con) (restricted false
+  false l Setting-woman-con) → ⊥) s41} l (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted
+  false false (h2 i) Setting-animal-con) (restricted false false (h2 i) Setting-woman-con) → ⊥) s41) (λ x x1. ¬ᵖ_elim
+  s42 (↔ᵖ_mp s46 s47 s51 (¬ᵖ_intro s49 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded s44 s45 x2)))) (≡ᵖ_intro {0}
+  Bool false false x1), λ x x1. ¬ᵖ_elim s49 (↔ᵖ_mpr s46 s47 s51 (¬ᵖ_intro s42 (λ x2. x (≡ᵖ_elim {0}
+  Bool Bool-coded false false x2)))) (≡ᵖ_intro {0} Bool s44 s45 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (restricted false false (h2 i) Setting-animal-con) (restricted false false (h2 i) Setting-woman-con) →
+  ⊥) s41) (λ x x1. ¬ᵖ_elim s42 (↔ᵖ_mp s54 s47 s57 (¬ᵖ_intro s56 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded
+  s52 s53 x2)))) (≡ᵖ_intro {0} Bool false false x1), λ x x1. ¬ᵖ_elim s56 (↔ᵖ_mpr s54 s47 s57 (¬ᵖ_intro
+  s42 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded false false x2)))) (≡ᵖ_intro {0} Bool s52 s53 x1))) (λ _. l)))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted false (h1 i) l Setting-animal-con)
+  (restricted false (h1 i) l Setting-woman-con) → ⊥) (◌≡◌ {0} {A = Bool} false (h1 i) → ⊥)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} l t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted false
+  true l Setting-animal-con) (restricted false true l Setting-woman-con) → ⊥) s58} l (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted false true (h2 i) Setting-animal-con) (restricted false true (h2 i) Setting-woman-con) →
+  ⊥) s58) (λ x x1. ¬ᵖ_elim s59 (↔ᵖ_mp s62 s63 s67 (¬ᵖ_intro s65 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded
+  s60 s61 x2)))) (≡ᵖ_intro {0} Bool false true x1), λ x x1. ¬ᵖ_elim s65 (↔ᵖ_mpr s62 s63 s67 (¬ᵖ_intro
+  s59 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded false true x2)))) (≡ᵖ_intro {0} Bool s60 s61 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted false true (h2 i) Setting-animal-con) (restricted false true (h2 i) Setting-woman-con) →
+  ⊥) s58) (λ x x1. ¬ᵖ_elim s59 (↔ᵖ_mp s70 s63 s73 (¬ᵖ_intro s72 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded
+  s68 s69 x2)))) (≡ᵖ_intro {0} Bool false true x1), λ x x1. ¬ᵖ_elim s72 (↔ᵖ_mpr s70 s63 s73 (¬ᵖ_intro
+  s59 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded false true x2)))) (≡ᵖ_intro {0} Bool s68 s69 x1))) (λ _. l)))
+  (λ _. s))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted (h i) s l Setting-animal-con)
+  (restricted (h i) s l Setting-woman-con) → ⊥) (◌≡◌ {0} {A = Bool} (h i) s → ⊥)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} s t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted true s
+  l Setting-animal-con) (restricted true s l Setting-woman-con) → ⊥) (◌≡◌ {0} {A = Bool} true s → ⊥)}
+  s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted true (h1 i) l Setting-animal-con)
+  (restricted true (h1 i) l Setting-woman-con) → ⊥) (◌≡◌ {0} {A = Bool} true (h1 i) → ⊥)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} l t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted true false
+  l Setting-animal-con) (restricted true false l Setting-woman-con) → ⊥) s74} l (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted true false (h2 i) Setting-animal-con) (restricted true false (h2 i) Setting-woman-con) →
+  ⊥) s74) (λ x x1. ¬ᵖ_elim s75 (↔ᵖ_mp s78 s79 s83 (¬ᵖ_intro s81 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded
+  s76 s77 x2)))) (≡ᵖ_intro {0} Bool true false x1), λ x x1. ¬ᵖ_elim s81 (↔ᵖ_mpr s78 s79 s83 (¬ᵖ_intro
+  s75 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded true false x2)))) (≡ᵖ_intro {0} Bool s76 s77 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted true false (h2 i) Setting-animal-con) (restricted true false (h2 i) Setting-woman-con) →
+  ⊥) s74) (λ x x1. ¬ᵖ_elim s75 (↔ᵖ_mp s86 s79 s89 (¬ᵖ_intro s88 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded
+  s84 s85 x2)))) (≡ᵖ_intro {0} Bool true false x1), λ x x1. ¬ᵖ_elim s88 (↔ᵖ_mpr s86 s79 s89 (¬ᵖ_intro
+  s75 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded true false x2)))) (≡ᵖ_intro {0} Bool s84 s85 x1))) (λ _. l)))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted true (h1 i) l Setting-animal-con) (restricted
+  true (h1 i) l Setting-woman-con) → ⊥) (◌≡◌ {0} {A = Bool} true (h1 i) → ⊥)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} l t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted true true l Setting-animal-con) (restricted
+  true true l Setting-woman-con) → ⊥) s90} l (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (restricted true true (h2 i) Setting-animal-con) (restricted true true (h2 i) Setting-woman-con) → ⊥) s90)
+  (λ x x1. ¬ᵖ_elim s91 (↔ᵖ_mp s94 s95 s99 (¬ᵖ_intro s97 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded s92
+  s93 x2)))) (≡ᵖ_intro {0} Bool true true x1), λ x x1. ¬ᵖ_elim s97 (↔ᵖ_mpr s94 s95 s99 (¬ᵖ_intro
+  s91 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded true true x2)))) (≡ᵖ_intro {0} Bool s92 s93 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted true true (h2 i) Setting-animal-con) (restricted true true (h2 i) Setting-woman-con) →
+  ⊥) s90) (λ x x1. ¬ᵖ_elim s91 (↔ᵖ_mp s102 s95 s105 (¬ᵖ_intro s104 (λ x2. x (≡ᵖ_elim {0} Bool
+  Bool-coded s100 s101 x2)))) (≡ᵖ_intro {0} Bool true true x1), λ x x1. ¬ᵖ_elim s104 (↔ᵖ_mpr s102 s95
+  s105 (¬ᵖ_intro s91 (λ x2. x (≡ᵖ_elim {0} Bool Bool-coded true true x2)))) (≡ᵖ_intro {0} Bool s100
+  s101 x1))) (λ _. l))) (λ _. s))) (λ _. a))
+
+abbrev pub inst_decidable_eq_setting-proof_2 : (x : Setting) →
+    let s1 : ℕ = Setting-ctor_idx x in
+    (y : Setting) → (h : ◌≡◌ {0} {A = ℕ} s1 (Setting-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Setting}
+    x y → El Falseᵖ
+inst_decidable_eq_setting-proof_2 = λ x.
+  let s1 : ℕ = Setting-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Setting-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_setting : DecidableEq {0} Setting
+inst_decidable_eq_setting = λ x y.
+  let s1 : ℕ = Setting-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Setting x y in
+  let s3 : ℕ = Setting-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Setting = Setting-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Setting x (Setting-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Setting (Setting-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Setting (Setting-of_nat s1) s5 (λ i. Setting-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_setting-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Setting Setting-coded x y h1))))
+
+pub Talmud-ThreePrecautionsAtTheInn-consequence : (a s : Bool) (k : Setting) → (◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    20 Talmud-ThreePrecautionsAtTheInn-words)) [ "ולא", "יתייחד", "אדם", "עמהן", "מפני", "שחשודין", "על", "שפיכות", "דמים:" ]) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted a s true k) (restricted a s
+    false k) → ⊥) (◌≡◌ {0} {A = Setting} k Setting-man-con)
+Talmud-ThreePrecautionsAtTheInn-consequence a s k =
+  let s2 = List {0} String in
+  let s3 : s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ 9 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  20 Talmud-ThreePrecautionsAtTheInn-words) in
+  let s9 : s2 = [ "ולא", "יתייחד", "אדם", "עמהן", "מפני", "שחשודין", "על", "שפיכות", "דמים:" ] in
+  let s10 : Ω = Eqᵖ {0} s2 s3 s9 in
+  let s11 : Decidable s10 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s3 s9 in
+  let s12 = ◌≡◌ {0} {A = Setting} k Setting-man-con in
+  let s13 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s14 : Bool = restricted false false true Setting-animal-con in
+  let s15 : Bool = restricted false false false Setting-animal-con in
+  let s16 : Ω = s13 s14 s15 in
+  let s17 : Ω = Eqᵖ {0} Setting Setting-animal-con Setting-man-con in
+  let s18 : Ω = Iffᵖ s16 s17 in
+  let s19 : Ω = Eqᵖ {0} Bool s14 s15 in
+  let s20 : Decidable s17 = inst_decidable_eq_setting Setting-animal-con Setting-man-con in
+  let s21 : El s18 = of_decide-eq_true s18 (inst_decidable_iff {p = s16} {q = s17} ⦃dp = inst_decidable_not {p = s19}
+  ⦃dp = inst_decidable_eq_bool s14 s15⦄⦄ ⦃dq = s20⦄) (λ _. true) in
+  let s22 : Bool = restricted false false true Setting-woman-con in
+  let s23 : Bool = restricted false false false Setting-woman-con in
+  let s24 : Ω = s13 s22 s23 in
+  let s25 : Ω = Eqᵖ {0} Setting Setting-woman-con Setting-man-con in
+  let s26 : Ω = Iffᵖ s24 s25 in
+  let s27 : Ω = Eqᵖ {0} Bool s22 s23 in
+  let s28 : Decidable s25 = inst_decidable_eq_setting Setting-woman-con Setting-man-con in
+  let s29 : El s26 = of_decide-eq_true s26 (inst_decidable_iff {p = s24} {q = s25} ⦃dp = inst_decidable_not {p = s27}
+  ⦃dp = inst_decidable_eq_bool s22 s23⦄⦄ ⦃dq = s28⦄) (λ _. true) in
+  let s30 : Bool = restricted false false true Setting-man-con in
+  let s31 : Bool = restricted false false false Setting-man-con in
+  let s32 : Ω = s13 s30 s31 in
+  let s33 : Ω = Eqᵖ {0} Setting Setting-man-con Setting-man-con in
+  let s34 : Ω = Iffᵖ s32 s33 in
+  let s35 : Ω = Eqᵖ {0} Bool s30 s31 in
+  let s36 : Decidable s33 = inst_decidable_eq_setting Setting-man-con Setting-man-con in
+  let s37 : El s34 = of_decide-eq_true s34 (inst_decidable_iff {p = s32} {q = s33} ⦃dp = inst_decidable_not {p = s35}
+  ⦃dp = inst_decidable_eq_bool s30 s31⦄⦄ ⦃dq = s36⦄) (λ _. true) in
+  let s38 : Bool = restricted false true true Setting-animal-con in
+  let s39 : Bool = restricted false true false Setting-animal-con in
+  let s40 : Ω = s13 s38 s39 in
+  let s41 : Ω = Iffᵖ s40 s17 in
+  let s42 : Ω = Eqᵖ {0} Bool s38 s39 in
+  let s43 : El s41 = of_decide-eq_true s41 (inst_decidable_iff {p = s40} {q = s17} ⦃dp = inst_decidable_not {p = s42}
+  ⦃dp = inst_decidable_eq_bool s38 s39⦄⦄ ⦃dq = s20⦄) (λ _. true) in
+  let s44 : Bool = restricted false true true Setting-woman-con in
+  let s45 : Bool = restricted false true false Setting-woman-con in
+  let s46 : Ω = s13 s44 s45 in
+  let s47 : Ω = Iffᵖ s46 s25 in
+  let s48 : Ω = Eqᵖ {0} Bool s44 s45 in
+  let s49 : El s47 = of_decide-eq_true s47 (inst_decidable_iff {p = s46} {q = s25} ⦃dp = inst_decidable_not {p = s48}
+  ⦃dp = inst_decidable_eq_bool s44 s45⦄⦄ ⦃dq = s28⦄) (λ _. true) in
+  let s50 : Bool = restricted false true true Setting-man-con in
+  let s51 : Bool = restricted false true false Setting-man-con in
+  let s52 : Ω = s13 s50 s51 in
+  let s53 : Ω = Iffᵖ s52 s33 in
+  let s54 : Ω = Eqᵖ {0} Bool s50 s51 in
+  let s55 : El s53 = of_decide-eq_true s53 (inst_decidable_iff {p = s52} {q = s33} ⦃dp = inst_decidable_not {p = s54}
+  ⦃dp = inst_decidable_eq_bool s50 s51⦄⦄ ⦃dq = s36⦄) (λ _. true) in
+  let s56 : Bool = restricted true false true Setting-animal-con in
+  let s57 : Bool = restricted true false false Setting-animal-con in
+  let s58 : Ω = s13 s56 s57 in
+  let s59 : Ω = Iffᵖ s58 s17 in
+  let s60 : Ω = Eqᵖ {0} Bool s56 s57 in
+  let s61 : El s59 = of_decide-eq_true s59 (inst_decidable_iff {p = s58} {q = s17} ⦃dp = inst_decidable_not {p = s60}
+  ⦃dp = inst_decidable_eq_bool s56 s57⦄⦄ ⦃dq = s20⦄) (λ _. true) in
+  let s62 : Bool = restricted true false true Setting-woman-con in
+  let s63 : Bool = restricted true false false Setting-woman-con in
+  let s64 : Ω = s13 s62 s63 in
+  let s65 : Ω = Iffᵖ s64 s25 in
+  let s66 : Ω = Eqᵖ {0} Bool s62 s63 in
+  let s67 : El s65 = of_decide-eq_true s65 (inst_decidable_iff {p = s64} {q = s25} ⦃dp = inst_decidable_not {p = s66}
+  ⦃dp = inst_decidable_eq_bool s62 s63⦄⦄ ⦃dq = s28⦄) (λ _. true) in
+  let s68 : Bool = restricted true false true Setting-man-con in
+  let s69 : Bool = restricted true false false Setting-man-con in
+  let s70 : Ω = s13 s68 s69 in
+  let s71 : Ω = Iffᵖ s70 s33 in
+  let s72 : Ω = Eqᵖ {0} Bool s68 s69 in
+  let s73 : El s71 = of_decide-eq_true s71 (inst_decidable_iff {p = s70} {q = s33} ⦃dp = inst_decidable_not {p = s72}
+  ⦃dp = inst_decidable_eq_bool s68 s69⦄⦄ ⦃dq = s36⦄) (λ _. true) in
+  let s74 : Bool = restricted true true true Setting-animal-con in
+  let s75 : Bool = restricted true true false Setting-animal-con in
+  let s76 : Ω = s13 s74 s75 in
+  let s77 : Ω = Iffᵖ s76 s17 in
+  let s78 : Ω = Eqᵖ {0} Bool s74 s75 in
+  let s79 : El s77 = of_decide-eq_true s77 (inst_decidable_iff {p = s76} {q = s17} ⦃dp = inst_decidable_not {p = s78}
+  ⦃dp = inst_decidable_eq_bool s74 s75⦄⦄ ⦃dq = s20⦄) (λ _. true) in
+  let s80 : Bool = restricted true true true Setting-woman-con in
+  let s81 : Bool = restricted true true false Setting-woman-con in
+  let s82 : Ω = s13 s80 s81 in
+  let s83 : Ω = Iffᵖ s82 s25 in
+  let s84 : Ω = Eqᵖ {0} Bool s80 s81 in
+  let s85 : El s83 = of_decide-eq_true s83 (inst_decidable_iff {p = s82} {q = s25} ⦃dp = inst_decidable_not {p = s84}
+  ⦃dp = inst_decidable_eq_bool s80 s81⦄⦄ ⦃dq = s28⦄) (λ _. true) in
+  let s86 : Bool = restricted true true true Setting-man-con in
+  let s87 : Bool = restricted true true false Setting-man-con in
+  let s88 : Ω = s13 s86 s87 in
+  let s89 : Ω = Iffᵖ s88 s33 in
+  let s90 : Ω = Eqᵖ {0} Bool s86 s87 in
+  let s91 : El s89 = of_decide-eq_true s89 (inst_decidable_iff {p = s88} {q = s33} ⦃dp = inst_decidable_not {p = s90}
+  ⦃dp = inst_decidable_eq_bool s86 s87⦄⦄ ⦃dq = s36⦄) (λ _. true) in
+  (≡ᵖ_elim {0} s2 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s3 s9 (of_decide-eq_true s10 s11 (Eq-refl {0}
+  {α = Bool} s11.decide)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} a t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted a s true k) (restricted a s false k) → ⊥) s12} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted (h i) s true k) (restricted (h i) s false k) → ⊥) s12) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} s t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted false
+  s true k) (restricted false s false k) → ⊥) s12} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (restricted false (h1 i) true k) (restricted false (h1 i) false k) → ⊥) s12) (Setting-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Setting} k t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted false false true k) (restricted false
+  false false k) → ⊥) s12} k (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted false
+  false true (h2 i)) (restricted false false false (h2 i)) → ⊥) (◌≡◌ {0} {A = Setting} (h2 i) Setting-man-con))
+  (λ x. ≡ᵖ_elim {0} Setting Setting-coded Setting-animal-con Setting-man-con (↔ᵖ_mp s16 s17 s21 (¬ᵖ_intro
+  s19 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s14 s15 x1)))), λ x x1. ¬ᵖ_elim s19 (↔ᵖ_mpr s16 s17 s21
+  (≡ᵖ_intro {0} Setting Setting-animal-con Setting-man-con x)) (≡ᵖ_intro {0} Bool s14 s15 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted false false true (h2 i)) (restricted false false false (h2 i)) → ⊥)
+  (◌≡◌ {0} {A = Setting} (h2 i) Setting-man-con)) (λ x. ≡ᵖ_elim {0} Setting Setting-coded Setting-woman-con
+  Setting-man-con (↔ᵖ_mp s24 s25 s29 (¬ᵖ_intro s27 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s22 s23 x1)))),
+  λ x x1. ¬ᵖ_elim s27 (↔ᵖ_mpr s24 s25 s29 (≡ᵖ_intro {0} Setting Setting-woman-con Setting-man-con x))
+  (≡ᵖ_intro {0} Bool s22 s23 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted
+  false false true (h2 i)) (restricted false false false (h2 i)) → ⊥) (◌≡◌ {0} {A = Setting} (h2 i) Setting-man-con))
+  (λ x. ≡ᵖ_elim {0} Setting Setting-coded Setting-man-con Setting-man-con (↔ᵖ_mp s32 s33 s37 (¬ᵖ_intro
+  s35 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s30 s31 x1)))), λ x x1. ¬ᵖ_elim s35 (↔ᵖ_mpr s32 s33 s37
+  (≡ᵖ_intro {0} Setting Setting-man-con Setting-man-con x)) (≡ᵖ_intro {0} Bool s30 s31 x1))) (λ _. k)))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted false (h1 i) true k) (restricted false
+  (h1 i) false k) → ⊥) s12) (Setting-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Setting} k t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted false true true k) (restricted false true false k) → ⊥) s12} k (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted false true true (h2 i)) (restricted false true false (h2 i)) → ⊥) (◌≡◌ {0}
+  {A = Setting} (h2 i) Setting-man-con)) (λ x. ≡ᵖ_elim {0} Setting Setting-coded Setting-animal-con Setting-man-con
+  (↔ᵖ_mp s40 s17 s43 (¬ᵖ_intro s42 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s38 s39 x1)))), λ x x1. ¬ᵖ_elim
+  s42 (↔ᵖ_mpr s40 s17 s43 (≡ᵖ_intro {0} Setting Setting-animal-con Setting-man-con x)) (≡ᵖ_intro {0}
+  Bool s38 s39 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted false true true
+  (h2 i)) (restricted false true false (h2 i)) → ⊥) (◌≡◌ {0} {A = Setting} (h2 i) Setting-man-con)) (λ x. ≡ᵖ_elim {0}
+  Setting Setting-coded Setting-woman-con Setting-man-con (↔ᵖ_mp s46 s25 s49 (¬ᵖ_intro s48 (λ x1. x (≡ᵖ_elim {0}
+  Bool Bool-coded s44 s45 x1)))), λ x x1. ¬ᵖ_elim s48 (↔ᵖ_mpr s46 s25 s49 (≡ᵖ_intro {0} Setting Setting-woman-con
+  Setting-man-con x)) (≡ᵖ_intro {0} Bool s44 s45 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (restricted false true true (h2 i)) (restricted false true false (h2 i)) → ⊥) (◌≡◌ {0} {A = Setting}
+  (h2 i) Setting-man-con)) (λ x. ≡ᵖ_elim {0} Setting Setting-coded Setting-man-con Setting-man-con (↔ᵖ_mp
+  s52 s33 s55 (¬ᵖ_intro s54 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s50 s51 x1)))), λ x x1. ¬ᵖ_elim s54
+  (↔ᵖ_mpr s52 s33 s55 (≡ᵖ_intro {0} Setting Setting-man-con Setting-man-con x)) (≡ᵖ_intro {0} Bool s50
+  s51 x1))) (λ _. k))) (λ _. s))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted (h
+  i) s true k) (restricted (h i) s false k) → ⊥) s12) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool}
+  s t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted true s true k) (restricted true s false k) →
+  ⊥) s12} s (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted true (h1 i) true k) (restricted
+  true (h1 i) false k) → ⊥) s12) (Setting-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Setting} k t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted true false true k) (restricted true false false k) → ⊥) s12} k (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (restricted true false true (h2 i)) (restricted true false false (h2 i)) → ⊥) (◌≡◌ {0}
+  {A = Setting} (h2 i) Setting-man-con)) (λ x. ≡ᵖ_elim {0} Setting Setting-coded Setting-animal-con Setting-man-con
+  (↔ᵖ_mp s58 s17 s61 (¬ᵖ_intro s60 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s56 s57 x1)))), λ x x1. ¬ᵖ_elim
+  s60 (↔ᵖ_mpr s58 s17 s61 (≡ᵖ_intro {0} Setting Setting-animal-con Setting-man-con x)) (≡ᵖ_intro {0}
+  Bool s56 s57 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted true false true
+  (h2 i)) (restricted true false false (h2 i)) → ⊥) (◌≡◌ {0} {A = Setting} (h2 i) Setting-man-con)) (λ x. ≡ᵖ_elim {0}
+  Setting Setting-coded Setting-woman-con Setting-man-con (↔ᵖ_mp s64 s25 s67 (¬ᵖ_intro s66 (λ x1. x (≡ᵖ_elim {0}
+  Bool Bool-coded s62 s63 x1)))), λ x x1. ¬ᵖ_elim s66 (↔ᵖ_mpr s64 s25 s67 (≡ᵖ_intro {0} Setting Setting-woman-con
+  Setting-man-con x)) (≡ᵖ_intro {0} Bool s62 s63 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (restricted true false true (h2 i)) (restricted true false false (h2 i)) → ⊥) (◌≡◌ {0} {A = Setting}
+  (h2 i) Setting-man-con)) (λ x. ≡ᵖ_elim {0} Setting Setting-coded Setting-man-con Setting-man-con (↔ᵖ_mp
+  s70 s33 s73 (¬ᵖ_intro s72 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s68 s69 x1)))), λ x x1. ¬ᵖ_elim s72
+  (↔ᵖ_mpr s70 s33 s73 (≡ᵖ_intro {0} Setting Setting-man-con Setting-man-con x)) (≡ᵖ_intro {0} Bool s68
+  s69 x1))) (λ _. k))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted true (h1 i) true
+  k) (restricted true (h1 i) false k) → ⊥) s12) (Setting-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Setting}
+  k t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted true true true k) (restricted true true false k) →
+  ⊥) s12} k (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted true true true (h2 i))
+  (restricted true true false (h2 i)) → ⊥) (◌≡◌ {0} {A = Setting} (h2 i) Setting-man-con)) (λ x. ≡ᵖ_elim {0}
+  Setting Setting-coded Setting-animal-con Setting-man-con (↔ᵖ_mp s76 s17 s79 (¬ᵖ_intro s78 (λ x1. x (≡ᵖ_elim {0}
+  Bool Bool-coded s74 s75 x1)))), λ x x1. ¬ᵖ_elim s78 (↔ᵖ_mpr s76 s17 s79 (≡ᵖ_intro {0} Setting Setting-animal-con
+  Setting-man-con x)) (≡ᵖ_intro {0} Bool s74 s75 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (restricted true true true (h2 i)) (restricted true true false (h2 i)) → ⊥) (◌≡◌ {0} {A = Setting} (h2
+  i) Setting-man-con)) (λ x. ≡ᵖ_elim {0} Setting Setting-coded Setting-woman-con Setting-man-con (↔ᵖ_mp
+  s82 s25 s85 (¬ᵖ_intro s84 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s80 s81 x1)))), λ x x1. ¬ᵖ_elim s84
+  (↔ᵖ_mpr s82 s25 s85 (≡ᵖ_intro {0} Setting Setting-woman-con Setting-man-con x)) (≡ᵖ_intro {0} Bool
+  s80 s81 x1))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (restricted true true true (h2 i))
+  (restricted true true false (h2 i)) → ⊥) (◌≡◌ {0} {A = Setting} (h2 i) Setting-man-con)) (λ x. ≡ᵖ_elim {0}
+  Setting Setting-coded Setting-man-con Setting-man-con (↔ᵖ_mp s88 s33 s91 (¬ᵖ_intro s90 (λ x1. x (≡ᵖ_elim {0}
+  Bool Bool-coded s86 s87 x1)))), λ x x1. ¬ᵖ_elim s90 (↔ᵖ_mpr s88 s33 s91 (≡ᵖ_intro {0} Setting Setting-man-con
+  Setting-man-con x)) (≡ᵖ_intro {0} Bool s86 s87 x1))) (λ _. k))) (λ _. s))) (λ _. a))

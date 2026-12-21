@@ -1,0 +1,432 @@
+from ml.Base.Cases use by_contra, or-prop, or_rec
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use false, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro,
+    ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim,
+    ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Lemmas use Eq-symm, congr_arg, eq_false, eq_self, eq_true
+from ml.Base.Nat use Nat-add
+from ml.Base.Notation use ◌<◌
+from ml.Base.Primitives use And-intro
+from ml.Base.Prop use El, Ω
+from ml.Init.Classical use Classical-not_not-simp_1
+from ml.Init.Core use mt
+from ml.Init.Data.Char.Basic use Char-inst_inhabited, Char-to_nat
+from ml.Init.Data.Nat.Basic use Nat-lt_asymm
+from ml.Init.Data.String.Basic use String-of_list_injective
+from ml.Init.GetElem use List-get!internal
+from ml.Init.Grind.Lemmas use and_eq_of_eq_false_left, and_eq_of_eq_true_left,
+    and_eq_of_eq_true_right, eq_false_of_not_eq_true, eq_false_of_or_eq_false_right,
+    eq_true_of_and_eq_true_right, eq_true_of_not_eq_false, not_eq_of_eq_false, not_eq_of_eq_true,
+    of_eq-eq_true, or_eq_of_eq_false_left, or_eq_of_eq_false_right
+from ml.Init.Grind.Norm use Lean-Grind-not_and, Lean-Grind-not_not, Lean-Grind-not_or,
+    Lean-Grind-simp_1, iff_eq, not_eq_prop
+from ml.Init.Prelude use Char, Char-coded, List, List-coded, Nat-lt-succ_self,
+    Nat-ne_of_beq-eq_false, String, String-coded, inst_lt_nat
+from ml.Init.SimpLemmas use false_and, false_iff, iff_self, or_false, true_and
+from ml.VerifiedTalmud.Catalog use rabbi_meir, rabbi_yose_b_chalafta, rav_zera,
+    rebbi_ahai_b_pappaios
+from ml.VerifiedTalmud.Person use Person, Person-mk-inj_eq
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub record Record : Type 0 where
+  pub first : ℕ
+  pub second : ℕ
+  pub hand : ℕ
+  pub head : ℕ
+  pub rest_of_passage : Ω
+  pub rest_outside : Ω
+
+abbrev pub Record-mk : (first second hand head : ℕ) (restOfPassage restOutside : Ω) → Record
+Record-mk first second hand head restOfPassage restOutside = record { first = first; second = second; hand = hand;
+  head = head; rest_of_passage = restOfPassage; rest_outside = restOutside }
+
+abbrev pub Questionᵖ : (asker respondent : Person) (r : Record) → Ω
+Questionᵖ asker respondent r = Andᵖ (Eqᵖ {0} Person asker rebbi_ahai_b_pappaios) (Andᵖ (Eqᵖ {0} Person
+  respondent rav_zera) ((inst_lt_nat).lt r.head r.hand))
+
+pub record Question (asker respondent : Person) (r : Record) : Type 0 where
+  pub out : El (Questionᵖ asker respondent r)
+
+abbrev pub Narrowᵖ : (r : Record) → Ω
+Narrowᵖ r = Andᵖ ((inst_lt_nat).lt r.first r.second) r.rest_of_passage
+
+pub record Narrow (r : Record) : Type 0 where
+  pub out : El (Narrowᵖ r)
+
+abbrev pub Record-RestOutsideᵖ : (self : Record) → Ω
+Record-RestOutsideᵖ self = self.rest_outside
+
+pub record Record-RestOutside (self : Record) : Type 0 where
+  pub out : El (Record-RestOutsideᵖ self)
+
+abbrev pub Talmud-TitheDeclaration-Wideᵖ : (r : Record) → Ω
+Talmud-TitheDeclaration-Wideᵖ r = Andᵖ (Narrowᵖ r) (Andᵖ ((inst_lt_nat).lt r.hand r.head) r.rest_outside)
+
+pub record Talmud-TitheDeclaration-Wide (r : Record) : Type 0 where
+  pub out : El (Talmud-TitheDeclaration-Wideᵖ r)
+
+pub separating_test : (r : Record) (h : Question rebbi_ahai_b_pappaios rav_zera r) → (Talmud-TitheDeclaration-Wide
+    r → ⊥) × ◌↔◌ {0, 0} (◌↔◌ {0, 0} (Talmud-TitheDeclaration-Wide r) (Narrow r) → ⊥) (Narrow
+    r)
+separating_test r h =
+  let s1 : Ω = Eqᵖ {0} Person rav_zera rav_zera in
+  let s2 : Ω = (inst_lt_nat).lt r.head r.hand in
+  let s3 : Ω = (inst_lt_nat).lt r.hand r.head in
+  let s4 : Ω = Narrowᵖ r in
+  let s5 : Ω = Talmud-TitheDeclaration-Wideᵖ r in
+  let s6 : Ω = Iffᵖ s5 s4 in
+  let s7 : Ω = Notᵖ s6 in
+  let hw : Talmud-TitheDeclaration-Wide r → ⊥ = λ w. Nat-lt_asymm r.head r.hand (record { out = ∧ᵖ_right
+  s1 s2 (∧ᵖ_right (Eqᵖ {0} Person rebbi_ahai_b_pappaios rebbi_ahai_b_pappaios) (Andᵖ s1 s2) h.out) }) (record {
+  out = ∧ᵖ_left s3 r.rest_outside (∧ᵖ_right s4 (Andᵖ s3 r.rest_outside) w.out) }) in
+  let s8 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s7 (Classical-not_not-simp_1 s4 i1)) (λ i1. Notᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s6 (false_iff s4 i2)) (λ i2. Iffᵖ (eq_false {p = s5} (λ x. hw (record {
+  out = x })) i2) s4)) i1))) i) s4)) (coe 1 0 (i. El (iff_self s4 i)) ⊤ᵖ_intro) in
+  (hw, (λ x. record { out = ↔ᵖ_mp s7 s4 s8 (¬ᵖ_intro s6 (λ x1. x (λ x2. record { out = ↔ᵖ_mp s5 s4
+  x1 x2.out }, λ x2. record { out = ↔ᵖ_mpr s5 s4 x1 x2.out }))) }, λ x x1. ¬ᵖ_elim s6 (↔ᵖ_mpr s7 s4
+  s8 x.out) (↔ᵖ_intro s5 s4 (λ x2. (x1.0 (record { out = x2 })).out) (λ x2. (x1.1 (record { out = x2 })).out))))
+
+abbrev pub Shareᵖ : (authority : Person) (allotment cities : Ω) → Ω
+Shareᵖ authority allotment cities = Orᵖ allotment (Andᵖ (Eqᵖ {0} Person authority rabbi_yose_b_chalafta)
+  cities)
+
+pub record Share (authority : Person) (allotment cities : Ω) : Type 0 where
+  pub out : El (Shareᵖ authority allotment cities)
+
+pub isolated_failure : (a b : ℕ) → ∥◌∥₁ {0} ((r : Record) × ((Question rebbi_ahai_b_pappaios rav_zera
+    r) × ((◌≡◌ {0} {A = ℕ} r.first a) × ((◌≡◌ {0} {A = ℕ} r.head b) × ((Narrow r) × ((Record-RestOutside
+    r) × (Talmud-TitheDeclaration-Wide r → ⊥)))))))
+isolated_failure a b =
+  let s1 : ℕ = Nat-add a 1 in
+  let s2 : ℕ = Nat-add b 1 in
+  let s3 : Record = record { first = a; second = s1; hand = s2; head = b; rest_of_passage = Trueᵖ; rest_outside = Trueᵖ } in
+  let s4 : Ω = Eqᵖ {0} Person rav_zera rav_zera in
+  let s5 : Ω = (inst_lt_nat).lt b s2 in
+  let q : Question rebbi_ahai_b_pappaios rav_zera s3 = record { out = ∧ᵖ_intro (Eqᵖ {0} Person rebbi_ahai_b_pappaios
+  rebbi_ahai_b_pappaios) (Andᵖ s4 s5) (≡ᵖ_intro {0} Person rebbi_ahai_b_pappaios rebbi_ahai_b_pappaios (λ _. rebbi_ahai_b_pappaios))
+  (∧ᵖ_intro s4 s5 (≡ᵖ_intro {0} Person rav_zera rav_zera (λ _. rav_zera)) (Nat-lt-succ_self b).out) } in
+  ∣◌∣₁ (s3, (q, (λ _. a, (λ _. b, (record { out = ∧ᵖ_intro ((inst_lt_nat).lt a s1) (Record-mk a s1
+  s2 b Trueᵖ Trueᵖ).rest_of_passage (Nat-lt-succ_self a).out ⊤ᵖ_intro }, (record { out = ⊤ᵖ_intro },
+  (separating_test s3 q).0))))))
+
+pub reversed_tithes : (r : Record) (h : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ r.second r.first) → (Narrow
+    r → ⊥) × (Talmud-TitheDeclaration-Wide r → ⊥)
+reversed_tithes r h =
+  let s1 : Ω = (inst_lt_nat).lt r.first r.second in
+  (λ a. Nat-lt_asymm r.second r.first h (record { out = ∧ᵖ_left s1 r.rest_of_passage a.out }), λ a. Nat-lt_asymm
+  r.second r.first h (record { out = ∧ᵖ_left s1 r.rest_of_passage (∧ᵖ_left (Narrowᵖ r) (Andᵖ ((inst_lt_nat).lt
+  r.hand r.head) r.rest_outside) a.out) }))
+
+pub city_exception : (a c : Ω) → ◌↔◌ {0, 0} ((Share rabbi_yose_b_chalafta a c) × (Share rabbi_meir a c →
+    ⊥)) ((El a → ⊥) × El c)
+city_exception a c =
+  let s1 : Ω = Shareᵖ rabbi_yose_b_chalafta a c in
+  let s2 : Ω = Shareᵖ rabbi_meir a c in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Andᵖ (Notᵖ a) c in
+  let s6 = List {0} Char in
+  let s12 : s6 = charList "rabbi-yose-b-chalafta" in
+  let s14 : Person = record { slug = "rabbi-yose-b-chalafta" } in
+  let s15 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_meir rabbi_yose_b_chalafta) c in
+  let s16 : s6 = charList "rabbi-meir" in
+  let s18 : Ω = Eqᵖ {0} String "rabbi-meir" "rabbi-yose-b-chalafta" in
+  let s19 : Ω = Eqᵖ {0} s6 s16 s12 in
+  let s20 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s21 : ℕ = Char-to_nat (s20 s16 6) in
+  let s22 : ℕ = Char-to_nat (s20 s12 6) in
+  let s23 = Orᵖ a c in
+  let s24 : Ω = Andᵖ s23 (Notᵖ a) in
+  let s25 = ◌↔◌ {0, 0} ((◌∨₁◌ {0, 0} (El a) (El c)) × (El a → ⊥)) ((El a → ⊥) × El c) in
+  let s26 : Ω = Orᵖ a (Notᵖ c) in
+  let s27 : Ω = Notᵖ s5 in
+  let s28 = El s24 in
+  let s29 = El s26 in
+  let s30 = λ (a1 : Ω). eq_true {p = a1} in
+  let s31 : Ω = Andᵖ (Notᵖ a) s26 in
+  let s32 = λ (a1 : Ω) (c1 : Ω). Eq-symm {0} {α = Ω} {a = a1} {b = c1} in
+  let s33 = ◌≡◌ {0} {A = Ω} a Falseᵖ in
+  let s34 : Ω = Andᵖ (Notᵖ a) (Notᵖ c) in
+  let s35 : Ω = Orᵖ s34 a in
+  let s36 = El s35 in
+  let s37 : Ω = Notᵖ (Notᵖ c) in
+  let s38 = or_eq_of_eq_false_right s34 a in
+  let s39 = and_eq_of_eq_true_left (Notᵖ a) (Notᵖ c) in
+  let s40 : s25 = by_contra {0} s25 (λ u v i. (u.0, λ x. (or-prop {0, 0} (El a) (El c) (u.1 x).0 (v.1 x).0 i,
+  (u.1 x).1))) (λ x.
+  let h : ◌≡◌ {0} {A = Ω} s24 s26 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s24 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s27 (Orᵖ (Lean-Grind-not_not a i1) (Notᵖ c))) (Lean-Grind-not_and (Notᵖ a) c)) i)) (≡ᵖ_elim {0} Ω Ω-coded
+  s24 s27 (coe 0 1 (i. El (not_eq_prop s24 s5 i)) (∀ᵖ_intro {0} (El (Eqᵖ {0} Ω s24 s5)) (λ _. Falseᵖ)
+  (λ x1.
+  let s41 = coe 1 0 (i. El (iff_eq s24 s5 i)) x1 in
+  ⊥ᵖ_intro (x (λ x2.
+  let s42 = ↔ᵖ_mp s24 s5 s41 (∧ᵖ_intro s23 (Notᵖ a) (∨ᵖ_intro {0, 0} a c (El a) (El c) (λ x3. x3)
+  (λ x3. x3) x2.0) (¬ᵖ_intro a x2.1)) in
+  (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) c s42), ∧ᵖ_right (Notᵖ a) c s42), λ x2.
+  let s42 = ↔ᵖ_mpr s24 s5 s41 (∧ᵖ_intro (Notᵖ a) c (¬ᵖ_intro a x2.0) x2.1) in
+  (∨ᵖ_elim {0, 0} a c (El a) (El c) (λ x3. x3) (λ x3. x3) (∧ᵖ_left s23 (Notᵖ a) s42), ¬ᵖ_elim a (∧ᵖ_right
+  s23 (Notᵖ a) s42)))))))) in or_rec {0, 0, 0} (s28 × s29) ((s28 → ⊥) × (s29 → ⊥)) ⊥ (λ x1 _ _. x1)
+  (of_eq-eq_true s24 s26 (s30 (Eqᵖ {0} Ω s24 s26) (≡ᵖ_intro {0} Ω s24 s26 h))) (λ x1.
+  let s41 : El (Andᵖ s23 s31) = coe 0 1 (i. El (Lean-Grind-simp_1 s23 (Notᵖ a) s26 i)) (∧ᵖ_intro s24 s26
+  x1.0 x1.1) in
+  let s42 : El (Notᵖ a) = ∧ᵖ_left (Notᵖ a) s26 (∧ᵖ_right s23 s31 s41) in
+  let s43 = ∧ᵖ_left s23 s31 s41 in
+  let s44 : s33 = eq_false {p = a} (¬ᵖ_elim a s42) in
+  ⊥ᵖ_elim (∀ᵖ_elim {0} (El a) (λ _. Falseᵖ) s42 (coe 1 0 (i. El (eq_true_of_not_eq_false a (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ a) (not_eq_of_eq_true c (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} c (s30 s23 s43 i2)) (s32 s23 c (or_eq_of_eq_false_left
+  a c s44))) i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ a) (or_eq_of_eq_false_left a (Notᵖ c) s44 i1))
+  (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ a) (h i1)) (s32 s24 (Notᵖ a) (and_eq_of_eq_true_left s23 (Notᵖ
+  a) (s30 s23 s43)))))) i)) ⊤ᵖ_intro))) (λ x1.
+  let s41 : El (Andᵖ (Notᵖ a) s37) = coe 0 1 (i. El (Lean-Grind-not_or a (Notᵖ c) i)) (¬ᵖ_intro s26 x1.1) in
+  let s42 : s36 × El s5 = And-intro {a = s35} {b = s5} (coe 0 1 (i. El (Orᵖ (Lean-Grind-not_or a c i) (Lean-Grind-not_not
+  a i))) (coe 0 1 (i. El (Lean-Grind-not_and s23 (Notᵖ a) i)) (¬ᵖ_intro s24 x1.0))) (∧ᵖ_intro (Notᵖ a)
+  c (∧ᵖ_left (Notᵖ a) s37 s41) (coe 0 1 (i. El (Lean-Grind-not_not c i)) (∧ᵖ_right (Notᵖ a) s37 s41))) in
+  let s43 : s36 = s42.0 in
+  let s44 : s33 = eq_false {p = a} (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) c s42.1)) in
+  let s45 : ◌≡◌ {0} {A = Ω} (Notᵖ a) Trueᵖ = not_eq_of_eq_false a s44 in
+  ⊥ᵖ_elim (coe 0 1 (i. El (eq_false_of_or_eq_false_right a (Notᵖ c) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s26
+  (eq_false_of_not_eq_true c (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ c) (s30 s35 s43 i2)) (coe 1 0 (i2. ◌≡◌ {0}
+  {A = Ω} (Notᵖ c) (s38 s44 i2)) (s32 s34 (Notᵖ c) (s39 s45)))) i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s26
+  (or_eq_of_eq_false_left a c s44 i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s26 (and_eq_of_eq_true_right s23 (Notᵖ
+  a) s45 i1)) (s32 s24 s26 h)))) i)) (coe 0 1 (i. El (s39 s45 i)) (coe 0 1 (i. El (s38 s44 i)) s43))))) in
+  let s41 = coe 1 0 (i. El (Iffᵖ (Andᵖ (Orᵖ a ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} Person
+  rabbi_yose_b_chalafta rabbi_yose_b_chalafta) c) (true_and c i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} s14
+  i1) c)) i)) (Notᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ a s15) (or_false a i1)) (λ i1. Orᵖ a ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s15 (false_and c i2)) (λ i2. Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Person (record {
+  slug = "rabbi-meir" }) s14) (eq_false {p = s18} (mt s18 s19 (λ a1. ≡ᵖ_intro {0} s6 s16 s12 (String-of_list_injective
+  s16 s12 (≡ᵖ_elim {0} String String-coded "rabbi-meir" "rabbi-yose-b-chalafta" a1))) (mt s19 (Eqᵖ {0} ℕ s21 s22) (λ a1. ≡ᵖ_intro {0}
+  ℕ s21 s22 (congr_arg {0, 0} {α = s6} {β = ℕ} {a₁ = s16} {a₂ = s12} (λ l. Char-to_nat (s20 l 6)) (≡ᵖ_elim {0}
+  s6 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄) s16 s12 a1))) (λ x. Nat-ne_of_beq-eq_false s21 s22 (λ _. false)
+  (≡ᵖ_elim {0} ℕ ℕ_coded s21 s22 x)))) i3)) (Person-mk-inj_eq "rabbi-meir" "rabbi-yose-b-chalafta")) i2) c)) i1))) i))) s5)) (↔ᵖ_intro
+  s24 s5 (λ x.
+  let s42 = s40.0 (∨ᵖ_elim {0, 0} a c (El a) (El c) (λ x1. x1) (λ x1. x1) (∧ᵖ_left s23 (Notᵖ a) x),
+  ¬ᵖ_elim a (∧ᵖ_right s23 (Notᵖ a) x)) in
+  ∧ᵖ_intro (Notᵖ a) c (¬ᵖ_intro a s42.0) s42.1) (λ x.
+  let s42 = s40.1 (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) c x), ∧ᵖ_right (Notᵖ a) c x) in
+  ∧ᵖ_intro s23 (Notᵖ a) (∨ᵖ_intro {0, 0} a c (El a) (El c) (λ x1. x1) (λ x1. x1) s42.0) (¬ᵖ_intro
+  a s42.1))) in
+  (λ x.
+  let s42 = ↔ᵖ_mp s4 s5 s41 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 (λ x1. x.1 (record { out = x1 })))) in
+  (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) c s42), ∧ᵖ_right (Notᵖ a) c s42), λ x.
+  let s42 = ↔ᵖ_mpr s4 s5 s41 (∧ᵖ_intro (Notᵖ a) c (¬ᵖ_intro a x.0) x.1) in
+  (record { out = ∧ᵖ_left s1 s3 s42 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s42) x1.out))
+
+abbrev pub combined_screens-proof_1_1 : (a : Ω) → (c : Ω) →
+    let s1 : Ω = Shareᵖ rabbi_yose_b_chalafta a c in
+    let s2 : Ω = Shareᵖ rabbi_meir a c in
+    let s3 : Ω = Notᵖ s2 in
+    let s4 : Ω = Andᵖ s1 s3 in
+    let s5 : Ω = Andᵖ (Notᵖ a) c in
+    (r : Record) →
+    let s6 = Talmud-TitheDeclaration-Wide r → ⊥ in
+    let s7 : Ω = Narrowᵖ r in
+    let s8 : Ω = Andᵖ s1 s7 in
+    let s9 : Ω = Andᵖ s2 s7 in
+    let s10 : Ω = Notᵖ s9 in
+    let s11 : Ω = Talmud-TitheDeclaration-Wideᵖ r in
+    let s12 : Ω = Notᵖ s11 in
+    let s13 : Ω = Andᵖ s10 s12 in
+    let s14 : Ω = Andᵖ s8 s13 in
+    let s15 : Ω = Andᵖ c s7 in
+    let s16 : Ω = Andᵖ (Notᵖ a) s15 in
+    (hw : s6) → (hs : El (Iffᵖ s4 s5)) → El (Iffᵖ s14 s16)
+combined_screens-proof_1_1 = λ a. λ c.
+  let s1 : Ω = Shareᵖ rabbi_yose_b_chalafta a c in
+  let s2 : Ω = Shareᵖ rabbi_meir a c in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Andᵖ (Notᵖ a) c in
+  λ r.
+  let s6 = Talmud-TitheDeclaration-Wide r → ⊥ in
+  let s7 : Ω = Narrowᵖ r in
+  let s8 : Ω = Andᵖ s1 s7 in
+  let s9 : Ω = Andᵖ s2 s7 in
+  let s10 : Ω = Notᵖ s9 in
+  let s11 : Ω = Talmud-TitheDeclaration-Wideᵖ r in
+  let s12 : Ω = Notᵖ s11 in
+  let s13 : Ω = Andᵖ s10 s12 in
+  let s14 : Ω = Andᵖ s8 s13 in
+  let s15 : Ω = Andᵖ c s7 in
+  let s16 : Ω = Andᵖ (Notᵖ a) s15 in
+  λ hw. λ hs.
+  let s17 = λ (a1 : Ω) (c1 : Ω) (c2 : Ω). Lean-Grind-simp_1 a1 c1 c2 in
+  let s18 = λ (a1 : Ω). eq_true {p = a1} in
+  let s19 = λ (a1 : Ω). eq_false_of_not_eq_true a1 in
+  let s20 = λ (a1 : Ω) (c1 : Ω). and_eq_of_eq_true_right a1 c1 in
+  let s21 = λ (a1 : Ω) (c1 : Ω). and_eq_of_eq_true_left a1 c1 in
+  let s22 = λ (a1 : Ω) (c1 : Ω). or_eq_of_eq_false_right a1 c1 in
+  let s23 = λ (a1 : Ω) (c1 : Ω). Eq-symm {0} {α = Ω} {a = a1} {b = c1} in
+  let s24 = ◌≡◌ {0} {A = Ω} s1 Trueᵖ in
+  let s25 = eq_true_of_and_eq_true_right (Notᵖ a) c in
+  let s26 : Ω = Notᵖ s1 in
+  let s27 : Ω = Notᵖ (Notᵖ c) in
+  let s28 = ◌↔◌ {0, 0} (((Share rabbi_yose_b_chalafta a c) × Narrow r) × ((((Share rabbi_meir a c) × Narrow
+  r) → ⊥) × s6)) ((El a → ⊥) × ((El c) × Narrow r)) in
+  let s29 : Ω = Notᵖ s7 in
+  let s30 : Ω = Orᵖ s3 s29 in
+  let s31 : Ω = Andᵖ s30 s12 in
+  let s32 : Ω = Andᵖ s7 s31 in
+  let s33 : Ω = Andᵖ s1 s32 in
+  let s34 : Ω = Orᵖ (Notᵖ c) s29 in
+  let s35 : Ω = Orᵖ a s34 in
+  let s36 : Ω = Notᵖ s16 in
+  let s37 = El s33 in
+  let s38 = El s35 in
+  let s39 : Ω = Andᵖ s12 s35 in
+  let s40 : Ω = Andᵖ s30 s39 in
+  let s41 : Ω = Andᵖ s7 s40 in
+  let s42 : Ω = Andᵖ s32 s35 in
+  let s43 : Ω = Andᵖ s31 s35 in
+  let s44 : Ω = Orᵖ s9 s11 in
+  let s45 : Ω = Orᵖ s29 s44 in
+  let s46 : Ω = Orᵖ s26 s45 in
+  let s47 = El s46 in
+  let s48 = El s16 in
+  let s49 : Ω = Notᵖ s34 in
+  let s50 : Ω = Notᵖ s29 in
+  let s51 = or_eq_of_eq_false_left s26 s45 in
+  let s52 : ◌≡◌ {0} {A = Ω} s11 Falseᵖ = eq_false {p = s11} (λ x. hw (record { out = x })) in
+  let s53 = coe 0 1 (i. El (iff_eq s4 s5 i)) hs in
+  let s54 : ◌≡◌ {0} {A = Ω} s4 s5 = ≡ᵖ_elim {0} Ω Ω-coded s4 s5 s53 in
+  let s55 : s28 = by_contra {0} s28 (λ x _ _. x) (λ x.
+  let h_1 : ◌≡◌ {0} {A = Ω} s33 s35 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s33 ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s36 (Orᵖ (Lean-Grind-not_not a i1) (Lean-Grind-not_and c s7 i1))) (Lean-Grind-not_and (Notᵖ a) s15))
+  i)) (≡ᵖ_elim {0} Ω Ω-coded s33 s36 (coe 0 1 (i. El (not_eq_prop s33 s16 i)) (∀ᵖ_intro {0} (El (Eqᵖ {0}
+  Ω s33 s16)) (λ _. Falseᵖ) (λ x1.
+  let s56 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s14 (s17 s1 s7 s31 i1)) (λ i1. Andᵖ
+  s8 (Andᵖ (Lean-Grind-not_and s2 s7 i1) s12))) i) s16)) (coe 1 0 (i. El (iff_eq s33 s16 i)) x1) in
+  ⊥ᵖ_intro (x (λ x2.
+  let s57 = ↔ᵖ_mp s14 s16 s56 (∧ᵖ_intro s8 s13 (∧ᵖ_intro s1 s7 x2.0.0.out x2.0.1.out) (∧ᵖ_intro
+  s10 s12 (¬ᵖ_intro s9 (λ x3. x2.1.0 (record { out = ∧ᵖ_left s2 s7 x3 }, record { out = ∧ᵖ_right s2
+  s7 x3 }))) (¬ᵖ_intro s11 (λ x3. x2.1.1 (record { out = x3 }))))) in
+  let s58 = ∧ᵖ_right (Notᵖ a) s15 s57 in
+  (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) s15 s57), (∧ᵖ_left c s7 s58, record { out = ∧ᵖ_right c s7 s58 })),
+  λ x2.
+  let s57 = ↔ᵖ_mpr s14 s16 s56 (∧ᵖ_intro (Notᵖ a) s15 (¬ᵖ_intro a x2.0) (∧ᵖ_intro c s7 x2.1.0 x2.1.1.out)) in
+  let s58 = ∧ᵖ_left s8 s13 s57 in
+  let s59 = ∧ᵖ_right s8 s13 s57 in
+  ((record { out = ∧ᵖ_left s1 s7 s58 }, record { out = ∧ᵖ_right s1 s7 s58 }), (λ x3. ¬ᵖ_elim s9 (∧ᵖ_left
+  s10 s12 s59) (∧ᵖ_intro s2 s7 x3.0.out x3.1.out), λ x3. ¬ᵖ_elim s11 (∧ᵖ_right s10 s12 s59) x3.out)))))))) in
+  or_rec {0, 0, 0} (s37 × s38) ((s37 → ⊥) × (s38 → ⊥)) ⊥ (λ x1 _ _. x1) (of_eq-eq_true s33 s35 (s18
+  (Eqᵖ {0} Ω s33 s35) (≡ᵖ_intro {0} Ω s33 s35 h_1))) (λ x1.
+  let s56 : El (Andᵖ s1 s42) = coe 0 1 (i. El (s17 s1 s32 s35 i)) (∧ᵖ_intro s33 s35 x1.0 x1.1) in
+  let s57 : El (Andᵖ s7 s43) = coe 0 1 (i. El (s17 s7 s31 s35 i)) (∧ᵖ_right s1 s42 s56) in
+  let s58 : (El s1) × El s41 = And-intro {a = s1} {b = s41} (∧ᵖ_left s1 s42 s56) (∧ᵖ_intro s7 s40 (∧ᵖ_left
+  s7 s43 s57) (coe 0 1 (i. El (s17 s30 s12 s35 i)) (∧ᵖ_right s7 s43 s57))) in
+  let s59 = ∧ᵖ_left s30 s39 (∧ᵖ_right s7 s40 s58.1) in
+  let s60 : ◌≡◌ {0} {A = Ω} s7 Trueᵖ = s18 s7 (∧ᵖ_left s7 s40 s58.1) in
+  let s61 : s24 = s18 s1 s58.0 in
+  let s62 : ◌≡◌ {0} {A = Ω} s29 Falseᵖ = not_eq_of_eq_true s7 s60 in
+  let s63 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s5 (s18 s30 s59 i)) (coe 1 0 (i. ◌≡◌ {0} {A = Ω} s5 (s22 s3
+  s29 s62 i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s5 (s21 s1 s3 s61 i)) (s23 s4 s5 s54))) in
+  ⊥ᵖ_elim (coe 0 1 (i. El (s19 c (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ c) (s18 s30 s59 i1)) (coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ c) (s20 s30 s12 (not_eq_of_eq_false s11 s52) i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ
+  c) (s21 s7 s31 s60 i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ c) (s21 s1 s32 s61 i1)) (coe 1 0 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ c) (h_1 i1)) (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ c) (or_eq_of_eq_false_left a s34 (s19
+  a (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ a) (s18 s30 s59 i2)) (coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ
+  a) (s22 s3 s29 s62 i2)) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ a) (s21 s1 s3 s61 i2)) (coe 1 0 (i2. ◌≡◌ {0}
+  {A = Ω} (Notᵖ a) (≡ᵖ_elim {0} Ω Ω-coded s4 s5 s53 i2)) (s23 s5 (Notᵖ a) (s20 (Notᵖ a) c (s25 s63))))))))
+  i1)) (s23 s34 (Notᵖ c) (s22 (Notᵖ c) s29 s62)))))))) i)) (coe 1 0 (i. El (s25 s63 i)) ⊤ᵖ_intro))) (λ x1.
+  let s56 : El (Andᵖ (Notᵖ a) s49) = coe 0 1 (i. El (Lean-Grind-not_or a s34 i)) (¬ᵖ_intro s35 x1.1) in
+  let s57 : El (Andᵖ s27 s50) = coe 0 1 (i. El (Lean-Grind-not_or (Notᵖ c) s29 i)) (∧ᵖ_right (Notᵖ a)
+  s49 s56) in
+  let s58 : s47 × s48 = And-intro {a = s46} {b = s16} (coe 0 1 (i. El (Orᵖ s26 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Notᵖ s32) (Orᵖ s29 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ s31) (Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s30) (Andᵖ (Lean-Grind-not_not s2 i3) (Lean-Grind-not_not s7 i3))) (Lean-Grind-not_or s3 s29))
+  i2) (Lean-Grind-not_not s11 i2))) (Lean-Grind-not_and s30 s12)) i1))) (Lean-Grind-not_and s7 s31)) i))) (coe 0 1 (i. El
+  (Lean-Grind-not_and s1 s32 i)) (¬ᵖ_intro s33 x1.0))) (∧ᵖ_intro (Notᵖ a) s15 (∧ᵖ_left (Notᵖ a) s49
+  s56) (∧ᵖ_intro c s7 (coe 0 1 (i. El (Lean-Grind-not_not c i)) (∧ᵖ_left s27 s50 s57)) (coe 0 1 (i. El (Lean-Grind-not_not
+  s7 i)) (∧ᵖ_right s27 s50 s57)))) in
+  let s59 : s47 = s58.0 in
+  let s60 : s48 = s58.1 in
+  let s61 = ∧ᵖ_left c s7 (∧ᵖ_right (Notᵖ a) s15 s60) in
+  let s62 : ◌≡◌ {0} {A = Ω} a Falseᵖ = eq_false {p = a} (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) s15 s60)) in
+  let s63 = not_eq_of_eq_false a s62 in
+  let s64 : ◌≡◌ {0} {A = Ω} s3 Trueᵖ = eq_true_of_and_eq_true_right s1 s3 (coe 0 1 (i. ◌≡◌ {0} {A = Ω}
+  s4 (s18 c s61 i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s4 (s21 (Notᵖ a) c s63 i)) s54)) in
+  let s65 : s24 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s1 (s18 c s61 i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s1 (s21
+  (Notᵖ a) c s63 i)) (coe 0 1 (i. ◌≡◌ {0} {A = Ω} s1 (≡ᵖ_elim {0} Ω Ω-coded s4 s5 s53 i)) (s23 s4
+  s1 (s20 s1 s3 s64)))) in
+  let s66 = not_eq_of_eq_true s1 s65 in
+  let s67 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s44 (and_eq_of_eq_false_left s2 s7 (s19 s2 s64) i)) (s22 s9 s11 s52) in
+  ⊥ᵖ_elim (coe 0 1 (i. El (eq_false_of_or_eq_false_right (Notᵖ c) s29 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s34 (and_eq_of_eq_false_left s7 s31 (s19 s7 (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s29 (s18 s46 s59 i2)) (coe 1 0 (i2. ◌≡◌ {0}
+  {A = Ω} s29 (s51 s66 i2)) (s23 s45 s29 (s22 s29 s44 s67))))) i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s34 (s21
+  s1 s32 s65 i1)) (coe 1 0 (i1. ◌≡◌ {0} {A = Ω} s34 (h_1 i1)) (s23 s35 s34 (or_eq_of_eq_false_left a s34
+  s62))))) i)) (coe 0 1 (i. El (s22 s29 s44 s67 i)) (coe 0 1 (i. El (s51 s66 i)) s59))))) in
+  ↔ᵖ_intro s14 s16 (λ x.
+  let s56 = ∧ᵖ_left s8 s13 x in
+  let s57 = ∧ᵖ_right s8 s13 x in
+  let s58 = s55.0 ((record { out = ∧ᵖ_left s1 s7 s56 }, record { out = ∧ᵖ_right s1 s7 s56 }), (λ x1. ¬ᵖ_elim
+  s9 (∧ᵖ_left s10 s12 s57) (∧ᵖ_intro s2 s7 x1.0.out x1.1.out), λ x1. ¬ᵖ_elim s11 (∧ᵖ_right s10 s12
+  s57) x1.out)) in
+  let s59 = s58.1 in
+  ∧ᵖ_intro (Notᵖ a) s15 (¬ᵖ_intro a s58.0) (∧ᵖ_intro c s7 s59.0 s59.1.out)) (λ x.
+  let s56 = ∧ᵖ_right (Notᵖ a) s15 x in
+  let s57 = s55.1 (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) s15 x), (∧ᵖ_left c s7 s56, record { out = ∧ᵖ_right
+  c s7 s56 })) in
+  let s58 = s57.0 in
+  let s59 = s57.1 in
+  ∧ᵖ_intro s8 s13 (∧ᵖ_intro s1 s7 s58.0.out s58.1.out) (∧ᵖ_intro s10 s12 (¬ᵖ_intro s9 (λ x1. s59.0
+  (record { out = ∧ᵖ_left s2 s7 x1 }, record { out = ∧ᵖ_right s2 s7 x1 }))) (¬ᵖ_intro s11 (λ x1. s59.1
+  (record { out = x1 })))))
+
+pub combined_screens : (a c : Ω) (r : Record) (h : Question rebbi_ahai_b_pappaios rav_zera r) → ◌↔◌ {0, 0}
+    (((Share rabbi_yose_b_chalafta a c) × Narrow r) × ((((Share rabbi_meir a c) × Narrow r) → ⊥) × (Talmud-TitheDeclaration-Wide
+    r → ⊥))) ((El a → ⊥) × ((El c) × Narrow r))
+combined_screens a c r h =
+  let s1 : Ω = Narrowᵖ r in
+  let s2 : Ω = Andᵖ c s1 in
+  let s3 : Ω = Shareᵖ rabbi_yose_b_chalafta a c in
+  let s4 : Ω = Andᵖ s3 s1 in
+  let s5 : Ω = Shareᵖ rabbi_meir a c in
+  let s6 : Ω = Andᵖ s5 s1 in
+  let s7 : Ω = Notᵖ s6 in
+  let s8 : Ω = Talmud-TitheDeclaration-Wideᵖ r in
+  let s9 : Ω = Notᵖ s8 in
+  let s10 : Ω = Andᵖ s7 s9 in
+  let s11 : Ω = Andᵖ s4 s10 in
+  let s12 : Ω = Andᵖ (Notᵖ a) s2 in
+  let s13 : Ω = Notᵖ s5 in
+  let s14 : El (Iffᵖ s11 s12) = combined_screens-proof_1_1 a c r (separating_test r h).0 (↔ᵖ_intro (Andᵖ
+  s3 s13) (Andᵖ (Notᵖ a) c) (λ x.
+  let s15 = (city_exception a c).0 (record { out = ∧ᵖ_left s3 s13 x }, λ x1. ¬ᵖ_elim s5 (∧ᵖ_right s3
+  s13 x) x1.out) in
+  ∧ᵖ_intro (Notᵖ a) c (¬ᵖ_intro a s15.0) s15.1) (λ x.
+  let s15 = (city_exception a c).1 (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) c x), ∧ᵖ_right (Notᵖ a) c x) in
+  ∧ᵖ_intro s3 s13 s15.0.out (¬ᵖ_intro s5 (λ x1. s15.1 (record { out = x1 }))))) in
+  (λ x.
+  let s15 = ↔ᵖ_mp s11 s12 s14 (∧ᵖ_intro s4 s10 (∧ᵖ_intro s3 s1 x.0.0.out x.0.1.out) (∧ᵖ_intro s7
+  s9 (¬ᵖ_intro s6 (λ x1. x.1.0 (record { out = ∧ᵖ_left s5 s1 x1 }, record { out = ∧ᵖ_right s5 s1 x1 })))
+  (¬ᵖ_intro s8 (λ x1. x.1.1 (record { out = x1 }))))) in
+  let s16 = ∧ᵖ_right (Notᵖ a) s2 s15 in
+  (¬ᵖ_elim a (∧ᵖ_left (Notᵖ a) s2 s15), (∧ᵖ_left c s1 s16, record { out = ∧ᵖ_right c s1 s16 })),
+  λ x.
+  let s15 = ↔ᵖ_mpr s11 s12 s14 (∧ᵖ_intro (Notᵖ a) s2 (¬ᵖ_intro a x.0) (∧ᵖ_intro c s1 x.1.0 x.1.1.out)) in
+  let s16 = ∧ᵖ_left s4 s10 s15 in
+  let s17 = ∧ᵖ_right s4 s10 s15 in
+  ((record { out = ∧ᵖ_left s3 s1 s16 }, record { out = ∧ᵖ_right s3 s1 s16 }), (λ x1. ¬ᵖ_elim s6 (∧ᵖ_left
+  s7 s9 s17) (∧ᵖ_intro s5 s1 x1.0.out x1.1.out), λ x1. ¬ᵖ_elim s8 (∧ᵖ_right s7 s9 s17) x1.out)))
+
+pub repair : (r : Record) (h : Question rebbi_ahai_b_pappaios rav_zera r) → ◌↔◌ {0, 0} (Talmud-TitheDeclaration-Wide
+    (record { first = r.first; second = r.second; hand = r.head; head = r.hand; rest_of_passage = r.rest_of_passage;
+    rest_outside = r.rest_outside })) ((Narrow r) × Record-RestOutside r)
+repair r h =
+  let s1 : Ω = Narrowᵖ r in
+  let s2 : Ω = r.rest_outside in
+  let s3 : Ω = Talmud-TitheDeclaration-Wideᵖ (record { first = r.first; second = r.second; hand = r.head; head = r.hand;
+  rest_of_passage = r.rest_of_passage; rest_outside = s2 }) in
+  let s4 : Ω = Andᵖ s1 s2 in
+  let s5 : Ω = Andᵖ ((inst_lt_nat).lt r.first r.second) r.rest_of_passage in
+  let s6 : Ω = (inst_lt_nat).lt r.head r.hand in
+  let s7 : Ω = Eqᵖ {0} Person rav_zera rav_zera in
+  let s8 : Ω = Andᵖ s5 s2 in
+  let s9 = coe 1 0 (i. El (Iffᵖ (Andᵖ s5 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s6 s2) (true_and s2 i1))
+  (λ i1. Andᵖ (eq_true {p = s6} (∧ᵖ_right s7 s6 (∧ᵖ_right (Eqᵖ {0} Person rebbi_ahai_b_pappaios rebbi_ahai_b_pappaios)
+  (Andᵖ s7 s6) h.out)) i1) s2)) i)) s8)) (coe 1 0 (i. El (iff_self s8 i)) ⊤ᵖ_intro) in
+  (λ x.
+  let s10 = ↔ᵖ_mp s3 s4 s9 x.out in
+  (record { out = ∧ᵖ_left s1 s2 s10 }, record { out = ∧ᵖ_right s1 s2 s10 }), λ x. record { out = ↔ᵖ_mpr
+  s3 s4 s9 (∧ᵖ_intro s1 s2 x.0.out x.1.out) })

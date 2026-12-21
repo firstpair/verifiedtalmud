@@ -1,0 +1,329 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left,
+    ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, List, List-coded, String, String-coded, dite',
+    inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat,
+    inst_decidable_eq_string, inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_yaakov_b_idi, rabbi_yochanan_b_napacha, rav-huna, rav_aha,
+    shimon_b_chalafta
+from ml.VerifiedTalmud.CatalogAdditions use hinena_yoma_training
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Practice : Type 0 where
+  Practice-none-con : Practice
+  Practice-training-con : Practice
+  Practice-full-con : Practice
+
+abbrev pub Practice-vcode : Practice → V⁰ {0}
+Practice-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Practice-none-con ↦ ind_tag {0} 0 (ind_nil {0}) | Practice-training-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Practice-full-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Practice-vinj : (x : Practice) → (x1 : Practice) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Practice-vcode
+    x) (Practice-vcode x1)) → Id {0} Practice x x1
+Practice-vinj = λ x. elim x as (λ x1. (x2 : Practice) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Practice-vcode
+  x1) (Practice-vcode x2)) → Id {0} Practice x1 x2) [ Practice-none-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Practice-vcode Practice-none-con) (Practice-vcode x2)) → Id {0} Practice Practice-none-con
+  x2) [ Practice-none-con ↦ λ _. same_refl {0} Practice Practice-none-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] | Practice-training-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Practice-vcode
+  Practice-training-con) (Practice-vcode x2)) → Id {0} Practice Practice-training-con x2) [ Practice-training-con ↦ λ _. same_refl {0}
+  Practice Practice-training-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Practice-full-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Practice-vcode Practice-full-con) (Practice-vcode x2)) → Id {0}
+  Practice Practice-full-con x2) [ Practice-full-con ↦ λ _. same_refl {0} Practice Practice-full-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Practice-coded : Coded {0} Practice
+Practice-coded = record { code = Practice-vcode; inj = Practice-vinj }
+
+abbrev pub Practice-cases_on {ℓu} : {motive : Practice → Type ℓu} (t : Practice) (none' : motive Practice-none-con)
+    (training : motive Practice-training-con) (full : motive Practice-full-con) → motive t
+Practice-cases_on {motive} t none' training full = elim t as (λ t1. motive t1) [ Practice-none-con ↦ none' | Practice-training-con ↦ training
+  | Practice-full-con ↦ full ]
+
+abbrev pub Practice-ctor_idx : (x : Practice) → ℕ
+Practice-ctor_idx x = elim x as (λ _. ℕ) [ Practice-none-con ↦ 0 | Practice-training-con ↦ 1 | Practice-full-con ↦ 2 ]
+
+abbrev pub Practice-of_nat : (x : ℕ) → Practice
+Practice-of_nat x = elim (Nat-ble x 0) as (λ _. Practice) [ false ↦ elim (Nat-ble x 1) as (λ _. Practice) [
+  false ↦ Practice-full-con | true ↦ Practice-training-con ] | true ↦ Practice-none-con ]
+
+abbrev pub Practice-of_nat_ctor_idx : (x : Practice) → ◌≡◌ {0} {A = Practice} (Practice-of_nat (Practice-ctor_idx
+    x)) x
+Practice-of_nat_ctor_idx = λ x. Practice-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Practice} (Practice-of_nat
+  (Practice-ctor_idx x1)) x1} x (λ _. Practice-none-con) (λ _. Practice-training-con) (λ _. Practice-full-con)
+
+abbrev pub Talmud-TrainingBeforeTheFast-words : List {0} String
+Talmud-TrainingBeforeTheFast-words =
+  [ "תִּינוֹקוֹת", "אֵין", "מְעַנִּין", "אוֹתָן", "בְּיוֹם", "הַכִּיפּוּרִים.", "רַב", "חוּנָה",
+       "פָתַר", "מַתְנִיתָה.", "תִּינוֹקוֹת", "אֵין", "מְעַנִּין", "אוֹתָן", "בְּיוֹם",
+       "הַכִּיפּוּרִים.", "וְלֹא", "מְחַנְּכִין", "אוֹתָן", "קוֹדֶם", "לְשָׁנָה.", "קוֹדֶם",
+       "לִשְׁנָתַיִם", "מְחַנְּכִין.", "רִבִּי", "יוֹחָנָן", "פָתַר", "מַתְנִיתָה.",
+       "תִּינוֹקוֹת", "אֵין", "מְעַנִּין", "אוֹתָן", "בְּיוֹם", "הַכִּיפּוּרִים.", "אֲבָל",
+       "מְחַנְּכִין", "קוֹדֶם", "לְשָׁנָה.", "קוֹדֶם", "לִשְׁתַּיִם", "מַשְׁלִימִין.", "עַד",
+       "אֵיכָן.", "רִבִּי", "אָחָא", "רִבִּי", "חִינְנָה", "רִבִּי", "יַעֲקֹב", "בַּר",
+       "אִידִי", "בְשֵׁם", "רִבִּי", "שִׁמְעוֹן", "בֶּן", "חֲלַפְתָּא.", "כְּבֶן", "תֵּשַׁע",
+       "וּכְבֶן", "עֶשֶׂר." ]
+
+abbrev pub inst_decidable_eq_practice-proof_2 : (x : Practice) →
+    let s1 : ℕ = Practice-ctor_idx x in
+    (y : Practice) → (h : ◌≡◌ {0} {A = ℕ} s1 (Practice-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Practice}
+    x y → El Falseᵖ
+inst_decidable_eq_practice-proof_2 = λ x.
+  let s1 : ℕ = Practice-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Practice-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Talmud-TrainingBeforeTheFast-huna : (second : Bool) → Practice
+Talmud-TrainingBeforeTheFast-huna second = ite {0} {α = Practice} (Eqᵖ {0} Bool second true) ⦃h = inst_decidable_eq_bool
+  second true⦄ Practice-training-con Practice-none-con
+
+abbrev pub Talmud-TrainingBeforeTheFast-participant : (p : Person) → Bool
+Talmud-TrainingBeforeTheFast-participant p =
+  let s1 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p rav_aha) ⦃h = inst_decidable_eq_person p rav_aha⦄ (s1 (s2 2 (s3 43
+  Talmud-TrainingBeforeTheFast-words)) [ "רִבִּי", "אָחָא" ]).decide (ite {0}
+  {α = Bool} (Eqᵖ {0} Person p hinena_yoma_training) ⦃h = inst_decidable_eq_person p hinena_yoma_training⦄
+  (s1 (s2 2 (s3 45 Talmud-TrainingBeforeTheFast-words)) [ "רִבִּי", "חִינְנָה" ]).decide (ite {0}
+  {α = Bool} (Eqᵖ {0} Person p rabbi_yaakov_b_idi) ⦃h = inst_decidable_eq_person p rabbi_yaakov_b_idi⦄ (s1
+  (s2 4 (s3 47 Talmud-TrainingBeforeTheFast-words)) [ "רִבִּי", "יַעֲקֹב", "בַּר", "אִידִי" ]).decide (ite {0} {α = Bool} (Eqᵖ {0} Person p shimon_b_chalafta) ⦃h = inst_decidable_eq_person
+  p shimon_b_chalafta⦄ (s1 (s2 4 (s3 52 Talmud-TrainingBeforeTheFast-words)) [ "רִבִּי", "שִׁמְעוֹן", "בֶּן", "חֲלַפְתָּא." ]).decide false)))
+
+abbrev pub Talmud-TrainingBeforeTheFast-in_passage : (p : Person) → Bool
+Talmud-TrainingBeforeTheFast-in_passage p =
+  let s1 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_yochanan_b_napacha) ⦃h = inst_decidable_eq_person p rabbi_yochanan_b_napacha⦄
+  (s1 (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  24 Talmud-TrainingBeforeTheFast-words)) [ "רִבִּי", "יוֹחָנָן" ]).decide (ite {0} {α = Bool} (Eqᵖ {0} Person p rav-huna) ⦃h = inst_decidable_eq_person p rav-huna⦄
+  (s1 (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  6 Talmud-TrainingBeforeTheFast-words)) [ "רַב", "חוּנָה" ]).decide false)
+
+abbrev pub yohanan : (second : Bool) → Practice
+yohanan second = ite {0} {α = Practice} (Eqᵖ {0} Bool second true) ⦃h = inst_decidable_eq_bool second true⦄
+  Practice-full-con Practice-training-con
+
+abbrev pub inst_decidable_eq_practice : DecidableEq {0} Practice
+inst_decidable_eq_practice = λ x y.
+  let s1 : ℕ = Practice-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Practice x y in
+  let s3 : ℕ = Practice-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Practice = Practice-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Practice x (Practice-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Practice (Practice-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Practice (Practice-of_nat s1) s5 (λ i. Practice-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_practice-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Practice Practice-coded x y h1))))
+
+pub Talmud-TrainingBeforeTheFast-textual_case : (s : Bool) →
+    ((◌≡◌ {0} {A = Bool} (Talmud-TrainingBeforeTheFast-participant rav_aha) true) × ((◌≡◌ {0} {A = Bool}
+    (Talmud-TrainingBeforeTheFast-participant hinena_yoma_training) true) × ((◌≡◌ {0} {A = Bool} (Talmud-TrainingBeforeTheFast-participant
+    rabbi_yaakov_b_idi) true) × ◌≡◌ {0} {A = Bool} (Talmud-TrainingBeforeTheFast-participant shimon_b_chalafta)
+    true))) × (((◌≡◌ {0} {A = Bool} (Talmud-TrainingBeforeTheFast-in_passage rabbi_yochanan_b_napacha) true) ×
+    ((◌≡◌ {0} {A = Bool} (Talmud-TrainingBeforeTheFast-in_passage rav-huna) true) × ((◌≡◌ {0} {A = List {0}
+    String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    16 Talmud-TrainingBeforeTheFast-words)) [ "וְלֹא", "מְחַנְּכִין", "אוֹתָן", "קוֹדֶם", "לְשָׁנָה.", "קוֹדֶם", "לִשְׁנָתַיִם",
+       "מְחַנְּכִין." ]) × ◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    34 Talmud-TrainingBeforeTheFast-words)) [ "אֲבָל", "מְחַנְּכִין", "קוֹדֶם", "לְשָׁנָה.", "קוֹדֶם", "לִשְׁתַּיִם", "מַשְׁלִימִין." ]))) × (◌≡◌ {0} {A = Practice} (Talmud-TrainingBeforeTheFast-huna s) (yohanan s) →
+    ⊥))
+Talmud-TrainingBeforeTheFast-textual_case s =
+  let s2 : Bool = Talmud-TrainingBeforeTheFast-participant rav_aha in
+  let s3 : Ω = Eqᵖ {0} Bool s2 true in
+  let s4 : Bool = Talmud-TrainingBeforeTheFast-participant hinena_yoma_training in
+  let s5 : Ω = Eqᵖ {0} Bool s4 true in
+  let s6 : Bool = Talmud-TrainingBeforeTheFast-participant rabbi_yaakov_b_idi in
+  let s7 : Ω = Eqᵖ {0} Bool s6 true in
+  let s8 : Bool = Talmud-TrainingBeforeTheFast-participant shimon_b_chalafta in
+  let s9 : Ω = Eqᵖ {0} Bool s8 true in
+  let s10 : Ω = Andᵖ s7 s9 in
+  let s11 : Ω = Andᵖ s5 s10 in
+  let s12 : Ω = Andᵖ s3 s11 in
+  let s13 = Eq-refl {0} {α = Bool} in
+  let s14 : El s12 = of_decide-eq_true s12 (inst_decidable_and {p = s3} {q = s11} ⦃dp = inst_decidable_eq_bool
+  s2 true⦄ ⦃dq = inst_decidable_and {p = s5} {q = s10} ⦃dp = inst_decidable_eq_bool s4 true⦄ ⦃dq = inst_decidable_and
+  {p = s7} {q = s9} ⦃dp = inst_decidable_eq_bool s6 true⦄ ⦃dq = inst_decidable_eq_bool s8 true⦄⦄⦄) (s13
+  (Bool-and (Bool-beq s2 true) (Bool-and (Bool-beq s4 true) (Bool-and (Bool-beq s6 true) (Bool-beq s8 true))))) in
+  let s15 = ∧ᵖ_right s3 s11 s14 in
+  let s16 = ∧ᵖ_right s5 s10 s15 in
+  let s17 : Bool = Talmud-TrainingBeforeTheFast-in_passage rabbi_yochanan_b_napacha in
+  let s18 : Ω = Eqᵖ {0} Bool s17 true in
+  let s19 : Bool = Talmud-TrainingBeforeTheFast-in_passage rav-huna in
+  let s20 : Ω = Eqᵖ {0} Bool s19 true in
+  let s21 = List {0} String in
+  let s22 : s21 = List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  16 Talmud-TrainingBeforeTheFast-words) in
+  let s44 : s21 = [ "וְלֹא", "מְחַנְּכִין", "אוֹתָן", "קוֹדֶם", "לְשָׁנָה.", "קוֹדֶם", "לִשְׁנָתַיִם",
+       "מְחַנְּכִין." ] in
+  let s45 : Ω = Eqᵖ {0} s21 s22 s44 in
+  let s46 : s21 = List-take {0} {α = String} ⦃cα = String-coded⦄ 7 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  34 Talmud-TrainingBeforeTheFast-words) in
+  let s47 : s21 = [ "אֲבָל", "מְחַנְּכִין", "קוֹדֶם", "לְשָׁנָה.", "קוֹדֶם", "לִשְׁתַּיִם", "מַשְׁלִימִין." ] in
+  let s48 : Ω = Eqᵖ {0} s21 s46 s47 in
+  let s49 : Ω = Andᵖ s45 s48 in
+  let s50 : Ω = Andᵖ s20 s49 in
+  let s51 : Ω = Andᵖ s18 s50 in
+  let s52 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s53 : Decidable s45 = s52 s22 s44 in
+  let s54 : Decidable s48 = s52 s46 s47 in
+  let s55 : El s51 = of_decide-eq_true s51 (inst_decidable_and {p = s18} {q = s50} ⦃dp = inst_decidable_eq_bool
+  s17 true⦄ ⦃dq = inst_decidable_and {p = s20} {q = s49} ⦃dp = inst_decidable_eq_bool s19 true⦄ ⦃dq = inst_decidable_and
+  {p = s45} {q = s48} ⦃dp = s53⦄ ⦃dq = s54⦄⦄⦄) (s13 (Bool-and (Bool-beq s17 true) (Bool-and (Bool-beq
+  s19 true) (Bool-and s53.decide s54.decide)))) in
+  let s56 = ∧ᵖ_right s18 s50 s55 in
+  let s57 : Coded {0} s21 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s58 = ∧ᵖ_right s20 s49 s56 in
+  let s59 : Practice = Talmud-TrainingBeforeTheFast-huna false in
+  let s60 : Practice = yohanan false in
+  let s61 : Ω = Eqᵖ {0} Practice s59 s60 in
+  let s62 : Practice = Talmud-TrainingBeforeTheFast-huna true in
+  let s63 : Practice = yohanan true in
+  let s64 : Ω = Eqᵖ {0} Practice s62 s63 in
+  ((≡ᵖ_elim {0} Bool Bool-coded s2 true (∧ᵖ_left s3 s11 s14), (≡ᵖ_elim {0} Bool Bool-coded s4 true (∧ᵖ_left
+  s5 s10 s15), (≡ᵖ_elim {0} Bool Bool-coded s6 true (∧ᵖ_left s7 s9 s16), ≡ᵖ_elim {0} Bool Bool-coded
+  s8 true (∧ᵖ_right s7 s9 s16)))), ((≡ᵖ_elim {0} Bool Bool-coded s17 true (∧ᵖ_left s18 s50 s55), (≡ᵖ_elim {0}
+  Bool Bool-coded s19 true (∧ᵖ_left s20 s49 s56), (≡ᵖ_elim {0} s21 s57 s22 s44 (∧ᵖ_left s45 s48 s58),
+  ≡ᵖ_elim {0} s21 s57 s46 s47 (∧ᵖ_right s45 s48 s58)))), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} s t → ◌≡◌ {0} {A = Practice} (Talmud-TrainingBeforeTheFast-huna s) (yohanan s) → ⊥} s (λ h. coe 1 0 (i. ◌≡◌ {0}
+  {A = Practice} (Talmud-TrainingBeforeTheFast-huna (h i)) (yohanan (h i)) → ⊥) (λ x. ¬ᵖ_elim s61 (of_decide-eq_true
+  (◌≢ᵖ◌ {0} {A = Practice} s59 s60) (inst_decidable_not {p = s61} ⦃dp = inst_decidable_eq_practice s59
+  s60⦄) (λ _. true)) (≡ᵖ_intro {0} Practice s59 s60 x))) (λ h. coe 1 0 (i. ◌≡◌ {0} {A = Practice}
+  (Talmud-TrainingBeforeTheFast-huna (h i)) (yohanan (h i)) → ⊥) (λ x. ¬ᵖ_elim s64 (of_decide-eq_true (◌≢ᵖ◌ {0}
+  {A = Practice} s62 s63) (inst_decidable_not {p = s64} ⦃dp = inst_decidable_eq_practice s62 s63⦄) (λ _. true))
+  (≡ᵖ_intro {0} Practice s62 s63 x))) (λ _. s)))
+
+pub Talmud-TrainingBeforeTheFast-consequence : (h y : Bool) →
+    ((◌≡◌ {0} {A = Bool} (Talmud-TrainingBeforeTheFast-participant rav_aha) true) × ((◌≡◌ {0} {A = Bool}
+    (Talmud-TrainingBeforeTheFast-participant hinena_yoma_training) true) × ((◌≡◌ {0} {A = Bool} (Talmud-TrainingBeforeTheFast-participant
+    rabbi_yaakov_b_idi) true) × ◌≡◌ {0} {A = Bool} (Talmud-TrainingBeforeTheFast-participant shimon_b_chalafta)
+    true))) × (((◌≡◌ {0} {A = Bool} (Talmud-TrainingBeforeTheFast-in_passage rabbi_yochanan_b_napacha) true) ×
+    ((◌≡◌ {0} {A = Bool} (Talmud-TrainingBeforeTheFast-in_passage rav-huna) true) × ((◌≡◌ {0} {A = List {0}
+    String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    21 Talmud-TrainingBeforeTheFast-words)) [ "קוֹדֶם", "לִשְׁנָתַיִם", "מְחַנְּכִין." ]) × ◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 34 Talmud-TrainingBeforeTheFast-words))
+    [ "אֲבָל", "מְחַנְּכִין", "קוֹדֶם", "לְשָׁנָה." ]))) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Practice} (Talmud-TrainingBeforeTheFast-huna h)
+    (yohanan y)) ((◌≡◌ {0} {A = Bool} h true) × ◌≡◌ {0} {A = Bool} y false))
+Talmud-TrainingBeforeTheFast-consequence h y =
+  let s1 : Bool = Talmud-TrainingBeforeTheFast-participant rav_aha in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-TrainingBeforeTheFast-participant hinena_yoma_training in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 : Bool = Talmud-TrainingBeforeTheFast-participant rabbi_yaakov_b_idi in
+  let s6 : Ω = Eqᵖ {0} Bool s5 true in
+  let s7 : Bool = Talmud-TrainingBeforeTheFast-participant shimon_b_chalafta in
+  let s8 : Ω = Eqᵖ {0} Bool s7 true in
+  let s9 : Ω = Andᵖ s6 s8 in
+  let s10 : Ω = Andᵖ s4 s9 in
+  let s11 : Ω = Andᵖ s2 s10 in
+  let s12 = Eq-refl {0} {α = Bool} in
+  let s13 : El s11 = of_decide-eq_true s11 (inst_decidable_and {p = s2} {q = s10} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s9} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = inst_decidable_and
+  {p = s6} {q = s8} ⦃dp = inst_decidable_eq_bool s5 true⦄ ⦃dq = inst_decidable_eq_bool s7 true⦄⦄⦄) (s12
+  (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq s3 true) (Bool-and (Bool-beq s5 true) (Bool-beq s7 true))))) in
+  let s14 = ∧ᵖ_right s2 s10 s13 in
+  let s15 = ∧ᵖ_right s4 s9 s14 in
+  let s16 : Bool = Talmud-TrainingBeforeTheFast-in_passage rabbi_yochanan_b_napacha in
+  let s17 : Ω = Eqᵖ {0} Bool s16 true in
+  let s18 : Bool = Talmud-TrainingBeforeTheFast-in_passage rav-huna in
+  let s19 : Ω = Eqᵖ {0} Bool s18 true in
+  let s20 = List {0} String in
+  let s21 : s20 = List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  21 Talmud-TrainingBeforeTheFast-words) in
+  let s30 : s20 = [ "קוֹדֶם", "לִשְׁנָתַיִם", "מְחַנְּכִין." ] in
+  let s31 : Ω = Eqᵖ {0} s20 s21 s30 in
+  let s32 : s20 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  34 Talmud-TrainingBeforeTheFast-words) in
+  let s33 : s20 = [ "אֲבָל", "מְחַנְּכִין", "קוֹדֶם", "לְשָׁנָה." ] in
+  let s34 : Ω = Eqᵖ {0} s20 s32 s33 in
+  let s35 : Ω = Andᵖ s31 s34 in
+  let s36 : Ω = Andᵖ s19 s35 in
+  let s37 : Ω = Andᵖ s17 s36 in
+  let s38 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s39 : Decidable s31 = s38 s21 s30 in
+  let s40 : Decidable s34 = s38 s32 s33 in
+  let s41 : El s37 = of_decide-eq_true s37 (inst_decidable_and {p = s17} {q = s36} ⦃dp = inst_decidable_eq_bool
+  s16 true⦄ ⦃dq = inst_decidable_and {p = s19} {q = s35} ⦃dp = inst_decidable_eq_bool s18 true⦄ ⦃dq = inst_decidable_and
+  {p = s31} {q = s34} ⦃dp = s39⦄ ⦃dq = s40⦄⦄⦄) (s12 (Bool-and (Bool-beq s16 true) (Bool-and (Bool-beq
+  s18 true) (Bool-and s39.decide s40.decide)))) in
+  let s42 = ∧ᵖ_right s17 s36 s41 in
+  let s43 : Coded {0} s20 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s44 = ∧ᵖ_right s19 s35 s42 in
+  let s45 = ◌≡◌ {0} {A = Bool} y false in
+  let s46 : Practice = Talmud-TrainingBeforeTheFast-huna false in
+  let s47 = ◌≡◌ {0} {A = Bool} false true in
+  let s48 : Ω = Eqᵖ {0} Bool false true in
+  let s49 : Ω = Eqᵖ {0} Bool false false in
+  let s50 : Practice = yohanan false in
+  let s51 : Ω = Eqᵖ {0} Practice s46 s50 in
+  let s52 : Ω = Andᵖ s48 s49 in
+  let s53 : Ω = Iffᵖ s51 s52 in
+  let s54 : Decidable s48 = inst_decidable_eq_bool false true in
+  let s55 : Decidable s49 = inst_decidable_eq_bool false false in
+  let s56 : El s53 = of_decide-eq_true s53 (inst_decidable_iff {p = s51} {q = s52} ⦃dp = inst_decidable_eq_practice
+  s46 s50⦄ ⦃dq = inst_decidable_and {p = s48} {q = s49} ⦃dp = s54⦄ ⦃dq = s55⦄⦄) (λ _. true) in
+  let s57 : Ω = Eqᵖ {0} Bool true false in
+  let s58 : Practice = yohanan true in
+  let s59 : Ω = Eqᵖ {0} Practice s46 s58 in
+  let s60 : Ω = Andᵖ s48 s57 in
+  let s61 : Ω = Iffᵖ s59 s60 in
+  let s62 : Decidable s57 = inst_decidable_eq_bool true false in
+  let s63 : El s61 = of_decide-eq_true s61 (inst_decidable_iff {p = s59} {q = s60} ⦃dp = inst_decidable_eq_practice
+  s46 s58⦄ ⦃dq = inst_decidable_and {p = s48} {q = s57} ⦃dp = s54⦄ ⦃dq = s62⦄⦄) (λ _. true) in
+  let s64 : Practice = Talmud-TrainingBeforeTheFast-huna true in
+  let s65 = ◌≡◌ {0} {A = Bool} true true in
+  let s66 : Ω = Eqᵖ {0} Bool true true in
+  let s67 : Ω = Eqᵖ {0} Practice s64 s50 in
+  let s68 : Ω = Andᵖ s66 s49 in
+  let s69 : Ω = Iffᵖ s67 s68 in
+  let s70 : Decidable s66 = inst_decidable_eq_bool true true in
+  let s71 : El s69 = of_decide-eq_true s69 (inst_decidable_iff {p = s67} {q = s68} ⦃dp = inst_decidable_eq_practice
+  s64 s50⦄ ⦃dq = inst_decidable_and {p = s66} {q = s49} ⦃dp = s70⦄ ⦃dq = s55⦄⦄) (λ _. true) in
+  let s72 : Ω = Eqᵖ {0} Practice s64 s58 in
+  let s73 : Ω = Andᵖ s66 s57 in
+  let s74 : Ω = Iffᵖ s72 s73 in
+  let s75 : El s74 = of_decide-eq_true s74 (inst_decidable_iff {p = s72} {q = s73} ⦃dp = inst_decidable_eq_practice
+  s64 s58⦄ ⦃dq = inst_decidable_and {p = s66} {q = s57} ⦃dp = s70⦄ ⦃dq = s62⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s10 s13), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s9 s14), (≡ᵖ_elim {0} Bool Bool-coded s5 true (∧ᵖ_left s6 s8 s15), ≡ᵖ_elim {0} Bool Bool-coded
+  s7 true (∧ᵖ_right s6 s8 s15)))), ((≡ᵖ_elim {0} Bool Bool-coded s16 true (∧ᵖ_left s17 s36 s41), (≡ᵖ_elim {0}
+  Bool Bool-coded s18 true (∧ᵖ_left s19 s35 s42), (≡ᵖ_elim {0} s20 s43 s21 s30 (∧ᵖ_left s31 s34 s44),
+  ≡ᵖ_elim {0} s20 s43 s32 s33 (∧ᵖ_right s31 s34 s44)))), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} h t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Practice} (Talmud-TrainingBeforeTheFast-huna h) (yohanan
+  y)) ((◌≡◌ {0} {A = Bool} h true) × s45)} h (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Practice}
+  (Talmud-TrainingBeforeTheFast-huna (h1 i)) (yohanan y)) ((◌≡◌ {0} {A = Bool} (h1 i) true) × s45)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} y t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Practice} s46 (yohanan y))
+  (s47 × s45)} y (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Practice} s46 (yohanan (h2 i))) (s47 ×
+  ◌≡◌ {0} {A = Bool} (h2 i) false)) (λ x.
+  let s76 = ↔ᵖ_mp s51 s52 s56 (≡ᵖ_intro {0} Practice s46 s50 x) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s48 s49 s76), ≡ᵖ_elim {0} Bool Bool-coded false false
+  (∧ᵖ_right s48 s49 s76)), λ x. ≡ᵖ_elim {0} Practice Practice-coded s46 s50 (↔ᵖ_mpr s51 s52 s56 (∧ᵖ_intro
+  s48 s49 (≡ᵖ_intro {0} Bool false true x.0) (≡ᵖ_intro {0} Bool false false x.1))))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Practice} s46 (yohanan (h2 i))) (s47 × ◌≡◌ {0} {A = Bool} (h2 i) false)) (λ x.
+  let s76 = ↔ᵖ_mp s59 s60 s63 (≡ᵖ_intro {0} Practice s46 s58 x) in
+  (≡ᵖ_elim {0} Bool Bool-coded false true (∧ᵖ_left s48 s57 s76), ≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_right s48 s57 s76)), λ x. ≡ᵖ_elim {0} Practice Practice-coded s46 s58 (↔ᵖ_mpr s59 s60 s63 (∧ᵖ_intro
+  s48 s57 (≡ᵖ_intro {0} Bool false true x.0) (≡ᵖ_intro {0} Bool true false x.1))))) (λ _. y))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Practice} (Talmud-TrainingBeforeTheFast-huna (h1 i)) (yohanan y)) ((◌≡◌ {0} {A = Bool}
+  (h1 i) true) × s45)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} y t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Practice} s64 (yohanan y)) (s65 × s45)} y (λ h2. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Practice}
+  s64 (yohanan (h2 i))) (s65 × ◌≡◌ {0} {A = Bool} (h2 i) false)) (λ x.
+  let s76 = ↔ᵖ_mp s67 s68 s71 (≡ᵖ_intro {0} Practice s64 s50 x) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s66 s49 s76), ≡ᵖ_elim {0} Bool Bool-coded false false
+  (∧ᵖ_right s66 s49 s76)), λ x. ≡ᵖ_elim {0} Practice Practice-coded s64 s50 (↔ᵖ_mpr s67 s68 s71 (∧ᵖ_intro
+  s66 s49 (≡ᵖ_intro {0} Bool true true x.0) (≡ᵖ_intro {0} Bool false false x.1))))) (λ h2. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Practice} s64 (yohanan (h2 i))) (s65 × ◌≡◌ {0} {A = Bool} (h2 i) false)) (λ x.
+  let s76 = ↔ᵖ_mp s72 s73 s75 (≡ᵖ_intro {0} Practice s64 s58 x) in
+  (≡ᵖ_elim {0} Bool Bool-coded true true (∧ᵖ_left s66 s57 s76), ≡ᵖ_elim {0} Bool Bool-coded true false
+  (∧ᵖ_right s66 s57 s76)), λ x. ≡ᵖ_elim {0} Practice Practice-coded s64 s58 (↔ᵖ_mpr s72 s73 s75 (∧ᵖ_intro
+  s66 s57 (≡ᵖ_intro {0} Bool true true x.0) (≡ᵖ_intro {0} Bool true false x.1))))) (λ _. y))) (λ _. h)))

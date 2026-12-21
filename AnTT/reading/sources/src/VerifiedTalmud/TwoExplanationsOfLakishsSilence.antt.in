@@ -1,0 +1,252 @@
+from ml.Base.Classes use Membership-mem
+from ml.Base.Data use Bool, Bool-coded, Prod, Prod-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, ¬ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim,
+    ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_b_eq_prod, inst_lawful_b_eq, inst_lawful_b_eq_bool
+from ml.Init.Data.List.Basic use List-drop, List-elem, List-inst_decidable_mem_of_lawful_b_eq,
+    List-inst_membership, List-take
+from ml.Init.Data.Prod use Prod-inst_lawful_b_eq
+from ml.Init.Prelude use BEq, Bool-and, Bool-beq, Bool-cases_on, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, List, List-coded, List-cons-con, List-nil-con, String,
+    String-coded, dite', inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_bool,
+    inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_shimon_b_lakish
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Path use ◌≡◌
+
+pub data Circumstance : Type 0 where
+  Circumstance-drinking-con : Circumstance
+  Circumstance-waiting-con : Circumstance
+
+abbrev pub Circumstance-vcode : Circumstance → V⁰ {0}
+Circumstance-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Circumstance-drinking-con ↦ ind_tag {0} 0 (ind_nil {0})
+  | Circumstance-waiting-con ↦ ind_tag {0} 1 (ind_nil {0}) ]
+
+abbrev pub Circumstance-vinj : (x : Circumstance) → (x1 : Circumstance) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+    (Circumstance-vcode x) (Circumstance-vcode x1)) → Id {0} Circumstance x x1
+Circumstance-vinj = λ x. elim x as (λ x1. (x2 : Circumstance) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Circumstance-vcode
+  x1) (Circumstance-vcode x2)) → Id {0} Circumstance x1 x2) [ Circumstance-drinking-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Circumstance-vcode Circumstance-drinking-con) (Circumstance-vcode
+  x2)) → Id {0} Circumstance Circumstance-drinking-con x2) [ Circumstance-drinking-con ↦ λ _. same_refl {0}
+  Circumstance Circumstance-drinking-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Circumstance-waiting-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Circumstance-vcode Circumstance-waiting-con) (Circumstance-vcode
+  x2)) → Id {0} Circumstance Circumstance-waiting-con x2) [ Circumstance-waiting-con ↦ λ _. same_refl {0} Circumstance
+  Circumstance-waiting-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Circumstance-coded : Coded {0} Circumstance
+Circumstance-coded = record { code = Circumstance-vcode; inj = Circumstance-vinj }
+
+abbrev pub Circumstance-cases_on {ℓu} : {motive : Circumstance → Type ℓu} (t : Circumstance) (drinking : motive
+    Circumstance-drinking-con) (waiting : motive Circumstance-waiting-con) → motive t
+Circumstance-cases_on {motive} t drinking waiting = elim t as (λ t1. motive t1) [ Circumstance-drinking-con ↦ drinking
+  | Circumstance-waiting-con ↦ waiting ]
+
+abbrev pub Circumstance-ctor_idx : (x : Circumstance) → ℕ
+Circumstance-ctor_idx x = elim x as (λ _. ℕ) [ Circumstance-drinking-con ↦ 0 | Circumstance-waiting-con ↦ 1 ]
+
+abbrev pub Circumstance-of_nat : (x : ℕ) → Circumstance
+Circumstance-of_nat x = elim (Nat-ble x 0) as (λ _. Circumstance) [ false ↦ Circumstance-waiting-con | true ↦ Circumstance-drinking-con ]
+
+abbrev pub Circumstance-of_nat_ctor_idx : (x : Circumstance) → ◌≡◌ {0} {A = Circumstance} (Circumstance-of_nat
+    (Circumstance-ctor_idx x)) x
+Circumstance-of_nat_ctor_idx = λ x. Circumstance-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Circumstance}
+  (Circumstance-of_nat (Circumstance-ctor_idx x1)) x1} x (λ _. Circumstance-drinking-con) (λ _. Circumstance-waiting-con)
+
+abbrev pub inst_decidable_eq_circumstance-proof_2 : (x : Circumstance) →
+    let s1 : ℕ = Circumstance-ctor_idx x in
+    (y : Circumstance) → (h : ◌≡◌ {0} {A = ℕ} s1 (Circumstance-ctor_idx y) → ⊥) → ◌≡◌ {0}
+    {A = Circumstance} x y → El Falseᵖ
+inst_decidable_eq_circumstance-proof_2 = λ x.
+  let s1 : ℕ = Circumstance-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Circumstance-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_circumstance : DecidableEq {0} Circumstance
+inst_decidable_eq_circumstance = λ x y.
+  let s1 : ℕ = Circumstance-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Circumstance x y in
+  let s3 : ℕ = Circumstance-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Circumstance = Circumstance-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Circumstance x (Circumstance-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Circumstance (Circumstance-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Circumstance (Circumstance-of_nat s1) s5 (λ i. Circumstance-of_nat (≡ᵖ_elim {0}
+  ℕ ℕ_coded s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_circumstance-proof_2
+  x y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Circumstance Circumstance-coded
+  x y h1))))
+
+abbrev pub Talmud-TwoExplanationsOfLakishsSilence-words : List {0} String
+Talmud-TwoExplanationsOfLakishsSilence-words =
+  [ "מכלל", "דפליג", "עליה", "ר\"ל", "איכא", "דאמרי", "מישתא", "הוה", "שתי", "ליה", "ושתיק",
+       "ליה", "ואיכא", "דאמרי", "מישהא", "הוה", "שהי", "ליה", "ושתיק", "ליה" ]
+
+abbrev pub Talmud-TwoExplanationsOfLakishsSilence-in_passage : (p : Person) → Bool
+Talmud-TwoExplanationsOfLakishsSilence-in_passage p = ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_shimon_b_lakish)
+  ⦃h = inst_decidable_eq_person p rabbi_shimon_b_lakish⦄ (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄
+  ⦃i1 = inst_decidable_eq_string⦄ (List-take {0} {α = String} ⦃cα = String-coded⦄ 1 (List-drop {0} {α = String}
+  ⦃cα = String-coded⦄ 3 Talmud-TwoExplanationsOfLakishsSilence-words)) [ "ר\"ל" ]).decide
+  false
+
+abbrev pub possible : List {0} (Prod {0, 0} Circumstance Bool)
+possible = List-cons-con (record { 0 = Circumstance-drinking-con; 1 = true }) (List-cons-con (record { 0 = Circumstance-drinking-con;
+  1 = false }) (List-cons-con (record { 0 = Circumstance-waiting-con; 1 = true }) (List-cons-con (record { 0 = Circumstance-waiting-con;
+  1 = false }) List-nil-con)))
+
+pub Talmud-TwoExplanationsOfLakishsSilence-consequence : (d : Bool) → ((◌≡◌ {0} {A = Bool} (Talmud-TwoExplanationsOfLakishsSilence-in_passage
+    rabbi_shimon_b_lakish) true) × ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    6 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 6 Talmud-TwoExplanationsOfLakishsSilence-words)) [ "מישתא", "הוה", "שתי", "ליה", "ושתיק", "ליה" ]) ×
+    ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String}
+    ⦃cα = String-coded⦄ 14 Talmud-TwoExplanationsOfLakishsSilence-words)) [ "מישהא", "הוה", "שהי", "ליה", "ושתיק", "ליה" ])) × ((Membership-mem {0, 0} {α = Prod {0, 0}
+    Circumstance Bool} {γ = List {0} (Prod {0, 0} Circumstance Bool)} ⦃i = List-inst_membership {0} {α = Prod {0, 0}
+    Circumstance Bool}⦄ possible (record { 0 = Circumstance-drinking-con; 1 = d })) × Membership-mem {0, 0} {α = Prod {0, 0}
+    Circumstance Bool} {γ = List {0} (Prod {0, 0} Circumstance Bool)} ⦃i = List-inst_membership {0} {α = Prod {0, 0}
+    Circumstance Bool}⦄ possible (record { 0 = Circumstance-waiting-con; 1 = d }))
+Talmud-TwoExplanationsOfLakishsSilence-consequence d =
+  let s1 : Bool = Talmud-TwoExplanationsOfLakishsSilence-in_passage rabbi_shimon_b_lakish in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  6 Talmud-TwoExplanationsOfLakishsSilence-words) in
+  let s11 : s3 = [ "ליה", "ושתיק", "ליה" ] in
+  let s12 : s3 = ("מישתא" ∷ "הוה" ∷ "שתי" ∷ s11) in
+  let s13 : Ω = Eqᵖ {0} s3 s4 s12 in
+  let s14 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  14 Talmud-TwoExplanationsOfLakishsSilence-words) in
+  let s15 : s3 = ("מישהא" ∷ "הוה" ∷ "שהי" ∷ s11) in
+  let s16 : Ω = Eqᵖ {0} s3 s14 s15 in
+  let s17 : Ω = Andᵖ s13 s16 in
+  let s18 : Ω = Andᵖ s2 s17 in
+  let s19 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s20 : Decidable s13 = s19 s4 s12 in
+  let s21 : Decidable s16 = s19 s14 s15 in
+  let s22 : El s18 = of_decide-eq_true s18 (inst_decidable_and {p = s2} {q = s17} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s13} {q = s16} ⦃dp = s20⦄ ⦃dq = s21⦄⦄) (Eq-refl {0} {α = Bool}
+  (Bool-and (Bool-beq s1 true) (Bool-and s20.decide s21.decide))) in
+  let s23 : Coded {0} s3 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s24 = ∧ᵖ_right s2 s17 s22 in
+  let s25 = Prod {0, 0} Circumstance Bool in
+  let s26 = List {0} s25 in
+  let s27 = Membership-mem {0, 0} {α = s25} {γ = s26} ⦃i = List-inst_membership {0} {α = s25}⦄ in
+  let s28 : s26 → s25 → Ω = (List-inst_membership {0} {α = s25}).mem in
+  let s29 : Ω = s28 possible (record { 0 = Circumstance-drinking-con; 1 = false }) in
+  let s30 : Ω = s28 possible (record { 0 = Circumstance-waiting-con; 1 = false }) in
+  let s31 : Ω = Andᵖ s29 s30 in
+  let s32 : BEq {0} Circumstance = inst_b_eq_of_decidable_eq {0} {α = Circumstance} ⦃i1 = inst_decidable_eq_circumstance⦄ in
+  let s33 : BEq {0} Bool = inst_b_eq_of_decidable_eq {0} {α = Bool} ⦃i1 = inst_decidable_eq_bool⦄ in
+  let s34 = List-inst_decidable_mem_of_lawful_b_eq {0} {α = s25} ⦃cα = Prod-coded {0, 0} Circumstance ⦃cα = Circumstance-coded⦄
+  Bool ⦃cβ = Bool-coded⦄⦄ ⦃i1 = inst_b_eq_prod {0, 0} {α = Circumstance} {β = Bool} ⦃i1 = s32⦄ ⦃i2 = s33⦄⦄
+  ⦃i2 = Prod-inst_lawful_b_eq {0, 0} Circumstance Circumstance-coded Bool Bool-coded s32 s33 (inst_lawful_b_eq {0}
+  Circumstance Circumstance-coded inst_decidable_eq_circumstance) inst_lawful_b_eq_bool⦄ in
+  let s35 : El s31 = of_decide-eq_true s31 (inst_decidable_and {p = s29} {q = s30} ⦃dp = s34 (record { 0 = Circumstance-drinking-con;
+  1 = false }) possible⦄ ⦃dq = s34 (record { 0 = Circumstance-waiting-con; 1 = false }) possible⦄) (λ _. true) in
+  let s36 : Ω = s28 possible (record { 0 = Circumstance-drinking-con; 1 = true }) in
+  let s37 : Ω = s28 possible (record { 0 = Circumstance-waiting-con; 1 = true }) in
+  let s38 : Ω = Andᵖ s36 s37 in
+  let s39 : El s38 = of_decide-eq_true s38 (inst_decidable_and {p = s36} {q = s37} ⦃dp = s34 (record { 0 = Circumstance-drinking-con;
+  1 = true }) possible⦄ ⦃dq = s34 (record { 0 = Circumstance-waiting-con; 1 = true }) possible⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s17 s22), (≡ᵖ_elim {0} s3 s23 s4 s12 (∧ᵖ_left
+  s13 s16 s24), ≡ᵖ_elim {0} s3 s23 s14 s15 (∧ᵖ_right s13 s16 s24))), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} d t → (s27 possible (record { 0 = Circumstance-drinking-con; 1 = d })) × s27 possible (record {
+  0 = Circumstance-waiting-con; 1 = d })} d (λ h. coe 1 0 (i. (s27 possible (record { 0 = Circumstance-drinking-con;
+  1 = h i })) × s27 possible (record { 0 = Circumstance-waiting-con; 1 = h i })) (record { out = ∧ᵖ_left s29
+  s30 s35 }, record { out = ∧ᵖ_right s29 s30 s35 })) (λ h. coe 1 0 (i. (s27 possible (record { 0 = Circumstance-drinking-con;
+  1 = h i })) × s27 possible (record { 0 = Circumstance-waiting-con; 1 = h i })) (record { out = ∧ᵖ_left s36
+  s37 s39 }, record { out = ∧ᵖ_right s36 s37 s39 })) (λ _. d))
+
+abbrev pub silent_party : Person
+silent_party = rabbi_shimon_b_lakish
+
+pub Talmud-TwoExplanationsOfLakishsSilence-textual_case : (c : Circumstance) →
+    let s1 = List {0} String in
+    let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    let s13 : s1 = [ "ליה", "ושתיק", "ליה" ] in
+    let s14 = Prod {0, 0} Circumstance Bool in
+    let s15 = Membership-mem {0, 0} {α = s14} {γ = List {0} s14} ⦃i = List-inst_membership {0} {α = s14}⦄ in
+    ((◌≡◌ {0} {A = Bool} (Talmud-TwoExplanationsOfLakishsSilence-in_passage rabbi_shimon_b_lakish) true) ×
+    ((◌≡◌ {0} {A = s1} (s2 4 (s3 0 Talmud-TwoExplanationsOfLakishsSilence-words)) [ "מכלל", "דפליג", "עליה", "ר\"ל" ]) × ((◌≡◌ {0} {A = s1} (s2 6 (s3 6 Talmud-TwoExplanationsOfLakishsSilence-words))
+    ("מישתא" ∷ "הוה" ∷ "שתי" ∷ s13)) × ◌≡◌ {0} {A = s1} (s2 6 (s3 14 Talmud-TwoExplanationsOfLakishsSilence-words))
+    ("מישהא" ∷ "הוה" ∷ "שהי" ∷ s13)))) × ((◌≡◌ {0} {A = Person} silent_party rabbi_shimon_b_lakish) ×
+    ((s15 possible (record { 0 = c; 1 = true })) × s15 possible (record { 0 = c; 1 = false })))
+Talmud-TwoExplanationsOfLakishsSilence-textual_case c =
+  let s1 : Bool = Talmud-TwoExplanationsOfLakishsSilence-in_passage rabbi_shimon_b_lakish in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s6 : s3 = s4 4 (s5 0 Talmud-TwoExplanationsOfLakishsSilence-words) in
+  let s12 : s3 = [ "מכלל", "דפליג", "עליה", "ר\"ל" ] in
+  let s13 : Ω = Eqᵖ {0} s3 s6 s12 in
+  let s14 : s3 = s4 6 (s5 6 Talmud-TwoExplanationsOfLakishsSilence-words) in
+  let s19 : s3 = [ "ליה", "ושתיק", "ליה" ] in
+  let s20 : s3 = ("מישתא" ∷ "הוה" ∷ "שתי" ∷ s19) in
+  let s21 : Ω = Eqᵖ {0} s3 s14 s20 in
+  let s22 : s3 = s4 6 (s5 14 Talmud-TwoExplanationsOfLakishsSilence-words) in
+  let s23 : s3 = ("מישהא" ∷ "הוה" ∷ "שהי" ∷ s19) in
+  let s24 : Ω = Eqᵖ {0} s3 s22 s23 in
+  let s25 : Ω = Andᵖ s21 s24 in
+  let s26 : Ω = Andᵖ s13 s25 in
+  let s27 : Ω = Andᵖ s2 s26 in
+  let s28 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s29 : Decidable s13 = s28 s6 s12 in
+  let s30 : Decidable s21 = s28 s14 s20 in
+  let s31 : Decidable s24 = s28 s22 s23 in
+  let s32 = Eq-refl {0} {α = Bool} in
+  let s33 : El s27 = of_decide-eq_true s27 (inst_decidable_and {p = s2} {q = s26} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s13} {q = s25} ⦃dp = s29⦄ ⦃dq = inst_decidable_and {p = s21}
+  {q = s24} ⦃dp = s30⦄ ⦃dq = s31⦄⦄⦄) (s32 (Bool-and (Bool-beq s1 true) (Bool-and s29.decide (Bool-and
+  s30.decide s31.decide)))) in
+  let s34 : Coded {0} s3 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s35 = ∧ᵖ_right s2 s26 s33 in
+  let s36 = ∧ᵖ_right s13 s25 s35 in
+  let s37 = ◌≡◌ {0} {A = Person} silent_party rabbi_shimon_b_lakish in
+  let s38 = Prod {0, 0} Circumstance Bool in
+  let s39 = List {0} s38 in
+  let s40 = Membership-mem {0, 0} {α = s38} {γ = s39} ⦃i = List-inst_membership {0} {α = s38}⦄ in
+  let s41 : Ω = Eqᵖ {0} Person silent_party rabbi_shimon_b_lakish in
+  let s42 : s39 → s38 → Ω = (List-inst_membership {0} {α = s38}).mem in
+  let s43 : Ω = s42 possible (record { 0 = Circumstance-drinking-con; 1 = true }) in
+  let s44 : Ω = s42 possible (record { 0 = Circumstance-drinking-con; 1 = false }) in
+  let s45 : Ω = Andᵖ s43 s44 in
+  let s46 : Ω = Andᵖ s41 s45 in
+  let s47 : Decidable s41 = inst_decidable_eq_person silent_party rabbi_shimon_b_lakish in
+  let s48 : BEq {0} Circumstance = inst_b_eq_of_decidable_eq {0} {α = Circumstance} ⦃i1 = inst_decidable_eq_circumstance⦄ in
+  let s49 : BEq {0} Bool = inst_b_eq_of_decidable_eq {0} {α = Bool} ⦃i1 = inst_decidable_eq_bool⦄ in
+  let s50 : BEq {0} s38 = inst_b_eq_prod {0, 0} {α = Circumstance} {β = Bool} ⦃i1 = s48⦄ ⦃i2 = s49⦄ in
+  let s51 = List-inst_decidable_mem_of_lawful_b_eq {0} {α = s38} ⦃cα = Prod-coded {0, 0} Circumstance ⦃cα = Circumstance-coded⦄
+  Bool ⦃cβ = Bool-coded⦄⦄ ⦃i1 = s50⦄ ⦃i2 = Prod-inst_lawful_b_eq {0, 0} Circumstance Circumstance-coded
+  Bool Bool-coded s48 s49 (inst_lawful_b_eq {0} Circumstance Circumstance-coded inst_decidable_eq_circumstance)
+  inst_lawful_b_eq_bool⦄ in
+  let s52 : Bool = s47.decide in
+  let s53 = List-elem {0} {α = s38} ⦃i1 = s50⦄ in
+  let s54 : El s46 = of_decide-eq_true s46 (inst_decidable_and {p = s41} {q = s45} ⦃dp = s47⦄ ⦃dq = inst_decidable_and
+  {p = s43} {q = s44} ⦃dp = s51 (record { 0 = Circumstance-drinking-con; 1 = true }) possible⦄ ⦃dq = s51 (record {
+  0 = Circumstance-drinking-con; 1 = false }) possible⦄⦄) (s32 (Bool-and s52 (Bool-and (Bool-beq (s53 (record {
+  0 = Circumstance-drinking-con; 1 = true }) possible) true) (Bool-beq (s53 (record { 0 = Circumstance-drinking-con;
+  1 = false }) possible) true)))) in
+  let s55 = ∧ᵖ_right s41 s45 s54 in
+  let s56 : Ω = s42 possible (record { 0 = Circumstance-waiting-con; 1 = true }) in
+  let s57 : Ω = s42 possible (record { 0 = Circumstance-waiting-con; 1 = false }) in
+  let s58 : Ω = Andᵖ s56 s57 in
+  let s59 : Ω = Andᵖ s41 s58 in
+  let s60 : El s59 = of_decide-eq_true s59 (inst_decidable_and {p = s41} {q = s58} ⦃dp = s47⦄ ⦃dq = inst_decidable_and
+  {p = s56} {q = s57} ⦃dp = s51 (record { 0 = Circumstance-waiting-con; 1 = true }) possible⦄ ⦃dq = s51 (record {
+  0 = Circumstance-waiting-con; 1 = false }) possible⦄⦄) (s32 (Bool-and s52 (Bool-and (Bool-beq (s53 (record {
+  0 = Circumstance-waiting-con; 1 = true }) possible) true) (Bool-beq (s53 (record { 0 = Circumstance-waiting-con;
+  1 = false }) possible) true)))) in
+  let s61 = ∧ᵖ_right s41 s58 s60 in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s26 s33), (≡ᵖ_elim {0} s3 s34 s6 s12 (∧ᵖ_left
+  s13 s25 s35), (≡ᵖ_elim {0} s3 s34 s14 s20 (∧ᵖ_left s21 s24 s36), ≡ᵖ_elim {0} s3 s34 s22 s23 (∧ᵖ_right
+  s21 s24 s36)))), Circumstance-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Circumstance} c t → s37 × ((s40
+  possible (record { 0 = c; 1 = true })) × s40 possible (record { 0 = c; 1 = false }))} c (λ h. coe 1 0 (i. s37 ×
+  ((s40 possible (record { 0 = h i; 1 = true })) × s40 possible (record { 0 = h i; 1 = false }))) (≡ᵖ_elim {0}
+  Person Person-coded silent_party rabbi_shimon_b_lakish (∧ᵖ_left s41 s45 s54), (record { out = ∧ᵖ_left
+  s43 s44 s55 }, record { out = ∧ᵖ_right s43 s44 s55 }))) (λ h. coe 1 0 (i. s37 × ((s40 possible (record {
+  0 = h i; 1 = true })) × s40 possible (record { 0 = h i; 1 = false }))) (≡ᵖ_elim {0} Person Person-coded silent_party
+  rabbi_shimon_b_lakish (∧ᵖ_left s41 s58 s60), (record { out = ∧ᵖ_left s56 s57 s61 }, record { out = ∧ᵖ_right
+  s56 s57 s61 }))) (λ _. c))

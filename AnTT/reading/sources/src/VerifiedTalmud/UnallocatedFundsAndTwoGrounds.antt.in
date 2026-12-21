@@ -1,0 +1,192 @@
+from ml.Base.Data use Bool, Bool-coded, Prod, Prod-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, ¬ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim,
+    ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_eq_prod
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-coded, String, String-coded, dite', inst_decidable_and,
+    inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string,
+    inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_shimon_b_lakish, rabbi_yochanan_b_napacha
+from ml.VerifiedTalmud.Person use Person, Person-coded, inst_decidable_eq_person
+from std.Path use ◌≡◌
+
+pub data Ground : Type 0 where
+  Ground-tradition-con : Ground
+  Ground-surplus-con : Ground
+
+abbrev pub Ground-vcode : Ground → V⁰ {0}
+Ground-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Ground-tradition-con ↦ ind_tag {0} 0 (ind_nil {0}) | Ground-surplus-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Ground-vinj : (x : Ground) → (x1 : Ground) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ground-vcode
+    x) (Ground-vcode x1)) → Id {0} Ground x x1
+Ground-vinj = λ x. elim x as (λ x1. (x2 : Ground) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ground-vcode x1)
+  (Ground-vcode x2)) → Id {0} Ground x1 x2) [ Ground-tradition-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Ground-vcode Ground-tradition-con) (Ground-vcode x2)) → Id {0} Ground Ground-tradition-con x2)
+  [ Ground-tradition-con ↦ λ _. same_refl {0} Ground Ground-tradition-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] | Ground-surplus-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Ground-vcode
+  Ground-surplus-con) (Ground-vcode x2)) → Id {0} Ground Ground-surplus-con x2) [ Ground-surplus-con ↦ λ _. same_refl {0}
+  Ground Ground-surplus-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Ground-coded : Coded {0} Ground
+Ground-coded = record { code = Ground-vcode; inj = Ground-vinj }
+
+abbrev pub Ground-cases_on {ℓu} : {motive : Ground → Type ℓu} (t : Ground) (tradition : motive Ground-tradition-con)
+    (surplus : motive Ground-surplus-con) → motive t
+Ground-cases_on {motive} t tradition surplus = elim t as (λ t1. motive t1) [ Ground-tradition-con ↦ tradition
+  | Ground-surplus-con ↦ surplus ]
+
+abbrev pub Ground-ctor_idx : (x : Ground) → ℕ
+Ground-ctor_idx x = elim x as (λ _. ℕ) [ Ground-tradition-con ↦ 0 | Ground-surplus-con ↦ 1 ]
+
+abbrev pub Ground-of_nat : (x : ℕ) → Ground
+Ground-of_nat x = elim (Nat-ble x 0) as (λ _. Ground) [ false ↦ Ground-surplus-con | true ↦ Ground-tradition-con ]
+
+abbrev pub Ground-of_nat_ctor_idx : (x : Ground) → ◌≡◌ {0} {A = Ground} (Ground-of_nat (Ground-ctor_idx
+    x)) x
+Ground-of_nat_ctor_idx = λ x. Ground-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Ground} (Ground-of_nat (Ground-ctor_idx
+  x1)) x1} x (λ _. Ground-tradition-con) (λ _. Ground-surplus-con)
+
+abbrev pub inst_decidable_eq_ground-proof_2 : (x : Ground) →
+    let s1 : ℕ = Ground-ctor_idx x in
+    (y : Ground) → (h : ◌≡◌ {0} {A = ℕ} s1 (Ground-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Ground}
+    x y → El Falseᵖ
+inst_decidable_eq_ground-proof_2 = λ x.
+  let s1 : ℕ = Ground-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Ground-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Talmud-UnallocatedFundsAndTwoGrounds-words : List {0} String
+Talmud-UnallocatedFundsAndTwoGrounds-words =
+  [ "והלא", "דמי", "חטאת", "מעורבין", "בהן", "א\"ר", "יוחנן", "הלכה", "היא", "בנזיר", "ר\"ל",
+       "אמר", "(ויקרא", "כב,", "יח)", "לכל", "נדריהם", "ולכל", "נדבותם", "התורה", "אמרה",
+       "מותר", "נדר", "יהא", "לנדבה" ]
+
+abbrev pub inst_decidable_eq_ground : DecidableEq {0} Ground
+inst_decidable_eq_ground = λ x y.
+  let s1 : ℕ = Ground-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Ground x y in
+  let s3 : ℕ = Ground-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Ground = Ground-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Ground x (Ground-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Ground (Ground-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Ground (Ground-of_nat s1) s5 (λ i. Ground-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_ground-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Ground Ground-coded x y h1))))
+
+abbrev pub Talmud-UnallocatedFundsAndTwoGrounds-in_passage : (p : Person) → Bool
+Talmud-UnallocatedFundsAndTwoGrounds-in_passage p =
+  let s1 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_yochanan_b_napacha) ⦃h = inst_decidable_eq_person p rabbi_yochanan_b_napacha⦄
+  (s1 (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  5 Talmud-UnallocatedFundsAndTwoGrounds-words)) [ "א\"ר", "יוחנן" ]).decide (ite {0} {α = Bool}
+  (Eqᵖ {0} Person p rabbi_shimon_b_lakish) ⦃h = inst_decidable_eq_person p rabbi_shimon_b_lakish⦄ (s1 (List-take {0}
+  {α = String} ⦃cα = String-coded⦄ 1 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 10 Talmud-UnallocatedFundsAndTwoGrounds-words))
+  [ "ר\"ל" ]).decide false)
+
+abbrev pub report : (yochanan : Bool) → Prod {0, 0} Person (Prod {0, 0} Ground Bool)
+report yochanan = ite {0} {α = Prod {0, 0} Person (Prod {0, 0} Ground Bool)} (Eqᵖ {0} Bool yochanan true) ⦃h = inst_decidable_eq_bool
+  yochanan true⦄ (record { 0 = rabbi_yochanan_b_napacha; 1 = record { 0 = Ground-tradition-con; 1 = true } })
+  (record { 0 = rabbi_shimon_b_lakish; 1 = record { 0 = Ground-surplus-con; 1 = true } })
+
+pub Talmud-UnallocatedFundsAndTwoGrounds-consequence : ((◌≡◌ {0} {A = Bool} (Talmud-UnallocatedFundsAndTwoGrounds-in_passage
+    rabbi_yochanan_b_napacha) true) × ((◌≡◌ {0} {A = Bool} (Talmud-UnallocatedFundsAndTwoGrounds-in_passage
+    rabbi_shimon_b_lakish) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 21 Talmud-UnallocatedFundsAndTwoGrounds-words)) [ "מותר", "נדר", "יהא", "לנדבה" ])) ×
+    ((◌≡◌ {0} {A = Ground} (report false).1.0 Ground-surplus-con) × ((◌≡◌ {0} {A = Ground} (report
+    false).1.0 (report true).1.0 → ⊥) × ◌≡◌ {0} {A = Bool} (report false).1.1 (report true).1.1))
+Talmud-UnallocatedFundsAndTwoGrounds-consequence =
+  let s1 : Bool = Talmud-UnallocatedFundsAndTwoGrounds-in_passage rabbi_yochanan_b_napacha in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-UnallocatedFundsAndTwoGrounds-in_passage rabbi_shimon_b_lakish in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 = List {0} String in
+  let s6 : s5 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  21 Talmud-UnallocatedFundsAndTwoGrounds-words) in
+  let s7 : s5 = [ "מותר", "נדר", "יהא", "לנדבה" ] in
+  let s8 : Ω = Eqᵖ {0} s5 s6 s7 in
+  let s9 : Ω = Andᵖ s4 s8 in
+  let s10 : Ω = Andᵖ s2 s9 in
+  let s11 : Decidable s8 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s6 s7 in
+  let s12 : El s10 = of_decide-eq_true s10 (inst_decidable_and {p = s2} {q = s9} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s8} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = s11⦄⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq s3 true) s11.decide))) in
+  let s13 = ∧ᵖ_right s2 s9 s12 in
+  let s14 : Ground = (report false).1.0 in
+  let s15 : Ω = Eqᵖ {0} Ground s14 Ground-surplus-con in
+  let s16 : Ground = (report true).1.0 in
+  let s17 : Ω = ◌≢ᵖ◌ {0} {A = Ground} s14 s16 in
+  let s18 : Bool = (report false).1.1 in
+  let s19 : Bool = (report true).1.1 in
+  let s20 : Ω = Eqᵖ {0} Bool s18 s19 in
+  let s21 : Ω = Andᵖ s17 s20 in
+  let s22 : Ω = Andᵖ s15 s21 in
+  let s23 : Ω = Eqᵖ {0} Ground s14 s16 in
+  let s24 : El s22 = of_decide-eq_true s22 (inst_decidable_and {p = s15} {q = s21} ⦃dp = inst_decidable_eq_ground
+  s14 Ground-surplus-con⦄ ⦃dq = inst_decidable_and {p = s17} {q = s20} ⦃dp = inst_decidable_not {p = s23}
+  ⦃dp = inst_decidable_eq_ground s14 s16⦄⦄ ⦃dq = inst_decidable_eq_bool s18 s19⦄⦄) (λ _. true) in
+  let s25 = ∧ᵖ_right s15 s21 s24 in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s9 s12), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s8 s13), ≡ᵖ_elim {0} s5 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s6 s7 (∧ᵖ_right s4
+  s8 s13))), (≡ᵖ_elim {0} Ground Ground-coded s14 Ground-surplus-con (∧ᵖ_left s15 s21 s24), (λ x. ¬ᵖ_elim
+  s23 (∧ᵖ_left s17 s20 s25) (≡ᵖ_intro {0} Ground s14 s16 x), ≡ᵖ_elim {0} Bool Bool-coded s18 s19 (∧ᵖ_right
+  s17 s20 s25))))
+
+pub Talmud-UnallocatedFundsAndTwoGrounds-textual_case : ((◌≡◌ {0} {A = Bool} (Talmud-UnallocatedFundsAndTwoGrounds-in_passage
+    rabbi_yochanan_b_napacha) true) × ((◌≡◌ {0} {A = Bool} (Talmud-UnallocatedFundsAndTwoGrounds-in_passage
+    rabbi_shimon_b_lakish) true) × ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    5 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 0 Talmud-UnallocatedFundsAndTwoGrounds-words)) [ "והלא", "דמי", "חטאת", "מעורבין", "בהן" ]) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 7 Talmud-UnallocatedFundsAndTwoGrounds-words))
+    [ "הלכה", "היא", "בנזיר" ]))) ×
+    ◌≡◌ {0} {A = Prod {0, 0} Person (Prod {0, 0} Ground Bool)} (report true) (record { 0 = rabbi_yochanan_b_napacha;
+    1 = record { 0 = Ground-tradition-con; 1 = true } })
+Talmud-UnallocatedFundsAndTwoGrounds-textual_case =
+  let s1 : Bool = Talmud-UnallocatedFundsAndTwoGrounds-in_passage rabbi_yochanan_b_napacha in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-UnallocatedFundsAndTwoGrounds-in_passage rabbi_shimon_b_lakish in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 = List {0} String in
+  let s6 : s5 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-UnallocatedFundsAndTwoGrounds-words) in
+  let s11 : s5 = [ "והלא", "דמי", "חטאת", "מעורבין", "בהן" ] in
+  let s12 : Ω = Eqᵖ {0} s5 s6 s11 in
+  let s13 : s5 = List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  7 Talmud-UnallocatedFundsAndTwoGrounds-words) in
+  let s14 : s5 = [ "הלכה", "היא", "בנזיר" ] in
+  let s15 : Ω = Eqᵖ {0} s5 s13 s14 in
+  let s16 : Ω = Andᵖ s12 s15 in
+  let s17 : Ω = Andᵖ s4 s16 in
+  let s18 : Ω = Andᵖ s2 s17 in
+  let s19 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s20 : Decidable s12 = s19 s6 s11 in
+  let s21 : Decidable s15 = s19 s13 s14 in
+  let s22 = Eq-refl {0} {α = Bool} in
+  let s23 : El s18 = of_decide-eq_true s18 (inst_decidable_and {p = s2} {q = s17} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s16} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = inst_decidable_and
+  {p = s12} {q = s15} ⦃dp = s20⦄ ⦃dq = s21⦄⦄⦄) (s22 (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq
+  s3 true) (Bool-and s20.decide s21.decide)))) in
+  let s24 = ∧ᵖ_right s2 s17 s23 in
+  let s25 : Coded {0} s5 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s26 = ∧ᵖ_right s4 s16 s24 in
+  let s27 = Prod {0, 0} Ground Bool in
+  let s28 = Prod {0, 0} Person s27 in
+  let s29 : Coded {0} s27 = Prod-coded {0, 0} Ground ⦃cα = Ground-coded⦄ Bool ⦃cβ = Bool-coded⦄ in
+  let s30 : s28 = record { 0 = rabbi_yochanan_b_napacha; 1 = record { 0 = Ground-tradition-con; 1 = true } } in
+  let s31 : Ω = Eqᵖ {0} s28 (report true) s30 in
+  let s32 : Decidable s31 = inst_decidable_eq_prod {0, 0} {α = Person} ⦃cα = Person-coded⦄ {β = s27} ⦃cβ = s29⦄
+  ⦃h = inst_decidable_eq_person⦄ ⦃h' = inst_decidable_eq_prod {0, 0} {α = Ground} ⦃cα = Ground-coded⦄
+  {β = Bool} ⦃cβ = Bool-coded⦄ ⦃h = inst_decidable_eq_ground⦄ ⦃h' = inst_decidable_eq_bool⦄⦄ (report
+  true) s30 in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s17 s23), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s16 s24), (≡ᵖ_elim {0} s5 s25 s6 s11 (∧ᵖ_left s12 s15 s26), ≡ᵖ_elim {0} s5 s25 s13 s14 (∧ᵖ_right
+  s12 s15 s26)))), ≡ᵖ_elim {0} s28 (Prod-coded {0, 0} Person ⦃cα = Person-coded⦄ s27 ⦃cβ = s29⦄) (report
+  true) s30 (of_decide-eq_true s31 s32 (s22 s32.decide)))

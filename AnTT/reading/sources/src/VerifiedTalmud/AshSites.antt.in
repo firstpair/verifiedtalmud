@@ -1,0 +1,572 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro,
+    ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-not, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, List, String, String-coded, dite', inst_decidable_and,
+    inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string,
+    inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use levi_b_sisi, rabbah_b_avuha, rav_nachman_b_yaakov
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Stage : Type 0 where
+  Stage-before-con : Stage
+  Stage-after-con : Stage
+  Stage-on_exit-con : Stage
+  Stage-proper-con : Stage
+
+abbrev pub Stage-vcode : Stage → V⁰ {0}
+Stage-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Stage-before-con ↦ ind_tag {0} 0 (ind_nil {0}) | Stage-after-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Stage-on_exit-con ↦ ind_tag {0} 2 (ind_nil {0}) | Stage-proper-con ↦ ind_tag {0} 3 (ind_nil {0}) ]
+
+abbrev pub Stage-vinj : (x : Stage) → (x1 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x) (Stage-vcode
+    x1)) → Id {0} Stage x x1
+Stage-vinj = λ x. elim x as (λ x1. (x2 : Stage) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode x1) (Stage-vcode
+  x2)) → Id {0} Stage x1 x2) [ Stage-before-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Stage-vcode Stage-before-con) (Stage-vcode x2)) → Id {0} Stage Stage-before-con x2) [ Stage-before-con ↦ λ _. same_refl {0}
+  Stage Stage-before-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Stage-after-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode Stage-after-con) (Stage-vcode x2)) → Id {0} Stage Stage-after-con
+  x2) [ Stage-after-con ↦ λ _. same_refl {0} Stage Stage-after-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Stage-on_exit-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Stage-vcode Stage-on_exit-con)
+  (Stage-vcode x2)) → Id {0} Stage Stage-on_exit-con x2) [ Stage-on_exit-con ↦ λ _. same_refl {0} Stage Stage-on_exit-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Stage-proper-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Stage-vcode Stage-proper-con) (Stage-vcode x2)) → Id {0} Stage Stage-proper-con x2) [ Stage-proper-con ↦ λ _. same_refl {0}
+  Stage Stage-proper-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Stage-coded : Coded {0} Stage
+Stage-coded = record { code = Stage-vcode; inj = Stage-vinj }
+
+abbrev pub Stage-cases_on {ℓu} : {motive : Stage → Type ℓu} (t : Stage) (before : motive Stage-before-con)
+    (after : motive Stage-after-con) (onExit : motive Stage-on_exit-con) (proper : motive Stage-proper-con) →
+    motive t
+Stage-cases_on {motive} t before after onExit proper = elim t as (λ t1. motive t1) [ Stage-before-con ↦ before
+  | Stage-after-con ↦ after | Stage-on_exit-con ↦ onExit | Stage-proper-con ↦ proper ]
+
+abbrev pub Stage-ctor_idx : (x : Stage) → ℕ
+Stage-ctor_idx x = elim x as (λ _. ℕ) [ Stage-before-con ↦ 0 | Stage-after-con ↦ 1 | Stage-on_exit-con ↦ 2
+  | Stage-proper-con ↦ 3 ]
+
+pub data Talmud-AshSites-Site : Type 0 where
+  Site-court-con : Talmud-AshSites-Site
+  Site-mount-con : Talmud-AshSites-Site
+  Site-outside-con : Talmud-AshSites-Site
+
+abbrev pub Talmud-AshSites-Site-vcode : Talmud-AshSites-Site → V⁰ {0}
+Talmud-AshSites-Site-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Site-court-con ↦ ind_tag {0} 0 (ind_nil {0}) | Site-mount-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Site-outside-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Talmud-AshSites-Site-vinj : (x : Talmud-AshSites-Site) → (x1 : Talmud-AshSites-Site) → Prf {1} (◌≡◌ {1}
+    {A = V⁰ {0}} (Talmud-AshSites-Site-vcode x) (Talmud-AshSites-Site-vcode x1)) → Id {0} Talmud-AshSites-Site
+    x x1
+Talmud-AshSites-Site-vinj = λ x. elim x as (λ x1. (x2 : Talmud-AshSites-Site) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Talmud-AshSites-Site-vcode x1) (Talmud-AshSites-Site-vcode x2)) → Id {0} Talmud-AshSites-Site x1 x2) [ Site-court-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Talmud-AshSites-Site-vcode Site-court-con) (Talmud-AshSites-Site-vcode
+  x2)) → Id {0} Talmud-AshSites-Site Site-court-con x2) [ Site-court-con ↦ λ _. same_refl {0} Talmud-AshSites-Site
+  Site-court-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Site-mount-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Talmud-AshSites-Site-vcode Site-mount-con) (Talmud-AshSites-Site-vcode x2)) →
+  Id {0} Talmud-AshSites-Site Site-mount-con x2) [ Site-mount-con ↦ λ _. same_refl {0} Talmud-AshSites-Site Site-mount-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Site-outside-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Talmud-AshSites-Site-vcode Site-outside-con) (Talmud-AshSites-Site-vcode x2)) → Id {0} Talmud-AshSites-Site
+  Site-outside-con x2) [ Site-outside-con ↦ λ _. same_refl {0} Talmud-AshSites-Site Site-outside-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Talmud-AshSites-Site-coded : Coded {0} Talmud-AshSites-Site
+Talmud-AshSites-Site-coded = record { code = Talmud-AshSites-Site-vcode; inj = Talmud-AshSites-Site-vinj }
+
+abbrev pub Talmud-AshSites-site : (p : Person) (a : Stage) → Talmud-AshSites-Site
+Talmud-AshSites-site p a = elim a as (λ _. Talmud-AshSites-Site) [ Stage-before-con ↦ Site-court-con | Stage-after-con ↦ ite {0}
+  {α = Talmud-AshSites-Site} (Eqᵖ {0} Person p levi_b_sisi) ⦃h = inst_decidable_eq_person p levi_b_sisi⦄
+  Site-court-con Site-mount-con | Stage-on_exit-con ↦ Site-mount-con | Stage-proper-con ↦ Site-outside-con ]
+
+abbrev pub Talmud-AshSites-Site-cases_on {ℓu} : {motive : Talmud-AshSites-Site → Type ℓu} (t : Talmud-AshSites-Site)
+    (court : motive Site-court-con) (mount : motive Site-mount-con) (outside : motive Site-outside-con) → motive
+    t
+Talmud-AshSites-Site-cases_on {motive} t court mount outside = elim t as (λ t1. motive t1) [ Site-court-con ↦ court
+  | Site-mount-con ↦ mount | Site-outside-con ↦ outside ]
+
+abbrev pub Talmud-AshSites-Site-ctor_idx : (x : Talmud-AshSites-Site) → ℕ
+Talmud-AshSites-Site-ctor_idx x = elim x as (λ _. ℕ) [ Site-court-con ↦ 0 | Site-mount-con ↦ 1 | Site-outside-con ↦ 2 ]
+
+abbrev pub Talmud-AshSites-Site-of_nat : (x : ℕ) → Talmud-AshSites-Site
+Talmud-AshSites-Site-of_nat x = elim (Nat-ble x 0) as (λ _. Talmud-AshSites-Site) [ false ↦ elim (Nat-ble x 1) as
+  (λ _. Talmud-AshSites-Site) [ false ↦ Site-outside-con | true ↦ Site-mount-con ] | true ↦ Site-court-con ]
+
+abbrev pub Talmud-AshSites-Site-of_nat_ctor_idx : (x : Talmud-AshSites-Site) → ◌≡◌ {0} {A = Talmud-AshSites-Site}
+    (Talmud-AshSites-Site-of_nat (Talmud-AshSites-Site-ctor_idx x)) x
+Talmud-AshSites-Site-of_nat_ctor_idx = λ x. Talmud-AshSites-Site-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Talmud-AshSites-Site}
+  (Talmud-AshSites-Site-of_nat (Talmud-AshSites-Site-ctor_idx x1)) x1} x (λ _. Site-court-con) (λ _. Site-mount-con)
+  (λ _. Site-outside-con)
+
+abbrev pub inst_decidable_eq_site-proof_2 : (x : Talmud-AshSites-Site) →
+    let s1 : ℕ = Talmud-AshSites-Site-ctor_idx x in
+    (y : Talmud-AshSites-Site) → (h : ◌≡◌ {0} {A = ℕ} s1 (Talmud-AshSites-Site-ctor_idx y) → ⊥) →
+    ◌≡◌ {0} {A = Talmud-AshSites-Site} x y → El Falseᵖ
+inst_decidable_eq_site-proof_2 = λ x.
+  let s1 : ℕ = Talmud-AshSites-Site-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Talmud-AshSites-Site-ctor_idx (h1 i)) →
+  ⊥) → ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_site : DecidableEq {0} Talmud-AshSites-Site
+inst_decidable_eq_site = λ x y.
+  let s1 : ℕ = Talmud-AshSites-Site-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Talmud-AshSites-Site x y in
+  let s3 : ℕ = Talmud-AshSites-Site-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Talmud-AshSites-Site = Talmud-AshSites-Site-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Talmud-AshSites-Site x (Talmud-AshSites-Site-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Talmud-AshSites-Site
+  (Talmud-AshSites-Site-of_nat_ctor_idx x i) s5)) (≡ᵖ_intro {0} Talmud-AshSites-Site (Talmud-AshSites-Site-of_nat
+  s1) s5 (λ i. Talmud-AshSites-Site-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i)))))) (λ h. Decidable-is_false
+  {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_site-proof_2 x y (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ
+  s1 s3 x1)) (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded x y h1))))
+
+abbrev pub Talmud-AshSites-attribution3 : List {0} String
+Talmud-AshSites-attribution3 =
+  [ "אמר", "רב", "נחמן", "אמר", "רבה", "בר", "אבוה", "שלשה", "בית", "הדשנין", "הן", "בית", "הדשן",
+       "גדול", "היה", "בעזרה", "ששם", "שורפין", "פסולי", "קדשי", "קדשים", "ואימורי", "קדשים",
+       "קלים", "ופרים", "הנשרפין", "ושעירים", "הנשרפין", "שאירע", "בהן", "פסול", "קודם",
+       "זריקה" ]
+
+abbrev pub Talmud-AshSites-participant : (p : Person) → Bool
+Talmud-AshSites-participant p =
+  ite {0} {α = Bool} (Eqᵖ {0} Person p rabbah_b_avuha) ⦃h = inst_decidable_eq_person p rabbah_b_avuha⦄ (inst_decidable_eq_list {0}
+  {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ (List-take {0} {α = String} ⦃cα = String-coded⦄
+  3 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 4 Talmud-AshSites-attribution3)) [ "רבה", "בר", "אבוה" ]).decide false
+
+pub individual_loss : (◌≡◌ {0} {A = Bool} (Talmud-AshSites-participant rabbah_b_avuha) true) × ((◌≡◌ {0}
+    {A = Talmud-AshSites-Site} (Talmud-AshSites-site levi_b_sisi Stage-before-con) (Talmud-AshSites-site levi_b_sisi
+    Stage-after-con)) × ◌≡◌ {0} {A = Talmud-AshSites-Site} (Talmud-AshSites-site rav_nachman_b_yaakov Stage-after-con)
+    (Talmud-AshSites-site rav_nachman_b_yaakov Stage-on_exit-con))
+individual_loss =
+  let s1 : Bool = Talmud-AshSites-participant rabbah_b_avuha in
+  let s2 = Eq-refl {0} {α = Bool} in
+  let s3 : Talmud-AshSites-Site = Talmud-AshSites-site levi_b_sisi Stage-before-con in
+  let s4 : Talmud-AshSites-Site = Talmud-AshSites-site levi_b_sisi Stage-after-con in
+  let s5 : Ω = Eqᵖ {0} Talmud-AshSites-Site s3 s4 in
+  let s6 : Talmud-AshSites-Site = Talmud-AshSites-site rav_nachman_b_yaakov Stage-after-con in
+  let s7 : Talmud-AshSites-Site = Talmud-AshSites-site rav_nachman_b_yaakov Stage-on_exit-con in
+  let s8 : Ω = Eqᵖ {0} Talmud-AshSites-Site s6 s7 in
+  let s9 : Ω = Andᵖ s5 s8 in
+  let s10 : Decidable s5 = inst_decidable_eq_site s3 s4 in
+  let s11 : Decidable s8 = inst_decidable_eq_site s6 s7 in
+  let s12 : El s9 = of_decide-eq_true s9 (inst_decidable_and {p = s5} {q = s8} ⦃dp = s10⦄ ⦃dq = s11⦄) (s2
+  (Bool-and s10.decide s11.decide)) in
+  (≡ᵖ_elim {0} Bool Bool-coded s1 true (of_decide-eq_true (Eqᵖ {0} Bool s1 true) (inst_decidable_eq_bool s1
+  true) (s2 (Bool-beq s1 true))), (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s3 s4 (∧ᵖ_left
+  s5 s8 s12), ≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s6 s7 (∧ᵖ_right s5 s8 s12)))
+
+abbrev pub Stage-of_nat : (x : ℕ) → Stage
+Stage-of_nat x = elim (Nat-ble x 1) as (λ _. Stage) [ false ↦ elim (Nat-ble x 2) as (λ _. Stage) [ false ↦ Stage-proper-con
+  | true ↦ Stage-on_exit-con ] | true ↦ elim (Nat-ble x 0) as (λ _. Stage) [ false ↦ Stage-after-con | true ↦ Stage-before-con ] ]
+
+abbrev pub Stage-of_nat_ctor_idx : (x : Stage) → ◌≡◌ {0} {A = Stage} (Stage-of_nat (Stage-ctor_idx x)) x
+Stage-of_nat_ctor_idx = λ x. Stage-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Stage} (Stage-of_nat (Stage-ctor_idx
+  x1)) x1} x (λ _. Stage-before-con) (λ _. Stage-after-con) (λ _. Stage-on_exit-con) (λ _. Stage-proper-con)
+
+abbrev pub inst_decidable_eq_stage-proof_2 : (x : Stage) →
+    let s1 : ℕ = Stage-ctor_idx x in
+    (y : Stage) → (h : ◌≡◌ {0} {A = ℕ} s1 (Stage-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Stage} x
+    y → El Falseᵖ
+inst_decidable_eq_stage-proof_2 = λ x.
+  let s1 : ℕ = Stage-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Stage-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_stage : DecidableEq {0} Stage
+inst_decidable_eq_stage = λ x y.
+  let s1 : ℕ = Stage-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Stage x y in
+  let s3 : ℕ = Stage-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Stage = Stage-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Stage x (Stage-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Stage (Stage-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Stage (Stage-of_nat s1) s5 (λ i. Stage-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_stage-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Stage Stage-coded x y h1))))
+
+pub difference : (s : Stage) → (◌≡◌ {0} {A = Bool} (Talmud-AshSites-participant rabbah_b_avuha) true) ×
+    ◌↔◌ {0, 0} (◌≡◌ {0} {A = Talmud-AshSites-Site} (Talmud-AshSites-site rav_nachman_b_yaakov s) (Talmud-AshSites-site
+    levi_b_sisi s) → ⊥) (◌≡◌ {0} {A = Stage} s Stage-after-con)
+difference s =
+  let s2 : Bool = Talmud-AshSites-participant rabbah_b_avuha in
+  let s3 = Eq-refl {0} {α = Bool} in
+  let s4 = ◌≢ᵖ◌ {0} {A = Talmud-AshSites-Site} in
+  let s5 : Talmud-AshSites-Site = Talmud-AshSites-site rav_nachman_b_yaakov Stage-before-con in
+  let s6 : Talmud-AshSites-Site = Talmud-AshSites-site levi_b_sisi Stage-before-con in
+  let s7 : Ω = s4 s5 s6 in
+  let s8 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-after-con in
+  let s9 : Ω = Iffᵖ s7 s8 in
+  let s10 : Ω = Eqᵖ {0} Talmud-AshSites-Site s5 s6 in
+  let s11 : El s9 = of_decide-eq_true s9 (inst_decidable_iff {p = s7} {q = s8} ⦃dp = inst_decidable_not {p = s10}
+  ⦃dp = inst_decidable_eq_site s5 s6⦄⦄ ⦃dq = inst_decidable_eq_stage Stage-before-con Stage-after-con⦄)
+  (λ _. true) in
+  let s12 : Talmud-AshSites-Site = Talmud-AshSites-site rav_nachman_b_yaakov Stage-after-con in
+  let s13 : Talmud-AshSites-Site = Talmud-AshSites-site levi_b_sisi Stage-after-con in
+  let s14 : Ω = s4 s12 s13 in
+  let s15 : Ω = Eqᵖ {0} Stage Stage-after-con Stage-after-con in
+  let s16 : Ω = Iffᵖ s14 s15 in
+  let s17 : Ω = Eqᵖ {0} Talmud-AshSites-Site s12 s13 in
+  let s18 : Decidable s17 = inst_decidable_eq_site s12 s13 in
+  let s19 : Decidable s15 = inst_decidable_eq_stage Stage-after-con Stage-after-con in
+  let s20 : El s16 = of_decide-eq_true s16 (inst_decidable_iff {p = s14} {q = s15} ⦃dp = inst_decidable_not {p = s17}
+  ⦃dp = s18⦄⦄ ⦃dq = s19⦄) (s3 (Bool-beq (Bool-not s18.decide) s19.decide)) in
+  let s21 : Talmud-AshSites-Site = Talmud-AshSites-site rav_nachman_b_yaakov Stage-on_exit-con in
+  let s22 : Talmud-AshSites-Site = Talmud-AshSites-site levi_b_sisi Stage-on_exit-con in
+  let s23 : Ω = s4 s21 s22 in
+  let s24 : Ω = Eqᵖ {0} Stage Stage-on_exit-con Stage-after-con in
+  let s25 : Ω = Iffᵖ s23 s24 in
+  let s26 : Ω = Eqᵖ {0} Talmud-AshSites-Site s21 s22 in
+  let s27 : El s25 = of_decide-eq_true s25 (inst_decidable_iff {p = s23} {q = s24} ⦃dp = inst_decidable_not {p = s26}
+  ⦃dp = inst_decidable_eq_site s21 s22⦄⦄ ⦃dq = inst_decidable_eq_stage Stage-on_exit-con Stage-after-con⦄)
+  (λ _. true) in
+  let s28 : Talmud-AshSites-Site = Talmud-AshSites-site rav_nachman_b_yaakov Stage-proper-con in
+  let s29 : Talmud-AshSites-Site = Talmud-AshSites-site levi_b_sisi Stage-proper-con in
+  let s30 : Ω = s4 s28 s29 in
+  let s31 : Ω = Eqᵖ {0} Stage Stage-proper-con Stage-after-con in
+  let s32 : Ω = Iffᵖ s30 s31 in
+  let s33 : Ω = Eqᵖ {0} Talmud-AshSites-Site s28 s29 in
+  let s34 : El s32 = of_decide-eq_true s32 (inst_decidable_iff {p = s30} {q = s31} ⦃dp = inst_decidable_not {p = s33}
+  ⦃dp = inst_decidable_eq_site s28 s29⦄⦄ ⦃dq = inst_decidable_eq_stage Stage-proper-con Stage-after-con⦄)
+  (λ _. true) in
+  (≡ᵖ_elim {0} Bool Bool-coded s2 true (of_decide-eq_true (Eqᵖ {0} Bool s2 true) (inst_decidable_eq_bool s2
+  true) (s3 (Bool-beq s2 true))), Stage-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Stage} s t → ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Talmud-AshSites-Site} (Talmud-AshSites-site rav_nachman_b_yaakov s) (Talmud-AshSites-site
+  levi_b_sisi s) → ⊥) (◌≡◌ {0} {A = Stage} s Stage-after-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Talmud-AshSites-Site} (Talmud-AshSites-site rav_nachman_b_yaakov (h i)) (Talmud-AshSites-site levi_b_sisi
+  (h i)) → ⊥) (◌≡◌ {0} {A = Stage} (h i) Stage-after-con)) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-before-con
+  Stage-after-con (↔ᵖ_mp s7 s8 s11 (¬ᵖ_intro s10 (λ x1. x (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded
+  s5 s6 x1)))), λ x x1. ¬ᵖ_elim s10 (↔ᵖ_mpr s7 s8 s11 (≡ᵖ_intro {0} Stage Stage-before-con Stage-after-con
+  x)) (≡ᵖ_intro {0} Talmud-AshSites-Site s5 s6 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Talmud-AshSites-Site}
+  (Talmud-AshSites-site rav_nachman_b_yaakov (h i)) (Talmud-AshSites-site levi_b_sisi (h i)) → ⊥) (◌≡◌ {0}
+  {A = Stage} (h i) Stage-after-con)) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-after-con Stage-after-con (↔ᵖ_mp
+  s14 s15 s20 (¬ᵖ_intro s17 (λ x1. x (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s12 s13
+  x1)))), λ x x1. ¬ᵖ_elim s17 (↔ᵖ_mpr s14 s15 s20 (≡ᵖ_intro {0} Stage Stage-after-con Stage-after-con
+  x)) (≡ᵖ_intro {0} Talmud-AshSites-Site s12 s13 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Talmud-AshSites-Site}
+  (Talmud-AshSites-site rav_nachman_b_yaakov (h i)) (Talmud-AshSites-site levi_b_sisi (h i)) → ⊥) (◌≡◌ {0}
+  {A = Stage} (h i) Stage-after-con)) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-on_exit-con Stage-after-con
+  (↔ᵖ_mp s23 s24 s27 (¬ᵖ_intro s26 (λ x1. x (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded
+  s21 s22 x1)))), λ x x1. ¬ᵖ_elim s26 (↔ᵖ_mpr s23 s24 s27 (≡ᵖ_intro {0} Stage Stage-on_exit-con Stage-after-con
+  x)) (≡ᵖ_intro {0} Talmud-AshSites-Site s21 s22 x1))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Talmud-AshSites-Site}
+  (Talmud-AshSites-site rav_nachman_b_yaakov (h i)) (Talmud-AshSites-site levi_b_sisi (h i)) → ⊥) (◌≡◌ {0}
+  {A = Stage} (h i) Stage-after-con)) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-proper-con Stage-after-con
+  (↔ᵖ_mp s30 s31 s34 (¬ᵖ_intro s33 (λ x1. x (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded
+  s28 s29 x1)))), λ x x1. ¬ᵖ_elim s33 (↔ᵖ_mpr s30 s31 s34 (≡ᵖ_intro {0} Stage Stage-proper-con Stage-after-con
+  x)) (≡ᵖ_intro {0} Talmud-AshSites-Site s28 s29 x1))) (λ _. s))
+
+pub recover : (a b : Stage) → (◌≡◌ {0} {A = Bool} (Talmud-AshSites-participant rabbah_b_avuha) true) ×
+    ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Talmud-AshSites-Site} (Talmud-AshSites-site rav_nachman_b_yaakov a) (Talmud-AshSites-site
+    rav_nachman_b_yaakov b)) × ◌≡◌ {0} {A = Talmud-AshSites-Site} (Talmud-AshSites-site levi_b_sisi a) (Talmud-AshSites-site
+    levi_b_sisi b)) (◌≡◌ {0} {A = Stage} a b)
+recover a b =
+  let s1 : Bool = Talmud-AshSites-participant rabbah_b_avuha in
+  let s2 = Eq-refl {0} {α = Bool} in
+  let s3 : Talmud-AshSites-Site = Talmud-AshSites-site rav_nachman_b_yaakov b in
+  let s4 : Talmud-AshSites-Site = Talmud-AshSites-site levi_b_sisi b in
+  let s5 : Talmud-AshSites-Site = Talmud-AshSites-site rav_nachman_b_yaakov Stage-before-con in
+  let s6 : Talmud-AshSites-Site = Talmud-AshSites-site levi_b_sisi Stage-before-con in
+  let s7 : Ω = Eqᵖ {0} Talmud-AshSites-Site s5 s5 in
+  let s8 : Ω = Eqᵖ {0} Talmud-AshSites-Site s6 s6 in
+  let s9 : Ω = Andᵖ s7 s8 in
+  let s10 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-before-con in
+  let s11 : Ω = Iffᵖ s9 s10 in
+  let s12 : El s11 = of_decide-eq_true s11 (inst_decidable_iff {p = s9} {q = s10} ⦃dp = inst_decidable_and {p = s7}
+  {q = s8} ⦃dp = inst_decidable_eq_site s5 s5⦄ ⦃dq = inst_decidable_eq_site s6 s6⦄⦄ ⦃dq = inst_decidable_eq_stage
+  Stage-before-con Stage-before-con⦄) (λ _. true) in
+  let s13 : Talmud-AshSites-Site = Talmud-AshSites-site rav_nachman_b_yaakov Stage-after-con in
+  let s14 : Ω = Eqᵖ {0} Talmud-AshSites-Site s5 s13 in
+  let s15 : Talmud-AshSites-Site = Talmud-AshSites-site levi_b_sisi Stage-after-con in
+  let s16 : Ω = Eqᵖ {0} Talmud-AshSites-Site s6 s15 in
+  let s17 : Ω = Andᵖ s14 s16 in
+  let s18 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-after-con in
+  let s19 : Ω = Iffᵖ s17 s18 in
+  let s20 : Decidable s14 = inst_decidable_eq_site s5 s13 in
+  let s21 : Decidable s16 = inst_decidable_eq_site s6 s15 in
+  let s22 : Decidable s18 = inst_decidable_eq_stage Stage-before-con Stage-after-con in
+  let s23 : El s19 = of_decide-eq_true s19 (inst_decidable_iff {p = s17} {q = s18} ⦃dp = inst_decidable_and {p = s14}
+  {q = s16} ⦃dp = s20⦄ ⦃dq = s21⦄⦄ ⦃dq = s22⦄) (s2 (Bool-beq (Bool-and s20.decide s21.decide) s22.decide)) in
+  let s24 : Talmud-AshSites-Site = Talmud-AshSites-site rav_nachman_b_yaakov Stage-on_exit-con in
+  let s25 : Ω = Eqᵖ {0} Talmud-AshSites-Site s5 s24 in
+  let s26 : Talmud-AshSites-Site = Talmud-AshSites-site levi_b_sisi Stage-on_exit-con in
+  let s27 : Ω = Eqᵖ {0} Talmud-AshSites-Site s6 s26 in
+  let s28 : Ω = Andᵖ s25 s27 in
+  let s29 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-on_exit-con in
+  let s30 : Ω = Iffᵖ s28 s29 in
+  let s31 : El s30 = of_decide-eq_true s30 (inst_decidable_iff {p = s28} {q = s29} ⦃dp = inst_decidable_and {p = s25}
+  {q = s27} ⦃dp = inst_decidable_eq_site s5 s24⦄ ⦃dq = inst_decidable_eq_site s6 s26⦄⦄ ⦃dq = inst_decidable_eq_stage
+  Stage-before-con Stage-on_exit-con⦄) (λ _. true) in
+  let s32 : Talmud-AshSites-Site = Talmud-AshSites-site rav_nachman_b_yaakov Stage-proper-con in
+  let s33 : Ω = Eqᵖ {0} Talmud-AshSites-Site s5 s32 in
+  let s34 : Talmud-AshSites-Site = Talmud-AshSites-site levi_b_sisi Stage-proper-con in
+  let s35 : Ω = Eqᵖ {0} Talmud-AshSites-Site s6 s34 in
+  let s36 : Ω = Andᵖ s33 s35 in
+  let s37 : Ω = Eqᵖ {0} Stage Stage-before-con Stage-proper-con in
+  let s38 : Ω = Iffᵖ s36 s37 in
+  let s39 : El s38 = of_decide-eq_true s38 (inst_decidable_iff {p = s36} {q = s37} ⦃dp = inst_decidable_and {p = s33}
+  {q = s35} ⦃dp = inst_decidable_eq_site s5 s32⦄ ⦃dq = inst_decidable_eq_site s6 s34⦄⦄ ⦃dq = inst_decidable_eq_stage
+  Stage-before-con Stage-proper-con⦄) (λ _. true) in
+  let s40 : Ω = Eqᵖ {0} Talmud-AshSites-Site s13 s5 in
+  let s41 : Ω = Eqᵖ {0} Talmud-AshSites-Site s15 s6 in
+  let s42 : Ω = Andᵖ s40 s41 in
+  let s43 : Ω = Eqᵖ {0} Stage Stage-after-con Stage-before-con in
+  let s44 : Ω = Iffᵖ s42 s43 in
+  let s45 : Decidable s40 = inst_decidable_eq_site s13 s5 in
+  let s46 : Decidable s41 = inst_decidable_eq_site s15 s6 in
+  let s47 : Decidable s43 = inst_decidable_eq_stage Stage-after-con Stage-before-con in
+  let s48 : El s44 = of_decide-eq_true s44 (inst_decidable_iff {p = s42} {q = s43} ⦃dp = inst_decidable_and {p = s40}
+  {q = s41} ⦃dp = s45⦄ ⦃dq = s46⦄⦄ ⦃dq = s47⦄) (s2 (Bool-beq (Bool-and s45.decide s46.decide) s47.decide)) in
+  let s49 : Ω = Eqᵖ {0} Talmud-AshSites-Site s13 s13 in
+  let s50 : Ω = Eqᵖ {0} Talmud-AshSites-Site s15 s15 in
+  let s51 : Ω = Andᵖ s49 s50 in
+  let s52 : Ω = Eqᵖ {0} Stage Stage-after-con Stage-after-con in
+  let s53 : Ω = Iffᵖ s51 s52 in
+  let s54 : Decidable s49 = inst_decidable_eq_site s13 s13 in
+  let s55 : Decidable s50 = inst_decidable_eq_site s15 s15 in
+  let s56 : Decidable s52 = inst_decidable_eq_stage Stage-after-con Stage-after-con in
+  let s57 : El s53 = of_decide-eq_true s53 (inst_decidable_iff {p = s51} {q = s52} ⦃dp = inst_decidable_and {p = s49}
+  {q = s50} ⦃dp = s54⦄ ⦃dq = s55⦄⦄ ⦃dq = s56⦄) (s2 (Bool-beq (Bool-and s54.decide s55.decide) s56.decide)) in
+  let s58 : Ω = Eqᵖ {0} Talmud-AshSites-Site s13 s24 in
+  let s59 : Ω = Eqᵖ {0} Talmud-AshSites-Site s15 s26 in
+  let s60 : Ω = Andᵖ s58 s59 in
+  let s61 : Ω = Eqᵖ {0} Stage Stage-after-con Stage-on_exit-con in
+  let s62 : Ω = Iffᵖ s60 s61 in
+  let s63 : Decidable s58 = inst_decidable_eq_site s13 s24 in
+  let s64 : Decidable s59 = inst_decidable_eq_site s15 s26 in
+  let s65 : Decidable s61 = inst_decidable_eq_stage Stage-after-con Stage-on_exit-con in
+  let s66 : El s62 = of_decide-eq_true s62 (inst_decidable_iff {p = s60} {q = s61} ⦃dp = inst_decidable_and {p = s58}
+  {q = s59} ⦃dp = s63⦄ ⦃dq = s64⦄⦄ ⦃dq = s65⦄) (s2 (Bool-beq (Bool-and s63.decide s64.decide) s65.decide)) in
+  let s67 : Ω = Eqᵖ {0} Talmud-AshSites-Site s13 s32 in
+  let s68 : Ω = Eqᵖ {0} Talmud-AshSites-Site s15 s34 in
+  let s69 : Ω = Andᵖ s67 s68 in
+  let s70 : Ω = Eqᵖ {0} Stage Stage-after-con Stage-proper-con in
+  let s71 : Ω = Iffᵖ s69 s70 in
+  let s72 : Decidable s67 = inst_decidable_eq_site s13 s32 in
+  let s73 : Decidable s68 = inst_decidable_eq_site s15 s34 in
+  let s74 : Decidable s70 = inst_decidable_eq_stage Stage-after-con Stage-proper-con in
+  let s75 : El s71 = of_decide-eq_true s71 (inst_decidable_iff {p = s69} {q = s70} ⦃dp = inst_decidable_and {p = s67}
+  {q = s68} ⦃dp = s72⦄ ⦃dq = s73⦄⦄ ⦃dq = s74⦄) (s2 (Bool-beq (Bool-and s72.decide s73.decide) s74.decide)) in
+  let s76 : Ω = Eqᵖ {0} Talmud-AshSites-Site s24 s5 in
+  let s77 : Ω = Eqᵖ {0} Talmud-AshSites-Site s26 s6 in
+  let s78 : Ω = Andᵖ s76 s77 in
+  let s79 : Ω = Eqᵖ {0} Stage Stage-on_exit-con Stage-before-con in
+  let s80 : Ω = Iffᵖ s78 s79 in
+  let s81 : El s80 = of_decide-eq_true s80 (inst_decidable_iff {p = s78} {q = s79} ⦃dp = inst_decidable_and {p = s76}
+  {q = s77} ⦃dp = inst_decidable_eq_site s24 s5⦄ ⦃dq = inst_decidable_eq_site s26 s6⦄⦄ ⦃dq = inst_decidable_eq_stage
+  Stage-on_exit-con Stage-before-con⦄) (λ _. true) in
+  let s82 : Ω = Eqᵖ {0} Talmud-AshSites-Site s24 s13 in
+  let s83 : Ω = Eqᵖ {0} Talmud-AshSites-Site s26 s15 in
+  let s84 : Ω = Andᵖ s82 s83 in
+  let s85 : Ω = Eqᵖ {0} Stage Stage-on_exit-con Stage-after-con in
+  let s86 : Ω = Iffᵖ s84 s85 in
+  let s87 : Decidable s82 = inst_decidable_eq_site s24 s13 in
+  let s88 : Decidable s83 = inst_decidable_eq_site s26 s15 in
+  let s89 : Decidable s85 = inst_decidable_eq_stage Stage-on_exit-con Stage-after-con in
+  let s90 : El s86 = of_decide-eq_true s86 (inst_decidable_iff {p = s84} {q = s85} ⦃dp = inst_decidable_and {p = s82}
+  {q = s83} ⦃dp = s87⦄ ⦃dq = s88⦄⦄ ⦃dq = s89⦄) (s2 (Bool-beq (Bool-and s87.decide s88.decide) s89.decide)) in
+  let s91 : Ω = Eqᵖ {0} Talmud-AshSites-Site s24 s24 in
+  let s92 : Ω = Eqᵖ {0} Talmud-AshSites-Site s26 s26 in
+  let s93 : Ω = Andᵖ s91 s92 in
+  let s94 : Ω = Eqᵖ {0} Stage Stage-on_exit-con Stage-on_exit-con in
+  let s95 : Ω = Iffᵖ s93 s94 in
+  let s96 : El s95 = of_decide-eq_true s95 (inst_decidable_iff {p = s93} {q = s94} ⦃dp = inst_decidable_and {p = s91}
+  {q = s92} ⦃dp = inst_decidable_eq_site s24 s24⦄ ⦃dq = inst_decidable_eq_site s26 s26⦄⦄ ⦃dq = inst_decidable_eq_stage
+  Stage-on_exit-con Stage-on_exit-con⦄) (λ _. true) in
+  let s97 : Ω = Eqᵖ {0} Talmud-AshSites-Site s24 s32 in
+  let s98 : Ω = Eqᵖ {0} Talmud-AshSites-Site s26 s34 in
+  let s99 : Ω = Andᵖ s97 s98 in
+  let s100 : Ω = Eqᵖ {0} Stage Stage-on_exit-con Stage-proper-con in
+  let s101 : Ω = Iffᵖ s99 s100 in
+  let s102 : El s101 = of_decide-eq_true s101 (inst_decidable_iff {p = s99} {q = s100} ⦃dp = inst_decidable_and
+  {p = s97} {q = s98} ⦃dp = inst_decidable_eq_site s24 s32⦄ ⦃dq = inst_decidable_eq_site s26 s34⦄⦄ ⦃dq = inst_decidable_eq_stage
+  Stage-on_exit-con Stage-proper-con⦄) (λ _. true) in
+  let s103 : Ω = Eqᵖ {0} Talmud-AshSites-Site s32 s5 in
+  let s104 : Ω = Eqᵖ {0} Talmud-AshSites-Site s34 s6 in
+  let s105 : Ω = Andᵖ s103 s104 in
+  let s106 : Ω = Eqᵖ {0} Stage Stage-proper-con Stage-before-con in
+  let s107 : Ω = Iffᵖ s105 s106 in
+  let s108 : El s107 = of_decide-eq_true s107 (inst_decidable_iff {p = s105} {q = s106} ⦃dp = inst_decidable_and
+  {p = s103} {q = s104} ⦃dp = inst_decidable_eq_site s32 s5⦄ ⦃dq = inst_decidable_eq_site s34 s6⦄⦄ ⦃dq = inst_decidable_eq_stage
+  Stage-proper-con Stage-before-con⦄) (λ _. true) in
+  let s109 : Ω = Eqᵖ {0} Talmud-AshSites-Site s32 s13 in
+  let s110 : Ω = Eqᵖ {0} Talmud-AshSites-Site s34 s15 in
+  let s111 : Ω = Andᵖ s109 s110 in
+  let s112 : Ω = Eqᵖ {0} Stage Stage-proper-con Stage-after-con in
+  let s113 : Ω = Iffᵖ s111 s112 in
+  let s114 : Decidable s109 = inst_decidable_eq_site s32 s13 in
+  let s115 : Decidable s110 = inst_decidable_eq_site s34 s15 in
+  let s116 : Decidable s112 = inst_decidable_eq_stage Stage-proper-con Stage-after-con in
+  let s117 : El s113 = of_decide-eq_true s113 (inst_decidable_iff {p = s111} {q = s112} ⦃dp = inst_decidable_and
+  {p = s109} {q = s110} ⦃dp = s114⦄ ⦃dq = s115⦄⦄ ⦃dq = s116⦄) (s2 (Bool-beq (Bool-and s114.decide
+  s115.decide) s116.decide)) in
+  let s118 : Ω = Eqᵖ {0} Talmud-AshSites-Site s32 s24 in
+  let s119 : Ω = Eqᵖ {0} Talmud-AshSites-Site s34 s26 in
+  let s120 : Ω = Andᵖ s118 s119 in
+  let s121 : Ω = Eqᵖ {0} Stage Stage-proper-con Stage-on_exit-con in
+  let s122 : Ω = Iffᵖ s120 s121 in
+  let s123 : El s122 = of_decide-eq_true s122 (inst_decidable_iff {p = s120} {q = s121} ⦃dp = inst_decidable_and
+  {p = s118} {q = s119} ⦃dp = inst_decidable_eq_site s32 s24⦄ ⦃dq = inst_decidable_eq_site s34 s26⦄⦄ ⦃dq = inst_decidable_eq_stage
+  Stage-proper-con Stage-on_exit-con⦄) (λ _. true) in
+  let s124 : Ω = Eqᵖ {0} Talmud-AshSites-Site s32 s32 in
+  let s125 : Ω = Eqᵖ {0} Talmud-AshSites-Site s34 s34 in
+  let s126 : Ω = Andᵖ s124 s125 in
+  let s127 : Ω = Eqᵖ {0} Stage Stage-proper-con Stage-proper-con in
+  let s128 : Ω = Iffᵖ s126 s127 in
+  let s129 : El s128 = of_decide-eq_true s128 (inst_decidable_iff {p = s126} {q = s127} ⦃dp = inst_decidable_and
+  {p = s124} {q = s125} ⦃dp = inst_decidable_eq_site s32 s32⦄ ⦃dq = inst_decidable_eq_site s34 s34⦄⦄ ⦃dq = inst_decidable_eq_stage
+  Stage-proper-con Stage-proper-con⦄) (λ _. true) in
+  (≡ᵖ_elim {0} Bool Bool-coded s1 true (of_decide-eq_true (Eqᵖ {0} Bool s1 true) (inst_decidable_eq_bool s1
+  true) (s2 (Bool-beq s1 true))), Stage-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Stage} a t → ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} (Talmud-AshSites-site rav_nachman_b_yaakov a) s3) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} (Talmud-AshSites-site levi_b_sisi a) s4) (◌≡◌ {0} {A = Stage} a b)} a (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} (Talmud-AshSites-site rav_nachman_b_yaakov (h i)) s3) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} (Talmud-AshSites-site levi_b_sisi (h i)) s4) (◌≡◌ {0} {A = Stage} (h i) b)) (Stage-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Stage} b t → ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Talmud-AshSites-Site}
+  s5 s3) × ◌≡◌ {0} {A = Talmud-AshSites-Site} s6 s4) (◌≡◌ {0} {A = Stage} Stage-before-con b)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s5 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s6 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-before-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-before-con (↔ᵖ_mp s9 s10 s12 (∧ᵖ_intro
+  s7 s8 (≡ᵖ_intro {0} Talmud-AshSites-Site s5 s5 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site s6 s6 x.1))), λ x.
+  let s130 = ↔ᵖ_mpr s9 s10 s12 (≡ᵖ_intro {0} Stage Stage-before-con Stage-before-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s5 s5 (∧ᵖ_left s7 s8 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s6 s6 (∧ᵖ_right s7 s8 s130)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s5 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s6 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-before-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-after-con (↔ᵖ_mp s17 s18 s23 (∧ᵖ_intro
+  s14 s16 (≡ᵖ_intro {0} Talmud-AshSites-Site s5 s13 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site s6 s15 x.1))),
+  λ x.
+  let s130 = ↔ᵖ_mpr s17 s18 s23 (≡ᵖ_intro {0} Stage Stage-before-con Stage-after-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s5 s13 (∧ᵖ_left s14 s16 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s6 s15 (∧ᵖ_right s14 s16 s130)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s5 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s6 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-before-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-on_exit-con (↔ᵖ_mp s28 s29 s31 (∧ᵖ_intro
+  s25 s27 (≡ᵖ_intro {0} Talmud-AshSites-Site s5 s24 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site s6 s26 x.1))),
+  λ x.
+  let s130 = ↔ᵖ_mpr s28 s29 s31 (≡ᵖ_intro {0} Stage Stage-before-con Stage-on_exit-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s5 s24 (∧ᵖ_left s25 s27 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s6 s26 (∧ᵖ_right s25 s27 s130)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s5 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s6 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-before-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-before-con Stage-proper-con (↔ᵖ_mp s36 s37 s39 (∧ᵖ_intro
+  s33 s35 (≡ᵖ_intro {0} Talmud-AshSites-Site s5 s32 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site s6 s34 x.1))),
+  λ x.
+  let s130 = ↔ᵖ_mpr s36 s37 s39 (≡ᵖ_intro {0} Stage Stage-before-con Stage-proper-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s5 s32 (∧ᵖ_left s33 s35 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s6 s34 (∧ᵖ_right s33 s35 s130)))) (λ _. b))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} (Talmud-AshSites-site rav_nachman_b_yaakov (h i)) s3) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} (Talmud-AshSites-site levi_b_sisi (h i)) s4) (◌≡◌ {0} {A = Stage} (h i) b)) (Stage-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Stage} b t → ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Talmud-AshSites-Site}
+  s13 s3) × ◌≡◌ {0} {A = Talmud-AshSites-Site} s15 s4) (◌≡◌ {0} {A = Stage} Stage-after-con b)} b (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s13 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s15 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-after-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-after-con Stage-before-con (↔ᵖ_mp s42 s43 s48 (∧ᵖ_intro
+  s40 s41 (≡ᵖ_intro {0} Talmud-AshSites-Site s13 s5 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site s15 s6 x.1))),
+  λ x.
+  let s130 = ↔ᵖ_mpr s42 s43 s48 (≡ᵖ_intro {0} Stage Stage-after-con Stage-before-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s13 s5 (∧ᵖ_left s40 s41 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s15 s6 (∧ᵖ_right s40 s41 s130)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s13 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s15 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-after-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-after-con Stage-after-con (↔ᵖ_mp s51 s52 s57 (∧ᵖ_intro
+  s49 s50 (≡ᵖ_intro {0} Talmud-AshSites-Site s13 s13 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site s15 s15 x.1))),
+  λ x.
+  let s130 = ↔ᵖ_mpr s51 s52 s57 (≡ᵖ_intro {0} Stage Stage-after-con Stage-after-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s13 s13 (∧ᵖ_left s49 s50 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s15 s15 (∧ᵖ_right s49 s50 s130)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s13 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s15 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-after-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-after-con Stage-on_exit-con (↔ᵖ_mp s60 s61 s66 (∧ᵖ_intro
+  s58 s59 (≡ᵖ_intro {0} Talmud-AshSites-Site s13 s24 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site s15 s26 x.1))),
+  λ x.
+  let s130 = ↔ᵖ_mpr s60 s61 s66 (≡ᵖ_intro {0} Stage Stage-after-con Stage-on_exit-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s13 s24 (∧ᵖ_left s58 s59 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s15 s26 (∧ᵖ_right s58 s59 s130)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s13 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s15 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-after-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-after-con Stage-proper-con (↔ᵖ_mp s69 s70 s75 (∧ᵖ_intro
+  s67 s68 (≡ᵖ_intro {0} Talmud-AshSites-Site s13 s32 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site s15 s34 x.1))),
+  λ x.
+  let s130 = ↔ᵖ_mpr s69 s70 s75 (≡ᵖ_intro {0} Stage Stage-after-con Stage-proper-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s13 s32 (∧ᵖ_left s67 s68 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s15 s34 (∧ᵖ_right s67 s68 s130)))) (λ _. b))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} (Talmud-AshSites-site rav_nachman_b_yaakov (h i)) s3) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} (Talmud-AshSites-site levi_b_sisi (h i)) s4) (◌≡◌ {0} {A = Stage} (h i) b)) (Stage-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Stage} b t → ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Talmud-AshSites-Site}
+  s24 s3) × ◌≡◌ {0} {A = Talmud-AshSites-Site} s26 s4) (◌≡◌ {0} {A = Stage} Stage-on_exit-con b)} b
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Talmud-AshSites-Site} s24 (Talmud-AshSites-site rav_nachman_b_yaakov
+  (h1 i))) × ◌≡◌ {0} {A = Talmud-AshSites-Site} s26 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0}
+  {A = Stage} Stage-on_exit-con (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-on_exit-con Stage-before-con
+  (↔ᵖ_mp s78 s79 s81 (∧ᵖ_intro s76 s77 (≡ᵖ_intro {0} Talmud-AshSites-Site s24 s5 x.0) (≡ᵖ_intro {0}
+  Talmud-AshSites-Site s26 s6 x.1))), λ x.
+  let s130 = ↔ᵖ_mpr s78 s79 s81 (≡ᵖ_intro {0} Stage Stage-on_exit-con Stage-before-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s24 s5 (∧ᵖ_left s76 s77 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s26 s6 (∧ᵖ_right s76 s77 s130)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s24 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s26 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-on_exit-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-on_exit-con Stage-after-con (↔ᵖ_mp s84 s85 s90 (∧ᵖ_intro
+  s82 s83 (≡ᵖ_intro {0} Talmud-AshSites-Site s24 s13 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site s26 s15 x.1))),
+  λ x.
+  let s130 = ↔ᵖ_mpr s84 s85 s90 (≡ᵖ_intro {0} Stage Stage-on_exit-con Stage-after-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s24 s13 (∧ᵖ_left s82 s83 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s26 s15 (∧ᵖ_right s82 s83 s130)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s24 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s26 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-on_exit-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-on_exit-con Stage-on_exit-con (↔ᵖ_mp s93 s94 s96 (∧ᵖ_intro
+  s91 s92 (≡ᵖ_intro {0} Talmud-AshSites-Site s24 s24 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site s26 s26 x.1))),
+  λ x.
+  let s130 = ↔ᵖ_mpr s93 s94 s96 (≡ᵖ_intro {0} Stage Stage-on_exit-con Stage-on_exit-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s24 s24 (∧ᵖ_left s91 s92 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s26 s26 (∧ᵖ_right s91 s92 s130)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s24 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s26 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-on_exit-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-on_exit-con Stage-proper-con (↔ᵖ_mp s99 s100 s102
+  (∧ᵖ_intro s97 s98 (≡ᵖ_intro {0} Talmud-AshSites-Site s24 s32 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site
+  s26 s34 x.1))), λ x.
+  let s130 = ↔ᵖ_mpr s99 s100 s102 (≡ᵖ_intro {0} Stage Stage-on_exit-con Stage-proper-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s24 s32 (∧ᵖ_left s97 s98 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s26 s34 (∧ᵖ_right s97 s98 s130)))) (λ _. b))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} (Talmud-AshSites-site rav_nachman_b_yaakov (h i)) s3) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} (Talmud-AshSites-site levi_b_sisi (h i)) s4) (◌≡◌ {0} {A = Stage} (h i) b)) (Stage-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Stage} b t → ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Talmud-AshSites-Site}
+  s32 s3) × ◌≡◌ {0} {A = Talmud-AshSites-Site} s34 s4) (◌≡◌ {0} {A = Stage} Stage-proper-con b)} b
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} ((◌≡◌ {0} {A = Talmud-AshSites-Site} s32 (Talmud-AshSites-site rav_nachman_b_yaakov
+  (h1 i))) × ◌≡◌ {0} {A = Talmud-AshSites-Site} s34 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0}
+  {A = Stage} Stage-proper-con (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-proper-con Stage-before-con
+  (↔ᵖ_mp s105 s106 s108 (∧ᵖ_intro s103 s104 (≡ᵖ_intro {0} Talmud-AshSites-Site s32 s5 x.0) (≡ᵖ_intro {0}
+  Talmud-AshSites-Site s34 s6 x.1))), λ x.
+  let s130 = ↔ᵖ_mpr s105 s106 s108 (≡ᵖ_intro {0} Stage Stage-proper-con Stage-before-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s32 s5 (∧ᵖ_left s103 s104 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s34 s6 (∧ᵖ_right s103 s104 s130)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s32 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s34 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-proper-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-proper-con Stage-after-con (↔ᵖ_mp s111 s112 s117 (∧ᵖ_intro
+  s109 s110 (≡ᵖ_intro {0} Talmud-AshSites-Site s32 s13 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site s34 s15 x.1))),
+  λ x.
+  let s130 = ↔ᵖ_mpr s111 s112 s117 (≡ᵖ_intro {0} Stage Stage-proper-con Stage-after-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s32 s13 (∧ᵖ_left s109 s110 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s34 s15 (∧ᵖ_right s109 s110 s130)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s32 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s34 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-proper-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-proper-con Stage-on_exit-con (↔ᵖ_mp s120 s121 s123
+  (∧ᵖ_intro s118 s119 (≡ᵖ_intro {0} Talmud-AshSites-Site s32 s24 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site
+  s34 s26 x.1))), λ x.
+  let s130 = ↔ᵖ_mpr s120 s121 s123 (≡ᵖ_intro {0} Stage Stage-proper-con Stage-on_exit-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s32 s24 (∧ᵖ_left s118 s119 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s34 s26 (∧ᵖ_right s118 s119 s130)))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌≡◌ {0} {A = Talmud-AshSites-Site} s32 (Talmud-AshSites-site rav_nachman_b_yaakov (h1 i))) × ◌≡◌ {0}
+  {A = Talmud-AshSites-Site} s34 (Talmud-AshSites-site levi_b_sisi (h1 i))) (◌≡◌ {0} {A = Stage} Stage-proper-con
+  (h1 i))) (λ x. ≡ᵖ_elim {0} Stage Stage-coded Stage-proper-con Stage-proper-con (↔ᵖ_mp s126 s127 s129
+  (∧ᵖ_intro s124 s125 (≡ᵖ_intro {0} Talmud-AshSites-Site s32 s32 x.0) (≡ᵖ_intro {0} Talmud-AshSites-Site
+  s34 s34 x.1))), λ x.
+  let s130 = ↔ᵖ_mpr s126 s127 s129 (≡ᵖ_intro {0} Stage Stage-proper-con Stage-proper-con x) in
+  (≡ᵖ_elim {0} Talmud-AshSites-Site Talmud-AshSites-Site-coded s32 s32 (∧ᵖ_left s124 s125 s130), ≡ᵖ_elim {0}
+  Talmud-AshSites-Site Talmud-AshSites-Site-coded s34 s34 (∧ᵖ_right s124 s125 s130)))) (λ _. b))) (λ _. a))

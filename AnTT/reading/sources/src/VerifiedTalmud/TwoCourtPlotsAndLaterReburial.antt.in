@@ -1,0 +1,470 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right,
+    ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq,
+    List, List-coded, String, String-coded, dite', inst_decidable_and, inst_decidable_eq_bool,
+    inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not,
+    inst_decidable_or, ite, of_decide-eq_true
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Category : Type 0 where
+  Category-sword-con : Category
+  Category-strangling-con : Category
+  Category-stones-con : Category
+  Category-fire-con : Category
+
+abbrev pub Category-vcode : Category → V⁰ {0}
+Category-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Category-sword-con ↦ ind_tag {0} 0 (ind_nil {0}) | Category-strangling-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Category-stones-con ↦ ind_tag {0} 2 (ind_nil {0}) | Category-fire-con ↦ ind_tag {0} 3 (ind_nil {0}) ]
+
+abbrev pub Category-vinj : (x : Category) → (x1 : Category) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Category-vcode
+    x) (Category-vcode x1)) → Id {0} Category x x1
+Category-vinj = λ x. elim x as (λ x1. (x2 : Category) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Category-vcode
+  x1) (Category-vcode x2)) → Id {0} Category x1 x2) [ Category-sword-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Category-vcode Category-sword-con) (Category-vcode x2)) → Id {0} Category Category-sword-con
+  x2) [ Category-sword-con ↦ λ _. same_refl {0} Category Category-sword-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | Category-strangling-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Category-vcode
+  Category-strangling-con) (Category-vcode x2)) → Id {0} Category Category-strangling-con x2) [ Category-strangling-con ↦ λ _. same_refl {0}
+  Category Category-strangling-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Category-stones-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Category-vcode Category-stones-con) (Category-vcode x2)) → Id {0}
+  Category Category-stones-con x2) [ Category-stones-con ↦ λ _. same_refl {0} Category Category-stones-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Category-fire-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Category-vcode
+  Category-fire-con) (Category-vcode x2)) → Id {0} Category Category-fire-con x2) [ Category-fire-con ↦ λ _. same_refl {0}
+  Category Category-fire-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Category-coded : Coded {0} Category
+Category-coded = record { code = Category-vcode; inj = Category-vinj }
+
+abbrev pub Category-cases_on {ℓu} : {motive : Category → Type ℓu} (t : Category) (sword : motive Category-sword-con)
+    (strangling : motive Category-strangling-con) (stones : motive Category-stones-con) (fire : motive Category-fire-con) →
+    motive t
+Category-cases_on {motive} t sword strangling stones fire = elim t as (λ t1. motive t1) [ Category-sword-con ↦ sword
+  | Category-strangling-con ↦ strangling | Category-stones-con ↦ stones | Category-fire-con ↦ fire ]
+
+abbrev pub Category-ctor_idx : (x : Category) → ℕ
+Category-ctor_idx x = elim x as (λ _. ℕ) [ Category-sword-con ↦ 0 | Category-strangling-con ↦ 1 | Category-stones-con ↦ 2
+  | Category-fire-con ↦ 3 ]
+
+abbrev pub Category-of_nat : (x : ℕ) → Category
+Category-of_nat x = elim (Nat-ble x 1) as (λ _. Category) [ false ↦ elim (Nat-ble x 2) as (λ _. Category) [
+  false ↦ Category-fire-con | true ↦ Category-stones-con ] | true ↦ elim (Nat-ble x 0) as (λ _. Category)
+  [ false ↦ Category-strangling-con | true ↦ Category-sword-con ] ]
+
+abbrev pub Category-of_nat_ctor_idx : (x : Category) → ◌≡◌ {0} {A = Category} (Category-of_nat (Category-ctor_idx
+    x)) x
+Category-of_nat_ctor_idx = λ x. Category-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Category} (Category-of_nat
+  (Category-ctor_idx x1)) x1} x (λ _. Category-sword-con) (λ _. Category-strangling-con) (λ _. Category-stones-con)
+  (λ _. Category-fire-con)
+
+abbrev pub Talmud-TwoCourtPlotsAndLaterReburial-words : List {0} String
+Talmud-TwoCourtPlotsAndLaterReburial-words =
+  [ "ולא", "היו", "קוברין", "אותו", "בקברות", "אבותיו", "אלא", "שתי", "בתי", "קברות", "היו",
+       "מתוקנין", "לבית", "דין", "אחת", "לנהרגין", "ולנחנקין", "ואחת", "לנסקלין", "ולנשרפין",
+       "נתעכל", "הבשר", "מלקטין", "את", "העצמות", "וקוברין", "אותן", "במקומן", "והקרובים",
+       "באים", "ושואלים", "בשלום", "הדיינין", "ובשלום", "העדים", "כלומר", "שאין", "בלבנו",
+       "עליכם", "שדין", "אמת", "דנתם" ]
+
+pub data Place : Type 0 where
+  Place-first-con : Place
+  Place-second-con : Place
+  Place-family-con : Place
+
+abbrev pub Place-vcode : Place → V⁰ {0}
+Place-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Place-first-con ↦ ind_tag {0} 0 (ind_nil {0}) | Place-second-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Place-family-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Place-vinj : (x : Place) → (x1 : Place) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Place-vcode x) (Place-vcode
+    x1)) → Id {0} Place x x1
+Place-vinj = λ x. elim x as (λ x1. (x2 : Place) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Place-vcode x1) (Place-vcode
+  x2)) → Id {0} Place x1 x2) [ Place-first-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Place-vcode Place-first-con) (Place-vcode x2)) → Id {0} Place Place-first-con x2) [ Place-first-con ↦ λ _. same_refl {0}
+  Place Place-first-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Place-second-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Place-vcode Place-second-con) (Place-vcode x2)) → Id {0} Place Place-second-con
+  x2) [ Place-second-con ↦ λ _. same_refl {0} Place Place-second-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Place-family-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Place-vcode Place-family-con)
+  (Place-vcode x2)) → Id {0} Place Place-family-con x2) [ Place-family-con ↦ λ _. same_refl {0} Place Place-family-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Place-coded : Coded {0} Place
+Place-coded = record { code = Place-vcode; inj = Place-vinj }
+
+abbrev pub Talmud-TwoCourtPlotsAndLaterReburial-plot : (c : Category) (later : Bool) → Place
+Talmud-TwoCourtPlotsAndLaterReburial-plot c later = ite {0} {α = Place} (Eqᵖ {0} Bool later true) ⦃h = inst_decidable_eq_bool
+  later true⦄ Place-family-con (elim c as (λ _. Place) [ Category-sword-con ↦ Place-first-con | Category-strangling-con ↦ Place-first-con
+  | Category-stones-con ↦ Place-second-con | Category-fire-con ↦ Place-second-con ])
+
+abbrev pub Place-cases_on {ℓu} : {motive : Place → Type ℓu} (t : Place) (first : motive Place-first-con) (second : motive
+    Place-second-con) (family : motive Place-family-con) → motive t
+Place-cases_on {motive} t first second family = elim t as (λ t1. motive t1) [ Place-first-con ↦ first | Place-second-con ↦ second
+  | Place-family-con ↦ family ]
+
+abbrev pub Place-ctor_idx : (x : Place) → ℕ
+Place-ctor_idx x = elim x as (λ _. ℕ) [ Place-first-con ↦ 0 | Place-second-con ↦ 1 | Place-family-con ↦ 2 ]
+
+abbrev pub Place-of_nat : (x : ℕ) → Place
+Place-of_nat x = elim (Nat-ble x 0) as (λ _. Place) [ false ↦ elim (Nat-ble x 1) as (λ _. Place) [ false ↦ Place-family-con
+  | true ↦ Place-second-con ] | true ↦ Place-first-con ]
+
+abbrev pub Place-of_nat_ctor_idx : (x : Place) → ◌≡◌ {0} {A = Place} (Place-of_nat (Place-ctor_idx x)) x
+Place-of_nat_ctor_idx = λ x. Place-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Place} (Place-of_nat (Place-ctor_idx
+  x1)) x1} x (λ _. Place-first-con) (λ _. Place-second-con) (λ _. Place-family-con)
+
+abbrev pub inst_decidable_eq_place-proof_2 : (x : Place) →
+    let s1 : ℕ = Place-ctor_idx x in
+    (y : Place) → (h : ◌≡◌ {0} {A = ℕ} s1 (Place-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Place} x
+    y → El Falseᵖ
+inst_decidable_eq_place-proof_2 = λ x.
+  let s1 : ℕ = Place-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Place-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_place : DecidableEq {0} Place
+inst_decidable_eq_place = λ x y.
+  let s1 : ℕ = Place-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Place x y in
+  let s3 : ℕ = Place-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Place = Place-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Place x (Place-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Place (Place-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Place (Place-of_nat s1) s5 (λ i. Place-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_place-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Place Place-coded x y h1))))
+
+abbrev pub inst_decidable_eq_category-proof_2 : (x : Category) →
+    let s1 : ℕ = Category-ctor_idx x in
+    (y : Category) → (h : ◌≡◌ {0} {A = ℕ} s1 (Category-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Category}
+    x y → El Falseᵖ
+inst_decidable_eq_category-proof_2 = λ x.
+  let s1 : ℕ = Category-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Category-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_category : DecidableEq {0} Category
+inst_decidable_eq_category = λ x y.
+  let s1 : ℕ = Category-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Category x y in
+  let s3 : ℕ = Category-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Category = Category-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Category x (Category-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Category (Category-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Category (Category-of_nat s1) s5 (λ i. Category-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_category-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Category Category-coded x y h1))))
+
+pub Talmud-TwoCourtPlotsAndLaterReburial-textual_case : (x : Category) →
+    let s1 = List {0} String in
+    let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    let s20 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot x false in
+    ((◌≡◌ {0} {A = s1} (s2 6 (s3 0 Talmud-TwoCourtPlotsAndLaterReburial-words)) [ "ולא", "היו", "קוברין", "אותו", "בקברות", "אבותיו" ]) × ((◌≡◌ {0} {A = s1} (s2 7 (s3 7 Talmud-TwoCourtPlotsAndLaterReburial-words))
+    [ "שתי", "בתי", "קברות", "היו", "מתוקנין", "לבית", "דין" ]) × ◌≡◌ {0}
+    {A = s1} (s2 6 (s3 14 Talmud-TwoCourtPlotsAndLaterReburial-words)) [ "אחת", "לנהרגין", "ולנחנקין", "ואחת", "לנסקלין", "ולנשרפין" ])) × ((◌≡◌ {0} {A = Place} s20 Place-family-con → ⊥) × ◌↔◌ {0, 0}
+    (◌≡◌ {0} {A = Place} s20 Place-first-con) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Category} x Category-sword-con)
+    (◌≡◌ {0} {A = Category} x Category-strangling-con)))
+Talmud-TwoCourtPlotsAndLaterReburial-textual_case x =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 : s1 = s3 6 (s4 0 Talmud-TwoCourtPlotsAndLaterReburial-words) in
+  let s19 : s1 = [ "ולא", "היו", "קוברין", "אותו", "בקברות", "אבותיו" ] in
+  let s20 : Ω = Eqᵖ {0} s1 s5 s19 in
+  let s21 : s1 = s3 7 (s4 7 Talmud-TwoCourtPlotsAndLaterReburial-words) in
+  let s24 : s1 = [ "שתי", "בתי", "קברות", "היו", "מתוקנין", "לבית", "דין" ] in
+  let s25 : Ω = Eqᵖ {0} s1 s21 s24 in
+  let s26 : s1 = s3 6 (s4 14 Talmud-TwoCourtPlotsAndLaterReburial-words) in
+  let s28 : s1 = [ "אחת", "לנהרגין", "ולנחנקין", "ואחת", "לנסקלין", "ולנשרפין" ] in
+  let s29 : Ω = Eqᵖ {0} s1 s26 s28 in
+  let s30 : Ω = Andᵖ s25 s29 in
+  let s31 : Ω = Andᵖ s20 s30 in
+  let s32 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s33 : Decidable s20 = s32 s5 s19 in
+  let s34 : Decidable s25 = s32 s21 s24 in
+  let s35 : Decidable s29 = s32 s26 s28 in
+  let s36 : El s31 = of_decide-eq_true s31 (inst_decidable_and {p = s20} {q = s30} ⦃dp = s33⦄ ⦃dq = inst_decidable_and
+  {p = s25} {q = s29} ⦃dp = s34⦄ ⦃dq = s35⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and s33.decide (Bool-and
+  s34.decide s35.decide))) in
+  let s37 = ∧ᵖ_right s20 s30 s36 in
+  let s38 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot x false in
+  let s39 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot Category-sword-con false in
+  let s40 : Ω = Eqᵖ {0} Place s39 Place-family-con in
+  let s41 = ◌≢ᵖ◌ {0} {A = Place} in
+  let s42 : Ω = s41 s39 Place-family-con in
+  let s43 : Ω = Eqᵖ {0} Place s39 Place-first-con in
+  let s44 : Ω = Eqᵖ {0} Category Category-sword-con Category-sword-con in
+  let s45 : Ω = Eqᵖ {0} Category Category-sword-con Category-strangling-con in
+  let s46 : Ω = Orᵖ s44 s45 in
+  let s47 : Ω = Iffᵖ s43 s46 in
+  let s48 : Ω = Andᵖ s42 s47 in
+  let s49 : El s48 = of_decide-eq_true s48 (inst_decidable_and {p = s42} {q = s47} ⦃dp = inst_decidable_not {p = s40}
+  ⦃dp = inst_decidable_eq_place s39 Place-family-con⦄⦄ ⦃dq = inst_decidable_iff {p = s43} {q = s46} ⦃dp = inst_decidable_eq_place
+  s39 Place-first-con⦄ ⦃dq = inst_decidable_or {p = s44} {q = s45} ⦃dp = inst_decidable_eq_category Category-sword-con
+  Category-sword-con⦄ ⦃dq = inst_decidable_eq_category Category-sword-con Category-strangling-con⦄⦄⦄)
+  (λ _. true) in
+  let s50 = ◌≡◌ {0} {A = Category} Category-sword-con Category-sword-con in
+  let s51 = ◌≡◌ {0} {A = Category} Category-sword-con Category-strangling-con in
+  let s52 = ∧ᵖ_right s42 s47 s49 in
+  let s53 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot Category-strangling-con false in
+  let s54 : Ω = Eqᵖ {0} Place s53 Place-family-con in
+  let s55 : Ω = s41 s53 Place-family-con in
+  let s56 : Ω = Eqᵖ {0} Place s53 Place-first-con in
+  let s57 : Ω = Eqᵖ {0} Category Category-strangling-con Category-sword-con in
+  let s58 : Ω = Eqᵖ {0} Category Category-strangling-con Category-strangling-con in
+  let s59 : Ω = Orᵖ s57 s58 in
+  let s60 : Ω = Iffᵖ s56 s59 in
+  let s61 : Ω = Andᵖ s55 s60 in
+  let s62 : El s61 = of_decide-eq_true s61 (inst_decidable_and {p = s55} {q = s60} ⦃dp = inst_decidable_not {p = s54}
+  ⦃dp = inst_decidable_eq_place s53 Place-family-con⦄⦄ ⦃dq = inst_decidable_iff {p = s56} {q = s59} ⦃dp = inst_decidable_eq_place
+  s53 Place-first-con⦄ ⦃dq = inst_decidable_or {p = s57} {q = s58} ⦃dp = inst_decidable_eq_category Category-strangling-con
+  Category-sword-con⦄ ⦃dq = inst_decidable_eq_category Category-strangling-con Category-strangling-con⦄⦄⦄)
+  (λ _. true) in
+  let s63 = ◌≡◌ {0} {A = Category} Category-strangling-con Category-sword-con in
+  let s64 = ◌≡◌ {0} {A = Category} Category-strangling-con Category-strangling-con in
+  let s65 = ∧ᵖ_right s55 s60 s62 in
+  let s66 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot Category-stones-con false in
+  let s67 : Ω = Eqᵖ {0} Place s66 Place-family-con in
+  let s68 : Ω = s41 s66 Place-family-con in
+  let s69 : Ω = Eqᵖ {0} Place s66 Place-first-con in
+  let s70 : Ω = Eqᵖ {0} Category Category-stones-con Category-sword-con in
+  let s71 : Ω = Eqᵖ {0} Category Category-stones-con Category-strangling-con in
+  let s72 : Ω = Orᵖ s70 s71 in
+  let s73 : Ω = Iffᵖ s69 s72 in
+  let s74 : Ω = Andᵖ s68 s73 in
+  let s75 : El s74 = of_decide-eq_true s74 (inst_decidable_and {p = s68} {q = s73} ⦃dp = inst_decidable_not {p = s67}
+  ⦃dp = inst_decidable_eq_place s66 Place-family-con⦄⦄ ⦃dq = inst_decidable_iff {p = s69} {q = s72} ⦃dp = inst_decidable_eq_place
+  s66 Place-first-con⦄ ⦃dq = inst_decidable_or {p = s70} {q = s71} ⦃dp = inst_decidable_eq_category Category-stones-con
+  Category-sword-con⦄ ⦃dq = inst_decidable_eq_category Category-stones-con Category-strangling-con⦄⦄⦄)
+  (λ _. true) in
+  let s76 = ◌≡◌ {0} {A = Category} Category-stones-con Category-sword-con in
+  let s77 = ◌≡◌ {0} {A = Category} Category-stones-con Category-strangling-con in
+  let s78 = ∧ᵖ_right s68 s73 s75 in
+  let s79 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot Category-fire-con false in
+  let s80 : Ω = Eqᵖ {0} Place s79 Place-family-con in
+  let s81 : Ω = s41 s79 Place-family-con in
+  let s82 : Ω = Eqᵖ {0} Place s79 Place-first-con in
+  let s83 : Ω = Eqᵖ {0} Category Category-fire-con Category-sword-con in
+  let s84 : Ω = Eqᵖ {0} Category Category-fire-con Category-strangling-con in
+  let s85 : Ω = Orᵖ s83 s84 in
+  let s86 : Ω = Iffᵖ s82 s85 in
+  let s87 : Ω = Andᵖ s81 s86 in
+  let s88 : El s87 = of_decide-eq_true s87 (inst_decidable_and {p = s81} {q = s86} ⦃dp = inst_decidable_not {p = s80}
+  ⦃dp = inst_decidable_eq_place s79 Place-family-con⦄⦄ ⦃dq = inst_decidable_iff {p = s82} {q = s85} ⦃dp = inst_decidable_eq_place
+  s79 Place-first-con⦄ ⦃dq = inst_decidable_or {p = s83} {q = s84} ⦃dp = inst_decidable_eq_category Category-fire-con
+  Category-sword-con⦄ ⦃dq = inst_decidable_eq_category Category-fire-con Category-strangling-con⦄⦄⦄) (λ _. true) in
+  let s89 = ◌≡◌ {0} {A = Category} Category-fire-con Category-sword-con in
+  let s90 = ◌≡◌ {0} {A = Category} Category-fire-con Category-strangling-con in
+  let s91 = ∧ᵖ_right s81 s86 s88 in
+  ((≡ᵖ_elim {0} s1 s2 s5 s19 (∧ᵖ_left s20 s30 s36), (≡ᵖ_elim {0} s1 s2 s21 s24 (∧ᵖ_left s25 s29
+  s37), ≡ᵖ_elim {0} s1 s2 s26 s28 (∧ᵖ_right s25 s29 s37))), Category-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Category} x t → (◌≡◌ {0} {A = Place} s38 Place-family-con → ⊥) × ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Place} s38 Place-first-con) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Category} x Category-sword-con) (◌≡◌ {0}
+  {A = Category} x Category-strangling-con))} x (λ h. coe 1 0 (i.
+  let s92 = Talmud-TwoCourtPlotsAndLaterReburial-plot (h i) false in
+  (◌≡◌ {0} {A = Place} s92 Place-family-con → ⊥) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Place} s92 Place-first-con)
+  (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Category} (h i) Category-sword-con) (◌≡◌ {0} {A = Category} (h
+  i) Category-strangling-con))) (λ x1. ¬ᵖ_elim s40 (∧ᵖ_left s42 s47 s49) (≡ᵖ_intro {0} Place s39 Place-family-con
+  x1), (λ x1. ∨ᵖ_elim {0, 0} s44 s45 s50 s51 (≡ᵖ_elim {0} Category Category-coded Category-sword-con Category-sword-con)
+  (≡ᵖ_elim {0} Category Category-coded Category-sword-con Category-strangling-con) (↔ᵖ_mp s43 s46 s52 (≡ᵖ_intro {0}
+  Place s39 Place-first-con x1)), λ x1. ≡ᵖ_elim {0} Place Place-coded s39 Place-first-con (↔ᵖ_mpr s43 s46
+  s52 (∨ᵖ_intro {0, 0} s44 s45 s50 s51 (≡ᵖ_intro {0} Category Category-sword-con Category-sword-con) (≡ᵖ_intro {0}
+  Category Category-sword-con Category-strangling-con) x1))))) (λ h. coe 1 0 (i.
+  let s92 = Talmud-TwoCourtPlotsAndLaterReburial-plot (h i) false in
+  (◌≡◌ {0} {A = Place} s92 Place-family-con → ⊥) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Place} s92 Place-first-con)
+  (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Category} (h i) Category-sword-con) (◌≡◌ {0} {A = Category} (h
+  i) Category-strangling-con))) (λ x1. ¬ᵖ_elim s54 (∧ᵖ_left s55 s60 s62) (≡ᵖ_intro {0} Place s53 Place-family-con
+  x1), (λ x1. ∨ᵖ_elim {0, 0} s57 s58 s63 s64 (≡ᵖ_elim {0} Category Category-coded Category-strangling-con
+  Category-sword-con) (≡ᵖ_elim {0} Category Category-coded Category-strangling-con Category-strangling-con)
+  (↔ᵖ_mp s56 s59 s65 (≡ᵖ_intro {0} Place s53 Place-first-con x1)), λ x1. ≡ᵖ_elim {0} Place Place-coded
+  s53 Place-first-con (↔ᵖ_mpr s56 s59 s65 (∨ᵖ_intro {0, 0} s57 s58 s63 s64 (≡ᵖ_intro {0} Category Category-strangling-con
+  Category-sword-con) (≡ᵖ_intro {0} Category Category-strangling-con Category-strangling-con) x1))))) (λ h. coe 1 0 (i.
+  let s92 = Talmud-TwoCourtPlotsAndLaterReburial-plot (h i) false in
+  (◌≡◌ {0} {A = Place} s92 Place-family-con → ⊥) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Place} s92 Place-first-con)
+  (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Category} (h i) Category-sword-con) (◌≡◌ {0} {A = Category} (h
+  i) Category-strangling-con))) (λ x1. ¬ᵖ_elim s67 (∧ᵖ_left s68 s73 s75) (≡ᵖ_intro {0} Place s66 Place-family-con
+  x1), (λ x1. ∨ᵖ_elim {0, 0} s70 s71 s76 s77 (≡ᵖ_elim {0} Category Category-coded Category-stones-con Category-sword-con)
+  (≡ᵖ_elim {0} Category Category-coded Category-stones-con Category-strangling-con) (↔ᵖ_mp s69 s72 s78 (≡ᵖ_intro {0}
+  Place s66 Place-first-con x1)), λ x1. ≡ᵖ_elim {0} Place Place-coded s66 Place-first-con (↔ᵖ_mpr s69 s72
+  s78 (∨ᵖ_intro {0, 0} s70 s71 s76 s77 (≡ᵖ_intro {0} Category Category-stones-con Category-sword-con) (≡ᵖ_intro {0}
+  Category Category-stones-con Category-strangling-con) x1))))) (λ h. coe 1 0 (i.
+  let s92 = Talmud-TwoCourtPlotsAndLaterReburial-plot (h i) false in
+  (◌≡◌ {0} {A = Place} s92 Place-family-con → ⊥) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Place} s92 Place-first-con)
+  (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Category} (h i) Category-sword-con) (◌≡◌ {0} {A = Category} (h
+  i) Category-strangling-con))) (λ x1. ¬ᵖ_elim s80 (∧ᵖ_left s81 s86 s88) (≡ᵖ_intro {0} Place s79 Place-family-con
+  x1), (λ x1. ∨ᵖ_elim {0, 0} s83 s84 s89 s90 (≡ᵖ_elim {0} Category Category-coded Category-fire-con Category-sword-con)
+  (≡ᵖ_elim {0} Category Category-coded Category-fire-con Category-strangling-con) (↔ᵖ_mp s82 s85 s91 (≡ᵖ_intro {0}
+  Place s79 Place-first-con x1)), λ x1. ≡ᵖ_elim {0} Place Place-coded s79 Place-first-con (↔ᵖ_mpr s82 s85
+  s91 (∨ᵖ_intro {0, 0} s83 s84 s89 s90 (≡ᵖ_intro {0} Category Category-fire-con Category-sword-con) (≡ᵖ_intro {0}
+  Category Category-fire-con Category-strangling-con) x1))))) (λ _. x))
+
+pub Talmud-TwoCourtPlotsAndLaterReburial-consequence : (x y : Category) → (◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    20 Talmud-TwoCourtPlotsAndLaterReburial-words)) [ "נתעכל", "הבשר", "מלקטין", "את", "העצמות", "וקוברין", "אותן", "במקומן" ]) ×
+    ((◌≡◌ {0} {A = Place} (Talmud-TwoCourtPlotsAndLaterReburial-plot x true) (Talmud-TwoCourtPlotsAndLaterReburial-plot
+    y true)) × (◌≡◌ {0} {A = Place} (Talmud-TwoCourtPlotsAndLaterReburial-plot x false) (Talmud-TwoCourtPlotsAndLaterReburial-plot
+    x true) → ⊥))
+Talmud-TwoCourtPlotsAndLaterReburial-consequence x y =
+  let s1 = List {0} String in
+  let s2 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  20 Talmud-TwoCourtPlotsAndLaterReburial-words) in
+  let s10 : s1 = [ "נתעכל", "הבשר", "מלקטין", "את", "העצמות", "וקוברין", "אותן", "במקומן" ] in
+  let s11 : Ω = Eqᵖ {0} s1 s2 s10 in
+  let s12 : Decidable s11 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s2 s10 in
+  let s13 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot x true in
+  let s14 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot y true in
+  let s15 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot Category-sword-con true in
+  let s16 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot Category-sword-con false in
+  let s17 = ◌≡◌ {0} {A = Place} s16 s15 → ⊥ in
+  let s18 : Ω = Eqᵖ {0} Place s15 s15 in
+  let s19 = ◌≢ᵖ◌ {0} {A = Place} in
+  let s20 : Ω = s19 s16 s15 in
+  let s21 : Ω = Andᵖ s18 s20 in
+  let s22 : Ω = Eqᵖ {0} Place s16 s15 in
+  let s23 : Decidable s20 = inst_decidable_not {p = s22} ⦃dp = inst_decidable_eq_place s16 s15⦄ in
+  let s24 : El s21 = of_decide-eq_true s21 (inst_decidable_and {p = s18} {q = s20} ⦃dp = inst_decidable_eq_place
+  s15 s15⦄ ⦃dq = s23⦄) (λ _. true) in
+  let s25 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot Category-strangling-con true in
+  let s26 : Ω = Eqᵖ {0} Place s15 s25 in
+  let s27 : Ω = Andᵖ s26 s20 in
+  let s28 : El s27 = of_decide-eq_true s27 (inst_decidable_and {p = s26} {q = s20} ⦃dp = inst_decidable_eq_place
+  s15 s25⦄ ⦃dq = s23⦄) (λ _. true) in
+  let s29 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot Category-stones-con true in
+  let s30 : Ω = Eqᵖ {0} Place s15 s29 in
+  let s31 : Ω = Andᵖ s30 s20 in
+  let s32 : El s31 = of_decide-eq_true s31 (inst_decidable_and {p = s30} {q = s20} ⦃dp = inst_decidable_eq_place
+  s15 s29⦄ ⦃dq = s23⦄) (λ _. true) in
+  let s33 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot Category-fire-con true in
+  let s34 : Ω = Eqᵖ {0} Place s15 s33 in
+  let s35 : Ω = Andᵖ s34 s20 in
+  let s36 : El s35 = of_decide-eq_true s35 (inst_decidable_and {p = s34} {q = s20} ⦃dp = inst_decidable_eq_place
+  s15 s33⦄ ⦃dq = s23⦄) (λ _. true) in
+  let s37 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot Category-strangling-con false in
+  let s38 = ◌≡◌ {0} {A = Place} s37 s25 → ⊥ in
+  let s39 : Ω = Eqᵖ {0} Place s25 s15 in
+  let s40 : Ω = s19 s37 s25 in
+  let s41 : Ω = Andᵖ s39 s40 in
+  let s42 : Ω = Eqᵖ {0} Place s37 s25 in
+  let s43 : Decidable s40 = inst_decidable_not {p = s42} ⦃dp = inst_decidable_eq_place s37 s25⦄ in
+  let s44 : El s41 = of_decide-eq_true s41 (inst_decidable_and {p = s39} {q = s40} ⦃dp = inst_decidable_eq_place
+  s25 s15⦄ ⦃dq = s43⦄) (λ _. true) in
+  let s45 : Ω = Eqᵖ {0} Place s25 s25 in
+  let s46 : Ω = Andᵖ s45 s40 in
+  let s47 : El s46 = of_decide-eq_true s46 (inst_decidable_and {p = s45} {q = s40} ⦃dp = inst_decidable_eq_place
+  s25 s25⦄ ⦃dq = s43⦄) (λ _. true) in
+  let s48 : Ω = Eqᵖ {0} Place s25 s29 in
+  let s49 : Ω = Andᵖ s48 s40 in
+  let s50 : El s49 = of_decide-eq_true s49 (inst_decidable_and {p = s48} {q = s40} ⦃dp = inst_decidable_eq_place
+  s25 s29⦄ ⦃dq = s43⦄) (λ _. true) in
+  let s51 : Ω = Eqᵖ {0} Place s25 s33 in
+  let s52 : Ω = Andᵖ s51 s40 in
+  let s53 : El s52 = of_decide-eq_true s52 (inst_decidable_and {p = s51} {q = s40} ⦃dp = inst_decidable_eq_place
+  s25 s33⦄ ⦃dq = s43⦄) (λ _. true) in
+  let s54 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot Category-stones-con false in
+  let s55 = ◌≡◌ {0} {A = Place} s54 s29 → ⊥ in
+  let s56 : Ω = Eqᵖ {0} Place s29 s15 in
+  let s57 : Ω = s19 s54 s29 in
+  let s58 : Ω = Andᵖ s56 s57 in
+  let s59 : Ω = Eqᵖ {0} Place s54 s29 in
+  let s60 : Decidable s57 = inst_decidable_not {p = s59} ⦃dp = inst_decidable_eq_place s54 s29⦄ in
+  let s61 : El s58 = of_decide-eq_true s58 (inst_decidable_and {p = s56} {q = s57} ⦃dp = inst_decidable_eq_place
+  s29 s15⦄ ⦃dq = s60⦄) (λ _. true) in
+  let s62 : Ω = Eqᵖ {0} Place s29 s25 in
+  let s63 : Ω = Andᵖ s62 s57 in
+  let s64 : El s63 = of_decide-eq_true s63 (inst_decidable_and {p = s62} {q = s57} ⦃dp = inst_decidable_eq_place
+  s29 s25⦄ ⦃dq = s60⦄) (λ _. true) in
+  let s65 : Ω = Eqᵖ {0} Place s29 s29 in
+  let s66 : Ω = Andᵖ s65 s57 in
+  let s67 : El s66 = of_decide-eq_true s66 (inst_decidable_and {p = s65} {q = s57} ⦃dp = inst_decidable_eq_place
+  s29 s29⦄ ⦃dq = s60⦄) (λ _. true) in
+  let s68 : Ω = Eqᵖ {0} Place s29 s33 in
+  let s69 : Ω = Andᵖ s68 s57 in
+  let s70 : El s69 = of_decide-eq_true s69 (inst_decidable_and {p = s68} {q = s57} ⦃dp = inst_decidable_eq_place
+  s29 s33⦄ ⦃dq = s60⦄) (λ _. true) in
+  let s71 : Place = Talmud-TwoCourtPlotsAndLaterReburial-plot Category-fire-con false in
+  let s72 = ◌≡◌ {0} {A = Place} s71 s33 → ⊥ in
+  let s73 : Ω = Eqᵖ {0} Place s33 s15 in
+  let s74 : Ω = s19 s71 s33 in
+  let s75 : Ω = Andᵖ s73 s74 in
+  let s76 : Ω = Eqᵖ {0} Place s71 s33 in
+  let s77 : Decidable s74 = inst_decidable_not {p = s76} ⦃dp = inst_decidable_eq_place s71 s33⦄ in
+  let s78 : El s75 = of_decide-eq_true s75 (inst_decidable_and {p = s73} {q = s74} ⦃dp = inst_decidable_eq_place
+  s33 s15⦄ ⦃dq = s77⦄) (λ _. true) in
+  let s79 : Ω = Eqᵖ {0} Place s33 s25 in
+  let s80 : Ω = Andᵖ s79 s74 in
+  let s81 : El s80 = of_decide-eq_true s80 (inst_decidable_and {p = s79} {q = s74} ⦃dp = inst_decidable_eq_place
+  s33 s25⦄ ⦃dq = s77⦄) (λ _. true) in
+  let s82 : Ω = Eqᵖ {0} Place s33 s29 in
+  let s83 : Ω = Andᵖ s82 s74 in
+  let s84 : El s83 = of_decide-eq_true s83 (inst_decidable_and {p = s82} {q = s74} ⦃dp = inst_decidable_eq_place
+  s33 s29⦄ ⦃dq = s77⦄) (λ _. true) in
+  let s85 : Ω = Eqᵖ {0} Place s33 s33 in
+  let s86 : Ω = Andᵖ s85 s74 in
+  let s87 : El s86 = of_decide-eq_true s86 (inst_decidable_and {p = s85} {q = s74} ⦃dp = inst_decidable_eq_place
+  s33 s33⦄ ⦃dq = s77⦄) (λ _. true) in
+  (≡ᵖ_elim {0} s1 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s2 s10 (of_decide-eq_true s11 s12
+  (Eq-refl {0} {α = Bool} s12.decide)), Category-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Category} x t →
+  (◌≡◌ {0} {A = Place} s13 s14) × (◌≡◌ {0} {A = Place} (Talmud-TwoCourtPlotsAndLaterReburial-plot x
+  false) s13 → ⊥)} x (λ h. coe 1 0 (i.
+  let s88 = Talmud-TwoCourtPlotsAndLaterReburial-plot (h i) true in
+  (◌≡◌ {0} {A = Place} s88 s14) × (◌≡◌ {0} {A = Place} (Talmud-TwoCourtPlotsAndLaterReburial-plot (h
+  i) false) s88 → ⊥)) (Category-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Category} y t → (◌≡◌ {0}
+  {A = Place} s15 s14) × s17} y (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place} s15 (Talmud-TwoCourtPlotsAndLaterReburial-plot
+  (h1 i) true)) × s17) (≡ᵖ_elim {0} Place Place-coded s15 s15 (∧ᵖ_left s18 s20 s24), λ x1. ¬ᵖ_elim
+  s22 (∧ᵖ_right s18 s20 s24) (≡ᵖ_intro {0} Place s16 s15 x1))) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place}
+  s15 (Talmud-TwoCourtPlotsAndLaterReburial-plot (h1 i) true)) × s17) (≡ᵖ_elim {0} Place Place-coded s15 s25
+  (∧ᵖ_left s26 s20 s28), λ x1. ¬ᵖ_elim s22 (∧ᵖ_right s26 s20 s28) (≡ᵖ_intro {0} Place s16 s15 x1)))
+  (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place} s15 (Talmud-TwoCourtPlotsAndLaterReburial-plot (h1 i) true)) ×
+  s17) (≡ᵖ_elim {0} Place Place-coded s15 s29 (∧ᵖ_left s30 s20 s32), λ x1. ¬ᵖ_elim s22 (∧ᵖ_right
+  s30 s20 s32) (≡ᵖ_intro {0} Place s16 s15 x1))) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place} s15 (Talmud-TwoCourtPlotsAndLaterReburial-plot
+  (h1 i) true)) × s17) (≡ᵖ_elim {0} Place Place-coded s15 s33 (∧ᵖ_left s34 s20 s36), λ x1. ¬ᵖ_elim
+  s22 (∧ᵖ_right s34 s20 s36) (≡ᵖ_intro {0} Place s16 s15 x1))) (λ _. y))) (λ h. coe 1 0 (i.
+  let s88 = Talmud-TwoCourtPlotsAndLaterReburial-plot (h i) true in
+  (◌≡◌ {0} {A = Place} s88 s14) × (◌≡◌ {0} {A = Place} (Talmud-TwoCourtPlotsAndLaterReburial-plot (h
+  i) false) s88 → ⊥)) (Category-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Category} y t → (◌≡◌ {0}
+  {A = Place} s25 s14) × s38} y (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place} s25 (Talmud-TwoCourtPlotsAndLaterReburial-plot
+  (h1 i) true)) × s38) (≡ᵖ_elim {0} Place Place-coded s25 s15 (∧ᵖ_left s39 s40 s44), λ x1. ¬ᵖ_elim
+  s42 (∧ᵖ_right s39 s40 s44) (≡ᵖ_intro {0} Place s37 s25 x1))) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place}
+  s25 (Talmud-TwoCourtPlotsAndLaterReburial-plot (h1 i) true)) × s38) (≡ᵖ_elim {0} Place Place-coded s25 s25
+  (∧ᵖ_left s45 s40 s47), λ x1. ¬ᵖ_elim s42 (∧ᵖ_right s45 s40 s47) (≡ᵖ_intro {0} Place s37 s25 x1)))
+  (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place} s25 (Talmud-TwoCourtPlotsAndLaterReburial-plot (h1 i) true)) ×
+  s38) (≡ᵖ_elim {0} Place Place-coded s25 s29 (∧ᵖ_left s48 s40 s50), λ x1. ¬ᵖ_elim s42 (∧ᵖ_right
+  s48 s40 s50) (≡ᵖ_intro {0} Place s37 s25 x1))) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place} s25 (Talmud-TwoCourtPlotsAndLaterReburial-plot
+  (h1 i) true)) × s38) (≡ᵖ_elim {0} Place Place-coded s25 s33 (∧ᵖ_left s51 s40 s53), λ x1. ¬ᵖ_elim
+  s42 (∧ᵖ_right s51 s40 s53) (≡ᵖ_intro {0} Place s37 s25 x1))) (λ _. y))) (λ h. coe 1 0 (i.
+  let s88 = Talmud-TwoCourtPlotsAndLaterReburial-plot (h i) true in
+  (◌≡◌ {0} {A = Place} s88 s14) × (◌≡◌ {0} {A = Place} (Talmud-TwoCourtPlotsAndLaterReburial-plot (h
+  i) false) s88 → ⊥)) (Category-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Category} y t → (◌≡◌ {0}
+  {A = Place} s29 s14) × s55} y (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place} s29 (Talmud-TwoCourtPlotsAndLaterReburial-plot
+  (h1 i) true)) × s55) (≡ᵖ_elim {0} Place Place-coded s29 s15 (∧ᵖ_left s56 s57 s61), λ x1. ¬ᵖ_elim
+  s59 (∧ᵖ_right s56 s57 s61) (≡ᵖ_intro {0} Place s54 s29 x1))) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place}
+  s29 (Talmud-TwoCourtPlotsAndLaterReburial-plot (h1 i) true)) × s55) (≡ᵖ_elim {0} Place Place-coded s29 s25
+  (∧ᵖ_left s62 s57 s64), λ x1. ¬ᵖ_elim s59 (∧ᵖ_right s62 s57 s64) (≡ᵖ_intro {0} Place s54 s29 x1)))
+  (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place} s29 (Talmud-TwoCourtPlotsAndLaterReburial-plot (h1 i) true)) ×
+  s55) (≡ᵖ_elim {0} Place Place-coded s29 s29 (∧ᵖ_left s65 s57 s67), λ x1. ¬ᵖ_elim s59 (∧ᵖ_right
+  s65 s57 s67) (≡ᵖ_intro {0} Place s54 s29 x1))) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place} s29 (Talmud-TwoCourtPlotsAndLaterReburial-plot
+  (h1 i) true)) × s55) (≡ᵖ_elim {0} Place Place-coded s29 s33 (∧ᵖ_left s68 s57 s70), λ x1. ¬ᵖ_elim
+  s59 (∧ᵖ_right s68 s57 s70) (≡ᵖ_intro {0} Place s54 s29 x1))) (λ _. y))) (λ h. coe 1 0 (i.
+  let s88 = Talmud-TwoCourtPlotsAndLaterReburial-plot (h i) true in
+  (◌≡◌ {0} {A = Place} s88 s14) × (◌≡◌ {0} {A = Place} (Talmud-TwoCourtPlotsAndLaterReburial-plot (h
+  i) false) s88 → ⊥)) (Category-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Category} y t → (◌≡◌ {0}
+  {A = Place} s33 s14) × s72} y (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place} s33 (Talmud-TwoCourtPlotsAndLaterReburial-plot
+  (h1 i) true)) × s72) (≡ᵖ_elim {0} Place Place-coded s33 s15 (∧ᵖ_left s73 s74 s78), λ x1. ¬ᵖ_elim
+  s76 (∧ᵖ_right s73 s74 s78) (≡ᵖ_intro {0} Place s71 s33 x1))) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place}
+  s33 (Talmud-TwoCourtPlotsAndLaterReburial-plot (h1 i) true)) × s72) (≡ᵖ_elim {0} Place Place-coded s33 s25
+  (∧ᵖ_left s79 s74 s81), λ x1. ¬ᵖ_elim s76 (∧ᵖ_right s79 s74 s81) (≡ᵖ_intro {0} Place s71 s33 x1)))
+  (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place} s33 (Talmud-TwoCourtPlotsAndLaterReburial-plot (h1 i) true)) ×
+  s72) (≡ᵖ_elim {0} Place Place-coded s33 s29 (∧ᵖ_left s82 s74 s84), λ x1. ¬ᵖ_elim s76 (∧ᵖ_right
+  s82 s74 s84) (≡ᵖ_intro {0} Place s71 s33 x1))) (λ h1. coe 1 0 (i. (◌≡◌ {0} {A = Place} s33 (Talmud-TwoCourtPlotsAndLaterReburial-plot
+  (h1 i) true)) × s72) (≡ᵖ_elim {0} Place Place-coded s33 s33 (∧ᵖ_left s85 s74 s87), λ x1. ¬ᵖ_elim
+  s76 (∧ᵖ_right s85 s74 s87) (≡ᵖ_intro {0} Place s71 s33 x1))) (λ _. y))) (λ _. x))

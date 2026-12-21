@@ -1,0 +1,733 @@
+from ml.Base.Cases use ex_rec, void
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro,
+    ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim,
+    ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Iff-rfl, congr_arg, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Or-inl, Or-inr
+from ml.Base.Prop use El, Prf, Ω
+from ml.Base.Short use ∨ᵖ_left, ∨ᵖ_right
+from ml.Init.Core use decide_false, decide_true, imp_not_self-simp_1, inst_decidable_false,
+    inst_decidable_true, mt
+from ml.Init.Data.Bool use Bool-false_eq_true, Bool-true_eq_false
+from ml.Init.Data.Char.Basic use Char-inst_inhabited, Char-to_nat
+from ml.Init.Data.String.Basic use String-of_list_injective
+from ml.Init.GetElem use List-get!internal
+from ml.Init.Prelude use Bool-cases_on, Bool-not, Char, Char-coded, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, List, List-coded, Nat-ne_of_beq-eq_false, String, String-coded,
+    dite', id, inst_decidable_eq_bool, inst_decidable_eq_nat, inst_decidable_not, ite
+from ml.Init.PropLemmas use forall_eq-simp_1
+from ml.Init.SimpLemmas use Decidable-decide-congr_simp, and_false, and_self, and_true, false_and,
+    false_or, iff_self, iff_self_or-simp_1, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false,
+    not_false_eq_true, not_true_eq_false, or_false, or_iff_left_iff_imp-simp_1, or_self, or_true,
+    true_and
+from ml.VerifiedTalmud.Catalog use rabbi_yonah, rabbi_yonatan, rabbi_yose_b_chalafta,
+    rabbi_yose_b_zevida
+from ml.VerifiedTalmud.Person use Person, Person-coded, Person-mk-inj_eq
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data Service : Type 0 where
+  Service-water-con : Service
+  Service-lamp-con : Service
+  Service-market-con : Service
+
+abbrev pub Service-vcode : Service → V⁰ {0}
+Service-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Service-water-con ↦ ind_tag {0} 0 (ind_nil {0}) | Service-lamp-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Service-market-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Service-vinj : (x : Service) → (x1 : Service) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Service-vcode
+    x) (Service-vcode x1)) → Id {0} Service x x1
+Service-vinj = λ x. elim x as (λ x1. (x2 : Service) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Service-vcode x1)
+  (Service-vcode x2)) → Id {0} Service x1 x2) [ Service-water-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Service-vcode Service-water-con) (Service-vcode x2)) → Id {0} Service Service-water-con x2)
+  [ Service-water-con ↦ λ _. same_refl {0} Service Service-water-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Service-lamp-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Service-vcode Service-lamp-con)
+  (Service-vcode x2)) → Id {0} Service Service-lamp-con x2) [ Service-lamp-con ↦ λ _. same_refl {0} Service
+  Service-lamp-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Service-market-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Service-vcode Service-market-con) (Service-vcode x2)) → Id {0} Service Service-market-con
+  x2) [ Service-market-con ↦ λ _. same_refl {0} Service Service-market-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] ]
+
+abbrev pub Service-coded : Coded {0} Service
+Service-coded = record { code = Service-vcode; inj = Service-vinj }
+
+abbrev pub Service-cases_on {ℓu} : {motive : Service → Type ℓu} (t : Service) (water : motive Service-water-con)
+    (lamp : motive Service-lamp-con) (market : motive Service-market-con) → motive t
+Service-cases_on {motive} t water lamp market = elim t as (λ t1. motive t1) [ Service-water-con ↦ water | Service-lamp-con ↦ lamp
+  | Service-market-con ↦ market ]
+
+abbrev pub Service-ctor_idx : (x : Service) → ℕ
+Service-ctor_idx x = elim x as (λ _. ℕ) [ Service-water-con ↦ 0 | Service-lamp-con ↦ 1 | Service-market-con ↦ 2 ]
+
+abbrev pub Licensedᵖ : (speaker : Person) (s : Service) → Ω
+Licensedᵖ speaker s = Orᵖ (Andᵖ (Orᵖ (Eqᵖ {0} Person speaker rabbi_yose_b_chalafta) (Eqᵖ {0} Person
+  speaker rabbi_yonatan)) (◌≢ᵖ◌ {0} {A = Service} s Service-market-con)) (Andᵖ (Eqᵖ {0} Person speaker
+  rabbi_yonatan) (Eqᵖ {0} Service s Service-market-con))
+
+pub record Licensed (speaker : Person) (s : Service) : Type 0 where
+  pub out : El (Licensedᵖ speaker s)
+
+pub added_service : (s : Service) → ◌↔◌ {0, 0} ((Licensed rabbi_yonatan s) × (Licensed rabbi_yose_b_chalafta
+    s → ⊥)) (◌≡◌ {0} {A = Service} s Service-market-con)
+added_service s =
+  let s2 : Ω = Licensedᵖ rabbi_yonatan Service-water-con in
+  let s3 : Ω = Licensedᵖ rabbi_yose_b_chalafta Service-water-con in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = Eqᵖ {0} Service Service-water-con Service-market-con in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_yonatan rabbi_yonatan in
+  let s8 : Ω = Orᵖ (Eqᵖ {0} Person rabbi_yonatan rabbi_yose_b_chalafta) s7 in
+  let s9 = ◌≢ᵖ◌ {0} {A = Service} in
+  let s10 : Ω = s9 Service-water-con Service-market-con in
+  let s11 : Ω = Andᵖ s8 s10 in
+  let s12 : Ω = Andᵖ s7 s6 in
+  let s13 = List {0} Char in
+  let s17 : s13 = charList "rabbi-yonatan" in
+  let s19 : Person = record { slug = "rabbi-yonatan" } in
+  let s20 : s13 = charList "rabbi-yose-b-chalafta" in
+  let s22 : Person = record { slug = "rabbi-yose-b-chalafta" } in
+  let s23 = λ (a : Ω). eq_false {p = a} in
+  let s24 : Ω = Eqᵖ {0} String "rabbi-yonatan" "rabbi-yose-b-chalafta" in
+  let s25 = λ (a : Ω) (x : Ω). mt a x in
+  let s26 : Ω = Eqᵖ {0} s13 s17 s20 in
+  let s27 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s28 : ℕ = Char-to_nat (s27 s17 8) in
+  let s29 : ℕ = Char-to_nat (s27 s20 8) in
+  let s30 : s13 → ℕ = λ l. Char-to_nat (s27 l 8) in
+  let s31 : Coded {0} s13 = List-coded {0} {α = Char} ⦃cα = Char-coded⦄ in
+  let s32 : ◌≡◌ {0} {A = Ω} s8 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s8 (or_true Falseᵖ i)) (λ i. Orᵖ
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Person s19 s22) (s23 s24 (s25 s24 s26 (λ a. ≡ᵖ_intro {0}
+  s13 s17 s20 (String-of_list_injective s17 s20 (≡ᵖ_elim {0} String String-coded "rabbi-yonatan" "rabbi-yose-b-chalafta" a))) (s25 s26 (Eqᵖ {0}
+  ℕ s28 s29) (λ a. ≡ᵖ_intro {0} ℕ s28 s29 (congr_arg {0, 0} {α = s13} {β = ℕ} {a₁ = s17} {a₂ = s20}
+  s30 (≡ᵖ_elim {0} s13 s31 s17 s20 a))) (λ x. Nat-ne_of_beq-eq_false s28 s29 (λ _. false) (≡ᵖ_elim {0}
+  ℕ ℕ_coded s28 s29 x)))) i1)) (Person-mk-inj_eq "rabbi-yonatan" "rabbi-yose-b-chalafta")) i) (eq_self {0} {α = Person} s19 i)) in
+  let s33 : Ω = Notᵖ s6 in
+  let s34 = no_confusion_of_nat {0} {α = Service} Service-ctor_idx {a = Service-water-con} {b = Service-market-con} in
+  let s35 : ◌≡◌ {0} {A = Ω} s33 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s33 (not_false_eq_true i)) (λ i. Notᵖ
+  (s23 s6 (λ h. ⊥ᵖ_elim (s34 (≡ᵖ_elim {0} Service Service-coded Service-water-con Service-market-con h)))
+  i)) in
+  let s36 : Ω = Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yonatan in
+  let s37 : Ω = Orᵖ (Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yose_b_chalafta) s36 in
+  let s38 : Ω = Andᵖ s37 s10 in
+  let s39 : Ω = Andᵖ s36 s6 in
+  let s40 : Ω = Eqᵖ {0} Person s22 s19 in
+  let s41 : Ω = Eqᵖ {0} String "rabbi-yose-b-chalafta" "rabbi-yonatan" in
+  let s42 : Ω = Eqᵖ {0} s13 s20 s17 in
+  let s43 : ◌≡◌ {0} {A = Ω} s40 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s40 (s23 s41 (s25 s41 s42 (λ a. ≡ᵖ_intro {0}
+  s13 s20 s17 (String-of_list_injective s20 s17 (≡ᵖ_elim {0} String String-coded "rabbi-yose-b-chalafta" "rabbi-yonatan" a))) (s25 s42 (Eqᵖ {0}
+  ℕ s29 s28) (λ a. ≡ᵖ_intro {0} ℕ s29 s28 (congr_arg {0, 0} {α = s13} {β = ℕ} {a₁ = s20} {a₂ = s17}
+  s30 (≡ᵖ_elim {0} s13 s31 s20 s17 a))) (λ x. Nat-ne_of_beq-eq_false s29 s28 (λ _. false) (≡ᵖ_elim {0}
+  ℕ ℕ_coded s29 s28 x)))) i)) (Person-mk-inj_eq "rabbi-yose-b-chalafta" "rabbi-yonatan") in
+  let s44 : ◌≡◌ {0} {A = Ω} s37 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s37 (or_false Trueᵖ i)) (λ i. Orᵖ
+  (eq_self {0} {α = Person} s22 i) (s43 i)) in
+  let s45 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s46 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s11 s12) (or_false Trueᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s11 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s32 i3) (s35 i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s12 (and_false Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} s19 i3) (s23 s6 (λ h. ⊥ᵖ_elim (s34
+  (≡ᵖ_elim {0} Service Service-coded Service-water-con Service-market-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s4 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s38 s39) (or_false
+  Trueᵖ i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s38 (and_self Trueᵖ i4)) (λ i4. Andᵖ (s44
+  i4) (s35 i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s39 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s43 i4) (s23
+  s6 (λ h. ⊥ᵖ_elim (s34 (≡ᵖ_elim {0} Service Service-coded Service-water-con Service-market-con h))) i4)))
+  i3))) i2))) i1))) i) (s23 s6 (λ h. ⊥ᵖ_elim (s34 (≡ᵖ_elim {0} Service Service-coded Service-water-con
+  Service-market-con h))) i))) s45 in
+  let s47 : Ω = Licensedᵖ rabbi_yonatan Service-lamp-con in
+  let s48 : Ω = Licensedᵖ rabbi_yose_b_chalafta Service-lamp-con in
+  let s49 : Ω = Notᵖ s48 in
+  let s50 : Ω = Andᵖ s47 s49 in
+  let s51 : Ω = Eqᵖ {0} Service Service-lamp-con Service-market-con in
+  let s52 : Ω = s9 Service-lamp-con Service-market-con in
+  let s53 : Ω = Andᵖ s8 s52 in
+  let s54 : Ω = Andᵖ s7 s51 in
+  let s55 : Ω = Notᵖ s51 in
+  let s56 = no_confusion_of_nat {0} {α = Service} Service-ctor_idx {a = Service-lamp-con} {b = Service-market-con} in
+  let s57 : ◌≡◌ {0} {A = Ω} s55 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s55 (not_false_eq_true i)) (λ i. Notᵖ
+  (s23 s51 (λ h. ⊥ᵖ_elim (s56 (≡ᵖ_elim {0} Service Service-coded Service-lamp-con Service-market-con h)))
+  i)) in
+  let s58 : Ω = Andᵖ s37 s52 in
+  let s59 : Ω = Andᵖ s36 s51 in
+  let s60 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s50 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s53 s54) (or_false Trueᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s53 (and_self Trueᵖ i3)) (λ i3. Andᵖ (s32 i3) (s57 i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s54 (and_false Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} s19 i3) (s23 s51 (λ h. ⊥ᵖ_elim (s56
+  (≡ᵖ_elim {0} Service Service-coded Service-lamp-con Service-market-con h))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s49 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s58 s59) (or_false
+  Trueᵖ i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s58 (and_self Trueᵖ i4)) (λ i4. Andᵖ (s44
+  i4) (s57 i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s59 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s43 i4) (s23
+  s51 (λ h. ⊥ᵖ_elim (s56 (≡ᵖ_elim {0} Service Service-coded Service-lamp-con Service-market-con h))) i4)))
+  i3))) i2))) i1))) i) (s23 s51 (λ h. ⊥ᵖ_elim (s56 (≡ᵖ_elim {0} Service Service-coded Service-lamp-con
+  Service-market-con h))) i))) s45 in
+  let s61 : Ω = Licensedᵖ rabbi_yonatan Service-market-con in
+  let s62 : Ω = Licensedᵖ rabbi_yose_b_chalafta Service-market-con in
+  let s63 : Ω = Notᵖ s62 in
+  let s64 : Ω = Andᵖ s61 s63 in
+  let s65 : Ω = Eqᵖ {0} Service Service-market-con Service-market-con in
+  let s66 : Ω = s9 Service-market-con Service-market-con in
+  let s67 : Ω = Andᵖ s8 s66 in
+  let s68 : Ω = Andᵖ s7 s65 in
+  let s69 : Ω = Notᵖ s65 in
+  let s70 = eq_self {0} {α = Service} in
+  let s71 : ◌≡◌ {0} {A = Ω} s69 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s69 (not_true_eq_false i))
+  (λ i. Notᵖ (s70 Service-market-con i)) in
+  let s72 : Ω = Andᵖ s37 s66 in
+  let s73 : Ω = Andᵖ s36 s65 in
+  let s74 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s64 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s67 s68) (or_true Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s67 (and_false Trueᵖ i3)) (λ i3. Andᵖ (s32 i3) (s71 i3))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s68 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} s19 i3) (s70 Service-market-con i3))) i2)))
+  i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s63 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s72 s73) (or_self Falseᵖ i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s72 (and_false
+  Trueᵖ i4)) (λ i4. Andᵖ (s44 i4) (s71 i4))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s73 (and_true Falseᵖ
+  i4)) (λ i4. Andᵖ (s43 i4) (s70 Service-market-con i4))) i3))) i2))) i1))) i) (s70 Service-market-con i))) (coe 1 0 (i. El
+  (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Service-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Service} s t → ◌↔◌ {0, 0} ((Licensed rabbi_yonatan
+  s) × (Licensed rabbi_yose_b_chalafta s → ⊥)) (◌≡◌ {0} {A = Service} s Service-market-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Licensed rabbi_yonatan (h i)) × (Licensed rabbi_yose_b_chalafta (h i) → ⊥)) (◌≡◌ {0} {A = Service}
+  (h i) Service-market-con)) (λ x. ≡ᵖ_elim {0} Service Service-coded Service-water-con Service-market-con (↔ᵖ_mp
+  s5 s6 s46 (∧ᵖ_intro s2 s4 x.0.out (¬ᵖ_intro s3 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s75 = ↔ᵖ_mpr s5 s6 s46 (≡ᵖ_intro {0} Service Service-water-con Service-market-con x) in
+  (record { out = ∧ᵖ_left s2 s4 s75 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s75) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Licensed rabbi_yonatan (h i)) × (Licensed rabbi_yose_b_chalafta (h i) → ⊥)) (◌≡◌ {0} {A = Service}
+  (h i) Service-market-con)) (λ x. ≡ᵖ_elim {0} Service Service-coded Service-lamp-con Service-market-con (↔ᵖ_mp
+  s50 s51 s60 (∧ᵖ_intro s47 s49 x.0.out (¬ᵖ_intro s48 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s75 = ↔ᵖ_mpr s50 s51 s60 (≡ᵖ_intro {0} Service Service-lamp-con Service-market-con x) in
+  (record { out = ∧ᵖ_left s47 s49 s75 }, λ x1. ¬ᵖ_elim s48 (∧ᵖ_right s47 s49 s75) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Licensed rabbi_yonatan (h i)) × (Licensed rabbi_yose_b_chalafta (h i) → ⊥)) (◌≡◌ {0} {A = Service}
+  (h i) Service-market-con)) (λ x. ≡ᵖ_elim {0} Service Service-coded Service-market-con Service-market-con
+  (↔ᵖ_mp s64 s65 s74 (∧ᵖ_intro s61 s63 x.0.out (¬ᵖ_intro s62 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s75 = ↔ᵖ_mpr s64 s65 s74 (≡ᵖ_intro {0} Service Service-market-con Service-market-con x) in
+  (record { out = ∧ᵖ_left s61 s63 s75 }, λ x1. ¬ᵖ_elim s62 (∧ᵖ_right s61 s63 s75) x1.out))) (λ _. s)
+
+abbrev pub Talmud-StudyServices-Reportᵖ : (transmitter : Person) (asked answered : Ω) → Ω
+Talmud-StudyServices-Reportᵖ transmitter asked answered = Orᵖ (Andᵖ (Eqᵖ {0} Person transmitter rabbi_yonah)
+  (Andᵖ (Notᵖ asked) (Notᵖ answered))) (Andᵖ (Eqᵖ {0} Person transmitter rabbi_yose_b_zevida) (Andᵖ
+  asked (Notᵖ answered)))
+
+pub record Talmud-StudyServices-Report (transmitter : Person) (asked answered : Ω) : Type 0 where
+  pub out : El (Talmud-StudyServices-Reportᵖ transmitter asked answered)
+
+pub no_answer_insufficient : ∥◌∥₁ {0} ((inferAsked : Ω → Ω) × ((q : Ω) → (a : Ω) → ◌∨₁◌ {0, 0}
+    (Talmud-StudyServices-Report rabbi_yonah q a) (Talmud-StudyServices-Report rabbi_yose_b_zevida q a) → ◌↔◌ {0, 0}
+    (El (inferAsked a)) (El q))) → ⊥
+no_answer_insufficient =
+  let s1 : Ω = Talmud-StudyServices-Reportᵖ rabbi_yonah Falseᵖ Falseᵖ in
+  let s2 : Ω = Talmud-StudyServices-Reportᵖ rabbi_yose_b_zevida Falseᵖ Falseᵖ in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_yonah rabbi_yonah in
+  let s4 : Ω = Notᵖ Falseᵖ in
+  let s5 : Ω = Andᵖ s4 s4 in
+  let s6 : El s4 = ∀ᵖ_intro {0} (El Falseᵖ) (λ _. Falseᵖ) (λ a. ⊥ᵖ_intro (id {0} {α = ⊥} (⊥ᵖ_elim
+  a))) in
+  let s7 : Ω = Talmud-StudyServices-Reportᵖ rabbi_yonah Trueᵖ Falseᵖ in
+  let s8 : Ω = Talmud-StudyServices-Reportᵖ rabbi_yose_b_zevida Trueᵖ Falseᵖ in
+  let s9 : Ω = Eqᵖ {0} Person rabbi_yose_b_zevida rabbi_yose_b_zevida in
+  let s10 : Ω = Andᵖ Trueᵖ s4 in
+  λ a. ex_rec {0, 0, 0} (Ω → Ω) (λ inferAsked. (q : Ω) → (a1 : Ω) → ◌∨₁◌ {0, 0} (Talmud-StudyServices-Report
+  rabbi_yonah q a1) (Talmud-StudyServices-Report rabbi_yose_b_zevida q a1) → ◌↔◌ {0, 0} (El (inferAsked
+  a1)) (El q)) ⊥ (λ x _ _. x) a (λ _ h. ⊥ᵖ_elim ((h Falseᵖ Falseᵖ (∨ᵖ_elim {0, 0} s1 s2 (Talmud-StudyServices-Report
+  rabbi_yonah Falseᵖ Falseᵖ) (Talmud-StudyServices-Report rabbi_yose_b_zevida Falseᵖ Falseᵖ) (λ x. record {
+  out = x }) (λ x. record { out = x }) (∨ᵖ_intro {0, 0} s1 s2 (El s1) (El s2) (λ x. x) (λ x. x) (Or-inl {a = s1}
+  {b = s2} (∨ᵖ_left (Andᵖ s3 s5) (Andᵖ (Eqᵖ {0} Person rabbi_yonah rabbi_yose_b_zevida) (Andᵖ Falseᵖ
+  s4)) (∧ᵖ_intro s3 s5 (≡ᵖ_intro {0} Person rabbi_yonah rabbi_yonah (λ _. rabbi_yonah)) (∧ᵖ_intro s4
+  s4 s6 s6))))))).0 ((h Trueᵖ Falseᵖ (∨ᵖ_elim {0, 0} s7 s8 (Talmud-StudyServices-Report rabbi_yonah Trueᵖ
+  Falseᵖ) (Talmud-StudyServices-Report rabbi_yose_b_zevida Trueᵖ Falseᵖ) (λ x. record { out = x }) (λ x. record {
+  out = x }) (∨ᵖ_intro {0, 0} s7 s8 (El s7) (El s8) (λ x. x) (λ x. x) (Or-inr {a = s7} {b = s8} (∨ᵖ_right
+  (Andᵖ (Eqᵖ {0} Person rabbi_yose_b_zevida rabbi_yonah) (Andᵖ (Notᵖ Trueᵖ) s4)) (Andᵖ s9 s10) (∧ᵖ_intro
+  s9 s10 (≡ᵖ_intro {0} Person rabbi_yose_b_zevida rabbi_yose_b_zevida (λ _. rabbi_yose_b_zevida)) (∧ᵖ_intro
+  Trueᵖ s4 ⊤ᵖ_intro s6))))))).1 ⊤ᵖ_intro)))
+
+pub data Parent : Type 0 where
+  Parent-ordinary_man-con : Parent
+  Parent-prominent_man-con : Parent
+  Parent-woman-con : Parent
+
+abbrev pub Parent-vcode : Parent → V⁰ {0}
+Parent-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Parent-ordinary_man-con ↦ ind_tag {0} 0 (ind_nil {0}) | Parent-prominent_man-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Parent-woman-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Parent-vinj : (x : Parent) → (x1 : Parent) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Parent-vcode
+    x) (Parent-vcode x1)) → Id {0} Parent x x1
+Parent-vinj = λ x. elim x as (λ x1. (x2 : Parent) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Parent-vcode x1)
+  (Parent-vcode x2)) → Id {0} Parent x1 x2) [ Parent-ordinary_man-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Parent-vcode Parent-ordinary_man-con) (Parent-vcode x2)) → Id {0} Parent Parent-ordinary_man-con
+  x2) [ Parent-ordinary_man-con ↦ λ _. same_refl {0} Parent Parent-ordinary_man-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Parent-prominent_man-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Parent-vcode Parent-prominent_man-con) (Parent-vcode x2)) → Id {0} Parent Parent-prominent_man-con x2) [ Parent-prominent_man-con ↦ λ _. same_refl {0}
+  Parent Parent-prominent_man-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Parent-woman-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Parent-vcode Parent-woman-con) (Parent-vcode x2)) → Id {0} Parent
+  Parent-woman-con x2) [ Parent-woman-con ↦ λ _. same_refl {0} Parent Parent-woman-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Parent-coded : Coded {0} Parent
+Parent-coded = record { code = Parent-vcode; inj = Parent-vinj }
+
+abbrev pub Parent-cases_on {ℓu} : {motive : Parent → Type ℓu} (t : Parent) (ordinaryMan : motive Parent-ordinary_man-con)
+    (prominentMan : motive Parent-prominent_man-con) (woman : motive Parent-woman-con) → motive t
+Parent-cases_on {motive} t ordinaryMan prominentMan woman = elim t as (λ t1. motive t1) [ Parent-ordinary_man-con ↦ ordinaryMan
+  | Parent-prominent_man-con ↦ prominentMan | Parent-woman-con ↦ woman ]
+
+abbrev pub Parent-ctor_idx : (x : Parent) → ℕ
+Parent-ctor_idx x = elim x as (λ _. ℕ) [ Parent-ordinary_man-con ↦ 0 | Parent-prominent_man-con ↦ 1 | Parent-woman-con ↦ 2 ]
+
+abbrev pub inst_decidable_eq_parent-proof_2 : (x : Parent) →
+    let s1 : ℕ = Parent-ctor_idx x in
+    (y : Parent) → (h : ◌≡◌ {0} {A = ℕ} s1 (Parent-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Parent}
+    x y → El Falseᵖ
+inst_decidable_eq_parent-proof_2 = λ x.
+  let s1 : ℕ = Parent-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Parent-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Parent-of_nat : (x : ℕ) → Parent
+Parent-of_nat x = elim (Nat-ble x 0) as (λ _. Parent) [ false ↦ elim (Nat-ble x 1) as (λ _. Parent) [ false ↦ Parent-woman-con
+  | true ↦ Parent-prominent_man-con ] | true ↦ Parent-ordinary_man-con ]
+
+abbrev pub Parent-of_nat_ctor_idx : (x : Parent) → ◌≡◌ {0} {A = Parent} (Parent-of_nat (Parent-ctor_idx
+    x)) x
+Parent-of_nat_ctor_idx = λ x. Parent-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Parent} (Parent-of_nat (Parent-ctor_idx
+  x1)) x1} x (λ _. Parent-ordinary_man-con) (λ _. Parent-prominent_man-con) (λ _. Parent-woman-con)
+
+abbrev pub inst_decidable_eq_parent : DecidableEq {0} Parent
+inst_decidable_eq_parent = λ x y.
+  let s1 : ℕ = Parent-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Parent x y in
+  let s3 : ℕ = Parent-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Parent = Parent-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Parent x (Parent-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Parent (Parent-of_nat_ctor_idx x
+  i) s5)) (≡ᵖ_intro {0} Parent (Parent-of_nat s1) s5 (λ i. Parent-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1
+  s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_parent-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Parent Parent-coded x y h1))))
+
+abbrev pub Talmud-StudyServices-group : (p : Parent) → Bool
+Talmud-StudyServices-group p = Bool-not (inst_decidable_eq_parent p Parent-ordinary_man-con).decide
+
+abbrev pub Reconciliationᵖ : (broader : Bool) (p : Parent) (s : Service) → Ω
+Reconciliationᵖ broader p s = Licensedᵖ (ite {0} {α = Person} (Eqᵖ {0} Bool (Talmud-StudyServices-group p)
+  broader) ⦃h = inst_decidable_eq_bool (Talmud-StudyServices-group p) broader⦄ rabbi_yonatan rabbi_yose_b_chalafta)
+  s
+
+pub record Reconciliation (broader : Bool) (p : Parent) (s : Service) : Type 0 where
+  pub out : El (Reconciliationᵖ broader p s)
+
+pub same_group : (broader : Bool) (s : Service) → ◌↔◌ {0, 0} (Reconciliation broader Parent-prominent_man-con
+    s) (Reconciliation broader Parent-woman-con s)
+same_group broader s = (λ x. record { out = (Iff-rfl {a = Reconciliationᵖ broader Parent-prominent_man-con s}).0
+  x.out }, λ x. record { out = (Iff-rfl {a = Reconciliationᵖ broader Parent-prominent_man-con s}).1 x.out })
+
+abbrev pub Consistentᵖ : (speaker : Person) (permit : Service → Ω) → Ω
+Consistentᵖ speaker permit = Allᵖ {0} Service (λ s. Allᵖ {0} (El (Licensedᵖ speaker s)) (λ _. permit s))
+
+pub record Consistent (speaker : Person) (permit : Service → Ω) : Type 0 where
+  pub out : El (Consistentᵖ speaker permit)
+
+pub identifies_group : (b : Bool) (p q : Parent) → ◌↔◌ {0, 0} ((s : Service) → ◌↔◌ {0, 0} (Reconciliation
+    b p s) (Reconciliation b q s)) (◌≡◌ {0} {A = Bool} (Talmud-StudyServices-group p) (Talmud-StudyServices-group
+    q))
+identifies_group b p q =
+  let s1 : Bool = Talmud-StudyServices-group q in
+  let s2 = ◌≡◌ {0} {A = Bool} (Talmud-StudyServices-group p) s1 in
+  let s3 = Reconciliation false q Service-market-con in
+  let s4 : Bool = Talmud-StudyServices-group Parent-ordinary_man-con in
+  let s5 = ◌≡◌ {0} {A = Bool} s4 s1 in
+  let s6 : Ω = Eqᵖ {0} Parent Parent-ordinary_man-con Parent-ordinary_man-con in
+  let s7 : Decidable s6 = inst_decidable_eq_parent Parent-ordinary_man-con Parent-ordinary_man-con in
+  let s8 : Bool = Bool-not s7.decide in
+  let s9 = ◌≢ᵖ◌ {0} {A = Parent} in
+  let s10 : ◌≡◌ {0} {A = Bool} s8 false = coe 0 1 (i. ◌≡◌ {0} {A = Bool} s8 (decide_false inst_decidable_false
+  i)) (Decidable-decide-congr_simp (s9 Parent-ordinary_man-con Parent-ordinary_man-con) Falseᵖ (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s6) (not_true_eq_false i)) (λ i. Notᵖ (eq_self {0} {α = Parent} Parent-ordinary_man-con i)))
+  (inst_decidable_not {p = s6} ⦃dp = s7⦄) inst_decidable_false) in
+  let s11 : ◌≡◌ {0} {A = Parent} q Parent-ordinary_man-con → s5 = λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool}
+  s4 (Talmud-StudyServices-group (h i))) (coe 1 0 (i.
+  let s12 = s10 i in
+  ◌≡◌ {0} {A = Bool} s12 s12) (λ _. false)) in
+  let s12 : Bool = Talmud-StudyServices-group Parent-prominent_man-con in
+  let s13 = ◌≡◌ {0} {A = Bool} s4 s12 in
+  let s14 : Ω = Eqᵖ {0} Bool s4 false in
+  let s15 : Decidable s14 = inst_decidable_eq_bool s4 false in
+  let s16 : Person = ite {0} {α = Person} s14 ⦃h = s15⦄ rabbi_yonatan rabbi_yose_b_chalafta in
+  let s17 : Ω = Eqᵖ {0} Person s16 rabbi_yonatan in
+  let s18 : Ω = Orᵖ (Eqᵖ {0} Person s16 rabbi_yose_b_chalafta) s17 in
+  let s19 = List {0} Char in
+  let s23 : s19 = charList "rabbi-yose-b-chalafta" in
+  let s25 : Person = record { slug = "rabbi-yose-b-chalafta" } in
+  let s26 : Ω = Eqᵖ {0} Person s16 s25 in
+  let s27 = λ (p1 : Ω). eq_false {p = p1} in
+  let s28 : s19 = charList "rabbi-yonatan" in
+  let s30 : Ω = Eqᵖ {0} String "rabbi-yonatan" "rabbi-yose-b-chalafta" in
+  let s31 = λ (p1 : Ω) (x : Ω). mt p1 x in
+  let s32 : Ω = Eqᵖ {0} s19 s28 s23 in
+  let s33 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s34 : ℕ = Char-to_nat (s33 s28 8) in
+  let s35 : ℕ = Char-to_nat (s33 s23 8) in
+  let s36 : s19 → ℕ = λ l. Char-to_nat (s33 l 8) in
+  let s37 : Coded {0} s19 = List-coded {0} {α = Char} ⦃cα = Char-coded⦄ in
+  let s38 = s31 s30 s32 (λ a. ≡ᵖ_intro {0} s19 s28 s23 (String-of_list_injective s28 s23 (≡ᵖ_elim {0} String
+  String-coded "rabbi-yonatan" "rabbi-yose-b-chalafta" a))) (s31 s32 (Eqᵖ {0} ℕ s34 s35) (λ a. ≡ᵖ_intro {0} ℕ s34 s35 (congr_arg {0, 0}
+  {α = s19} {β = ℕ} {a₁ = s28} {a₂ = s23} s36 (≡ᵖ_elim {0} s19 s37 s28 s23 a))) (λ x. Nat-ne_of_beq-eq_false
+  s34 s35 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s34 s35 x))) in
+  let s39 = λ (p1 : Ω) (x : Decidable p1). ite-eq_left_of_eq_true {0} Person Person-coded p1 x in
+  let s40 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s14 (eq_self {0} {α = Bool} false i)) (λ i. Eqᵖ {0} Bool (s10
+  i) false) in
+  let s41 : Person = record { slug = "rabbi-yonatan" } in
+  let s42 : Ω = Eqᵖ {0} Person s16 s41 in
+  let s43 : ◌≡◌ {0} {A = Ω} s42 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s42 (eq_self {0} {α = Person}
+  s41 i)) (λ i. Eqᵖ {0} Person (s39 s14 s15 rabbi_yonatan rabbi_yose_b_chalafta s40 i) s41) in
+  let s44 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s18 (or_true Falseᵖ i)) (λ i. Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s26 (s27 s30 s38 i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s26 (Person-mk-inj_eq "rabbi-yonatan" "rabbi-yose-b-chalafta" i1)) (λ i1. Eqᵖ {0}
+  Person (s39 s14 s15 rabbi_yonatan rabbi_yose_b_chalafta s40 i1) s25))) i) (s43 i)) in
+  let s45 : Ω = Eqᵖ {0} Bool s12 false in
+  let s46 : Decidable s45 = inst_decidable_eq_bool s12 false in
+  let s47 : Person = ite {0} {α = Person} s45 ⦃h = s46⦄ rabbi_yonatan rabbi_yose_b_chalafta in
+  let s48 : Ω = Eqᵖ {0} Person s47 rabbi_yonatan in
+  let s49 : Ω = Orᵖ (Eqᵖ {0} Person s47 rabbi_yose_b_chalafta) s48 in
+  let s50 = ◌≢ᵖ◌ {0} {A = Service} in
+  let s51 = λ (p1 : Ω) (x : Decidable p1). ite-eq_right_of_eq_false {0} Person Person-coded p1 x in
+  let s52 : Ω = Eqᵖ {0} Parent Parent-prominent_man-con Parent-ordinary_man-con in
+  let s53 : Decidable s52 = inst_decidable_eq_parent Parent-prominent_man-con Parent-ordinary_man-con in
+  let s54 : Bool = Bool-not s53.decide in
+  let s55 : ◌≡◌ {0} {A = Bool} s54 true = coe 0 1 (i. ◌≡◌ {0} {A = Bool} s54 (decide_true inst_decidable_true
+  i)) (Decidable-decide-congr_simp (s9 Parent-prominent_man-con Parent-ordinary_man-con) Trueᵖ (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s52) (not_false_eq_true i)) (λ i. Notᵖ (s27 s52 (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Parent} Parent-ctor_idx {a = Parent-prominent_man-con} {b = Parent-ordinary_man-con} (≡ᵖ_elim {0} Parent
+  Parent-coded Parent-prominent_man-con Parent-ordinary_man-con h))) i))) (inst_decidable_not {p = s52} ⦃dp = s53⦄)
+  inst_decidable_true) in
+  let s56 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s45 (Bool-true_eq_false i)) (λ i. Eqᵖ {0} Bool (s55 i) false) in
+  let s57 : Ω = Eqᵖ {0} Person s47 s41 in
+  let s58 : Ω = Eqᵖ {0} String "rabbi-yose-b-chalafta" "rabbi-yonatan" in
+  let s59 : Ω = Eqᵖ {0} s19 s23 s28 in
+  let s60 = s31 s58 s59 (λ a. ≡ᵖ_intro {0} s19 s23 s28 (String-of_list_injective s23 s28 (≡ᵖ_elim {0} String
+  String-coded "rabbi-yose-b-chalafta" "rabbi-yonatan" a))) (s31 s59 (Eqᵖ {0} ℕ s35 s34) (λ a. ≡ᵖ_intro {0} ℕ s35 s34 (congr_arg {0, 0}
+  {α = s19} {β = ℕ} {a₁ = s23} {a₂ = s28} s36 (≡ᵖ_elim {0} s19 s37 s23 s28 a))) (λ x. Nat-ne_of_beq-eq_false
+  s35 s34 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s35 s34 x))) in
+  let s61 : ◌≡◌ {0} {A = Ω} s57 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s57 (s27 s58 s60 i)) (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} s57 (Person-mk-inj_eq "rabbi-yose-b-chalafta" "rabbi-yonatan" i)) (λ i. Eqᵖ {0} Person (s51 s45 s46 rabbi_yonatan rabbi_yose_b_chalafta
+  s56 i) s41)) in
+  let s62 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s49 (or_false Trueᵖ i)) (λ i. Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Eqᵖ {0} Person s47 s25) (eq_self {0} {α = Person} s25 i1)) (λ i1. Eqᵖ {0} Person (s51 s45 s46
+  rabbi_yonatan rabbi_yose_b_chalafta s56 i1) s25)) i) (s61 i)) in
+  let s63 : Bool = Talmud-StudyServices-group Parent-woman-con in
+  let s64 = ◌≡◌ {0} {A = Bool} s4 s63 in
+  let s65 : Ω = Eqᵖ {0} Bool s63 false in
+  let s66 : Decidable s65 = inst_decidable_eq_bool s63 false in
+  let s67 : Person = ite {0} {α = Person} s65 ⦃h = s66⦄ rabbi_yonatan rabbi_yose_b_chalafta in
+  let s68 : Ω = Eqᵖ {0} Person s67 rabbi_yonatan in
+  let s69 : Ω = Orᵖ (Eqᵖ {0} Person s67 rabbi_yose_b_chalafta) s68 in
+  let s70 : Ω = Eqᵖ {0} Parent Parent-woman-con Parent-ordinary_man-con in
+  let s71 : Decidable s70 = inst_decidable_eq_parent Parent-woman-con Parent-ordinary_man-con in
+  let s72 : Bool = Bool-not s71.decide in
+  let s73 : ◌≡◌ {0} {A = Bool} s72 true = coe 0 1 (i. ◌≡◌ {0} {A = Bool} s72 (decide_true inst_decidable_true
+  i)) (Decidable-decide-congr_simp (s9 Parent-woman-con Parent-ordinary_man-con) Trueᵖ (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s70) (not_false_eq_true i)) (λ i. Notᵖ (s27 s70 (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Parent} Parent-ctor_idx {a = Parent-woman-con} {b = Parent-ordinary_man-con} (≡ᵖ_elim {0} Parent Parent-coded
+  Parent-woman-con Parent-ordinary_man-con h))) i))) (inst_decidable_not {p = s70} ⦃dp = s71⦄) inst_decidable_true) in
+  let s74 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s65 (Bool-true_eq_false i)) (λ i. Eqᵖ {0} Bool (s73 i) false) in
+  let s75 : Ω = Eqᵖ {0} Person s67 s41 in
+  let s76 : ◌≡◌ {0} {A = Ω} s75 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s75 (s27 s58 s60 i)) (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} s75 (Person-mk-inj_eq "rabbi-yose-b-chalafta" "rabbi-yonatan" i)) (λ i. Eqᵖ {0} Person (s51 s65 s66 rabbi_yonatan rabbi_yose_b_chalafta
+  s74 i) s41)) in
+  let s77 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s69 (or_false Trueᵖ i)) (λ i. Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Eqᵖ {0} Person s67 s25) (eq_self {0} {α = Person} s25 i1)) (λ i1. Eqᵖ {0} Person (s51 s65 s66
+  rabbi_yonatan rabbi_yose_b_chalafta s74 i1) s25)) i) (s76 i)) in
+  let s78 = ◌≡◌ {0} {A = Bool} s12 s1 in
+  let s79 = ◌≡◌ {0} {A = Bool} s12 s4 in
+  let s80 = ◌≡◌ {0} {A = Parent} q Parent-prominent_man-con in
+  let s81 : s80 → s78 = λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool} s12 (Talmud-StudyServices-group (h i))) (coe 1 0 (i.
+  let s82 = s55 i in
+  ◌≡◌ {0} {A = Bool} s82 s82) (λ _. true)) in
+  let s82 = ◌≡◌ {0} {A = Parent} q Parent-woman-con in
+  let s83 : s82 → s78 = λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool} s12 (Talmud-StudyServices-group (h i))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Bool} (s55 i) (s73 i)) (λ _. true)) in
+  let s84 = ◌≡◌ {0} {A = Bool} s63 s1 in
+  let s85 = ◌≡◌ {0} {A = Bool} s63 s4 in
+  let s86 : s80 → s84 = λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool} s63 (Talmud-StudyServices-group (h i))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = Bool} (s73 i) (s55 i)) (λ _. true)) in
+  let s87 : s82 → s84 = λ h. coe 1 0 (i. ◌≡◌ {0} {A = Bool} s63 (Talmud-StudyServices-group (h i))) (coe 1 0 (i.
+  let s88 = s73 i in
+  ◌≡◌ {0} {A = Bool} s88 s88) (λ _. true)) in
+  let s88 = Reconciliation true q Service-market-con in
+  let s89 : Ω = Eqᵖ {0} Bool s4 true in
+  let s90 : Decidable s89 = inst_decidable_eq_bool s4 true in
+  let s91 : Person = ite {0} {α = Person} s89 ⦃h = s90⦄ rabbi_yonatan rabbi_yose_b_chalafta in
+  let s92 : Ω = Eqᵖ {0} Person s91 rabbi_yonatan in
+  let s93 : Ω = Orᵖ (Eqᵖ {0} Person s91 rabbi_yose_b_chalafta) s92 in
+  let s94 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s89 (Bool-false_eq_true i)) (λ i. Eqᵖ {0} Bool (s10 i) true) in
+  let s95 : Ω = Eqᵖ {0} Person s91 s41 in
+  let s96 : ◌≡◌ {0} {A = Ω} s95 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s95 (s27 s58 s60 i)) (coe 0 1 (i. ◌≡◌ {0}
+  {A = Ω} s95 (Person-mk-inj_eq "rabbi-yose-b-chalafta" "rabbi-yonatan" i)) (λ i. Eqᵖ {0} Person (s51 s89 s90 rabbi_yonatan rabbi_yose_b_chalafta
+  s94 i) s41)) in
+  let s97 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s93 (or_false Trueᵖ i)) (λ i. Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Eqᵖ {0} Person s91 s25) (eq_self {0} {α = Person} s25 i1)) (λ i1. Eqᵖ {0} Person (s51 s89 s90
+  rabbi_yonatan rabbi_yose_b_chalafta s94 i1) s25)) i) (s96 i)) in
+  let s98 : Ω = Eqᵖ {0} Bool s12 true in
+  let s99 : Decidable s98 = inst_decidable_eq_bool s12 true in
+  let s100 : Person = ite {0} {α = Person} s98 ⦃h = s99⦄ rabbi_yonatan rabbi_yose_b_chalafta in
+  let s101 : Ω = Eqᵖ {0} Person s100 rabbi_yonatan in
+  let s102 : Ω = Orᵖ (Eqᵖ {0} Person s100 rabbi_yose_b_chalafta) s101 in
+  let s103 : Ω = Eqᵖ {0} Person s100 s25 in
+  let s104 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s98 (eq_self {0} {α = Bool} true i)) (λ i. Eqᵖ {0} Bool (s55
+  i) true) in
+  let s105 : Ω = Eqᵖ {0} Person s100 s41 in
+  let s106 : ◌≡◌ {0} {A = Ω} s105 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s105 (eq_self {0} {α = Person}
+  s41 i)) (λ i. Eqᵖ {0} Person (s39 s98 s99 rabbi_yonatan rabbi_yose_b_chalafta s104 i) s41) in
+  let s107 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s102 (or_true Falseᵖ i)) (λ i. Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s103 (s27 s30 s38 i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s103 (Person-mk-inj_eq "rabbi-yonatan" "rabbi-yose-b-chalafta" i1)) (λ i1. Eqᵖ {0}
+  Person (s39 s98 s99 rabbi_yonatan rabbi_yose_b_chalafta s104 i1) s25))) i) (s106 i)) in
+  let s108 : Ω = Eqᵖ {0} Bool s63 true in
+  let s109 : Decidable s108 = inst_decidable_eq_bool s63 true in
+  let s110 : Person = ite {0} {α = Person} s108 ⦃h = s109⦄ rabbi_yonatan rabbi_yose_b_chalafta in
+  let s111 : Ω = Eqᵖ {0} Person s110 rabbi_yonatan in
+  let s112 : Ω = Orᵖ (Eqᵖ {0} Person s110 rabbi_yose_b_chalafta) s111 in
+  let s113 : Ω = Eqᵖ {0} Person s110 s25 in
+  let s114 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s108 (eq_self {0} {α = Bool} true i)) (λ i. Eqᵖ {0} Bool (s73
+  i) true) in
+  let s115 : Ω = Eqᵖ {0} Person s110 s41 in
+  let s116 : ◌≡◌ {0} {A = Ω} s115 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s115 (eq_self {0} {α = Person}
+  s41 i)) (λ i. Eqᵖ {0} Person (s39 s108 s109 rabbi_yonatan rabbi_yose_b_chalafta s114 i) s41) in
+  let s117 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s112 (or_true Falseᵖ i)) (λ i. Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s113 (s27 s30 s38 i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s113 (Person-mk-inj_eq "rabbi-yonatan" "rabbi-yose-b-chalafta" i1)) (λ i1. Eqᵖ {0}
+  Person (s39 s108 s109 rabbi_yonatan rabbi_yose_b_chalafta s114 i1) s25))) i) (s116 i)) in
+  (λ all.
+  let m : ◌↔◌ {0, 0} (Reconciliation b p Service-market-con) (Reconciliation b q Service-market-con) = all
+  Service-market-con in Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} b t → s2} b (λ h. (coe 1 0 (i. ((s : Service) →
+  ◌↔◌ {0, 0} (Reconciliation (h i) p s) (Reconciliation (h i) q s)) → ◌↔◌ {0, 0} (Reconciliation (h
+  i) p Service-market-con) (Reconciliation (h i) q Service-market-con) → s2) (λ all1 m1. Parent-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Parent} p t → s2} p (λ h1. (coe 1 0 (i. ((s : Service) → ◌↔◌ {0, 0}
+  (Reconciliation false (h1 i) s) (Reconciliation false q s)) → ◌↔◌ {0, 0} (Reconciliation false (h1 i)
+  Service-market-con) s3 → ◌≡◌ {0} {A = Bool} (Talmud-StudyServices-group (h1 i)) s1) (λ all2 _. Parent-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Parent} q t → s5} q s11 (λ h2. (coe 1 0 (i. ((s : Service) → ◌↔◌ {0, 0}
+  (Reconciliation false Parent-ordinary_man-con s) (Reconciliation false (h2 i) s)) → ◌≡◌ {0} {A = Bool}
+  s4 (Talmud-StudyServices-group (h2 i))) (λ x. void {0} s13 (⊥ᵖ_elim (coe 0 1 (i. El (forall_eq-simp_1 {0}
+  Service Service-coded (λ _. Falseᵖ) Service-market-con i)) (∀ᵖ_intro {0} Service (λ a. Allᵖ {0} (El
+  (Eqᵖ {0} Service a Service-market-con)) (λ _. Falseᵖ)) (λ s.
+  let s119 : Ω = Eqᵖ {0} Service s Service-market-con in
+  let s120 : Ω = Notᵖ s119 in
+  let s121 : Ω = Andᵖ s48 s119 in
+  coe 0 1 (i. El (imp_not_self-simp_1 s119 i)) (coe 0 1 (i. El (or_iff_left_iff_imp-simp_1 s120 s119 i)) (coe 0 1 (i. El
+  (Iffᵖ (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s18 s120) (true_and s120 i1)) (λ i1. Andᵖ (s44
+  i1) s120)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s17 s119) (true_and s119 i1)) (λ i1. Andᵖ (s43
+  i1) s119)) i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Andᵖ s49 (s50 s Service-market-con)) s121) (or_false
+  s120 i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s49 s120) (true_and s120 i2)) (λ i2. Andᵖ
+  (s62 i2) s120)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s121 (false_and s119 i2)) (λ i2. Andᵖ (s61 i2) s119))
+  i1))) i))) (↔ᵖ_intro (Reconciliationᵖ false Parent-ordinary_man-con s) (Reconciliationᵖ false Parent-prominent_man-con
+  s) (λ x1. ((x s).0 (record { out = x1 })).out) (λ x1. ((x s).1 (record { out = x1 })).out)))))))))) all2) (λ h2. (coe 1 0 (i. ((s : Service) →
+  ◌↔◌ {0, 0} (Reconciliation false Parent-ordinary_man-con s) (Reconciliation false (h2 i) s)) → ◌≡◌ {0}
+  {A = Bool} s4 (Talmud-StudyServices-group (h2 i))) (λ x. void {0} s64 (⊥ᵖ_elim (coe 0 1 (i. El (forall_eq-simp_1 {0}
+  Service Service-coded (λ _. Falseᵖ) Service-market-con i)) (∀ᵖ_intro {0} Service (λ a. Allᵖ {0} (El
+  (Eqᵖ {0} Service a Service-market-con)) (λ _. Falseᵖ)) (λ s.
+  let s119 : Ω = Eqᵖ {0} Service s Service-market-con in
+  let s120 : Ω = Notᵖ s119 in
+  let s121 : Ω = Andᵖ s68 s119 in
+  coe 0 1 (i. El (imp_not_self-simp_1 s119 i)) (coe 0 1 (i. El (or_iff_left_iff_imp-simp_1 s120 s119 i)) (coe 0 1 (i. El
+  (Iffᵖ (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s18 s120) (true_and s120 i1)) (λ i1. Andᵖ (s44
+  i1) s120)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s17 s119) (true_and s119 i1)) (λ i1. Andᵖ (s43
+  i1) s119)) i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Andᵖ s69 (s50 s Service-market-con)) s121) (or_false
+  s120 i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s69 s120) (true_and s120 i2)) (λ i2. Andᵖ
+  (s77 i2) s120)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s121 (false_and s119 i2)) (λ i2. Andᵖ (s76 i2) s119))
+  i1))) i))) (↔ᵖ_intro (Reconciliationᵖ false Parent-ordinary_man-con s) (Reconciliationᵖ false Parent-woman-con
+  s) (λ x1. ((x s).0 (record { out = x1 })).out) (λ x1. ((x s).1 (record { out = x1 })).out)))))))))) all2) (λ _. q)))
+  all1 m1) (λ h1. (coe 1 0 (i. ((s : Service) → ◌↔◌ {0, 0} (Reconciliation false (h1 i) s) (Reconciliation
+  false q s)) → ◌↔◌ {0, 0} (Reconciliation false (h1 i) Service-market-con) s3 → ◌≡◌ {0} {A = Bool}
+  (Talmud-StudyServices-group (h1 i)) s1) (λ all2 _. Parent-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Parent}
+  q t → s78} q (λ h2. (coe 1 0 (i. ((s : Service) → ◌↔◌ {0, 0} (Reconciliation false Parent-prominent_man-con
+  s) (Reconciliation false (h2 i) s)) → ◌≡◌ {0} {A = Bool} s12 (Talmud-StudyServices-group (h2 i))) (λ x. void {0}
+  s79 (⊥ᵖ_elim (coe 0 1 (i. El (forall_eq-simp_1 {0} Service Service-coded (λ _. Falseᵖ) Service-market-con
+  i)) (∀ᵖ_intro {0} Service (λ a. Allᵖ {0} (El (Eqᵖ {0} Service a Service-market-con)) (λ _. Falseᵖ))
+  (λ s.
+  let s119 : Ω = Eqᵖ {0} Service s Service-market-con in
+  let s120 : Ω = Notᵖ s119 in
+  let s121 : Ω = Andᵖ s48 s119 in
+  coe 0 1 (i. El (imp_not_self-simp_1 s119 i)) (coe 0 1 (i. El (iff_self_or-simp_1 s120 s119 i)) (coe 0 1 (i. El
+  (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Andᵖ s49 (s50 s Service-market-con)) s121) (or_false s120
+  i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s49 s120) (true_and s120 i2)) (λ i2. Andᵖ
+  (s62 i2) s120)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s121 (false_and s119 i2)) (λ i2. Andᵖ (s61 i2) s119))
+  i1))) i) (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s18 s120) (true_and s120 i1)) (λ i1. Andᵖ (s44
+  i1) s120)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s17 s119) (true_and s119 i1)) (λ i1. Andᵖ (s43
+  i1) s119)) i)))) (↔ᵖ_intro (Reconciliationᵖ false Parent-prominent_man-con s) (Reconciliationᵖ false Parent-ordinary_man-con
+  s) (λ x1. ((x s).0 (record { out = x1 })).out) (λ x1. ((x s).1 (record { out = x1 })).out)))))))))) all2) s81
+  s83 (λ _. q))) all1 m1) (λ h1. (coe 1 0 (i. ((s : Service) → ◌↔◌ {0, 0} (Reconciliation false (h1 i)
+  s) (Reconciliation false q s)) → ◌↔◌ {0, 0} (Reconciliation false (h1 i) Service-market-con) s3 → ◌≡◌ {0}
+  {A = Bool} (Talmud-StudyServices-group (h1 i)) s1) (λ all2 _. Parent-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Parent} q t → s84} q (λ h2. (coe 1 0 (i. ((s : Service) → ◌↔◌ {0, 0} (Reconciliation false Parent-woman-con
+  s) (Reconciliation false (h2 i) s)) → ◌≡◌ {0} {A = Bool} s63 (Talmud-StudyServices-group (h2 i))) (λ x. void {0}
+  s85 (⊥ᵖ_elim (coe 0 1 (i. El (forall_eq-simp_1 {0} Service Service-coded (λ _. Falseᵖ) Service-market-con
+  i)) (∀ᵖ_intro {0} Service (λ a. Allᵖ {0} (El (Eqᵖ {0} Service a Service-market-con)) (λ _. Falseᵖ))
+  (λ s.
+  let s119 : Ω = Eqᵖ {0} Service s Service-market-con in
+  let s120 : Ω = Notᵖ s119 in
+  let s121 : Ω = Andᵖ s68 s119 in
+  coe 0 1 (i. El (imp_not_self-simp_1 s119 i)) (coe 0 1 (i. El (iff_self_or-simp_1 s120 s119 i)) (coe 0 1 (i. El
+  (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Andᵖ s69 (s50 s Service-market-con)) s121) (or_false s120
+  i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s69 s120) (true_and s120 i2)) (λ i2. Andᵖ
+  (s77 i2) s120)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s121 (false_and s119 i2)) (λ i2. Andᵖ (s76 i2) s119))
+  i1))) i) (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s18 s120) (true_and s120 i1)) (λ i1. Andᵖ (s44
+  i1) s120)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s17 s119) (true_and s119 i1)) (λ i1. Andᵖ (s43
+  i1) s119)) i)))) (↔ᵖ_intro (Reconciliationᵖ false Parent-woman-con s) (Reconciliationᵖ false Parent-ordinary_man-con
+  s) (λ x1. ((x s).0 (record { out = x1 })).out) (λ x1. ((x s).1 (record { out = x1 })).out)))))))))) all2) s86
+  s87 (λ _. q))) all1 m1) (λ _. p))) all m) (λ h. (coe 1 0 (i. ((s : Service) → ◌↔◌ {0, 0} (Reconciliation
+  (h i) p s) (Reconciliation (h i) q s)) → ◌↔◌ {0, 0} (Reconciliation (h i) p Service-market-con) (Reconciliation
+  (h i) q Service-market-con) → s2) (λ all1 m1. Parent-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Parent}
+  p t → s2} p (λ h1. (coe 1 0 (i. ((s : Service) → ◌↔◌ {0, 0} (Reconciliation true (h1 i) s) (Reconciliation
+  true q s)) → ◌↔◌ {0, 0} (Reconciliation true (h1 i) Service-market-con) s88 → ◌≡◌ {0} {A = Bool}
+  (Talmud-StudyServices-group (h1 i)) s1) (λ all2 _. Parent-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Parent}
+  q t → s5} q s11 (λ h2. (coe 1 0 (i. ((s : Service) → ◌↔◌ {0, 0} (Reconciliation true Parent-ordinary_man-con
+  s) (Reconciliation true (h2 i) s)) → ◌≡◌ {0} {A = Bool} s4 (Talmud-StudyServices-group (h2 i))) (λ x. void {0}
+  s13 (⊥ᵖ_elim (coe 0 1 (i. El (forall_eq-simp_1 {0} Service Service-coded (λ _. Falseᵖ) Service-market-con
+  i)) (∀ᵖ_intro {0} Service (λ a. Allᵖ {0} (El (Eqᵖ {0} Service a Service-market-con)) (λ _. Falseᵖ))
+  (λ s.
+  let s119 : Ω = Eqᵖ {0} Service s Service-market-con in
+  let s120 : Ω = Notᵖ s119 in
+  let s121 : Ω = Andᵖ s92 s119 in
+  coe 0 1 (i. El (imp_not_self-simp_1 s119 i)) (coe 0 1 (i. El (iff_self_or-simp_1 s120 s119 i)) (coe 0 1 (i. El
+  (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Andᵖ s93 (s50 s Service-market-con)) s121) (or_false s120
+  i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s93 s120) (true_and s120 i2)) (λ i2. Andᵖ
+  (s97 i2) s120)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s121 (false_and s119 i2)) (λ i2. Andᵖ (s96 i2) s119))
+  i1))) i) (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s102 s120) (true_and s120 i1)) (λ i1. Andᵖ (s107
+  i1) s120)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s101 s119) (true_and s119 i1)) (λ i1. Andᵖ (s106
+  i1) s119)) i)))) (↔ᵖ_intro (Reconciliationᵖ true Parent-ordinary_man-con s) (Reconciliationᵖ true Parent-prominent_man-con
+  s) (λ x1. ((x s).0 (record { out = x1 })).out) (λ x1. ((x s).1 (record { out = x1 })).out)))))))))) all2) (λ h2. (coe 1 0 (i. ((s : Service) →
+  ◌↔◌ {0, 0} (Reconciliation true Parent-ordinary_man-con s) (Reconciliation true (h2 i) s)) → ◌≡◌ {0}
+  {A = Bool} s4 (Talmud-StudyServices-group (h2 i))) (λ x. void {0} s64 (⊥ᵖ_elim (coe 0 1 (i. El (forall_eq-simp_1 {0}
+  Service Service-coded (λ _. Falseᵖ) Service-market-con i)) (∀ᵖ_intro {0} Service (λ a. Allᵖ {0} (El
+  (Eqᵖ {0} Service a Service-market-con)) (λ _. Falseᵖ)) (λ s.
+  let s119 : Ω = Eqᵖ {0} Service s Service-market-con in
+  let s120 : Ω = Notᵖ s119 in
+  let s121 : Ω = Andᵖ s92 s119 in
+  coe 0 1 (i. El (imp_not_self-simp_1 s119 i)) (coe 0 1 (i. El (iff_self_or-simp_1 s120 s119 i)) (coe 0 1 (i. El
+  (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Andᵖ s93 (s50 s Service-market-con)) s121) (or_false s120
+  i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s93 s120) (true_and s120 i2)) (λ i2. Andᵖ
+  (s97 i2) s120)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s121 (false_and s119 i2)) (λ i2. Andᵖ (s96 i2) s119))
+  i1))) i) (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s112 s120) (true_and s120 i1)) (λ i1. Andᵖ (s117
+  i1) s120)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s111 s119) (true_and s119 i1)) (λ i1. Andᵖ (s116
+  i1) s119)) i)))) (↔ᵖ_intro (Reconciliationᵖ true Parent-ordinary_man-con s) (Reconciliationᵖ true Parent-woman-con
+  s) (λ x1. ((x s).0 (record { out = x1 })).out) (λ x1. ((x s).1 (record { out = x1 })).out)))))))))) all2) (λ _. q)))
+  all1 m1) (λ h1. (coe 1 0 (i. ((s : Service) → ◌↔◌ {0, 0} (Reconciliation true (h1 i) s) (Reconciliation
+  true q s)) → ◌↔◌ {0, 0} (Reconciliation true (h1 i) Service-market-con) s88 → ◌≡◌ {0} {A = Bool}
+  (Talmud-StudyServices-group (h1 i)) s1) (λ all2 _. Parent-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Parent}
+  q t → s78} q (λ h2. (coe 1 0 (i. ((s : Service) → ◌↔◌ {0, 0} (Reconciliation true Parent-prominent_man-con
+  s) (Reconciliation true (h2 i) s)) → ◌≡◌ {0} {A = Bool} s12 (Talmud-StudyServices-group (h2 i))) (λ x. void {0}
+  s79 (⊥ᵖ_elim (coe 0 1 (i. El (forall_eq-simp_1 {0} Service Service-coded (λ _. Falseᵖ) Service-market-con
+  i)) (∀ᵖ_intro {0} Service (λ a. Allᵖ {0} (El (Eqᵖ {0} Service a Service-market-con)) (λ _. Falseᵖ))
+  (λ s.
+  let s119 : Ω = Eqᵖ {0} Service s Service-market-con in
+  let s120 : Ω = Notᵖ s119 in
+  let s121 : Ω = Andᵖ s92 s119 in
+  coe 0 1 (i. El (imp_not_self-simp_1 s119 i)) (coe 0 1 (i. El (or_iff_left_iff_imp-simp_1 s120 s119 i)) (coe 0 1 (i. El
+  (Iffᵖ (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s102 s120) (true_and s120 i1)) (λ i1. Andᵖ (s107
+  i1) s120)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s101 s119) (true_and s119 i1)) (λ i1. Andᵖ (s106
+  i1) s119)) i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Andᵖ s93 (s50 s Service-market-con)) s121) (or_false
+  s120 i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s93 s120) (true_and s120 i2)) (λ i2. Andᵖ
+  (s97 i2) s120)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s121 (false_and s119 i2)) (λ i2. Andᵖ (s96 i2) s119))
+  i1))) i))) (↔ᵖ_intro (Reconciliationᵖ true Parent-prominent_man-con s) (Reconciliationᵖ true Parent-ordinary_man-con
+  s) (λ x1. ((x s).0 (record { out = x1 })).out) (λ x1. ((x s).1 (record { out = x1 })).out)))))))))) all2) s81
+  s83 (λ _. q))) all1 m1) (λ h1. (coe 1 0 (i. ((s : Service) → ◌↔◌ {0, 0} (Reconciliation true (h1 i)
+  s) (Reconciliation true q s)) → ◌↔◌ {0, 0} (Reconciliation true (h1 i) Service-market-con) s88 → ◌≡◌ {0}
+  {A = Bool} (Talmud-StudyServices-group (h1 i)) s1) (λ all2 _. Parent-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Parent} q t → s84} q (λ h2. (coe 1 0 (i. ((s : Service) → ◌↔◌ {0, 0} (Reconciliation true Parent-woman-con
+  s) (Reconciliation true (h2 i) s)) → ◌≡◌ {0} {A = Bool} s63 (Talmud-StudyServices-group (h2 i))) (λ x. void {0}
+  s85 (⊥ᵖ_elim (coe 0 1 (i. El (forall_eq-simp_1 {0} Service Service-coded (λ _. Falseᵖ) Service-market-con
+  i)) (∀ᵖ_intro {0} Service (λ a. Allᵖ {0} (El (Eqᵖ {0} Service a Service-market-con)) (λ _. Falseᵖ))
+  (λ s.
+  let s119 : Ω = Eqᵖ {0} Service s Service-market-con in
+  let s120 : Ω = Notᵖ s119 in
+  let s121 : Ω = Andᵖ s92 s119 in
+  coe 0 1 (i. El (imp_not_self-simp_1 s119 i)) (coe 0 1 (i. El (or_iff_left_iff_imp-simp_1 s120 s119 i)) (coe 0 1 (i. El
+  (Iffᵖ (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s112 s120) (true_and s120 i1)) (λ i1. Andᵖ (s117
+  i1) s120)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s111 s119) (true_and s119 i1)) (λ i1. Andᵖ (s116
+  i1) s119)) i)) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Andᵖ s93 (s50 s Service-market-con)) s121) (or_false
+  s120 i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s93 s120) (true_and s120 i2)) (λ i2. Andᵖ
+  (s97 i2) s120)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s121 (false_and s119 i2)) (λ i2. Andᵖ (s96 i2) s119))
+  i1))) i))) (↔ᵖ_intro (Reconciliationᵖ true Parent-woman-con s) (Reconciliationᵖ true Parent-ordinary_man-con
+  s) (λ x1. ((x s).0 (record { out = x1 })).out) (λ x1. ((x s).1 (record { out = x1 })).out)))))))))) all2) s86
+  s87 (λ _. q))) all1 m1) (λ _. p))) all m) (λ _. b), λ h s.
+  let s119 : Ω = Reconciliationᵖ b p s in
+  let s120 : Ω = Reconciliationᵖ b q s in
+  let s121 : Ω = Licensedᵖ (ite {0} {α = Person} (Eqᵖ {0} Bool s1 b) ⦃h = inst_decidable_eq_bool s1 b⦄
+  rabbi_yonatan rabbi_yose_b_chalafta) s in
+  let s122 = coe 1 0 (i. El (Iffᵖ (Licensedᵖ (ite {0} {α = Person} (Eqᵖ {0} Bool (h i) b) ⦃h = inst_decidable_eq_bool
+  (h i) b⦄ rabbi_yonatan rabbi_yose_b_chalafta) s) s121)) (↔ᵖ_intro s121 s121 (Iff-rfl {a = s121}).0 (Iff-rfl
+  {a = s121}).1) in
+  (λ x. record { out = ↔ᵖ_mp s119 s120 s122 x.out }, λ x. record { out = ↔ᵖ_mpr s119 s120 s122 x.out }))
+
+pub no_contradiction : (permit : Service → Ω) (h : Consistent rabbi_yonatan permit) → Consistent rabbi_yose_b_chalafta
+    permit
+no_contradiction permit h =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_yonatan rabbi_yose_b_chalafta in
+  let s2 : Ω = Eqᵖ {0} Person rabbi_yonatan rabbi_yonatan in
+  let s3 : Ω = Orᵖ s1 s2 in
+  let s4 : Ω = Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yonatan in
+  let s5 : Ω = Orᵖ (Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yose_b_chalafta) s4 in
+  let s6 = List {0} Char in
+  let s10 : s6 = charList "rabbi-yose-b-chalafta" in
+  let s12 : Person = record { slug = "rabbi-yose-b-chalafta" } in
+  let s13 : s6 = charList "rabbi-yonatan" in
+  let s15 : Ω = Eqᵖ {0} Person s12 (record { slug = "rabbi-yonatan" }) in
+  let s16 : Ω = Eqᵖ {0} String "rabbi-yose-b-chalafta" "rabbi-yonatan" in
+  let s17 : Ω = Eqᵖ {0} s6 s10 s13 in
+  let s18 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s19 : ℕ = Char-to_nat (s18 s10 8) in
+  let s20 : ℕ = Char-to_nat (s18 s13 8) in
+  let s21 : ◌≡◌ {0} {A = Ω} s15 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s15 (eq_false {p = s16} (mt
+  s16 s17 (λ a. ≡ᵖ_intro {0} s6 s10 s13 (String-of_list_injective s10 s13 (≡ᵖ_elim {0} String String-coded
+  "rabbi-yose-b-chalafta" "rabbi-yonatan" a))) (mt s17 (Eqᵖ {0} ℕ s19 s20) (λ a. ≡ᵖ_intro {0} ℕ s19 s20 (congr_arg {0, 0} {α = s6} {β = ℕ}
+  {a₁ = s10} {a₂ = s13} (λ l. Char-to_nat (s18 l 8)) (≡ᵖ_elim {0} s6 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄)
+  s10 s13 a))) (λ x. Nat-ne_of_beq-eq_false s19 s20 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s19 s20 x))))
+  i)) (Person-mk-inj_eq "rabbi-yose-b-chalafta" "rabbi-yonatan") in
+  record { out = ∀ᵖ_intro {0} Service (λ s. Allᵖ {0} (El (Licensedᵖ rabbi_yose_b_chalafta s)) (λ _. permit
+  s)) (λ s.
+  let s23 : Ω = ◌≢ᵖ◌ {0} {A = Service} s Service-market-con in
+  let s24 : Ω = Eqᵖ {0} Service s Service-market-con in
+  let s25 : Ω = Notᵖ s24 in
+  ∀ᵖ_intro {0} (El (Licensedᵖ rabbi_yose_b_chalafta s)) (λ _. permit s) (λ hs. ∀ᵖ_elim {0} (El (Licensedᵖ
+  rabbi_yonatan s)) (λ _. permit s) (∀ᵖ_elim {0} Service (λ s26. Allᵖ {0} (El (Licensedᵖ rabbi_yonatan
+  s26)) (λ _. permit s26)) h.out s) (∨ᵖ_left (Andᵖ s3 s23) (Andᵖ s2 s24) (∧ᵖ_intro s3 s23 (∨ᵖ_right
+  s1 s2 (≡ᵖ_intro {0} Person rabbi_yonatan rabbi_yonatan (λ _. rabbi_yonatan))) (coe 0 1 (i. El (or_false s25
+  i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s5 s25) (true_and s25 i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s5 (or_false Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Person} s12 i2)
+  (s21 i2))) i1) s25)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s4 s24) (false_and s24 i1)) (λ i1. Andᵖ
+  (s21 i1) s24)) i))) hs)))))) }
+
+pub silence : (shop : Ω) → ∥◌∥₁ {0} ((p : Service → Ω) × ((Consistent rabbi_yose_b_chalafta p) ×
+    ◌↔◌ {0, 0} (El (p Service-market-con)) (El shop)))
+silence shop =
+  let s1 : Ω = Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yonatan in
+  let s2 : Ω = Orᵖ (Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yose_b_chalafta) s1 in
+  let s3 = List {0} Char in
+  let s7 : s3 = charList "rabbi-yose-b-chalafta" in
+  let s9 : Person = record { slug = "rabbi-yose-b-chalafta" } in
+  let s10 : s3 = charList "rabbi-yonatan" in
+  let s12 : Ω = Eqᵖ {0} Person s9 (record { slug = "rabbi-yonatan" }) in
+  let s13 : Ω = Eqᵖ {0} String "rabbi-yose-b-chalafta" "rabbi-yonatan" in
+  let s14 : Ω = Eqᵖ {0} s3 s7 s10 in
+  let s15 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s16 : ℕ = Char-to_nat (s15 s7 8) in
+  let s17 : ℕ = Char-to_nat (s15 s10 8) in
+  let s18 : ◌≡◌ {0} {A = Ω} s12 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s12 (eq_false {p = s13} (mt
+  s13 s14 (λ a. ≡ᵖ_intro {0} s3 s7 s10 (String-of_list_injective s7 s10 (≡ᵖ_elim {0} String String-coded
+  "rabbi-yose-b-chalafta" "rabbi-yonatan" a))) (mt s14 (Eqᵖ {0} ℕ s16 s17) (λ a. ≡ᵖ_intro {0} ℕ s16 s17 (congr_arg {0, 0} {α = s3} {β = ℕ}
+  {a₁ = s7} {a₂ = s10} (λ l. Char-to_nat (s15 l 8)) (≡ᵖ_elim {0} s3 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄)
+  s7 s10 a))) (λ x. Nat-ne_of_beq-eq_false s16 s17 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s16 s17 x)))) i))
+  (Person-mk-inj_eq "rabbi-yose-b-chalafta" "rabbi-yonatan") in
+  let s19 = coe 1 0 (i. El (iff_self shop i)) ⊤ᵖ_intro in
+  ∣◌∣₁ (λ s. Orᵖ (◌≢ᵖ◌ {0} {A = Service} s Service-market-con) shop, (record { out = ∀ᵖ_intro {0}
+  Service (λ s. Allᵖ {0} (El (Licensedᵖ rabbi_yose_b_chalafta s)) (λ _. Orᵖ (◌≢ᵖ◌ {0} {A = Service}
+  s Service-market-con) shop)) (λ s.
+  let s21 : Ω = ◌≢ᵖ◌ {0} {A = Service} s Service-market-con in
+  let s22 : Ω = Eqᵖ {0} Service s Service-market-con in
+  let s23 : Ω = Notᵖ s22 in
+  ∀ᵖ_intro {0} (El (Licensedᵖ rabbi_yose_b_chalafta s)) (λ _. Orᵖ s21 shop) (λ hs. ∨ᵖ_left s21 shop
+  (coe 0 1 (i. El (or_false s23 i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s2 s23)
+  (true_and s23 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s2 (or_false Trueᵖ i2)) (λ i2. Orᵖ
+  (eq_self {0} {α = Person} s9 i2) (s18 i2))) i1) s23)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s1 s22)
+  (false_and s22 i1)) (λ i1. Andᵖ (s18 i1) s22)) i))) hs)))) }, coe 1 0 (i. ◌↔◌ {0, 0} (El ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Orᵖ (◌≢ᵖ◌ {0} {A = Service} Service-market-con Service-market-con) shop) (false_or shop i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Notᵖ (Eqᵖ {0} Service Service-market-con Service-market-con))
+  (not_true_eq_false i2)) (λ i2. Notᵖ (eq_self {0} {α = Service} Service-market-con i2))) i1) shop)) i)) (El
+  shop)) (↔ᵖ_mp shop shop s19, ↔ᵖ_mpr shop shop s19)))

@@ -1,0 +1,538 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Orᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left,
+    ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use bne, inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-cases_on, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-append, List-coded, String, String-coded, dite',
+    inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list,
+    inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not, inst_decidable_or,
+    of_decide-eq_true
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+abbrev pub context8bp2 : List {0} String
+context8bp2 =
+  [ "חטאת", "דעבודת", "כוכבים", "אתיא", "מחטאת", "חלב", "שכן", "כרת", "כמותה", "והנך", "כולהי",
+       "אתיין", "במה", "הצד:" ]
+
+pub data Feature : Type 0 where
+  Feature-extra_blood-con : Feature
+  Feature-irrevocable-con : Feature
+  Feature-fixed_means-con : Feature
+
+abbrev pub Feature-vcode : Feature → V⁰ {0}
+Feature-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Feature-extra_blood-con ↦ ind_tag {0} 0 (ind_nil {0}) | Feature-irrevocable-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Feature-fixed_means-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Feature-vinj : (x : Feature) → (x1 : Feature) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Feature-vcode
+    x) (Feature-vcode x1)) → Id {0} Feature x x1
+Feature-vinj = λ x. elim x as (λ x1. (x2 : Feature) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Feature-vcode x1)
+  (Feature-vcode x2)) → Id {0} Feature x1 x2) [ Feature-extra_blood-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Feature-vcode Feature-extra_blood-con) (Feature-vcode x2)) → Id {0} Feature Feature-extra_blood-con
+  x2) [ Feature-extra_blood-con ↦ λ _. same_refl {0} Feature Feature-extra_blood-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Feature-irrevocable-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Feature-vcode Feature-irrevocable-con) (Feature-vcode x2)) → Id {0} Feature Feature-irrevocable-con x2) [ Feature-irrevocable-con ↦ λ _. same_refl {0}
+  Feature Feature-irrevocable-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Feature-fixed_means-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Feature-vcode Feature-fixed_means-con) (Feature-vcode x2)) →
+  Id {0} Feature Feature-fixed_means-con x2) [ Feature-fixed_means-con ↦ λ _. same_refl {0} Feature Feature-fixed_means-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Feature-coded : Coded {0} Feature
+Feature-coded = record { code = Feature-vcode; inj = Feature-vinj }
+
+abbrev pub Feature-cases_on {ℓu} : {motive : Feature → Type ℓu} (t : Feature) (extraBlood : motive Feature-extra_blood-con)
+    (irrevocable : motive Feature-irrevocable-con) (fixedMeans : motive Feature-fixed_means-con) → motive t
+Feature-cases_on {motive} t extraBlood irrevocable fixedMeans = elim t as (λ t1. motive t1) [ Feature-extra_blood-con ↦ extraBlood
+  | Feature-irrevocable-con ↦ irrevocable | Feature-fixed_means-con ↦ fixedMeans ]
+
+abbrev pub Feature-ctor_idx : (x : Feature) → ℕ
+Feature-ctor_idx x = elim x as (λ _. ℕ) [ Feature-extra_blood-con ↦ 0 | Feature-irrevocable-con ↦ 1 | Feature-fixed_means-con ↦ 2 ]
+
+abbrev pub Feature-of_nat : (x : ℕ) → Feature
+Feature-of_nat x = elim (Nat-ble x 0) as (λ _. Feature) [ false ↦ elim (Nat-ble x 1) as (λ _. Feature) [ false ↦ Feature-fixed_means-con
+  | true ↦ Feature-irrevocable-con ] | true ↦ Feature-extra_blood-con ]
+
+abbrev pub Feature-of_nat_ctor_idx : (x : Feature) → ◌≡◌ {0} {A = Feature} (Feature-of_nat (Feature-ctor_idx
+    x)) x
+Feature-of_nat_ctor_idx = λ x. Feature-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Feature} (Feature-of_nat
+  (Feature-ctor_idx x1)) x1} x (λ _. Feature-extra_blood-con) (λ _. Feature-irrevocable-con) (λ _. Feature-fixed_means-con)
+
+pub data SinCase : Type 0 where
+  SinCase-fat-con : SinCase
+  SinCase-nazir-con : SinCase
+  SinCase-leper-con : SinCase
+
+abbrev pub SinCase-vcode : SinCase → V⁰ {0}
+SinCase-vcode = λ x. elim x as (λ _. V⁰ {0}) [ SinCase-fat-con ↦ ind_tag {0} 0 (ind_nil {0}) | SinCase-nazir-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | SinCase-leper-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub SinCase-vinj : (x : SinCase) → (x1 : SinCase) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (SinCase-vcode
+    x) (SinCase-vcode x1)) → Id {0} SinCase x x1
+SinCase-vinj = λ x. elim x as (λ x1. (x2 : SinCase) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (SinCase-vcode x1)
+  (SinCase-vcode x2)) → Id {0} SinCase x1 x2) [ SinCase-fat-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (SinCase-vcode SinCase-fat-con) (SinCase-vcode x2)) → Id {0} SinCase SinCase-fat-con x2) [ SinCase-fat-con ↦ λ _. same_refl {0}
+  SinCase SinCase-fat-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | SinCase-nazir-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (SinCase-vcode SinCase-nazir-con) (SinCase-vcode x2)) → Id {0} SinCase SinCase-nazir-con
+  x2) [ SinCase-nazir-con ↦ λ _. same_refl {0} SinCase SinCase-nazir-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] | SinCase-leper-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (SinCase-vcode SinCase-leper-con)
+  (SinCase-vcode x2)) → Id {0} SinCase SinCase-leper-con x2) [ SinCase-leper-con ↦ λ _. same_refl {0} SinCase
+  SinCase-leper-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub SinCase-coded : Coded {0} SinCase
+SinCase-coded = record { code = SinCase-vcode; inj = SinCase-vinj }
+
+abbrev pub SinCase-cases_on {ℓu} : {motive : SinCase → Type ℓu} (t : SinCase) (fat : motive SinCase-fat-con)
+    (nazir : motive SinCase-nazir-con) (leper : motive SinCase-leper-con) → motive t
+SinCase-cases_on {motive} t fat nazir leper = elim t as (λ t1. motive t1) [ SinCase-fat-con ↦ fat | SinCase-nazir-con ↦ nazir
+  | SinCase-leper-con ↦ leper ]
+
+abbrev pub SinCase-ctor_idx : (x : SinCase) → ℕ
+SinCase-ctor_idx x = elim x as (λ _. ℕ) [ SinCase-fat-con ↦ 0 | SinCase-nazir-con ↦ 1 | SinCase-leper-con ↦ 2 ]
+
+abbrev pub SinCase-of_nat : (x : ℕ) → SinCase
+SinCase-of_nat x = elim (Nat-ble x 0) as (λ _. SinCase) [ false ↦ elim (Nat-ble x 1) as (λ _. SinCase) [ false ↦ SinCase-leper-con
+  | true ↦ SinCase-nazir-con ] | true ↦ SinCase-fat-con ]
+
+abbrev pub SinCase-of_nat_ctor_idx : (x : SinCase) → ◌≡◌ {0} {A = SinCase} (SinCase-of_nat (SinCase-ctor_idx
+    x)) x
+SinCase-of_nat_ctor_idx = λ x. SinCase-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = SinCase} (SinCase-of_nat
+  (SinCase-ctor_idx x1)) x1} x (λ _. SinCase-fat-con) (λ _. SinCase-nazir-con) (λ _. SinCase-leper-con)
+
+abbrev pub inst_decidable_eq_sin_case-proof_2 : (x : SinCase) →
+    let s1 : ℕ = SinCase-ctor_idx x in
+    (y : SinCase) → (h : ◌≡◌ {0} {A = ℕ} s1 (SinCase-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = SinCase}
+    x y → El Falseᵖ
+inst_decidable_eq_sin_case-proof_2 = λ x.
+  let s1 : ℕ = SinCase-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (SinCase-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_sin_case : DecidableEq {0} SinCase
+inst_decidable_eq_sin_case = λ x y.
+  let s1 : ℕ = SinCase-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} SinCase x y in
+  let s3 : ℕ = SinCase-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : SinCase = SinCase-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} SinCase x (SinCase-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} SinCase (SinCase-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} SinCase (SinCase-of_nat s1) s5 (λ i. SinCase-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_sin_case-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} SinCase SinCase-coded x y h1))))
+
+abbrev pub inst_decidable_eq_feature-proof_2 : (x : Feature) →
+    let s1 : ℕ = Feature-ctor_idx x in
+    (y : Feature) → (h : ◌≡◌ {0} {A = ℕ} s1 (Feature-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Feature}
+    x y → El Falseᵖ
+inst_decidable_eq_feature-proof_2 = λ x.
+  let s1 : ℕ = Feature-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Feature-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub paragraph18 : List {0} String
+paragraph18 =
+  [ "לא", "לכתוב", "רחמנא", "בחטאת", "נזיר", "ותיתי", "מהנך", "מה", "להנך", "שכן", "אין", "להן",
+       "שאלה" ]
+
+abbrev pub paragraph19 : List {0} String
+paragraph19 =
+  [ "לא", "לכתוב", "רחמנא", "בחטאת", "מצורע", "ותיתי", "מהנך", "מה", "להנך", "שכן", "אין", "באין",
+       "בדלות" ]
+
+abbrev pub paragraph16 : List {0} String
+paragraph16 =
+  [ "מחדא", "לא", "אתיא", "תיתי", "חדא", "מתרתי" ]
+
+abbrev pub paragraph17 : List {0} String
+paragraph17 =
+  [ "בהי", "לא", "לכתוב", "[לא", "לכתוב]", "רחמנא", "בחטאת", "חלב", "ותיתי", "מהנך", "מה", "להנך",
+       "שכן", "יש", "עמהם", "דמים", "אחרים" ]
+
+abbrev pub paragraph20 : List {0} String
+paragraph20 =
+  [ "אלא", "אמר", "קרא", "(ויקרא", "ז,", "לז)", "זאת", "התורה", "לעולה", "ולמנחה", "וגו'",
+       "הקישו", "הכתוב", "לשלמים", "מה", "שלמים", "בין", "שנוי", "קדש", "בין", "שנוי", "בעלים",
+       "בעינן", "לשמן", "למצוה", "אף", "חטאת", "בין", "שנוי", "קדש", "בין", "שנוי", "בעלים",
+       "בעינן", "לשמן", "למצוה" ]
+
+abbrev pub paragraph21 : List {0} String
+paragraph21 =
+  [ "הילכך", "מצוה", "משלמים", "והנך", "קראי", "לעכב" ]
+
+abbrev pub paragraph22 : List {0} String
+paragraph22 =
+  [ "ואשכחן", "חטאת", "חלב", "דכתיב", "בה", "לחטאת" ]
+
+abbrev pub Talmud-ThreePairwiseObstacles-words : List {0} String
+Talmud-ThreePairwiseObstacles-words =
+  let s1 = List-append {0} {α = String} ⦃cα = String-coded⦄ in
+  s1 (s1 (s1 (s1 (s1 (s1 paragraph16 paragraph17) paragraph18) paragraph19) paragraph20) paragraph21) paragraph22
+
+abbrev pub inst_decidable_eq_feature : DecidableEq {0} Feature
+inst_decidable_eq_feature = λ x y.
+  let s1 : ℕ = Feature-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Feature x y in
+  let s3 : ℕ = Feature-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Feature = Feature-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Feature x (Feature-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Feature (Feature-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Feature (Feature-of_nat s1) s5 (λ i. Feature-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_feature-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Feature Feature-coded x y h1))))
+
+abbrev pub Talmud-ThreePairwiseObstacles-shared : (a : SinCase) → Feature
+Talmud-ThreePairwiseObstacles-shared a = elim a as (λ _. Feature) [ SinCase-fat-con ↦ Feature-extra_blood-con
+  | SinCase-nazir-con ↦ Feature-irrevocable-con | SinCase-leper-con ↦ Feature-fixed_means-con ]
+
+abbrev pub present_in : (c : SinCase) (f : Feature) → Bool
+present_in c f = bne {0} {α = Feature} ⦃i1 = inst_b_eq_of_decidable_eq {0} {α = Feature} ⦃i1 = inst_decidable_eq_feature⦄⦄
+  (Talmud-ThreePairwiseObstacles-shared c) f
+
+pub Talmud-ThreePairwiseObstacles-textual_case : (sourceCase target : SinCase) →
+    let s1 = List {0} String in
+    let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    ((◌≡◌ {0} {A = s1} (s2 3 (s3 3 Talmud-ThreePairwiseObstacles-words)) [ "תיתי", "חדא", "מתרתי" ]) × ((◌≡◌ {0} {A = s1} (s2 2 (s3 12 Talmud-ThreePairwiseObstacles-words)) [ "בחטאת", "חלב" ]) × ((◌≡◌ {0} {A = s1} (s2 5 (s3 18 Talmud-ThreePairwiseObstacles-words)) [ "שכן", "יש", "עמהם", "דמים", "אחרים" ]) × ((◌≡◌ {0} {A = s1} (s2 2 (s3 26
+    Talmud-ThreePairwiseObstacles-words)) [ "בחטאת", "נזיר" ]) ×
+    ((◌≡◌ {0} {A = s1} (s2 4 (s3 32 Talmud-ThreePairwiseObstacles-words)) [ "שכן", "אין", "להן", "שאלה" ]) × ((◌≡◌ {0} {A = s1} (s2 2 (s3 39 Talmud-ThreePairwiseObstacles-words)) [ "בחטאת", "מצורע" ]) × ◌≡◌ {0}
+    {A = s1} (s2 4 (s3 45 Talmud-ThreePairwiseObstacles-words)) [ "שכן", "אין", "באין", "בדלות" ])))))) ×
+    ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (present_in sourceCase (Talmud-ThreePairwiseObstacles-shared target))
+    true) (◌≡◌ {0} {A = SinCase} sourceCase target → ⊥)
+Talmud-ThreePairwiseObstacles-textual_case sourceCase target =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 : s1 = s3 3 (s4 3 Talmud-ThreePairwiseObstacles-words) in
+  let s15 : s1 = [ "תיתי", "חדא", "מתרתי" ] in
+  let s16 : Ω = Eqᵖ {0} s1 s5 s15 in
+  let s17 : s1 = s3 2 (s4 12 Talmud-ThreePairwiseObstacles-words) in
+  let s21 : s1 = [ "בחטאת", "חלב" ] in
+  let s22 : Ω = Eqᵖ {0} s1 s17 s21 in
+  let s23 : s1 = s3 5 (s4 18 Talmud-ThreePairwiseObstacles-words) in
+  let s29 : s1 = [ "שכן", "יש", "עמהם", "דמים", "אחרים" ] in
+  let s30 : Ω = Eqᵖ {0} s1 s23 s29 in
+  let s31 : s1 = s3 2 (s4 26 Talmud-ThreePairwiseObstacles-words) in
+  let s32 : s1 = [ "בחטאת", "נזיר" ] in
+  let s33 : Ω = Eqᵖ {0} s1 s31 s32 in
+  let s34 : s1 = s3 4 (s4 32 Talmud-ThreePairwiseObstacles-words) in
+  let s37 : s1 = [ "שכן", "אין", "להן", "שאלה" ] in
+  let s38 : Ω = Eqᵖ {0} s1 s34 s37 in
+  let s39 : s1 = s3 2 (s4 39 Talmud-ThreePairwiseObstacles-words) in
+  let s40 : s1 = [ "בחטאת", "מצורע" ] in
+  let s41 : Ω = Eqᵖ {0} s1 s39 s40 in
+  let s42 : s1 = s3 4 (s4 45 Talmud-ThreePairwiseObstacles-words) in
+  let s43 : s1 = [ "שכן", "אין", "באין", "בדלות" ] in
+  let s44 : Ω = Eqᵖ {0} s1 s42 s43 in
+  let s45 : Ω = Andᵖ s41 s44 in
+  let s46 : Ω = Andᵖ s38 s45 in
+  let s47 : Ω = Andᵖ s33 s46 in
+  let s48 : Ω = Andᵖ s30 s47 in
+  let s49 : Ω = Andᵖ s22 s48 in
+  let s50 : Ω = Andᵖ s16 s49 in
+  let s51 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s52 : Decidable s16 = s51 s5 s15 in
+  let s53 : Decidable s22 = s51 s17 s21 in
+  let s54 : Decidable s30 = s51 s23 s29 in
+  let s55 : Decidable s33 = s51 s31 s32 in
+  let s56 : Decidable s38 = s51 s34 s37 in
+  let s57 : Decidable s41 = s51 s39 s40 in
+  let s58 : Decidable s44 = s51 s42 s43 in
+  let s59 : El s50 = of_decide-eq_true s50 (inst_decidable_and {p = s16} {q = s49} ⦃dp = s52⦄ ⦃dq = inst_decidable_and
+  {p = s22} {q = s48} ⦃dp = s53⦄ ⦃dq = inst_decidable_and {p = s30} {q = s47} ⦃dp = s54⦄ ⦃dq = inst_decidable_and
+  {p = s33} {q = s46} ⦃dp = s55⦄ ⦃dq = inst_decidable_and {p = s38} {q = s45} ⦃dp = s56⦄ ⦃dq = inst_decidable_and
+  {p = s41} {q = s44} ⦃dp = s57⦄ ⦃dq = s58⦄⦄⦄⦄⦄⦄) (Eq-refl {0} {α = Bool} (Bool-and s52.decide
+  (Bool-and s53.decide (Bool-and s54.decide (Bool-and s55.decide (Bool-and s56.decide (Bool-and s57.decide s58.decide))))))) in
+  let s60 = ∧ᵖ_right s16 s49 s59 in
+  let s61 = ∧ᵖ_right s22 s48 s60 in
+  let s62 = ∧ᵖ_right s30 s47 s61 in
+  let s63 = ∧ᵖ_right s33 s46 s62 in
+  let s64 = ∧ᵖ_right s38 s45 s63 in
+  let s65 : Feature = Talmud-ThreePairwiseObstacles-shared target in
+  let s66 : Ω = Eqᵖ {0} SinCase SinCase-fat-con SinCase-fat-con in
+  let s67 : Feature = Talmud-ThreePairwiseObstacles-shared SinCase-fat-con in
+  let s68 : Bool = present_in SinCase-fat-con s67 in
+  let s69 : Ω = Eqᵖ {0} Bool s68 true in
+  let s70 = ◌≢ᵖ◌ {0} {A = SinCase} in
+  let s71 : Ω = s70 SinCase-fat-con SinCase-fat-con in
+  let s72 : Ω = Iffᵖ s69 s71 in
+  let s73 : El s72 = of_decide-eq_true s72 (inst_decidable_iff {p = s69} {q = s71} ⦃dp = inst_decidable_eq_bool
+  s68 true⦄ ⦃dq = inst_decidable_not {p = s66} ⦃dp = inst_decidable_eq_sin_case SinCase-fat-con SinCase-fat-con⦄⦄)
+  (λ _. true) in
+  let s74 : Ω = Eqᵖ {0} SinCase SinCase-fat-con SinCase-nazir-con in
+  let s75 : Feature = Talmud-ThreePairwiseObstacles-shared SinCase-nazir-con in
+  let s76 : Bool = present_in SinCase-fat-con s75 in
+  let s77 : Ω = Eqᵖ {0} Bool s76 true in
+  let s78 : Ω = s70 SinCase-fat-con SinCase-nazir-con in
+  let s79 : Ω = Iffᵖ s77 s78 in
+  let s80 : El s79 = of_decide-eq_true s79 (inst_decidable_iff {p = s77} {q = s78} ⦃dp = inst_decidable_eq_bool
+  s76 true⦄ ⦃dq = inst_decidable_not {p = s74} ⦃dp = inst_decidable_eq_sin_case SinCase-fat-con SinCase-nazir-con⦄⦄)
+  (λ _. true) in
+  let s81 : Ω = Eqᵖ {0} SinCase SinCase-fat-con SinCase-leper-con in
+  let s82 : Feature = Talmud-ThreePairwiseObstacles-shared SinCase-leper-con in
+  let s83 : Bool = present_in SinCase-fat-con s82 in
+  let s84 : Ω = Eqᵖ {0} Bool s83 true in
+  let s85 : Ω = s70 SinCase-fat-con SinCase-leper-con in
+  let s86 : Ω = Iffᵖ s84 s85 in
+  let s87 : El s86 = of_decide-eq_true s86 (inst_decidable_iff {p = s84} {q = s85} ⦃dp = inst_decidable_eq_bool
+  s83 true⦄ ⦃dq = inst_decidable_not {p = s81} ⦃dp = inst_decidable_eq_sin_case SinCase-fat-con SinCase-leper-con⦄⦄)
+  (λ _. true) in
+  let s88 : Ω = Eqᵖ {0} SinCase SinCase-nazir-con SinCase-fat-con in
+  let s89 : Bool = present_in SinCase-nazir-con s67 in
+  let s90 : Ω = Eqᵖ {0} Bool s89 true in
+  let s91 : Ω = s70 SinCase-nazir-con SinCase-fat-con in
+  let s92 : Ω = Iffᵖ s90 s91 in
+  let s93 : El s92 = of_decide-eq_true s92 (inst_decidable_iff {p = s90} {q = s91} ⦃dp = inst_decidable_eq_bool
+  s89 true⦄ ⦃dq = inst_decidable_not {p = s88} ⦃dp = inst_decidable_eq_sin_case SinCase-nazir-con SinCase-fat-con⦄⦄)
+  (λ _. true) in
+  let s94 : Ω = Eqᵖ {0} SinCase SinCase-nazir-con SinCase-nazir-con in
+  let s95 : Bool = present_in SinCase-nazir-con s75 in
+  let s96 : Ω = Eqᵖ {0} Bool s95 true in
+  let s97 : Ω = s70 SinCase-nazir-con SinCase-nazir-con in
+  let s98 : Ω = Iffᵖ s96 s97 in
+  let s99 : El s98 = of_decide-eq_true s98 (inst_decidable_iff {p = s96} {q = s97} ⦃dp = inst_decidable_eq_bool
+  s95 true⦄ ⦃dq = inst_decidable_not {p = s94} ⦃dp = inst_decidable_eq_sin_case SinCase-nazir-con SinCase-nazir-con⦄⦄)
+  (λ _. true) in
+  let s100 : Ω = Eqᵖ {0} SinCase SinCase-nazir-con SinCase-leper-con in
+  let s101 : Bool = present_in SinCase-nazir-con s82 in
+  let s102 : Ω = Eqᵖ {0} Bool s101 true in
+  let s103 : Ω = s70 SinCase-nazir-con SinCase-leper-con in
+  let s104 : Ω = Iffᵖ s102 s103 in
+  let s105 : El s104 = of_decide-eq_true s104 (inst_decidable_iff {p = s102} {q = s103} ⦃dp = inst_decidable_eq_bool
+  s101 true⦄ ⦃dq = inst_decidable_not {p = s100} ⦃dp = inst_decidable_eq_sin_case SinCase-nazir-con SinCase-leper-con⦄⦄)
+  (λ _. true) in
+  let s106 : Ω = Eqᵖ {0} SinCase SinCase-leper-con SinCase-fat-con in
+  let s107 : Bool = present_in SinCase-leper-con s67 in
+  let s108 : Ω = Eqᵖ {0} Bool s107 true in
+  let s109 : Ω = s70 SinCase-leper-con SinCase-fat-con in
+  let s110 : Ω = Iffᵖ s108 s109 in
+  let s111 : El s110 = of_decide-eq_true s110 (inst_decidable_iff {p = s108} {q = s109} ⦃dp = inst_decidable_eq_bool
+  s107 true⦄ ⦃dq = inst_decidable_not {p = s106} ⦃dp = inst_decidable_eq_sin_case SinCase-leper-con SinCase-fat-con⦄⦄)
+  (λ _. true) in
+  let s112 : Ω = Eqᵖ {0} SinCase SinCase-leper-con SinCase-nazir-con in
+  let s113 : Bool = present_in SinCase-leper-con s75 in
+  let s114 : Ω = Eqᵖ {0} Bool s113 true in
+  let s115 : Ω = s70 SinCase-leper-con SinCase-nazir-con in
+  let s116 : Ω = Iffᵖ s114 s115 in
+  let s117 : El s116 = of_decide-eq_true s116 (inst_decidable_iff {p = s114} {q = s115} ⦃dp = inst_decidable_eq_bool
+  s113 true⦄ ⦃dq = inst_decidable_not {p = s112} ⦃dp = inst_decidable_eq_sin_case SinCase-leper-con SinCase-nazir-con⦄⦄)
+  (λ _. true) in
+  let s118 : Ω = Eqᵖ {0} SinCase SinCase-leper-con SinCase-leper-con in
+  let s119 : Bool = present_in SinCase-leper-con s82 in
+  let s120 : Ω = Eqᵖ {0} Bool s119 true in
+  let s121 : Ω = s70 SinCase-leper-con SinCase-leper-con in
+  let s122 : Ω = Iffᵖ s120 s121 in
+  let s123 : El s122 = of_decide-eq_true s122 (inst_decidable_iff {p = s120} {q = s121} ⦃dp = inst_decidable_eq_bool
+  s119 true⦄ ⦃dq = inst_decidable_not {p = s118} ⦃dp = inst_decidable_eq_sin_case SinCase-leper-con SinCase-leper-con⦄⦄)
+  (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s5 s15 (∧ᵖ_left s16 s49 s59), (≡ᵖ_elim {0} s1 s2 s17 s21 (∧ᵖ_left s22 s48
+  s60), (≡ᵖ_elim {0} s1 s2 s23 s29 (∧ᵖ_left s30 s47 s61), (≡ᵖ_elim {0} s1 s2 s31 s32 (∧ᵖ_left s33
+  s46 s62), (≡ᵖ_elim {0} s1 s2 s34 s37 (∧ᵖ_left s38 s45 s63), (≡ᵖ_elim {0} s1 s2 s39 s40 (∧ᵖ_left
+  s41 s44 s64), ≡ᵖ_elim {0} s1 s2 s42 s43 (∧ᵖ_right s41 s44 s64))))))), SinCase-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = SinCase} sourceCase t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (present_in sourceCase s65) true) (◌≡◌ {0}
+  {A = SinCase} sourceCase target → ⊥)} sourceCase (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (present_in (h i) s65) true) (◌≡◌ {0} {A = SinCase} (h i) target → ⊥)) (SinCase-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = SinCase} target t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (present_in SinCase-fat-con s65) true) (◌≡◌ {0}
+  {A = SinCase} SinCase-fat-con target → ⊥)} target (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (present_in SinCase-fat-con (Talmud-ThreePairwiseObstacles-shared (h1 i))) true) (◌≡◌ {0} {A = SinCase}
+  SinCase-fat-con (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s66 (↔ᵖ_mp s69 s71 s73 (≡ᵖ_intro {0} Bool s68 true
+  x)) (≡ᵖ_intro {0} SinCase SinCase-fat-con SinCase-fat-con x1), λ x. ≡ᵖ_elim {0} Bool Bool-coded s68 true
+  (↔ᵖ_mpr s69 s71 s73 (¬ᵖ_intro s66 (λ x1. x (≡ᵖ_elim {0} SinCase SinCase-coded SinCase-fat-con SinCase-fat-con
+  x1)))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (present_in SinCase-fat-con (Talmud-ThreePairwiseObstacles-shared
+  (h1 i))) true) (◌≡◌ {0} {A = SinCase} SinCase-fat-con (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s74 (↔ᵖ_mp
+  s77 s78 s80 (≡ᵖ_intro {0} Bool s76 true x)) (≡ᵖ_intro {0} SinCase SinCase-fat-con SinCase-nazir-con x1),
+  λ x. ≡ᵖ_elim {0} Bool Bool-coded s76 true (↔ᵖ_mpr s77 s78 s80 (¬ᵖ_intro s74 (λ x1. x (≡ᵖ_elim {0}
+  SinCase SinCase-coded SinCase-fat-con SinCase-nazir-con x1)))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (present_in SinCase-fat-con (Talmud-ThreePairwiseObstacles-shared (h1 i))) true) (◌≡◌ {0} {A = SinCase}
+  SinCase-fat-con (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s81 (↔ᵖ_mp s84 s85 s87 (≡ᵖ_intro {0} Bool s83 true
+  x)) (≡ᵖ_intro {0} SinCase SinCase-fat-con SinCase-leper-con x1), λ x. ≡ᵖ_elim {0} Bool Bool-coded s83
+  true (↔ᵖ_mpr s84 s85 s87 (¬ᵖ_intro s81 (λ x1. x (≡ᵖ_elim {0} SinCase SinCase-coded SinCase-fat-con
+  SinCase-leper-con x1)))))) (λ _. target))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (present_in
+  (h i) s65) true) (◌≡◌ {0} {A = SinCase} (h i) target → ⊥)) (SinCase-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = SinCase} target t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (present_in SinCase-nazir-con s65) true)
+  (◌≡◌ {0} {A = SinCase} SinCase-nazir-con target → ⊥)} target (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (present_in SinCase-nazir-con (Talmud-ThreePairwiseObstacles-shared (h1 i))) true) (◌≡◌ {0} {A = SinCase}
+  SinCase-nazir-con (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s88 (↔ᵖ_mp s90 s91 s93 (≡ᵖ_intro {0} Bool s89
+  true x)) (≡ᵖ_intro {0} SinCase SinCase-nazir-con SinCase-fat-con x1), λ x. ≡ᵖ_elim {0} Bool Bool-coded
+  s89 true (↔ᵖ_mpr s90 s91 s93 (¬ᵖ_intro s88 (λ x1. x (≡ᵖ_elim {0} SinCase SinCase-coded SinCase-nazir-con
+  SinCase-fat-con x1)))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (present_in SinCase-nazir-con
+  (Talmud-ThreePairwiseObstacles-shared (h1 i))) true) (◌≡◌ {0} {A = SinCase} SinCase-nazir-con (h1 i) →
+  ⊥)) (λ x x1. ¬ᵖ_elim s94 (↔ᵖ_mp s96 s97 s99 (≡ᵖ_intro {0} Bool s95 true x)) (≡ᵖ_intro {0} SinCase
+  SinCase-nazir-con SinCase-nazir-con x1), λ x. ≡ᵖ_elim {0} Bool Bool-coded s95 true (↔ᵖ_mpr s96 s97 s99
+  (¬ᵖ_intro s94 (λ x1. x (≡ᵖ_elim {0} SinCase SinCase-coded SinCase-nazir-con SinCase-nazir-con x1))))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (present_in SinCase-nazir-con (Talmud-ThreePairwiseObstacles-shared
+  (h1 i))) true) (◌≡◌ {0} {A = SinCase} SinCase-nazir-con (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s100 (↔ᵖ_mp
+  s102 s103 s105 (≡ᵖ_intro {0} Bool s101 true x)) (≡ᵖ_intro {0} SinCase SinCase-nazir-con SinCase-leper-con
+  x1), λ x. ≡ᵖ_elim {0} Bool Bool-coded s101 true (↔ᵖ_mpr s102 s103 s105 (¬ᵖ_intro s100 (λ x1. x (≡ᵖ_elim {0}
+  SinCase SinCase-coded SinCase-nazir-con SinCase-leper-con x1)))))) (λ _. target))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (present_in (h i) s65) true) (◌≡◌ {0} {A = SinCase} (h i) target → ⊥)) (SinCase-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = SinCase} target t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (present_in
+  SinCase-leper-con s65) true) (◌≡◌ {0} {A = SinCase} SinCase-leper-con target → ⊥)} target (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (present_in SinCase-leper-con (Talmud-ThreePairwiseObstacles-shared (h1 i))) true) (◌≡◌ {0}
+  {A = SinCase} SinCase-leper-con (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s106 (↔ᵖ_mp s108 s109 s111 (≡ᵖ_intro {0}
+  Bool s107 true x)) (≡ᵖ_intro {0} SinCase SinCase-leper-con SinCase-fat-con x1), λ x. ≡ᵖ_elim {0} Bool
+  Bool-coded s107 true (↔ᵖ_mpr s108 s109 s111 (¬ᵖ_intro s106 (λ x1. x (≡ᵖ_elim {0} SinCase SinCase-coded
+  SinCase-leper-con SinCase-fat-con x1)))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (present_in
+  SinCase-leper-con (Talmud-ThreePairwiseObstacles-shared (h1 i))) true) (◌≡◌ {0} {A = SinCase} SinCase-leper-con
+  (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s112 (↔ᵖ_mp s114 s115 s117 (≡ᵖ_intro {0} Bool s113 true x)) (≡ᵖ_intro {0}
+  SinCase SinCase-leper-con SinCase-nazir-con x1), λ x. ≡ᵖ_elim {0} Bool Bool-coded s113 true (↔ᵖ_mpr s114
+  s115 s117 (¬ᵖ_intro s112 (λ x1. x (≡ᵖ_elim {0} SinCase SinCase-coded SinCase-leper-con SinCase-nazir-con
+  x1)))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (present_in SinCase-leper-con (Talmud-ThreePairwiseObstacles-shared
+  (h1 i))) true) (◌≡◌ {0} {A = SinCase} SinCase-leper-con (h1 i) → ⊥)) (λ x x1. ¬ᵖ_elim s118 (↔ᵖ_mp
+  s120 s121 s123 (≡ᵖ_intro {0} Bool s119 true x)) (≡ᵖ_intro {0} SinCase SinCase-leper-con SinCase-leper-con
+  x1), λ x. ≡ᵖ_elim {0} Bool Bool-coded s119 true (↔ᵖ_mpr s120 s121 s123 (¬ᵖ_intro s118 (λ x1. x (≡ᵖ_elim {0}
+  SinCase SinCase-coded SinCase-leper-con SinCase-leper-con x1)))))) (λ _. target))) (λ _. sourceCase))
+
+abbrev pub context8bp1 : List {0} String
+context8bp1 =
+  [ "חטאת", "דעבודת", "כוכבים", "דשמיעת", "הקול", "ובטוי", "שפתים", "וטומאת", "מקדש", "וקדשיו",
+       "דלא", "כתיב", "בהו", "מנלן" ]
+
+abbrev pub defective : (hasStandard binding changesKind changesOwner : Bool) → Bool
+defective hasStandard binding changesKind changesOwner = elim (elim hasStandard as (λ _. Bool) [ false ↦ false
+  | true ↦ binding ]) as (λ _. Bool) [ false ↦ false | true ↦ elim changesKind as (λ _. Bool) [ false ↦ changesOwner
+  | true ↦ true ] ]
+
+pub Talmud-ThreePairwiseObstacles-consequence : (k o : Bool) →
+    let s1 = List {0} String in
+    let s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+    let s3 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+    ((◌≡◌ {0} {A = s1} (s2 3 (s3 60 Talmud-ThreePairwiseObstacles-words)) [ "הקישו", "הכתוב", "לשלמים" ]) × ((◌≡◌ {0}
+    {A = s1} (s2 9 (s3 65 Talmud-ThreePairwiseObstacles-words)) [ "בין", "שנוי", "קדש", "בין", "שנוי", "בעלים", "בעינן", "לשמן", "למצוה" ]) × ((◌≡◌ {0} {A = s1} (s2 5 (s3 86 Talmud-ThreePairwiseObstacles-words))
+    [ "מצוה", "משלמים", "והנך", "קראי", "לעכב" ]) × ◌≡◌ {0} {A = s1} (s2 3 (s3 91 Talmud-ThreePairwiseObstacles-words))
+    [ "ואשכחן", "חטאת", "חלב" ]))) × (((◌≡◌ {0}
+    {A = s1} (s2 14 (s3 0 context8bp1)) [ "חטאת", "דעבודת", "כוכבים", "דשמיעת", "הקול", "ובטוי", "שפתים", "וטומאת", "מקדש", "וקדשיו",
+       "דלא", "כתיב", "בהו", "מנלן" ]) × ◌≡◌ {0} {A = s1} (s2 14 (s3 0 context8bp2)) [ "חטאת", "דעבודת", "כוכבים", "אתיא", "מחטאת", "חלב", "שכן", "כרת", "כמותה", "והנך", "כולהי",
+       "אתיין", "במה", "הצד:" ]) × ◌↔◌ {0, 0}
+    (◌≡◌ {0} {A = Bool} (defective true true k o) (defective true false k o) → ⊥) (◌∨₁◌ {0, 0}
+    (◌≡◌ {0} {A = Bool} k true) (◌≡◌ {0} {A = Bool} o true)))
+Talmud-ThreePairwiseObstacles-consequence k o =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 : s1 = s3 3 (s4 60 Talmud-ThreePairwiseObstacles-words) in
+  let s19 : s1 = [ "הקישו", "הכתוב", "לשלמים" ] in
+  let s20 : Ω = Eqᵖ {0} s1 s5 s19 in
+  let s21 : s1 = s3 9 (s4 65 Talmud-ThreePairwiseObstacles-words) in
+  let s32 : s1 = [ "בין", "שנוי", "קדש", "בין", "שנוי", "בעלים", "בעינן", "לשמן", "למצוה" ] in
+  let s33 : Ω = Eqᵖ {0} s1 s21 s32 in
+  let s34 : s1 = s3 5 (s4 86 Talmud-ThreePairwiseObstacles-words) in
+  let s37 : s1 = [ "מצוה", "משלמים", "והנך", "קראי", "לעכב" ] in
+  let s38 : Ω = Eqᵖ {0} s1 s34 s37 in
+  let s39 : s1 = s3 3 (s4 91 Talmud-ThreePairwiseObstacles-words) in
+  let s46 : s1 = [ "ואשכחן", "חטאת", "חלב" ] in
+  let s47 : Ω = Eqᵖ {0} s1 s39 s46 in
+  let s48 : Ω = Andᵖ s38 s47 in
+  let s49 : Ω = Andᵖ s33 s48 in
+  let s50 : Ω = Andᵖ s20 s49 in
+  let s51 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s52 : Decidable s20 = s51 s5 s19 in
+  let s53 : Decidable s33 = s51 s21 s32 in
+  let s54 : Decidable s38 = s51 s34 s37 in
+  let s55 : Decidable s47 = s51 s39 s46 in
+  let s56 = Eq-refl {0} {α = Bool} in
+  let s57 : El s50 = of_decide-eq_true s50 (inst_decidable_and {p = s20} {q = s49} ⦃dp = s52⦄ ⦃dq = inst_decidable_and
+  {p = s33} {q = s48} ⦃dp = s53⦄ ⦃dq = inst_decidable_and {p = s38} {q = s47} ⦃dp = s54⦄ ⦃dq = s55⦄⦄⦄)
+  (s56 (Bool-and s52.decide (Bool-and s53.decide (Bool-and s54.decide s55.decide)))) in
+  let s58 = ∧ᵖ_right s20 s49 s57 in
+  let s59 = ∧ᵖ_right s33 s48 s58 in
+  let s60 : s1 = s3 14 (s4 0 context8bp1) in
+  let s63 : s1 = [ "חטאת", "דעבודת", "כוכבים", "דשמיעת", "הקול", "ובטוי", "שפתים", "וטומאת", "מקדש", "וקדשיו",
+       "דלא", "כתיב", "בהו", "מנלן" ] in
+  let s64 : Ω = Eqᵖ {0} s1 s60 s63 in
+  let s65 : s1 = s3 14 (s4 0 context8bp2) in
+  let s66 : s1 = [ "חטאת", "דעבודת", "כוכבים", "אתיא", "מחטאת", "חלב", "שכן", "כרת", "כמותה", "והנך", "כולהי",
+       "אתיין", "במה", "הצד:" ] in
+  let s67 : Ω = Eqᵖ {0} s1 s65 s66 in
+  let s68 : Ω = Andᵖ s64 s67 in
+  let s69 : Decidable s64 = s51 s60 s63 in
+  let s70 : Decidable s67 = s51 s65 s66 in
+  let s71 : El s68 = of_decide-eq_true s68 (inst_decidable_and {p = s64} {q = s67} ⦃dp = s69⦄ ⦃dq = s70⦄)
+  (s56 (Bool-and s69.decide s70.decide)) in
+  let s72 = ◌≡◌ {0} {A = Bool} o true in
+  let s73 = ◌≡◌ {0} {A = Bool} false true in
+  let s74 : Ω = Eqᵖ {0} Bool false true in
+  let s75 = ≡ᵖ_elim {0} Bool Bool-coded false true in
+  let s76 = ◌≢ᵖ◌ {0} {A = Bool} in
+  let s77 : Bool = defective true true false false in
+  let s78 : Bool = defective true false false false in
+  let s79 : Ω = s76 s77 s78 in
+  let s80 : Ω = Orᵖ s74 s74 in
+  let s81 : Ω = Iffᵖ s79 s80 in
+  let s82 : Ω = Eqᵖ {0} Bool s77 s78 in
+  let s83 : Decidable s74 = inst_decidable_eq_bool false true in
+  let s84 : El s81 = of_decide-eq_true s81 (inst_decidable_iff {p = s79} {q = s80} ⦃dp = inst_decidable_not {p = s82}
+  ⦃dp = inst_decidable_eq_bool s77 s78⦄⦄ ⦃dq = inst_decidable_or {p = s74} {q = s74} ⦃dp = s83⦄ ⦃dq = s83⦄⦄)
+  (λ _. true) in
+  let s85 = ≡ᵖ_intro {0} Bool false true in
+  let s86 : Ω = Eqᵖ {0} Bool true true in
+  let s87 = ◌≡◌ {0} {A = Bool} true true in
+  let s88 = ≡ᵖ_elim {0} Bool Bool-coded true true in
+  let s89 : Bool = defective true true false true in
+  let s90 : Bool = defective true false false true in
+  let s91 : Ω = s76 s89 s90 in
+  let s92 : Ω = Orᵖ s74 s86 in
+  let s93 : Ω = Iffᵖ s91 s92 in
+  let s94 : Ω = Eqᵖ {0} Bool s89 s90 in
+  let s95 : Decidable s86 = inst_decidable_eq_bool true true in
+  let s96 : El s93 = of_decide-eq_true s93 (inst_decidable_iff {p = s91} {q = s92} ⦃dp = inst_decidable_not {p = s94}
+  ⦃dp = inst_decidable_eq_bool s89 s90⦄⦄ ⦃dq = inst_decidable_or {p = s74} {q = s86} ⦃dp = s83⦄ ⦃dq = s95⦄⦄)
+  (λ _. true) in
+  let s97 = ≡ᵖ_intro {0} Bool true true in
+  let s98 : Bool = defective true true true false in
+  let s99 : Bool = defective true false true false in
+  let s100 : Ω = s76 s98 s99 in
+  let s101 : Ω = Orᵖ s86 s74 in
+  let s102 : Ω = Iffᵖ s100 s101 in
+  let s103 : Ω = Eqᵖ {0} Bool s98 s99 in
+  let s104 : El s102 = of_decide-eq_true s102 (inst_decidable_iff {p = s100} {q = s101} ⦃dp = inst_decidable_not
+  {p = s103} ⦃dp = inst_decidable_eq_bool s98 s99⦄⦄ ⦃dq = inst_decidable_or {p = s86} {q = s74} ⦃dp = s95⦄
+  ⦃dq = s83⦄⦄) (λ _. true) in
+  let s105 : Bool = defective true true true true in
+  let s106 : Bool = defective true false true true in
+  let s107 : Ω = s76 s105 s106 in
+  let s108 : Ω = Orᵖ s86 s86 in
+  let s109 : Ω = Iffᵖ s107 s108 in
+  let s110 : Ω = Eqᵖ {0} Bool s105 s106 in
+  let s111 : El s109 = of_decide-eq_true s109 (inst_decidable_iff {p = s107} {q = s108} ⦃dp = inst_decidable_not
+  {p = s110} ⦃dp = inst_decidable_eq_bool s105 s106⦄⦄ ⦃dq = inst_decidable_or {p = s86} {q = s86} ⦃dp = s95⦄
+  ⦃dq = s95⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s5 s19 (∧ᵖ_left s20 s49 s57), (≡ᵖ_elim {0} s1 s2 s21 s32 (∧ᵖ_left s33 s48
+  s58), (≡ᵖ_elim {0} s1 s2 s34 s37 (∧ᵖ_left s38 s47 s59), ≡ᵖ_elim {0} s1 s2 s39 s46 (∧ᵖ_right s38
+  s47 s59)))), ((≡ᵖ_elim {0} s1 s2 s60 s63 (∧ᵖ_left s64 s67 s71), ≡ᵖ_elim {0} s1 s2 s65 s66 (∧ᵖ_right
+  s64 s67 s71)), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} k t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Bool} (defective true true k o) (defective true false k o) → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  k true) s72)} k (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (defective true true (h i) o) (defective
+  true false (h i) o) → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} (h i) true) s72)) (Bool-cases_on {0}
+  {motive = λ t. ◌≡◌ {0} {A = Bool} o t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (defective true true
+  false o) (defective true false false o) → ⊥) (◌∨₁◌ {0, 0} s73 s72)} o (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (defective true true false (h1 i)) (defective true false false (h1 i)) → ⊥) (◌∨₁◌ {0, 0}
+  s73 (◌≡◌ {0} {A = Bool} (h1 i) true))) (λ x. ∨ᵖ_elim {0, 0} s74 s74 s73 s73 s75 s75 (↔ᵖ_mp s79
+  s80 s84 (¬ᵖ_intro s82 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s77 s78 x1)))), λ x x1. ¬ᵖ_elim s82 (↔ᵖ_mpr
+  s79 s80 s84 (∨ᵖ_intro {0, 0} s74 s74 s73 s73 s85 s85 x)) (≡ᵖ_intro {0} Bool s77 s78 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (defective true true false (h1 i)) (defective true false false (h1 i)) → ⊥) (◌∨₁◌ {0, 0}
+  s73 (◌≡◌ {0} {A = Bool} (h1 i) true))) (λ x. ∨ᵖ_elim {0, 0} s74 s86 s73 s87 s75 s88 (↔ᵖ_mp s91
+  s92 s96 (¬ᵖ_intro s94 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s89 s90 x1)))), λ x x1. ¬ᵖ_elim s94 (↔ᵖ_mpr
+  s91 s92 s96 (∨ᵖ_intro {0, 0} s74 s86 s73 s87 s85 s97 x)) (≡ᵖ_intro {0} Bool s89 s90 x1))) (λ _. o)))
+  (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (defective true true (h i) o) (defective true false
+  (h i) o) → ⊥) (◌∨₁◌ {0, 0} (◌≡◌ {0} {A = Bool} (h i) true) s72)) (Bool-cases_on {0} {motive = λ t. ◌≡◌ {0}
+  {A = Bool} o t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool} (defective true true true o) (defective true false
+  true o) → ⊥) (◌∨₁◌ {0, 0} s87 s72)} o (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = Bool}
+  (defective true true true (h1 i)) (defective true false true (h1 i)) → ⊥) (◌∨₁◌ {0, 0} s87 (◌≡◌ {0}
+  {A = Bool} (h1 i) true))) (λ x. ∨ᵖ_elim {0, 0} s86 s74 s87 s73 s88 s75 (↔ᵖ_mp s100 s101 s104 (¬ᵖ_intro
+  s103 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s98 s99 x1)))), λ x x1. ¬ᵖ_elim s103 (↔ᵖ_mpr s100 s101
+  s104 (∨ᵖ_intro {0, 0} s86 s74 s87 s73 s97 s85 x)) (≡ᵖ_intro {0} Bool s98 s99 x1))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Bool} (defective true true true (h1 i)) (defective true false true (h1 i)) → ⊥) (◌∨₁◌ {0, 0}
+  s87 (◌≡◌ {0} {A = Bool} (h1 i) true))) (λ x. ∨ᵖ_elim {0, 0} s86 s86 s87 s87 s88 s88 (↔ᵖ_mp s107
+  s108 s111 (¬ᵖ_intro s110 (λ x1. x (≡ᵖ_elim {0} Bool Bool-coded s105 s106 x1)))), λ x x1. ¬ᵖ_elim s110
+  (↔ᵖ_mpr s107 s108 s111 (∨ᵖ_intro {0, 0} s86 s86 s87 s87 s97 s97 x)) (≡ᵖ_intro {0} Bool s105 s106 x1)))
+  (λ _. o))) (λ _. k)))

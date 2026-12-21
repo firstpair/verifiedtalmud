@@ -1,9 +1,12 @@
 """The report must include both kernel checks and no omissions."""
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Barrier
 from unittest import TestCase, main
+from unittest.mock import patch
 
 if __package__:
     from . import check
@@ -12,6 +15,32 @@ else:
 
 
 class ReportTests(TestCase):
+    def test_parallel_by_default(self):
+        for args, concurrent in (([], True), (["--parallel-kernels"], True),
+                                 (["--serial-kernels", "limited memory"], False)):
+            errors = StringIO()
+            with self.subTest(args=args), patch("sys.argv", ["check.py", "--context", *args]), \
+                    patch.object(check.replay, "read", return_value={}), \
+                    patch.object(check, "check", return_value={}) as run, \
+                    redirect_stdout(StringIO()), redirect_stderr(errors):
+                self.assertEqual(check.main(), 0)
+                run.assert_called_once_with(check.replay.root / "context/manifest.json", None, None, concurrent)
+                self.assertEqual("limited memory" in errors.getvalue(), not concurrent)
+
+    def test_serial_replay_needs_a_reason(self):
+        with patch("sys.argv", ["check.py", "--context", "--serial-kernels", "  "]), \
+                redirect_stderr(StringIO()), self.assertRaises(SystemExit) as result:
+            check.main()
+        self.assertEqual(result.exception.code, 2)
+
+    def test_serial_calls_do_not_count_as_a_parallel_run(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "sample.oantt").write_bytes(b"decl")
+            with patch.object(check.time, "monotonic_ns", return_value=1), \
+                    self.assertRaisesRegex(ValueError, "did not overlap"):
+                check.check_kernels(lambda cmd: self.single(cmd[2]), root, [], 24, True)
+
     def test_receipts(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "proof.json"

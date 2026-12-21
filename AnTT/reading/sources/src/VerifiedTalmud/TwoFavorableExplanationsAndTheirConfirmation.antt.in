@@ -1,0 +1,205 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right,
+    ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff, inst_lawful_b_eq_string
+from ml.Init.Data.List.Basic use List-drop, List-elem, List-inst_decidable_mem_of_lawful_b_eq,
+    List-inst_membership, List-take
+from ml.Init.Prelude use BEq, Bool-and, Bool-beq, Bool-not, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, List, List-append, List-coded, String, String-coded, dite',
+    inst_b_eq_of_decidable_eq, inst_decidable_and, inst_decidable_eq_list, inst_decidable_eq_nat,
+    inst_decidable_eq_string, inst_decidable_not, of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Event : Type 0 where
+  Event-locked-con : Event
+  Event-immersed-con : Event
+
+abbrev pub Event-vcode : Event → V⁰ {0}
+Event-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Event-locked-con ↦ ind_tag {0} 0 (ind_nil {0}) | Event-immersed-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Event-vinj : (x : Event) → (x1 : Event) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode x) (Event-vcode
+    x1)) → Id {0} Event x x1
+Event-vinj = λ x. elim x as (λ x1. (x2 : Event) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode x1) (Event-vcode
+  x2)) → Id {0} Event x1 x2) [ Event-locked-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Event-vcode Event-locked-con) (Event-vcode x2)) → Id {0} Event Event-locked-con x2) [ Event-locked-con ↦ λ _. same_refl {0}
+  Event Event-locked-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Event-immersed-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Event-vcode Event-immersed-con) (Event-vcode x2)) → Id {0} Event Event-immersed-con
+  x2) [ Event-immersed-con ↦ λ _. same_refl {0} Event Event-immersed-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] ]
+
+abbrev pub Event-coded : Coded {0} Event
+Event-coded = record { code = Event-vcode; inj = Event-vinj }
+
+abbrev pub Event-of_nat : (x : ℕ) → Event
+Event-of_nat x = elim (Nat-ble x 0) as (λ _. Event) [ false ↦ Event-immersed-con | true ↦ Event-locked-con ]
+
+abbrev pub Event-cases_on {ℓu} : {motive : Event → Type ℓu} (t : Event) (locked : motive Event-locked-con)
+    (immersed : motive Event-immersed-con) → motive t
+Event-cases_on {motive} t locked immersed = elim t as (λ t1. motive t1) [ Event-locked-con ↦ locked | Event-immersed-con ↦ immersed ]
+
+abbrev pub Event-ctor_idx : (x : Event) → ℕ
+Event-ctor_idx x = elim x as (λ _. ℕ) [ Event-locked-con ↦ 0 | Event-immersed-con ↦ 1 ]
+
+abbrev pub Event-of_nat_ctor_idx : (x : Event) → ◌≡◌ {0} {A = Event} (Event-of_nat (Event-ctor_idx x)) x
+Event-of_nat_ctor_idx = λ x. Event-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Event} (Event-of_nat (Event-ctor_idx
+  x1)) x1} x (λ _. Event-locked-con) (λ _. Event-immersed-con)
+
+abbrev pub paragraph12 : List {0} String
+paragraph12 =
+  [ "בשעה", "שנעלתי", "במה", "חשדתוני", "אמרנו", "שמא", "דבר", "מלכות", "יש", "בינו", "לבינה" ]
+
+abbrev pub paragraph13 : List {0} String
+paragraph13 =
+  [ "בשעה", "שירדתי", "וטבלתי", "במה", "חשדתוני", "אמרנו", "שמא", "ניתזה", "צינורא", "מפיה", "על",
+       "בגדיו", "של", "רבי", "אמר", "להם", "העבודה", "כך", "היה", "ואתם", "כשם", "שדנתוני",
+       "לזכות", "המקום", "ידין", "אתכם", "לזכות:" ]
+
+abbrev pub Talmud-TwoFavorableExplanationsAndTheirConfirmation-words : List {0} String
+Talmud-TwoFavorableExplanationsAndTheirConfirmation-words = List-append {0} {α = String} ⦃cα = String-coded⦄
+  paragraph12 paragraph13
+
+abbrev pub proposed : (a : Event) → String
+proposed a = elim a as (λ _. String) [ Event-locked-con ↦ "דבר מלכות" | Event-immersed-con ↦ "צינורא" ]
+
+abbrev pub inst_decidable_eq_event-proof_2 : (x : Event) →
+    let s1 : ℕ = Event-ctor_idx x in
+    (y : Event) → (h : ◌≡◌ {0} {A = ℕ} s1 (Event-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Event} x
+    y → El Falseᵖ
+inst_decidable_eq_event-proof_2 = λ x.
+  let s1 : ℕ = Event-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Event-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_event : DecidableEq {0} Event
+inst_decidable_eq_event = λ x y.
+  let s1 : ℕ = Event-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Event x y in
+  let s3 : ℕ = Event-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Event = Event-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Event x (Event-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Event (Event-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Event (Event-of_nat s1) s5 (λ i. Event-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_event-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Event Event-coded x y h1))))
+
+pub Talmud-TwoFavorableExplanationsAndTheirConfirmation-textual_case : (e : Event) → ((◌≡◌ {0} {A = List {0}
+    String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    0 Talmud-TwoFavorableExplanationsAndTheirConfirmation-words)) [ "בשעה", "שנעלתי", "במה", "חשדתוני" ]) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String}
+    ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 5 Talmud-TwoFavorableExplanationsAndTheirConfirmation-words))
+    [ "שמא", "דבר", "מלכות", "יש", "בינו", "לבינה" ]) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = String} (proposed e) "דבר מלכות") (◌≡◌ {0}
+    {A = Event} e Event-locked-con)
+Talmud-TwoFavorableExplanationsAndTheirConfirmation-textual_case e =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-TwoFavorableExplanationsAndTheirConfirmation-words) in
+  let s14 : s1 = [ "בשעה", "שנעלתי", "במה", "חשדתוני" ] in
+  let s15 : Ω = Eqᵖ {0} s1 s3 s14 in
+  let s16 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 6 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  5 Talmud-TwoFavorableExplanationsAndTheirConfirmation-words) in
+  let s18 : s1 = [ "שמא", "דבר", "מלכות", "יש", "בינו", "לבינה" ] in
+  let s19 : Ω = Eqᵖ {0} s1 s16 s18 in
+  let s20 : Ω = Andᵖ s15 s19 in
+  let s21 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s22 : Decidable s15 = s21 s3 s14 in
+  let s23 : Decidable s19 = s21 s16 s18 in
+  let s24 = Eq-refl {0} {α = Bool} in
+  let s25 : El s20 = of_decide-eq_true s20 (inst_decidable_and {p = s15} {q = s19} ⦃dp = s22⦄ ⦃dq = s23⦄)
+  (s24 (Bool-and s22.decide s23.decide)) in
+  let s27 : String = proposed Event-locked-con in
+  let s28 : Ω = Eqᵖ {0} String s27 "דבר מלכות" in
+  let s29 : Ω = Eqᵖ {0} Event Event-locked-con Event-locked-con in
+  let s30 : Ω = Iffᵖ s28 s29 in
+  let s31 : Decidable s28 = inst_decidable_eq_string s27 "דבר מלכות" in
+  let s32 : Decidable s29 = inst_decidable_eq_event Event-locked-con Event-locked-con in
+  let s33 : El s30 = of_decide-eq_true s30 (inst_decidable_iff {p = s28} {q = s29} ⦃dp = s31⦄ ⦃dq = s32⦄)
+  (s24 (Bool-beq s31.decide s32.decide)) in
+  let s34 : String = proposed Event-immersed-con in
+  let s35 : Ω = Eqᵖ {0} String s34 "דבר מלכות" in
+  let s36 : Ω = Eqᵖ {0} Event Event-immersed-con Event-locked-con in
+  let s37 : Ω = Iffᵖ s35 s36 in
+  let s38 : Decidable s35 = inst_decidable_eq_string s34 "דבר מלכות" in
+  let s39 : Decidable s36 = inst_decidable_eq_event Event-immersed-con Event-locked-con in
+  let s40 : El s37 = of_decide-eq_true s37 (inst_decidable_iff {p = s35} {q = s36} ⦃dp = s38⦄ ⦃dq = s39⦄)
+  (s24 (Bool-beq s38.decide s39.decide)) in
+  ((≡ᵖ_elim {0} s1 s2 s3 s14 (∧ᵖ_left s15 s19 s25), ≡ᵖ_elim {0} s1 s2 s16 s18 (∧ᵖ_right s15 s19
+  s25)), Event-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Event} e t → ◌↔◌ {0, 0} (◌≡◌ {0} {A = String}
+  (proposed e) "דבר מלכות") (◌≡◌ {0} {A = Event} e Event-locked-con)} e (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = String} (proposed (h i)) "דבר מלכות") (◌≡◌ {0} {A = Event} (h i) Event-locked-con)) (λ x. ≡ᵖ_elim {0}
+  Event Event-coded Event-locked-con Event-locked-con (↔ᵖ_mp s28 s29 s33 (≡ᵖ_intro {0} String s27 "דבר מלכות" x)),
+  λ x. ≡ᵖ_elim {0} String String-coded s27 "דבר מלכות" (↔ᵖ_mpr s28 s29 s33 (≡ᵖ_intro {0} Event Event-locked-con
+  Event-locked-con x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (◌≡◌ {0} {A = String} (proposed (h i)) "דבר מלכות") (◌≡◌ {0}
+  {A = Event} (h i) Event-locked-con)) (λ x. ≡ᵖ_elim {0} Event Event-coded Event-immersed-con Event-locked-con
+  (↔ᵖ_mp s35 s36 s40 (≡ᵖ_intro {0} String s34 "דבר מלכות" x)), λ x. ≡ᵖ_elim {0} String String-coded s34 "דבר מלכות"
+  (↔ᵖ_mpr s35 s36 s40 (≡ᵖ_intro {0} Event Event-immersed-con Event-locked-con x)))) (λ _. e))
+
+abbrev pub Confirmedᵖ : (e : Event) → Ω
+Confirmedᵖ e = (List-inst_membership {0} {α = String}).mem [ "דבר מלכות", "צינורא" ] (proposed e)
+
+pub record Confirmed (e : Event) : Type 0 where
+  pub out : El (Confirmedᵖ e)
+
+pub Talmud-TwoFavorableExplanationsAndTheirConfirmation-consequence : ((◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 11 Talmud-TwoFavorableExplanationsAndTheirConfirmation-words))
+    [ "בשעה", "שירדתי", "וטבלתי" ]) × ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    3 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 17 Talmud-TwoFavorableExplanationsAndTheirConfirmation-words))
+    [ "שמא", "ניתזה", "צינורא" ]) × ◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    27 Talmud-TwoFavorableExplanationsAndTheirConfirmation-words)) [ "העבודה", "כך", "היה" ])) × ((Confirmed Event-locked-con) × ((Confirmed Event-immersed-con) ×
+    (◌≡◌ {0} {A = String} (proposed Event-locked-con) (proposed Event-immersed-con) → ⊥)))
+Talmud-TwoFavorableExplanationsAndTheirConfirmation-consequence =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 = List-drop {0} {α = String} ⦃cα = String-coded⦄ in
+  let s5 : s1 = s3 3 (s4 11 Talmud-TwoFavorableExplanationsAndTheirConfirmation-words) in
+  let s15 : s1 = [ "בשעה", "שירדתי", "וטבלתי" ] in
+  let s16 : Ω = Eqᵖ {0} s1 s5 s15 in
+  let s17 : s1 = s3 3 (s4 17 Talmud-TwoFavorableExplanationsAndTheirConfirmation-words) in
+  let s18 : s1 = [ "צינורא" ] in
+  let s19 : s1 = ("שמא" ∷ "ניתזה" ∷ s18) in
+  let s20 : Ω = Eqᵖ {0} s1 s17 s19 in
+  let s21 : s1 = s3 3 (s4 27 Talmud-TwoFavorableExplanationsAndTheirConfirmation-words) in
+  let s22 : s1 = [ "העבודה", "כך", "היה" ] in
+  let s23 : Ω = Eqᵖ {0} s1 s21 s22 in
+  let s24 : Ω = Andᵖ s20 s23 in
+  let s25 : Ω = Andᵖ s16 s24 in
+  let s26 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s27 : Decidable s16 = s26 s5 s15 in
+  let s28 : Decidable s20 = s26 s17 s19 in
+  let s29 : Decidable s23 = s26 s21 s22 in
+  let s30 = Eq-refl {0} {α = Bool} in
+  let s31 : El s25 = of_decide-eq_true s25 (inst_decidable_and {p = s16} {q = s24} ⦃dp = s27⦄ ⦃dq = inst_decidable_and
+  {p = s20} {q = s23} ⦃dp = s28⦄ ⦃dq = s29⦄⦄) (s30 (Bool-and s27.decide (Bool-and s28.decide s29.decide))) in
+  let s32 = ∧ᵖ_right s16 s24 s31 in
+  let s33 : Ω = Confirmedᵖ Event-locked-con in
+  let s34 : Ω = Confirmedᵖ Event-immersed-con in
+  let s35 : String = proposed Event-locked-con in
+  let s36 : String = proposed Event-immersed-con in
+  let s37 : Ω = ◌≢ᵖ◌ {0} {A = String} s35 s36 in
+  let s38 : Ω = Andᵖ s34 s37 in
+  let s39 : Ω = Andᵖ s33 s38 in
+  let s40 : BEq {0} String = inst_b_eq_of_decidable_eq {0} {α = String} ⦃i1 = inst_decidable_eq_string⦄ in
+  let s41 : s1 = ("דבר מלכות" ∷ s18) in
+  let s42 : Ω = Eqᵖ {0} String s35 s36 in
+  let s43 : Decidable s42 = inst_decidable_eq_string s35 s36 in
+  let s44 : El s39 = of_decide-eq_true s39 (inst_decidable_and {p = s33} {q = s38} ⦃dp = List-inst_decidable_mem_of_lawful_b_eq {0}
+  {α = String} ⦃cα = String-coded⦄ ⦃i1 = s40⦄ ⦃i2 = inst_lawful_b_eq_string⦄ s35 s41⦄ ⦃dq = inst_decidable_and
+  {p = s34} {q = s37} ⦃dp = List-inst_decidable_mem_of_lawful_b_eq {0} {α = String} ⦃cα = String-coded⦄
+  ⦃i1 = s40⦄ ⦃i2 = inst_lawful_b_eq_string⦄ s36 s41⦄ ⦃dq = inst_decidable_not {p = s42} ⦃dp = s43⦄⦄⦄)
+  (s30 (Bool-and (Bool-beq (List-elem {0} {α = String} ⦃i1 = s40⦄ s35 s41) true) (Bool-and (Bool-beq (List-elem {0}
+  {α = String} ⦃i1 = s40⦄ s36 s41) true) (Bool-not s43.decide)))) in
+  let s45 = ∧ᵖ_right s33 s38 s44 in
+  ((≡ᵖ_elim {0} s1 s2 s5 s15 (∧ᵖ_left s16 s24 s31), (≡ᵖ_elim {0} s1 s2 s17 s19 (∧ᵖ_left s20 s23
+  s32), ≡ᵖ_elim {0} s1 s2 s21 s22 (∧ᵖ_right s20 s23 s32))), (record { out = ∧ᵖ_left s33 s38 s44 }, (record {
+  out = ∧ᵖ_left s34 s37 s45 }, λ x. ¬ᵖ_elim s42 (∧ᵖ_right s34 s37 s45) (≡ᵖ_intro {0} String s35
+  s36 x))))

@@ -1,0 +1,204 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right,
+    ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Bool-cases_on, Bool-not, Decidable, Decidable-is_false,
+    Decidable-is_true, DecidableEq, List, List-coded, String, String-coded, dite',
+    inst_decidable_and, inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat,
+    inst_decidable_eq_string, inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_meir, rabbi_yehudah_b_ilai
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Content : Type 0 where
+  Content-law-con : Content
+  Content-exposition-con : Content
+  Content-scripture-con : Content
+
+abbrev pub Content-vcode : Content → V⁰ {0}
+Content-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Content-law-con ↦ ind_tag {0} 0 (ind_nil {0}) | Content-exposition-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Content-scripture-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Content-vinj : (x : Content) → (x1 : Content) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Content-vcode
+    x) (Content-vcode x1)) → Id {0} Content x x1
+Content-vinj = λ x. elim x as (λ x1. (x2 : Content) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Content-vcode x1)
+  (Content-vcode x2)) → Id {0} Content x1 x2) [ Content-law-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Content-vcode Content-law-con) (Content-vcode x2)) → Id {0} Content Content-law-con x2) [ Content-law-con ↦ λ _. same_refl {0}
+  Content Content-law-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Content-exposition-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Content-vcode Content-exposition-con) (Content-vcode x2)) → Id {0}
+  Content Content-exposition-con x2) [ Content-exposition-con ↦ λ _. same_refl {0} Content Content-exposition-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Content-scripture-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Content-vcode Content-scripture-con) (Content-vcode x2)) → Id {0} Content Content-scripture-con
+  x2) [ Content-scripture-con ↦ λ _. same_refl {0} Content Content-scripture-con | _ ↦ λ p. same_apart _ _
+  _ _ _ p tt ] ]
+
+abbrev pub Content-coded : Coded {0} Content
+Content-coded = record { code = Content-vcode; inj = Content-vinj }
+
+abbrev pub Content-cases_on {ℓu} : {motive : Content → Type ℓu} (t : Content) (law : motive Content-law-con)
+    (exposition : motive Content-exposition-con) (scripture : motive Content-scripture-con) → motive t
+Content-cases_on {motive} t law exposition scripture = elim t as (λ t1. motive t1) [ Content-law-con ↦ law | Content-exposition-con ↦ exposition
+  | Content-scripture-con ↦ scripture ]
+
+abbrev pub Content-ctor_idx : (x : Content) → ℕ
+Content-ctor_idx x = elim x as (λ _. ℕ) [ Content-law-con ↦ 0 | Content-exposition-con ↦ 1 | Content-scripture-con ↦ 2 ]
+
+abbrev pub inst_decidable_eq_content-proof_2 : (x : Content) →
+    let s1 : ℕ = Content-ctor_idx x in
+    (y : Content) → (h : ◌≡◌ {0} {A = ℕ} s1 (Content-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Content}
+    x y → El Falseᵖ
+inst_decidable_eq_content-proof_2 = λ x.
+  let s1 : ℕ = Content-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Content-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Talmud-TwoReadingsOfTheTermMishnah-words : List {0} String
+Talmud-TwoReadingsOfTheTermMishnah-words =
+  [ "מיתיבי", "איזו", "היא", "משנה", "ר'", "מאיר", "אומר", "הלכות", "ר'", "יהודה", "אומר", "מדרש" ]
+
+abbrev pub Talmud-TwoReadingsOfTheTermMishnah-in_passage : (p : Person) → Bool
+Talmud-TwoReadingsOfTheTermMishnah-in_passage p =
+  let s1 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_meir) ⦃h = inst_decidable_eq_person p rabbi_meir⦄ (s1 (List-take {0}
+  {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 4 Talmud-TwoReadingsOfTheTermMishnah-words))
+  [ "ר'", "מאיר" ]).decide
+  (ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_yehudah_b_ilai) ⦃h = inst_decidable_eq_person p rabbi_yehudah_b_ilai⦄
+  (s1 (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  8 Talmud-TwoReadingsOfTheTermMishnah-words)) [ "ר'", "יהודה" ]).decide false)
+
+abbrev pub meaning : (meir : Bool) → Content
+meaning meir = ite {0} {α = Content} (Eqᵖ {0} Bool meir true) ⦃h = inst_decidable_eq_bool meir true⦄ Content-law-con
+  Content-exposition-con
+
+abbrev pub Content-of_nat : (x : ℕ) → Content
+Content-of_nat x = elim (Nat-ble x 0) as (λ _. Content) [ false ↦ elim (Nat-ble x 1) as (λ _. Content) [ false ↦ Content-scripture-con
+  | true ↦ Content-exposition-con ] | true ↦ Content-law-con ]
+
+abbrev pub Content-of_nat_ctor_idx : (x : Content) → ◌≡◌ {0} {A = Content} (Content-of_nat (Content-ctor_idx
+    x)) x
+Content-of_nat_ctor_idx = λ x. Content-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Content} (Content-of_nat
+  (Content-ctor_idx x1)) x1} x (λ _. Content-law-con) (λ _. Content-exposition-con) (λ _. Content-scripture-con)
+
+abbrev pub inst_decidable_eq_content : DecidableEq {0} Content
+inst_decidable_eq_content = λ x y.
+  let s1 : ℕ = Content-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Content x y in
+  let s3 : ℕ = Content-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Content = Content-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Content x (Content-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Content (Content-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Content (Content-of_nat s1) s5 (λ i. Content-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_content-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Content Content-coded x y h1))))
+
+pub Talmud-TwoReadingsOfTheTermMishnah-textual_case : (m : Bool) → ((◌≡◌ {0} {A = Bool} (Talmud-TwoReadingsOfTheTermMishnah-in_passage
+    rabbi_meir) true) × ((◌≡◌ {0} {A = Bool} (Talmud-TwoReadingsOfTheTermMishnah-in_passage rabbi_yehudah_b_ilai)
+    true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 11 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 1 Talmud-TwoReadingsOfTheTermMishnah-words)) [ "איזו", "היא", "משנה", "ר'", "מאיר", "אומר", "הלכות", "ר'", "יהודה", "אומר", "מדרש" ])) × ◌↔◌ {0, 0} (◌≡◌ {0} {A = Content}
+    (meaning m) Content-law-con) (◌≡◌ {0} {A = Bool} m true)
+Talmud-TwoReadingsOfTheTermMishnah-textual_case m =
+  let s1 : Bool = Talmud-TwoReadingsOfTheTermMishnah-in_passage rabbi_meir in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-TwoReadingsOfTheTermMishnah-in_passage rabbi_yehudah_b_ilai in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 = List {0} String in
+  let s6 : s5 = List-take {0} {α = String} ⦃cα = String-coded⦄ 11 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  1 Talmud-TwoReadingsOfTheTermMishnah-words) in
+  let s15 : s5 = [ "איזו", "היא", "משנה", "ר'", "מאיר", "אומר", "הלכות", "ר'", "יהודה", "אומר", "מדרש" ] in
+  let s16 : Ω = Eqᵖ {0} s5 s6 s15 in
+  let s17 : Ω = Andᵖ s4 s16 in
+  let s18 : Ω = Andᵖ s2 s17 in
+  let s19 : Decidable s16 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s6 s15 in
+  let s20 : El s18 = of_decide-eq_true s18 (inst_decidable_and {p = s2} {q = s17} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s16} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = s19⦄⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq s3 true) s19.decide))) in
+  let s21 = ∧ᵖ_right s2 s17 s20 in
+  let s22 : Content = meaning false in
+  let s23 : Ω = Eqᵖ {0} Content s22 Content-law-con in
+  let s24 : Ω = Eqᵖ {0} Bool false true in
+  let s25 : Ω = Iffᵖ s23 s24 in
+  let s26 : El s25 = of_decide-eq_true s25 (inst_decidable_iff {p = s23} {q = s24} ⦃dp = inst_decidable_eq_content
+  s22 Content-law-con⦄ ⦃dq = inst_decidable_eq_bool false true⦄) (λ _. true) in
+  let s27 : Content = meaning true in
+  let s28 : Ω = Eqᵖ {0} Content s27 Content-law-con in
+  let s29 : Ω = Eqᵖ {0} Bool true true in
+  let s30 : Ω = Iffᵖ s28 s29 in
+  let s31 : El s30 = of_decide-eq_true s30 (inst_decidable_iff {p = s28} {q = s29} ⦃dp = inst_decidable_eq_content
+  s27 Content-law-con⦄ ⦃dq = inst_decidable_eq_bool true true⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s17 s20), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s16 s21), ≡ᵖ_elim {0} s5 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s6 s15 (∧ᵖ_right s4
+  s16 s21))), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} m t → ◌↔◌ {0, 0} (◌≡◌ {0}
+  {A = Content} (meaning m) Content-law-con) (◌≡◌ {0} {A = Bool} m true)} m (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Content} (meaning (h i)) Content-law-con) (◌≡◌ {0} {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded false true (↔ᵖ_mp s23 s24 s26 (≡ᵖ_intro {0} Content s22 Content-law-con x)), λ x. ≡ᵖ_elim {0}
+  Content Content-coded s22 Content-law-con (↔ᵖ_mpr s23 s24 s26 (≡ᵖ_intro {0} Bool false true x)))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (◌≡◌ {0} {A = Content} (meaning (h i)) Content-law-con) (◌≡◌ {0} {A = Bool} (h i) true)) (λ x. ≡ᵖ_elim {0}
+  Bool Bool-coded true true (↔ᵖ_mp s28 s29 s31 (≡ᵖ_intro {0} Content s27 Content-law-con x)), λ x. ≡ᵖ_elim {0}
+  Content Content-coded s27 Content-law-con (↔ᵖ_mpr s28 s29 s31 (≡ᵖ_intro {0} Bool true true x)))) (λ _. m))
+
+pub Talmud-TwoReadingsOfTheTermMishnah-consequence : (m : Bool) → ((◌≡◌ {0} {A = Bool} (Talmud-TwoReadingsOfTheTermMishnah-in_passage
+    rabbi_meir) true) × ((◌≡◌ {0} {A = Bool} (Talmud-TwoReadingsOfTheTermMishnah-in_passage rabbi_yehudah_b_ilai)
+    true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 8 Talmud-TwoReadingsOfTheTermMishnah-words)) [ "ר'", "יהודה", "אומר", "מדרש" ])) ×
+    ((◌≡◌ {0} {A = Content} (meaning m) Content-scripture-con → ⊥) × (◌≡◌ {0} {A = Content} (meaning
+    m) (meaning (Bool-not m)) → ⊥))
+Talmud-TwoReadingsOfTheTermMishnah-consequence m =
+  let s1 : Bool = Talmud-TwoReadingsOfTheTermMishnah-in_passage rabbi_meir in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 : Bool = Talmud-TwoReadingsOfTheTermMishnah-in_passage rabbi_yehudah_b_ilai in
+  let s4 : Ω = Eqᵖ {0} Bool s3 true in
+  let s5 = List {0} String in
+  let s6 : s5 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  8 Talmud-TwoReadingsOfTheTermMishnah-words) in
+  let s8 : s5 = [ "ר'", "יהודה", "אומר", "מדרש" ] in
+  let s9 : Ω = Eqᵖ {0} s5 s6 s8 in
+  let s10 : Ω = Andᵖ s4 s9 in
+  let s11 : Ω = Andᵖ s2 s10 in
+  let s12 : Decidable s9 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s6 s8 in
+  let s13 : El s11 = of_decide-eq_true s11 (inst_decidable_and {p = s2} {q = s10} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = inst_decidable_and {p = s4} {q = s9} ⦃dp = inst_decidable_eq_bool s3 true⦄ ⦃dq = s12⦄⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) (Bool-and (Bool-beq s3 true) s12.decide))) in
+  let s14 = ∧ᵖ_right s2 s10 s13 in
+  let s15 : Content = meaning false in
+  let s16 : Ω = Eqᵖ {0} Content s15 Content-scripture-con in
+  let s17 = ◌≢ᵖ◌ {0} {A = Content} in
+  let s18 : Ω = s17 s15 Content-scripture-con in
+  let s19 : Content = meaning (Bool-not false) in
+  let s20 : Ω = s17 s15 s19 in
+  let s21 : Ω = Andᵖ s18 s20 in
+  let s22 : Ω = Eqᵖ {0} Content s15 s19 in
+  let s23 : El s21 = of_decide-eq_true s21 (inst_decidable_and {p = s18} {q = s20} ⦃dp = inst_decidable_not {p = s16}
+  ⦃dp = inst_decidable_eq_content s15 Content-scripture-con⦄⦄ ⦃dq = inst_decidable_not {p = s22} ⦃dp = inst_decidable_eq_content
+  s15 s19⦄⦄) (λ _. true) in
+  let s24 : Content = meaning true in
+  let s25 : Ω = Eqᵖ {0} Content s24 Content-scripture-con in
+  let s26 : Ω = s17 s24 Content-scripture-con in
+  let s27 : Content = meaning (Bool-not true) in
+  let s28 : Ω = s17 s24 s27 in
+  let s29 : Ω = Andᵖ s26 s28 in
+  let s30 : Ω = Eqᵖ {0} Content s24 s27 in
+  let s31 : El s29 = of_decide-eq_true s29 (inst_decidable_and {p = s26} {q = s28} ⦃dp = inst_decidable_not {p = s25}
+  ⦃dp = inst_decidable_eq_content s24 Content-scripture-con⦄⦄ ⦃dq = inst_decidable_not {p = s30} ⦃dp = inst_decidable_eq_content
+  s24 s27⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s10 s13), (≡ᵖ_elim {0} Bool Bool-coded s3 true (∧ᵖ_left
+  s4 s9 s14), ≡ᵖ_elim {0} s5 (List-coded {0} {α = String} ⦃cα = String-coded⦄) s6 s8 (∧ᵖ_right s4
+  s9 s14))), Bool-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Bool} m t → (◌≡◌ {0} {A = Content} (meaning
+  m) Content-scripture-con → ⊥) × (◌≡◌ {0} {A = Content} (meaning m) (meaning (Bool-not m)) → ⊥)}
+  m (λ h. coe 1 0 (i. (◌≡◌ {0} {A = Content} (meaning (h i)) Content-scripture-con → ⊥) × (◌≡◌ {0}
+  {A = Content} (meaning (h i)) (meaning (Bool-not (h i))) → ⊥)) (λ x. ¬ᵖ_elim s16 (∧ᵖ_left s18 s20
+  s23) (≡ᵖ_intro {0} Content s15 Content-scripture-con x), λ x. ¬ᵖ_elim s22 (∧ᵖ_right s18 s20 s23) (≡ᵖ_intro {0}
+  Content s15 s19 x))) (λ h. coe 1 0 (i. (◌≡◌ {0} {A = Content} (meaning (h i)) Content-scripture-con →
+  ⊥) × (◌≡◌ {0} {A = Content} (meaning (h i)) (meaning (Bool-not (h i))) → ⊥)) (λ x. ¬ᵖ_elim s25
+  (∧ᵖ_left s26 s28 s31) (≡ᵖ_intro {0} Content s24 Content-scripture-con x), λ x. ¬ᵖ_elim s30 (∧ᵖ_right
+  s26 s28 s31) (≡ᵖ_intro {0} Content s24 s27 x))) (λ _. m))

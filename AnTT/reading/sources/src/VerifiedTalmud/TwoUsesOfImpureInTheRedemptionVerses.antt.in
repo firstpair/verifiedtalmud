@@ -1,0 +1,176 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_left, ∧ᵖ_right,
+    ≡ᵖ_elim, ≡ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Logic use ◌≢ᵖ◌
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use inst_decidable_iff
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Decidable, Decidable-is_false, Decidable-is_true, DecidableEq,
+    List, List-append, List-coded, String, String-coded, dite', inst_decidable_and,
+    inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string, inst_decidable_not,
+    of_decide-eq_true
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Reading : Type 0 where
+  Reading-blemish-con : Reading
+  Reading-species-con : Reading
+
+abbrev pub Reading-vcode : Reading → V⁰ {0}
+Reading-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Reading-blemish-con ↦ ind_tag {0} 0 (ind_nil {0}) | Reading-species-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Reading-vinj : (x : Reading) → (x1 : Reading) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reading-vcode
+    x) (Reading-vcode x1)) → Id {0} Reading x x1
+Reading-vinj = λ x. elim x as (λ x1. (x2 : Reading) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reading-vcode x1)
+  (Reading-vcode x2)) → Id {0} Reading x1 x2) [ Reading-blemish-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Reading-vcode Reading-blemish-con) (Reading-vcode x2)) → Id {0} Reading Reading-blemish-con
+  x2) [ Reading-blemish-con ↦ λ _. same_refl {0} Reading Reading-blemish-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | Reading-species-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Reading-vcode
+  Reading-species-con) (Reading-vcode x2)) → Id {0} Reading Reading-species-con x2) [ Reading-species-con ↦ λ _. same_refl {0}
+  Reading Reading-species-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Reading-coded : Coded {0} Reading
+Reading-coded = record { code = Reading-vcode; inj = Reading-vinj }
+
+abbrev pub Reading-cases_on {ℓu} : {motive : Reading → Type ℓu} (t : Reading) (blemish : motive Reading-blemish-con)
+    (species : motive Reading-species-con) → motive t
+Reading-cases_on {motive} t blemish species = elim t as (λ t1. motive t1) [ Reading-blemish-con ↦ blemish | Reading-species-con ↦ species ]
+
+abbrev pub Reading-ctor_idx : (x : Reading) → ℕ
+Reading-ctor_idx x = elim x as (λ _. ℕ) [ Reading-blemish-con ↦ 0 | Reading-species-con ↦ 1 ]
+
+abbrev pub Reading-of_nat : (x : ℕ) → Reading
+Reading-of_nat x = elim (Nat-ble x 0) as (λ _. Reading) [ false ↦ Reading-species-con | true ↦ Reading-blemish-con ]
+
+abbrev pub Reading-of_nat_ctor_idx : (x : Reading) → ◌≡◌ {0} {A = Reading} (Reading-of_nat (Reading-ctor_idx
+    x)) x
+Reading-of_nat_ctor_idx = λ x. Reading-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Reading} (Reading-of_nat
+  (Reading-ctor_idx x1)) x1} x (λ _. Reading-blemish-con) (λ _. Reading-species-con)
+
+abbrev pub inst_decidable_eq_reading-proof_2 : (x : Reading) →
+    let s1 : ℕ = Reading-ctor_idx x in
+    (y : Reading) → (h : ◌≡◌ {0} {A = ℕ} s1 (Reading-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Reading}
+    x y → El Falseᵖ
+inst_decidable_eq_reading-proof_2 = λ x.
+  let s1 : ℕ = Reading-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Reading-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_reading : DecidableEq {0} Reading
+inst_decidable_eq_reading = λ x y.
+  let s1 : ℕ = Reading-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Reading x y in
+  let s3 : ℕ = Reading-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Reading = Reading-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Reading x (Reading-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Reading (Reading-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Reading (Reading-of_nat s1) s5 (λ i. Reading-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_reading-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Reading Reading-coded x y h1))))
+
+abbrev pub Talmud-TwoUsesOfImpureInTheRedemptionVerses-paragraph2 : List {0} String
+Talmud-TwoUsesOfImpureInTheRedemptionVerses-paragraph2 =
+  [ "ובעל", "מום", "היכא", "איקרי", "טמא", "דתניא", "(ויקרא", "כז,", "יא)", "ואם", "כל", "בהמה",
+       "טמאה", "אשר", "לא", "יקריבו", "ממנה", "קרבן", "לה'", "בבעלי", "מומין", "שנפדין",
+       "הכתוב", "מדבר" ]
+
+abbrev pub Talmud-TwoUsesOfImpureInTheRedemptionVerses-paragraph3 : List {0} String
+Talmud-TwoUsesOfImpureInTheRedemptionVerses-paragraph3 =
+  [ "אתה", "אומר", "בבעלי", "מומין", "שנפדו", "או", "אינו", "אלא", "בבהמה", "טמאה", "ממש",
+       "כשהוא", "אומר", "(ויקרא", "כז,", "כז)", "ואם", "בבהמה", "הטמאה", "ופדה", "בערכך", "הרי",
+       "בהמה", "טמאה", "אמורה", "הא", "מה", "אני", "מקיים", "ואם", "כל", "בהמה", "טמאה",
+       "בבעלי", "מומין", "שנפדו", "הכתוב", "מדבר" ]
+
+abbrev pub Talmud-TwoUsesOfImpureInTheRedemptionVerses-words : List {0} String
+Talmud-TwoUsesOfImpureInTheRedemptionVerses-words = List-append {0} {α = String} ⦃cα = String-coded⦄ Talmud-TwoUsesOfImpureInTheRedemptionVerses-paragraph2
+  Talmud-TwoUsesOfImpureInTheRedemptionVerses-paragraph3
+
+abbrev pub DistinctUsesᵖ : (earlier : Reading) → Ω
+DistinctUsesᵖ earlier = ◌≢ᵖ◌ {0} {A = Reading} earlier Reading-species-con
+
+pub record DistinctUses (earlier : Reading) : Type 0 where
+  pub out : El (DistinctUsesᵖ earlier)
+
+pub Talmud-TwoUsesOfImpureInTheRedemptionVerses-textual_case : (r : Reading) →
+    ((◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 11 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 24 Talmud-TwoUsesOfImpureInTheRedemptionVerses-words)) [ "אתה", "אומר", "בבעלי", "מומין", "שנפדו", "או", "אינו", "אלא", "בבהמה", "טמאה", "ממש" ]) ×
+    ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String}
+    ⦃cα = String-coded⦄ 40 Talmud-TwoUsesOfImpureInTheRedemptionVerses-words)) [ "ואם", "בבהמה", "הטמאה", "ופדה", "בערכך" ]) × ◌↔◌ {0, 0} (DistinctUses r) (◌≡◌ {0}
+    {A = Reading} r Reading-blemish-con)
+Talmud-TwoUsesOfImpureInTheRedemptionVerses-textual_case r =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 11 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  24 Talmud-TwoUsesOfImpureInTheRedemptionVerses-words) in
+  let s12 : s1 = [ "אתה", "אומר", "בבעלי", "מומין", "שנפדו", "או", "אינו", "אלא", "בבהמה", "טמאה", "ממש" ] in
+  let s13 : Ω = Eqᵖ {0} s1 s3 s12 in
+  let s14 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  40 Talmud-TwoUsesOfImpureInTheRedemptionVerses-words) in
+  let s15 : s1 = [ "ואם", "בבהמה", "הטמאה", "ופדה", "בערכך" ] in
+  let s16 : Ω = Eqᵖ {0} s1 s14 s15 in
+  let s17 : Ω = Andᵖ s13 s16 in
+  let s18 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s19 : Decidable s13 = s18 s3 s12 in
+  let s20 : Decidable s16 = s18 s14 s15 in
+  let s21 : El s17 = of_decide-eq_true s17 (inst_decidable_and {p = s13} {q = s16} ⦃dp = s19⦄ ⦃dq = s20⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s19.decide s20.decide)) in
+  let s22 : Ω = DistinctUsesᵖ Reading-blemish-con in
+  let s23 : Ω = Eqᵖ {0} Reading Reading-blemish-con Reading-blemish-con in
+  let s24 : Ω = Iffᵖ s22 s23 in
+  let s25 : El s24 = of_decide-eq_true s24 (inst_decidable_iff {p = s22} {q = s23} ⦃dp = inst_decidable_not {p = Eqᵖ {0}
+  Reading Reading-blemish-con Reading-species-con} ⦃dp = inst_decidable_eq_reading Reading-blemish-con Reading-species-con⦄⦄
+  ⦃dq = inst_decidable_eq_reading Reading-blemish-con Reading-blemish-con⦄) (λ _. true) in
+  let s26 : Ω = DistinctUsesᵖ Reading-species-con in
+  let s27 : Ω = Eqᵖ {0} Reading Reading-species-con Reading-blemish-con in
+  let s28 : Ω = Iffᵖ s26 s27 in
+  let s29 : El s28 = of_decide-eq_true s28 (inst_decidable_iff {p = s26} {q = s27} ⦃dp = inst_decidable_not {p = Eqᵖ {0}
+  Reading Reading-species-con Reading-species-con} ⦃dp = inst_decidable_eq_reading Reading-species-con Reading-species-con⦄⦄
+  ⦃dq = inst_decidable_eq_reading Reading-species-con Reading-blemish-con⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s3 s12 (∧ᵖ_left s13 s16 s21), ≡ᵖ_elim {0} s1 s2 s14 s15 (∧ᵖ_right s13 s16
+  s21)), Reading-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Reading} r t → ◌↔◌ {0, 0} (DistinctUses
+  r) (◌≡◌ {0} {A = Reading} r Reading-blemish-con)} r (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (DistinctUses (h
+  i)) (◌≡◌ {0} {A = Reading} (h i) Reading-blemish-con)) (λ x. ≡ᵖ_elim {0} Reading Reading-coded Reading-blemish-con
+  Reading-blemish-con (↔ᵖ_mp s22 s23 s25 x.out), λ x. record { out = ↔ᵖ_mpr s22 s23 s25 (≡ᵖ_intro {0}
+  Reading Reading-blemish-con Reading-blemish-con x) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (DistinctUses (h i))
+  (◌≡◌ {0} {A = Reading} (h i) Reading-blemish-con)) (λ x. ≡ᵖ_elim {0} Reading Reading-coded Reading-species-con
+  Reading-blemish-con (↔ᵖ_mp s26 s27 s29 x.out), λ x. record { out = ↔ᵖ_mpr s26 s27 s29 (≡ᵖ_intro {0}
+  Reading Reading-species-con Reading-blemish-con x) })) (λ _. r))
+
+pub Talmud-TwoUsesOfImpureInTheRedemptionVerses-consequence : ((◌≡◌ {0} {A = List {0} String} (List-take {0}
+    {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 45 Talmud-TwoUsesOfImpureInTheRedemptionVerses-words))
+    [ "הרי", "בהמה", "טמאה", "אמורה" ]) × ◌≡◌ {0} {A = List {0} String}
+    (List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    57 Talmud-TwoUsesOfImpureInTheRedemptionVerses-words)) [ "בבעלי", "מומין", "שנפדו", "הכתוב", "מדבר" ]) × ((DistinctUses Reading-species-con → ⊥) × DistinctUses Reading-blemish-con)
+Talmud-TwoUsesOfImpureInTheRedemptionVerses-consequence =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 4 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  45 Talmud-TwoUsesOfImpureInTheRedemptionVerses-words) in
+  let s10 : s1 = [ "הרי", "בהמה", "טמאה", "אמורה" ] in
+  let s11 : Ω = Eqᵖ {0} s1 s3 s10 in
+  let s12 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  57 Talmud-TwoUsesOfImpureInTheRedemptionVerses-words) in
+  let s13 : s1 = [ "בבעלי", "מומין", "שנפדו", "הכתוב", "מדבר" ] in
+  let s14 : Ω = Eqᵖ {0} s1 s12 s13 in
+  let s15 : Ω = Andᵖ s11 s14 in
+  let s16 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s17 : Decidable s11 = s16 s3 s10 in
+  let s18 : Decidable s14 = s16 s12 s13 in
+  let s19 : El s15 = of_decide-eq_true s15 (inst_decidable_and {p = s11} {q = s14} ⦃dp = s17⦄ ⦃dq = s18⦄)
+  (Eq-refl {0} {α = Bool} (Bool-and s17.decide s18.decide)) in
+  let s20 : Ω = DistinctUsesᵖ Reading-species-con in
+  let s21 : Ω = Notᵖ s20 in
+  let s22 : Ω = DistinctUsesᵖ Reading-blemish-con in
+  let s23 : Ω = Andᵖ s21 s22 in
+  let s24 : El s23 = of_decide-eq_true s23 (inst_decidable_and {p = s21} {q = s22} ⦃dp = inst_decidable_not {p = s20}
+  ⦃dp = inst_decidable_not {p = Eqᵖ {0} Reading Reading-species-con Reading-species-con} ⦃dp = inst_decidable_eq_reading
+  Reading-species-con Reading-species-con⦄⦄⦄ ⦃dq = inst_decidable_not {p = Eqᵖ {0} Reading Reading-blemish-con
+  Reading-species-con} ⦃dp = inst_decidable_eq_reading Reading-blemish-con Reading-species-con⦄⦄) (λ _. true) in
+  ((≡ᵖ_elim {0} s1 s2 s3 s10 (∧ᵖ_left s11 s14 s19), ≡ᵖ_elim {0} s1 s2 s12 s13 (∧ᵖ_right s11 s14
+  s19)), (λ x. ¬ᵖ_elim s20 (∧ᵖ_left s21 s22 s24) x.out, record { out = ∧ᵖ_right s21 s22 s24 }))

@@ -1,0 +1,995 @@
+from ml.Base.Cases use by_cases, by_contra, ex_rec, or-prop, or_rec, or_recᵖ, void
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro,
+    ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ∨ᵖ_elim, ∨ᵖ_intro, ≡ᵖ_elim,
+    ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_field, ind_nil, ind_tag, same_apart, same_field, same_refl,
+    same_untag
+from ml.Base.Int use ℤ
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, congr_arg, eq_false, eq_self, eq_true, le_of_le_of_eq,
+    no_confusion_of_nat
+from ml.Base.Logic use Allᵖ
+from ml.Base.Nat use Nat-add
+from ml.Base.Notation use ◌<◌, ◌>◌, ◌≤◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Classical use by_contradiction, prop_decidable
+from ml.Init.Core use Decidable-of_not_not, mt
+from ml.Init.Data.Cast use Nat-cast
+from ml.Init.Data.Char.Basic use Char-inst_inhabited, Char-to_nat
+from ml.Init.Data.Int.Basic use Int-add, Int-inst_le_int, Int-neg, Int-sub, closed-38a1e5978333,
+    closed-3e09355e59e9, inst_nat_cast_int
+from ml.Init.Data.Int.Lemmas use Int-nat_cast-add, Int-sub-eq-zero_of_eq
+from ml.Init.Data.Int.Order use Int-add-one-le_of_lt, Int-nat_cast_nonneg, Int-sub_nonneg_of_le
+from ml.Init.Data.List.Basic use List-Nodup, List-Nodupᵖ, List-nodup_decidable
+from ml.Init.Data.Nat.Basic use Nat-inst_max, Nat-le_of_not_lt, Nat-lt_irrefl-simp_1,
+    Nat-lt_or_gt_of_ne, Nat-not_lt_of_ge, Nat-succ-ne_self-simp_1, Nat-zero-lt-succ-simp_1
+from ml.Init.Data.Nat.Gcd use Nat-gcd
+from ml.Init.Data.Nat.Lemmas use Nat-add-eq-zero_iff-simp_1
+from ml.Init.Data.Nat.MinMax use Nat-le-max_left, Nat-le-max_right
+from ml.Init.Data.Order.Lemmas use inst_refl_le_of_is_preorder, le_refl-simp_1
+from ml.Init.Data.String.Basic use String-of_list_injective
+from ml.Init.GetElem use List-get!internal
+from ml.Init.GrindInstances.Ring.Nat use inst_is_preorder_nat
+from ml.Init.Omega.Coeffs use Coeffs-of_list
+from ml.Init.Omega.Constraint use Constraint, Constraint-add_equality_sat,
+    Constraint-add_inequality_sat, Constraint-combine-sat', Constraint-is_impossible,
+    Constraint-not_sat'_of_is_impossible, Constraint-sat', combo-sat', tidy-sat
+from ml.Init.Omega.Int use Int-of_nat-le_of_le, Int-of_nat-lt_of_lt
+from ml.Init.Omega.LinearCombo use LinearCombo, LinearCombo-add, LinearCombo-add-eval,
+    LinearCombo-coordinate, LinearCombo-coordinate-eval_0, LinearCombo-coordinate-eval_1,
+    LinearCombo-eval, LinearCombo-sub, LinearCombo-sub-eval
+from ml.Init.Omega.Logic use Decidable-and_not_or_not_and_of_not_iff,
+    Decidable-or_not_not_of_not_and, and_not_not_of_not_or
+from ml.Init.Prelude use Char, Char-coded, Decidable, List, List-coded, List-cons-con, List-nil-con,
+    Nat-dec_lt, Nat-le_refl, Nat-ne_of_beq-eq_false, Option-none-con, Option-some-con, String,
+    String-coded, inst_decidable_eq_bool, inst_le_nat, inst_lt_nat, of_decide-eq_true
+from ml.Init.SimpLemmas use and_false, and_not_self-simp_1, and_self, and_true, eq_true_of_decide,
+    false_and, false_or, iff_self, not_false_eq_true, not_true_eq_false, or_false, or_self, or_true,
+    true_and
+from ml.VerifiedTalmud.Catalog use rabbi_abun_jerusalem, rabbi_chiyya, rabbi_shmuel_b_nahmani,
+    rabbi_yaakov_b_acha, rabbi_yehudah_b_ilai, rabbi_yose_b_chalafta, rebbi_bisna,
+    rebbi_jacob_b_the_daughter_of_jacob, rebbi_justus_b_shunem, rebbi_onias_from_hauran,
+    rebbi_phineas_b_rebbi_zakkai, rebbi_uziel_b_rebbi_onias_of_barat_hauran, shmuel__amora_
+from ml.VerifiedTalmud.Person use Person, Person-coded, Person-mk-inj_eq, inst_decidable_eq_person
+from std.Logic use ◌↔◌, ◌∨₁◌
+from std.Path use ◌≡◌
+
+pub data State : Type 0 where
+  State-macerated-con : State
+  State-berries-con : State
+
+abbrev pub State-vcode : State → V⁰ {0}
+State-vcode = λ x. elim x as (λ _. V⁰ {0}) [ State-macerated-con ↦ ind_tag {0} 0 (ind_nil {0}) | State-berries-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub State-vinj : (x : State) → (x1 : State) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode x) (State-vcode
+    x1)) → Id {0} State x x1
+State-vinj = λ x. elim x as (λ x1. (x2 : State) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode x1) (State-vcode
+  x2)) → Id {0} State x1 x2) [ State-macerated-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (State-vcode State-macerated-con) (State-vcode x2)) → Id {0} State State-macerated-con x2) [ State-macerated-con ↦ λ _. same_refl {0}
+  State State-macerated-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | State-berries-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (State-vcode State-berries-con) (State-vcode x2)) → Id {0} State
+  State-berries-con x2) [ State-berries-con ↦ λ _. same_refl {0} State State-berries-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub State-coded : Coded {0} State
+State-coded = record { code = State-vcode; inj = State-vinj }
+
+pub data Witness : Type 0 where
+  Witness-mishnah-con : Witness
+  Witness-repeated_by-con : Person → Witness
+
+abbrev pub Witness-vcode : Witness → V⁰ {0}
+Witness-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Witness-mishnah-con ↦ ind_tag {0} 0 (ind_nil {0}) | Witness-repeated_by-con p ↦ ind_tag {0}
+  1 (ind_field {0, 0} Person Person-coded p) ]
+
+abbrev pub Witness-vinj : (x : Witness) → (x1 : Witness) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Witness-vcode
+    x) (Witness-vcode x1)) → Id {0} Witness x x1
+Witness-vinj = λ x. elim x as (λ x1. (x2 : Witness) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Witness-vcode x1)
+  (Witness-vcode x2)) → Id {0} Witness x1 x2) [ Witness-mishnah-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Witness-vcode Witness-mishnah-con) (Witness-vcode x2)) → Id {0} Witness Witness-mishnah-con
+  x2) [ Witness-mishnah-con ↦ λ _. same_refl {0} Witness Witness-mishnah-con | _ ↦ λ p. same_apart _ _ _ _
+  _ p tt ] | Witness-repeated_by-con p ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Witness-vcode
+  (Witness-repeated_by-con p)) (Witness-vcode x2)) → Id {0} Witness (Witness-repeated_by-con p) x2) [ Witness-repeated_by-con p1 ↦ λ p2. J {0, 0}
+  Person p (λ w _. Id {0} Witness (Witness-repeated_by-con p) (Witness-repeated_by-con w)) (same_refl {0} Witness
+  (Witness-repeated_by-con p)) p1 (same_field {0, 0} Person Person-coded p p1 (same_untag {0} _ _ _ p2)) | _ ↦ λ p1. same_apart
+  _ _ _ _ _ p1 tt ] ]
+
+abbrev pub Witness-coded : Coded {0} Witness
+Witness-coded = record { code = Witness-vcode; inj = Witness-vinj }
+
+abbrev pub Phineasᵖ : (p : Person) (w : Witness) (s : State) → Ω
+Phineasᵖ p w s = Andᵖ (Eqᵖ {0} Person p rebbi_phineas_b_rebbi_zakkai) (Orᵖ (Andᵖ (Eqᵖ {0} Witness w
+  Witness-mishnah-con) (Eqᵖ {0} State s State-macerated-con)) (Andᵖ (Eqᵖ {0} Witness w (Witness-repeated_by-con
+  rabbi_chiyya)) (Eqᵖ {0} State s State-berries-con)))
+
+pub record Phineas (p : Person) (w : Witness) (s : State) : Type 0 where
+  pub out : El (Phineasᵖ p w s)
+
+abbrev pub State-cases_on {ℓu} : {motive : State → Type ℓu} (t : State) (macerated : motive State-macerated-con)
+    (berries : motive State-berries-con) → motive t
+State-cases_on {motive} t macerated berries = elim t as (λ t1. motive t1) [ State-macerated-con ↦ macerated | State-berries-con ↦ berries ]
+
+abbrev pub Witness-ctor_idx : (x : Witness) → ℕ
+Witness-ctor_idx x = elim x as (λ _. ℕ) [ Witness-mishnah-con ↦ 0 | Witness-repeated_by-con _ ↦ 1 ]
+
+abbrev pub State-ctor_idx : (x : State) → ℕ
+State-ctor_idx x = elim x as (λ _. ℕ) [ State-macerated-con ↦ 0 | State-berries-con ↦ 1 ]
+
+pub shared_state_impossible : (s : State) → ((Phineas rebbi_phineas_b_rebbi_zakkai Witness-mishnah-con s) × Phineas
+    rebbi_phineas_b_rebbi_zakkai (Witness-repeated_by-con rabbi_chiyya) s) → ⊥
+shared_state_impossible s =
+  let s2 = eq_self {0} {α = Person} in
+  let s3 : Ω = Eqᵖ {0} Person rebbi_phineas_b_rebbi_zakkai rebbi_phineas_b_rebbi_zakkai in
+  let s4 : Ω = Eqᵖ {0} Witness Witness-mishnah-con Witness-mishnah-con in
+  let s5 : Ω = Eqᵖ {0} State State-macerated-con State-macerated-con in
+  let s6 : Ω = Andᵖ s4 s5 in
+  let s7 : Ω = Eqᵖ {0} Witness Witness-mishnah-con (Witness-repeated_by-con rabbi_chiyya) in
+  let s8 : Ω = Eqᵖ {0} State State-macerated-con State-berries-con in
+  let s9 : Ω = Andᵖ s7 s8 in
+  let s10 : Ω = Orᵖ s6 s9 in
+  let s11 = λ (p : Ω). eq_false {p = p} in
+  let s12 = no_confusion_of_nat {0} {α = Witness} Witness-ctor_idx {a = Witness-mishnah-con} {b = Witness-repeated_by-con
+  rabbi_chiyya} in
+  let s13 = no_confusion_of_nat {0} {α = State} State-ctor_idx {a = State-macerated-con} {b = State-berries-con} in
+  let s14 : Ω = Eqᵖ {0} Witness (Witness-repeated_by-con rabbi_chiyya) Witness-mishnah-con in
+  let s15 : Ω = Andᵖ s14 s5 in
+  let s16 : Ω = Eqᵖ {0} Witness (Witness-repeated_by-con rabbi_chiyya) (Witness-repeated_by-con rabbi_chiyya) in
+  let s17 : Ω = Andᵖ s16 s8 in
+  let s18 : Ω = Orᵖ s15 s17 in
+  let s19 = no_confusion_of_nat {0} {α = Witness} Witness-ctor_idx {a = Witness-repeated_by-con rabbi_chiyya} {b = Witness-mishnah-con} in
+  let s20 : Ω = Eqᵖ {0} State State-berries-con State-macerated-con in
+  let s21 : Ω = Andᵖ s4 s20 in
+  let s22 : Ω = Eqᵖ {0} State State-berries-con State-berries-con in
+  let s23 : Ω = Andᵖ s7 s22 in
+  let s24 : Ω = Orᵖ s21 s23 in
+  let s25 = no_confusion_of_nat {0} {α = State} State-ctor_idx {a = State-berries-con} {b = State-macerated-con} in
+  let s26 : Ω = Andᵖ s14 s20 in
+  let s27 : Ω = Andᵖ s16 s22 in
+  let s28 : Ω = Orᵖ s26 s27 in
+  State-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = State} s t → ((Phineas rebbi_phineas_b_rebbi_zakkai Witness-mishnah-con
+  s) × Phineas rebbi_phineas_b_rebbi_zakkai (Witness-repeated_by-con rabbi_chiyya) s) → ⊥} s (λ h. coe 1 0 (i. ((Phineas
+  rebbi_phineas_b_rebbi_zakkai Witness-mishnah-con (h i)) × Phineas rebbi_phineas_b_rebbi_zakkai (Witness-repeated_by-con
+  rabbi_chiyya) (h i)) → ⊥) (λ x. ⊥ᵖ_elim (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ
+  Falseᵖ (coe 0 1 (i. El (and_self Trueᵖ i)) (∧ᵖ_intro Trueᵖ Trueᵖ (coe 0 1 (i. El (s2 rebbi_phineas_b_rebbi_zakkai
+  i)) (∧ᵖ_left s3 s10 x.0.out)) (coe 0 1 (i. El (or_false Trueᵖ i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s6 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Witness} Witness-mishnah-con i1) (eq_self {0}
+  {α = State} State-macerated-con i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s9 (and_self Falseᵖ i1)) (λ i1. Andᵖ
+  (s11 s7 (λ h1. ⊥ᵖ_elim (s12 (≡ᵖ_elim {0} Witness Witness-coded Witness-mishnah-con (Witness-repeated_by-con
+  rabbi_chiyya) h1))) i1) (s11 s8 (λ h1. ⊥ᵖ_elim (s13 (≡ᵖ_elim {0} State State-coded State-macerated-con
+  State-berries-con h1))) i1))) i))) (∧ᵖ_right s3 s10 x.0.out))))) (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro
+  Trueᵖ Falseᵖ (coe 0 1 (i. El (s2 rebbi_phineas_b_rebbi_zakkai i)) (∧ᵖ_left s3 s18 x.1.out)) (coe 0 1 (i. El
+  (or_self Falseᵖ i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s15 (and_true Falseᵖ i1))
+  (λ i1. Andᵖ (s11 s14 (λ h1. ⊥ᵖ_elim (s19 (≡ᵖ_elim {0} Witness Witness-coded (Witness-repeated_by-con
+  rabbi_chiyya) Witness-mishnah-con h1))) i1) (eq_self {0} {α = State} State-macerated-con i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s17 (and_false Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Witness} (Witness-repeated_by-con rabbi_chiyya)
+  i1) (s11 s8 (λ h1. ⊥ᵖ_elim (s13 (≡ᵖ_elim {0} State State-coded State-macerated-con State-berries-con
+  h1))) i1))) i))) (∧ᵖ_right s3 s18 x.1.out))))))))) (λ h. coe 1 0 (i. ((Phineas rebbi_phineas_b_rebbi_zakkai
+  Witness-mishnah-con (h i)) × Phineas rebbi_phineas_b_rebbi_zakkai (Witness-repeated_by-con rabbi_chiyya) (h i)) →
+  ⊥) (λ x. ⊥ᵖ_elim (coe 0 1 (i. El (and_true Falseᵖ i)) (∧ᵖ_intro Falseᵖ Trueᵖ (coe 0 1 (i. El
+  (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (s2 rebbi_phineas_b_rebbi_zakkai i)) (∧ᵖ_left
+  s3 s24 x.0.out)) (coe 0 1 (i. El (or_self Falseᵖ i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s21 (and_false Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Witness} Witness-mishnah-con i1) (s11 s20 (λ h1. ⊥ᵖ_elim
+  (s25 (≡ᵖ_elim {0} State State-coded State-berries-con State-macerated-con h1))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s23 (and_true Falseᵖ i1)) (λ i1. Andᵖ (s11 s7 (λ h1. ⊥ᵖ_elim (s12 (≡ᵖ_elim {0} Witness
+  Witness-coded Witness-mishnah-con (Witness-repeated_by-con rabbi_chiyya) h1))) i1) (eq_self {0} {α = State} State-berries-con
+  i1))) i))) (∧ᵖ_right s3 s24 x.0.out))))) (coe 0 1 (i. El (and_self Trueᵖ i)) (∧ᵖ_intro Trueᵖ Trueᵖ
+  (coe 0 1 (i. El (s2 rebbi_phineas_b_rebbi_zakkai i)) (∧ᵖ_left s3 s28 x.1.out)) (coe 0 1 (i. El (or_true Falseᵖ
+  i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s26 (and_self Falseᵖ i1)) (λ i1. Andᵖ (s11
+  s14 (λ h1. ⊥ᵖ_elim (s19 (≡ᵖ_elim {0} Witness Witness-coded (Witness-repeated_by-con rabbi_chiyya) Witness-mishnah-con
+  h1))) i1) (s11 s20 (λ h1. ⊥ᵖ_elim (s25 (≡ᵖ_elim {0} State State-coded State-berries-con State-macerated-con
+  h1))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s27 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Witness}
+  (Witness-repeated_by-con rabbi_chiyya) i1) (eq_self {0} {α = State} State-berries-con i1))) i))) (∧ᵖ_right
+  s3 s28 x.1.out))))))))) (λ _. s)
+
+pub data Period : Type 0 where
+  Period-festival-con : Period
+  Period-seventh_year-con : Period
+
+abbrev pub Period-vcode : Period → V⁰ {0}
+Period-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Period-festival-con ↦ ind_tag {0} 0 (ind_nil {0}) | Period-seventh_year-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Period-vinj : (x : Period) → (x1 : Period) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Period-vcode
+    x) (Period-vcode x1)) → Id {0} Period x x1
+Period-vinj = λ x. elim x as (λ x1. (x2 : Period) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Period-vcode x1)
+  (Period-vcode x2)) → Id {0} Period x1 x2) [ Period-festival-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Period-vcode Period-festival-con) (Period-vcode x2)) → Id {0} Period Period-festival-con x2)
+  [ Period-festival-con ↦ λ _. same_refl {0} Period Period-festival-con | _ ↦ λ p. same_apart _ _ _ _ _ p
+  tt ] | Period-seventh_year-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Period-vcode
+  Period-seventh_year-con) (Period-vcode x2)) → Id {0} Period Period-seventh_year-con x2) [ Period-seventh_year-con ↦ λ _. same_refl {0}
+  Period Period-seventh_year-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Period-coded : Coded {0} Period
+Period-coded = record { code = Period-vcode; inj = Period-vinj }
+
+pub data Position : Type 0 where
+  Position-ben_jacob-con : Position
+  Position-sages-con : Position
+
+abbrev pub Position-vcode : Position → V⁰ {0}
+Position-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Position-ben_jacob-con ↦ ind_tag {0} 0 (ind_nil {0}) | Position-sages-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Position-vinj : (x : Position) → (x1 : Position) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Position-vcode
+    x) (Position-vcode x1)) → Id {0} Position x x1
+Position-vinj = λ x. elim x as (λ x1. (x2 : Position) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Position-vcode
+  x1) (Position-vcode x2)) → Id {0} Position x1 x2) [ Position-ben_jacob-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Position-vcode Position-ben_jacob-con) (Position-vcode x2)) → Id {0} Position
+  Position-ben_jacob-con x2) [ Position-ben_jacob-con ↦ λ _. same_refl {0} Position Position-ben_jacob-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] | Position-sages-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Position-vcode
+  Position-sages-con) (Position-vcode x2)) → Id {0} Position Position-sages-con x2) [ Position-sages-con ↦ λ _. same_refl {0}
+  Position Position-sages-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Position-coded : Coded {0} Position
+Position-coded = record { code = Position-vcode; inj = Position-vinj }
+
+pub data Spacing : Type 0 where
+  Spacing-wide-con : Spacing
+  Spacing-ten_per_seah-con : Spacing
+  Spacing-close-con : Spacing
+
+abbrev pub Spacing-vcode : Spacing → V⁰ {0}
+Spacing-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Spacing-wide-con ↦ ind_tag {0} 0 (ind_nil {0}) | Spacing-ten_per_seah-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Spacing-close-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Spacing-vinj : (x : Spacing) → (x1 : Spacing) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Spacing-vcode
+    x) (Spacing-vcode x1)) → Id {0} Spacing x x1
+Spacing-vinj = λ x. elim x as (λ x1. (x2 : Spacing) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Spacing-vcode x1)
+  (Spacing-vcode x2)) → Id {0} Spacing x1 x2) [ Spacing-wide-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Spacing-vcode Spacing-wide-con) (Spacing-vcode x2)) → Id {0} Spacing Spacing-wide-con x2) [
+  Spacing-wide-con ↦ λ _. same_refl {0} Spacing Spacing-wide-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Spacing-ten_per_seah-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Spacing-vcode Spacing-ten_per_seah-con) (Spacing-vcode x2)) →
+  Id {0} Spacing Spacing-ten_per_seah-con x2) [ Spacing-ten_per_seah-con ↦ λ _. same_refl {0} Spacing Spacing-ten_per_seah-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Spacing-close-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Spacing-vcode Spacing-close-con) (Spacing-vcode x2)) → Id {0} Spacing Spacing-close-con x2)
+  [ Spacing-close-con ↦ λ _. same_refl {0} Spacing Spacing-close-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Spacing-coded : Coded {0} Spacing
+Spacing-coded = record { code = Spacing-vcode; inj = Spacing-vinj }
+
+abbrev pub Wholeᵖ : (reporter source : Person) (p : Position) (s : Spacing) → Ω
+Wholeᵖ reporter source p s = Andᵖ (Eqᵖ {0} Person reporter rabbi_abun_jerusalem) (Andᵖ (Eqᵖ {0} Person
+  source shmuel__amora_) (Orᵖ (Eqᵖ {0} Spacing s Spacing-close-con) (Andᵖ (Eqᵖ {0} Spacing s Spacing-ten_per_seah-con)
+  (Eqᵖ {0} Position p Position-sages-con))))
+
+pub record Whole (reporter source : Person) (p : Position) (s : Spacing) : Type 0 where
+  pub out : El (Wholeᵖ reporter source p s)
+
+abbrev pub Spacing-cases_on {ℓu} : {motive : Spacing → Type ℓu} (t : Spacing) (wide : motive Spacing-wide-con)
+    (tenPerSeah : motive Spacing-ten_per_seah-con) (close : motive Spacing-close-con) → motive t
+Spacing-cases_on {motive} t wide tenPerSeah close = elim t as (λ t1. motive t1) [ Spacing-wide-con ↦ wide | Spacing-ten_per_seah-con ↦ tenPerSeah
+  | Spacing-close-con ↦ close ]
+
+abbrev pub Spacing-ctor_idx : (x : Spacing) → ℕ
+Spacing-ctor_idx x = elim x as (λ _. ℕ) [ Spacing-wide-con ↦ 0 | Spacing-ten_per_seah-con ↦ 1 | Spacing-close-con ↦ 2 ]
+
+abbrev pub Position-ctor_idx : (x : Position) → ℕ
+Position-ctor_idx x = elim x as (λ _. ℕ) [ Position-ben_jacob-con ↦ 0 | Position-sages-con ↦ 1 ]
+
+pub disputed_spacing : (s : Spacing) → ◌↔◌ {0, 0} ((Whole rabbi_abun_jerusalem shmuel__amora_ Position-sages-con
+    s) × (Whole rabbi_abun_jerusalem shmuel__amora_ Position-ben_jacob-con s → ⊥)) (◌≡◌ {0} {A = Spacing}
+    s Spacing-ten_per_seah-con)
+disputed_spacing s =
+  let s2 : Ω = Wholeᵖ rabbi_abun_jerusalem shmuel__amora_ Position-sages-con Spacing-wide-con in
+  let s3 : Ω = Wholeᵖ rabbi_abun_jerusalem shmuel__amora_ Position-ben_jacob-con Spacing-wide-con in
+  let s4 : Ω = Notᵖ s3 in
+  let s5 : Ω = Andᵖ s2 s4 in
+  let s6 : Ω = Eqᵖ {0} Spacing Spacing-wide-con Spacing-ten_per_seah-con in
+  let s7 : Ω = Eqᵖ {0} Person rabbi_abun_jerusalem rabbi_abun_jerusalem in
+  let s8 : Ω = Eqᵖ {0} Person shmuel__amora_ shmuel__amora_ in
+  let s9 : Ω = Eqᵖ {0} Spacing Spacing-wide-con Spacing-close-con in
+  let s10 : Ω = Eqᵖ {0} Position Position-sages-con Position-sages-con in
+  let s11 : Ω = Andᵖ s6 s10 in
+  let s12 : Ω = Orᵖ s9 s11 in
+  let s13 : Ω = Andᵖ s8 s12 in
+  let s14 = λ (p : Ω). eq_false {p = p} in
+  let s15 = λ (f : Spacing → ℕ) (t : Spacing) (b : Spacing). no_confusion_of_nat {0} {α = Spacing} f {a = t}
+  {b = b} in
+  let s16 = eq_self {0} {α = Position} in
+  let s17 : Ω = Eqᵖ {0} Position Position-ben_jacob-con Position-sages-con in
+  let s18 : Ω = Andᵖ s6 s17 in
+  let s19 : Ω = Orᵖ s9 s18 in
+  let s20 : Ω = Andᵖ s8 s19 in
+  let s21 = no_confusion_of_nat {0} {α = Position} Position-ctor_idx {a = Position-ben_jacob-con} {b = Position-sages-con} in
+  let s22 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s23 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s5 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s13) (and_false Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person}
+  rabbi_abun_jerusalem i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s13 (and_false Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0}
+  {α = Person} shmuel__amora_ i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s12 (or_self Falseᵖ i4)) (λ i4. Orᵖ
+  (s14 s9 (λ h. ⊥ᵖ_elim (s15 Spacing-ctor_idx Spacing-wide-con Spacing-close-con (≡ᵖ_elim {0} Spacing Spacing-coded
+  Spacing-wide-con Spacing-close-con h))) i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s11 (and_true Falseᵖ i5))
+  (λ i5. Andᵖ (s14 s6 (λ h. ⊥ᵖ_elim (s15 Spacing-ctor_idx Spacing-wide-con Spacing-ten_per_seah-con (≡ᵖ_elim {0}
+  Spacing Spacing-coded Spacing-wide-con Spacing-ten_per_seah-con h))) i5) (s16 Position-sages-con i5))) i4))) i3)))
+  i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s4 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s7 s20) (and_false Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} rabbi_abun_jerusalem
+  i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s20 (and_false Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Person}
+  shmuel__amora_ i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s19 (or_self Falseᵖ i5)) (λ i5. Orᵖ (s14 s9 (λ h. ⊥ᵖ_elim
+  (s15 Spacing-ctor_idx Spacing-wide-con Spacing-close-con (≡ᵖ_elim {0} Spacing Spacing-coded Spacing-wide-con
+  Spacing-close-con h))) i5) ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω} s18 (and_self Falseᵖ i6)) (λ i6. Andᵖ (s14
+  s6 (λ h. ⊥ᵖ_elim (s15 Spacing-ctor_idx Spacing-wide-con Spacing-ten_per_seah-con (≡ᵖ_elim {0} Spacing
+  Spacing-coded Spacing-wide-con Spacing-ten_per_seah-con h))) i6) (s14 s17 (λ h. ⊥ᵖ_elim (s21 (≡ᵖ_elim {0}
+  Position Position-coded Position-ben_jacob-con Position-sages-con h))) i6))) i5))) i4))) i3))) i2))) i1))) i)
+  (s14 s6 (λ h. ⊥ᵖ_elim (s15 Spacing-ctor_idx Spacing-wide-con Spacing-ten_per_seah-con (≡ᵖ_elim {0} Spacing
+  Spacing-coded Spacing-wide-con Spacing-ten_per_seah-con h))) i))) s22 in
+  let s24 : Ω = Wholeᵖ rabbi_abun_jerusalem shmuel__amora_ Position-sages-con Spacing-ten_per_seah-con in
+  let s25 : Ω = Wholeᵖ rabbi_abun_jerusalem shmuel__amora_ Position-ben_jacob-con Spacing-ten_per_seah-con in
+  let s26 : Ω = Notᵖ s25 in
+  let s27 : Ω = Andᵖ s24 s26 in
+  let s28 : Ω = Eqᵖ {0} Spacing Spacing-ten_per_seah-con Spacing-ten_per_seah-con in
+  let s29 : Ω = Eqᵖ {0} Spacing Spacing-ten_per_seah-con Spacing-close-con in
+  let s30 : Ω = Andᵖ s28 s10 in
+  let s31 : Ω = Orᵖ s29 s30 in
+  let s32 : Ω = Andᵖ s8 s31 in
+  let s33 : Ω = Andᵖ s28 s17 in
+  let s34 : Ω = Orᵖ s29 s33 in
+  let s35 : Ω = Andᵖ s8 s34 in
+  let s36 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s27 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s32) (and_self Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person}
+  rabbi_abun_jerusalem i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s32 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0}
+  {α = Person} shmuel__amora_ i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s31 (or_true Falseᵖ i4)) (λ i4. Orᵖ
+  (s14 s29 (λ h. ⊥ᵖ_elim (s15 Spacing-ctor_idx Spacing-ten_per_seah-con Spacing-close-con (≡ᵖ_elim {0}
+  Spacing Spacing-coded Spacing-ten_per_seah-con Spacing-close-con h))) i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω}
+  s30 (and_self Trueᵖ i5)) (λ i5. Andᵖ (eq_self {0} {α = Spacing} Spacing-ten_per_seah-con i5) (s16 Position-sages-con
+  i5))) i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s26 (not_false_eq_true i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s7 s35) (and_false Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} rabbi_abun_jerusalem
+  i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s35 (and_false Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Person}
+  shmuel__amora_ i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s34 (or_self Falseᵖ i5)) (λ i5. Orᵖ (s14 s29 (λ h. ⊥ᵖ_elim
+  (s15 Spacing-ctor_idx Spacing-ten_per_seah-con Spacing-close-con (≡ᵖ_elim {0} Spacing Spacing-coded Spacing-ten_per_seah-con
+  Spacing-close-con h))) i5) ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω} s33 (and_false Trueᵖ i6)) (λ i6. Andᵖ (eq_self {0}
+  {α = Spacing} Spacing-ten_per_seah-con i6) (s14 s17 (λ h. ⊥ᵖ_elim (s21 (≡ᵖ_elim {0} Position Position-coded
+  Position-ben_jacob-con Position-sages-con h))) i6))) i5))) i4))) i3))) i2))) i1))) i) (eq_self {0} {α = Spacing}
+  Spacing-ten_per_seah-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s37 : Ω = Wholeᵖ rabbi_abun_jerusalem shmuel__amora_ Position-sages-con Spacing-close-con in
+  let s38 : Ω = Wholeᵖ rabbi_abun_jerusalem shmuel__amora_ Position-ben_jacob-con Spacing-close-con in
+  let s39 : Ω = Notᵖ s38 in
+  let s40 : Ω = Andᵖ s37 s39 in
+  let s41 : Ω = Eqᵖ {0} Spacing Spacing-close-con Spacing-ten_per_seah-con in
+  let s42 : Ω = Eqᵖ {0} Spacing Spacing-close-con Spacing-close-con in
+  let s43 : Ω = Andᵖ s41 s10 in
+  let s44 : Ω = Orᵖ s42 s43 in
+  let s45 : Ω = Andᵖ s8 s44 in
+  let s46 : Ω = Andᵖ s41 s17 in
+  let s47 : Ω = Orᵖ s42 s46 in
+  let s48 : Ω = Andᵖ s8 s47 in
+  let s49 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s40 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ s7 s45) (and_self Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person}
+  rabbi_abun_jerusalem i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s45 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0}
+  {α = Person} shmuel__amora_ i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s44 (or_false Trueᵖ i4)) (λ i4. Orᵖ
+  (eq_self {0} {α = Spacing} Spacing-close-con i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s43 (and_true Falseᵖ
+  i5)) (λ i5. Andᵖ (s14 s41 (λ h. ⊥ᵖ_elim (s15 Spacing-ctor_idx Spacing-close-con Spacing-ten_per_seah-con
+  (≡ᵖ_elim {0} Spacing Spacing-coded Spacing-close-con Spacing-ten_per_seah-con h))) i5) (s16 Position-sages-con
+  i5))) i4))) i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s39 (not_true_eq_false i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s7 s48) (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Person} rabbi_abun_jerusalem
+  i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s48 (and_self Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Person}
+  shmuel__amora_ i4) ((coe 0 1 (i5. ◌≡◌ {0} {A = Ω} s47 (or_false Trueᵖ i5)) (λ i5. Orᵖ (eq_self {0}
+  {α = Spacing} Spacing-close-con i5) ((coe 0 1 (i6. ◌≡◌ {0} {A = Ω} s46 (and_self Falseᵖ i6)) (λ i6. Andᵖ
+  (s14 s41 (λ h. ⊥ᵖ_elim (s15 Spacing-ctor_idx Spacing-close-con Spacing-ten_per_seah-con (≡ᵖ_elim {0}
+  Spacing Spacing-coded Spacing-close-con Spacing-ten_per_seah-con h))) i6) (s14 s17 (λ h. ⊥ᵖ_elim (s21 (≡ᵖ_elim {0}
+  Position Position-coded Position-ben_jacob-con Position-sages-con h))) i6))) i5))) i4))) i3))) i2))) i1))) i)
+  (s14 s41 (λ h. ⊥ᵖ_elim (s15 Spacing-ctor_idx Spacing-close-con Spacing-ten_per_seah-con (≡ᵖ_elim {0}
+  Spacing Spacing-coded Spacing-close-con Spacing-ten_per_seah-con h))) i))) s22 in
+  Spacing-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Spacing} s t → ◌↔◌ {0, 0} ((Whole rabbi_abun_jerusalem
+  shmuel__amora_ Position-sages-con s) × (Whole rabbi_abun_jerusalem shmuel__amora_ Position-ben_jacob-con s →
+  ⊥)) (◌≡◌ {0} {A = Spacing} s Spacing-ten_per_seah-con)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Whole
+  rabbi_abun_jerusalem shmuel__amora_ Position-sages-con (h i)) × (Whole rabbi_abun_jerusalem shmuel__amora_ Position-ben_jacob-con
+  (h i) → ⊥)) (◌≡◌ {0} {A = Spacing} (h i) Spacing-ten_per_seah-con)) (λ x. ≡ᵖ_elim {0} Spacing Spacing-coded
+  Spacing-wide-con Spacing-ten_per_seah-con (↔ᵖ_mp s5 s6 s23 (∧ᵖ_intro s2 s4 x.0.out (¬ᵖ_intro s3 (λ x1. x.1
+  (record { out = x1 }))))), λ x.
+  let s50 = ↔ᵖ_mpr s5 s6 s23 (≡ᵖ_intro {0} Spacing Spacing-wide-con Spacing-ten_per_seah-con x) in
+  (record { out = ∧ᵖ_left s2 s4 s50 }, λ x1. ¬ᵖ_elim s3 (∧ᵖ_right s2 s4 s50) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Whole rabbi_abun_jerusalem shmuel__amora_ Position-sages-con (h i)) × (Whole rabbi_abun_jerusalem shmuel__amora_
+  Position-ben_jacob-con (h i) → ⊥)) (◌≡◌ {0} {A = Spacing} (h i) Spacing-ten_per_seah-con)) (λ x. ≡ᵖ_elim {0}
+  Spacing Spacing-coded Spacing-ten_per_seah-con Spacing-ten_per_seah-con (↔ᵖ_mp s27 s28 s36 (∧ᵖ_intro s24
+  s26 x.0.out (¬ᵖ_intro s25 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s50 = ↔ᵖ_mpr s27 s28 s36 (≡ᵖ_intro {0} Spacing Spacing-ten_per_seah-con Spacing-ten_per_seah-con x) in
+  (record { out = ∧ᵖ_left s24 s26 s50 }, λ x1. ¬ᵖ_elim s25 (∧ᵖ_right s24 s26 s50) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Whole rabbi_abun_jerusalem shmuel__amora_ Position-sages-con (h i)) × (Whole rabbi_abun_jerusalem shmuel__amora_
+  Position-ben_jacob-con (h i) → ⊥)) (◌≡◌ {0} {A = Spacing} (h i) Spacing-ten_per_seah-con)) (λ x. ≡ᵖ_elim {0}
+  Spacing Spacing-coded Spacing-close-con Spacing-ten_per_seah-con (↔ᵖ_mp s40 s41 s49 (∧ᵖ_intro s37 s39
+  x.0.out (¬ᵖ_intro s38 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s50 = ↔ᵖ_mpr s40 s41 s49 (≡ᵖ_intro {0} Spacing Spacing-close-con Spacing-ten_per_seah-con x) in
+  (record { out = ∧ᵖ_left s37 s39 s50 }, λ x1. ¬ᵖ_elim s38 (∧ᵖ_right s37 s39 s50) x1.out))) (λ _. s)
+
+abbrev pub Acceptableᵖ : (p : Person) (minor : Ω) (lost risk : ℕ) → Ω
+Acceptableᵖ p minor lost risk = Orᵖ (Eqᵖ {0} ℕ lost 0) (Andᵖ (Eqᵖ {0} Person p rabbi_yehudah_b_ilai)
+  (Andᵖ minor ((inst_lt_nat).lt lost risk)))
+
+pub record Acceptable (p : Person) (minor : Ω) (lost risk : ℕ) : Type 0 where
+  pub out : El (Acceptableᵖ p minor lost risk)
+
+pub aggregation : (a b ar br : ℕ) (smallA smallB joint : Ω) → (◌↔◌ {0, 0} (Acceptable rabbi_yose_b_chalafta
+    joint (Nat-add a b) (Nat-add ar br)) ((Acceptable rabbi_yose_b_chalafta smallA a ar) × Acceptable rabbi_yose_b_chalafta
+    smallB b br)) × (((a1 : ℕ) → (b1 : ℕ) → (ar1 : ℕ) → (br1 : ℕ) → Acceptable rabbi_yehudah_b_ilai
+    Trueᵖ (Nat-add a1 b1) (Nat-add ar1 br1) → (Acceptable rabbi_yehudah_b_ilai Trueᵖ a1 ar1) × Acceptable
+    rabbi_yehudah_b_ilai Trueᵖ b1 br1) → ⊥)
+aggregation a b ar br smallA smallB joint =
+  let s1 : Ω = Acceptableᵖ rabbi_yose_b_chalafta smallA a ar in
+  let s2 : Ω = Acceptableᵖ rabbi_yose_b_chalafta smallB b br in
+  let s3 : ℕ = Nat-add a b in
+  let s4 : Ω = Acceptableᵖ rabbi_yose_b_chalafta joint s3 (Nat-add ar br) in
+  let s5 : Ω = Andᵖ s1 s2 in
+  let s6 : Ω = Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yehudah_b_ilai in
+  let s7 : ℕ → ℕ → Ω = (inst_lt_nat).lt in
+  let s8 : Ω = Andᵖ joint (s7 s3 (Nat-add ar br)) in
+  let s9 : Ω = Andᵖ s6 s8 in
+  let s10 : Ω = Eqᵖ {0} ℕ a 0 in
+  let s11 : Ω = Eqᵖ {0} ℕ b 0 in
+  let s12 : Ω = Andᵖ s10 s11 in
+  let s13 = List {0} Char in
+  let s19 : s13 = charList "rabbi-yose-b-chalafta" in
+  let s21 : s13 = charList "rabbi-yehudah-b-ilai" in
+  let s23 : Ω = Eqᵖ {0} Person (record { slug = "rabbi-yose-b-chalafta" }) (record { slug = "rabbi-yehudah-b-ilai" }) in
+  let s24 : Ω = Eqᵖ {0} String "rabbi-yose-b-chalafta" "rabbi-yehudah-b-ilai" in
+  let s25 : Ω = Eqᵖ {0} s13 s19 s21 in
+  let s26 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s27 : ℕ = Char-to_nat (s26 s19 7) in
+  let s28 : ℕ = Char-to_nat (s26 s21 7) in
+  let s29 : ◌≡◌ {0} {A = Ω} s23 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s23 (eq_false {p = s24} (mt
+  s24 s25 (λ a1. ≡ᵖ_intro {0} s13 s19 s21 (String-of_list_injective s19 s21 (≡ᵖ_elim {0} String String-coded
+  "rabbi-yose-b-chalafta" "rabbi-yehudah-b-ilai" a1))) (mt s25 (Eqᵖ {0} ℕ s27 s28) (λ a1. ≡ᵖ_intro {0} ℕ s27 s28 (congr_arg {0, 0} {α = s13}
+  {β = ℕ} {a₁ = s19} {a₂ = s21} (λ l. Char-to_nat (s26 l 7)) (≡ᵖ_elim {0} s13 (List-coded {0} {α = Char}
+  ⦃cα = Char-coded⦄) s19 s21 a1))) (λ x. Nat-ne_of_beq-eq_false s27 s28 (λ _. false) (≡ᵖ_elim {0} ℕ
+  ℕ_coded s27 s28 x)))) i)) (Person-mk-inj_eq "rabbi-yose-b-chalafta" "rabbi-yehudah-b-ilai") in
+  let s30 : Ω = Andᵖ smallA (s7 a ar) in
+  let s31 : Ω = Andᵖ s6 s30 in
+  let s32 : Ω = Andᵖ smallB (s7 b br) in
+  let s33 : Ω = Andᵖ s6 s32 in
+  let s34 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ (Eqᵖ {0} ℕ s3 0) s9) (or_false
+  s12 i1)) (λ i1. Orᵖ (Nat-add-eq-zero_iff-simp_1 a b i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s9 (false_and
+  s8 i2)) (λ i2. Andᵖ (s29 i2) s8)) i1))) i) (Andᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s10 s31) (or_false
+  s10 i1)) (λ i1. Orᵖ s10 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s31 (false_and s30 i2)) (λ i2. Andᵖ (s29 i2)
+  s30)) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s11 s33) (or_false s11 i1)) (λ i1. Orᵖ s11 ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s33 (false_and s32 i2)) (λ i2. Andᵖ (s29 i2) s32)) i1))) i)))) (coe 1 0 (i. El (iff_self s12 i)) ⊤ᵖ_intro) in
+  let s35 : Ω = Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai in
+  let s36 : Ω = Andᵖ Trueᵖ (s7 1 1) in
+  let s37 = eq_self {0} {α = Person} in
+  let s38 : Ω = Andᵖ Trueᵖ (s7 (Nat-add 1 0) (Nat-add 1 2)) in
+  ((λ x.
+  let s39 = ↔ᵖ_mp s4 s5 s34 x.out in
+  (record { out = ∧ᵖ_left s1 s2 s39 }, record { out = ∧ᵖ_right s1 s2 s39 }), λ x. record { out = ↔ᵖ_mpr
+  s4 s5 s34 (∧ᵖ_intro s1 s2 x.0.out x.1.out) }), λ h. ⊥ᵖ_elim (coe 0 1 (i. El (or_self Falseᵖ i)) (coe 0 1 (i. El
+  (Orᵖ (Nat-succ-ne_self-simp_1 0 i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s35 s36) (and_false Trueᵖ
+  i1)) (λ i1. Andᵖ (s37 rabbi_yehudah_b_ilai i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s36 (and_false Trueᵖ
+  i2)) (λ i2. Andᵖ Trueᵖ (Nat-lt_irrefl-simp_1 1 i2))) i1))) i))) (h 1 0 1 2 (record { out = coe 1 0 (i. El
+  (Orᵖ (Nat-succ-ne_self-simp_1 0 i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s35 s38) (and_self Trueᵖ
+  i1)) (λ i1. Andᵖ (s37 rabbi_yehudah_b_ilai i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s38 (and_self Trueᵖ
+  i2)) (λ i2. Andᵖ Trueᵖ (eq_true_of_decide (s7 1 3) (Nat-dec_lt 1 3) (λ _. true) i2))) i1))) i))) (coe 1 0 (i. El
+  (or_true Falseᵖ i)) ⊤ᵖ_intro) })).0.out)))
+
+abbrev pub LastWeekᵖ : (period : Period) (d : ℕ) → Ω
+LastWeekᵖ period d = Andᵖ ((inst_lt_nat).lt 0 d) (Andᵖ ((inst_le_nat).le d 7) (Orᵖ (Eqᵖ {0} Period period
+  Period-festival-con) (Eqᵖ {0} Period period Period-seventh_year-con)))
+
+pub record LastWeek (period : Period) (d : ℕ) : Type 0 where
+  pub out : El (LastWeekᵖ period d)
+
+abbrev pub Talmud-FestivalWork-Rainᵖ : (reporter : Person) (period : Period) → Ω
+Talmud-FestivalWork-Rainᵖ reporter period = Andᵖ (Eqᵖ {0} Person reporter rebbi_bisna) (Eqᵖ {0} Period period
+  Period-seventh_year-con)
+
+pub record Talmud-FestivalWork-Rain (reporter : Person) (period : Period) : Type 0 where
+  pub out : El (Talmud-FestivalWork-Rainᵖ reporter period)
+
+abbrev pub Period-ctor_idx : (x : Period) → ℕ
+Period-ctor_idx x = elim x as (λ _. ℕ) [ Period-festival-con ↦ 0 | Period-seventh_year-con ↦ 1 ]
+
+pub duration_fails : ∥◌∥₁ {0} ((policy : ℕ → Ω) × ((period : Period) → (d : ℕ) → LastWeek period
+    d → ◌↔◌ {0, 0} (Talmud-FestivalWork-Rain rebbi_bisna period) (El (policy d)))) → ⊥
+duration_fails =
+  let s1 : Ω = Eqᵖ {0} Person rebbi_bisna rebbi_bisna in
+  let s2 : Ω = Eqᵖ {0} Period Period-festival-con Period-seventh_year-con in
+  let s3 : Ω = (inst_lt_nat).lt 0 7 in
+  let s4 : Ω = (inst_le_nat).le 7 7 in
+  let s5 : Ω = Orᵖ (Eqᵖ {0} Period Period-festival-con Period-festival-con) s2 in
+  let s6 : El s3 = coe 1 0 (i. El (Nat-zero-lt-succ-simp_1 6 i)) ⊤ᵖ_intro in
+  let s7 : El s4 = coe 1 0 (i. El (le_refl-simp_1 {0} ℕ inst_le_nat (inst_refl_le_of_is_preorder {0} ℕ inst_le_nat
+  inst_is_preorder_nat) 7 i)) ⊤ᵖ_intro in
+  let s8 : Ω = Eqᵖ {0} Period Period-seventh_year-con Period-festival-con in
+  let s9 : Ω = Eqᵖ {0} Period Period-seventh_year-con Period-seventh_year-con in
+  let s10 : Ω = Orᵖ s8 s9 in
+  λ a. ex_rec {0, 0, 0} (ℕ → Ω) (λ policy. (period : Period) → (d : ℕ) → LastWeek period d → ◌↔◌ {0, 0}
+  (Talmud-FestivalWork-Rain rebbi_bisna period) (El (policy d))) ⊥ (λ x _ _. x) a (λ _ h.
+  let s11 = ((h Period-festival-con 7 (record { out = ∧ᵖ_intro s3 (Andᵖ s4 s5) s6 (∧ᵖ_intro s4 s5 s7 (coe 1 0 (i. El
+  (Orᵖ (eq_self {0} {α = Period} Period-festival-con i) (eq_false {p = s2} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Period} Period-ctor_idx {a = Period-festival-con} {b = Period-seventh_year-con} (≡ᵖ_elim {0} Period
+  Period-coded Period-festival-con Period-seventh_year-con h1))) i))) (coe 1 0 (i. El (or_false Trueᵖ i)) ⊤ᵖ_intro))) })).1
+  ((h Period-seventh_year-con 7 (record { out = ∧ᵖ_intro s3 (Andᵖ s4 s10) s6 (∧ᵖ_intro s4 s10 s7 (coe 1 0 (i. El
+  (Orᵖ (eq_false {p = s8} (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Period} Period-ctor_idx {a = Period-seventh_year-con}
+  {b = Period-festival-con} (≡ᵖ_elim {0} Period Period-coded Period-seventh_year-con Period-festival-con h1)))
+  i) (eq_self {0} {α = Period} Period-seventh_year-con i))) (coe 1 0 (i. El (or_true Falseᵖ i)) ⊤ᵖ_intro))) })).0
+  (record { out = ∧ᵖ_intro s1 s9 (≡ᵖ_intro {0} Person rebbi_bisna rebbi_bisna (λ _. rebbi_bisna)) (≡ᵖ_intro {0}
+  Period Period-seventh_year-con Period-seventh_year-con (λ _. Period-seventh_year-con)) }))).out in
+  ⊥ᵖ_elim (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (eq_self {0}
+  {α = Person} rebbi_bisna i)) (∧ᵖ_left s1 s2 s11)) (void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = Period} Period-ctor_idx {a = Period-festival-con} {b = Period-seventh_year-con} (≡ᵖ_elim {0} Period
+  Period-coded Period-festival-con Period-seventh_year-con (∧ᵖ_right s1 s2 s11))))))))
+
+abbrev pub Reliableᵖ : (source : Person) (fixed : Ω) (site : ℕ) → Ω
+Reliableᵖ source fixed site = Andᵖ (Eqᵖ {0} Person source rabbi_shmuel_b_nahmani) (Allᵖ {0} ℕ (λ after. Allᵖ {0}
+  (El (Allᵖ {0} (El fixed) (λ _. Eqᵖ {0} ℕ after site))) (λ _. Eqᵖ {0} ℕ after site)))
+
+pub record Reliable (source : Person) (fixed : Ω) (site : ℕ) : Type 0 where
+  pub out : El (Reliableᵖ source fixed site)
+
+pub secure_marker-proof_1_1 : (site : ℕ) (this : El (Eqᵖ {0} ℕ (Nat-add site 1) site)) → El Falseᵖ
+unfolding Nat-gcd
+secure_marker-proof_1_1 site this =
+  let s1 = ℤ.of_nat 1 in
+  let s2 = ℤ.of_nat 0 in
+  let s3 : Constraint = record { lower_bound = Option-some-con s1; upper_bound = Option-some-con s2 } in
+  let s4 : Bool = Constraint-is_impossible s3 in
+  let s5 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s6 : ℤ = s5 site in
+  let s7 : List {0} ℤ = Coeffs-of_list (List-cons-con s6 List-nil-con) in
+  let s8 : ℤ = Int-neg s1 in
+  let s9 : LinearCombo = record { const = s1; coeffs = List-cons-con s1 List-nil-con } in
+  let s10 : LinearCombo = record { const = s2; coeffs = List-cons-con s1 List-nil-con } in
+  let s11 : ℤ = LinearCombo-eval (LinearCombo-sub s9 s10) s7 in
+  let s12 : ℤ = s5 (Nat-add site 1) in
+  let s13 : ℤ = Int-sub s12 s6 in
+  let s14 = Eq-symm {0} {α = ℤ} {a = LinearCombo-eval (LinearCombo-coordinate 0) s7} {b = s6} in
+  let s15 = LinearCombo-coordinate-eval_0 s6 List-nil-con in
+  ⊥ᵖ_intro (Constraint-not_sat'_of_is_impossible s3 (≡ᵖ_elim {0} Bool Bool-coded s4 true (of_decide-eq_true
+  (Eqᵖ {0} Bool s4 true) (inst_decidable_eq_bool s4 true) (λ _. true))) (List-cons-con s2 List-nil-con) s7 (tidy-sat
+  (record { lower_bound = Option-some-con s8; upper_bound = Option-some-con s8 }) (List-cons-con s2 List-nil-con)
+  s7 (Constraint-add_equality_sat s1 (List-cons-con s2 List-nil-con) s7 (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s11
+  (Int-sub-eq-zero_of_eq s12 s6 (λ i1. s5 (≡ᵖ_elim {0} ℕ ℕ_coded (Nat-add site 1) site this i1)) i)) (Eq-symm {0}
+  {α = ℤ} {a = s13} {b = s11} (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s13 (LinearCombo-sub-eval s9 s10 s7 i)) (λ i. Int-sub
+  ((coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-nat_cast-add site 1 i1) (LinearCombo-eval (LinearCombo-add s10 (record {
+  const = s1; coeffs = List-nil-con })) s7)) (coe 1 0 (i1. ◌≡◌ {0} {A = ℤ} (Int-add s6 closed-3e09355e59e9)
+  (LinearCombo-add-eval s10 (record { const = s1; coeffs = List-nil-con }) s7 i1)) (λ i1. Int-add (s14 s15 i1)
+  closed-3e09355e59e9))) i) (s14 s15 i))))))))
+
+pub secure_marker : (fixed : Ω) (site : ℕ) → ◌↔◌ {0, 0} (Reliable rabbi_shmuel_b_nahmani fixed site)
+    (El fixed)
+secure_marker fixed site =
+  let s1 : Ω = Eqᵖ {0} ℕ (Nat-add site 1) site in
+  let s2 : Ω = Eqᵖ {0} Person rabbi_shmuel_b_nahmani rabbi_shmuel_b_nahmani in
+  let s3 : Ω = Allᵖ {0} ℕ (λ after. Allᵖ {0} (El (Allᵖ {0} (El fixed) (λ _. Eqᵖ {0} ℕ after site)))
+  (λ _. Eqᵖ {0} ℕ after site)) in
+  (λ h. by_contradiction fixed (λ no'. ⊥ᵖ_elim (secure_marker-proof_1_1 site (∀ᵖ_elim {0} (El (Allᵖ {0}
+  (El fixed) (λ _. s1))) (λ _. s1) (∀ᵖ_elim {0} ℕ (λ after. Allᵖ {0} (El (Allᵖ {0} (El fixed) (λ _. Eqᵖ {0}
+  ℕ after site))) (λ _. Eqᵖ {0} ℕ after site)) (∧ᵖ_right s2 s3 h.out) (Nat-add site 1)) (∀ᵖ_intro {0}
+  (El fixed) (λ _. s1) (λ hf. void {0} (El s1) (no' hf)))))), λ a. record { out = ∧ᵖ_intro s2 s3 (≡ᵖ_intro {0}
+  Person rabbi_shmuel_b_nahmani rabbi_shmuel_b_nahmani (λ _. rabbi_shmuel_b_nahmani)) (∀ᵖ_intro {0} ℕ (λ after. Allᵖ {0}
+  (El (Allᵖ {0} (El fixed) (λ _. Eqᵖ {0} ℕ after site))) (λ _. Eqᵖ {0} ℕ after site)) (λ x.
+  let s4 : Ω = Eqᵖ {0} ℕ x site in
+  ∀ᵖ_intro {0} (El (Allᵖ {0} (El fixed) (λ _. s4))) (λ _. s4) (λ h. ∀ᵖ_elim {0} (El fixed) (λ _. s4)
+  h a))) })
+
+abbrev pub Missedᵖ : (questioner : Person) (decay day : ℕ) → Ω
+Missedᵖ questioner decay day = Andᵖ (Eqᵖ {0} Person questioner rebbi_justus_b_shunem) ((inst_lt_nat).lt day
+  decay)
+
+pub record Missed (questioner : Person) (decay day : ℕ) : Type 0 where
+  pub out : El (Missedᵖ questioner decay day)
+
+abbrev pub Obsoleteᵖ : (decay day : ℕ) → Ω
+Obsoleteᵖ decay day = (inst_le_nat).le decay day
+
+pub record Obsolete (decay day : ℕ) : Type 0 where
+  pub out : El (Obsoleteᵖ decay day)
+
+pub temporary_or_permanent : (decay : ℕ) → (∥◌∥₁ {0} ((bound : ℕ) × ((day : ℕ) → ◌≤◌ {0}
+    {α = ℕ} ⦃i = inst_le_nat⦄ bound day → Missed rebbi_justus_b_shunem decay day → ⊥))) × ((bound : ℕ) →
+    ∥◌∥₁ {0} ((day : ℕ) × ((◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ bound day) × Obsolete decay
+    day)))
+temporary_or_permanent decay = (∣◌∣₁ (decay, λ bound a risk. Nat-not_lt_of_ge decay bound (record { out = a.out })
+  (record { out = ∧ᵖ_right (Eqᵖ {0} Person rebbi_justus_b_shunem rebbi_justus_b_shunem) ((inst_lt_nat).lt
+  bound decay) risk.out })), λ bound. ∣◌∣₁ ((Nat-inst_max).max bound decay, (Nat-le-max_left bound decay,
+  record { out = (Nat-le-max_right bound decay).out })))
+
+abbrev pub Warningᵖ : (bearer source : Person) → Ω
+Warningᵖ bearer source = Andᵖ (Orᵖ (Eqᵖ {0} Person bearer rebbi_jacob_b_the_daughter_of_jacob) (Orᵖ (Eqᵖ {0}
+  Person bearer rabbi_yaakov_b_acha) (Eqᵖ {0} Person bearer rebbi_uziel_b_rebbi_onias_of_barat_hauran))) (Eqᵖ {0}
+  Person source rebbi_onias_from_hauran)
+
+pub record Warning (bearer source : Person) : Type 0 where
+  pub out : El (Warningᵖ bearer source)
+
+pub distinct_bearers : (a b c : Person) (first : Warning rebbi_jacob_b_the_daughter_of_jacob a) (second : Warning
+    rabbi_yaakov_b_acha b) (third : Warning rebbi_uziel_b_rebbi_onias_of_barat_hauran c) → (◌≡◌ {0} {A = Person}
+    a b) × ((◌≡◌ {0} {A = Person} b c) × ((◌≡◌ {0} {A = Person} c rebbi_onias_from_hauran) × List-Nodup {0}
+    {α = Person} (List-cons-con rebbi_jacob_b_the_daughter_of_jacob (List-cons-con rabbi_yaakov_b_acha (List-cons-con
+    rebbi_uziel_b_rebbi_onias_of_barat_hauran List-nil-con)))))
+distinct_bearers a b c first second third =
+  let s1 = ∧ᵖ_right (Orᵖ (Eqᵖ {0} Person rabbi_yaakov_b_acha rebbi_jacob_b_the_daughter_of_jacob) (Orᵖ
+  (Eqᵖ {0} Person rabbi_yaakov_b_acha rabbi_yaakov_b_acha) (Eqᵖ {0} Person rabbi_yaakov_b_acha rebbi_uziel_b_rebbi_onias_of_barat_hauran)))
+  (Eqᵖ {0} Person b rebbi_onias_from_hauran) second.out in
+  let s2 = ∧ᵖ_right (Orᵖ (Eqᵖ {0} Person rebbi_uziel_b_rebbi_onias_of_barat_hauran rebbi_jacob_b_the_daughter_of_jacob)
+  (Orᵖ (Eqᵖ {0} Person rebbi_uziel_b_rebbi_onias_of_barat_hauran rabbi_yaakov_b_acha) (Eqᵖ {0} Person rebbi_uziel_b_rebbi_onias_of_barat_hauran
+  rebbi_uziel_b_rebbi_onias_of_barat_hauran))) (Eqᵖ {0} Person c rebbi_onias_from_hauran) third.out in
+  let s3 : List {0} Person = List-cons-con rebbi_jacob_b_the_daughter_of_jacob (List-cons-con rabbi_yaakov_b_acha
+  (List-cons-con rebbi_uziel_b_rebbi_onias_of_barat_hauran List-nil-con)) in
+  let s4 : Ω = List-Nodupᵖ {0} {α = Person} s3 in
+  let s5 : Decidable s4 = List-nodup_decidable {0} {α = Person} ⦃cα = Person-coded⦄ ⦃i1 = inst_decidable_eq_person⦄
+  s3 in
+  (coe 1 0 (i. ◌≡◌ {0} {A = Person} a (≡ᵖ_elim {0} Person Person-coded b rebbi_onias_from_hauran s1 i))
+  (≡ᵖ_elim {0} Person Person-coded a rebbi_onias_from_hauran (∧ᵖ_right (Orᵖ (Eqᵖ {0} Person rebbi_jacob_b_the_daughter_of_jacob
+  rebbi_jacob_b_the_daughter_of_jacob) (Orᵖ (Eqᵖ {0} Person rebbi_jacob_b_the_daughter_of_jacob rabbi_yaakov_b_acha)
+  (Eqᵖ {0} Person rebbi_jacob_b_the_daughter_of_jacob rebbi_uziel_b_rebbi_onias_of_barat_hauran))) (Eqᵖ {0}
+  Person a rebbi_onias_from_hauran) first.out)), (coe 1 0 (i. ◌≡◌ {0} {A = Person} b (≡ᵖ_elim {0} Person
+  Person-coded c rebbi_onias_from_hauran s2 i)) (≡ᵖ_elim {0} Person Person-coded b rebbi_onias_from_hauran s1),
+  (≡ᵖ_elim {0} Person Person-coded c rebbi_onias_from_hauran s2, record { out = of_decide-eq_true s4 s5 (Eq-refl {0}
+  {α = Bool} s5.decide) })))
+
+pub loss_divide-proof_1_4 : (n r : ℕ) → (◌↔◌ {0, 0} ((◌∨₁◌ {0, 0} (◌≡◌ {0} {A = ℕ} n 0)
+    (◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ n r)) × (◌≡◌ {0} {A = ℕ} n 0 → ⊥)) ((◌<◌ {0}
+    {α = ℕ} ⦃i = inst_lt_nat⦄ 0 n) × ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ n r) → ⊥) → El Falseᵖ
+unfolding Nat-gcd
+loss_divide-proof_1_4 n r =
+  let s1 : Ω = Eqᵖ {0} ℕ n 0 in
+  let s2 : Ω = (inst_lt_nat).lt n r in
+  let s3 : Ω = Orᵖ s1 s2 in
+  let s4 : Ω = Notᵖ s1 in
+  let s5 : Ω = Andᵖ s3 s4 in
+  let s6 = El s5 in
+  let s7 : Ω = (inst_lt_nat).lt 0 n in
+  let s8 : Ω = Andᵖ s7 s2 in
+  let s9 = El s8 in
+  let s10 = El Falseᵖ in
+  let s11 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s12 = ◌≡◌ {0} {A = ℕ} n 0 in
+  let s13 = s11 n r in
+  let s14 = El s2 in
+  let s15 = s11 n 0 in
+  let s16 = ◌>◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ n 0 in
+  let s17 = List {0} ℤ in
+  let s18 = λ (s : Constraint) (h : ◌≡◌ {0} {A = Bool} (Constraint-is_impossible s) true) (y : s17) (y1 : s17). Constraint-not_sat'_of_is_impossible
+  s h y y1 in
+  let s19 = ℤ.of_nat 1 in
+  let s20 = ℤ.of_nat 0 in
+  let s21 : Constraint = record { lower_bound = Option-some-con s19; upper_bound = Option-some-con s20 } in
+  let s22 : Bool = Constraint-is_impossible s21 in
+  let s23 : ◌≡◌ {0} {A = Bool} s22 true = ≡ᵖ_elim {0} Bool Bool-coded s22 true (of_decide-eq_true (Eqᵖ {0}
+  Bool s22 true) (inst_decidable_eq_bool s22 true) (λ _. true)) in
+  let s24 = Nat-cast {0} {R = ℤ} ⦃i1 = inst_nat_cast_int⦄ in
+  let s25 : ℤ = s24 n in
+  let s26 : s17 = Coeffs-of_list (List-cons-con s25 List-nil-con) in
+  let s27 = λ (s : Constraint) (x : s17) (y : s17). tidy-sat s x y in
+  let s28 : Constraint = record { lower_bound = Option-some-con s19; upper_bound = Option-none-con } in
+  let s29 : Constraint = record { lower_bound = Option-some-con s20; upper_bound = Option-some-con s20 } in
+  let s30 : ℤ = Int-neg s19 in
+  let s31 = λ (s : Constraint) (t : Constraint) (y : s17) (y1 : s17). Constraint-combine-sat' s t y y1 in
+  let s32 : Constraint = record { lower_bound = Option-some-con s20; upper_bound = Option-none-con } in
+  let s33 = λ (a : ℤ) (x : s17) (y : s17). Constraint-add_inequality_sat a x y in
+  let s34 : LinearCombo = LinearCombo-coordinate 0 in
+  let s35 : ℤ = LinearCombo-eval s34 s26 in
+  let s36 = λ (a : ℤ) (b : ℤ). Eq-symm {0} {α = ℤ} {a = a} {b = b} in
+  let s37 = LinearCombo-coordinate-eval_0 s25 List-nil-con in
+  let s38 : ℤ = Int-sub closed-38a1e5978333 s25 in
+  let s39 : LinearCombo = record { const = s20; coeffs = List-cons-con s19 List-nil-con } in
+  let s40 = λ (a : ℤ) (b : ℤ). Int-sub_nonneg_of_le a b in
+  let s41 : ℤ = Int-add s25 s19 in
+  let s42 : ℤ = Int-sub closed-38a1e5978333 s41 in
+  let s43 : LinearCombo = record { const = s19; coeffs = List-cons-con s19 List-nil-con } in
+  let s44 : LinearCombo = LinearCombo-sub (record { const = s20; coeffs = List-nil-con }) s43 in
+  let s45 = λ (a : ℤ) (b : ℤ). Int-add-one-le_of_lt a b in
+  let s46 = λ (n1 : ℕ) (r1 : ℕ). Int-of_nat-lt_of_lt n1 r1 in
+  let s47 : ℤ = Int-add closed-38a1e5978333 s19 in
+  let s48 : ℤ = Int-sub s25 s47 in
+  let s49 : LinearCombo = LinearCombo-sub s39 (record { const = s19; coeffs = List-nil-con }) in
+  let s50 : Constraint = record { lower_bound = Option-some-con s20; upper_bound = Option-some-con s30 } in
+  let s51 : Bool = Constraint-is_impossible s50 in
+  let s52 : ◌≡◌ {0} {A = Bool} s51 true = ≡ᵖ_elim {0} Bool Bool-coded s51 true (of_decide-eq_true (Eqᵖ {0}
+  Bool s51 true) (inst_decidable_eq_bool s51 true) (λ _. true)) in
+  let s53 : ℤ = s24 r in
+  let s54 : s17 = List-cons-con s53 List-nil-con in
+  let s55 : s17 = Coeffs-of_list (List-cons-con s25 s54) in
+  let s56 : Constraint = record { lower_bound = Option-none-con; upper_bound = Option-some-con s30 } in
+  let s57 : ℤ = LinearCombo-eval s34 s55 in
+  let s58 = LinearCombo-coordinate-eval_0 s25 s54 in
+  let s59 : ◌≡◌ {0} {A = ℤ} s41 (LinearCombo-eval (LinearCombo-add s39 (record { const = s19; coeffs = List-nil-con }))
+  s55) = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s41 (LinearCombo-add-eval s39 (record { const = s19; coeffs = List-nil-con })
+  s55 i)) (λ i. Int-add (s36 s57 s25 s58 i) s19) in
+  let s60 = Constraint-add_equality_sat s20 (List-cons-con s19 List-nil-con) s55 in
+  let s61 : ℤ = LinearCombo-eval (LinearCombo-sub s39 (record { const = s20; coeffs = List-nil-con })) s55 in
+  let s62 : ℤ = Int-sub s25 closed-38a1e5978333 in
+  let s63 : ◌≡◌ {0} {A = ℤ} s61 s62 = s36 s62 s61 (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s62 (LinearCombo-sub-eval
+  s39 (record { const = s20; coeffs = List-nil-con }) s55 i)) (λ i. Int-sub (s36 s57 s25 s58 i) closed-38a1e5978333)) in
+  let s64 : ℤ = LinearCombo-eval s49 s55 in
+  let s65 = le_of_le_of_eq {0} {α = ℤ} {a = s20} {b = s48} {c = s64} ⦃i = Int-inst_le_int⦄ in
+  let s66 : ◌≡◌ {0} {A = ℤ} s48 s64 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s48 (LinearCombo-sub-eval s39
+  (record { const = s19; coeffs = List-nil-con }) s55 i)) (λ i. Int-sub (s36 s57 s25 s58 i) s47) in
+  let s67 : s17 = List-cons-con s19 (List-cons-con s30 List-nil-con) in
+  let s68 : s17 = List-cons-con s30 (List-cons-con s19 List-nil-con) in
+  let s69 : ℤ = Int-sub s53 s41 in
+  let s70 : LinearCombo = record { const = s20; coeffs = List-cons-con s20 (List-cons-con s19 List-nil-con) } in
+  let s71 : ℤ = LinearCombo-eval (LinearCombo-sub s70 s43) s55 in
+  let s72 = le_of_le_of_eq {0} {α = ℤ} {a = s20} {b = s69} {c = s71} ⦃i = Int-inst_le_int⦄ in
+  let s73 : ℤ = LinearCombo-eval (LinearCombo-coordinate 1) s55 in
+  let s74 = LinearCombo-coordinate-eval_1 s25 s53 List-nil-con in
+  let s75 : ◌≡◌ {0} {A = ℤ} s69 s71 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s69 (LinearCombo-sub-eval s70
+  s43 s55 i)) (λ i. Int-sub (s36 s73 s53 s74 i) (s59 i)) in
+  let s76 : ℤ = Int-sub s25 s53 in
+  let s77 : ℤ = LinearCombo-eval (LinearCombo-sub s39 s70) s55 in
+  let s78 = le_of_le_of_eq {0} {α = ℤ} {a = s20} {b = s76} {c = s77} ⦃i = Int-inst_le_int⦄ in
+  let s79 : ◌≡◌ {0} {A = ℤ} s76 s77 = coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s76 (LinearCombo-sub-eval s39
+  s70 s55 i)) (λ i. Int-sub (s36 s57 s25 s58 i) (s36 s73 s53 s74 i)) in
+  λ a. or_rec {0, 0, 0} (s6 × (s9 → ⊥)) ((s6 → ⊥) × s9) s10 (λ x _ _. x) (Decidable-and_not_or_not_and_of_not_iff
+  s5 s8 (prop_decidable s5) (prop_decidable s8) (λ x. a (λ x1.
+  let s80 = x.0 (∧ᵖ_intro s3 s4 (∨ᵖ_intro {0, 0} s1 s2 s12 s13 (≡ᵖ_intro {0} ℕ n 0) (λ x2. x2.out)
+  x1.0) (¬ᵖ_intro s1 (λ x2. x1.1 (≡ᵖ_elim {0} ℕ ℕ_coded n 0 x2)))) in
+  (record { out = ∧ᵖ_left s7 s2 s80 }, record { out = ∧ᵖ_right s7 s2 s80 }), λ x1.
+  let s80 = x.1 (∧ᵖ_intro s7 s2 x1.0.out x1.1.out) in
+  (∨ᵖ_elim {0, 0} s1 s2 s12 s13 (≡ᵖ_elim {0} ℕ ℕ_coded n 0) (λ x2. record { out = x2 }) (∧ᵖ_left
+  s3 s4 s80), λ x2. ¬ᵖ_elim s1 (∧ᵖ_right s3 s4 s80) (≡ᵖ_intro {0} ℕ n 0 x2))))) (λ h₁.
+  let s80 : ◌∨₁◌ {0, 0} s15 s16 = Nat-lt_or_gt_of_ne n 0 (λ x. ¬ᵖ_elim s1 (∧ᵖ_right s3 s4 h₁.0)
+  (≡ᵖ_intro {0} ℕ n 0 x)) in
+  or_rec {0, 0, 0} (El s7 → ⊥) (s14 → ⊥) s10 (λ x _ _. x) (Decidable-or_not_not_of_not_and s7 s2 (prop_decidable
+  s7) (prop_decidable s2) (λ x. h₁.1 (∧ᵖ_intro s7 s2 x.0 x.1))) (λ h₁1.
+  let s81 : ◌≡◌ {0} {A = Bool} (Constraint-sat' s29 (List-cons-con s19 List-nil-con) s26) true = s31 s32 (record {
+  lower_bound = Option-none-con; upper_bound = Option-some-con s20 }) (List-cons-con s19 List-nil-con) s26 (s33
+  s20 (List-cons-con s19 List-nil-con) s26 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s20} {b = s25} {c = s35}
+  ⦃i = Int-inst_le_int⦄ (Int-nat_cast_nonneg n) (s36 s35 s25 s37)).out })) (s27 s32 (List-cons-con s30 List-nil-con)
+  s26 (s33 s20 (List-cons-con s30 List-nil-con) s26 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s20} {b = s38}
+  {c = LinearCombo-eval (LinearCombo-sub (record { const = s20; coeffs = List-nil-con }) s39) s26} ⦃i = Int-inst_le_int⦄
+  (s40 closed-38a1e5978333 s25 (Int-of_nat-le_of_le n 0 (Nat-le_of_not_lt 0 n (λ x. h₁1 x.out)))) (coe 1 0 (i. ◌≡◌ {0}
+  {A = ℤ} s38 (LinearCombo-sub-eval (record { const = s20; coeffs = List-nil-con }) s39 s26 i)) (λ i. Int-sub
+  closed-38a1e5978333 (s36 s35 s25 s37 i)))).out }))) in
+  or_rec {0, 0, 0} s15 s16 s10 (λ x _ _. x) s80 (λ h₁2. ⊥ᵖ_intro (s18 s21 s23 (List-cons-con s20 List-nil-con)
+  s26 (s27 s28 (List-cons-con s20 List-nil-con) s26 (combo-sat' s29 s28 s19 (List-cons-con s19 List-nil-con) s19
+  (List-cons-con s30 List-nil-con) s26 s81 (s33 s30 (List-cons-con s30 List-nil-con) s26 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s20} {b = s42} {c = LinearCombo-eval s44 s26} ⦃i = Int-inst_le_int⦄ (s40 closed-38a1e5978333
+  s41 (s45 s25 closed-38a1e5978333 (s46 n 0 h₁2))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s42 (LinearCombo-sub-eval
+  (record { const = s20; coeffs = List-nil-con }) s43 s26 i)) (λ i. Int-sub closed-38a1e5978333 ((coe 1 0 (i1. ◌≡◌ {0}
+  {A = ℤ} s41 (LinearCombo-add-eval s39 (record { const = s19; coeffs = List-nil-con }) s26 i1)) (λ i1. Int-add
+  (s36 s35 s25 s37 i1) s19)) i)))).out })))))) (λ h₂. ⊥ᵖ_intro (s18 s21 s23 (List-cons-con s20 List-nil-con)
+  s26 (s27 s28 (List-cons-con s20 List-nil-con) s26 (combo-sat' s29 s28 s30 (List-cons-con s19 List-nil-con) s19
+  (List-cons-con s19 List-nil-con) s26 s81 (s33 s30 (List-cons-con s19 List-nil-con) s26 (record { out = (le_of_le_of_eq {0}
+  {α = ℤ} {a = s20} {b = s48} {c = LinearCombo-eval s49 s26} ⦃i = Int-inst_le_int⦄ (s40 s25 s47 (s45 closed-38a1e5978333
+  s25 (s46 0 n (record { out = h₂.out })))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s48 (LinearCombo-sub-eval s39
+  (record { const = s19; coeffs = List-nil-con }) s26 i)) (λ i. Int-sub (s36 s35 s25 s37 i) s47))).out })))))))
+  (λ h₂. or_rec {0, 0, 0} s15 s16 s10 (λ x _ _. x) s80 (λ h₁1. ⊥ᵖ_intro (s18 s50 s52 (List-cons-con s19
+  List-nil-con) s55 (s31 s56 s32 (List-cons-con s19 List-nil-con) s55 (s27 s28 (List-cons-con s30 List-nil-con)
+  s55 (s33 s30 (List-cons-con s30 List-nil-con) s55 (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s20} {b = s42}
+  {c = LinearCombo-eval s44 s55} ⦃i = Int-inst_le_int⦄ (s40 closed-38a1e5978333 s41 (s45 s25 closed-38a1e5978333
+  (s46 n 0 h₁1))) (coe 1 0 (i. ◌≡◌ {0} {A = ℤ} s42 (LinearCombo-sub-eval (record { const = s20; coeffs = List-nil-con })
+  s43 s55 i)) (λ i. Int-sub closed-38a1e5978333 (s59 i)))).out }))) (s33 s20 (List-cons-con s19 List-nil-con) s55
+  (record { out = (le_of_le_of_eq {0} {α = ℤ} {a = s20} {b = s25} {c = s57} ⦃i = Int-inst_le_int⦄ (Int-nat_cast_nonneg
+  n) (s36 s57 s25 s58)).out }))))) (λ h₂1. or_recᵖ {0} s1 s2 s10 (λ x _ _. x) (∧ᵖ_left s3 s4 h₁.0) (λ h₁1. ⊥ᵖ_intro
+  (s18 s21 s23 (List-cons-con s19 List-nil-con) s55 (s31 s29 s28 (List-cons-con s19 List-nil-con) s55 (s60 (coe 0 1 (i. ◌≡◌ {0}
+  {A = ℤ} s61 (Int-sub-eq-zero_of_eq s25 closed-38a1e5978333 (λ i1. s24 (≡ᵖ_elim {0} ℕ ℕ_coded n 0 h₁1
+  i1)) i)) s63)) (s33 s30 (List-cons-con s19 List-nil-con) s55 (record { out = (s65 (s40 s25 s47 (s45 closed-38a1e5978333
+  s25 (s46 0 n (record { out = h₂1.out })))) s66).out }))))) (λ h₂2. ⊥ᵖ_intro (s18 s50 s52 s67 s55 (s31
+  s56 s32 s67 s55 (s27 s28 s68 s55 (s33 s30 s68 s55 (record { out = (s72 (s40 s53 s41 (s45 s25 s53 (s46 n r (record {
+  out = h₂2 })))) s75).out }))) (s33 s20 s67 s55 (record { out = (s78 (s40 s25 s53 (Int-of_nat-le_of_le r n (Nat-le_of_not_lt
+  n r (λ x. h₂ x.out)))) s79).out })))))))) (λ h₂. or_rec {0, 0, 0} (El s3 → ⊥) (El s4 → ⊥) s10 (λ x _ _. x)
+  (Decidable-or_not_not_of_not_and s3 s4 (prop_decidable s3) (prop_decidable s4) (λ x. h₂.0 (∧ᵖ_intro s3
+  s4 x.0 x.1))) (λ h₁. ⊥ᵖ_intro (s18 s50 s52 s67 s55 (s31 s32 s56 s67 s55 (s33 s20 s67 s55 (record { out = (s78
+  (s40 s25 s53 (Int-of_nat-le_of_le r n (Nat-le_of_not_lt n r (λ x. (and_not_not_of_not_or s1 s2 (λ x1. h₁ (∨ᵖ_intro {0, 0}
+  s1 s2 (El s1) s14 (λ x2. x2) (λ x2. x2) x1))).1 x.out)))) s79).out })) (s27 s28 s68 s55 (s33 s30 s68 s55 (record {
+  out = (s72 (s40 s53 s41 (s45 s25 s53 (s46 n r (record { out = ∧ᵖ_right s7 s2 h₂.1 })))) s75).out }))))))
+  (λ h₂1. ⊥ᵖ_intro (s18 s21 s23 (List-cons-con s19 List-nil-con) s55 (s31 s29 s28 (List-cons-con s19 List-nil-con)
+  s55 (s60 (coe 0 1 (i. ◌≡◌ {0} {A = ℤ} s61 (Int-sub-eq-zero_of_eq s25 closed-38a1e5978333 (λ i1. s24 (≡ᵖ_elim {0}
+  ℕ ℕ_coded n 0 (Decidable-of_not_not s1 (prop_decidable s1) (λ x. h₂1 (¬ᵖ_intro s1 x))) i1)) i)) s63))
+  (s33 s30 (List-cons-con s19 List-nil-con) s55 (record { out = (s65 (s40 s25 s47 (s45 closed-38a1e5978333 s25 (s46
+  0 n (record { out = ∧ᵖ_left s7 s2 h₂.1 })))) s66).out }))))))
+
+abbrev pub Caesareaᵖ : (w : Witness) (p : Person) → Ω
+Caesareaᵖ w p = Orᵖ (Andᵖ (Eqᵖ {0} Witness w Witness-mishnah-con) (Eqᵖ {0} Person p rabbi_yehudah_b_ilai))
+  (Andᵖ (Eqᵖ {0} Witness w (Witness-repeated_by-con rabbi_chiyya)) (Eqᵖ {0} Person p rabbi_yose_b_chalafta))
+
+pub record Caesarea (w : Witness) (p : Person) : Type 0 where
+  pub out : El (Caesareaᵖ w p)
+
+pub separate_questions : (s : State) (w : Witness) (p : Person) (state : Phineas rebbi_phineas_b_rebbi_zakkai w
+    s) (view : Caesarea w p) → ◌∨₁◌ {0, 0} ((◌≡◌ {0} {A = State} s State-macerated-con) × ◌≡◌ {0}
+    {A = Person} p rabbi_yehudah_b_ilai) ((◌≡◌ {0} {A = Witness} w (Witness-repeated_by-con rabbi_chiyya)) ×
+    ((◌≡◌ {0} {A = State} s State-berries-con) × ◌≡◌ {0} {A = Person} p rabbi_yose_b_chalafta))
+separate_questions s w p state view =
+  let s2 : Ω = Eqᵖ {0} Witness w Witness-mishnah-con in
+  let s3 : Ω = Eqᵖ {0} State s State-macerated-con in
+  let s4 : Ω = Andᵖ s2 s3 in
+  let s5 : Ω = Eqᵖ {0} Witness w (Witness-repeated_by-con rabbi_chiyya) in
+  let s6 : Ω = Eqᵖ {0} State s State-berries-con in
+  let s7 : Ω = Andᵖ s5 s6 in
+  let s8 = ◌≡◌ {0} {A = Person} p rabbi_yehudah_b_ilai in
+  let s9 = (◌≡◌ {0} {A = State} s State-macerated-con) × s8 in
+  let s10 = ◌≡◌ {0} {A = Person} p rabbi_yose_b_chalafta in
+  let s11 = (◌≡◌ {0} {A = State} s State-berries-con) × s10 in
+  let s12 = (◌≡◌ {0} {A = Witness} w (Witness-repeated_by-con rabbi_chiyya)) × s11 in
+  let s13 = ◌≡◌ {0} {A = Witness} Witness-mishnah-con (Witness-repeated_by-con rabbi_chiyya) in
+  let s14 : Ω = Eqᵖ {0} State State-macerated-con State-macerated-con in
+  let s15 : Ω = Eqᵖ {0} Person p rabbi_yehudah_b_ilai in
+  let s16 : Ω = Andᵖ s14 s15 in
+  let s17 : Ω = Eqᵖ {0} Witness Witness-mishnah-con (Witness-repeated_by-con rabbi_chiyya) in
+  let s18 : Ω = Eqᵖ {0} State State-macerated-con State-berries-con in
+  let s19 : Ω = Eqᵖ {0} Person p rabbi_yose_b_chalafta in
+  let s20 : Ω = Andᵖ s18 s19 in
+  let s21 : Ω = Andᵖ s17 s20 in
+  let s22 = λ (p1 : Ω). eq_false {p = p1} in
+  let s23 = no_confusion_of_nat {0} {α = Witness} Witness-ctor_idx {a = Witness-mishnah-con} {b = Witness-repeated_by-con
+  rabbi_chiyya} in
+  let s24 = ◌≡◌ {0} {A = Witness} (Witness-repeated_by-con rabbi_chiyya) (Witness-repeated_by-con rabbi_chiyya) in
+  let s25 : Ω = Eqᵖ {0} State State-berries-con State-macerated-con in
+  let s26 : Ω = Andᵖ s25 s15 in
+  let s27 : Ω = Eqᵖ {0} Witness (Witness-repeated_by-con rabbi_chiyya) (Witness-repeated_by-con rabbi_chiyya) in
+  let s28 : Ω = Eqᵖ {0} State State-berries-con State-berries-con in
+  let s29 : Ω = Andᵖ s28 s19 in
+  let s30 : Ω = Andᵖ s27 s29 in
+  let s31 : Ω = Eqᵖ {0} Witness (Witness-repeated_by-con rabbi_chiyya) Witness-mishnah-con in
+  or_recᵖ {0} s4 s7 (◌∨₁◌ {0, 0} s9 s12) (or-prop {0, 0} s9 s12) (∧ᵖ_right (Eqᵖ {0} Person rebbi_phineas_b_rebbi_zakkai
+  rebbi_phineas_b_rebbi_zakkai) (Orᵖ s4 s7) state.out) (λ h. (coe 1 0 (i.
+  let s32 = ≡ᵖ_elim {0} Witness Witness-coded w Witness-mishnah-con (∧ᵖ_left s2 s3 h) i in
+  Phineas rebbi_phineas_b_rebbi_zakkai s32 s → Caesarea s32 p → ◌∨₁◌ {0, 0} s9 ((◌≡◌ {0} {A = Witness}
+  s32 (Witness-repeated_by-con rabbi_chiyya)) × s11)) (λ _ view1.
+  let s32 : El s15 = coe 0 1 (i. El (or_false s15 i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Andᵖ (Eqᵖ {0} Witness Witness-mishnah-con Witness-mishnah-con) s15) (true_and s15 i1)) (λ i1. Andᵖ (eq_self {0}
+  {α = Witness} Witness-mishnah-con i1) s15)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s17 s19) (false_and
+  s19 i1)) (λ i1. Andᵖ (s22 s17 (λ h1. ⊥ᵖ_elim (s23 (≡ᵖ_elim {0} Witness Witness-coded Witness-mishnah-con
+  (Witness-repeated_by-con rabbi_chiyya) h1))) i1) s19)) i))) view1.out) in
+  coe 1 0 (i.
+  let s33 = ≡ᵖ_elim {0} State State-coded s State-macerated-con (∧ᵖ_right s2 s3 h) i in
+  ◌∨₁◌ {0, 0} ((◌≡◌ {0} {A = State} s33 State-macerated-con) × s8) (s13 × ((◌≡◌ {0} {A = State}
+  s33 State-berries-con) × s10))) (∨ᵖ_elim {0, 0} s16 s21 ((◌≡◌ {0} {A = State} State-macerated-con State-macerated-con) ×
+  s8) (s13 × ((◌≡◌ {0} {A = State} State-macerated-con State-berries-con) × s10)) (λ x. (≡ᵖ_elim {0}
+  State State-coded State-macerated-con State-macerated-con (∧ᵖ_left s14 s15 x), ≡ᵖ_elim {0} Person Person-coded
+  p rabbi_yehudah_b_ilai (∧ᵖ_right s14 s15 x))) (λ x.
+  let s33 = ∧ᵖ_right s17 s20 x in
+  (≡ᵖ_elim {0} Witness Witness-coded Witness-mishnah-con (Witness-repeated_by-con rabbi_chiyya) (∧ᵖ_left
+  s17 s20 x), (≡ᵖ_elim {0} State State-coded State-macerated-con State-berries-con (∧ᵖ_left s18 s19 s33),
+  ≡ᵖ_elim {0} Person Person-coded p rabbi_yose_b_chalafta (∧ᵖ_right s18 s19 s33)))) (coe 1 0 (i. El (Orᵖ
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s16 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = State} State-macerated-con
+  i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s15 (eq_self {0} {α = Person} rabbi_yehudah_b_ilai i2)) (λ i2. Eqᵖ {0}
+  Person (≡ᵖ_elim {0} Person Person-coded p rabbi_yehudah_b_ilai s32 i2) rabbi_yehudah_b_ilai)) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s21 (and_self Falseᵖ i1)) (λ i1. Andᵖ (s22 s17 (λ h1. ⊥ᵖ_elim (s23 (≡ᵖ_elim {0} Witness
+  Witness-coded Witness-mishnah-con (Witness-repeated_by-con rabbi_chiyya) h1))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s20 (false_and (Eqᵖ {0} Person rabbi_yehudah_b_ilai rabbi_yose_b_chalafta) i2)) (λ i2. Andᵖ (s22
+  s18 (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = State} State-ctor_idx {a = State-macerated-con} {b = State-berries-con}
+  (≡ᵖ_elim {0} State State-coded State-macerated-con State-berries-con h1))) i2) (Eqᵖ {0} Person (≡ᵖ_elim {0}
+  Person Person-coded p rabbi_yehudah_b_ilai s32 i2) rabbi_yose_b_chalafta))) i1))) i))) (coe 1 0 (i. El (or_false
+  Trueᵖ i)) ⊤ᵖ_intro))))) state view) (λ h. (coe 1 0 (i.
+  let s32 = ≡ᵖ_elim {0} Witness Witness-coded w (Witness-repeated_by-con rabbi_chiyya) (∧ᵖ_left s5 s6 h)
+  i in
+  Phineas rebbi_phineas_b_rebbi_zakkai s32 s → Caesarea s32 p → ◌∨₁◌ {0, 0} s9 ((◌≡◌ {0} {A = Witness}
+  s32 (Witness-repeated_by-con rabbi_chiyya)) × s11)) (λ _ view1.
+  let s32 : El s19 = coe 0 1 (i. El (false_or s19 i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Andᵖ s31 s15) (false_and s15 i1)) (λ i1. Andᵖ (s22 s31 (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Witness}
+  Witness-ctor_idx {a = Witness-repeated_by-con rabbi_chiyya} {b = Witness-mishnah-con} (≡ᵖ_elim {0} Witness
+  Witness-coded (Witness-repeated_by-con rabbi_chiyya) Witness-mishnah-con h1))) i1) s15)) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s27 s19) (true_and s19 i1)) (λ i1. Andᵖ (eq_self {0} {α = Witness} (Witness-repeated_by-con
+  rabbi_chiyya) i1) s19)) i))) view1.out) in
+  coe 1 0 (i.
+  let s33 = ≡ᵖ_elim {0} State State-coded s State-berries-con (∧ᵖ_right s5 s6 h) i in
+  ◌∨₁◌ {0, 0} ((◌≡◌ {0} {A = State} s33 State-macerated-con) × s8) (s24 × ((◌≡◌ {0} {A = State}
+  s33 State-berries-con) × s10))) (∨ᵖ_elim {0, 0} s26 s30 ((◌≡◌ {0} {A = State} State-berries-con State-macerated-con) ×
+  s8) (s24 × ((◌≡◌ {0} {A = State} State-berries-con State-berries-con) × s10)) (λ x. (≡ᵖ_elim {0}
+  State State-coded State-berries-con State-macerated-con (∧ᵖ_left s25 s15 x), ≡ᵖ_elim {0} Person Person-coded
+  p rabbi_yehudah_b_ilai (∧ᵖ_right s25 s15 x))) (λ x.
+  let s33 = ∧ᵖ_right s27 s29 x in
+  (≡ᵖ_elim {0} Witness Witness-coded (Witness-repeated_by-con rabbi_chiyya) (Witness-repeated_by-con rabbi_chiyya)
+  (∧ᵖ_left s27 s29 x), (≡ᵖ_elim {0} State State-coded State-berries-con State-berries-con (∧ᵖ_left s28
+  s19 s33), ≡ᵖ_elim {0} Person Person-coded p rabbi_yose_b_chalafta (∧ᵖ_right s28 s19 s33)))) (coe 1 0 (i. El
+  (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s26 (false_and (Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yehudah_b_ilai)
+  i1)) (λ i1. Andᵖ (s22 s25 (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = State} State-ctor_idx {a = State-berries-con}
+  {b = State-macerated-con} (≡ᵖ_elim {0} State State-coded State-berries-con State-macerated-con h1))) i1) (Eqᵖ {0}
+  Person (≡ᵖ_elim {0} Person Person-coded p rabbi_yose_b_chalafta s32 i1) rabbi_yehudah_b_ilai))) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s30 (and_self Trueᵖ i1)) (λ i1. Andᵖ (eq_self {0} {α = Witness} (Witness-repeated_by-con rabbi_chiyya)
+  i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s29 (and_self Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = State}
+  State-berries-con i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s19 (eq_self {0} {α = Person} rabbi_yose_b_chalafta
+  i3)) (λ i3. Eqᵖ {0} Person (≡ᵖ_elim {0} Person Person-coded p rabbi_yose_b_chalafta s32 i3) rabbi_yose_b_chalafta))
+  i2))) i1))) i))) (coe 1 0 (i. El (or_true Falseᵖ i)) ⊤ᵖ_intro))))) state view)
+
+pub channel_by_analogy : (channel : Position → Ω) (benJacob : El (channel Position-ben_jacob-con)) (analogy : (p : Position) →
+    (q : Position) → ◌↔◌ {0, 0} (Whole rabbi_abun_jerusalem shmuel__amora_ p Spacing-wide-con) (Whole rabbi_abun_jerusalem
+    shmuel__amora_ q Spacing-wide-con) → El (channel p) → El (channel q)) → (El (channel Position-sages-con)) ×
+    (Whole rabbi_abun_jerusalem shmuel__amora_ Position-sages-con Spacing-wide-con → ⊥)
+channel_by_analogy channel benJacob analogy =
+  let s1 : Ω = Wholeᵖ rabbi_abun_jerusalem shmuel__amora_ Position-ben_jacob-con Spacing-wide-con in
+  let s2 : Ω = Wholeᵖ rabbi_abun_jerusalem shmuel__amora_ Position-sages-con Spacing-wide-con in
+  let s3 : Ω = Eqᵖ {0} Person rabbi_abun_jerusalem rabbi_abun_jerusalem in
+  let s4 : Ω = Eqᵖ {0} Person shmuel__amora_ shmuel__amora_ in
+  let s5 : Ω = Eqᵖ {0} Spacing Spacing-wide-con Spacing-close-con in
+  let s6 : Ω = Eqᵖ {0} Spacing Spacing-wide-con Spacing-ten_per_seah-con in
+  let s7 : Ω = Eqᵖ {0} Position Position-ben_jacob-con Position-sages-con in
+  let s8 : Ω = Andᵖ s6 s7 in
+  let s9 : Ω = Orᵖ s5 s8 in
+  let s10 : Ω = Andᵖ s4 s9 in
+  let s11 = λ (p : Ω). eq_false {p = p} in
+  let s12 = no_confusion_of_nat {0} {α = Spacing} Spacing-ctor_idx {a = Spacing-wide-con} {b = Spacing-close-con} in
+  let s13 = no_confusion_of_nat {0} {α = Spacing} Spacing-ctor_idx {a = Spacing-wide-con} {b = Spacing-ten_per_seah-con} in
+  let s14 : Ω = Andᵖ s6 (Eqᵖ {0} Position Position-sages-con Position-sages-con) in
+  let s15 : Ω = Orᵖ s5 s14 in
+  let s16 : Ω = Andᵖ s4 s15 in
+  let s17 : ◌≡◌ {0} {A = Ω} s14 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s14 (and_true Falseᵖ i))
+  (λ i. Andᵖ (s11 s6 (λ h. ⊥ᵖ_elim (s13 (≡ᵖ_elim {0} Spacing Spacing-coded Spacing-wide-con Spacing-ten_per_seah-con
+  h))) i) (eq_self {0} {α = Position} Position-sages-con i)) in
+  let s18 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s3 s10) (and_false Trueᵖ i1))
+  (λ i1. Andᵖ (eq_self {0} {α = Person} rabbi_abun_jerusalem i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10 (and_false
+  Trueᵖ i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} shmuel__amora_ i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  s9 (or_self Falseᵖ i3)) (λ i3. Orᵖ (s11 s5 (λ h. ⊥ᵖ_elim (s12 (≡ᵖ_elim {0} Spacing Spacing-coded
+  Spacing-wide-con Spacing-close-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s8 (and_self Falseᵖ i4)) (λ i4. Andᵖ
+  (s11 s6 (λ h. ⊥ᵖ_elim (s13 (≡ᵖ_elim {0} Spacing Spacing-coded Spacing-wide-con Spacing-ten_per_seah-con
+  h))) i4) (s11 s7 (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Position} Position-ctor_idx {a = Position-ben_jacob-con}
+  {b = Position-sages-con} (≡ᵖ_elim {0} Position Position-coded Position-ben_jacob-con Position-sages-con h)))
+  i4))) i3))) i2))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s3 s16) (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  (eq_self {0} {α = Person} rabbi_abun_jerusalem i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s16 (and_false Trueᵖ
+  i2)) (λ i2. Andᵖ (eq_self {0} {α = Person} shmuel__amora_ i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s15 (or_self
+  Falseᵖ i3)) (λ i3. Orᵖ (s11 s5 (λ h. ⊥ᵖ_elim (s12 (≡ᵖ_elim {0} Spacing Spacing-coded Spacing-wide-con
+  Spacing-close-con h))) i3) (s17 i3))) i2))) i1))) i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  (analogy Position-ben_jacob-con Position-sages-con (λ x. record { out = ↔ᵖ_mp s1 s2 s18 x.out }, λ x. record {
+  out = ↔ᵖ_mpr s1 s2 s18 x.out }) benJacob, λ x.
+  let s19 : El s16 = ∧ᵖ_right s3 s16 x.out in
+  ⊥ᵖ_elim (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (eq_self {0}
+  {α = Person} rabbi_abun_jerusalem i)) (∧ᵖ_left s3 s16 x.out)) (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro
+  Trueᵖ Falseᵖ (coe 0 1 (i. El (eq_self {0} {α = Person} shmuel__amora_ i)) (∧ᵖ_left s4 s15 s19)) (coe 0 1 (i. El
+  (or_self Falseᵖ i)) (coe 0 1 (i. El (Orᵖ (s11 s5 (λ h. ⊥ᵖ_elim (s12 (≡ᵖ_elim {0} Spacing Spacing-coded
+  Spacing-wide-con Spacing-close-con h))) i) (s17 i))) (∧ᵖ_right s4 s15 s19))))))))
+
+pub no_permanent_choice : (decay : ℕ) (eventual : ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ 0 decay) → ∥◌∥₁ {0}
+    ((mark : Ω) × ((day : ℕ) → (Missed rebbi_justus_b_shunem decay day → El mark) × (Obsolete decay day →
+    El mark → ⊥))) → ⊥
+no_permanent_choice decay eventual = λ a. ex_rec {0, 0, 0} Ω (λ mark. (day : ℕ) → (Missed rebbi_justus_b_shunem
+  decay day → El mark) × (Obsolete decay day → El mark → ⊥)) ⊥ (λ x _ _. x) a (λ _ h. (h decay).1 (record {
+  out = (Nat-le_refl decay).out }) ((h 0).0 (record { out = ∧ᵖ_intro (Eqᵖ {0} Person rebbi_justus_b_shunem
+  rebbi_justus_b_shunem) ((inst_lt_nat).lt 0 decay) (≡ᵖ_intro {0} Person rebbi_justus_b_shunem rebbi_justus_b_shunem
+  (λ _. rebbi_justus_b_shunem)) eventual.out })))
+
+pub loss_divide : (small : Ω) (n r : ℕ) → ◌↔◌ {0, 0} ((Acceptable rabbi_yehudah_b_ilai small n r) ×
+    (Acceptable rabbi_yose_b_chalafta small n r → ⊥)) ((El small) × ((◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄
+    0 n) × ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ n r))
+loss_divide small n r =
+  let s1 : Ω = (inst_lt_nat).lt 0 n in
+  let s2 : Ω = (inst_lt_nat).lt n r in
+  let s3 : Ω = Andᵖ s1 s2 in
+  let s4 : Ω = Acceptableᵖ rabbi_yehudah_b_ilai small n r in
+  let s5 : Ω = Acceptableᵖ rabbi_yose_b_chalafta small n r in
+  let s6 : Ω = Notᵖ s5 in
+  let s7 : Ω = Andᵖ s4 s6 in
+  let s8 : Ω = Andᵖ small s3 in
+  let s9 : Ω = Eqᵖ {0} ℕ n 0 in
+  let s10 : Ω = Andᵖ small s2 in
+  let s11 = List {0} Char in
+  let s17 : s11 = charList "rabbi-yehudah-b-ilai" in
+  let s19 : Person = record { slug = "rabbi-yehudah-b-ilai" } in
+  let s20 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_yose_b_chalafta rabbi_yehudah_b_ilai) s10 in
+  let s21 : s11 = charList "rabbi-yose-b-chalafta" in
+  let s23 : Ω = Eqᵖ {0} String "rabbi-yose-b-chalafta" "rabbi-yehudah-b-ilai" in
+  let s24 : Ω = Eqᵖ {0} s11 s21 s17 in
+  let s25 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s26 : ℕ = Char-to_nat (s25 s21 7) in
+  let s27 : ℕ = Char-to_nat (s25 s17 7) in
+  let s28 : Ω = Orᵖ s9 s10 in
+  let s29 : Ω = Notᵖ s9 in
+  let s30 : Ω = Andᵖ s28 s29 in
+  let s31 : Ω = Orᵖ s9 s2 in
+  let s32 = ◌≡◌ {0} {A = ℕ} n 0 in
+  let s33 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s34 = s33 n r in
+  let s35 = ◌↔◌ {0, 0} ((◌∨₁◌ {0, 0} s32 s34) × (s32 → ⊥)) ((s33 0 n) × s34) in
+  let s36 : s35 = by_contra {0} s35 (λ u v i. (u.0, λ x. (or-prop {0, 0} s32 s34 (u.1 x).0 (v.1 x).0 i, (u.1 x).1)))
+  (λ a. ⊥ᵖ_elim (loss_divide-proof_1_4 n r a)) in
+  let s37 = coe 1 0 (i. El (Iffᵖ (Andᵖ (Orᵖ s9 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ (Eqᵖ {0} Person
+  rabbi_yehudah_b_ilai rabbi_yehudah_b_ilai) s10) (true_and s10 i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} s19
+  i1) s10)) i)) (Notᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s9 s20) (or_false s9 i1)) (λ i1. Orᵖ s9
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s20 (false_and s10 i2)) (λ i2. Andᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  (Eqᵖ {0} Person (record { slug = "rabbi-yose-b-chalafta" }) s19) (eq_false {p = s23} (mt s23 s24 (λ a. ≡ᵖ_intro {0} s11 s21
+  s17 (String-of_list_injective s21 s17 (≡ᵖ_elim {0} String String-coded "rabbi-yose-b-chalafta" "rabbi-yehudah-b-ilai" a))) (mt s24 (Eqᵖ {0} ℕ
+  s26 s27) (λ a. ≡ᵖ_intro {0} ℕ s26 s27 (congr_arg {0, 0} {α = s11} {β = ℕ} {a₁ = s21} {a₂ = s17}
+  (λ l. Char-to_nat (s25 l 7)) (≡ᵖ_elim {0} s11 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄) s21 s17
+  a))) (λ x. Nat-ne_of_beq-eq_false s26 s27 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s26 s27 x)))) i3)) (Person-mk-inj_eq
+  "rabbi-yose-b-chalafta" "rabbi-yehudah-b-ilai")) i2) s10)) i1))) i))) s8)) (by_cases {0, 0} (El small) (λ x _ _. x) (El (Iffᵖ s30 s8)) (λ h. coe 1 0 (i. El
+  (Iffᵖ (Andᵖ (Orᵖ s9 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s10 (true_and s2 i1)) (λ i1. Andᵖ (eq_true
+  {p = small} h i1) s2)) i)) s29) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (true_and s3 i1)) (λ i1. Andᵖ (eq_true
+  {p = small} h i1) s3)) i))) (↔ᵖ_intro (Andᵖ s31 s29) s3 (λ x.
+  let s38 = s36.0 (∨ᵖ_elim {0, 0} s9 s2 s32 s34 (≡ᵖ_elim {0} ℕ ℕ_coded n 0) (λ x1. record { out = x1 })
+  (∧ᵖ_left s31 s29 x), λ x1. ¬ᵖ_elim s9 (∧ᵖ_right s31 s29 x) (≡ᵖ_intro {0} ℕ n 0 x1)) in
+  ∧ᵖ_intro s1 s2 s38.0.out s38.1.out) (λ x.
+  let s38 = s36.1 (record { out = ∧ᵖ_left s1 s2 x }, record { out = ∧ᵖ_right s1 s2 x }) in
+  ∧ᵖ_intro s31 s29 (∨ᵖ_intro {0, 0} s9 s2 s32 s34 (≡ᵖ_intro {0} ℕ n 0) (λ x1. x1.out) s38.0) (¬ᵖ_intro
+  s9 (λ x1. s38.1 (≡ᵖ_elim {0} ℕ ℕ_coded n 0 x1)))))) (λ h. coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s30 (and_not_self-simp_1 s9 i1)) (λ i1. Andᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s28 (or_false s9
+  i2)) (λ i2. Orᵖ s9 ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s10 (false_and s2 i3)) (λ i3. Andᵖ (eq_false {p = small}
+  h i3) s2)) i2))) i1) s29)) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (false_and s3 i1)) (λ i1. Andᵖ (eq_false
+  {p = small} h i1) s3)) i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro))) in
+  (λ x.
+  let s38 = ↔ᵖ_mp s7 s8 s37 (∧ᵖ_intro s4 s6 x.0.out (¬ᵖ_intro s5 (λ x1. x.1 (record { out = x1 })))) in
+  let s39 = ∧ᵖ_right small s3 s38 in
+  (∧ᵖ_left small s3 s38, (record { out = ∧ᵖ_left s1 s2 s39 }, record { out = ∧ᵖ_right s1 s2 s39 })),
+  λ x.
+  let s38 = ↔ᵖ_mpr s7 s8 s37 (∧ᵖ_intro small s3 x.0 (∧ᵖ_intro s1 s2 x.1.0.out x.1.1.out)) in
+  (record { out = ∧ᵖ_left s4 s6 s38 }, λ x1. ¬ᵖ_elim s5 (∧ᵖ_right s4 s6 s38) x1.out))

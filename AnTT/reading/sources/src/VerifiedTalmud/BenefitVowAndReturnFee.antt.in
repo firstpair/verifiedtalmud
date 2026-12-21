@@ -1,0 +1,201 @@
+from ml.Base.Data use Bool, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, ¬ᵖ_elim, ↔ᵖ_mp, ↔ᵖ_mpr, ∧ᵖ_intro, ∧ᵖ_left,
+    ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Nat use Nat-ble, Nat-sub
+from ml.Base.Notation use ◌<◌
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Data.Nat.Basic use Nat-lt_irrefl-simp_1, Nat-sub_self
+from ml.Init.Prelude use Decidable, Decidable-is_false, Decidable-is_true, DecidableEq, List,
+    List-coded, String, String-coded, dite', inst_decidable_eq_list, inst_decidable_eq_nat,
+    inst_decidable_eq_string, inst_lt_nat, ite, of_decide-eq_true
+from ml.Init.SimpLemmas use false_and, iff_self, ite-eq_left_of_eq_true, ite-eq_right_of_eq_false,
+    true_and
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Service : Type 0 where
+  Service-shekel-con : Service
+  Service-debt-con : Service
+  Service-return_item-con : Service
+
+abbrev pub Service-vcode : Service → V⁰ {0}
+Service-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Service-shekel-con ↦ ind_tag {0} 0 (ind_nil {0}) | Service-debt-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Service-return_item-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Service-vinj : (x : Service) → (x1 : Service) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Service-vcode
+    x) (Service-vcode x1)) → Id {0} Service x x1
+Service-vinj = λ x. elim x as (λ x1. (x2 : Service) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Service-vcode x1)
+  (Service-vcode x2)) → Id {0} Service x1 x2) [ Service-shekel-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1}
+  {A = V⁰ {0}} (Service-vcode Service-shekel-con) (Service-vcode x2)) → Id {0} Service Service-shekel-con x2)
+  [ Service-shekel-con ↦ λ _. same_refl {0} Service Service-shekel-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Service-debt-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Service-vcode Service-debt-con)
+  (Service-vcode x2)) → Id {0} Service Service-debt-con x2) [ Service-debt-con ↦ λ _. same_refl {0} Service
+  Service-debt-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Service-return_item-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Service-vcode Service-return_item-con) (Service-vcode x2)) → Id {0} Service Service-return_item-con
+  x2) [ Service-return_item-con ↦ λ _. same_refl {0} Service Service-return_item-con | _ ↦ λ p. same_apart
+  _ _ _ _ _ p tt ] ]
+
+abbrev pub Service-coded : Coded {0} Service
+Service-coded = record { code = Service-vcode; inj = Service-vinj }
+
+abbrev pub Service-of_nat : (x : ℕ) → Service
+Service-of_nat x = elim (Nat-ble x 0) as (λ _. Service) [ false ↦ elim (Nat-ble x 1) as (λ _. Service) [ false ↦ Service-return_item-con
+  | true ↦ Service-debt-con ] | true ↦ Service-shekel-con ]
+
+abbrev pub Service-cases_on {ℓu} : {motive : Service → Type ℓu} (t : Service) (shekel : motive Service-shekel-con)
+    (debt : motive Service-debt-con) (returnItem : motive Service-return_item-con) → motive t
+Service-cases_on {motive} t shekel debt returnItem = elim t as (λ t1. motive t1) [ Service-shekel-con ↦ shekel
+  | Service-debt-con ↦ debt | Service-return_item-con ↦ returnItem ]
+
+abbrev pub Service-ctor_idx : (x : Service) → ℕ
+Service-ctor_idx x = elim x as (λ _. ℕ) [ Service-shekel-con ↦ 0 | Service-debt-con ↦ 1 | Service-return_item-con ↦ 2 ]
+
+abbrev pub Service-of_nat_ctor_idx : (x : Service) → ◌≡◌ {0} {A = Service} (Service-of_nat (Service-ctor_idx
+    x)) x
+Service-of_nat_ctor_idx = λ x. Service-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Service} (Service-of_nat
+  (Service-ctor_idx x1)) x1} x (λ _. Service-shekel-con) (λ _. Service-debt-con) (λ _. Service-return_item-con)
+
+abbrev pub Talmud-BenefitVowAndReturnFee-words : List {0} String
+Talmud-BenefitVowAndReturnFee-words =
+  [ "גמ׳", "תנן", "התם", "המודר", "הנאה", "מחבירו" ]
+
+abbrev pub context108ap1 : List {0} String
+context108ap1 =
+  [ "שוקל", "לו", "את", "שקלו", "ופורע", "את", "חובו", "ומחזיר", "לו", "אבידתו", "ובמקום",
+       "שנוטלין", "שכר", "תפול", "הנאה", "להקדש" ]
+
+abbrev pub inst_decidable_eq_service-proof_2 : (x : Service) →
+    let s1 : ℕ = Service-ctor_idx x in
+    (y : Service) → (h : ◌≡◌ {0} {A = ℕ} s1 (Service-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Service}
+    x y → El Falseᵖ
+inst_decidable_eq_service-proof_2 = λ x.
+  let s1 : ℕ = Service-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Service-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub inst_decidable_eq_service : DecidableEq {0} Service
+inst_decidable_eq_service = λ x y.
+  let s1 : ℕ = Service-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Service x y in
+  let s3 : ℕ = Service-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Service = Service-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Service x (Service-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Service (Service-of_nat_ctor_idx
+  x i) s5)) (≡ᵖ_intro {0} Service (Service-of_nat s1) s5 (λ i. Service-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded
+  s1 s3 h i)))))) (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_service-proof_2 x y
+  (λ x1. ¬ᵖ_elim s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Service Service-coded x y h1))))
+
+abbrev pub redirected : (s : Service) (customaryFee : ℕ) → ℕ
+redirected s customaryFee = ite {0} {α = ℕ} (Eqᵖ {0} Service s Service-return_item-con) ⦃h = inst_decidable_eq_service
+  s Service-return_item-con⦄ customaryFee 0
+
+pub Talmud-BenefitVowAndReturnFee-consequence : (fee : ℕ) →
+    (◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 3 Talmud-BenefitVowAndReturnFee-words)) [ "המודר", "הנאה", "מחבירו" ]) × ((◌≡◌ {0} {A = List {0}
+    String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 16 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    0 context108ap1)) [ "שוקל", "לו", "את", "שקלו", "ופורע", "את", "חובו", "ומחזיר", "לו", "אבידתו", "ובמקום",
+       "שנוטלין", "שכר", "תפול", "הנאה", "להקדש" ]) × ◌≡◌ {0} {A = ℕ} (Nat-sub fee
+    (redirected Service-return_item-con fee)) 0)
+Talmud-BenefitVowAndReturnFee-consequence fee =
+  let s1 = List {0} String in
+  let s2 : Coded {0} s1 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s3 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 3 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  3 Talmud-BenefitVowAndReturnFee-words) in
+  let s14 : s1 = [ "המודר", "הנאה", "מחבירו" ] in
+  let s15 : Ω = Eqᵖ {0} s1 s3 s14 in
+  let s16 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s17 : Decidable s15 = s16 s3 s14 in
+  let s18 = Eq-refl {0} {α = Bool} in
+  let s19 : s1 = List-take {0} {α = String} ⦃cα = String-coded⦄ 16 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 context108ap1) in
+  let s27 : s1 = [ "שוקל", "לו", "את", "שקלו", "ופורע", "את", "חובו", "ומחזיר", "לו", "אבידתו", "ובמקום",
+       "שנוטלין", "שכר", "תפול", "הנאה", "להקדש" ] in
+  let s28 : Ω = Eqᵖ {0} s1 s19 s27 in
+  let s29 : Decidable s28 = s16 s19 s27 in
+  (≡ᵖ_elim {0} s1 s2 s3 s14 (of_decide-eq_true s15 s17 (s18 s17.decide)), (≡ᵖ_elim {0} s1 s2 s19 s27 (of_decide-eq_true
+  s28 s29 (s18 s29.decide)), coe 1 0 (i. ◌≡◌ {0} {A = ℕ} ((coe 0 1 (i1. ◌≡◌ {0} {A = ℕ} (Nat-sub
+  fee (redirected Service-return_item-con fee)) (Nat-sub_self fee i1)) (λ i1. Nat-sub fee (ite-eq_left_of_eq_true {0}
+  ℕ ℕ_coded (Eqᵖ {0} Service Service-return_item-con Service-return_item-con) (inst_decidable_eq_service Service-return_item-con
+  Service-return_item-con) fee 0 (eq_self {0} {α = Service} Service-return_item-con) i1))) i) 0) (λ _. 0)))
+
+pub Talmud-BenefitVowAndReturnFee-textual_case : (s : Service) (fee : ℕ) →
+    let s20 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+    (◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0}
+    {α = String} ⦃cα = String-coded⦄ 1 Talmud-BenefitVowAndReturnFee-words)) [ "תנן", "התם", "המודר", "הנאה", "מחבירו" ]) × ((◌≡◌ {0} {A = List {0}
+    String} (List-take {0} {α = String} ⦃cα = String-coded⦄ 16 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+    0 context108ap1)) [ "שוקל", "לו", "את", "שקלו", "ופורע", "את", "חובו", "ומחזיר", "לו", "אבידתו", "ובמקום",
+       "שנוטלין", "שכר", "תפול", "הנאה", "להקדש" ]) × ◌↔◌ {0, 0} (s20 0 (redirected s fee)) ((◌≡◌ {0}
+    {A = Service} s Service-return_item-con) × s20 0 fee))
+Talmud-BenefitVowAndReturnFee-textual_case s fee =
+  let s2 = List {0} String in
+  let s3 : Coded {0} s2 = List-coded {0} {α = String} ⦃cα = String-coded⦄ in
+  let s4 : s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ 5 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  1 Talmud-BenefitVowAndReturnFee-words) in
+  let s17 : s2 = [ "תנן", "התם", "המודר", "הנאה", "מחבירו" ] in
+  let s18 : Ω = Eqᵖ {0} s2 s4 s17 in
+  let s19 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄ in
+  let s20 : Decidable s18 = s19 s4 s17 in
+  let s21 = Eq-refl {0} {α = Bool} in
+  let s22 : s2 = List-take {0} {α = String} ⦃cα = String-coded⦄ 16 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 context108ap1) in
+  let s29 : s2 = [ "שוקל", "לו", "את", "שקלו", "ופורע", "את", "חובו", "ומחזיר", "לו", "אבידתו", "ובמקום",
+       "שנוטלין", "שכר", "תפול", "הנאה", "להקדש" ] in
+  let s30 : Ω = Eqᵖ {0} s2 s22 s29 in
+  let s31 : Decidable s30 = s19 s22 s29 in
+  let s32 = ◌<◌ {0} {α = ℕ} ⦃i = inst_lt_nat⦄ in
+  let s33 = s32 0 fee in
+  let s34 : Ω = Eqᵖ {0} Service Service-shekel-con Service-return_item-con in
+  let s35 : ℕ → ℕ → Ω = (inst_lt_nat).lt in
+  let s36 : Ω = s35 0 fee in
+  let s37 : Ω = s35 0 (redirected Service-shekel-con fee) in
+  let s38 : Ω = Andᵖ s34 s36 in
+  let s39 = eq_false {p = s34} in
+  let s40 = no_confusion_of_nat {0} {α = Service} Service-ctor_idx {a = Service-shekel-con} {b = Service-return_item-con} in
+  let s41 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s42 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s37 (Nat-lt_irrefl-simp_1 0 i1)) (λ i1. s35
+  0 (ite-eq_right_of_eq_false {0} ℕ ℕ_coded s34 (inst_decidable_eq_service Service-shekel-con Service-return_item-con)
+  fee 0 (s39 (λ h. ⊥ᵖ_elim (s40 (≡ᵖ_elim {0} Service Service-coded Service-shekel-con Service-return_item-con
+  h)))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s38 (false_and s36 i1)) (λ i1. Andᵖ (s39 (λ h. ⊥ᵖ_elim
+  (s40 (≡ᵖ_elim {0} Service Service-coded Service-shekel-con Service-return_item-con h))) i1) s36)) i))) s41 in
+  let s43 : Ω = Eqᵖ {0} Service Service-debt-con Service-return_item-con in
+  let s44 : Ω = s35 0 (redirected Service-debt-con fee) in
+  let s45 : Ω = Andᵖ s43 s36 in
+  let s46 = eq_false {p = s43} in
+  let s47 = no_confusion_of_nat {0} {α = Service} Service-ctor_idx {a = Service-debt-con} {b = Service-return_item-con} in
+  let s48 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s44 (Nat-lt_irrefl-simp_1 0 i1)) (λ i1. s35
+  0 (ite-eq_right_of_eq_false {0} ℕ ℕ_coded s43 (inst_decidable_eq_service Service-debt-con Service-return_item-con)
+  fee 0 (s46 (λ h. ⊥ᵖ_elim (s47 (≡ᵖ_elim {0} Service Service-coded Service-debt-con Service-return_item-con
+  h)))) i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s45 (false_and s36 i1)) (λ i1. Andᵖ (s46 (λ h. ⊥ᵖ_elim
+  (s47 (≡ᵖ_elim {0} Service Service-coded Service-debt-con Service-return_item-con h))) i1) s36)) i))) s41 in
+  let s49 : Ω = Eqᵖ {0} Service Service-return_item-con Service-return_item-con in
+  let s50 : Ω = s35 0 (redirected Service-return_item-con fee) in
+  let s51 : Ω = Andᵖ s49 s36 in
+  let s52 = eq_self {0} {α = Service} in
+  let s53 = coe 1 0 (i. El (Iffᵖ (s35 0 (ite-eq_left_of_eq_true {0} ℕ ℕ_coded s49 (inst_decidable_eq_service
+  Service-return_item-con Service-return_item-con) fee 0 (s52 Service-return_item-con) i)) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} s51 (true_and s36 i1)) (λ i1. Andᵖ (s52 Service-return_item-con i1) s36)) i))) (coe 1 0 (i. El (iff_self
+  s36 i)) ⊤ᵖ_intro) in
+  (≡ᵖ_elim {0} s2 s3 s4 s17 (of_decide-eq_true s18 s20 (s21 s20.decide)), (≡ᵖ_elim {0} s2 s3 s22 s29 (of_decide-eq_true
+  s30 s31 (s21 s31.decide)), Service-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Service} s t → ◌↔◌ {0, 0}
+  (s32 0 (redirected s fee)) ((◌≡◌ {0} {A = Service} s Service-return_item-con) × s33)} s (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  (s32 0 (redirected (h i) fee)) ((◌≡◌ {0} {A = Service} (h i) Service-return_item-con) × s33)) (λ x.
+  let s54 = ↔ᵖ_mp s37 s38 s42 x.out in
+  (≡ᵖ_elim {0} Service Service-coded Service-shekel-con Service-return_item-con (∧ᵖ_left s34 s36 s54), record {
+  out = ∧ᵖ_right s34 s36 s54 }), λ x. record { out = ↔ᵖ_mpr s37 s38 s42 (∧ᵖ_intro s34 s36 (≡ᵖ_intro {0}
+  Service Service-shekel-con Service-return_item-con x.0) x.1.out) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s32
+  0 (redirected (h i) fee)) ((◌≡◌ {0} {A = Service} (h i) Service-return_item-con) × s33)) (λ x.
+  let s54 = ↔ᵖ_mp s44 s45 s48 x.out in
+  (≡ᵖ_elim {0} Service Service-coded Service-debt-con Service-return_item-con (∧ᵖ_left s43 s36 s54), record {
+  out = ∧ᵖ_right s43 s36 s54 }), λ x. record { out = ↔ᵖ_mpr s44 s45 s48 (∧ᵖ_intro s43 s36 (≡ᵖ_intro {0}
+  Service Service-debt-con Service-return_item-con x.0) x.1.out) })) (λ h. coe 1 0 (i. ◌↔◌ {0, 0} (s32 0
+  (redirected (h i) fee)) ((◌≡◌ {0} {A = Service} (h i) Service-return_item-con) × s33)) (λ x.
+  let s54 = ↔ᵖ_mp s50 s51 s53 x.out in
+  (≡ᵖ_elim {0} Service Service-coded Service-return_item-con Service-return_item-con (∧ᵖ_left s49 s36 s54),
+  record { out = ∧ᵖ_right s49 s36 s54 }), λ x. record { out = ↔ᵖ_mpr s50 s51 s53 (∧ᵖ_intro s49 s36
+  (≡ᵖ_intro {0} Service Service-return_item-con Service-return_item-con x.0) x.1.out) })) (λ _. s)))

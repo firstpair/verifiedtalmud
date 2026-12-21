@@ -1,0 +1,385 @@
+from ml.Base.Cases use void
+from ml.Base.Data use false, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro,
+    ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro, ⊥ᵖ_elim,
+    ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use congr_arg, eq_false, eq_self, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Core use imp_false-simp_1, mt
+from ml.Init.Data.Char.Basic use Char-inst_inhabited, Char-to_nat
+from ml.Init.Data.String.Basic use String-of_list_injective
+from ml.Init.GetElem use List-get!internal
+from ml.Init.Prelude use Char, Char-coded, List, List-coded, Nat-ne_of_beq-eq_false, String,
+    String-coded
+from ml.Init.PropLemmas use forall_eq-simp_1, forall_eq_or_imp-simp_1
+from ml.Init.SimpLemmas use and_false, and_self, and_true, iff_false, iff_self, iff_true,
+    not_false_eq_true, not_true_eq_false, or_false, or_self, or_true
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rav, shmuel__amora_
+from ml.VerifiedTalmud.Person use Person, Person-mk-inj_eq
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Buyer : Type 0 where
+  Buyer-farmer-con : Buyer
+  Buyer-butcher-con : Buyer
+  Buyer-broker-con : Buyer
+
+abbrev pub Buyer-vcode : Buyer → V⁰ {0}
+Buyer-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Buyer-farmer-con ↦ ind_tag {0} 0 (ind_nil {0}) | Buyer-butcher-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Buyer-broker-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Buyer-vinj : (x : Buyer) → (x1 : Buyer) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Buyer-vcode x) (Buyer-vcode
+    x1)) → Id {0} Buyer x x1
+Buyer-vinj = λ x. elim x as (λ x1. (x2 : Buyer) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Buyer-vcode x1) (Buyer-vcode
+  x2)) → Id {0} Buyer x1 x2) [ Buyer-farmer-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Buyer-vcode Buyer-farmer-con) (Buyer-vcode x2)) → Id {0} Buyer Buyer-farmer-con x2) [ Buyer-farmer-con ↦ λ _. same_refl {0}
+  Buyer Buyer-farmer-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Buyer-butcher-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Buyer-vcode Buyer-butcher-con) (Buyer-vcode x2)) → Id {0} Buyer Buyer-butcher-con
+  x2) [ Buyer-butcher-con ↦ λ _. same_refl {0} Buyer Buyer-butcher-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ]
+  | Buyer-broker-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Buyer-vcode Buyer-broker-con)
+  (Buyer-vcode x2)) → Id {0} Buyer Buyer-broker-con x2) [ Buyer-broker-con ↦ λ _. same_refl {0} Buyer Buyer-broker-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Buyer-coded : Coded {0} Buyer
+Buyer-coded = record { code = Buyer-vcode; inj = Buyer-vinj }
+
+abbrev pub Talmud-BrokerPurchase-Saleᵖ : (v : Person) (b : Buyer) → Ω
+Talmud-BrokerPurchase-Saleᵖ v b = Orᵖ (Eqᵖ {0} Buyer b Buyer-butcher-con) (Andᵖ (Eqᵖ {0} Buyer b Buyer-broker-con)
+  (Eqᵖ {0} Person v shmuel__amora_))
+
+pub record Talmud-BrokerPurchase-Sale (v : Person) (b : Buyer) : Type 0 where
+  pub out : El (Talmud-BrokerPurchase-Saleᵖ v b)
+
+abbrev pub Buyer-cases_on {ℓu} : {motive : Buyer → Type ℓu} (t : Buyer) (farmer : motive Buyer-farmer-con)
+    (butcher : motive Buyer-butcher-con) (broker : motive Buyer-broker-con) → motive t
+Buyer-cases_on {motive} t farmer butcher broker = elim t as (λ t1. motive t1) [ Buyer-farmer-con ↦ farmer | Buyer-butcher-con ↦ butcher
+  | Buyer-broker-con ↦ broker ]
+
+abbrev pub Buyer-ctor_idx : (x : Buyer) → ℕ
+Buyer-ctor_idx x = elim x as (λ _. ℕ) [ Buyer-farmer-con ↦ 0 | Buyer-butcher-con ↦ 1 | Buyer-broker-con ↦ 2 ]
+
+pub diagnostic : (b : Buyer) → ◌↔◌ {0, 0} ((Talmud-BrokerPurchase-Sale shmuel__amora_ b) × (Talmud-BrokerPurchase-Sale
+    Talmud-Catalog-rav b → ⊥)) (◌≡◌ {0} {A = Buyer} b Buyer-broker-con)
+diagnostic b =
+  let s1 : Ω = Talmud-BrokerPurchase-Saleᵖ shmuel__amora_ Buyer-farmer-con in
+  let s2 : Ω = Talmud-BrokerPurchase-Saleᵖ Talmud-Catalog-rav Buyer-farmer-con in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Andᵖ s1 s3 in
+  let s5 : Ω = Eqᵖ {0} Buyer Buyer-farmer-con Buyer-broker-con in
+  let s6 : Ω = Eqᵖ {0} Buyer Buyer-farmer-con Buyer-butcher-con in
+  let s7 : Ω = Eqᵖ {0} Person shmuel__amora_ shmuel__amora_ in
+  let s8 : Ω = Andᵖ s5 s7 in
+  let s9 = λ (p : Ω). eq_false {p = p} in
+  let s10 = λ (f : Buyer → ℕ) (t : Buyer) (b1 : Buyer). no_confusion_of_nat {0} {α = Buyer} f {a = t} {b = b1} in
+  let s11 = eq_self {0} {α = Person} in
+  let s12 = List {0} Char in
+  let s14 : s12 = charList "shmuel-(amora)" in
+  let s16 : Person = record { slug = "shmuel-(amora)" } in
+  let s17 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav shmuel__amora_ in
+  let s18 : Ω = Andᵖ s5 s17 in
+  let s19 : s12 = charList "rav" in
+  let s21 : Ω = Eqᵖ {0} Person (record { slug = "rav" }) s16 in
+  let s22 : Ω = Eqᵖ {0} String "rav" "shmuel-(amora)" in
+  let s23 : Ω = Eqᵖ {0} s12 s19 s14 in
+  let s24 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s25 : ℕ = Char-to_nat (s24 s19 0) in
+  let s26 : ℕ = Char-to_nat (s24 s14 0) in
+  let s27 : ◌≡◌ {0} {A = Ω} s21 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s21 (s9 s22 (mt s22 s23 (λ a. ≡ᵖ_intro {0}
+  s12 s19 s14 (String-of_list_injective s19 s14 (≡ᵖ_elim {0} String String-coded "rav" "shmuel-(amora)" a))) (mt s23 (Eqᵖ {0}
+  ℕ s25 s26) (λ a. ≡ᵖ_intro {0} ℕ s25 s26 (congr_arg {0, 0} {α = s12} {β = ℕ} {a₁ = s19} {a₂ = s14}
+  (λ l. Char-to_nat (s24 l 0)) (≡ᵖ_elim {0} s12 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄) s19 s14
+  a))) (λ x. Nat-ne_of_beq-eq_false s25 s26 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s25 s26 x)))) i)) (Person-mk-inj_eq
+  "rav" "shmuel-(amora)") in
+  let s28 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s29 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s4 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s6 s8) (or_self Falseᵖ i2)) (λ i2. Orᵖ (s9 s6 (λ h. ⊥ᵖ_elim
+  (s10 Buyer-ctor_idx Buyer-farmer-con Buyer-butcher-con (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-farmer-con Buyer-butcher-con
+  h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s8 (and_true Falseᵖ i3)) (λ i3. Andᵖ (s9 s5 (λ h. ⊥ᵖ_elim
+  (s10 Buyer-ctor_idx Buyer-farmer-con Buyer-broker-con (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-farmer-con Buyer-broker-con
+  h))) i3) (s11 s16 i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s3 (not_false_eq_true i2)) (λ i2. Notᵖ
+  ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s6 s18) (or_self Falseᵖ i3)) (λ i3. Orᵖ (s9 s6 (λ h. ⊥ᵖ_elim
+  (s10 Buyer-ctor_idx Buyer-farmer-con Buyer-butcher-con (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-farmer-con Buyer-butcher-con
+  h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s18 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s9 s5 (λ h. ⊥ᵖ_elim
+  (s10 Buyer-ctor_idx Buyer-farmer-con Buyer-broker-con (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-farmer-con Buyer-broker-con
+  h))) i4) (s27 i4))) i3))) i2))) i1))) i) (s9 s5 (λ h. ⊥ᵖ_elim (s10 Buyer-ctor_idx Buyer-farmer-con Buyer-broker-con
+  (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-farmer-con Buyer-broker-con h))) i))) s28 in
+  let s30 : Ω = Talmud-BrokerPurchase-Saleᵖ shmuel__amora_ Buyer-butcher-con in
+  let s31 : Ω = Talmud-BrokerPurchase-Saleᵖ Talmud-Catalog-rav Buyer-butcher-con in
+  let s32 : Ω = Notᵖ s31 in
+  let s33 : Ω = Andᵖ s30 s32 in
+  let s34 : Ω = Eqᵖ {0} Buyer Buyer-butcher-con Buyer-broker-con in
+  let s35 : Ω = Eqᵖ {0} Buyer Buyer-butcher-con Buyer-butcher-con in
+  let s36 : Ω = Andᵖ s34 s7 in
+  let s37 : Ω = Andᵖ s34 s17 in
+  let s38 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s33 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s35 s36) (or_false Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Buyer}
+  Buyer-butcher-con i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s36 (and_true Falseᵖ i3)) (λ i3. Andᵖ (s9 s34
+  (λ h. ⊥ᵖ_elim (s10 Buyer-ctor_idx Buyer-butcher-con Buyer-broker-con (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-butcher-con
+  Buyer-broker-con h))) i3) (s11 s16 i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s32 (not_true_eq_false
+  i2)) (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s35 s37) (or_false Trueᵖ i3)) (λ i3. Orᵖ
+  (eq_self {0} {α = Buyer} Buyer-butcher-con i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s37 (and_self Falseᵖ i4))
+  (λ i4. Andᵖ (s9 s34 (λ h. ⊥ᵖ_elim (s10 Buyer-ctor_idx Buyer-butcher-con Buyer-broker-con (≡ᵖ_elim {0}
+  Buyer Buyer-coded Buyer-butcher-con Buyer-broker-con h))) i4) (s27 i4))) i3))) i2))) i1))) i) (s9 s34 (λ h. ⊥ᵖ_elim
+  (s10 Buyer-ctor_idx Buyer-butcher-con Buyer-broker-con (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-butcher-con Buyer-broker-con
+  h))) i))) s28 in
+  let s39 : Ω = Talmud-BrokerPurchase-Saleᵖ shmuel__amora_ Buyer-broker-con in
+  let s40 : Ω = Talmud-BrokerPurchase-Saleᵖ Talmud-Catalog-rav Buyer-broker-con in
+  let s41 : Ω = Notᵖ s40 in
+  let s42 : Ω = Andᵖ s39 s41 in
+  let s43 : Ω = Eqᵖ {0} Buyer Buyer-broker-con Buyer-broker-con in
+  let s44 : Ω = Eqᵖ {0} Buyer Buyer-broker-con Buyer-butcher-con in
+  let s45 : Ω = Andᵖ s43 s7 in
+  let s46 : Ω = Andᵖ s43 s17 in
+  let s47 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s42 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Orᵖ s44 s45) (or_true Falseᵖ i2)) (λ i2. Orᵖ (s9 s44 (λ h. ⊥ᵖ_elim
+  (s10 Buyer-ctor_idx Buyer-broker-con Buyer-butcher-con (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-broker-con Buyer-butcher-con
+  h))) i2) ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} s45 (and_self Trueᵖ i3)) (λ i3. Andᵖ (eq_self {0} {α = Buyer}
+  Buyer-broker-con i3) (s11 s16 i3))) i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s41 (not_false_eq_true i2))
+  (λ i2. Notᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s44 s46) (or_self Falseᵖ i3)) (λ i3. Orᵖ (s9
+  s44 (λ h. ⊥ᵖ_elim (s10 Buyer-ctor_idx Buyer-broker-con Buyer-butcher-con (≡ᵖ_elim {0} Buyer Buyer-coded
+  Buyer-broker-con Buyer-butcher-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s46 (and_false Trueᵖ i4))
+  (λ i4. Andᵖ (eq_self {0} {α = Buyer} Buyer-broker-con i4) (s27 i4))) i3))) i2))) i1))) i) (eq_self {0} {α = Buyer}
+  Buyer-broker-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Buyer-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Buyer} b t → ◌↔◌ {0, 0} ((Talmud-BrokerPurchase-Sale
+  shmuel__amora_ b) × (Talmud-BrokerPurchase-Sale Talmud-Catalog-rav b → ⊥)) (◌≡◌ {0} {A = Buyer} b Buyer-broker-con)}
+  b (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((Talmud-BrokerPurchase-Sale shmuel__amora_ (h i)) × (Talmud-BrokerPurchase-Sale
+  Talmud-Catalog-rav (h i) → ⊥)) (◌≡◌ {0} {A = Buyer} (h i) Buyer-broker-con)) (λ x. ≡ᵖ_elim {0}
+  Buyer Buyer-coded Buyer-farmer-con Buyer-broker-con (↔ᵖ_mp s4 s5 s29 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro
+  s2 (λ x1. x.1 (record { out = x1 }))))), λ x.
+  let s48 = ↔ᵖ_mpr s4 s5 s29 (≡ᵖ_intro {0} Buyer Buyer-farmer-con Buyer-broker-con x) in
+  (record { out = ∧ᵖ_left s1 s3 s48 }, λ x1. ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s48) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-BrokerPurchase-Sale shmuel__amora_ (h i)) × (Talmud-BrokerPurchase-Sale Talmud-Catalog-rav (h i) →
+  ⊥)) (◌≡◌ {0} {A = Buyer} (h i) Buyer-broker-con)) (λ x. ≡ᵖ_elim {0} Buyer Buyer-coded Buyer-butcher-con
+  Buyer-broker-con (↔ᵖ_mp s33 s34 s38 (∧ᵖ_intro s30 s32 x.0.out (¬ᵖ_intro s31 (λ x1. x.1 (record { out = x1 }))))),
+  λ x.
+  let s48 = ↔ᵖ_mpr s33 s34 s38 (≡ᵖ_intro {0} Buyer Buyer-butcher-con Buyer-broker-con x) in
+  (record { out = ∧ᵖ_left s30 s32 s48 }, λ x1. ¬ᵖ_elim s31 (∧ᵖ_right s30 s32 s48) x1.out))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((Talmud-BrokerPurchase-Sale shmuel__amora_ (h i)) × (Talmud-BrokerPurchase-Sale Talmud-Catalog-rav (h i) →
+  ⊥)) (◌≡◌ {0} {A = Buyer} (h i) Buyer-broker-con)) (λ x. ≡ᵖ_elim {0} Buyer Buyer-coded Buyer-broker-con
+  Buyer-broker-con (↔ᵖ_mp s42 s43 s47 (∧ᵖ_intro s39 s41 x.0.out (¬ᵖ_intro s40 (λ x1. x.1 (record { out = x1 }))))),
+  λ x.
+  let s48 = ↔ᵖ_mpr s42 s43 s47 (≡ᵖ_intro {0} Buyer Buyer-broker-con Buyer-broker-con x) in
+  (record { out = ∧ᵖ_left s39 s41 s48 }, λ x1. ¬ᵖ_elim s40 (∧ᵖ_right s39 s41 s48) x1.out))) (λ _. b)
+
+abbrev pub Jubileeᵖ : (v : Person) → Ω
+Jubileeᵖ v = Eqᵖ {0} Person v Talmud-Catalog-rav
+
+pub record Jubilee (v : Person) : Type 0 where
+  pub out : El (Jubileeᵖ v)
+
+pub no_ranking : ((((b : Buyer) → Talmud-BrokerPurchase-Sale Talmud-Catalog-rav b → Talmud-BrokerPurchase-Sale
+    shmuel__amora_ b) × (Jubilee Talmud-Catalog-rav → Jubilee shmuel__amora_)) → ⊥) × (((b : Buyer) →
+    Talmud-BrokerPurchase-Sale shmuel__amora_ b → Talmud-BrokerPurchase-Sale Talmud-Catalog-rav b) → ⊥)
+no_ranking =
+  let s1 = eq_self {0} {α = Buyer} in
+  let s2 = Eqᵖ {0} Person shmuel__amora_ shmuel__amora_ in
+  let s3 = List {0} Char in
+  let s5 : s3 = charList "shmuel-(amora)" in
+  let s7 : Person = record { slug = "shmuel-(amora)" } in
+  let s8 = Eqᵖ {0} Person Talmud-Catalog-rav shmuel__amora_ in
+  let s9 : s3 = charList "rav" in
+  let s11 : Person = record { slug = "rav" } in
+  let s12 : Ω = Eqᵖ {0} String "rav" "shmuel-(amora)" in
+  let s13 = λ (a : Ω) (b : Ω). mt a b in
+  let s14 : Ω = Eqᵖ {0} s3 s9 s5 in
+  let s15 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s16 : ℕ = Char-to_nat (s15 s9 0) in
+  let s17 : ℕ = Char-to_nat (s15 s5 0) in
+  let s18 : s3 → ℕ = λ l. Char-to_nat (s15 l 0) in
+  let s19 : Coded {0} s3 = List-coded {0} {α = Char} ⦃cα = Char-coded⦄ in
+  let s20 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Person s11 s7) (eq_false {p = s12} (s13 s12 s14 (λ a. ≡ᵖ_intro {0}
+  s3 s9 s5 (String-of_list_injective s9 s5 (≡ᵖ_elim {0} String String-coded "rav" "shmuel-(amora)" a))) (s13 s14 (Eqᵖ {0}
+  ℕ s16 s17) (λ a. ≡ᵖ_intro {0} ℕ s16 s17 (congr_arg {0, 0} {α = s3} {β = ℕ} {a₁ = s9} {a₂ = s5}
+  s18 (≡ᵖ_elim {0} s3 s19 s9 s5 a))) (λ x. Nat-ne_of_beq-eq_false s16 s17 (λ _. false) (≡ᵖ_elim {0} ℕ
+  ℕ_coded s16 s17 x)))) i)) (Person-mk-inj_eq "rav" "shmuel-(amora)") in
+  let s21 : Ω = Eqᵖ {0} s3 s5 s9 in
+  let s22 : Ω = Eqᵖ {0} Buyer Buyer-butcher-con Buyer-butcher-con in
+  let s23 : Ω = Allᵖ {0} Buyer (λ b. Allᵖ {0} (El (Eqᵖ {0} Buyer b Buyer-broker-con)) (λ _. Eqᵖ {0} Buyer
+  b Buyer-butcher-con)) in
+  (λ x. ⊥ᵖ_elim (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (or_false
+  Trueᵖ i)) (coe 0 1 (i. El (Orᵖ (s1 Buyer-butcher-con i) (eq_false {p = Eqᵖ {0} Buyer Buyer-butcher-con Buyer-broker-con}
+  (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Buyer} Buyer-ctor_idx {a = Buyer-butcher-con} {b = Buyer-broker-con}
+  (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-butcher-con Buyer-broker-con h))) i))) (coe 0 1 (i. El (forall_eq-simp_1 {0}
+  Buyer Buyer-coded (λ b. Orᵖ (Eqᵖ {0} Buyer b Buyer-butcher-con) (Eqᵖ {0} Buyer b Buyer-broker-con)) Buyer-butcher-con
+  i)) (∀ᵖ_intro {0} Buyer (λ b.
+  let s24 : Ω = Eqᵖ {0} Buyer b Buyer-butcher-con in
+  Allᵖ {0} (El s24) (λ _. Orᵖ s24 (Eqᵖ {0} Buyer b Buyer-broker-con))) (λ b.
+  let s24 : Ω = Eqᵖ {0} Buyer b Buyer-butcher-con in
+  let s25 : Ω = Eqᵖ {0} Buyer b Buyer-broker-con in
+  ∀ᵖ_intro {0} (El s24) (λ _. Orᵖ s24 s25) (λ x1. coe 0 1 (i. El (Orᵖ s24 ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Andᵖ s25 s2) (and_true s25 i1)) (λ i1. Andᵖ s25 (eq_self {0} {α = Person} s7 i1))) i))) (x.0 b
+  (record { out = coe 1 0 (i. El (Orᵖ s24 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s25 s8) (and_false s25
+  i1)) (λ i1. Andᵖ s25 (s20 i1))) i))) (coe 1 0 (i. El (or_false s24 i)) x1) })).out)))))) (coe 0 1 (i. El (not_true_eq_false
+  i)) (coe 0 1 (i. El (imp_false-simp_1 Trueᵖ i)) (∀ᵖ_intro {0} (El Trueᵖ) (λ _. Falseᵖ) (λ x1. ⊥ᵖ_intro
+  (s13 (Eqᵖ {0} String "shmuel-(amora)" "rav") s21 (λ a. ≡ᵖ_intro {0} s3 s5 s9 (String-of_list_injective s5 s9 (≡ᵖ_elim {0}
+  String String-coded "shmuel-(amora)" "rav" a))) (s13 s21 (Eqᵖ {0} ℕ s17 s16) (λ a. ≡ᵖ_intro {0} ℕ s17 s16 (congr_arg {0, 0}
+  {α = s3} {β = ℕ} {a₁ = s5} {a₂ = s9} s18 (≡ᵖ_elim {0} s3 s19 s5 s9 a))) (λ x2. Nat-ne_of_beq-eq_false
+  s17 s16 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s17 s16 x2))) (coe 0 1 (i. El (Person-mk-inj_eq "shmuel-(amora)" "rav" i))
+  (x.1 (record { out = coe 1 0 (i. El (eq_self {0} {α = Person} s11 i)) x1 })).out)))))))), λ x.
+  let s24 : El (Andᵖ s22 s23) = coe 0 1 (i. El (forall_eq_or_imp-simp_1 {0} Buyer Buyer-coded Buyer-butcher-con
+  (λ b. Eqᵖ {0} Buyer b Buyer-butcher-con) (λ b. Eqᵖ {0} Buyer b Buyer-broker-con) i)) (∀ᵖ_intro {0} Buyer
+  (λ b.
+  let s25 : Ω = Eqᵖ {0} Buyer b Buyer-butcher-con in
+  Allᵖ {0} (El (Orᵖ s25 (Eqᵖ {0} Buyer b Buyer-broker-con))) (λ _. s25)) (λ b.
+  let s25 : Ω = Eqᵖ {0} Buyer b Buyer-butcher-con in
+  let s26 : Ω = Eqᵖ {0} Buyer b Buyer-broker-con in
+  ∀ᵖ_intro {0} (El (Orᵖ s25 s26)) (λ _. s25) (λ x1. coe 0 1 (i. El (or_false s25 i)) (coe 0 1 (i. El (Orᵖ
+  s25 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s26 s8) (and_false s26 i1)) (λ i1. Andᵖ s26 (s20 i1))) i)))
+  (x b (record { out = coe 1 0 (i. El (Orᵖ s25 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s26 s2) (and_true
+  s26 i1)) (λ i1. Andᵖ s26 (eq_self {0} {α = Person} s7 i1))) i))) x1 })).out)))) in
+  ⊥ᵖ_elim (coe 0 1 (i. El (and_false Trueᵖ i)) (∧ᵖ_intro Trueᵖ Falseᵖ (coe 0 1 (i. El (s1 Buyer-butcher-con
+  i)) (∧ᵖ_left s22 s23 s24)) (void {0} (El Falseᵖ) (⊥ᵖ_elim (no_confusion_of_nat {0} {α = Buyer} Buyer-ctor_idx
+  {a = Buyer-broker-con} {b = Buyer-butcher-con} (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-broker-con Buyer-butcher-con
+  (coe 0 1 (i. El (forall_eq-simp_1 {0} Buyer Buyer-coded (λ b. Eqᵖ {0} Buyer b Buyer-butcher-con) Buyer-broker-con
+  i)) (∧ᵖ_right s22 s23 s24)))))))))
+
+pub reversal : (b : Buyer) → ◌↔◌ {0, 0} ((◌↔◌ {0, 0} (Talmud-BrokerPurchase-Sale Talmud-Catalog-rav
+    b) (Jubilee Talmud-Catalog-rav → ⊥)) × ◌↔◌ {0, 0} (Talmud-BrokerPurchase-Sale shmuel__amora_ b) (Jubilee
+    shmuel__amora_ → ⊥)) (◌≡◌ {0} {A = Buyer} b Buyer-broker-con)
+reversal b =
+  let s1 = Jubilee Talmud-Catalog-rav → ⊥ in
+  let s2 = Jubilee shmuel__amora_ → ⊥ in
+  let s3 : Ω = Talmud-BrokerPurchase-Saleᵖ Talmud-Catalog-rav Buyer-farmer-con in
+  let s4 : Ω = Jubileeᵖ Talmud-Catalog-rav in
+  let s5 : Ω = Notᵖ s4 in
+  let s6 : Ω = Iffᵖ s3 s5 in
+  let s7 : Ω = Talmud-BrokerPurchase-Saleᵖ shmuel__amora_ Buyer-farmer-con in
+  let s8 : Ω = Jubileeᵖ shmuel__amora_ in
+  let s9 : Ω = Notᵖ s8 in
+  let s10 : Ω = Iffᵖ s7 s9 in
+  let s11 : Ω = Andᵖ s6 s10 in
+  let s12 : Ω = Eqᵖ {0} Buyer Buyer-farmer-con Buyer-broker-con in
+  let s13 : Ω = Eqᵖ {0} Buyer Buyer-farmer-con Buyer-butcher-con in
+  let s14 : Ω = Eqᵖ {0} Person Talmud-Catalog-rav shmuel__amora_ in
+  let s15 : Ω = Andᵖ s12 s14 in
+  let s16 = λ (a : Ω). eq_false {p = a} in
+  let s17 = λ (f : Buyer → ℕ) (t : Buyer) (b1 : Buyer). no_confusion_of_nat {0} {α = Buyer} f {a = t} {b = b1} in
+  let s18 = List {0} Char in
+  let s20 : s18 = charList "rav" in
+  let s22 : Person = record { slug = "rav" } in
+  let s23 : s18 = charList "shmuel-(amora)" in
+  let s25 : Person = record { slug = "shmuel-(amora)" } in
+  let s26 : Ω = Eqᵖ {0} Person s22 s25 in
+  let s27 : Ω = Eqᵖ {0} String "rav" "shmuel-(amora)" in
+  let s28 = λ (a : Ω) (x : Ω). mt a x in
+  let s29 : Ω = Eqᵖ {0} s18 s20 s23 in
+  let s30 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s31 : ℕ = Char-to_nat (s30 s20 0) in
+  let s32 : ℕ = Char-to_nat (s30 s23 0) in
+  let s33 : s18 → ℕ = λ l. Char-to_nat (s30 l 0) in
+  let s34 : Coded {0} s18 = List-coded {0} {α = Char} ⦃cα = Char-coded⦄ in
+  let s35 : ◌≡◌ {0} {A = Ω} s26 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s26 (s16 s27 (s28 s27 s29 (λ a. ≡ᵖ_intro {0}
+  s18 s20 s23 (String-of_list_injective s20 s23 (≡ᵖ_elim {0} String String-coded "rav" "shmuel-(amora)" a))) (s28 s29 (Eqᵖ {0}
+  ℕ s31 s32) (λ a. ≡ᵖ_intro {0} ℕ s31 s32 (congr_arg {0, 0} {α = s18} {β = ℕ} {a₁ = s20} {a₂ = s23}
+  s33 (≡ᵖ_elim {0} s18 s34 s20 s23 a))) (λ x. Nat-ne_of_beq-eq_false s31 s32 (λ _. false) (≡ᵖ_elim {0}
+  ℕ ℕ_coded s31 s32 x)))) i)) (Person-mk-inj_eq "rav" "shmuel-(amora)") in
+  let s36 : ◌≡◌ {0} {A = Ω} s5 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s5 (not_true_eq_false i)) (λ i. Notᵖ
+  (eq_self {0} {α = Person} s22 i)) in
+  let s37 : Ω = Eqᵖ {0} Person shmuel__amora_ shmuel__amora_ in
+  let s38 : Ω = Andᵖ s12 s37 in
+  let s39 : Ω = Eqᵖ {0} String "shmuel-(amora)" "rav" in
+  let s40 : Ω = Eqᵖ {0} s18 s23 s20 in
+  let s41 : ◌≡◌ {0} {A = Ω} s9 Trueᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s9 (not_false_eq_true i)) (λ i. Notᵖ
+  ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Person s25 s22) (s16 s39 (s28 s39 s40 (λ a. ≡ᵖ_intro {0}
+  s18 s23 s20 (String-of_list_injective s23 s20 (≡ᵖ_elim {0} String String-coded "shmuel-(amora)" "rav" a))) (s28 s40 (Eqᵖ {0}
+  ℕ s32 s31) (λ a. ≡ᵖ_intro {0} ℕ s32 s31 (congr_arg {0, 0} {α = s18} {β = ℕ} {a₁ = s23} {a₂ = s20}
+  s33 (≡ᵖ_elim {0} s18 s34 s23 s20 a))) (λ x. Nat-ne_of_beq-eq_false s32 s31 (λ _. false) (≡ᵖ_elim {0}
+  ℕ ℕ_coded s32 s31 x)))) i1)) (Person-mk-inj_eq "shmuel-(amora)" "rav")) i)) in
+  let s42 : El (Iffᵖ Falseᵖ Falseᵖ) = coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro in
+  let s43 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s11 (and_false Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s6 (iff_self Falseᵖ i2)) (λ i2. Iffᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω}
+  (Orᵖ s13 s15) (or_self Falseᵖ i3)) (λ i3. Orᵖ (s16 s13 (λ h. ⊥ᵖ_elim (s17 Buyer-ctor_idx Buyer-farmer-con
+  Buyer-butcher-con (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-farmer-con Buyer-butcher-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s15 (and_self Falseᵖ i4)) (λ i4. Andᵖ (s16 s12 (λ h. ⊥ᵖ_elim (s17 Buyer-ctor_idx Buyer-farmer-con
+  Buyer-broker-con (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-farmer-con Buyer-broker-con h))) i4) (s35 i4))) i3)))
+  i2) (s36 i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s10 (iff_true Falseᵖ i2)) (λ i2. Iffᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s13 s38) (or_self Falseᵖ i3)) (λ i3. Orᵖ (s16 s13 (λ h. ⊥ᵖ_elim (s17 Buyer-ctor_idx
+  Buyer-farmer-con Buyer-butcher-con (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-farmer-con Buyer-butcher-con h)))
+  i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s38 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s16 s12 (λ h. ⊥ᵖ_elim
+  (s17 Buyer-ctor_idx Buyer-farmer-con Buyer-broker-con (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-farmer-con Buyer-broker-con
+  h))) i4) (eq_self {0} {α = Person} s25 i4))) i3))) i2) (s41 i2))) i1))) i) (s16 s12 (λ h. ⊥ᵖ_elim (s17 Buyer-ctor_idx
+  Buyer-farmer-con Buyer-broker-con (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-farmer-con Buyer-broker-con h))) i)))
+  s42 in
+  let s44 : Ω = Talmud-BrokerPurchase-Saleᵖ Talmud-Catalog-rav Buyer-butcher-con in
+  let s45 : Ω = Iffᵖ s44 s5 in
+  let s46 : Ω = Talmud-BrokerPurchase-Saleᵖ shmuel__amora_ Buyer-butcher-con in
+  let s47 : Ω = Iffᵖ s46 s9 in
+  let s48 : Ω = Andᵖ s45 s47 in
+  let s49 : Ω = Eqᵖ {0} Buyer Buyer-butcher-con Buyer-broker-con in
+  let s50 : Ω = Eqᵖ {0} Buyer Buyer-butcher-con Buyer-butcher-con in
+  let s51 : Ω = Andᵖ s49 s14 in
+  let s52 : Ω = Andᵖ s49 s37 in
+  let s53 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s48 (and_true Falseᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s45 (not_true_eq_false i2)) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s45 (iff_false
+  Trueᵖ i2)) (λ i2. Iffᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s50 s51) (or_false Trueᵖ i3)) (λ i3. Orᵖ
+  (eq_self {0} {α = Buyer} Buyer-butcher-con i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s51 (and_self Falseᵖ i4))
+  (λ i4. Andᵖ (s16 s49 (λ h. ⊥ᵖ_elim (s17 Buyer-ctor_idx Buyer-butcher-con Buyer-broker-con (≡ᵖ_elim {0}
+  Buyer Buyer-coded Buyer-butcher-con Buyer-broker-con h))) i4) (s35 i4))) i3))) i2) (s36 i2)))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s47 (iff_self Trueᵖ i2)) (λ i2. Iffᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s50 s52) (or_false
+  Trueᵖ i3)) (λ i3. Orᵖ (eq_self {0} {α = Buyer} Buyer-butcher-con i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω}
+  s52 (and_true Falseᵖ i4)) (λ i4. Andᵖ (s16 s49 (λ h. ⊥ᵖ_elim (s17 Buyer-ctor_idx Buyer-butcher-con Buyer-broker-con
+  (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-butcher-con Buyer-broker-con h))) i4) (eq_self {0} {α = Person} s25
+  i4))) i3))) i2) (s41 i2))) i1))) i) (s16 s49 (λ h. ⊥ᵖ_elim (s17 Buyer-ctor_idx Buyer-butcher-con Buyer-broker-con
+  (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-butcher-con Buyer-broker-con h))) i))) s42 in
+  let s54 : Ω = Talmud-BrokerPurchase-Saleᵖ Talmud-Catalog-rav Buyer-broker-con in
+  let s55 : Ω = Iffᵖ s54 s5 in
+  let s56 : Ω = Talmud-BrokerPurchase-Saleᵖ shmuel__amora_ Buyer-broker-con in
+  let s57 : Ω = Iffᵖ s56 s9 in
+  let s58 : Ω = Andᵖ s55 s57 in
+  let s59 : Ω = Eqᵖ {0} Buyer Buyer-broker-con Buyer-broker-con in
+  let s60 : Ω = Eqᵖ {0} Buyer Buyer-broker-con Buyer-butcher-con in
+  let s61 : Ω = Andᵖ s59 s14 in
+  let s62 : Ω = Andᵖ s59 s37 in
+  let s63 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s58 (and_self Trueᵖ i1)) (λ i1. Andᵖ
+  ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s55 (iff_self Falseᵖ i2)) (λ i2. Iffᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} (Orᵖ s60 s61) (or_self Falseᵖ i3)) (λ i3. Orᵖ (s16 s60 (λ h. ⊥ᵖ_elim (s17 Buyer-ctor_idx
+  Buyer-broker-con Buyer-butcher-con (≡ᵖ_elim {0} Buyer Buyer-coded Buyer-broker-con Buyer-butcher-con h)))
+  i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s61 (and_false Trueᵖ i4)) (λ i4. Andᵖ (eq_self {0} {α = Buyer}
+  Buyer-broker-con i4) (s35 i4))) i3))) i2) (s36 i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s57 (iff_self Trueᵖ
+  i2)) (λ i2. Iffᵖ ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ s60 s62) (or_true Falseᵖ i3)) (λ i3. Orᵖ
+  (s16 s60 (λ h. ⊥ᵖ_elim (s17 Buyer-ctor_idx Buyer-broker-con Buyer-butcher-con (≡ᵖ_elim {0} Buyer Buyer-coded
+  Buyer-broker-con Buyer-butcher-con h))) i3) ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} s62 (and_self Trueᵖ i4)) (λ i4. Andᵖ
+  (eq_self {0} {α = Buyer} Buyer-broker-con i4) (eq_self {0} {α = Person} s25 i4))) i3))) i2) (s41 i2))) i1)))
+  i) (eq_self {0} {α = Buyer} Buyer-broker-con i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  Buyer-cases_on {0} {motive = λ t. ◌≡◌ {0} {A = Buyer} b t → ◌↔◌ {0, 0} ((◌↔◌ {0, 0} (Talmud-BrokerPurchase-Sale
+  Talmud-Catalog-rav b) s1) × ◌↔◌ {0, 0} (Talmud-BrokerPurchase-Sale shmuel__amora_ b) s2) (◌≡◌ {0}
+  {A = Buyer} b Buyer-broker-con)} b (λ h. coe 1 0 (i. ◌↔◌ {0, 0} ((◌↔◌ {0, 0} (Talmud-BrokerPurchase-Sale
+  Talmud-Catalog-rav (h i)) s1) × ◌↔◌ {0, 0} (Talmud-BrokerPurchase-Sale shmuel__amora_ (h i)) s2) (◌≡◌ {0}
+  {A = Buyer} (h i) Buyer-broker-con)) (λ x. ≡ᵖ_elim {0} Buyer Buyer-coded Buyer-farmer-con Buyer-broker-con
+  (↔ᵖ_mp s11 s12 s43 (∧ᵖ_intro s6 s10 (↔ᵖ_intro s3 s5 (λ x1. ¬ᵖ_intro s4 (λ x2. x.0.0 (record {
+  out = x1 }) (record { out = x2 }))) (λ x1. (x.0.1 (λ x2. ¬ᵖ_elim s4 x1 x2.out)).out)) (↔ᵖ_intro s7 s9
+  (λ x1. ¬ᵖ_intro s8 (λ x2. x.1.0 (record { out = x1 }) (record { out = x2 }))) (λ x1. (x.1.1 (λ x2. ¬ᵖ_elim
+  s8 x1 x2.out)).out)))), λ x.
+  let s64 = ↔ᵖ_mpr s11 s12 s43 (≡ᵖ_intro {0} Buyer Buyer-farmer-con Buyer-broker-con x) in
+  let s65 = ∧ᵖ_left s6 s10 s64 in
+  let s66 = ∧ᵖ_right s6 s10 s64 in
+  ((λ x1 x2. ¬ᵖ_elim s4 (↔ᵖ_mp s3 s5 s65 x1.out) x2.out, λ x1. record { out = ↔ᵖ_mpr s3 s5 s65 (¬ᵖ_intro
+  s4 (λ x2. x1 (record { out = x2 }))) }), (λ x1 x2. ¬ᵖ_elim s8 (↔ᵖ_mp s7 s9 s66 x1.out) x2.out, λ x1. record {
+  out = ↔ᵖ_mpr s7 s9 s66 (¬ᵖ_intro s8 (λ x2. x1 (record { out = x2 }))) })))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌↔◌ {0, 0} (Talmud-BrokerPurchase-Sale Talmud-Catalog-rav (h i)) s1) × ◌↔◌ {0, 0} (Talmud-BrokerPurchase-Sale
+  shmuel__amora_ (h i)) s2) (◌≡◌ {0} {A = Buyer} (h i) Buyer-broker-con)) (λ x. ≡ᵖ_elim {0} Buyer Buyer-coded
+  Buyer-butcher-con Buyer-broker-con (↔ᵖ_mp s48 s49 s53 (∧ᵖ_intro s45 s47 (↔ᵖ_intro s44 s5 (λ x1. ¬ᵖ_intro
+  s4 (λ x2. x.0.0 (record { out = x1 }) (record { out = x2 }))) (λ x1. (x.0.1 (λ x2. ¬ᵖ_elim s4 x1 x2.out)).out))
+  (↔ᵖ_intro s46 s9 (λ x1. ¬ᵖ_intro s8 (λ x2. x.1.0 (record { out = x1 }) (record { out = x2 }))) (λ x1. (x.1.1
+  (λ x2. ¬ᵖ_elim s8 x1 x2.out)).out)))), λ x.
+  let s64 = ↔ᵖ_mpr s48 s49 s53 (≡ᵖ_intro {0} Buyer Buyer-butcher-con Buyer-broker-con x) in
+  let s65 = ∧ᵖ_left s45 s47 s64 in
+  let s66 = ∧ᵖ_right s45 s47 s64 in
+  ((λ x1 x2. ¬ᵖ_elim s4 (↔ᵖ_mp s44 s5 s65 x1.out) x2.out, λ x1. record { out = ↔ᵖ_mpr s44 s5 s65 (¬ᵖ_intro
+  s4 (λ x2. x1 (record { out = x2 }))) }), (λ x1 x2. ¬ᵖ_elim s8 (↔ᵖ_mp s46 s9 s66 x1.out) x2.out, λ x1. record {
+  out = ↔ᵖ_mpr s46 s9 s66 (¬ᵖ_intro s8 (λ x2. x1 (record { out = x2 }))) })))) (λ h. coe 1 0 (i. ◌↔◌ {0, 0}
+  ((◌↔◌ {0, 0} (Talmud-BrokerPurchase-Sale Talmud-Catalog-rav (h i)) s1) × ◌↔◌ {0, 0} (Talmud-BrokerPurchase-Sale
+  shmuel__amora_ (h i)) s2) (◌≡◌ {0} {A = Buyer} (h i) Buyer-broker-con)) (λ x. ≡ᵖ_elim {0} Buyer Buyer-coded
+  Buyer-broker-con Buyer-broker-con (↔ᵖ_mp s58 s59 s63 (∧ᵖ_intro s55 s57 (↔ᵖ_intro s54 s5 (λ x1. ¬ᵖ_intro
+  s4 (λ x2. x.0.0 (record { out = x1 }) (record { out = x2 }))) (λ x1. (x.0.1 (λ x2. ¬ᵖ_elim s4 x1 x2.out)).out))
+  (↔ᵖ_intro s56 s9 (λ x1. ¬ᵖ_intro s8 (λ x2. x.1.0 (record { out = x1 }) (record { out = x2 }))) (λ x1. (x.1.1
+  (λ x2. ¬ᵖ_elim s8 x1 x2.out)).out)))), λ x.
+  let s64 = ↔ᵖ_mpr s58 s59 s63 (≡ᵖ_intro {0} Buyer Buyer-broker-con Buyer-broker-con x) in
+  let s65 = ∧ᵖ_left s55 s57 s64 in
+  let s66 = ∧ᵖ_right s55 s57 s64 in
+  ((λ x1 x2. ¬ᵖ_elim s4 (↔ᵖ_mp s54 s5 s65 x1.out) x2.out, λ x1. record { out = ↔ᵖ_mpr s54 s5 s65 (¬ᵖ_intro
+  s4 (λ x2. x1 (record { out = x2 }))) }), (λ x1 x2. ¬ᵖ_elim s8 (↔ᵖ_mp s56 s9 s66 x1.out) x2.out, λ x1. record {
+  out = ↔ᵖ_mpr s56 s9 s66 (¬ᵖ_intro s8 (λ x2. x1 (record { out = x2 }))) })))) (λ _. b)

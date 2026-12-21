@@ -1,0 +1,489 @@
+from ml.Base.Cases use by_contra, ex_rec, or_rec, or_recᵖ, void
+from ml.Base.Codes use Ω-coded
+from ml.Base.Data use false, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Iffᵖ, Notᵖ, Orᵖ, Trueᵖ, ¬ᵖ_elim, ¬ᵖ_intro, ↔ᵖ_intro,
+    ↔ᵖ_mp, ↔ᵖ_mpr, ∀ᵖ_elim, ∀ᵖ_intro, ∧ᵖ_intro, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro, ⊤ᵖ_intro,
+    ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Lemmas use Eq-symm, congr_arg, eq_false, eq_self, eq_true, no_confusion_of_nat
+from ml.Base.Logic use Allᵖ, ◌≢ᵖ◌
+from ml.Base.Primitives use And-intro
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Classical use by_contradiction, not_imp-simp_1
+from ml.Init.Core use inst_inhabited_true, mt
+from ml.Init.Data.Char.Basic use Char-inst_inhabited, Char-to_nat
+from ml.Init.Data.String.Basic use String-of_list_injective
+from ml.Init.GetElem use List-get!internal
+from ml.Init.Grind.Lemmas use and_eq_of_eq_true_right, eq_false_of_not_eq_true,
+    eq_true_of_and_eq_true_right, false_of_not_eq_self, imp_eq_of_eq_true_left, not_eq_of_eq_false,
+    of_eq-eq_true, or_eq_of_eq_false_left
+from ml.Init.Grind.Norm use Lean-Grind-forall_and, Lean-Grind-not_and, Lean-Grind-not_not,
+    Lean-Grind-not_or, Lean-Grind-simp_1, iff_eq, imp_self_eq, not_eq_prop
+from ml.Init.Prelude use Char, Char-coded, List, List-coded, Nat-ne_of_beq-eq_false, Option,
+    Option-coded, Option-ctor_idx, Option-none-con, Option-some-con, String, String-coded,
+    inst_nonempty_of_inhabited
+from ml.Init.PropLemmas use forall_const-simp_1
+from ml.Init.SimpLemmas use and_congr_right_iff-simp_1, and_imp-simp_1, and_true, false_and,
+    false_or, iff_self, iff_true, not_and-simp_1, not_false_eq_true, not_true_eq_false, or_false,
+    or_self, or_true, true_and
+from ml.VerifiedTalmud.Catalog use Talmud-Catalog-rav, rabbi_akiva, rabbi_yonatan
+from ml.VerifiedTalmud.Person use Person, Person-coded, Person-mk-inj_eq
+from std.Logic use ◌↔◌
+from std.Path use ◌≡◌
+
+pub data Transfer : Type 0 where
+  Transfer-sale-con : Transfer
+  Transfer-gift-con : Transfer
+  Transfer-dedication-con : Transfer
+
+abbrev pub Transfer-vcode : Transfer → V⁰ {0}
+Transfer-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Transfer-sale-con ↦ ind_tag {0} 0 (ind_nil {0}) | Transfer-gift-con ↦ ind_tag {0}
+  1 (ind_nil {0}) | Transfer-dedication-con ↦ ind_tag {0} 2 (ind_nil {0}) ]
+
+abbrev pub Transfer-vinj : (x : Transfer) → (x1 : Transfer) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode
+    x) (Transfer-vcode x1)) → Id {0} Transfer x x1
+Transfer-vinj = λ x. elim x as (λ x1. (x2 : Transfer) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode
+  x1) (Transfer-vcode x2)) → Id {0} Transfer x1 x2) [ Transfer-sale-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode Transfer-sale-con) (Transfer-vcode x2)) → Id {0} Transfer Transfer-sale-con
+  x2) [ Transfer-sale-con ↦ λ _. same_refl {0} Transfer Transfer-sale-con | _ ↦ λ p. same_apart _ _ _ _ _
+  p tt ] | Transfer-gift-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode
+  Transfer-gift-con) (Transfer-vcode x2)) → Id {0} Transfer Transfer-gift-con x2) [ Transfer-gift-con ↦ λ _. same_refl {0}
+  Transfer Transfer-gift-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Transfer-dedication-con ↦ λ x1. elim x1 as
+  (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Transfer-vcode Transfer-dedication-con) (Transfer-vcode x2)) →
+  Id {0} Transfer Transfer-dedication-con x2) [ Transfer-dedication-con ↦ λ _. same_refl {0} Transfer Transfer-dedication-con
+  | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Transfer-coded : Coded {0} Transfer
+Transfer-coded = record { code = Transfer-vcode; inj = Transfer-vinj }
+
+abbrev pub rav_extends-proof_1_5 : (p : Transfer → Ω) →
+    let s1 : Ω = p Transfer-sale-con in
+    let s2 : Ω = p Transfer-gift-con in
+    let s3 = El s2 in
+    let s4 : Ω = p Transfer-dedication-con in
+    let s5 = El s4 in
+    (h : ((El s1 → ⊥) × s3) × (s3 → s5)) → s5
+rav_extends-proof_1_5 = λ p.
+  let s1 : Ω = p Transfer-sale-con in
+  let s2 : Ω = p Transfer-gift-con in
+  let s3 = El s2 in
+  let s4 : Ω = p Transfer-dedication-con in
+  let s5 = El s4 in
+  λ h.
+  let s6 : Ω = Notᵖ s1 in
+  let s7 : Ω = Allᵖ {0} s3 (λ _. s4) in
+  let s8 : Ω = Andᵖ s2 s7 in
+  let s9 = eq_true_of_and_eq_true_right s6 s8 in
+  let s10 = eq_true_of_and_eq_true_right s2 s7 in
+  let s11 = eq_true {p = Andᵖ s6 s8} (coe 0 1 (i. El (Lean-Grind-simp_1 s6 s2 s7 i)) (∧ᵖ_intro (Andᵖ s6
+  s2) s7 (∧ᵖ_intro s6 s2 (¬ᵖ_intro s1 h.0.0) h.0.1) (∀ᵖ_intro {0} s3 (λ _. s4) h.1))) in
+  let s12 : ◌≡◌ {0} {A = Ω} s8 Trueᵖ = s9 s11 in
+  by_contradiction s4 (λ h_1. h_1 (coe 0 1 (i. El (imp_eq_of_eq_true_left s2 s4 (coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s2 (s9 s11 i1)) (Eq-symm {0} {α = Ω} {a = s8} {b = s2} (and_eq_of_eq_true_right s2 s7 (s10 s12)))) i)) (coe 1 0 (i. El
+  (s10 s12 i)) ⊤ᵖ_intro)))
+
+abbrev pub Observedᵖ : (broad : Transfer → Ω) → Ω
+Observedᵖ broad = Andᵖ (Notᵖ (broad Transfer-sale-con)) (broad Transfer-gift-con)
+
+pub record Observed (broad : Transfer → Ω) : Type 0 where
+  pub out : El (Observedᵖ broad)
+
+abbrev pub Explainsᵖ : (teacher : Person) (broad : Transfer → Ω) → Ω
+Explainsᵖ teacher broad = Andᵖ (Observedᵖ broad) (Orᵖ (Andᵖ (Eqᵖ {0} Person teacher Talmud-Catalog-rav)
+  (Allᵖ {0} (El (broad Transfer-gift-con)) (λ _. broad Transfer-dedication-con))) (Eqᵖ {0} Person teacher rabbi_yonatan))
+
+pub record Explains (teacher : Person) (broad : Transfer → Ω) : Type 0 where
+  pub out : El (Explainsᵖ teacher broad)
+
+abbrev pub asymmetry-proof_1_5 : (p : Transfer → Ω) →
+    let s1 : Ω = p Transfer-sale-con in
+    let s2 = El s1 → ⊥ in
+    let s3 : Ω = p Transfer-gift-con in
+    let s4 = El s3 in
+    let s5 : Ω = Notᵖ s1 in
+    let s6 = El s5 in
+    let s7 : Ω = p Transfer-dedication-con in
+    let s8 : Ω = Notᵖ s7 in
+    let s9 : Ω = Andᵖ s3 s8 in
+    let s10 : Ω = Allᵖ {0} s4 (λ _. s9) in
+    let s11 : Ω = Allᵖ {0} s6 (λ _. s10) in
+    (h : s2) → s4 → El (Iffᵖ s11 s8)
+asymmetry-proof_1_5 = λ p.
+  let s1 : Ω = p Transfer-sale-con in
+  let s2 = El s1 → ⊥ in
+  let s3 : Ω = p Transfer-gift-con in
+  let s4 = El s3 in
+  let s5 : Ω = Notᵖ s1 in
+  let s6 = El s5 in
+  let s7 : Ω = p Transfer-dedication-con in
+  let s8 : Ω = Notᵖ s7 in
+  let s9 : Ω = Andᵖ s3 s8 in
+  let s10 : Ω = Allᵖ {0} s4 (λ _. s9) in
+  let s11 : Ω = Allᵖ {0} s6 (λ _. s10) in
+  λ h.
+  let s12 = El s7 → ⊥ in
+  let s13 = ◌↔◌ {0, 0} (s2 → s4 → s4 × s12) s12 in
+  let s14 : Ω = Allᵖ {0} s4 (λ _. s8) in
+  let s15 : Ω = Allᵖ {0} s6 (λ _. s14) in
+  λ h_1.
+  let s16 : s13 = by_contra {0} s13 (λ x _ _. x) (λ x. false_of_not_eq_self s7 (coe 0 1 (i. ◌≡◌ {0} {A = Ω}
+  s8 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s15 (Lean-Grind-not_not s7 i1)) (≡ᵖ_elim {0} Ω Ω-coded s15 (Notᵖ
+  s8) (coe 0 1 (i1. El (not_eq_prop s15 s8 i1)) (∀ᵖ_intro {0} (El (Eqᵖ {0} Ω s15 s8)) (λ _. Falseᵖ) (λ x1.
+  let s17 = coe 1 0 (i1. El (Iffᵖ (Allᵖ {0} s6 (λ _. (coe 1 0 (i2. ◌≡◌ {0} {A = Ω} (Lean-Grind-forall_and {0}
+  s4 (λ _. s3) (λ _. s8) i2) s14) (coe 0 1 (i2. ◌≡◌ {0} {A = Ω} (Andᵖ (Allᵖ {0} s4 (λ _. s3)) s14)
+  (true_and s14 i2)) (λ i2. Andᵖ (imp_self_eq s3 i2) s14))) i1)) s8)) (coe 1 0 (i1. El (iff_eq s15 s8 i1)) x1) in
+  ⊥ᵖ_intro (x (λ x2. ¬ᵖ_elim s7 (↔ᵖ_mp s11 s8 s17 (∀ᵖ_intro {0} s6 (λ _. s10) (λ a. ∀ᵖ_intro {0}
+  s4 (λ _. s9) (λ a1.
+  let s18 = x2 (¬ᵖ_elim s1 a) a1 in
+  ∧ᵖ_intro s3 s8 s18.0 (¬ᵖ_intro s7 s18.1))))), λ x2 a a1.
+  let s18 = ∀ᵖ_elim {0} s4 (λ _. s9) (∀ᵖ_elim {0} s6 (λ _. s10) (↔ᵖ_mpr s11 s8 s17 (¬ᵖ_intro s7
+  x2)) (¬ᵖ_intro s1 a)) a1 in
+  (∧ᵖ_left s3 s8 s18, ¬ᵖ_elim s7 (∧ᵖ_right s3 s8 s18))))))))) i)) (coe 1 0 (i. ◌≡◌ {0} {A = Ω}
+  s8 (imp_eq_of_eq_true_left s5 s14 (not_eq_of_eq_false s1 (eq_false {p = s1} h)) i)) (Eq-symm {0} {α = Ω} {a = s14}
+  {b = s8} (imp_eq_of_eq_true_left s3 s8 (eq_true {p = s3} h_1)))))) in
+  ↔ᵖ_intro s11 s8 (λ x. ¬ᵖ_intro s7 (s16.0 (λ a a1.
+  let s17 = ∀ᵖ_elim {0} s4 (λ _. s9) (∀ᵖ_elim {0} s6 (λ _. s10) x (¬ᵖ_intro s1 a)) a1 in
+  (∧ᵖ_left s3 s8 s17, ¬ᵖ_elim s7 (∧ᵖ_right s3 s8 s17))))) (λ x. ∀ᵖ_intro {0} s6 (λ _. s10) (λ a. ∀ᵖ_intro {0}
+  s4 (λ _. s9) (λ a1.
+  let s17 = s16.1 (¬ᵖ_elim s7 x) (¬ᵖ_elim s1 a) a1 in
+  ∧ᵖ_intro s3 s8 s17.0 (¬ᵖ_intro s7 s17.1))))
+
+pub asymmetry : (p : Transfer → Ω) → ◌↔◌ {0, 0} ((Explains rabbi_yonatan p) × (Explains Talmud-Catalog-rav
+    p → ⊥)) ((Observed p) × (El (p Transfer-dedication-con) → ⊥))
+asymmetry p =
+  let s1 : Ω = Observedᵖ p in
+  let s2 : Ω = p Transfer-dedication-con in
+  let s3 : Ω = Notᵖ s2 in
+  let s4 : Ω = Explainsᵖ rabbi_yonatan p in
+  let s5 : Ω = Explainsᵖ Talmud-Catalog-rav p in
+  let s6 : Ω = Notᵖ s5 in
+  let s7 : Ω = Andᵖ s4 s6 in
+  let s8 : Ω = Andᵖ s1 s3 in
+  let s9 : Ω = Notᵖ (p Transfer-sale-con) in
+  let s10 : Ω = p Transfer-gift-con in
+  let s11 : Ω = Andᵖ s9 s10 in
+  let s12 = El s10 in
+  let s13 : Ω = Allᵖ {0} s12 (λ _. s2) in
+  let s14 : Ω = Andᵖ (Eqᵖ {0} Person rabbi_yonatan Talmud-Catalog-rav) s13 in
+  let s15 : Ω = Orᵖ s14 (Eqᵖ {0} Person rabbi_yonatan rabbi_yonatan) in
+  let s16 = List {0} Char in
+  let s18 : s16 = charList "rabbi-yonatan" in
+  let s20 : Person = record { slug = "rabbi-yonatan" } in
+  let s21 : s16 = charList "rav" in
+  let s23 : Person = record { slug = "rav" } in
+  let s24 : Ω = Eqᵖ {0} String "rabbi-yonatan" "rav" in
+  let s25 = λ (a : Ω) (b : Ω). mt a b in
+  let s26 : Ω = Eqᵖ {0} s16 s18 s21 in
+  let s27 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s28 : ℕ = Char-to_nat (s27 s18 2) in
+  let s29 : ℕ = Char-to_nat (s27 s21 2) in
+  let s30 : s16 → ℕ = λ l. Char-to_nat (s27 l 2) in
+  let s31 : Coded {0} s16 = List-coded {0} {α = Char} ⦃cα = Char-coded⦄ in
+  let s32 = El s9 in
+  let s33 : Ω = Andᵖ s10 s3 in
+  let s34 : Ω = Allᵖ {0} s32 (λ _. Allᵖ {0} s12 (λ _. s33)) in
+  let s35 : Ω = Andᵖ (Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav) s13 in
+  let s36 : Ω = Eqᵖ {0} String "rav" "rabbi-yonatan" in
+  let s37 : Ω = Eqᵖ {0} s16 s21 s18 in
+  let s38 = El s11 in
+  let s39 : Ω = Iffᵖ s34 s3 in
+  let s40 = coe 1 0 (i. El (Iffᵖ (Andᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Andᵖ s11 s15) (and_true s11
+  i1)) (λ i1. Andᵖ s11 ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s15 (or_true Falseᵖ i2)) (λ i2. Orᵖ ((coe 0 1 (i3. ◌≡◌ {0}
+  {A = Ω} s14 (false_and s13 i3)) (λ i3. Andᵖ ((coe 0 1 (i4. ◌≡◌ {0} {A = Ω} (Eqᵖ {0} Person s20 s23)
+  (eq_false {p = s24} (s25 s24 s26 (λ a. ≡ᵖ_intro {0} s16 s18 s21 (String-of_list_injective s18 s21 (≡ᵖ_elim {0}
+  String String-coded "rabbi-yonatan" "rav" a))) (s25 s26 (Eqᵖ {0} ℕ s28 s29) (λ a. ≡ᵖ_intro {0} ℕ s28 s29 (congr_arg {0, 0}
+  {α = s16} {β = ℕ} {a₁ = s18} {a₂ = s21} s30 (≡ᵖ_elim {0} s16 s31 s18 s21 a))) (λ x. Nat-ne_of_beq-eq_false
+  s28 s29 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s28 s29 x)))) i4)) (Person-mk-inj_eq "rabbi-yonatan" "rav")) i3) s13))
+  i2) (eq_self {0} {α = Person} s20 i2))) i1))) i) ((coe 1 0 (i1. ◌≡◌ {0} {A = Ω} ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s6 (not_and-simp_1 s11 s13 i2)) (λ i2. Notᵖ (Andᵖ s11 ((coe 0 1 (i3. ◌≡◌ {0} {A = Ω} (Orᵖ
+  s35 (Eqᵖ {0} Person Talmud-Catalog-rav rabbi_yonatan)) (or_false s13 i3)) (λ i3. Orᵖ ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} s35 (true_and s13 i4)) (λ i4. Andᵖ (eq_self {0} {α = Person} s23 i4) s13)) i3) ((coe 0 1 (i4. ◌≡◌ {0}
+  {A = Ω} (Eqᵖ {0} Person s23 s20) (eq_false {p = s36} (s25 s36 s37 (λ a. ≡ᵖ_intro {0} s16 s21 s18 (String-of_list_injective
+  s21 s18 (≡ᵖ_elim {0} String String-coded "rav" "rabbi-yonatan" a))) (s25 s37 (Eqᵖ {0} ℕ s29 s28) (λ a. ≡ᵖ_intro {0}
+  ℕ s29 s28 (congr_arg {0, 0} {α = s16} {β = ℕ} {a₁ = s21} {a₂ = s18} s30 (≡ᵖ_elim {0} s16 s31 s21
+  s18 a))) (λ x. Nat-ne_of_beq-eq_false s29 s28 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s29 s28 x)))) i4))
+  (Person-mk-inj_eq "rav" "rabbi-yonatan")) i3))) i2)))) i1) s34) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Allᵖ {0} s38 (λ _. Notᵖ
+  s13)) (and_imp-simp_1 s9 s10 s33 i1)) (λ i1. Allᵖ {0} s38 (λ _. not_imp-simp_1 s10 s2 i1)))) i)) (Andᵖ s11
+  s3))) (coe 1 0 (i. El (and_congr_right_iff-simp_1 s11 s34 s3 i)) (coe 1 0 (i. El (and_imp-simp_1 s9 s10 s39 i))
+  (∀ᵖ_intro {0} s32 (λ _. Allᵖ {0} s12 (λ _. s39)) (λ a. ∀ᵖ_intro {0} s12 (λ _. s39) (asymmetry-proof_1_5
+  p (¬ᵖ_elim (p Transfer-sale-con) a)))))) in
+  (λ x.
+  let s41 = ↔ᵖ_mp s7 s8 s40 (∧ᵖ_intro s4 s6 x.0.out (¬ᵖ_intro s5 (λ x1. x.1 (record { out = x1 })))) in
+  (record { out = ∧ᵖ_left s1 s3 s41 }, ¬ᵖ_elim s2 (∧ᵖ_right s1 s3 s41)), λ x.
+  let s41 = ↔ᵖ_mpr s7 s8 s40 (∧ᵖ_intro s1 s3 x.0.out (¬ᵖ_intro s2 x.1)) in
+  (record { out = ∧ᵖ_left s4 s6 s41 }, λ x1. ¬ᵖ_elim s5 (∧ᵖ_right s4 s6 s41) x1.out))
+
+abbrev pub Transfer-cases_on {ℓu} : {motive : Transfer → Type ℓu} (t : Transfer) (sale : motive Transfer-sale-con)
+    (gift : motive Transfer-gift-con) (dedication : motive Transfer-dedication-con) → motive t
+Transfer-cases_on {motive} t sale gift dedication = elim t as (λ t1. motive t1) [ Transfer-sale-con ↦ sale | Transfer-gift-con ↦ gift
+  | Transfer-dedication-con ↦ dedication ]
+
+abbrev pub Transfer-ctor_idx : (x : Transfer) → ℕ
+Transfer-ctor_idx x = elim x as (λ _. ℕ) [ Transfer-sale-con ↦ 0 | Transfer-gift-con ↦ 1 | Transfer-dedication-con ↦ 2 ]
+
+pub buyer_reading_open : (extra : Ω) → ∥◌∥₁ {0} ((p : Transfer → Ω) × ((Explains rabbi_yonatan p) ×
+    ◌↔◌ {0, 0} (El (p Transfer-dedication-con)) (El extra)))
+buyer_reading_open extra =
+  let s1 : Transfer → Ω = λ t. Orᵖ (Eqᵖ {0} Transfer t Transfer-gift-con) (Andᵖ (Eqᵖ {0} Transfer t
+  Transfer-dedication-con) extra) in
+  let s2 : Ω = Eqᵖ {0} Person rabbi_yonatan Talmud-Catalog-rav in
+  let s3 : Ω = Eqᵖ {0} Transfer Transfer-gift-con Transfer-dedication-con in
+  let s4 : Ω = Andᵖ s3 extra in
+  let s5 : Ω = Orᵖ (Eqᵖ {0} Transfer Transfer-gift-con Transfer-gift-con) s4 in
+  let s6 = El s5 in
+  let s7 : Ω = Eqᵖ {0} Transfer Transfer-dedication-con Transfer-gift-con in
+  let s8 : Ω = Andᵖ (Eqᵖ {0} Transfer Transfer-dedication-con Transfer-dedication-con) extra in
+  let s9 : Ω = Orᵖ s7 s8 in
+  let s10 : Ω = Eqᵖ {0} Transfer Transfer-sale-con Transfer-gift-con in
+  let s11 : Ω = Eqᵖ {0} Transfer Transfer-sale-con Transfer-dedication-con in
+  let s12 : Ω = Andᵖ s11 extra in
+  let s13 : Ω = Orᵖ s10 s12 in
+  let s14 = λ (extra1 : Ω). eq_false {p = extra1} in
+  let s15 = λ (f : Transfer → ℕ) (t : Transfer) (b : Transfer). no_confusion_of_nat {0} {α = Transfer} f {a = t}
+  {b = b} in
+  let s16 : ◌≡◌ {0} {A = Ω} s4 Falseᵖ = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s4 (false_and extra i)) (λ i. Andᵖ
+  (s14 s3 (λ h. ⊥ᵖ_elim (s15 Transfer-ctor_idx Transfer-gift-con Transfer-dedication-con (≡ᵖ_elim {0} Transfer
+  Transfer-coded Transfer-gift-con Transfer-dedication-con h))) i) extra) in
+  let s17 : ◌≡◌ {0} {A = Ω} s9 extra = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s9 (false_or extra i)) (λ i. Orᵖ
+  (s14 s7 (λ h. ⊥ᵖ_elim (s15 Transfer-ctor_idx Transfer-dedication-con Transfer-gift-con (≡ᵖ_elim {0} Transfer
+  Transfer-coded Transfer-dedication-con Transfer-gift-con h))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s8 (true_and
+  extra i1)) (λ i1. Andᵖ (eq_self {0} {α = Transfer} Transfer-dedication-con i1) extra)) i)) in
+  let s18 = coe 1 0 (i. El (iff_self extra i)) ⊤ᵖ_intro in
+  ∣◌∣₁ (s1, (record { out = ∧ᵖ_intro (Observedᵖ s1) (Orᵖ (Andᵖ s2 (Allᵖ {0} s6 (λ _. s9)))
+  (Eqᵖ {0} Person rabbi_yonatan rabbi_yonatan)) (∧ᵖ_intro (Notᵖ s13) s5 (∀ᵖ_intro {0} (El s13) (λ _. Falseᵖ)
+  (λ x. coe 0 1 (i. El (or_self Falseᵖ i)) (coe 0 1 (i. El (Orᵖ (s14 s10 (λ h. ⊥ᵖ_elim (s15 Transfer-ctor_idx
+  Transfer-sale-con Transfer-gift-con (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-sale-con Transfer-gift-con
+  h))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} s12 (false_and extra i1)) (λ i1. Andᵖ (s14 s11 (λ h. ⊥ᵖ_elim
+  (s15 Transfer-ctor_idx Transfer-sale-con Transfer-dedication-con (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-sale-con
+  Transfer-dedication-con h))) i1) extra)) i))) x))) (coe 1 0 (i. El (Orᵖ (eq_self {0} {α = Transfer} Transfer-gift-con
+  i) (s16 i))) (coe 1 0 (i. El (or_false Trueᵖ i)) ⊤ᵖ_intro))) (coe 1 0 (i. El (Orᵖ (Andᵖ s2 ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Allᵖ {0} s6 (λ _. s9)) (forall_const-simp_1 {0} extra (El Trueᵖ) (inst_nonempty_of_inhabited {0}
+  (El Trueᵖ) inst_inhabited_true) i1)) (λ i1. Allᵖ {0} (El ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s5 (or_false
+  Trueᵖ i2)) (λ i2. Orᵖ (eq_self {0} {α = Transfer} Transfer-gift-con i2) (s16 i2))) i1)) (λ _. s17 i1)))
+  i)) (eq_self {0} {α = Person} rabbi_yonatan i))) (coe 1 0 (i. El (or_true (Andᵖ s2 extra) i)) ⊤ᵖ_intro)) },
+  coe 1 0 (i. ◌↔◌ {0, 0} (El (s17 i)) (El extra)) (↔ᵖ_mp extra extra s18, ↔ᵖ_mpr extra extra s18)))
+
+abbrev pub PurchaseNeededᵖ : (view : Option {0} Person) (separate express : Ω) → Ω
+PurchaseNeededᵖ view separate express = Orᵖ (Andᵖ (Eqᵖ {0} (Option {0} Person) view (Option-some-con rabbi_akiva))
+  (Andᵖ (Notᵖ separate) (Notᵖ express))) (Andᵖ (Eqᵖ {0} (Option {0} Person) view Option-none-con) separate)
+
+pub record PurchaseNeeded (view : Option {0} Person) (separate express : Ω) : Type 0 where
+  pub out : El (PurchaseNeededᵖ view separate express)
+
+pub no_clause : (separate : Ω) → ◌↔◌ {0, 0} (PurchaseNeeded (Option-some-con rabbi_akiva) separate Falseᵖ)
+    (PurchaseNeeded Option-none-con separate Falseᵖ → ⊥)
+no_clause separate =
+  let s1 = Option {0} Person in
+  let s2 : Ω = PurchaseNeededᵖ Option-none-con separate Falseᵖ in
+  let s3 : Ω = PurchaseNeededᵖ (Option-some-con rabbi_akiva) separate Falseᵖ in
+  let s4 : Ω = Notᵖ s2 in
+  let s5 : Ω = Andᵖ (Notᵖ separate) (Notᵖ Falseᵖ) in
+  let s6 : Ω = Andᵖ (Eqᵖ {0} s1 (Option-some-con rabbi_akiva) (Option-some-con rabbi_akiva)) s5 in
+  let s7 : Ω = Eqᵖ {0} s1 (Option-some-con rabbi_akiva) Option-none-con in
+  let s8 : Ω = Andᵖ s7 separate in
+  let s9 : ◌≡◌ {0} {A = Ω} s5 (Notᵖ separate) = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s5 (and_true (Notᵖ
+  separate) i)) (λ i. Andᵖ (Notᵖ separate) (not_false_eq_true i)) in
+  let s10 : s1 → ℕ = Option-ctor_idx {0} {α = Person} in
+  let s11 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s12 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con rabbi_akiva) in
+  let s13 : Ω = Andᵖ s12 s5 in
+  let s14 : Ω = Andᵖ (Eqᵖ {0} s1 Option-none-con Option-none-con) separate in
+  let s15 = coe 1 0 (i. El (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s6 s8) (or_false (Notᵖ separate)
+  i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s6 (true_and (Notᵖ separate) i2)) (λ i2. Andᵖ (eq_self {0}
+  {α = s1} (Option-some-con rabbi_akiva) i2) (s9 i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s8 (false_and
+  separate i2)) (λ i2. Andᵖ (eq_false {p = s7} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = s1} s10 {a = Option-some-con
+  rabbi_akiva} {b = Option-none-con} (≡ᵖ_elim {0} s1 s11 (Option-some-con rabbi_akiva) Option-none-con h)))
+  i2) separate)) i1))) i) (Notᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s13 s14) (false_or separate i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s13 (false_and (Notᵖ separate) i2)) (λ i2. Andᵖ (eq_false
+  {p = s12} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = s1} s10 {a = Option-none-con} {b = Option-some-con
+  rabbi_akiva} (≡ᵖ_elim {0} s1 s11 Option-none-con (Option-some-con rabbi_akiva) h))) i2) (s9 i2))) i1) ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s14 (true_and separate i2)) (λ i2. Andᵖ (eq_self {0} {α = s1} Option-none-con i2) separate)) i1)))
+  i)))) (coe 1 0 (i. El (iff_self (Notᵖ separate) i)) ⊤ᵖ_intro) in
+  (λ x x1. ¬ᵖ_elim s2 (↔ᵖ_mp s3 s4 s15 x.out) x1.out, λ x. record { out = ↔ᵖ_mpr s3 s4 s15 (¬ᵖ_intro
+  s2 (λ x1. x (record { out = x1 }))) })
+
+pub rav_extends : (p : Transfer → Ω) (h : Explains Talmud-Catalog-rav p) (t : Transfer) → ◌↔◌ {0, 0}
+    (El (p t)) (◌≡◌ {0} {A = Transfer} t Transfer-sale-con → ⊥)
+rav_extends p h t =
+  let s1 : Ω = Eqᵖ {0} Transfer Transfer-sale-con Transfer-sale-con in
+  let s2 : Ω = p Transfer-sale-con in
+  let s3 = ◌≢ᵖ◌ {0} {A = Transfer} in
+  let s4 : Ω = s3 Transfer-sale-con Transfer-sale-con in
+  let s5 = λ (p1 : Ω). eq_false {p = p1} in
+  let s6 : Ω = Notᵖ s2 in
+  let s7 : Ω = p Transfer-gift-con in
+  let s8 : Ω = Andᵖ s6 s7 in
+  let s9 = El s8 in
+  let s10 = El s7 in
+  let s11 : Ω = p Transfer-dedication-con in
+  let s12 : Ω = Allᵖ {0} s10 (λ _. s11) in
+  let s13 : Ω = Andᵖ (Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav) s12 in
+  let s14 : Ω = Orᵖ s13 (Eqᵖ {0} Person Talmud-Catalog-rav rabbi_yonatan) in
+  let s15 : s9 = ∧ᵖ_left (Observedᵖ p) s14 h.out in
+  let s16 = List {0} Char in
+  let s18 : s16 = charList "rav" in
+  let s20 : Person = record { slug = "rav" } in
+  let s21 : s16 = charList "rabbi-yonatan" in
+  let s23 : Ω = Eqᵖ {0} String "rav" "rabbi-yonatan" in
+  let s24 : Ω = Eqᵖ {0} s16 s18 s21 in
+  let s25 = List-get!internal {0} {α = Char} ⦃cα = Char-coded⦄ ⦃i1 = Char-inst_inhabited⦄ in
+  let s26 : ℕ = Char-to_nat (s25 s18 2) in
+  let s27 : ℕ = Char-to_nat (s25 s21 2) in
+  let s28 : El s12 = coe 0 1 (i. El (or_false s12 i)) (coe 0 1 (i. El (Orᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s13 (true_and s12 i1)) (λ i1. Andᵖ (eq_self {0} {α = Person} s20 i1) s12)) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Eqᵖ {0} Person s20 (record { slug = "rabbi-yonatan" })) (s5 s23 (mt s23 s24 (λ a. ≡ᵖ_intro {0} s16 s18 s21
+  (String-of_list_injective s18 s21 (≡ᵖ_elim {0} String String-coded "rav" "rabbi-yonatan" a))) (mt s24 (Eqᵖ {0} ℕ s26
+  s27) (λ a. ≡ᵖ_intro {0} ℕ s26 s27 (congr_arg {0, 0} {α = s16} {β = ℕ} {a₁ = s18} {a₂ = s21} (λ l. Char-to_nat
+  (s25 l 2)) (≡ᵖ_elim {0} s16 (List-coded {0} {α = Char} ⦃cα = Char-coded⦄) s18 s21 a))) (λ x. Nat-ne_of_beq-eq_false
+  s26 s27 (λ _. false) (≡ᵖ_elim {0} ℕ ℕ_coded s26 s27 x)))) i1)) (Person-mk-inj_eq "rav" "rabbi-yonatan")) i))) (∧ᵖ_right
+  (Observedᵖ p) s14 h.out)) in
+  let s29 : s9 = (And-intro {a = s8} {b = s12} s15 s28).0 in
+  let s30 = coe 1 0 (i. El (Iffᵖ (s5 s2 (¬ᵖ_elim s2 (∧ᵖ_left s6 s7 s29)) i) ((coe 0 1 (i1. ◌≡◌ {0}
+  {A = Ω} (Notᵖ s1) (not_true_eq_false i1)) (λ i1. Notᵖ (eq_self {0} {α = Transfer} Transfer-sale-con i1)))
+  i))) (coe 1 0 (i. El (iff_self Falseᵖ i)) ⊤ᵖ_intro) in
+  let s31 : Ω = Eqᵖ {0} Transfer Transfer-gift-con Transfer-sale-con in
+  let s32 : Ω = s3 Transfer-gift-con Transfer-sale-con in
+  let s33 = coe 1 0 (i. El (Iffᵖ (eq_true {p = s7} (∧ᵖ_right s6 s7 s29) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  (Notᵖ s31) (not_false_eq_true i1)) (λ i1. Notᵖ (s5 s31 (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Transfer}
+  Transfer-ctor_idx {a = Transfer-gift-con} {b = Transfer-sale-con} (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-gift-con
+  Transfer-sale-con h1))) i1))) i))) (coe 1 0 (i. El (iff_self Trueᵖ i)) ⊤ᵖ_intro) in
+  let s34 : Ω = Eqᵖ {0} Transfer Transfer-dedication-con Transfer-sale-con in
+  let s35 : Ω = s3 Transfer-dedication-con Transfer-sale-con in
+  let s36 = coe 1 0 (i. El (Iffᵖ s11 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ s34) (not_false_eq_true i1))
+  (λ i1. Notᵖ (s5 s34 (λ h1. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = Transfer} Transfer-ctor_idx {a = Transfer-dedication-con}
+  {b = Transfer-sale-con} (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-dedication-con Transfer-sale-con h1)))
+  i1))) i))) (coe 1 0 (i. El (iff_true s11 i)) (rav_extends-proof_1_5 p ((¬ᵖ_elim s2 (∧ᵖ_left s6 s7 s15),
+  ∧ᵖ_right s6 s7 s15), ∀ᵖ_elim {0} s10 (λ _. s11) s28))) in
+  Transfer-cases_on {0} {motive = λ t1. ◌≡◌ {0} {A = Transfer} t t1 → ◌↔◌ {0, 0} (El (p t)) (◌≡◌ {0}
+  {A = Transfer} t Transfer-sale-con → ⊥)} t (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (El (p (h1 i))) (◌≡◌ {0}
+  {A = Transfer} (h1 i) Transfer-sale-con → ⊥)) (λ x x1. ¬ᵖ_elim s1 (↔ᵖ_mp s2 s4 s30 x) (≡ᵖ_intro {0}
+  Transfer Transfer-sale-con Transfer-sale-con x1), λ x. ↔ᵖ_mpr s2 s4 s30 (¬ᵖ_intro s1 (λ x1. x (≡ᵖ_elim {0}
+  Transfer Transfer-coded Transfer-sale-con Transfer-sale-con x1))))) (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (El (p
+  (h1 i))) (◌≡◌ {0} {A = Transfer} (h1 i) Transfer-sale-con → ⊥)) (λ x x1. ¬ᵖ_elim s31 (↔ᵖ_mp
+  s7 s32 s33 x) (≡ᵖ_intro {0} Transfer Transfer-gift-con Transfer-sale-con x1), λ x. ↔ᵖ_mpr s7 s32 s33
+  (¬ᵖ_intro s31 (λ x1. x (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-gift-con Transfer-sale-con x1)))))
+  (λ h1. coe 1 0 (i. ◌↔◌ {0, 0} (El (p (h1 i))) (◌≡◌ {0} {A = Transfer} (h1 i) Transfer-sale-con →
+  ⊥)) (λ x x1. ¬ᵖ_elim s34 (↔ᵖ_mp s11 s35 s36 x) (≡ᵖ_intro {0} Transfer Transfer-dedication-con Transfer-sale-con
+  x1), λ x. ↔ᵖ_mpr s11 s35 s36 (¬ᵖ_intro s34 (λ x1. x (≡ᵖ_elim {0} Transfer Transfer-coded Transfer-dedication-con
+  Transfer-sale-con x1))))) (λ _. t)
+
+pub single_probe : (p q : Transfer → Ω) (a : Explains Talmud-Catalog-rav p) (b : Explains rabbi_yonatan q) →
+    ◌↔◌ {0, 0} (∥◌∥₁ {0} ((t : Transfer) × ((El (p t)) × (El (q t) → ⊥)))) (El (q Transfer-dedication-con) →
+    ⊥)
+single_probe p q a b =
+  let s1 : Ω = q Transfer-dedication-con in
+  let s2 = El s1 → ⊥ in
+  (λ a1. ex_rec {0, 0, 0} Transfer (λ t. (El (p t)) × (El (q t) → ⊥)) s2 (λ x _ _. x) a1 (λ t h. Transfer-cases_on {0}
+  {motive = λ t1. ◌≡◌ {0} {A = Transfer} t t1 → s2} t (λ h1. (coe 1 0 (i. El (p (h1 i)) → s2) (λ x. void {0}
+  s2 (⊥ᵖ_elim (∀ᵖ_elim {0} (El (p Transfer-sale-con)) (λ _. Falseᵖ) (∧ᵖ_left (Notᵖ (p Transfer-sale-con))
+  (p Transfer-gift-con) (∧ᵖ_left (Observedᵖ p) (Orᵖ (Andᵖ (Eqᵖ {0} Person Talmud-Catalog-rav Talmud-Catalog-rav)
+  (Allᵖ {0} (El (p Transfer-gift-con)) (λ _. p Transfer-dedication-con))) (Eqᵖ {0} Person Talmud-Catalog-rav
+  rabbi_yonatan)) a.out)) x)))) h.0) (λ h1. (coe 1 0 (i. (El (q (h1 i)) → ⊥) → s2) (λ hq. void {0} s2 (hq
+  (∧ᵖ_right (Notᵖ (q Transfer-sale-con)) (q Transfer-gift-con) (∧ᵖ_left (Observedᵖ q) (Orᵖ (Andᵖ
+  (Eqᵖ {0} Person rabbi_yonatan Talmud-Catalog-rav) (Allᵖ {0} (El (q Transfer-gift-con)) (λ _. s1))) (Eqᵖ {0}
+  Person rabbi_yonatan rabbi_yonatan)) b.out))))) h.1) (λ h1. (coe 1 0 (i. (El (q (h1 i)) → ⊥) → s2) (λ hq. hq))
+  h.1) (λ _. t)), λ h. ∣◌∣₁ (Transfer-dedication-con, ((rav_extends p a Transfer-dedication-con).1 (λ x. ⊥ᵖ_elim
+  (no_confusion_of_nat {0} {α = Transfer} Transfer-ctor_idx {a = Transfer-dedication-con} {b = Transfer-sale-con}
+  x)), h)))
+
+pub access_agreement : (separate express : Ω) → ◌↔◌ {0, 0} (◌↔◌ {0, 0} (PurchaseNeeded (Option-some-con
+    rabbi_akiva) separate express) (PurchaseNeeded Option-none-con separate express)) ((El separate → ⊥) ×
+    El express)
+access_agreement separate express =
+  let s1 = Option {0} Person in
+  let s2 : Ω = PurchaseNeededᵖ (Option-some-con rabbi_akiva) separate express in
+  let s3 : Ω = PurchaseNeededᵖ Option-none-con separate express in
+  let s4 : Ω = Iffᵖ s2 s3 in
+  let s5 : Ω = Andᵖ (Notᵖ separate) express in
+  let s6 : Ω = Andᵖ (Notᵖ separate) (Notᵖ express) in
+  let s7 : Ω = Andᵖ (Eqᵖ {0} s1 (Option-some-con rabbi_akiva) (Option-some-con rabbi_akiva)) s6 in
+  let s8 : Ω = Eqᵖ {0} s1 (Option-some-con rabbi_akiva) Option-none-con in
+  let s9 : Ω = Andᵖ s8 separate in
+  let s10 : s1 → ℕ = Option-ctor_idx {0} {α = Person} in
+  let s11 : Coded {0} s1 = Option-coded {0} {α = Person} ⦃cα = Person-coded⦄ in
+  let s12 : Ω = Eqᵖ {0} s1 Option-none-con (Option-some-con rabbi_akiva) in
+  let s13 : Ω = Andᵖ s12 s6 in
+  let s14 : Ω = Andᵖ (Eqᵖ {0} s1 Option-none-con Option-none-con) separate in
+  let s15 : Ω = Andᵖ (Notᵖ separate) (Notᵖ express) in
+  let s16 : Ω = Iffᵖ s15 separate in
+  let s17 = ◌↔◌ {0, 0} (◌↔◌ {0, 0} ((El separate → ⊥) × (El express → ⊥)) (El separate)) ((El
+  separate → ⊥) × El express) in
+  let s18 : Ω = Eqᵖ {0} Ω s15 separate in
+  let s19 : Ω = Orᵖ separate (Notᵖ express) in
+  let s20 : Ω = Notᵖ s5 in
+  let s21 = El s18 in
+  let s22 = El s19 in
+  let s23 : Ω = Eqᵖ {0} Ω s15 (Notᵖ separate) in
+  let s24 : Ω = Notᵖ (Notᵖ express) in
+  let s25 = not_eq_of_eq_false separate in
+  let s26 : s17 = by_contra {0} s17 (λ x _ _. x) (λ x.
+  let h : ◌≡◌ {0} {A = Ω} s18 s19 = coe 0 1 (i. ◌≡◌ {0} {A = Ω} s18 ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s20 (Orᵖ (Lean-Grind-not_not separate i1) (Notᵖ express))) (Lean-Grind-not_and (Notᵖ separate) express))
+  i)) (≡ᵖ_elim {0} Ω Ω-coded s18 s20 (coe 0 1 (i. El (not_eq_prop s18 s5 i)) (∀ᵖ_intro {0} (El (Eqᵖ {0}
+  Ω s18 s5)) (λ _. Falseᵖ) (λ x1.
+  let s27 = coe 1 0 (i. El (Iffᵖ (iff_eq s15 separate i) s5)) (coe 1 0 (i. El (iff_eq s18 s5 i)) x1) in
+  ⊥ᵖ_intro (x (λ x2.
+  let s28 = ↔ᵖ_mp s16 s5 s27 (↔ᵖ_intro s15 separate (λ x3. x2.0 (¬ᵖ_elim separate (∧ᵖ_left (Notᵖ
+  separate) (Notᵖ express) x3), ¬ᵖ_elim express (∧ᵖ_right (Notᵖ separate) (Notᵖ express) x3))) (λ x3. ∧ᵖ_intro
+  (Notᵖ separate) (Notᵖ express) (¬ᵖ_intro separate (x2.1 x3).0) (¬ᵖ_intro express (x2.1 x3).1))) in
+  (¬ᵖ_elim separate (∧ᵖ_left (Notᵖ separate) express s28), ∧ᵖ_right (Notᵖ separate) express s28),
+  λ x2.
+  let s28 = ↔ᵖ_mpr s16 s5 s27 (∧ᵖ_intro (Notᵖ separate) express (¬ᵖ_intro separate x2.0) x2.1) in
+  (λ x3. ↔ᵖ_mp s15 separate s28 (∧ᵖ_intro (Notᵖ separate) (Notᵖ express) (¬ᵖ_intro separate x3.0)
+  (¬ᵖ_intro express x3.1)), λ x3.
+  let s29 = ↔ᵖ_mpr s15 separate s28 x3 in
+  (¬ᵖ_elim separate (∧ᵖ_left (Notᵖ separate) (Notᵖ express) s29), ¬ᵖ_elim express (∧ᵖ_right (Notᵖ
+  separate) (Notᵖ express) s29))))))))) in or_rec {0, 0, 0} (s21 × s22) ((s21 → ⊥) × (s22 → ⊥)) ⊥
+  (λ x1 _ _. x1) (of_eq-eq_true s18 s19 (eq_true {p = Eqᵖ {0} Ω s18 s19} (≡ᵖ_intro {0} Ω s18 s19 h))) (λ h_1. or_recᵖ {0}
+  separate (Notᵖ express) ⊥ (λ x1 _ _. x1) (coe 0 1 (i. El (h i)) h_1.0) (λ h_2. ⊥ᵖ_elim (coe 0 1 (i. El
+  (eq_false_of_not_eq_true separate (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ separate) (eq_true {p = separate}
+  h_2 i1)) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Notᵖ separate) (≡ᵖ_elim {0} Ω Ω-coded s15 separate h_1.0
+  i1)) (Eq-symm {0} {α = Ω} {a = s15} {b = Notᵖ separate} (and_eq_of_eq_true_right (Notᵖ separate) (Notᵖ
+  express) (eq_true_of_and_eq_true_right (Notᵖ separate) (Notᵖ express) (coe 0 1 (i1. ◌≡◌ {0} {A = Ω}
+  s15 (eq_true {p = separate} h_2 i1)) (≡ᵖ_elim {0} Ω Ω-coded s15 separate h_1.0))))))) i)) h_2)) (λ h_2. false_of_not_eq_self
+  separate (coe 0 1 (i. ◌≡◌ {0} {A = Ω} (Notᵖ separate) (≡ᵖ_elim {0} Ω Ω-coded s15 separate h_1.0
+  i)) (Eq-symm {0} {α = Ω} {a = s15} {b = Notᵖ separate} (and_eq_of_eq_true_right (Notᵖ separate) (Notᵖ
+  express) (not_eq_of_eq_false express (eq_false {p = express} (¬ᵖ_elim express h_2)))))))) (λ x1.
+  let s27 : El (Andᵖ (Notᵖ separate) s24) = coe 0 1 (i. El (Lean-Grind-not_or separate (Notᵖ express) i))
+  (¬ᵖ_intro s19 x1.1) in
+  let s28 : (El s23) × El s5 = And-intro {a = s23} {b = s5} (coe 0 1 (i. El (not_eq_prop s15 separate i)) (¬ᵖ_intro
+  s18 x1.0)) (∧ᵖ_intro (Notᵖ separate) express (∧ᵖ_left (Notᵖ separate) s24 s27) (coe 0 1 (i. El (Lean-Grind-not_not
+  express i)) (∧ᵖ_right (Notᵖ separate) s24 s27))) in
+  let s29 : El (Notᵖ separate) = ∧ᵖ_left (Notᵖ separate) express s28.1 in
+  let s30 : ◌≡◌ {0} {A = Ω} separate Falseᵖ = eq_false {p = separate} (¬ᵖ_elim separate s29) in
+  let s31 = s28.0 in
+  ⊥ᵖ_elim (∀ᵖ_elim {0} (El separate) (λ _. Falseᵖ) s29 (coe 0 1 (i. El (≡ᵖ_elim {0} Ω Ω-coded s15
+  separate (coe 1 0 (i1. El (h i1)) (coe 1 0 (i1. El (or_eq_of_eq_false_left separate (Notᵖ express) s30 i1))
+  (coe 1 0 (i1. El (eq_true_of_and_eq_true_right (Notᵖ separate) (Notᵖ express) (coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s15 (s25 s30 i2)) (≡ᵖ_elim {0} Ω Ω-coded s15 (Notᵖ separate) s31)) i1)) ⊤ᵖ_intro))) i)) (coe 1 0 (i. El
+  (≡ᵖ_elim {0} Ω Ω-coded s15 (Notᵖ separate) s31 i)) (coe 1 0 (i. El (s25 s30 i)) ⊤ᵖ_intro)))))) in
+  let s27 = coe 1 0 (i. El (Iffᵖ (Iffᵖ ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s7 s9) (or_false s6 i1))
+  (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s7 (true_and s6 i2)) (λ i2. Andᵖ (eq_self {0} {α = s1}
+  (Option-some-con rabbi_akiva) i2) s6)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s9 (false_and separate i2)) (λ i2. Andᵖ
+  (eq_false {p = s8} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0} {α = s1} s10 {a = Option-some-con rabbi_akiva}
+  {b = Option-none-con} (≡ᵖ_elim {0} s1 s11 (Option-some-con rabbi_akiva) Option-none-con h))) i2) separate))
+  i1))) i) ((coe 0 1 (i1. ◌≡◌ {0} {A = Ω} (Orᵖ s13 s14) (false_or separate i1)) (λ i1. Orᵖ ((coe 0 1 (i2. ◌≡◌ {0}
+  {A = Ω} s13 (false_and s6 i2)) (λ i2. Andᵖ (eq_false {p = s12} (λ h. ⊥ᵖ_elim (no_confusion_of_nat {0}
+  {α = s1} s10 {a = Option-none-con} {b = Option-some-con rabbi_akiva} (≡ᵖ_elim {0} s1 s11 Option-none-con
+  (Option-some-con rabbi_akiva) h))) i2) s6)) i1) ((coe 0 1 (i2. ◌≡◌ {0} {A = Ω} s14 (true_and separate i2))
+  (λ i2. Andᵖ (eq_self {0} {α = s1} Option-none-con i2) separate)) i1))) i)) s5)) (↔ᵖ_intro s16 s5 (λ x.
+  let s28 = s26.0 (λ x1. ↔ᵖ_mp s15 separate x (∧ᵖ_intro (Notᵖ separate) (Notᵖ express) (¬ᵖ_intro
+  separate x1.0) (¬ᵖ_intro express x1.1)), λ x1.
+  let s29 = ↔ᵖ_mpr s15 separate x x1 in
+  (¬ᵖ_elim separate (∧ᵖ_left (Notᵖ separate) (Notᵖ express) s29), ¬ᵖ_elim express (∧ᵖ_right (Notᵖ
+  separate) (Notᵖ express) s29))) in
+  ∧ᵖ_intro (Notᵖ separate) express (¬ᵖ_intro separate s28.0) s28.1) (λ x.
+  let s28 = s26.1 (¬ᵖ_elim separate (∧ᵖ_left (Notᵖ separate) express x), ∧ᵖ_right (Notᵖ separate)
+  express x) in
+  ↔ᵖ_intro s15 separate (λ x1. s28.0 (¬ᵖ_elim separate (∧ᵖ_left (Notᵖ separate) (Notᵖ express) x1),
+  ¬ᵖ_elim express (∧ᵖ_right (Notᵖ separate) (Notᵖ express) x1))) (λ x1.
+  let s29 = s28.1 x1 in
+  ∧ᵖ_intro (Notᵖ separate) (Notᵖ express) (¬ᵖ_intro separate s29.0) (¬ᵖ_intro express s29.1)))) in
+  (λ x.
+  let s28 = ↔ᵖ_mp s4 s5 s27 (↔ᵖ_intro s2 s3 (λ x1. (x.0 (record { out = x1 })).out) (λ x1. (x.1 (record {
+  out = x1 })).out)) in
+  (¬ᵖ_elim separate (∧ᵖ_left (Notᵖ separate) express s28), ∧ᵖ_right (Notᵖ separate) express s28),
+  λ x.
+  let s28 = ↔ᵖ_mpr s4 s5 s27 (∧ᵖ_intro (Notᵖ separate) express (¬ᵖ_intro separate x.0) x.1) in
+  (λ x1. record { out = ↔ᵖ_mp s2 s3 s28 x1.out }, λ x1. record { out = ↔ᵖ_mpr s2 s3 s28 x1.out }))

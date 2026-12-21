@@ -1,0 +1,135 @@
+from ml.Base.Data use Bool, Bool-coded, false, true, ℕ, ℕ_coded
+from ml.Base.Explicit use Andᵖ, Eqᵖ, Falseᵖ, Notᵖ, ¬ᵖ_elim, ∧ᵖ_left, ∧ᵖ_right, ≡ᵖ_elim, ≡ᵖ_intro,
+    ⊥ᵖ_elim, ⊥ᵖ_intro
+from ml.Base.Inductive use ind_nil, ind_tag, same_apart, same_refl
+from ml.Base.Iter use Coded, V⁰
+from ml.Base.Nat use Nat-ble
+from ml.Base.Primitives use Eq-refl
+from ml.Base.Prop use El, Prf, Ω
+from ml.Init.Data.List.Basic use List-drop, List-take
+from ml.Init.Prelude use Bool-and, Bool-beq, Decidable, Decidable-is_false, Decidable-is_true,
+    DecidableEq, List, List-coded, String, String-coded, dite', inst_decidable_and,
+    inst_decidable_eq_bool, inst_decidable_eq_list, inst_decidable_eq_nat, inst_decidable_eq_string,
+    inst_decidable_not, ite, of_decide-eq_true
+from ml.VerifiedTalmud.Catalog use rabbi_elazar_b_pedat
+from ml.VerifiedTalmud.Person use Person, inst_decidable_eq_person
+from std.Path use ◌≡◌
+
+pub data Claim : Type 0 where
+  Claim-wound-con : Claim
+  Claim-injury-con : Claim
+
+abbrev pub Claim-vcode : Claim → V⁰ {0}
+Claim-vcode = λ x. elim x as (λ _. V⁰ {0}) [ Claim-wound-con ↦ ind_tag {0} 0 (ind_nil {0}) | Claim-injury-con ↦ ind_tag {0}
+  1 (ind_nil {0}) ]
+
+abbrev pub Claim-vinj : (x : Claim) → (x1 : Claim) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Claim-vcode x) (Claim-vcode
+    x1)) → Id {0} Claim x x1
+Claim-vinj = λ x. elim x as (λ x1. (x2 : Claim) → Prf {1} (◌≡◌ {1} {A = V⁰ {0}} (Claim-vcode x1) (Claim-vcode
+  x2)) → Id {0} Claim x1 x2) [ Claim-wound-con ↦ λ x1. elim x1 as (λ x2. Prf {1} (◌≡◌ {1} {A = V⁰ {0}}
+  (Claim-vcode Claim-wound-con) (Claim-vcode x2)) → Id {0} Claim Claim-wound-con x2) [ Claim-wound-con ↦ λ _. same_refl {0}
+  Claim Claim-wound-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] | Claim-injury-con ↦ λ x1. elim x1 as (λ x2. Prf {1}
+  (◌≡◌ {1} {A = V⁰ {0}} (Claim-vcode Claim-injury-con) (Claim-vcode x2)) → Id {0} Claim Claim-injury-con
+  x2) [ Claim-injury-con ↦ λ _. same_refl {0} Claim Claim-injury-con | _ ↦ λ p. same_apart _ _ _ _ _ p tt ] ]
+
+abbrev pub Claim-coded : Coded {0} Claim
+Claim-coded = record { code = Claim-vcode; inj = Claim-vinj }
+
+abbrev pub Claim-cases_on {ℓu} : {motive : Claim → Type ℓu} (t : Claim) (wound : motive Claim-wound-con) (injury : motive
+    Claim-injury-con) → motive t
+Claim-cases_on {motive} t wound injury = elim t as (λ t1. motive t1) [ Claim-wound-con ↦ wound | Claim-injury-con ↦ injury ]
+
+abbrev pub Claim-ctor_idx : (x : Claim) → ℕ
+Claim-ctor_idx x = elim x as (λ _. ℕ) [ Claim-wound-con ↦ 0 | Claim-injury-con ↦ 1 ]
+
+abbrev pub inst_decidable_eq_claim-proof_2 : (x : Claim) →
+    let s1 : ℕ = Claim-ctor_idx x in
+    (y : Claim) → (h : ◌≡◌ {0} {A = ℕ} s1 (Claim-ctor_idx y) → ⊥) → ◌≡◌ {0} {A = Claim} x
+    y → El Falseᵖ
+inst_decidable_eq_claim-proof_2 = λ x.
+  let s1 : ℕ = Claim-ctor_idx x in
+  λ y. λ h. λ h1. ⊥ᵖ_intro ((coe 0 1 (i. (◌≡◌ {0} {A = ℕ} s1 (Claim-ctor_idx (h1 i)) → ⊥) →
+  ⊥) (λ h2. h2 (λ _. s1))) h)
+
+abbrev pub Talmud-TheLimitOfElazarsCompensationQuestion-words : List {0} String
+Talmud-TheLimitOfElazarsCompensationQuestion-words =
+  [ "פציעה", "ס\"ד", "אפילו", "רבי", "אלעזר", "לא", "קמיבעיא", "ליה", "אלא", "חבלה" ]
+
+abbrev pub Talmud-TheLimitOfElazarsCompensationQuestion-in_passage : (p : Person) → Bool
+Talmud-TheLimitOfElazarsCompensationQuestion-in_passage p = ite {0} {α = Bool} (Eqᵖ {0} Person p rabbi_elazar_b_pedat)
+  ⦃h = inst_decidable_eq_person p rabbi_elazar_b_pedat⦄ (inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄
+  ⦃i1 = inst_decidable_eq_string⦄ (List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String}
+  ⦃cα = String-coded⦄ 3 Talmud-TheLimitOfElazarsCompensationQuestion-words)) [ "רבי", "אלעזר" ]).decide
+  false
+
+abbrev pub ReducesValueᵖ : (c : Claim) → Ω
+ReducesValueᵖ c = Eqᵖ {0} Claim c Claim-injury-con
+
+pub record ReducesValue (c : Claim) : Type 0 where
+  pub out : El (ReducesValueᵖ c)
+
+abbrev pub Claim-of_nat : (x : ℕ) → Claim
+Claim-of_nat x = elim (Nat-ble x 0) as (λ _. Claim) [ false ↦ Claim-injury-con | true ↦ Claim-wound-con ]
+
+abbrev pub Claim-of_nat_ctor_idx : (x : Claim) → ◌≡◌ {0} {A = Claim} (Claim-of_nat (Claim-ctor_idx x)) x
+Claim-of_nat_ctor_idx x = Claim-cases_on {0} {motive = λ x1. ◌≡◌ {0} {A = Claim} (Claim-of_nat (Claim-ctor_idx
+  x1)) x1} x (λ _. Claim-wound-con) (λ _. Claim-injury-con)
+
+abbrev pub inst_decidable_eq_claim : DecidableEq {0} Claim
+inst_decidable_eq_claim = λ x y.
+  let s1 : ℕ = Claim-ctor_idx x in
+  let s2 : Ω = Eqᵖ {0} Claim x y in
+  let s3 : ℕ = Claim-ctor_idx y in
+  let s4 : Ω = Eqᵖ {0} ℕ s1 s3 in
+  let s5 : Claim = Claim-of_nat s3 in
+  dite' {0} {α = Decidable s2} s4 ⦃h = inst_decidable_eq_nat s1 s3⦄ (λ h. Decidable-is_true {p = s2} (coe 0 1 (i. El
+  (Eqᵖ {0} Claim x (Claim-of_nat_ctor_idx y i))) (coe 0 1 (i. El (Eqᵖ {0} Claim (Claim-of_nat_ctor_idx x i)
+  s5)) (≡ᵖ_intro {0} Claim (Claim-of_nat s1) s5 (λ i. Claim-of_nat (≡ᵖ_elim {0} ℕ ℕ_coded s1 s3 h i))))))
+  (λ h. Decidable-is_false {p = s2} (λ h1. ⊥ᵖ_elim (inst_decidable_eq_claim-proof_2 x y (λ x1. ¬ᵖ_elim
+  s4 h (≡ᵖ_intro {0} ℕ s1 s3 x1)) (≡ᵖ_elim {0} Claim Claim-coded x y h1))))
+
+pub Talmud-TheLimitOfElazarsCompensationQuestion-textual_case : ((◌≡◌ {0} {A = Bool} (Talmud-TheLimitOfElazarsCompensationQuestion-in_passage
+    rabbi_elazar_b_pedat) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    2 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 0 Talmud-TheLimitOfElazarsCompensationQuestion-words))
+    [ "פציעה", "ס\"ד" ]) × (ReducesValue Claim-wound-con → ⊥)
+Talmud-TheLimitOfElazarsCompensationQuestion-textual_case =
+  let s1 : Bool = Talmud-TheLimitOfElazarsCompensationQuestion-in_passage rabbi_elazar_b_pedat in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 2 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  0 Talmud-TheLimitOfElazarsCompensationQuestion-words) in
+  let s5 : s3 = [ "פציעה", "ס\"ד" ] in
+  let s6 : Ω = Eqᵖ {0} s3 s4 s5 in
+  let s7 : Ω = Andᵖ s2 s6 in
+  let s8 : Decidable s6 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s5 in
+  let s9 : El s7 = of_decide-eq_true s7 (inst_decidable_and {p = s2} {q = s6} ⦃dp = inst_decidable_eq_bool s1
+  true⦄ ⦃dq = s8⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s8.decide)) in
+  let s10 : Ω = ReducesValueᵖ Claim-wound-con in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s6 s9), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s5 (∧ᵖ_right s2 s6 s9)), λ x. ¬ᵖ_elim s10 (of_decide-eq_true (Notᵖ s10)
+  (inst_decidable_not {p = s10} ⦃dp = inst_decidable_eq_claim Claim-wound-con Claim-injury-con⦄) (λ _. true))
+  x.out)
+
+pub Talmud-TheLimitOfElazarsCompensationQuestion-consequence : (c : Claim) (asked : Claim → Ω) (scope' : (x : Claim) →
+    El (asked x) → ReducesValue x) (h : El (asked c)) → ((◌≡◌ {0} {A = Bool} (Talmud-TheLimitOfElazarsCompensationQuestion-in_passage
+    rabbi_elazar_b_pedat) true) × ◌≡◌ {0} {A = List {0} String} (List-take {0} {α = String} ⦃cα = String-coded⦄
+    8 (List-drop {0} {α = String} ⦃cα = String-coded⦄ 2 Talmud-TheLimitOfElazarsCompensationQuestion-words))
+    [ "אפילו", "רבי", "אלעזר", "לא", "קמיבעיא", "ליה", "אלא", "חבלה" ]) ×
+    ◌≡◌ {0} {A = Claim} c Claim-injury-con
+Talmud-TheLimitOfElazarsCompensationQuestion-consequence c asked scope' h =
+  let s1 : Bool = Talmud-TheLimitOfElazarsCompensationQuestion-in_passage rabbi_elazar_b_pedat in
+  let s2 : Ω = Eqᵖ {0} Bool s1 true in
+  let s3 = List {0} String in
+  let s4 : s3 = List-take {0} {α = String} ⦃cα = String-coded⦄ 8 (List-drop {0} {α = String} ⦃cα = String-coded⦄
+  2 Talmud-TheLimitOfElazarsCompensationQuestion-words) in
+  let s10 : s3 = [ "אפילו", "רבי", "אלעזר", "לא", "קמיבעיא", "ליה", "אלא", "חבלה" ] in
+  let s11 : Ω = Eqᵖ {0} s3 s4 s10 in
+  let s12 : Ω = Andᵖ s2 s11 in
+  let s13 : Decidable s11 = inst_decidable_eq_list {0} {α = String} ⦃cα = String-coded⦄ ⦃i1 = inst_decidable_eq_string⦄
+  s4 s10 in
+  let s14 : El s12 = of_decide-eq_true s12 (inst_decidable_and {p = s2} {q = s11} ⦃dp = inst_decidable_eq_bool
+  s1 true⦄ ⦃dq = s13⦄) (Eq-refl {0} {α = Bool} (Bool-and (Bool-beq s1 true) s13.decide)) in
+  ((≡ᵖ_elim {0} Bool Bool-coded s1 true (∧ᵖ_left s2 s11 s14), ≡ᵖ_elim {0} s3 (List-coded {0} {α = String}
+  ⦃cα = String-coded⦄) s4 s10 (∧ᵖ_right s2 s11 s14)), ≡ᵖ_elim {0} Claim Claim-coded c Claim-injury-con
+  (scope' c h).out)
