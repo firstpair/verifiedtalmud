@@ -41,12 +41,20 @@ With the pinned binaries on PATH, the following commands run the same verificati
 
 ```sh
 python3 AnTT/check.py Talmud.WorldAsALidForGehenna.consequence --antt-root "$HOME/src/rattle/antt"
-python3 AnTT/check.py --context --antt-root "$HOME/src/rattle/antt"
+python3 AnTT/check.py --context --parallel-kernels --antt-root "$HOME/src/rattle/antt"
 python3 AnTT/check.py --all --antt-root "$HOME/src/rattle/antt" > replay.jsonl
 python3 AnTT/check.py --compare replay.jsonl
 ```
 
-A full run includes the 2,104 registered batches and one [supplementary batch](context/README.md). It can take many hours. Use `--jobs 2` if memory permits two concurrent batches. The default per-process limit is 8 GiB, reduced to 4 GiB for the two pot-lid proofs. To change it pass the same `--memory-limit` to both the runner and the comparison.
+A full run includes the 2,104 registered batches and one [supplementary batch](context/README.md). It can take many hours. The default runs `antt-core --kernel both`, which checks the batch first with `new` and then with `proved`. To run the two kernels **in parallel on the same batch**, use this command from the repository root.
+
+```sh
+python3 AnTT/check.py --all --parallel-kernels --antt-root "$HOME/src/rattle/antt" > replay.jsonl
+```
+
+The runner builds each cache once and makes it read-only. Two processes open it, one with `--kernel new` and the other with `--kernel proved`. Both must exit successfully, check the expected item count and report zero omissions. The runner also verifies that the cache contents stayed the same. Both modes produce the same record format.
+
+Use `--jobs 2` to work on two batches at once. Combining it with `--parallel-kernels` can launch four kernel processes. Budget memory for each process. The default limit is 8 GiB per process, reduced to 4 GiB for the two pot-lid proofs. To change it pass the same `--memory-limit` to both the runner and the comparison.
 
 Each JSON line records a batch name, SHA-256 of the manifest, number of targets, memory limit, items per kernel and the joint outcome. A failed batch sends an error to standard error and the command exits unsuccessfully. The comparison checks for missing, repeated or inconsistent records, independently of their order. Use it with the [published report](https://github.com/firstpair/verifiedtalmud/releases/download/v1.1.0/verified-talmud-1.1.0-antt-checks.jsonl) to check the report without running the kernels. For a new kernel verification, run `--all`.
 

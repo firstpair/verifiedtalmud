@@ -1,6 +1,7 @@
 """Replay one or all AnTT batches with both kernels, writing JSON Lines to stdout."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
 from hashlib import sha256
 import json
 import os
@@ -16,13 +17,13 @@ else:
     import replay
 
 
-def accepted(text, items):
-    """Require both kernel reports including their omission counts."""
-    if not (re.findall(r"^kernel: (\w+)$", text, re.M) == ["new", "proved"]
+def accepted(text, items, kernels=("new", "proved")):
+    """Check the kernel identities, item count, omissions and final verdict for one process."""
+    if not (re.findall(r"^kernel: (\w+)$", text, re.M) == list(kernels)
             and re.findall(r"^checked: (\d+) items$", text, re.M) == [str(items)]
             and re.findall(r"not checked: (.*?) with the same items;", text, re.M) ==
-            ["0 files with statements alone, 0 second files"] * 2
-            and text.rstrip().endswith("passed")):
+            ["0 files with statements alone, 0 second files"] * len(kernels)
+            and text.rstrip().endswith("\npassed")):
         raise ValueError("Incomplete kernel replay\n" + text[:750] + "\n" + text[-250:])
 
 
@@ -53,7 +54,52 @@ def compare(files, receipts, memory):
         raise ValueError(f"Missing results for {len(wanted)} batches")
 
 
-def check(path, antt_root, memory):
+@contextmanager
+def shared_cache(cache):
+    """Give both kernel processes the same read-only files, then check their contents again."""
+    def contents():
+        entries = {}
+        for path in cache.rglob("*"):
+            if path.is_symlink() or not (path.is_file() or path.is_dir()):
+                raise ValueError(f"Unexpected cache entry: {path}")
+            entries[path] = sha256(path.read_bytes()).digest() if path.is_file() else None
+        return entries
+
+    original = contents()
+    if not any(original.values()):
+        raise ValueError("Empty proof cache")
+    try:
+        for path, digest in original.items():
+            path.chmod(0o500 if digest is None else 0o400)
+        cache.chmod(0o500)
+        yield
+        if original != contents():
+            raise ValueError("Proof cache changed during kernel replay")
+    finally:
+        # The cache lives in a fresh temporary directory. Restore access for cleanup.
+        cache.chmod(0o700)
+        for path in original:
+            if path.exists() and not path.is_symlink():
+                path.chmod(0o700 if path.is_dir() else 0o600)
+
+
+def check_kernels(run, cache, common, items, parallel):
+    def verify(kernel):
+        report = run(["antt-core", "--kernel", kernel, *common, "--arena-nodes", "1073741823",
+                      "--allow-native-ext", "nat", "--allow-axioms",
+                      "Prim.Axiom.ac,Prim.Axiom.lem,ml.Base.Choice.eps", str(cache)])
+        accepted(report, items, ("new", "proved") if kernel == "both" else (kernel,))
+
+    if parallel:
+        with shared_cache(cache), ThreadPoolExecutor(max_workers=2) as pair:
+            checks = [pair.submit(verify, kernel) for kernel in ("new", "proved")]
+            for result in checks:
+                result.result()
+    else:
+        verify("both")
+
+
+def check(path, antt_root, memory, parallel=False):
     receipt = expected(path, memory)
     label, limit = receipt["batch"], receipt["limit"]
     common = ["-j", "1", "--memory-limit", limit, "--step-limit", "500000000"]
@@ -63,7 +109,8 @@ def check(path, antt_root, memory):
                                 env={**os.environ, "ANTT_CACHE_DIR": str(cache)})
         text = result.stdout.decode(errors="replace")
         if result.returncode:
-            raise ValueError(f"{label} {cmd[0]} failed ({result.returncode})\n{text[-1500:]}")
+            name = f"{cmd[0]} {cmd[2]}" if cmd[0] == "antt-core" else cmd[0]
+            raise ValueError(f"{label} {name} failed ({result.returncode})\n{text[-1500:]}")
         return text
 
     with TemporaryDirectory() as tmp:
@@ -75,10 +122,7 @@ def check(path, antt_root, memory):
         if ("1 library checked together:" not in report
                 or re.search(r"\b[1-9]\d* (?:rejected|with holes|not\b)", report)):
             raise ValueError(f"Incomplete elaboration of {label}\n{report[-1000:]}")
-        report = run(["antt-core", "--kernel", "both", *common, "--arena-nodes", "1073741823",
-                      "--allow-native-ext", "nat", "--allow-axioms",
-                      "Prim.Axiom.ac,Prim.Axiom.lem,ml.Base.Choice.eps", str(cache)])
-        accepted(report, receipt["each"])
+        check_kernels(run, cache, common, receipt["each"], parallel)
         if sha256(path.read_bytes()).hexdigest() != receipt["sha256"]:
             raise ValueError(f"Batch changed during replay: {label}")
     return receipt
@@ -94,10 +138,14 @@ def main():
                         help="compare a full JSON Lines report with the manifests, without running kernels")
     parser.add_argument("--antt-root", type=Path, help="AnTT directory containing lib (default /opt/antt)")
     parser.add_argument("--jobs", type=int, default=1, help="number of concurrent batches")
+    parser.add_argument("--parallel-kernels", action="store_true",
+                        help="run new and proved concurrently on the same cache in each batch")
     parser.add_argument("--memory-limit", help="override the default per-process limit, e.g. 8GiB")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
+    if args.compare and args.parallel_kernels:
+        parser.error("--compare reads receipts without running kernels")
     base = replay.root / "batches"
     context = replay.root / "context/manifest.json"
     replay.variants = replay.read("packs.json")
@@ -120,7 +168,8 @@ def main():
         return 0
     failed = False
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        jobs = {pool.submit(check, f, args.antt_root, args.memory_limit): f for f in files}
+        jobs = {pool.submit(check, f, args.antt_root, args.memory_limit, args.parallel_kernels): f
+                for f in files}
         for future in as_completed(jobs):
             try:
                 print(json.dumps(future.result(), sort_keys=True), flush=True)
